@@ -6,12 +6,10 @@
 //! lexical identity, but it does not classify Query/Home/ABI behavior.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 use super::assignment_source::ResolvedAssignmentSourceV1;
 use super::ids::{BindingRefV1, FunctionOwnerIdV1};
 use super::owner_root_profile::SemanticOwnerRootProfileV1;
-use super::product::VerifiedResolvedFunctionV1;
 use super::records::ResolvedLexicalRefV1;
 use super::source_site::{
     SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1,
@@ -380,36 +378,6 @@ pub(crate) enum ResolvedMethodCallSourceIssueV1 {
     DuplicateCallSite(SourceExprSiteV1),
 }
 
-/// One resolver-issued function plus its neutral body-shape authority.
-///
-/// The shape inventory is a sibling product, not a new FunctionOwner issuer;
-/// both products are sealed from the same shadow traversal and owner maps.
-#[derive(Debug)]
-pub(crate) struct ResolvedFunctionBodyShapeProductV1 {
-    function: Arc<VerifiedResolvedFunctionV1>,
-    body_shape: VerifiedResolvedBodyShapeInventoryV1,
-}
-
-impl ResolvedFunctionBodyShapeProductV1 {
-    pub(crate) fn from_parts(
-        function: Arc<VerifiedResolvedFunctionV1>,
-        body_shape: VerifiedResolvedBodyShapeInventoryV1,
-    ) -> Self {
-        Self {
-            function,
-            body_shape,
-        }
-    }
-
-    pub(crate) fn function(&self) -> &Arc<VerifiedResolvedFunctionV1> {
-        &self.function
-    }
-
-    pub(crate) fn body_shape(&self) -> &VerifiedResolvedBodyShapeInventoryV1 {
-        &self.body_shape
-    }
-
-}
 
 impl VerifiedResolvedBodyShapeInventoryV1 {
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {

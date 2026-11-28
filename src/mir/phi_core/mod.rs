@@ -32,6 +32,3 @@ pub mod copy_type_propagator;
 
 // Phase 84-3: PHI + Copy グラフ型推論箱（ChatGPT Pro設計）
 pub mod phi_type_resolver;
-
-// Phase 84-5: テスト専用ユーティリティ（if_phi.rs から移動）
-pub mod test_utils;

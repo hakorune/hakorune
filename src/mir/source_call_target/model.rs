@@ -183,22 +183,9 @@ impl VerifiedSourceCallTargetCatalogV1<'_> {
         })
     }
 
-    pub(crate) fn all_rows(
-        &self,
-    ) -> impl Iterator<
-        Item = (
-            &(CanonicalSameModuleCallableKeyV1, SourceExprSiteV1),
-            &VerifiedSourceCallTargetV1,
-        ),
-    > {
-        self.rows.iter()
-    }
 
     pub(crate) fn len(&self) -> usize {
         self.rows.len()
     }
 
-    pub(crate) fn static_len(&self) -> usize {
-        self.rows().count()
-    }
 }

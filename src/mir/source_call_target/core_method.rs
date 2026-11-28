@@ -55,19 +55,6 @@ pub(crate) enum SourceBoundCoreMethodTargetIssueV1 {
     NamedArrayResidence(crate::mir::resolved_semantics::NamedArrayFieldResidenceIssueV1),
 }
 
-/// Issue all loop-local StringBox CoreMethod contracts for one resolver owner.
-///
-/// Calls outside a loop are deliberately omitted: this slice only arms the
-/// LoopCond source consumer.  Calls inside a loop are selected by the resolver
-/// placement and exact source site, never by AST/name rescanning.
-pub(crate) fn issue_source_bound_core_method_calls_v1(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-) -> Result<
-    Box<[(SourceExprSiteV1, VerifiedSourceBoundCoreMethodCallV1)]>,
-    SourceBoundCoreMethodTargetIssueV1,
-> {
-    issue_source_bound_core_method_calls_with_dynamic_sources_v1(ledger, &[])
-}
 
 /// Dynamic source targets own their exact call sites. Do not also issue a
 /// String Core target for the same call, even when a destination context could

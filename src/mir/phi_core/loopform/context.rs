@@ -44,15 +44,6 @@ impl LoopFormContext {
         }
     }
 
-    /// Ensure next_value_id is after the given max_id
-    ///
-    /// Used to avoid conflicts with ValueIds allocated outside this context.
-    pub fn ensure_after(&mut self, max_id: u32) {
-        if self.next_value_id <= max_id {
-            self.next_value_id = max_id + 1;
-        }
-    }
-
     /// Get next ValueId and increment counter
     pub fn next_value(&mut self) -> ValueId {
         let id = ValueId(self.next_value_id);
@@ -60,31 +51,26 @@ impl LoopFormContext {
         id
     }
 
-    /// Allocate multiple ValueIds at once
-    ///
-    /// # Arguments
-    /// * `count` - Number of ValueIds to allocate
-    ///
-    /// # Returns
-    /// A vector of allocated ValueIds
-    pub fn alloc_multiple(&mut self, count: usize) -> Vec<ValueId> {
-        (0..count).map(|_| self.next_value()).collect()
-    }
-
     /// Peek at the next ValueId without consuming it
     pub fn peek(&self) -> ValueId {
         ValueId(self.next_value_id)
-    }
-
-    /// Get the current counter value (raw u32)
-    pub fn current_counter(&self) -> u32 {
-        self.next_value_id
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl LoopFormContext {
+        /// Ensure next_value_id is after the given max_id
+        ///
+        /// Used to avoid conflicts with ValueIds allocated outside this context.
+        pub fn ensure_after(&mut self, max_id: u32) {
+            if self.next_value_id <= max_id {
+                self.next_value_id = max_id + 1;
+            }
+        }
+    }
 
     #[test]
     fn test_context_new_empty() {
@@ -122,7 +108,7 @@ mod tests {
     #[test]
     fn test_context_alloc_multiple() {
         let mut ctx = LoopFormContext::new(0, &BTreeMap::new());
-        let ids = ctx.alloc_multiple(3);
+        let ids: Vec<_> = (0..3).map(|_| ctx.next_value()).collect();
         assert_eq!(ids, vec![ValueId(0), ValueId(1), ValueId(2)]);
         assert_eq!(ctx.peek(), ValueId(3));
     }
@@ -143,6 +129,6 @@ mod tests {
     #[test]
     fn test_context_current_counter() {
         let ctx = LoopFormContext::new(3, &BTreeMap::new());
-        assert_eq!(ctx.current_counter(), 3);
+        assert_eq!(ctx.peek(), ValueId(3));
     }
 }

@@ -53,6 +53,7 @@ impl VerifiedResolvedBlockExpressionExpectationV1 {
         self.body_root.clone()
     }
 
+    #[cfg(test)]
     pub(crate) const fn pair_count(&self) -> u32 {
         self.pair_count
     }

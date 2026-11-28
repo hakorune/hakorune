@@ -42,6 +42,7 @@ impl OwnerParentEdgeV1 {
         &self.definition_site
     }
 
+    #[cfg(test)]
     pub const fn parent_scope(&self) -> ScopeId {
         self.parent_scope
     }
@@ -724,6 +725,7 @@ impl VerifiedSemanticOwnerForestV1 {
         std::slice::from_ref(&self.root)
     }
 
+    #[cfg(test)]
     pub fn child_at(&self, site: &OwnedExprSiteV1) -> Option<FunctionOwnerIdV1> {
         self.child_at.get(site).copied()
     }
@@ -736,6 +738,7 @@ impl VerifiedSemanticOwnerForestV1 {
         &self.upvars
     }
 
+    #[cfg(test)]
     pub fn upvar_observations(&self) -> &[UpvarObservationV1] {
         &self.upvar_observations
     }

@@ -11,6 +11,7 @@ impl CanonicalCallableSymbolV1 {
         Self(format!("{name}/{arity}").into_boxed_str())
     }
 
+    #[cfg(test)]
     pub(crate) fn as_mir_name(&self) -> &str {
         &self.0
     }

@@ -1,4 +1,5 @@
 //! Original initializer source contracts through the production argument port.
+use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Read;
 use super::*;
 
 #[path = "ordinary_new_initializer_scalar_tests.rs"]
@@ -195,12 +196,13 @@ fn text_initializer_frame_requires_original_text_signed_source_and_current_prefi
                 let first = plans[0].initializer_frame().unwrap();
                 let second = plans[1].initializer_frame().unwrap();
                 assert_eq!(first.entry_reads().len(), if annotation.is_empty() { 2 } else { 1 });
-                assert_eq!(first.scalar_reads().len(), usize::from(!annotation.is_empty()));
+                assert_eq!(first.evaluation().references().values().filter_map(|read| match read { Read::Scalar(read) => Some(read), _ => None }).count(), usize::from(!annotation.is_empty()));
                 assert_eq!(first.evaluation().owned_result_nodes().len(), 2);
-                assert_eq!(second.residence_reads().len(), 1);
-                assert!(Rc::ptr_eq(second.residence_reads()[0].acquisition().initializer_origin_v1().unwrap(), first));
-                assert_eq!(second.residence_reads()[0].root(), first.binding());
-                assert_ne!(second.residence_reads()[0].binding(), first.binding(), "alias is a read, not a second owner");
+                let reads: Vec<_> = second.evaluation().references().values().filter_map(|read| match read { Read::Residence(read) => Some(read), _ => None }).collect();
+                let [read] = reads.as_slice() else { panic!("one residence read") };
+                assert!(Rc::ptr_eq(read.acquisition().initializer_origin_v1().unwrap(), first));
+                assert_eq!(read.root(), first.binding());
+                assert_ne!(read.binding(), first.binding(), "alias is a read, not a second owner");
                 assert_eq!(second.prior_homes(), [crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Text(first.text_acquisition_v1())]);
                 crate::mir::resolved_semantics::home_new_prefix::assert_text_residence_identity_for_test(input, Rc::clone(first), second);
                 // The actual production scan retains the same complete frame,
@@ -409,13 +411,15 @@ fn finite_initializer_entry_uses_the_original_terminating_null_arm_and_both_add_
         if let Some(frame) = frame {
             assert!(frame.evaluation().reference_coverage_is_exact());
             assert_eq!(frame.entry_reads().len(), 1);
-            assert_eq!(frame.entry_refinements().len(), 1);
+            let refinements: Vec<_> = frame.evaluation().references().values().filter_map(|reference| match reference {
+                Read::FiniteEntry { exclusion: Some(proof), .. } => Some(proof),
+                _ => None,
+            }).collect();
+            let [proof] = refinements.as_slice() else { panic!("one entry refinement") };
             assert!(
                 frame.entry_reads()[0].leaf_class(None).is_none(),
                 "original SUM still contains Null"
             );
-            let refinements = frame.entry_refinements();
-            let proof = refinements.values().next().unwrap();
             assert!(frame.entry_reads()[0].leaf_class(Some(proof)).is_some());
             let operation = frame
                 .evaluation()
@@ -698,9 +702,12 @@ fn original_text_argument_product_keeps_static_residence_entry_and_core_distinct
                 assert_ne!(actual_source, crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1::retain_expression_frame_v1(Rc::new(frame.as_ref().clone())).unwrap(),
                     "an equal reissued frame is not the observed argument qualification");
                 assert_eq!(frame.evaluation().references().len(), static_reads + residence_reads + entry_reads + frame.references().len());
+                let static_rows: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::StaticText(read) => Some(read), _ => None }).collect();
+                let residence_rows: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::Residence(read) => Some(read), _ => None }).collect();
+                let entry_rows: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::ArgumentEntry(read) => Some(read), _ => None }).collect();
                 if entry_reads > 0 && !owned {
                     let mut unqualified = before_qualification.as_ref().unwrap().clone();
-                    let read = frame.text_reads()[0];
+                    let read = entry_rows[0];
                     let actuals = [BorrowedCallActualCandidateV1 { ordinal: 0, site: read.read().clone(),
                         value: BorrowedCallActualValueV1::SelfRooted { binding: read.binding(), root: read.formal().1 } }];
                     borrowed_call_arguments_callback_v1(package.batch(), &package.selected, &Ok(Vec::new()), &[], &package.parameter_contracts,
@@ -710,9 +717,9 @@ fn original_text_argument_product_keeps_static_residence_entry_and_core_distinct
                     assert!(crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::project_pending_static_source_arguments_v1(
                         source, &unqualified, &call_site, claim).unwrap().is_none(), "unqualified SelfRooted does not gain selection");
                 }
-                assert_eq!(frame.static_reads().len(), static_reads);
-                assert_eq!(frame.residence_reads().len(), residence_reads);
-                assert_eq!(frame.text_reads().len(), entry_reads);
+                assert_eq!(static_rows.len(), static_reads);
+                assert_eq!(residence_rows.len(), residence_reads);
+                assert_eq!(entry_rows.len(), entry_reads);
                 assert_eq!(frame.evaluation().owned_result_nodes().contains(&0), owned);
                 if argument.matches(".substring(").count() == 2 { assert_eq!(frame.evaluation().owned_result_nodes().len(), 2); }
                 assert_eq!(frame.source_loan().resolver_source().is_some(), owned && !ordinary);
@@ -744,11 +751,11 @@ fn original_text_argument_product_keeps_static_residence_entry_and_core_distinct
                         &ledger.callable_result_classes, &ledger.receiver_call_observations, &ledger.field_write_claims, None)).unwrap();
                 let repeated = repeated.iter().find_map(|plan| plan.argument_frame()).unwrap();
                 assert!(Rc::ptr_eq(frame.source(), repeated.source()), "source identity survives a fresh Home walk");
-                if let Some(read) = repeated.residence_reads().first() {
-                    assert!(!read.acquisition().same_source(frame.residence_reads()[0].acquisition()),
+                if let Some(read) = repeated.evaluation().references().values().filter_map(|read| match read { Read::Residence(read) => Some(read), _ => None }).next() {
+                    assert!(!read.acquisition().same_source(residence_rows[0].acquisition()),
                         "a new Home walk has its own actual acquisition proof");
                 }
-                if let Some(read) = frame.static_reads().first() { assert_eq!(read.utf8(), "bytes"); }
+                if let Some(read) = static_rows.first() { assert_eq!(read.utf8(), "bytes"); }
             }
         }).unwrap();
     }

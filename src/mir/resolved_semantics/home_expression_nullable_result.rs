@@ -363,6 +363,7 @@ impl NullableResultReferenceV1 {
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
         match self { Self::StoredMapGet(frame) => frame.site(), Self::DeclaredFrom(view) => view.site() }
     }
+    #[cfg(test)]
     pub(crate) fn map_frame(&self) -> Option<&Rc<MapFieldGetLocalV1>> {
         match self { Self::StoredMapGet(frame) => Some(frame), _ => None }
     }

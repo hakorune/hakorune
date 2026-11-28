@@ -142,11 +142,14 @@ impl CallerNewHomePrefixV1 {
     pub(crate) fn required_unwind(&self) -> &OwnedExprSiteV1 {
         self.outward_fault.site()
     }
-    pub(crate) fn outward_fault(&self) -> &NewFaultContinuationV1 {
-        &self.outward_fault
-    }
+    #[cfg(test)]
     pub(crate) fn covered_statements(&self) -> &[SourceStmtSiteV1] {
         &self.covered_statements
+    }
+
+    #[cfg(test)]
+    pub(crate) fn outward_fault(&self) -> &NewFaultContinuationV1 {
+        &self.outward_fault
     }
 }
 
@@ -302,35 +305,6 @@ pub(crate) use terminal_relation::{
     TerminalValueReturnV1,
 };
 
-pub(crate) fn issue_new_home_prefixes_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    entry_home: Option<&VerifiedInstanceEntryHomeLoanV1>,
-) -> BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>> {
-    scan_new_home_flow(
-        input,
-        selected,
-        std::iter::empty(),
-        entry_home,
-        None,
-        &[],
-        false,
-        &BTreeSet::new(),
-        &mut |_, _| Ok::<_, std::convert::Infallible>(false),
-        &mut |_| Ok(false),
-        &mut |_| Ok(None),
-        &mut crate::mir::resolved_semantics::home_new_prefix::NoScalarFieldSourceV1,
-        &mut |_, _| Ok(None),
-        // The bounded sibling consults no dominated-view draft: a `Handle`
-        // leaf stays truthfully uncovered on this lane — the verified
-        // completion lane owns the issuer predicate.
-        &mut |_, _| Ok(false),
-        &mut |_| Ok(None),
-        &mut |_| Ok(None),
-    )
-    .unwrap_or_else(|never| match never {})
-    .0
-}
 
 #[path = "home_new_prefix_arguments.rs"]
 mod arguments;

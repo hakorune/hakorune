@@ -4,7 +4,9 @@
 //! declaration facts. It deliberately has no Home, Query-behavior, target,
 //! Recipe, MIR, or physical-ABI authority.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::parser::{
@@ -114,6 +116,7 @@ impl ResolverNominalTypeEnvironmentV1 {
         })
     }
 
+    #[cfg(test)]
     fn brand(&self) -> ResolverCatalogBrandV1 {
         self.brand
     }
@@ -127,6 +130,7 @@ impl ResolverNominalTypeEnvironmentV1 {
             .map(|declaration| (declaration.source_name.as_ref(), declaration.type_id))
     }
 
+    #[cfg(test)]
     fn declaration(
         &self,
         statement_ordinal: u32,
@@ -227,6 +231,7 @@ impl VerifiedInstanceMethodDeclarationV1 {
 
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum InstanceMethodDeclarationIssueV1 {
     HandoffRowsEmpty,
@@ -266,8 +271,10 @@ pub(crate) enum InstanceMethodDeclarationIssueV1 {
     },
 }
 
+#[cfg(test)]
 pub(crate) struct SemanticInstanceDeclarationIssuerV1;
 
+#[cfg(test)]
 impl SemanticInstanceDeclarationIssuerV1 {
     pub(crate) fn issue(
         handoff: ParserBoxResolverSourceHandoffV1,
@@ -338,6 +345,7 @@ impl SemanticInstanceDeclarationIssuerV1 {
     }
 }
 
+#[cfg(test)]
 fn issue_method(
     resolver_brand: ResolverCatalogBrandV1,
     nominal_box_type: ResolverNominalBoxTypeIdV1,
@@ -360,6 +368,7 @@ fn issue_method(
     })
 }
 
+#[cfg(test)]
 fn issue_signature(
     method: &ResolverBoxMethodSourceRowV1,
 ) -> Result<VerifiedSemanticCallableSignatureV1, InstanceMethodDeclarationIssueV1> {
@@ -388,6 +397,7 @@ fn issue_signature(
     })
 }
 
+#[cfg(test)]
 fn resolve_type(
     method: &str,
     type_name: &str,

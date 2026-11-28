@@ -158,14 +158,14 @@ fn received_call_branch_join_requires_same_exact_acquisition() {
     let mut first = PrefixLocalFlow::new(input);
     first.install_received_nullable(rows[0].0, &rows[0].1);
     let same = first.clone();
-    assert!(first.join_branch(&same));
+    assert!(first.join_branch_at(&same, None));
     assert_eq!(
         first.received_call_acquisition(rows[0].0),
         Some((&rows[0].1, true))
     );
     let mut drifted = same.clone();
     drifted.install_received_nullable(rows[0].0, &rows[1].1);
-    assert!(!first.join_branch(&drifted));
+    assert!(!first.join_branch_at(&drifted, None));
     assert_eq!(
         first.received_call_acquisition(rows[0].0),
         Some((&rows[0].1, true))

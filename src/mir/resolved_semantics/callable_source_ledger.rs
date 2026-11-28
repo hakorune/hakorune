@@ -23,54 +23,9 @@ use super::{
     VerifiedResolvedLoopSourceV1, VerifiedResolvedSourceSiteInventoryV1,
 };
 
-/// The source families intentionally exposed by the first callable ledger.
-///
-/// This is an inventory vocabulary, not a Loop selector.  Keeping the family
-/// names explicit makes an omitted resolver row visible at the API boundary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum CallableSourceRowFamilyV1 {
-    Declaration,
-    LexicalRef,
-    AssignmentTarget,
-    DirectCall,
-    MethodCall,
-    Exit,
-    LambdaCapture,
-    LoopMembership,
-}
 
-impl CallableSourceRowFamilyV1 {
-    pub(crate) const ALL: [Self; 8] = [
-        Self::Declaration,
-        Self::LexicalRef,
-        Self::AssignmentTarget,
-        Self::DirectCall,
-        Self::MethodCall,
-        Self::Exit,
-        Self::LambdaCapture,
-        Self::LoopMembership,
-    ];
-}
 
-/// Explicit presence state for one resolver-owned row family.
-///
-/// `Empty` means the sealed owner has no row in that family. It is not an
-/// implicit fallback or an unsupported-source claim; unsupported/opaque
-/// source dispositions belong to the later source-to-Recipe map.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CallableSourceRowDispositionV1 {
-    Published(usize),
-    Empty,
-}
 
-impl CallableSourceRowDispositionV1 {
-    pub(crate) const fn count(self) -> usize {
-        match self {
-            Self::Published(count) => count,
-            Self::Empty => 0,
-        }
-    }
-}
 
 /// Construction rejection for a callable view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -324,12 +279,6 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.loop_sites()
     }
 
-    #[cfg(test)]
-    pub(crate) fn direct_call_targets(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, ResolvedDirectCallTargetV1)> {
-        self.function.direct_call_targets()
-    }
 
     pub(crate) fn method_calls(
         &self,
@@ -366,30 +315,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.forest.ordered_capture_demands(self.owner)
     }
 
-    #[cfg(test)]
-    pub(crate) fn family_count(&self, family: CallableSourceRowFamilyV1) -> usize {
-        match family {
-            CallableSourceRowFamilyV1::Declaration => self.declaration_sites().count(),
-            CallableSourceRowFamilyV1::LexicalRef => self.variable_refs().count(),
-            CallableSourceRowFamilyV1::AssignmentTarget => self.assignment_targets().count(),
-            CallableSourceRowFamilyV1::DirectCall => self.direct_call_targets().count(),
-            CallableSourceRowFamilyV1::MethodCall => self.method_calls().count(),
-            CallableSourceRowFamilyV1::Exit => self.resolved_exits().count(),
-            CallableSourceRowFamilyV1::LambdaCapture => self.capture_demands().len(),
-            CallableSourceRowFamilyV1::LoopMembership => self.function.loop_region_bundle_count(),
-        }
-    }
 
-    #[cfg(test)]
-    pub(crate) fn family_disposition(
-        &self,
-        family: CallableSourceRowFamilyV1,
-    ) -> CallableSourceRowDispositionV1 {
-        match self.family_count(family) {
-            0 => CallableSourceRowDispositionV1::Empty,
-            count => CallableSourceRowDispositionV1::Published(count),
-        }
-    }
 
     /// Issue exact Loop membership and frame identity from the sealed index.
     pub(crate) fn only_loop_site(

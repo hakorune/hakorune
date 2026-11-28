@@ -17,6 +17,7 @@ impl FunctionOriginV1 {
         }
     }
 
+    #[cfg(test)]
     pub const fn compilation_unit_ordinal(self) -> u32 {
         self.compilation_unit_ordinal
     }

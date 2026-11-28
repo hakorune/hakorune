@@ -86,7 +86,7 @@ pub(crate) use ids::{
     LoopNodeKeyV1, LoopValueKeyV1,
 };
 pub(crate) use join_sig::{
-    issue_sole_root_carrier_join_closure_v2, LoopJoinClosureRejectV2, LoopJoinLogicalTransferRejectV2,
+    LoopJoinClosureRejectV2, LoopJoinLogicalTransferRejectV2,
     LoopJoinLogicalTransferViewV2, VerifiedLoopJoinClosureV2,
 };
 #[cfg(test)]

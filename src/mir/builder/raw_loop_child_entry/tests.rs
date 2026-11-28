@@ -17,7 +17,6 @@ use crate::mir::builder::MirBuilder;
 use crate::mir::resolved_semantics::{
     FunctionOwnerIssuerV1, SourceBodyKindV1, SourcePathSegmentV1, SourcePathV1,
 };
-use crate::mir::source_call_target::issue_source_bound_core_method_calls_v1;
 use hakorune_mir_core::BindingId;
 
 fn span() -> Span {

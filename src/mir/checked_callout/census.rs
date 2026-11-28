@@ -99,11 +99,13 @@ impl CheckedCallOutEndCensusV1 {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct CheckedCallOutFunctionCensusViewV1<'a> {
     sites: &'a [CheckedCallOutSiteCensusV1],
     ends: &'a [CheckedCallOutEndCensusV1],
 }
 
+#[cfg(test)]
 impl<'a> CheckedCallOutFunctionCensusViewV1<'a> {
     pub(crate) fn sites(&self) -> &'a [CheckedCallOutSiteCensusV1] {
         self.sites
@@ -128,12 +130,10 @@ pub(crate) struct VerifiedCheckedCallOutFunctionV1 {
 }
 
 impl VerifiedCheckedCallOutFunctionV1 {
-    pub(crate) fn site_count(&self) -> usize {
-        self.sites.len()
-    }
 
     /// The callback prevents the borrowed census from escaping into a second
     /// plan/authority.  Callers must immediately project or cross-check it.
+    #[cfg(test)]
     pub(crate) fn with_view<R>(
         &self,
         f: impl for<'a> FnOnce(CheckedCallOutFunctionCensusViewV1<'a>) -> R,

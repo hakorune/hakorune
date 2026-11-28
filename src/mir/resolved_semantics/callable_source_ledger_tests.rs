@@ -1,10 +1,10 @@
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span, UnaryOperator};
 
 use super::{
-    CallableSourceLedgerRejectV1, CallableSourceRowDispositionV1, CallableSourceRowFamilyV1,
+    CallableSourceLedgerRejectV1,
     FunctionOwnerIssuerV1, FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1,
     OwnedExprSiteV1, ResolvedLiteralSourceV1, ResolvedLoopRegionLookupErrorV1,
-    ResolvedUnaryOperatorV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
+    ResolvedUnaryOperatorV1, SourceExprSiteV1, SourceNodeSiteV1,
     SourcePathSegmentV1, SourceStmtSiteV1,
 };
 
@@ -194,14 +194,7 @@ fn ledger_exposes_typed_rows_and_resolver_identity_without_a_copy() {
     assert!(view.source_site_inventory().contains_statement(&stmt(2)));
     assert_eq!(view.capture_demands().len(), 0);
 
-    assert!(view.family_count(CallableSourceRowFamilyV1::Declaration) > 0);
-    assert!(view.family_count(CallableSourceRowFamilyV1::AssignmentTarget) > 0);
-    assert!(view.family_count(CallableSourceRowFamilyV1::LoopMembership) > 0);
-    assert_eq!(CallableSourceRowFamilyV1::ALL.len(), 8);
-    for family in CallableSourceRowFamilyV1::ALL {
-        let disposition = view.family_disposition(family);
-        assert_eq!(disposition.count(), view.family_count(family));
-    }
+    assert!(view.loop_sites().next().is_some());
     let declaration_sites = view.declaration_sites().collect::<Vec<_>>();
     assert_eq!(
         declaration_sites.len(),
@@ -210,19 +203,12 @@ fn ledger_exposes_typed_rows_and_resolver_identity_without_a_copy() {
             .collect::<std::collections::BTreeSet<_>>()
             .len()
     );
-    assert!(matches!(
-        view.family_disposition(CallableSourceRowFamilyV1::DirectCall),
-        CallableSourceRowDispositionV1::Empty
-    ));
-    assert!(matches!(
-        view.family_disposition(CallableSourceRowFamilyV1::MethodCall),
-        CallableSourceRowDispositionV1::Empty
-    ));
-    assert_eq!(
-        view.family_disposition(CallableSourceRowFamilyV1::Declaration)
-            .count(),
-        1
-    );
+    assert!(view
+        .source_site_inventory()
+        .expression_sites()
+        .all(|site| view.direct_call_target(site).is_none()));
+    assert!(view.method_calls().next().is_none());
+
 }
 
 #[test]
@@ -266,7 +252,7 @@ fn ledger_seals_method_call_receiver_arguments_and_result_without_ast_borrows() 
     assert!(row.arguments().iter().all(|argument| view
         .source_site_inventory()
         .contains_expression(argument.site())));
-    assert_eq!(view.family_count(CallableSourceRowFamilyV1::MethodCall), 1);
+    assert_eq!(view.method_calls().count(), 1);
 }
 
 #[test]

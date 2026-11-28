@@ -191,7 +191,7 @@ fn source_backed_loop_accepts_exact_early_and_terminal_return_set() {
 fn explicit_value_return_seals_exact_site_target_and_empty_cleanup() {
     let completion = verify(vec![return_stmt(Some(literal(7)))]).unwrap();
     assert!(completion.returns_value());
-    assert!(!completion.is_implicit_void());
+    assert!(!matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
     assert_eq!(completion.unreachable_suffix_count(), 0);
     assert!(completion.cleanup().crossed_scopes().is_empty());
     assert_eq!(
@@ -223,7 +223,7 @@ fn explicit_value_return_seals_exact_site_target_and_empty_cleanup() {
 fn bare_return_is_not_implicit_fallthrough() {
     let completion = verify(vec![return_stmt(None)]).unwrap();
     assert!(!completion.returns_value());
-    assert!(!completion.is_implicit_void());
+    assert!(!matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
     assert!(completion.explicit_site().is_some());
     assert!(completion.cleanup().crossed_scopes().is_empty());
     assert!(matches!(
@@ -277,7 +277,7 @@ fn explicit_null_and_value_returns_share_one_value_classification() {
 fn implicit_void_is_a_separate_exact_completion_form() {
     let completion = verify(vec![literal(1)]).unwrap();
     assert!(!completion.returns_value());
-    assert!(completion.is_implicit_void());
+    assert!(matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
     assert!(completion.explicit_site().is_none());
     assert!(completion.cleanup().crossed_scopes().is_empty());
     assert_eq!(completion.target_function().owner(), completion.owner());
@@ -325,7 +325,7 @@ fn statement_tails_remain_unit_completion() {
     ];
     for body in cases {
         let completion = verify(body).unwrap();
-        assert!(completion.is_implicit_void());
+        assert!(matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
         assert!(completion.explicit_site().is_none());
     }
 }
@@ -458,7 +458,7 @@ fn loop_control_only_is_implicit_completion_not_a_return() {
     })])
     .unwrap();
 
-    assert!(completion.is_implicit_void());
+    assert!(matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
     assert!(completion.explicit_sites().is_empty());
     assert!(matches!(
         completion.function_exit_contract().coverage(),
@@ -616,7 +616,7 @@ fn void_early_exits_with_fallthrough_terminal_seal_unit_set_with_implicit_end() 
     let early = if_stmt(literal(1), vec![return_stmt(None)], None);
     let completion = verify(vec![early, local("x", literal(1))]).unwrap();
     assert!(!completion.returns_value());
-    assert!(!completion.is_implicit_void());
+    assert!(!matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
     assert_eq!(completion.explicit_sites().len(), 1);
     let (body, end) = completion.implicit_body_end().unwrap();
     assert_eq!(body.owner(), completion.owner());

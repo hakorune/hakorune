@@ -351,8 +351,8 @@ fn blockexpr_region_contains_only_its_prelude_and_tail_descendants() {
 #[test]
 fn resolver_accepts_empty_blockexpr_as_one_exact_scope_region_pair() {
     let product = resolve(&function(vec![block_expr(Vec::new(), int(1))]));
-    assert_eq!(product.scope_count(), 3);
-    assert_eq!(product.region_count(), 3);
+    assert_eq!(product.scopes().count(), 3);
+    assert_eq!(product.regions().count(), 3);
     assert_eq!(
         product
             .scope(ScopeId::new(product.owner(), 2))
@@ -503,8 +503,8 @@ fn nested_blockexprs_get_independent_lexical_pairs() {
         vec![local("outer", int(1))],
         block_expr(vec![local("inner", var("outer"))], var("inner")),
     )]));
-    assert_eq!(product.scope_count(), 4);
-    assert_eq!(product.region_count(), 4);
+    assert_eq!(product.scopes().count(), 4);
+    assert_eq!(product.regions().count(), 4);
     let outer = product.scope(ScopeId::new(product.owner(), 2)).unwrap();
     let inner = product.scope(ScopeId::new(product.owner(), 3)).unwrap();
     assert_eq!(outer.kind(), ScopeKindV1::BlockExpr);

@@ -55,22 +55,6 @@ pub fn is_joinir_exit_bypass_target(func_name: &str) -> bool {
     matches!(func_name, "Main.skip/1" | "FuncScannerBox.trim/1")
 }
 
-/// Load bypass flags from environment variables
-///
-/// Returns (skip_pinned, skip_carrier, skip_exit) tuple
-pub fn load_bypass_flags_from_env() -> (bool, bool, bool) {
-    let skip_pinned = std::env::var("NYASH_BYPASS_PINNED_PHI")
-        .map(|v| v == "1")
-        .unwrap_or(false);
-    let skip_carrier = std::env::var("NYASH_BYPASS_CARRIER_PHI")
-        .map(|v| v == "1")
-        .unwrap_or(false);
-    let skip_exit = std::env::var("NYASH_BYPASS_EXIT_PHI")
-        .map(|v| v == "1")
-        .unwrap_or(false);
-    (skip_pinned, skip_carrier, skip_exit)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,13 +84,5 @@ mod tests {
         assert!(is_joinir_exit_bypass_target("Main.skip/1"));
         assert!(is_joinir_exit_bypass_target("FuncScannerBox.trim/1"));
         assert!(!is_joinir_exit_bypass_target("Other.function/1"));
-    }
-
-    #[test]
-    fn test_load_bypass_flags_default() {
-        // Environment variables may or may not be set, so we just verify it works
-        let (skip_p, skip_c, skip_e) = load_bypass_flags_from_env();
-        // Just ensure it returns booleans
-        let _ = (skip_p, skip_c, skip_e);
     }
 }

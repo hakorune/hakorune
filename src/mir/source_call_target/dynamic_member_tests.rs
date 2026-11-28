@@ -84,7 +84,7 @@ fn unchanged_full_parser_scan_source_issues_exact_dynamic_member_rows() {
         .unwrap()
         .key();
     let rows = targets
-        .all_rows()
+        .rows.iter()
         .filter_map(|((row_caller, _), target)| (row_caller == caller).then_some(target))
         .collect::<Vec<_>>();
     assert_eq!(rows.len(), 2);

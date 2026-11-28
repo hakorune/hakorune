@@ -45,13 +45,7 @@ impl VerifiedLoopJoinClosureV2 {
         super::transfer_view_v2::issue(self)
     }
 
-    pub(crate) fn join_sig(&self) -> &VerifiedLoopJoinSigV2 {
-        &self.join_sig
-    }
 
-    pub(crate) fn after_class(&self) -> LoopValueClassV2 {
-        self.after.class()
-    }
 }
 
 impl VerifiedLoopJoinClosureV2<Box<[VerifiedLoopAfterBinding<LoopValueClassV2>]>> {
@@ -69,7 +63,8 @@ impl VerifiedLoopJoinClosureV2<Box<[VerifiedLoopAfterBinding<LoopValueClassV2>]>
 
 /// Derive the V2 logical control closure without accepting raw owner, key,
 /// JoinSig, or After inputs from the compiler profile.
-pub(crate) fn issue_sole_root_carrier_join_closure_v2(
+#[cfg(test)]
+pub(super) fn issue_sole_root_carrier_join_closure_v2(
     recipe: &VerifiedLoopRecipeV2,
 ) -> Result<VerifiedLoopJoinClosureV2, LoopJoinClosureRejectV2> {
     let root = recipe.root_loop();

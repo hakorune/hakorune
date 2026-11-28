@@ -301,21 +301,6 @@ impl ShadowResolveErrorV0 {
         }
         Some(diagnostic)
     }
-    /// Script source shapes remain deferred so RootLower retains their user
-    /// diagnostic authority. Receipt/coverage corruption is never a fallback.
-    pub(crate) const fn is_script_source_deferral(&self) -> bool {
-        matches!(
-            self,
-            Self::SameScopeRedeclaration { .. }
-                | Self::UnresolvedName { .. }
-                | Self::ExitOutsideLoop { .. }
-                | Self::UnsupportedStatement { .. }
-                | Self::UnsupportedExpression { .. }
-                | Self::UnsupportedAssignmentTarget { .. }
-                | Self::FunctionCallArityOverflow { .. }
-                | Self::BlockExprNonLocalExit { .. }
-        )
-    }
 
     /// Preserve a source deferral without collapsing its cause or inventing a
     /// site for an unlocated error. Script and selected-callable adapters use
@@ -435,18 +420,6 @@ mod tests {
             .expr()
     }
 
-    #[test]
-    fn script_shadow_errors_keep_source_deferral_distinct_from_receipt_invariants() {
-        assert!(ShadowResolveErrorV0::UnsupportedExpression {
-            kind: "Call",
-            site: site(),
-        }
-        .is_script_source_deferral());
-        assert!(
-            !ShadowResolveErrorV0::DuplicateEnumVariantDemand { site: site() }
-                .is_script_source_deferral()
-        );
-    }
 
     #[test]
     fn script_deferral_preserves_located_and_unlocated_states() {

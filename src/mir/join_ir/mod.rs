@@ -16,6 +16,7 @@
 //! - 最小限の命令セット
 //! - Debug 出力で妥当性確認
 //!
+#[cfg(test)]
 use std::collections::BTreeMap;
 
 use crate::mir::ValueId;
@@ -63,44 +64,13 @@ impl JoinContId {
 /// 変数ID（Phase 26-H では MIR の ValueId を再利用）
 pub type VarId = ValueId;
 
-/// Phase 27.4-A: ループ header φ の意味を表す構造（Pinned/Carrier 分類）
-///
-/// HeaderPhiBuilder が生成していた「ループ変数の合流」を JoinIR の loop_step 引数として表現するためのヘルパー。
-///
-/// 用語:
-/// - **Pinned**: ループ中で値が変わらない変数（例: skip_ws の s, n / trim の str, b）
-/// - **Carrier**: ループで更新される変数（例: skip_ws の i / trim の e）
-///
-/// Phase 27.4 では minimal/trim 用に手動で構成するが、将来は LoopScopeShape から自動導出する。
-#[derive(Debug, Clone)]
-pub(crate) struct LoopHeaderShape {
-    /// Pinned: ループ中で不変の変数リスト（初期値がそのまま使われる）
-    pinned: Vec<ValueId>,
-    /// Carrier: ループで更新される変数リスト（φ ノードで合流が必要）
-    carriers: Vec<ValueId>,
-}
-
-impl LoopHeaderShape {
-    /// Phase 27.4-A: 手動で Pinned/Carrier を指定して構築
-    pub(crate) fn new_manual(pinned: Vec<ValueId>, carriers: Vec<ValueId>) -> Self {
-        LoopHeaderShape { pinned, carriers }
-    }
-
-    /// loop_step 関数の引数リストを生成（pinned → carrier の順）
-    pub(crate) fn to_loop_step_params(&self) -> Vec<ValueId> {
-        let mut params = self.pinned.clone();
-        params.extend(self.carriers.clone());
-        params
-    }
-}
 
 /// JoinIR フェーズメタデータ。
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JoinIrPhase {
     /// Lowering 直後の構造化 JoinIR（semantic loop routes / CarrierInfo / Boundary / ExitLine）
     Structured,
-    /// 将来導入予定の正規化済み JoinIR（関数＋継続＋Env、TailCall-only）
-    Normalized,
 }
 
 /// JoinIR 関数
@@ -435,23 +405,21 @@ pub enum CompareOp {
 }
 
 /// JoinIR モジュール（複数の関数を保持）
+#[cfg(test)]
 #[derive(Debug, Clone)]
 pub struct JoinModule {
     /// 関数マップ
     pub functions: BTreeMap<JoinFuncId, JoinFunction>,
 
-    /// エントリーポイント関数ID
-    pub entry: Option<JoinFuncId>,
-
     /// JoinIR のフェーズ（構造化 / 正規化）
     pub phase: JoinIrPhase,
 }
 
+#[cfg(test)]
 impl JoinModule {
     pub fn new() -> Self {
         Self {
             functions: BTreeMap::new(),
-            entry: None,
             phase: JoinIrPhase::Structured,
         }
     }
@@ -464,32 +432,10 @@ impl JoinModule {
         self.phase == JoinIrPhase::Structured
     }
 
-    pub fn is_normalized(&self) -> bool {
-        self.phase == JoinIrPhase::Normalized
-    }
 
-    pub fn mark_normalized(&mut self) {
-        self.phase = JoinIrPhase::Normalized;
-    }
 
-    // Phase 132-Post: Box-First principle - encapsulate function search logic
-    /// Find function by name
-    pub fn get_function_by_name(&self, name: &str) -> Option<&JoinFunction> {
-        self.functions.values().find(|f| f.name == name)
-    }
-
-    /// Find function by name or panic with descriptive message
-    pub fn require_function(&self, name: &str, context: &str) -> &JoinFunction {
-        self.get_function_by_name(name)
-            .unwrap_or_else(|| panic!("{}: missing required function '{}'", context, name))
-    }
 }
 
-impl Default for JoinModule {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -523,22 +469,5 @@ mod tests {
         assert!(module.is_structured());
     }
 
-    #[test]
-    fn test_mark_normalized() {
-        let mut module = JoinModule::new();
-        assert!(module.is_structured());
-        module.mark_normalized();
-        assert!(module.is_normalized());
-    }
 
-    #[test]
-    fn loop_header_shape_params_order_is_pinned_then_carrier() {
-        // Phase 27.4-A: to_loop_step_params() が pinned→carriers の順を返すことを保証
-        let v1 = ValueId(1);
-        let v2 = ValueId(2);
-        let v3 = ValueId(3);
-        let shape = LoopHeaderShape::new_manual(vec![v1, v2], vec![v3]);
-        let params = shape.to_loop_step_params();
-        assert_eq!(params, vec![v1, v2, v3]);
-    }
 }

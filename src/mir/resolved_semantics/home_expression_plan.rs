@@ -35,9 +35,9 @@ pub(super) use field_write_expression::qualify_field_write_expression_v1;
 pub(crate) use field_write_expression::QualifiedFieldWriteRhsV1;
 #[path = "home_bool_condition.rs"]
 mod condition;
-pub(crate) use condition::{
-    qualify_bool_condition_v1, qualify_condition_expression_v1, CheckedBoolConditionFrameV1,
-};
+#[cfg(test)]
+pub(crate) use condition::qualify_bool_condition_v1;
+pub(crate) use condition::{qualify_condition_expression_v1, CheckedBoolConditionFrameV1};
 #[path = "home_argument_expression.rs"]
 mod argument_expression;
 #[path = "home_expression_operations.rs"]

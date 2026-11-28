@@ -5,12 +5,10 @@
 //! CAT0-S0 itself issues no owners and builds no callable index.
 
 use crate::ast::ASTNode;
+#[cfg(test)]
+use super::{CallableHeaderSyntaxViewV1, CallableModuleHeaderSyntaxErrorV1, CallableModuleHeaderSyntaxViewV1};
 
-use super::{
-    CallableHeaderSyntaxViewV1, CallableModuleHeaderSyntaxErrorV1,
-    CallableModuleHeaderSyntaxViewV1, LocatedCallableHeaderSyntaxViewV1,
-    SourceCallableDeclarationSiteV1,
-};
+use super::{LocatedCallableHeaderSyntaxViewV1, SourceCallableDeclarationSiteV1};
 
 #[derive(Debug)]
 struct CanonicalProgramSyntaxOwnerV1 {
@@ -24,6 +22,7 @@ pub(crate) struct VerifiedCallableHeaderSourceUnitV1 {
 }
 
 impl VerifiedCallableHeaderSourceUnitV1 {
+    #[cfg(test)]
     pub(crate) fn seal_header_surface(
         program: ASTNode,
     ) -> Result<Self, CallableModuleHeaderSyntaxErrorV1> {
@@ -35,6 +34,7 @@ impl VerifiedCallableHeaderSourceUnitV1 {
         Self::seal_exact_sites(program, declaration_sites)
     }
 
+    #[cfg(test)]
     pub(crate) fn seal_exact_sites(
         program: ASTNode,
         declaration_sites: Box<[SourceCallableDeclarationSiteV1]>,
@@ -48,6 +48,7 @@ impl VerifiedCallableHeaderSourceUnitV1 {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn validate_exact_sites(
         program: &ASTNode,
         declaration_sites: &[SourceCallableDeclarationSiteV1],

@@ -123,31 +123,6 @@ pub(crate) fn issue_lexical_local_call<E>(
     )))
 }
 
-/// A selected producer failure is retained by scan and cannot retry old lanes.
-/// Nullable and Handle use the same source witness and independent refusal type.
-pub(crate) fn issue_received_producer_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    statement: &SourceStmtSiteV1,
-    site: &OwnedExprSiteV1,
-    declaration: SourceBindingSiteV1,
-    destination: BindingRefV1,
-    prior_homes: &[LiveHomeV1],
-    borrowed_arguments: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-) -> Result<Option<Result<LocalCallObservationV1, HomePrefixUnavailableV1>>, E> {
-    issue_received_producer_local_call_with_alias_v1(
-        input,
-        statement,
-        site,
-        declaration,
-        destination,
-        prior_homes,
-        None,
-        borrowed_arguments,
-    )
-}
 
 /// A declared field alias may receive an owned result without becoming an
 /// owned receiver Home. Its exact alias class is checked against the original

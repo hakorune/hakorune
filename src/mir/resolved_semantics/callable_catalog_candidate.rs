@@ -85,6 +85,7 @@ impl VerifiedOwnerFreeCallableCatalogSourceUnitV1 {
         (self.source, self.candidates_by_site)
     }
 
+    #[cfg(test)]
     pub(crate) fn source_site_for_key(
         &self,
         key: &CanonicalCallableKeyV1,
@@ -92,6 +93,7 @@ impl VerifiedOwnerFreeCallableCatalogSourceUnitV1 {
         self.site_by_key.get(key).copied()
     }
 
+    #[cfg(test)]
     pub(crate) fn source_site_for_symbol(
         &self,
         symbol: &CanonicalCallableSymbolV1,

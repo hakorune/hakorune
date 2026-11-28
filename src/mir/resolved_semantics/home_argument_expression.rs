@@ -54,43 +54,11 @@ impl CheckedArgumentExpressionFrameV1 {
     pub(crate) fn source_loan(&self) -> &ArgumentExpressionSourceLoanV1 {
         &self.source_loan
     }
-    pub(crate) fn static_reads(&self) -> Vec<&super::super::StaticTextReadV1> {
-        self.evaluation
-            .references()
-            .values()
-            .filter_map(|read| match read {
-                CheckedExpressionReferenceV1::StaticText(read) => Some(read),
-                _ => None,
-            })
-            .collect()
-    }
-    pub(crate) fn residence_reads(
-        &self,
-    ) -> Vec<&super::initializer_expression::TextResidenceReadV1> {
-        self.evaluation
-            .references()
-            .values()
-            .filter_map(|read| match read {
-                CheckedExpressionReferenceV1::Residence(read) => Some(read),
-                _ => None,
-            })
-            .collect()
-    }
     pub(crate) fn source(&self) -> &Rc<ExpressionSourcePlanV1> {
         self.evaluation.source()
     }
     pub(crate) fn prior_homes(&self) -> &[LiveHomeV1] {
         self.evaluation.prior_homes()
-    }
-    pub(crate) fn text_reads(&self) -> Vec<&BorrowedFormalEntryReadRequirementV1> {
-        self.evaluation
-            .references()
-            .values()
-            .filter_map(|read| match read {
-                CheckedExpressionReferenceV1::ArgumentEntry(read) => Some(read),
-                _ => None,
-            })
-            .collect()
     }
     pub(crate) fn references(&self) -> BTreeMap<usize, (BindingRefV1, SourceScalarKind)> {
         self.evaluation

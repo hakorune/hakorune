@@ -133,9 +133,6 @@ impl VerifiedDeclaredInstanceMethodHomeCatalogV1 {
     }
 
 
-    pub(crate) fn home_abis(&self) -> &[VerifiedHomeAbiV1] {
-        &self.home_abis
-    }
 
 }
 

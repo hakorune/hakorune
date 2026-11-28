@@ -31,6 +31,7 @@ impl NewFaultContinuationV1 {
     pub(crate) fn site(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 {
         &self.site
     }
+    #[cfg(test)]
     pub(crate) fn source_scope(&self) -> crate::mir::resolved_semantics::ScopeId {
         self.source_scope
     }
@@ -337,6 +338,7 @@ impl SealedFunctionExitContractV1 {
         self.coverage
     }
 
+    #[cfg(test)]
     pub(crate) const fn return_contract_relation(&self) -> ReturnExitRelationV1 {
         self.return_contract_relation
     }
@@ -465,10 +467,8 @@ impl VerifiedFunctionCompletionV1 {
         )
     }
 
-    pub(crate) const fn is_implicit_void(&self) -> bool {
-        matches!(self, Self::ImplicitVoid(_))
-    }
 
+    #[cfg(test)]
     pub(crate) const fn unreachable_suffix_count(&self) -> u32 {
         match self {
             Self::ExplicitReturn(contract) => contract.unreachable_suffix_count,

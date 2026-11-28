@@ -154,7 +154,7 @@ fn selected_callable_retains_direct_call_observation_without_issuing_target() {
     assert_eq!(observations[0].1.name(), "helper");
     assert_eq!(observations[0].1.arity(), 1);
     assert_eq!(observations[0].1.argument_sites().len(), 1);
-    assert!(product.direct_call_targets().next().is_none());
+    assert!(product.expression_sites().all(|site| product.direct_call_target(site).is_none()));
 }
 
 #[test]

@@ -115,7 +115,7 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
     ] {
         for mutation in 0..10 {
             let mut demands = 0;
-            let result = issue_received_producer_local_call(
+            let result = issue_received_producer_local_call_with_alias_v1(
                 input,
                 statement,
                 &site,
@@ -126,6 +126,7 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
                 },
                 row.binding(),
                 &[super::super::LiveHomeV1::Stable(receiver)],
+                None,
                 &mut |owned, request| {
                     demands += 1;
                     assert_eq!(owned, &site);
@@ -204,13 +205,14 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
             }
         }
     }
-    assert!(issue_received_producer_local_call(
+    assert!(issue_received_producer_local_call_with_alias_v1(
         input,
         statement,
         &site,
         declaration.clone(),
         row.binding(),
         &[],
+        None,
         &mut |_, _| -> Result<Option<BorrowedCallArgumentsV1>, String> {
             panic!("non-Home local never demands a sibling ingress error")
         },

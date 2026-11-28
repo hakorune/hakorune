@@ -206,13 +206,6 @@ impl VerifiedResolvedFunctionV1 {
         self.core.lowering_roots
     }
 
-    pub fn binding_ref(&self, id: BindingId) -> Option<BindingRefV1> {
-        self.core
-            .data
-            .bindings
-            .contains_key(&id)
-            .then(|| BindingRefV1::new(self.core.data.owner, id))
-    }
 
     pub fn binding(&self, id: BindingRefV1) -> Option<&ResolvedBindingRecordV1> {
         (id.owner() == self.core.data.owner)
@@ -296,15 +289,6 @@ impl VerifiedResolvedFunctionV1 {
         self.core.data.direct_call_targets.get(site).copied()
     }
 
-    pub(crate) fn direct_call_targets(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, ResolvedDirectCallTargetV1)> {
-        self.core
-            .data
-            .direct_call_targets
-            .iter()
-            .map(|(site, target)| (site, *target))
-    }
 
     pub(crate) fn direct_call_observations(
         &self,
@@ -374,13 +358,7 @@ impl VerifiedResolvedFunctionV1 {
         self.core.data.bindings.len()
     }
 
-    pub fn scope_count(&self) -> usize {
-        self.core.data.scopes.len()
-    }
 
-    pub fn region_count(&self) -> usize {
-        self.core.data.regions.len()
-    }
 
     pub fn normalized_graph(&self) -> &NormalizedResolvedFunctionGraphV1 {
         &self.core.normalized

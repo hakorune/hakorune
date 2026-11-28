@@ -230,13 +230,13 @@ fn sealed_product_exposes_read_only_owner_scoped_records() {
     let owner = owner();
     let binding = BindingId::new(11);
     let verified = seal(sample_data(owner, binding));
-    let binding_ref = verified.binding_ref(binding).unwrap();
+    let binding_ref = BindingRefV1::new(verified.owner(), binding);
 
     assert_eq!(verified.owner(), owner);
     assert_eq!(verified.function_origin().function_ordinal(), 3);
     assert_eq!(verified.binding_count(), 1);
-    assert_eq!(verified.scope_count(), 2);
-    assert_eq!(verified.region_count(), 2);
+    assert_eq!(verified.scopes().count(), 2);
+    assert_eq!(verified.regions().count(), 2);
     assert_eq!(
         verified.binding(binding_ref).unwrap().diagnostic_name(),
         "x"
@@ -323,13 +323,13 @@ fn binding_arena_does_not_assume_dense_or_zero_based_canonical_ids() {
     let owner = owner();
     let binding = BindingId::new(42);
     let verified = seal(sample_data(owner, binding));
-    let binding_ref = verified.binding_ref(binding).unwrap();
+    let binding_ref = BindingRefV1::new(verified.owner(), binding);
 
     assert_eq!(
         verified.binding(binding_ref).unwrap().diagnostic_name(),
         "x"
     );
-    assert!(verified.binding_ref(BindingId::new(0)).is_none());
+    assert!(verified.binding(BindingRefV1::new(verified.owner(), BindingId::new(0))).is_none());
 }
 
 #[test]

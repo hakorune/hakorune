@@ -448,6 +448,7 @@ pub(crate) fn verify_incoming(
     Ok(checked.into_boxed_slice())
 }
 impl SourceLoopScanSummaryV1 {
+    #[cfg(test)]
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn all_ports_available(&self) -> bool {
         !self.refused && self.ports.iter().all(|port| port.unavailable.is_none())
     }

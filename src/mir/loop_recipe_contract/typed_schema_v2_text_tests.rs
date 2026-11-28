@@ -1,6 +1,6 @@
 //! Wire/logical evidence only; no resolver or physical profile is activated.
 use super::ids::*;
-use super::join_sig::{issue_sole_root_carrier_join_closure_v2, LoopJoinEdgeRoleV1};
+use super::join_sig::{issue_root_carrier_join_closure_v2, LoopJoinEdgeRoleV1};
 use super::schema_v2::*;
 use super::typed_schema_v2::{LoopRecipeV2RejectReason, LoopRecipeVerifierV2};
 
@@ -96,11 +96,11 @@ fn const_text_wire_preserves_bytes_and_join_sig_tracks_the_normal_result() {
         );
         let verified = LoopRecipeVerifierV2::verify(decoded).expect("typed Text result");
         let closure =
-            issue_sole_root_carrier_join_closure_v2(&verified).expect("logical transfers");
-        assert_eq!(closure.after_class(), LoopValueClassV2::Text);
-        let signature = closure.join_sig().as_sig();
-        let backedge = signature.loops[0]
-            .edges
+            issue_root_carrier_join_closure_v2(&verified).expect("logical transfers");
+        let transfers = closure.logical_transfer_view().expect("transfer view");
+        let [after] = transfers.afters() else { panic!("expected one After binding") };
+        assert_eq!(after.class(), LoopValueClassV2::Text);
+        let backedge = transfers.boundaries()
             .iter()
             .find(|edge| edge.role == LoopJoinEdgeRoleV1::Backedge)
             .expect("backedge");
@@ -203,10 +203,10 @@ fn closed_bool_region_preserves_short_circuit_and_fault_before_one_normal_result
         family: LoopOperationFaultFamilyV2::BoolExpression, normal_result: LoopValueKeyV1::new(2),
     });
     let verified = LoopRecipeVerifierV2::verify(input).unwrap();
-    let closure = issue_sole_root_carrier_join_closure_v2(&verified).unwrap();
-    let sig = closure.join_sig().as_sig();
-    assert_eq!(sig.branches.len(), 1, "Bool's internal merge is not another source If or Break");
-    assert_eq!(sig.loops[0].edges.iter().filter(|edge| edge.role == LoopJoinEdgeRoleV1::Break).count(), 1);
+    let closure = issue_root_carrier_join_closure_v2(&verified).unwrap();
+    let transfers = closure.logical_transfer_view().unwrap();
+    assert_eq!(transfers.branches().len(), 1, "Bool's internal merge is not another source If or Break");
+    assert_eq!(transfers.summary_transfers().iter().filter(|edge| edge.role == LoopJoinEdgeRoleV1::Break).count(), 1);
     }
 }
 

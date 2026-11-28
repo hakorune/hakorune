@@ -2,8 +2,32 @@ use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
 
 use super::{
     BodyExpressionShapeV1, BodyStatementShapeV1, FunctionSemanticResolverSessionV1,
-    FunctionSyntaxViewV1, ReceiverPolicyV1, SourcePathSegmentV1,
+    FunctionSyntaxViewV1, ReceiverPolicyV1, ResolveOwnerForestErrorV1, SourcePathSegmentV1,
+    VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedFunctionV1, VerifiedSemanticOwnerForestV1,
 };
+
+struct ResolvedShapeFixture {
+    forest: VerifiedSemanticOwnerForestV1,
+    shape: VerifiedResolvedBodyShapeInventoryV1,
+}
+
+impl ResolvedShapeFixture {
+    fn function(&self) -> &VerifiedResolvedFunctionV1 {
+        self.forest.owner(self.shape.owner()).expect("root function")
+    }
+
+    fn body_shape(&self) -> &VerifiedResolvedBodyShapeInventoryV1 {
+        &self.shape
+    }
+}
+
+fn resolve_shape(view: FunctionSyntaxViewV1<'_>) -> Result<ResolvedShapeFixture, ResolveOwnerForestErrorV1> {
+    let mut resolver = FunctionSemanticResolverSessionV1::new(0)
+        .map_err(ResolveOwnerForestErrorV1::Function)?;
+    let (forest, mut shapes) = resolver.resolve_forest_with_body_shapes(view)?;
+    let shape = shapes.remove(&forest.roots()[0]).expect("root body shape");
+    Ok(ResolvedShapeFixture { forest, shape })
+}
 
 fn function(body: Vec<ASTNode>, is_static: bool) -> ASTNode {
     ASTNode::FunctionDeclaration {
@@ -37,9 +61,7 @@ fn resolved_shape_keeps_static_current_owner_me_without_forging_a_receiver_bindi
     let ASTNode::FunctionDeclaration { params, body, .. } = &tree else {
         unreachable!("fixture is a function")
     };
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_borrowed_function_parts(
+    let product = resolve_shape(FunctionSyntaxViewV1::from_borrowed_function_parts(
             params,
             body,
             ReceiverPolicyV1::StaticCurrentOwner,
@@ -91,9 +113,7 @@ fn resolved_shape_issues_typed_block_expr_and_exact_expectation() {
         vec![return_value(Some(block_expr(Vec::new(), int(1))))],
         true,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     assert!(product
         .body_shape()
@@ -114,9 +134,7 @@ fn resolved_shape_issues_typed_block_expr_and_exact_expectation() {
 #[test]
 fn resolved_shape_issues_zero_block_expr_expectation_without_defaulting_a_count() {
     let tree = function(vec![return_value(Some(int(1)))], true);
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let expectation =
         super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
@@ -133,9 +151,7 @@ fn resolved_shape_counts_nested_block_expr_pairs_from_the_same_source_product() 
         )))],
         true,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let expectation =
         super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
@@ -150,13 +166,9 @@ fn resolved_shape_expectation_rejects_a_foreign_body_shape_owner() {
         true,
     );
     let without_block = function(vec![return_value(Some(int(1)))], true);
-    let first = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&with_block).unwrap())
+    let first = resolve_shape(FunctionSyntaxViewV1::from_ast(&with_block).unwrap())
         .unwrap();
-    let second = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&without_block).unwrap())
+    let second = resolve_shape(FunctionSyntaxViewV1::from_ast(&without_block).unwrap())
         .unwrap();
     assert!(matches!(
         super::issue_resolved_block_expr_expectation_v1(first.function(), second.body_shape()),
@@ -167,9 +179,7 @@ fn resolved_shape_expectation_rejects_a_foreign_body_shape_owner() {
 #[test]
 fn resolved_shape_issues_return_and_exact_value_site() {
     let tree = function(vec![return_value(Some(int(0)))], true);
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
 
     assert_eq!(product.body_shape().owner(), product.function().owner());
@@ -198,9 +208,7 @@ fn resolved_shape_seals_me_as_the_lexical_receiver_binding() {
         }))],
         false,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let me_site = product
         .body_shape()
@@ -242,9 +250,7 @@ fn resolved_shape_issues_declared_instance_method_receiver_source() {
         }))],
         false,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let calls = super::body_shape::issue_resolved_method_call_sources_v1(product.body_shape())
         .expect("declared-instance method source");
@@ -278,9 +284,7 @@ fn resolved_shape_preserves_qualified_receiver_identity_in_the_same_source_row()
         }))],
         true,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let receiver = product
         .body_shape()
@@ -354,9 +358,7 @@ fn resolved_shape_does_not_attach_identity_to_a_lexical_receiver() {
         arguments: vec![int(1)],
         span: Span::unknown(),
     }))];
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_borrowed_function_parts(
+    let product = resolve_shape(FunctionSyntaxViewV1::from_borrowed_function_parts(
             &params,
             &body,
             ReceiverPolicyV1::Absent,
@@ -379,9 +381,7 @@ fn resolved_shape_does_not_attach_identity_to_a_lexical_receiver() {
 #[test]
 fn resolved_shape_keeps_empty_body_as_complete_empty_inventory() {
     let tree = function(Vec::new(), true);
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
 
     assert!(product.body_shape().statements().is_empty());
@@ -402,9 +402,7 @@ fn method_call_source_issuer_rejects_incomplete_or_reordered_argument_relations(
         }))],
         false,
     );
-    let product = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_with_body_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+    let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let shape = product.body_shape();
     assert!(
