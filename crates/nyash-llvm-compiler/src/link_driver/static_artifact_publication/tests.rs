@@ -18,103 +18,7 @@ fn root(label: &str) -> PathBuf {
 }
 
 fn write_candidate_json(path: &Path) -> StaticAotArtifactDescriptorV1 {
-    let value = serde_json::json!({
-        "kind": "MIR",
-        "functions": [{
-            "name": "main",
-            "params": [],
-            "metadata": {},
-            "blocks": [{"id": 0, "instructions": [
-                {"op": "ret", "value": null}
-            ]}]
-        }, {
-            "name": "ParserScanLoopBox.skip_while/4",
-            "params": [0, 1, 2, 3],
-            "metadata": {
-                "a_prime_i64_physical_receipt": {"schema_version": 1},
-                "dynamic_v2_aot_call_admission_v2": {
-                    "schema_version": 2,
-                    "contract_id": "hako.text.scan@1",
-                    "profile": 1,
-                    "abi_revision": 1,
-                    "wire_revision": 2,
-                    "registry_generation": 7,
-                    "return_type": "i64",
-                    "return_lane": "immediate_i64",
-                    "formal_parameters": [
-                        {"role": "src", "value_id": 0, "lane": "opaque_handle"},
-                        {"role": "pos", "value_id": 1, "lane": "immediate_i64"},
-                        {"role": "end", "value_id": 2, "lane": "immediate_i64"},
-                        {"role": "pred_chars", "value_id": 3, "lane": "opaque_handle"}
-                    ],
-                    "plan_stamp": {
-                        "compiler_domain": 3,
-                        "invocation_ordinal": 9
-                    },
-                    "calls": [
-                        {
-                            "role": "substring",
-                            "site_id": 0,
-                            "entry_id": 1,
-                            "symbol": "hako.text.scan.substring.v1",
-                            "abi_revision": 1,
-                            "wire_revision": 2,
-                            "receiver_lane": "opaque_handle",
-                            "argument_lanes": ["immediate_i64", "immediate_i64"],
-                            "result_lane": "opaque_handle",
-                            "lease": "end_authorized",
-                            "normal_shape": "end_authorized_handle",
-                            "outcome_slot": 0,
-                            "normal_result_dst": 20,
-                            "effects": 16
-                        },
-                        {
-                            "role": "index_of",
-                            "site_id": 1,
-                            "entry_id": 2,
-                            "symbol": "hako.text.scan.index_of.v1",
-                            "abi_revision": 1,
-                            "wire_revision": 2,
-                            "receiver_lane": "opaque_handle",
-                            "argument_lanes": ["opaque_handle"],
-                            "result_lane": "immediate_i64",
-                            "lease": "none",
-                            "normal_shape": "immediate_i64",
-                            "outcome_slot": 1,
-                            "normal_result_dst": 21,
-                            "effects": 16
-                        }
-                    ]
-                }
-            },
-            "blocks": [
-                {"id": 0, "instructions": [
-                    {"op": "checked_callout", "site_id": 0, "receiver": 0,
-                     "args": [1, 2], "normal": 2, "fault": 3, "effects": 16}
-                ]},
-                {"id": 1, "instructions": [{"op": "jump", "target": 2}]},
-                {"id": 2, "instructions": [
-                    {"op": "checked_callout_normal_result", "site_id": 0, "dst": 20},
-                    {"op": "checked_callout", "site_id": 1, "receiver": 3,
-                     "args": [20], "normal": 4, "fault": 5, "effects": 16}
-                ]},
-                {"id": 3, "instructions": [
-                    {"op": "checked_callout_fault", "site_id": 0}
-                ]},
-                {"id": 4, "instructions": [
-                    {"op": "checked_callout_normal_result", "site_id": 1, "dst": 21},
-                    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-                    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-                    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-                    {"op": "ret", "value": 21}
-                ]},
-                {"id": 5, "instructions": [
-                    {"op": "checked_callout_fault", "site_id": 1}
-                ]}
-            ]
-        }]
-    });
-    fs::write(path, serde_json::to_vec(&value).expect("json")).expect("write json");
+    fs::write(path, include_bytes!("selected_dynamic_fixture.json")).expect("write json");
     expected_descriptor_from_json(path)
         .expect("valid descriptor")
         .expect("selected descriptor")
@@ -493,7 +397,7 @@ fn boundary_generated_object_survives_exact_link_and_receipt_observation() {
         .arg(repository.join("tools/build_hako_llvmc_ffi.sh"))
         .current_dir(&repository));
     let ffi = repository.join("target/release/libhako_llvmc_ffi.so");
-    emit_boundary_object(ffi, json.clone(), object.clone()).expect("Boundary object");
+    emit_boundary_object(ffi.clone(), json.clone(), object.clone()).expect("Boundary object");
     let final_path = root.join("program");
     let prepared = StaticAotArtifactPublicationTxnV1::prepare_with_linker(
         &json,
@@ -510,10 +414,29 @@ fn boundary_generated_object_survives_exact_link_and_receipt_observation() {
     published
         .write_receipt_json(&json, &receipt_path)
         .expect("write Boundary receipt");
-    assert!(Command::new(&final_path)
-        .status()
-        .expect("launch Boundary artifact")
-        .success());
+    let output = Command::new(&final_path)
+        .output()
+        .expect("launch Boundary artifact");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stdout.is_empty());
+    assert!(output.stderr.is_empty());
+
+    let mut renamed: serde_json::Value =
+        serde_json::from_slice(&fs::read(&json).expect("fixture bytes")).expect("fixture JSON");
+    renamed["functions"][1]["name"] = "Renamed.Scan$predicate/4".into();
+    let renamed_json = root.join("renamed.json");
+    fs::write(
+        &renamed_json,
+        serde_json::to_vec(&renamed).expect("renamed JSON"),
+    )
+    .expect("write renamed JSON");
+    let renamed_object = root.join("renamed.o");
+    assert!(emit_boundary_object(ffi, renamed_json.clone(), renamed_object.clone()).is_err());
+    assert!(!renamed_object.exists());
+    assert!(matches!(
+        expected_descriptor_from_json(&renamed_json),
+        Err(StaticArtifactRejectV1::ForeignDescriptor)
+    ));
     fs::remove_dir_all(root).expect("remove fixture");
 }
 
