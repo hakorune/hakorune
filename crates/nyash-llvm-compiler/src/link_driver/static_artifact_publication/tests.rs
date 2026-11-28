@@ -431,12 +431,83 @@ fn boundary_generated_object_survives_exact_link_and_receipt_observation() {
     )
     .expect("write renamed JSON");
     let renamed_object = root.join("renamed.o");
-    assert!(emit_boundary_object(ffi, renamed_json.clone(), renamed_object.clone()).is_err());
-    assert!(!renamed_object.exists());
-    assert!(matches!(
-        expected_descriptor_from_json(&renamed_json),
-        Err(StaticArtifactRejectV1::ForeignDescriptor)
-    ));
+    emit_boundary_object(ffi, renamed_json.clone(), renamed_object.clone())
+        .expect("renamed Boundary object");
+    let renamed_program = root.join("renamed-program");
+    let renamed_prepared = StaticAotArtifactPublicationTxnV1::prepare_with_linker(
+        &renamed_json,
+        &renamed_object,
+        &renamed_program,
+        &archive,
+        system_linker,
+    )
+    .expect("prepare renamed Boundary artifact");
+    assert_eq!(renamed_prepared.receipt().symbol_census(), (3, 3, 3, 3));
+    let renamed_published = renamed_prepared
+        .commit()
+        .expect("publish renamed Boundary artifact");
+    renamed_published
+        .write_receipt_json(&renamed_json, &root.join("renamed-receipt.json"))
+        .expect("write renamed Boundary receipt");
+    let renamed_output = Command::new(&renamed_program)
+        .output()
+        .expect("launch renamed Boundary artifact");
+    assert_eq!(renamed_output.status, output.status);
+    assert_eq!(renamed_output.stdout, output.stdout);
+    assert_eq!(renamed_output.stderr, output.stderr);
+    fs::remove_dir_all(root).expect("remove fixture");
+}
+
+#[test]
+fn selected_json_rejects_partial_marks_and_invalid_parameter_signatures() {
+    let root = root("identity_contract");
+    fs::create_dir_all(&root).expect("fixture root");
+    let json = root.join("candidate.json");
+    write_candidate_json(&json);
+    let fixture: serde_json::Value =
+        serde_json::from_slice(&fs::read(&json).expect("fixture bytes")).expect("fixture JSON");
+
+    for key in [
+        "a_prime_i64_physical_receipt",
+        "dynamic_v2_aot_call_admission_v2",
+    ] {
+        let mut invalid = fixture.clone();
+        invalid["functions"][1]["metadata"]
+            .as_object_mut()
+            .expect("helper metadata")
+            .remove(key)
+            .expect("helper mark");
+        fs::write(
+            &json,
+            serde_json::to_vec(&invalid).expect("partial marks JSON"),
+        )
+        .expect("write partial marks JSON");
+        assert!(
+            matches!(
+                expected_descriptor_from_json(&json),
+                Err(StaticArtifactRejectV1::InvalidDescriptor)
+            ),
+            "removed mark: {key}"
+        );
+    }
+
+    for params in [[0, 1, 1, 3], [0, 1, -2, 3]] {
+        let mut invalid = fixture.clone();
+        invalid["functions"][1]["params"] = serde_json::json!(params);
+        fs::write(
+            &json,
+            serde_json::to_vec(&invalid).expect("invalid params JSON"),
+        )
+        .expect("write invalid params JSON");
+        assert!(
+            matches!(
+                expected_descriptor_from_json(&json),
+                Err(StaticArtifactRejectV1::ForeignDescriptor)
+            ),
+            "invalid parameters: {params:?}"
+        );
+    }
+
     fs::remove_dir_all(root).expect("remove fixture");
 }
 

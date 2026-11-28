@@ -94,17 +94,15 @@ pub(super) fn expected_descriptor_from_json(
         let Some(metadata) = function.get("metadata") else {
             continue;
         };
-        let Some(admission) = metadata.get("dynamic_v2_aot_call_admission_v2") else {
-            continue;
-        };
-        if !admission.is_object()
-            || !metadata
-                .get("a_prime_i64_physical_receipt")
-                .is_some_and(Value::is_object)
-        {
-            return Err(StaticArtifactRejectV1::InvalidDescriptor);
+        let receipt = metadata.get("a_prime_i64_physical_receipt");
+        let admission = metadata.get("dynamic_v2_aot_call_admission_v2");
+        match (receipt, admission) {
+            (None, None) => {}
+            (Some(receipt), Some(admission)) if receipt.is_object() && admission.is_object() => {
+                rows.push((index, admission));
+            }
+            _ => return Err(StaticArtifactRejectV1::InvalidDescriptor),
         }
-        rows.push((index, admission));
     }
     let Some((index, metadata)) = rows.first().copied() else {
         return Ok(None);
@@ -137,11 +135,22 @@ pub(super) fn expected_descriptor_from_json(
     {
         return Err(StaticArtifactRejectV1::ForeignDescriptor);
     }
-    if index == launch_index
-        || functions[index].get("name").and_then(Value::as_str)
-            != Some("ParserScanLoopBox.skip_while/4")
-    {
+    let helper = &functions[index];
+    let params = helper
+        .get("params")
+        .and_then(Value::as_array)
+        .filter(|params| params.len() == 4)
+        .ok_or(StaticArtifactRejectV1::ForeignDescriptor)?;
+    if index == launch_index || !helper.get("name").is_some_and(Value::is_string) {
         return Err(StaticArtifactRejectV1::ForeignDescriptor);
+    }
+    let mut ids = [0; 4];
+    for (position, param) in params.iter().enumerate() {
+        let id = param
+            .as_i64()
+            .filter(|&id| id >= 0 && !ids[..position].contains(&id))
+            .ok_or(StaticArtifactRejectV1::ForeignDescriptor)?;
+        ids[position] = id;
     }
     Ok(Some(descriptor_from_json(metadata)?))
 }

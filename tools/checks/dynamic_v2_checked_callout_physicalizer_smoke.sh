@@ -43,7 +43,9 @@ variant("invalid")[1]["metadata"][admission]["calls"][1]["wire_revision"] = 99
 marked_launch, unmarked_helper = variant("invalid_launch")
 marked_launch["metadata"], unmarked_helper["metadata"] = unmarked_helper["metadata"], {}
 variant("invalid_arity")[1]["params"] = [0, 1, 2]
-variant("invalid_missing_helper")[1]["name"] = "Renamed.Scan$predicate/4"
+variant("renamed")[1]["name"] = "Renamed.Scan$predicate/4"
+variant("unsafe_helper_symbol")[1]["name"] = 'Invalid"Symbol'
+variant("nul_helper_symbol")[1]["name"] = "Invalid\0Symbol"
 variant("invalid_duplicate_helper").append(copy.deepcopy(function))
 variant("invalid_duplicate_launch").append(dict(launch, name="ny_main"))
 del variant("invalid_missing_launch")[0]
@@ -72,21 +74,26 @@ write("ordinary", {
 })
 PY
 
-python3 - "$FFI" "$TMP_DIR/valid.json" "$TMP_DIR/valid.o" <<'PY'
+python3 - "$FFI" "$TMP_DIR" <<'PY'
 import ctypes
 import os
+from pathlib import Path
 import sys
 
-ffi_path, json_path, obj_path = sys.argv[1:]
+ffi_path, tmp_dir = sys.argv[1:]
 lib = ctypes.CDLL(ffi_path)
 compile_fn = lib.hako_llvmc_compile_json_pure_first
 compile_fn.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
 compile_fn.restype = ctypes.c_int
-error = ctypes.c_void_p()
-result = compile_fn(json_path.encode(), obj_path.encode(), ctypes.byref(error))
-if result != 0 or not os.path.exists(obj_path):
-    message = ctypes.cast(error, ctypes.c_char_p).value.decode() if error.value else "(no error)"
-    raise SystemExit(f"positive C1 physicalization failed: rc={result}: {message}")
+
+for name in ("valid", "renamed"):
+    json_path = Path(tmp_dir) / f"{name}.json"
+    obj_path = json_path.with_suffix(".o")
+    error = ctypes.c_void_p()
+    result = compile_fn(os.fsencode(json_path), os.fsencode(obj_path), ctypes.byref(error))
+    if result != 0 or not obj_path.is_file():
+        message = ctypes.cast(error, ctypes.c_char_p).value.decode() if error.value else "(no error)"
+        raise SystemExit(f"positive C1 physicalization failed for {name}: rc={result}: {message}")
 PY
 
 if ! nm -u "$TMP_DIR/valid.o" | grep -Fq 'hako.text.scan.substring.v1'; then
@@ -119,6 +126,11 @@ if [[ "$(nm -g --defined-only "$TMP_DIR/valid.o" | grep -Fc 'ny_main')" -ne 1 ]]
 fi
 if [[ "$(nm -g --defined-only "$TMP_DIR/valid.o" | grep -Fc 'ParserScanLoopBox.skip_while/4')" -ne 1 ]]; then
   echo "[$TAG] selected object must define exactly one selected helper" >&2
+  exit 1
+fi
+
+if [[ "$(nm -g --defined-only "$TMP_DIR/renamed.o" | grep -Fc 'Renamed.Scan$predicate/4')" -ne 1 ]]; then
+  echo "[$TAG] renamed object must define the exact helper symbol once" >&2
   exit 1
 fi
 
@@ -168,7 +180,7 @@ then
 fi
 
 for negative in \
-  invalid_launch invalid_arity invalid_missing_helper invalid_duplicate_helper \
+  invalid_launch invalid_arity unsafe_helper_symbol nul_helper_symbol invalid_duplicate_helper \
   invalid_duplicate_launch invalid_missing_launch invalid_nonzero_launch invalid_physical \
   invalid_edge_target receipt_only admission_only duplicate_params negative_param wrong_end_lease; do
   if ! python3 - "$FFI" "$TMP_DIR/${negative}.json" "$TMP_DIR/${negative}.o" <<'PY'
