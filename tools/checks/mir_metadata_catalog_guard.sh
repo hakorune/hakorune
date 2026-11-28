@@ -46,8 +46,6 @@ guard_require_files "$TAG" \
   "$LLVM_PURE_COMPILE_SHIM" "$PACKED_BACKEND_GUARD" \
   "$SOURCE_PACKED_AUTOUSE_GUARD" "$INDEX"
 
-guard_require_exec_files "$TAG" "$METADATA_MANIFEST_CHECKER"
-
 manifest_out="$(mktemp "/tmp/${TAG}.XXXXXX")"
 trap 'rm -f "$manifest_out"' EXIT
 python3 "$METADATA_MANIFEST_CHECKER" --root "$ROOT_DIR" >"$manifest_out"
