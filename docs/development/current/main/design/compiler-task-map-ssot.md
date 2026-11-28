@@ -85,7 +85,7 @@ NOTE:
    - Planned (docs-first → 1-file migrations):
      - CopyEmitter の “挿入点API” を揃える（`in_block` / `before_terminator` / `after_phis`）→ json_v0_bridge や pass 側の直Copyを段階移行できるようにする。
      - `CopyReason` を enum としてSSOT化し、reasonのドリフト（typo）をコンパイルで防ぐ（文字列理由の縮退）。
-     - `tools/checks/no_direct_copy_emission.sh` が PASS する状態まで、残存直Copyを 1ファイル=1コミットで潰す（allowlist拡張は最小・理由SSOT必須）。
+     - 残存直Copyを 1ファイル=1コミットで潰す（allowlist拡張は最小・理由SSOT必須）。
    - Top candidate (1-commit BoxShape):
      - `BlockScheduleBox::{ensure_after_phis_copy, emit_before_call_copy}` の `Copy(dst, src)` を “non-dominating救済” に使わない。
        - strict/dev: non-dominating `src` は fail-fast（または pure-def のみ再物質化に限定）。

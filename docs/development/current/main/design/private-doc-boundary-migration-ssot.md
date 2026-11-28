@@ -33,7 +33,6 @@ Updated: 2026-02-25
 
 - `tools/selfhost/sync_lane_a_state.sh`
 - `tools/checks/phase29bq_joinir_port_sync_guard.sh`
-- `tools/checks/phase29y_derust_blocker_sync_guard.sh`
 - `tools/archive/legacy-selfhost/engineering/promote_tier2_case.sh`
 
 ## Migration Phases (fixed order)
@@ -44,7 +43,6 @@ Updated: 2026-02-25
 - private 正本置き場を上記 canonical root に固定する。
 - 受け入れ:
   - `bash tools/checks/phase29bq_joinir_port_sync_guard.sh`
-  - `bash tools/checks/phase29y_derust_blocker_sync_guard.sh`
 
 ### Phase P1: Non-anchor Move (safe)
 
@@ -63,7 +61,6 @@ Updated: 2026-02-25
 - 受け入れ:
   - `bash tools/selfhost/sync_lane_a_state.sh`
   - `bash tools/checks/phase29bq_joinir_port_sync_guard.sh`
-  - `bash tools/checks/phase29y_derust_blocker_sync_guard.sh`
   - `tools/checks/dev_gate.sh quick`
 
 ## Naming Rule (visibility)

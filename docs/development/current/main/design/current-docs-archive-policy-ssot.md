@@ -393,7 +393,7 @@ Physical archive moves are `DOCS-SLIM-002+`.
 `DOCS-SLIM-010` owns the manifest runner pilot guard decoupling:
 
 - remove landed-history phase README and old real-app taskboard pins from
-  `manifest_runner_pilot_guard.sh`
+  the manifest runner pilot guard (now retired)
 - keep D199 card, check index, wrapper, manifest, shared runner, and gate-leak
   assertions
 - resolve the D199 card through `guard_require_phase293x_card`

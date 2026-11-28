@@ -1360,7 +1360,7 @@ unobserved | failed-before-loop | timeout
   -> disposition cannot close and M10b remains blocked
 ```
 
-The shared `mirbuilder_inplace_replacement_guard.sh` validates totality,
+The retired shared replacement guard validated totality,
 case/mode uniqueness, compatibility aliases, pre-cutover symbol existence,
 post-cutover caller/deletion zero, accepted-case classification, and the line
 cap. Missing paths or symbols fail; a filename containing `generic` is never a

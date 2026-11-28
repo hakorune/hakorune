@@ -505,8 +505,7 @@ lanes remain typed compatibility/outside rows because they do not issue this
 seal. The name is not an identity key; a later bounded module issuer may use
 the exact source predicate `name == "Main"`. No module aggregate, request,
 resolver, Recipe, Join, Builder, MIR, fallback, or production switch is part
-of B4. The reusable
-`frontend_parsed_box_declaration_syntax_i0_guard.sh` and focused parser tests
+of B4. Focused parser tests
 pin the boundary and source-size limits.
 
 The broad AST cutover design uses one total private postpass result rather
@@ -615,9 +614,7 @@ preserving their original paths. Nested and empty top-level gates require
 parser-source-preorder order and exact end-of-stream coverage. Gates inside Box
 methods/bodies are outside this cohort and must not be registered through the
 top-level Box path vocabulary. Missing, foreign, duplicate, or mismatched
-evidence rejects the whole unpublished postpass product. Focused parser tests
-and `frontend_parsed_box_source_seal_r6_s3b_b2_guard.sh` are the landed
-receipt. Delegate relations, final seal expansion, Hako parity, resolver
+evidence rejects the whole unpublished postpass product. The focused parser tests record the landed receipt. Delegate relations, final seal expansion, Hako parity, resolver
 contracts, Recipe, Builder, and MIR remain closed.
 
 R6-S3B-B3-I0 implementation receipt (2026-08-08): the finalizer now carries a
@@ -627,8 +624,7 @@ AST Boxes by exact parser brand/path, rejects count, duplicate, foreign, or
 missing coverage, and uses the resulting mapping instead of positional final
 AST order. The generated delegate suffix remains descriptive AST compatibility
 data outside the resolver-visible source seal until R6-S3B-C issues a
-source-aware relation. Focused tests and
-`frontend_parsed_box_source_seal_r6_s3b_b3_guard.sh` landed in the same slice;
+source-aware relation. Focused tests landed in the same slice;
 no delegate transport, resolver, Recipe, Builder, or MIR implementation was
 opened.
 

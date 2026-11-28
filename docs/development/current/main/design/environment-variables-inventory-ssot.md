@@ -4,11 +4,7 @@
 
 `NYASH_*` 環境変数の「目的不明/未使用/重複」を一覧化し、削除 or 非推奨の判断材料を SSOT に固定する。
 
-## 監査コマンド（SSOT）
-
-```bash
-tools/checks/env_dead_accessors_report.sh
-```
+## 監査結果の分類
 
 - `dead`: 実コード/ツール参照ゼロの no-op 候補
 - `doc-only`: docs や一部スクリプトのみで観測される候補

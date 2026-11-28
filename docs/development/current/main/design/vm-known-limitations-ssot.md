@@ -116,7 +116,6 @@ The broad identity hypothesis was probed with:
 
 ```text
 apps/vm-lim-object-queue-identity-probe/main.hako
-tools/checks/vm_lim_001_object_queue_identity_probe.sh
 ```
 
 The VM completed the minimal route:

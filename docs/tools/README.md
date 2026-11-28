@@ -121,12 +121,6 @@ CLI の現行オプションは `docs/tools/cli-options.md` を正本として�
 
 ## 5. Module Registry Hygiene
 
-`hako.toml` / `nyash.toml` の `[modules]` 境界（top-only / override / duplicate）確認:
-
-```bash
-bash tools/checks/module_registry_hygiene_guard.sh
-```
-
 SSOT:
 - `docs/development/current/main/phases/phase-29y/84-MODULE-REGISTRY-HYGIENE-SSOT.md`
 
@@ -274,14 +268,6 @@ bash tools/checks/macos_portability_guard.sh
 
 任意の smoke subtree の過密状態を可視化して、orphan 候補を洗い出す:
 
-```bash
-bash tools/checks/smoke_inventory_report.sh
-cat target/smoke_inventory/integration_apps_summary.txt
-
-# 別 subtree を見る例
-SMOKE_INVENTORY_DIR=tools/smokes/v2/profiles/integration/joinir \
-  bash tools/checks/smoke_inventory_report.sh
-```
 
 出力:
 - `target/smoke_inventory/integration_apps_inventory.tsv`
@@ -300,7 +286,6 @@ SMOKE_INVENTORY_DIR=tools/smokes/v2/profiles/integration/joinir \
 
 ```bash
 cat docs/tools/check-scripts-index.md
-tools/checks/env_dead_accessors_report.sh
 ```
 
 ## 13. Script Index (導線まとまり)
@@ -314,13 +299,11 @@ tools/checks/route_env_probe.sh --route direct --require-no-fallback
 tools/checks/route_no_fallback_guard.sh
 tools/dev/direct_loop_progression_sweep.sh --profile default
 tools/dev/direct_loop_progression_sweep.sh --profile phase29x-probe
-tools/checks/phase29ca_direct_verify_dominance_block_canary.sh
 ```
 
 `route_env_probe` は、`emit_mir_route.sh` 実行前の
 fallback トグルを1回で確認する短絡入口。
 `direct_loop_progression_sweep.sh` は direct route の loop progression 監視入口で、`phase29x-probe` は monitor-only（emit fail 許容）モード。
-`phase29ca_direct_verify_dominance_block_canary.sh` は phase29ca の direct route 回帰（direct-verify/step-budget）を fail-fast で監視する。
 
 ## 推奨デバッグ順
 

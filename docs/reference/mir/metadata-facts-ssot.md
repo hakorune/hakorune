@@ -582,7 +582,7 @@ Counts mean distinct owner files, not call frequency. Anchors are stable sample
 `path:line:token` observations; the manifest is not a semantic authority and
 does not activate a backend. Missing or duplicate rows, source field drift,
 anchor drift, or a producer-only row without an explicit retention/caller-zero
-condition fail [`mir_metadata_consumer_manifest_guard.sh`](../../../tools/checks/mir_metadata_consumer_manifest_guard.sh).
+condition were rejected by the original consumer-manifest guard.
 
 ## Drift Guard
 
