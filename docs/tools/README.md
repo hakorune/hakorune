@@ -264,21 +264,13 @@ macOS（hardware がない間の契約ガード）:
 bash tools/checks/macos_portability_guard.sh
 ```
 
-## 11. Smoke Inventory (overgrowth triage)
+## 11. Smoke の実行対象を確認
 
-任意の smoke subtree の過密状態を可視化して、orphan 候補を洗い出す:
+既存の suite は `tools/smokes/v2/run.sh` の `--dry-run` で実行対象を確認できる。
 
-
-出力:
-- `target/smoke_inventory/integration_apps_inventory.tsv`
-- `target/smoke_inventory/integration_apps_summary.txt`
-- suite-aware summary は target subtree の scope に対して計算される
-- profile root を target にすると profile-wide suite coverage を見やすい
-- subtree を target にすると domain 別の orphan / coverage を見やすい
-
-注意:
-- `archive/lib/tmp/fixtures` は既定で live inventory から除外される
-- それらを含めて見たいときだけ `SMOKE_INVENTORY_INCLUDE_PRUNED=1` を使う
+```bash
+bash tools/smokes/v2/run.sh --profile integration --suite real-apps-exe-boundary --dry-run
+```
 
 ## 12. Checks Script Index
 
