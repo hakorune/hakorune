@@ -83,7 +83,6 @@ global_call_route_plan	pub	none
 hako_alloc_aligned_small_packed_store_pilot	pub	none
 hako_alloc_huge_page_packed_store_pilot	pub	none
 hotcore_method_summary	pub	none
-if_recipe_contract	pub(crate)	none
 inline_leaf	pub(crate)	none
 inline_plan	pub	none
 instance_constructor_abi	pub(crate)	none
@@ -96,10 +95,7 @@ linear_metadata_slot	pub(crate)	none
 local_fastpath_fact	pub	none
 local_slot_backend_capability	pub(crate)	none
 loop_api	pub	none
-loop_canonicalizer	pub	none
-loop_form	pub	none
 loop_recipe_contract	pub(crate)	none
-loop_route_policy	pub(crate)	none
 loop_structural_facts	pub(crate)	none
 map_lookup_fusion_plan	pub	none
 map_missing_empty_route_plan	pub	none
@@ -128,7 +124,6 @@ printer_helpers	private	none
 query	pub	none
 range_index_fact	pub	none
 raw_layout	pub(crate)	none
-raw_vm_reference_contract	pub(crate)	none
 receiver_snapshot_publication_plan	pub	none
 record_layout_plan	pub	none
 record_state_residence_plan	pub	none
@@ -147,7 +142,6 @@ same_module_body_shape	pub(crate)	none
 same_module_definition_plan	pub	none
 same_module_fusion_plan	pub	none
 semantic_refresh	pub	none
-shared_loop_source_window	pub(crate)	path-test
 slot_registry	pub	none
 source_call_target	pub(crate)	none
 source_core_receiver	pub(crate)	none

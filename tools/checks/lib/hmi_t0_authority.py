@@ -149,7 +149,7 @@ hako_root_surfaces = set(
     re.findall(r'fields\.push\("([^"]+)"\)', root_source)
 )
 emitter_root_source = read(ROOT / "src/runner/mir_json_emit/root.rs")
-marker = "let root_metadata = vec!["
+marker = "let mut root_metadata = vec!["
 start = emitter_root_source.find(marker)
 end = emitter_root_source.find("\n    ];", start)
 if start < 0 or end < 0:

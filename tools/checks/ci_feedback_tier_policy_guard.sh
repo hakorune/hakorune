@@ -20,7 +20,8 @@ require_text() {
 
 trigger='types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]'
 full_gate_condition="if: \${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}"
-portability_condition="if: \${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}"
+portability_full_condition="if: \${{ (github.event_name == 'workflow_dispatch' && inputs.scope == 'full') || (github.event_name == 'pull_request' && github.event.pull_request.draft == false) }}"
+portability_windows_condition="if: \${{ (github.event_name == 'workflow_dispatch' && (inputs.scope == 'windows' || inputs.scope == 'full')) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.changes.outputs.windows == 'true') }}"
 
 require_text "$MIN_GATE" "$trigger"
 require_text "$MIN_GATE" 'CI feedback tier policy guard'
@@ -28,8 +29,22 @@ require_text "$MIN_GATE" "$full_gate_condition"
 require_text "$PORTABILITY" "$trigger"
 require_text "$README" 'Draft pull requests run the fast `rust-check` steps on every update.'
 
-portability_condition_count="$(grep -F -c -- "$portability_condition" "$PORTABILITY")"
-[[ "$portability_condition_count" -eq 3 ]] \
-  || fail "expected 3 draft-gated portability jobs, found $portability_condition_count"
+check_portability_job() {
+  local job="$1"
+  local condition="$2"
+  local count
+  count="$(awk -v job="$job" -v condition="$condition" '
+    /^  [[:alnum:]_-]+:$/ { in_job = ($0 == "  " job ":") }
+    in_job && $0 == "    " condition { count++ }
+    END { print count + 0 }
+  ' "$PORTABILITY")"
+  [[ "$count" -eq 1 ]] || fail "expected one draft gate for portability job $job, found $count"
+}
+
+# The focused macOS job is manual. The four jobs below also run on non-draft PRs.
+check_portability_job macos-build "$portability_full_condition"
+check_portability_job windows-check "$portability_windows_condition"
+check_portability_job windows-harness-check "$portability_windows_condition"
+check_portability_job plugin-recovery-check "$portability_full_condition"
 
 echo "[$TAG] ok"

@@ -23,7 +23,7 @@ rg -F -q 'check_leaf_inline_shape' src/mir/inline_leaf.rs
 rg -F -q 'check_required_inline_shape' src/mir/inline_leaf.rs
 rg -F -q 'DEFAULT_REQUIRED_LEAF_INLINE_MAX_INSTRUCTIONS' src/mir/inline_leaf.rs
 rg -F -q 'check_required_inline_plans' src/mir/verification/inline_required.rs
-rg -F -q 'verify_required_inline_plans' src/mir/verification.rs
+rg -F -q 'inline_required::check_required_inline_plans(function)' src/mir/verification.rs
 rg -F -q 'VerificationError::InlinePlanViolation' src/mir/verification_types.rs
 rg -F -q 'plan.verified = required_inline_plan_verified' src/mir/inline_plan.rs
 rg -F -q 'M11c-required-verify live surface' docs/development/current/main/design/inline-plan-ssot.md
