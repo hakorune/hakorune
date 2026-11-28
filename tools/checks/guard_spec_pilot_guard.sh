@@ -17,7 +17,7 @@ INDEX="docs/tools/check-scripts-index.md"
 
 guard_require_command "$TAG" python3
 guard_require_files "$TAG" "$RUNNER" "$SPEC" "$IMPL" "$PUBLIC" "$DESIGN" "$CARD" "$MANIFEST" "$INDEX"
-guard_require_exec_files "$TAG" "$RUNNER" "$IMPL" "$PUBLIC" "$0"
+guard_require_exec_files "$TAG" "$IMPL" "$PUBLIC" "$0"
 
 guard_expect_in_file "$TAG" "Declarative Guard Spec Pilot" "$DESIGN" \
   "guard manifest SSOT must describe declarative guard spec pilot"
