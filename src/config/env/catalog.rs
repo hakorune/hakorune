@@ -567,7 +567,7 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             name: "NYASH_LLVM_OPT_LEVEL",
             description: "LLVM opt level (primary)",
             applies_to: AppliesTo::Compiler,
-            default: Some("0"),
+            default: Some(super::DEFAULT_LLVM_OPT_LEVEL),
         },
         EnvVarMeta {
             name: "NYASH_LLVM_PIPELINE_REPORT_OUT",

@@ -249,7 +249,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
     const char* output, char** err_out) {
   (void)row;
   if (!options || options->revision != 1u ||
-      options->byte_size != sizeof(*options) || options->opt_level != 1u) return 3;
+      options->byte_size != sizeof(*options) || options->opt_level > 3u) return 3;
   copy_input(input);
   if (getenv("HAKO_LIFECYCLE_MODE") &&
       strcmp(getenv("HAKO_LIFECYCLE_MODE"), "fail") == 0) {
@@ -260,7 +260,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
   }
   FILE* out = output ? fopen(output, "wb") : NULL;
   if (!out) return 2;
-  fputs("lifecycle-stub-object", out);
+  fprintf(out, "lifecycle-stub-object:%u", (unsigned)options->opt_level);
   fclose(out);
   return 0;
 }
@@ -333,8 +333,32 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
                         &success_output,
                         &opts,
                     )?;
-                    assert!(success_output.is_file());
+                    assert_eq!(
+                        fs::read_to_string(&success_output).unwrap(),
+                        "lifecycle-stub-object:1",
+                    );
                     assert_input_was_consumed_and_dropped(&record);
+
+                    let default_opts =
+                        super::super::boundary_default_object_opts(None, None, None, None);
+                    std::env::remove_var("HAKO_LLVM_OPT_LEVEL");
+                    std::env::remove_var("NYASH_LLVM_OPT_LEVEL");
+                    for (name, level, expected) in [("default", None, 1), ("o0", Some("0"), 0)] {
+                        if let Some(level) = level {
+                            std::env::set_var("HAKO_LLVM_OPT_LEVEL", level);
+                        }
+                        let output = workspace.path().join(format!("{name}.o"));
+                        super::super::capi_transport::compile_published_lifecycle_physical_v4(
+                            &input,
+                            &output,
+                            &default_opts,
+                        )?;
+                        assert_eq!(
+                            fs::read_to_string(output).unwrap(),
+                            format!("lifecycle-stub-object:{expected}"),
+                        );
+                        assert_input_was_consumed_and_dropped(&record);
+                    }
 
                     std::env::set_var("HAKO_LIFECYCLE_MODE", "fail");
                     let failure_output = workspace.path().join("failure.o");

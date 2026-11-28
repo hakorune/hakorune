@@ -48,8 +48,8 @@ impl OwnedPhysicalCompileContract {
         let compat_replay = compat_replay
             .filter(|value| *value == "none")
             .ok_or_else(|| "[freeze:contract][compile-options/replay] expected none".to_string())?;
-        let opt_level = explicit_opt_level(opts)?;
-        validate_opt_level(&opt_level)?;
+        let opt_level = defaults::physical_opt_level(opts)?;
+        defaults::validate_physical_opt_level(&opt_level)?;
         let opt_tool_path = option_env("NYASH_NY_LLVM_OPT_TOOL")?;
         let llc_tool_path = option_env("NYASH_NY_LLVM_LLC_TOOL")?;
         let llc_flags = option_env_preserve_empty("NYASH_NY_LLVM_LLC_FLAGS")?;
@@ -126,29 +126,6 @@ fn option_env_preserve_empty(name: &str) -> Result<Option<String>, String> {
             ))
         }
     })
-}
-
-fn explicit_opt_level(opts: &Opts) -> Result<String, String> {
-    if let Some(level) = opts.opt_level.as_deref() {
-        return Ok(level.to_string());
-    }
-    let hako = std::env::var("HAKO_LLVM_OPT_LEVEL").ok();
-    let nyash = std::env::var("NYASH_LLVM_OPT_LEVEL").ok();
-    match (hako, nyash) {
-        (Some(left), Some(right)) if left != right => {
-            Err("[freeze:contract][compile-options/opt-level-alias-conflict]".to_string())
-        }
-        (Some(level), _) | (_, Some(level)) => Ok(level),
-        (None, None) => Ok("0".to_string()),
-    }
-}
-
-fn validate_opt_level(level: &str) -> Result<(), String> {
-    if level.len() == 1 && matches!(level.as_bytes()[0], b'0'..=b'3') {
-        Ok(())
-    } else {
-        Err("[freeze:contract][compile-options/opt-level] expected 0..3".to_string())
-    }
 }
 
 fn validate_tool_path(path: Option<&str>, label: &str) -> Result<(), String> {
@@ -334,8 +311,8 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     extern "C" {
         fn free(ptr: *mut c_void);
     }
-    let level = explicit_opt_level(opts)?;
-    validate_opt_level(&level)?;
+    let level = defaults::physical_opt_level(opts)?;
+    defaults::validate_physical_opt_level(&level)?;
     let options = LifecycleOptionsCRowV1 {
         revision: 1,
         byte_size: std::mem::size_of::<LifecycleOptionsCRowV1>() as u32,

@@ -44,8 +44,10 @@ pub fn llvm_pipeline_report_out() -> Option<String> {
     super::env_string("NYASH_LLVM_PIPELINE_REPORT_OUT")
 }
 
+pub(crate) const DEFAULT_LLVM_OPT_LEVEL: &str = "1";
+
 /// LLVM opt level (primary: NYASH_LLVM_OPT_LEVEL; alias: HAKO_LLVM_OPT_LEVEL)
-/// Returns string level (e.g., "0", "1", ...). Default: "0" when unset.
+/// Returns string level (e.g., "0", "1", ...). Default: "1" when unset.
 pub fn llvm_opt_level() -> String {
     if let Some(v) = std::env::var("NYASH_LLVM_OPT_LEVEL").ok() {
         return v;
@@ -54,7 +56,7 @@ pub fn llvm_opt_level() -> String {
         warn_alias_once("HAKO_LLVM_OPT_LEVEL", "NYASH_LLVM_OPT_LEVEL");
         return v;
     }
-    "0".to_string()
+    DEFAULT_LLVM_OPT_LEVEL.to_string()
 }
 
 /// Raw opt level env (if set via NYASH_LLVM_OPT_LEVEL or HAKO_LLVM_OPT_LEVEL).
