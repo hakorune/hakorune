@@ -183,7 +183,7 @@ impl OwnershipOperationV1 {
 pub(crate) struct VerifiedOwnershipSsaV1 {
     abi: OwnershipFunctionAbiV1,
     kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
-    dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
+    pub(super) dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
     operations: Box<[OwnershipOperationV1]>,
 }
 
@@ -210,12 +210,6 @@ impl VerifiedOwnershipSsaV1 {
         self.kinds.get(&value).copied()
     }
 
-    pub(crate) fn dispositions(&self, value: ValueId) -> &[OwnershipDispositionV1] {
-        self.dispositions
-            .get(&value)
-            .map(Box::as_ref)
-            .unwrap_or(&[])
-    }
 
     pub(crate) fn kinds(&self) -> impl Iterator<Item = (ValueId, MirOwnershipKindV1)> + '_ {
         self.kinds.iter().map(|(value, kind)| (*value, *kind))

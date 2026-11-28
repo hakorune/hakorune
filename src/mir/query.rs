@@ -9,10 +9,6 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 /// MIR への読み取り専用ビュー
 pub trait MirQuery {
 
-
-    /// 命令が読む（use する）ValueId のリスト
-    fn reads_of(&self, inst: &MirInstruction) -> Vec<ValueId>;
-
     /// 命令が書く（def する）ValueId のリスト
     fn writes_of(&self, inst: &MirInstruction) -> Vec<ValueId>;
 }
@@ -29,118 +25,6 @@ impl<'m> MirQueryBox<'m> {
 }
 
 impl<'m> MirQuery for MirQueryBox<'m> {
-
-
-    fn reads_of(&self, inst: &MirInstruction) -> Vec<ValueId> {
-        use MirInstruction::*;
-        match inst {
-            Invoke { .. }
-            | InvokeNormalResult { .. }
-            | StringLength { .. }
-            | StringIndexOf { .. }
-            | StringCompare { .. }
-            | ReturnFault { .. }
-            | FaultFrameEnter { .. } => inst.used_values(),
-            Const { .. } => Vec::new(),
-            Copy { src, .. } | CopyOwned { src, .. } | LocalContractWrite { src, .. } => vec![*src],
-            RecordFieldContractCheck { value, .. } => vec![*value],
-            RecordValuePublish { base, fields, .. } => {
-                let mut values = base.iter().copied().collect::<Vec<_>>();
-                values.extend(fields.iter().copied());
-                values
-            }
-            MapLiteralEntryWrite {
-                receiver,
-                key,
-                value,
-            } => vec![*receiver, *key, *value],
-            ArrayElementWrite {
-                receiver,
-                index,
-                value,
-                ..
-            } => {
-                let mut values = vec![*receiver];
-                values.extend(index.iter().copied());
-                values.push(*value);
-                values
-            }
-            ArrayRead {
-                receiver, operation, ..
-            } => {
-                let mut values = vec![*receiver];
-                values.extend(operation.used_values());
-                values
-            },
-            ArrayStateContractClaim { array, .. } => vec![*array],
-            UnaryOp { operand, .. } => vec![*operand],
-            BinOp { lhs, rhs, .. } | Compare { lhs, rhs, .. } | NullCompare { lhs, rhs, .. } => {
-                vec![*lhs, *rhs]
-            }
-            TypeOp { value, .. } => vec![*value],
-            FieldGet { base, .. } | ObjectFieldGet { base, .. } => vec![*base],
-            FieldSet { base, value, .. } => vec![*base, *value],
-            WeakFieldWrite { base, value, .. } => vec![*base, *value],
-            VariantMake { payload, .. } => payload.iter().copied().collect(),
-            VariantTag { value, .. } | VariantProject { value, .. } => vec![*value],
-            Load { ptr, .. } => vec![*ptr],
-            StaticDataLoad { index, .. } => vec![*index],
-            Store { ptr, value } => vec![*ptr, *value],
-            MemOp { operands, .. } => operands.clone(),
-            PinnedTextOp { kind, .. } => kind.used_values(),
-            PinnedTextResidenceFinish { .. }
-            | PinnedTextResidenceEnter { .. }
-            | PinnedTextResidenceTrap { .. } => Vec::new(),
-            Call(_) | LegacyCallV0 { .. } => inst.used_values(),
-            Return { value } => value.iter().copied().collect(),
-            CheckedCallOut {
-                receiver,
-                arguments,
-                ..
-            } => {
-                let mut values = vec![*receiver];
-                values.extend(arguments.iter().copied());
-                values
-            }
-            CheckedCallOutNormalResult { .. } => Vec::new(),
-            CheckedCallOutEnd { .. } | CheckedCallOutFault { .. } => Vec::new(),
-            Branch { condition, .. } => vec![*condition],
-            Jump { .. } => Vec::new(),
-            Phi { inputs, .. } => inputs.iter().map(|(_, v)| *v).collect(),
-            NewBox { args, .. } => args.clone(),
-            Debug { value, .. } => vec![*value],
-            // Phase 287: Lifecycle management reads all values
-            KeepAlive { values } => values.clone(),
-            DestroyOwned { value } | ArrayResidenceRelease { value } => vec![*value],
-            StringResidenceInstall { value, replaces, .. } => std::iter::once(*value).chain(*replaces).collect(),
-            ReleaseStrong { values } => values.clone(),
-            Throw { exception, .. } => vec![*exception],
-            Catch { .. } => Vec::new(),
-            NewClosure { captures, me, .. } => {
-                let mut v: Vec<ValueId> = captures.iter().map(|(_, v)| *v).collect();
-                if let Some(m) = me {
-                    v.push(*m);
-                }
-                v
-            }
-            RefNew { box_val, .. } => vec![*box_val],
-            WeakRef { value, .. } => vec![*value],
-            Barrier { ptr, .. } => {
-                vec![*ptr]
-            }
-            FutureNew { value, .. } => vec![*value],
-            FutureSet { future, value } => vec![*future, *value],
-            Await { future, .. } => vec![*future],
-            Safepoint => Vec::new(),
-            // Phase 256 P1.5: Select instruction reads cond, then_val, else_val
-            Select {
-                cond,
-                then_val,
-                else_val,
-                ..
-            } => vec![*cond, *then_val, *else_val],
-        }
-    }
 
     fn writes_of(&self, inst: &MirInstruction) -> Vec<ValueId> {
         if matches!(
@@ -241,7 +125,6 @@ mod tests {
     #[test]
     fn query_call_reads_match_canonical_used_values_for_every_shape() {
         let function = query_function();
-        let query = MirQueryBox::new(&function);
         let cases = [
             (
                 Callee::Global(crate::mir::test_global_target("global/2".to_string())),
@@ -292,16 +175,14 @@ mod tests {
             let instruction = call(Some(callee), Some(ValueId::new(1)));
             let mut expected = target_operands;
             expected.extend([ValueId::new(40), ValueId::new(41)]);
-            assert_eq!(query.reads_of(&instruction), expected);
-            assert_eq!(query.reads_of(&instruction), instruction.used_values());
+            assert_eq!(instruction.used_values(), expected);
         }
 
         let legacy = call(None, None);
         assert_eq!(
-            query.reads_of(&legacy),
+            legacy.used_values(),
             vec![ValueId::new(99), ValueId::new(40), ValueId::new(41)]
         );
-        assert_eq!(query.reads_of(&legacy), legacy.used_values());
     }
 
     #[test]

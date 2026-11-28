@@ -10,6 +10,7 @@ use super::ValueId;
 pub struct PinnedTextRootIdV1(u32);
 
 impl PinnedTextRootIdV1 {
+    #[cfg(test)]
     pub(crate) const fn from_frame_row(row: u32) -> Self {
         Self(row)
     }
@@ -73,26 +74,6 @@ impl PinnedTextAccessKindV1 {
         }
     }
 
-    pub(crate) fn remap_values(self, mut remap: impl FnMut(ValueId) -> ValueId) -> Self {
-        match self {
-            Self::ByteLen { root } => Self::ByteLen { root },
-            Self::Utf8WidthAt { root, byte_offset } => Self::Utf8WidthAt {
-                root,
-                byte_offset: remap(byte_offset),
-            },
-            Self::Utf8ScalarSliceEqWholeText {
-                lhs_root,
-                lhs_byte_offset,
-                lhs_width,
-                rhs_root,
-            } => Self::Utf8ScalarSliceEqWholeText {
-                lhs_root,
-                lhs_byte_offset: remap(lhs_byte_offset),
-                lhs_width: remap(lhs_width),
-                rhs_root,
-            },
-        }
-    }
 
     pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
@@ -204,6 +185,7 @@ impl PinnedTextAccessPlanTableV1 {
     /// Bind the function-local transport table to the already-issued
     /// source/entry cohort exactly once.  A default zero stamp is only the
     /// unpublished state; a leaf must never silently issue rows under it.
+    #[cfg(test)]
     pub(crate) fn bind_stamp_once(&mut self, stamp: u64) -> Result<(), String> {
         if stamp == 0 {
             return Err("pinned text plan stamp must be non-zero".to_owned());

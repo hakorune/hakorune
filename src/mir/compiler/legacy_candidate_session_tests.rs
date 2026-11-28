@@ -978,8 +978,7 @@ fn canonical_finish_rejects_an_invalid_target_before_publication() {
     let before = (source_file(&compiler), core_cursor(&compiler));
     let main = module.functions.get_mut("main").unwrap();
     main.get_block_mut(main.entry_block)
-        .unwrap()
-        .set_jump_with_edge_args(crate::mir::BasicBlockId::new(9999), None);
+        .unwrap().set_terminator(crate::mir::MirInstruction::Jump { target: crate::mir::BasicBlockId::new(9999), edge_args: None });
     let error = compiler
         .finish_built_module(module, super::MirFinishScheduleV1::Legacy, &Default::default())
         .and_then(super::MirCompileResult::into_verified_module)

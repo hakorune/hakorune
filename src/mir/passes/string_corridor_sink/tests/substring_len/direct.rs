@@ -93,7 +93,11 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
             .insert(length_value, MirType::Integer);
         module.add_function(function);
 
-        let rewritten = sink_borrowed_string_corridors(&mut module);
+        let rewritten: usize = module
+            .functions
+            .values_mut()
+            .map(apply_string_corridor_pre_dce_transforms)
+            .sum();
         assert_eq!(rewritten, expected_rewritten);
 
         let function = module.get_function("main").expect("main");
@@ -177,6 +181,10 @@ fn keeps_substring_when_result_has_multiple_uses() {
         .insert(ValueId(5), MirType::Integer);
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert_eq!(rewritten, 1);
 }

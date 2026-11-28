@@ -1,6 +1,7 @@
 use super::FunctionMetadata;
 
 impl FunctionMetadata {
+    #[cfg(test)]
     pub(crate) fn admit_checked_callout_plan(
         &mut self,
         plan: crate::mir::checked_callout::CheckedCallOutSitePlanV1,
@@ -8,6 +9,7 @@ impl FunctionMetadata {
         self.checked_callout_site_plans.admit(plan)
     }
 
+    #[cfg(test)]
     pub(crate) fn checked_callout_plan(
         &self,
         site: crate::mir::checked_callout::CheckedCallOutSiteIdV1,

@@ -179,9 +179,6 @@ impl MirModule {
             .map(String::as_str)
     }
 
-    pub(crate) fn canonical_callable_definition_count(&self) -> usize {
-        self.canonical_callable_definitions.len()
-    }
 
     /// Add a function to the module
     pub fn add_function(&mut self, function: MirFunction) {
@@ -204,23 +201,6 @@ impl MirModule {
         Ok(())
     }
 
-    /// Publish a closed draft batch only after every function name is proven
-    /// unique against both the module and the batch itself.
-    pub(in crate::mir) fn try_add_functions_atomic(
-        &mut self,
-        functions: Vec<MirFunction>,
-    ) -> Result<(), FunctionPublicationErrorV1> {
-        self.preflight_add_function_symbols(
-            functions
-                .iter()
-                .map(|function| function.signature.name.as_str()),
-        )?;
-        for function in functions {
-            let name = function.signature.name.clone();
-            self.functions.insert(name, function);
-        }
-        Ok(())
-    }
 
     /// Check an exact function-symbol batch without taking ownership of its
     /// drafts, so a prepared collector can retain them until infallible commit.

@@ -1,4 +1,6 @@
 //! Physical consumer tests; these do not issue Script source capability.
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::{BasicBlock, BasicBlockId, MirInstruction, MirModule, MirVerifier, ValueId};
 
@@ -41,7 +43,7 @@ fn array_result_is_normal_only_and_needs_no_object_definition() {
         .instructions
         .clear();
     assert!(
-        format!("{:?}", super::check_function(&invalid).unwrap_err())
+        format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&invalid)).unwrap_err())
             .contains("normal-result-count")
     );
     let mut invalid = function;
@@ -52,7 +54,7 @@ fn array_result_is_normal_only_and_needs_no_object_definition() {
         .add_instruction(MirInstruction::ArrayResidenceRelease {
             value: ValueId::new(2),
         });
-    assert!(super::check_function(&invalid).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&invalid)).is_err());
 }
 
 #[test]
@@ -109,7 +111,7 @@ fn invoke_claim_write_refresh_and_unit_result_rejection() {
     function.add_block(write);
     function.add_block(done);
     function.update_cfg();
-    super::check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     crate::mir::array_element_write::refresh_function_array_write_witnesses(&mut function).unwrap();
     crate::mir::type_contracts::typed_array::refresh_function(&mut function).unwrap();
     assert_eq!(function.metadata.array_element_write_witnesses.len(), 1);
@@ -145,7 +147,7 @@ fn invoke_claim_write_refresh_and_unit_result_rejection() {
                 },
             );
         assert!(
-            format!("{:?}", super::check_function(&invalid).unwrap_err())
+            format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&invalid)).unwrap_err())
                 .contains("normal-result-count")
         );
     }

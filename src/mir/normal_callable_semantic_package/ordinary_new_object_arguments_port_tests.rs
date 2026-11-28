@@ -1,3 +1,5 @@
+use crate::mir::instruction::BorrowedResultSupportV1;
+use crate::mir::instruction::BorrowedResultAccessV1;
 use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Read;
 use crate::mir::normal_callable_semantic_package::STORED_BORROWED_LOCAL_SOURCE;
 
@@ -298,9 +300,10 @@ fn stored_nullable_local_source_retains_original_borrow_without_object_promotion
             .take_lexical_instance_call(call.owner(), call.site())
             .unwrap()
             .unwrap();
-        let expected = crate::mir::instruction::InvokeCallResultKind::borrowed_nullable_formal(
-            loan.callee_ordinal().unwrap(),
-        );
+        let expected = crate::mir::instruction::InvokeCallResultKind::BorrowedNullableHandle {
+            support: BorrowedResultSupportV1::Formal(loan.callee_ordinal().unwrap()),
+            access: BorrowedResultAccessV1::LegacyUnqualified,
+        };
         assert_eq!(row.result(), Some(expected));
         assert_eq!(
             ledger.corroborate_borrowed_nullable_call_v1(&row).unwrap(),

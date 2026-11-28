@@ -1,3 +1,5 @@
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
@@ -140,7 +142,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
         .push(MirInstruction::KeepAlive {
             values: vec![ValueId(3)],
         });
-    let verified = super::super::check_function(&good);
+    let verified = check_function_with_geometry(&FunctionVerificationGeometry::new(&good));
     assert!(verified.is_ok(), "{verified:?}");
     assert_eq!(check(&good), Ok(()));
     // Replacement takes the newest candidate on BOTH exits. The older
@@ -402,7 +404,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
         *target = ValueId(value);
     }
     assert_eq!(check(&installed), Ok(()));
-    assert!(super::super::check_function(&installed).is_ok());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&installed)).is_ok());
     // Text Return transfers the same installed Home only after sibling
     // cleanup; the original Fault suffix still Ends that residence.
     let mut returned = installed.clone();
@@ -591,7 +593,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
             end: Operand::NormalInteger(ValueId(1)),
         });
     }
-    assert!(super::super::check_function(&slice).is_ok());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&slice)).is_ok());
     assert_eq!(
         check(&slice),
         Ok(()),
@@ -620,7 +622,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
             value: Operand::OwnedString(ValueId(3)),
             needle: Operand::StaticText { utf8: "界".into() },
         });
-    assert!(super::super::check_function(&read).is_ok());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&read)).is_ok());
     assert_eq!(
         check(&read),
         Ok(()),
@@ -715,7 +717,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
             invoke_block: BasicBlockId(1),
             dst: ValueId(9),
         });
-    assert!(super::super::check_function(&fault_projection).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&fault_projection)).is_err());
     // One operation's operands survive SSA rewriting in original order;
     // static bytes are not a fabricated ValueId or a C string.
     let mut operation = Op::Add {
@@ -800,7 +802,7 @@ fn string_length_rows_keep_domain_lifetime_and_definition_order() {
         });
         function.add_block(block);
         assert_eq!(check(&function), Ok(()));
-        assert!(super::super::check_function(&function).is_ok());
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_ok());
         for value in [
             Operand::NormalInteger(ValueId(4)),
             Operand::NormalBool(ValueId(4)),
@@ -1037,7 +1039,7 @@ fn string_length_phi_preserves_i64_without_type_metadata() {
         });
         function.add_block(join);
         assert_eq!(check(&function), Ok(()));
-        assert!(super::super::check_function(&function).is_ok());
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_ok());
         if boolean {
             for op in [
                 crate::mir::CompareOp::Eq,
@@ -1141,7 +1143,7 @@ fn ordinary_text_search_repeated_owned_operand_is_a_read() {
                 }
             });
         assert_eq!(check(&function), Ok(()));
-        assert!(super::super::check_function(&function).is_ok());
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_ok());
         if comparison {
             if let Some(MirInstruction::Invoke { operation, .. }) = &mut function
                 .blocks

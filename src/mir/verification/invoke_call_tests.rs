@@ -1,4 +1,6 @@
 //! Physical structure tests only; canonical source admission stays upstream.
+use crate::mir::instruction::BorrowedResultSupportV1;
+use crate::mir::instruction::BorrowedResultAccessV1;
 use super::tests::allocation_invoke_function;
 use crate::mir::instruction::{
     InvokeCallResultKind as ResultKind, InvokeNormalResultKind, InvokeOperation,
@@ -85,7 +87,10 @@ fn same_module_instance_call_preserves_result_class_and_source_arity() {
     for (result_kind, normal_kind) in [
         (ResultKind::I64, InvokeNormalResultKind::I64),
         (ResultKind::Bool, InvokeNormalResultKind::Bool),
-        (ResultKind::borrowed_nullable_formal(0), InvokeNormalResultKind::BorrowedNullableHandle),
+        (ResultKind::BorrowedNullableHandle {
+            support: BorrowedResultSupportV1::Formal(0),
+            access: BorrowedResultAccessV1::LegacyUnqualified,
+        }, InvokeNormalResultKind::BorrowedNullableHandle),
         (ResultKind::BorrowedNullableHandle { support: crate::mir::instruction::BorrowedResultSupportV1::Formal(0), access: crate::mir::instruction::BorrowedResultAccessV1::ReadOnly }, InvokeNormalResultKind::BorrowedNullableHandle),
         (ResultKind::MixedHandle { formal_ordinal: 0 }, InvokeNormalResultKind::MixedHandle),
     ] {

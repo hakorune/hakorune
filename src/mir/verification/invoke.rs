@@ -365,9 +365,6 @@ pub(super) fn check_module_with_source(
     }
 }
 
-pub(super) fn check_function(function: &MirFunction) -> Result<(), Vec<VerificationError>> {
-    check_function_with_geometry(&FunctionVerificationGeometry::new(function))
-}
 
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,

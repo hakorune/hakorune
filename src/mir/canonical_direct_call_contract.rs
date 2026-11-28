@@ -25,6 +25,8 @@ pub(crate) struct VerifiedTrivialDirectCallTargetV1 {
 }
 
 impl VerifiedTrivialDirectCallTargetV1 {
+
+    #[cfg(test)]
     pub(crate) fn from_header(header: &VerifiedCallableHeaderV1) -> Self {
         Self {
             callable: header.callable(),

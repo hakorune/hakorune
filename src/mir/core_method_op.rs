@@ -179,9 +179,6 @@ impl CoreMethodLoweringTier {
             .find(|tier| tier.as_manifest_name() == name)
     }
 
-    pub fn is_warm_direct_abi(self) -> bool {
-        self == Self::WarmDirectAbi
-    }
 
     pub fn is_design_only(self) -> bool {
         self == Self::DesignOnly
@@ -311,7 +308,7 @@ mod tests {
         assert_eq!(carrier.op.to_string(), "MapHas");
         assert_eq!(carrier.proof.to_string(), "core_method_contract_manifest");
         assert_eq!(carrier.lowering_tier.to_string(), "warm_direct_abi");
-        assert!(carrier.lowering_tier.is_warm_direct_abi());
+        assert_eq!(carrier.lowering_tier, CoreMethodLoweringTier::WarmDirectAbi);
         assert_eq!(
             carrier.lowering_tier.plan_tier(),
             LoweringPlanTier::DirectAbi

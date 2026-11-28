@@ -186,7 +186,7 @@ fn alternative_branch_tokens_forward_into_one_owned_phi_result() {
     let verified = verify_ownership_ssa_v1(&function, &abi).unwrap();
     assert_eq!(verified.owner(), OwnershipFunctionOwnerV1::new(7));
     assert_eq!(verified.kind(value(12)), Some(MirOwnershipKindV1::Owned));
-    assert_eq!(verified.dispositions(value(10)).len(), 1);
+    assert_eq!(verified.dispositions[&value(10)].len(), 1);
 }
 
 #[test]

@@ -1,3 +1,5 @@
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::{FaultFrameMode, InvokeOperation, MapInvokeOperation as Map};
 use crate::mir::{
@@ -122,7 +124,7 @@ fn array_index_text_view_graph() -> MirFunction {
 #[test]
 fn array_index_map_then_text_is_a_non_escaping_borrowed_view_chain() {
     let function = array_index_text_view_graph();
-    check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     assert_eq!(
         Map::ArrayIndexMap {
             map: ValueId(2),
@@ -158,7 +160,7 @@ fn borrowed_map_view_rejects_nested_index_and_escape() {
             2,
             9,
         ));
-    assert!(check_function(&nested).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&nested)).is_err());
 
     let mut escaped = array_index_text_view_graph();
     escaped
@@ -169,7 +171,7 @@ fn borrowed_map_view_rejects_nested_index_and_escape() {
             target: BasicBlockId(4),
             edge_args: None,
         });
-    assert!(check_function(&escaped).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&escaped)).is_err());
 }
 
 #[test]
@@ -187,5 +189,5 @@ fn map_get_text_requires_a_map_view_operand() {
             3,
             9,
         ));
-    assert!(check_function(&function).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err());
 }

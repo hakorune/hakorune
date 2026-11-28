@@ -307,7 +307,7 @@ fn birth_definition_survives_atomic_drain_with_n_plus_one_abi() {
         module.preflight_cataloged_constructor(&key, "Wrong.birth/2", 3),
         Err(CanonicalCallableDefinitionPublicationErrorV1::KeySymbolMismatch { .. })
     ));
-    assert_eq!(module.canonical_callable_definition_count(), 0);
+    assert_eq!(module.canonical_callable_definitions.len(), 0);
     collector
         .prepare_normal_collector_drain(&mut module, brand())
         .unwrap()
@@ -316,12 +316,12 @@ fn birth_definition_survives_atomic_drain_with_n_plus_one_abi() {
         module.canonical_callable_definition_symbol(&key),
         Some(symbol.as_str())
     );
-    assert_eq!(module.canonical_callable_definition_count(), 1);
+    assert_eq!(module.canonical_callable_definitions.len(), 1);
     assert!(matches!(
         module.add_cataloged_constructor(key, draft_with_arity(&symbol, 3)),
         Err(CanonicalCallableDefinitionPublicationErrorV1::DuplicateKey { .. })
     ));
-    assert_eq!(module.canonical_callable_definition_count(), 1);
+    assert_eq!(module.canonical_callable_definitions.len(), 1);
 }
 
 #[test]
@@ -345,7 +345,7 @@ fn mixed_normal_drain_accepts_legacy_and_cataloged_rows() {
         "skip_while",
         4,
     );
-    assert_eq!(target.canonical_callable_definition_count(), 1);
+    assert_eq!(target.canonical_callable_definitions.len(), 1);
     assert_eq!(
         target.canonical_callable_definition_symbol(&key),
         Some("ParserScanLoopBox.skip_while/4")
@@ -385,7 +385,7 @@ fn normal_drain_rejects_cataloged_legacy_policy_without_publication() {
     let (collector, _) = rejected.into_parts();
     assert_eq!(collector.symbol_count(), 1);
     assert!(target.function_names().is_empty());
-    assert_eq!(target.canonical_callable_definition_count(), 0);
+    assert_eq!(target.canonical_callable_definitions.len(), 0);
 }
 
 #[test]

@@ -329,12 +329,6 @@ impl APrimeI64PhysicalReceiptV1 {
         &self.call_edges
     }
 
-    pub(crate) fn call_edge(
-        &self,
-        site_id: CheckedCallOutSiteIdV1,
-    ) -> Option<&APrimeI64CallEdgeReceiptV1> {
-        self.call_edges.iter().find(|edge| edge.site_id == site_id)
-    }
 
     pub(crate) fn returns(&self) -> &[APrimeI64ReturnReceiptV1] {
         &self.returns
@@ -668,15 +662,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn function_metadata_clone_does_not_duplicate_receipt() {
-        let mut metadata = crate::mir::function::FunctionMetadata::default();
-        metadata
-            .install_a_prime_i64_physical_receipt_for_test(valid_receipt())
-            .expect("receipt install");
-
-        let cloned = metadata.clone();
-        assert!(cloned.a_prime_i64_physical_receipt().is_none());
-        assert!(metadata.a_prime_i64_physical_receipt().is_some());
-    }
 }

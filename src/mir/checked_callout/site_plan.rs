@@ -359,6 +359,7 @@ pub(crate) struct CheckedCallOutPlanTableV1 {
 }
 
 impl CheckedCallOutPlanTableV1 {
+    #[cfg(test)]
     pub(crate) fn admit(
         &mut self,
         plan: CheckedCallOutSitePlanV1,

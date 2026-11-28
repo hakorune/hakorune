@@ -10,7 +10,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub type ValueDefMap = HashMap<ValueId, (BasicBlockId, usize)>;
 pub type ParentMap = HashMap<ValueId, ValueId>;
-pub type CopyParentMap = ParentMap;
 
 pub fn build_value_def_map(function: &MirFunction) -> ValueDefMap {
     let mut defs = ValueDefMap::new();
@@ -264,12 +263,6 @@ pub fn resolve_value_origin_from_parent_map(mut value: ValueId, parents: &Parent
     value
 }
 
-pub fn resolve_value_origin_from_copy_parents(
-    value: ValueId,
-    copy_parents: &CopyParentMap,
-) -> ValueId {
-    resolve_value_origin_from_parent_map(value, copy_parents)
-}
 
 #[cfg(test)]
 mod tests {
@@ -376,11 +369,11 @@ mod tests {
 
     #[test]
     fn resolve_value_origin_from_copy_parents_breaks_cycles() {
-        let mut copy_parents = CopyParentMap::new();
+        let mut copy_parents = ParentMap::new();
         copy_parents.insert(ValueId::new(2), ValueId::new(1));
         copy_parents.insert(ValueId::new(1), ValueId::new(2));
 
-        let resolved = resolve_value_origin_from_copy_parents(ValueId::new(2), &copy_parents);
+        let resolved = resolve_value_origin_from_parent_map(ValueId::new(2), &copy_parents);
         assert!(matches!(resolved, ValueId(1) | ValueId(2)));
     }
 

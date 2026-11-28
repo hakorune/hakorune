@@ -131,7 +131,7 @@ fn checked_function_publication_rejects_duplicate_without_replacement() {
 
 #[test]
 fn atomic_function_batch_rejects_before_any_function_is_inserted() {
-    let mut module = MirModule::new("atomic-publication".to_string());
+    let module = MirModule::new("atomic-publication".to_string());
     let signature = FunctionSignature {
         name: "same/0".to_string(),
         params: vec![],
@@ -142,7 +142,7 @@ fn atomic_function_batch_rejects_before_any_function_is_inserted() {
     let duplicate = MirFunction::new(signature, BasicBlockId::new(2));
 
     let error = module
-        .try_add_functions_atomic(vec![first, duplicate])
+        .preflight_add_function_symbols([&first, &duplicate].map(|draft| draft.signature.name.as_str()))
         .unwrap_err();
 
     assert_eq!(error.function_name, "same/0");
@@ -166,7 +166,7 @@ fn atomic_function_batch_preserves_existing_module_on_late_collision() {
     let collision = MirFunction::new(signature("existing/0"), BasicBlockId::new(3));
 
     let error = module
-        .try_add_functions_atomic(vec![fresh, collision])
+        .preflight_add_function_symbols([&fresh, &collision].map(|draft| draft.signature.name.as_str()))
         .unwrap_err();
 
     assert_eq!(error.function_name, "existing/0");

@@ -142,13 +142,10 @@ fn simplifies_jump_block_when_predecessor_edge_args_are_dead_for_middle() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.set_jump_with_edge_args(
-            BasicBlockId(1),
-            Some(EdgeArgs {
+        entry.set_terminator(crate::mir::MirInstruction::Jump { target: BasicBlockId(1), edge_args: Some(EdgeArgs {
                 layout: JumpArgsLayout::CarriersOnly,
                 values: vec![ValueId(9)],
-            }),
-        );
+            }) });
     }
 
     let mut middle = BasicBlock::new(BasicBlockId(1));
@@ -184,13 +181,10 @@ fn keeps_jump_block_when_middle_has_phi_inputs_for_edge_args() {
             value: ConstValue::Integer(7),
         });
         entry.instruction_spans.push(Span::unknown());
-        entry.set_jump_with_edge_args(
-            BasicBlockId(1),
-            Some(EdgeArgs {
+        entry.set_terminator(crate::mir::MirInstruction::Jump { target: BasicBlockId(1), edge_args: Some(EdgeArgs {
                 layout: JumpArgsLayout::CarriersOnly,
                 values: vec![ValueId(1)],
-            }),
-        );
+            }) });
     }
 
     let mut middle = BasicBlock::new(BasicBlockId(1));
@@ -267,13 +261,10 @@ fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_ph
         value: ConstValue::Integer(11),
     });
     pred.instruction_spans.push(Span::unknown());
-    pred.set_jump_with_edge_args(
-        BasicBlockId(2),
-        Some(EdgeArgs {
+    pred.set_terminator(crate::mir::MirInstruction::Jump { target: BasicBlockId(2), edge_args: Some(EdgeArgs {
             layout: JumpArgsLayout::CarriersOnly,
             values: vec![ValueId(2)],
-        }),
-    );
+        }) });
     function.add_block(pred);
 
     let mut middle = BasicBlock::new(BasicBlockId(2));

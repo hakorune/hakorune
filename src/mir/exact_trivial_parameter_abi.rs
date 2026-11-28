@@ -9,6 +9,7 @@
 //! stays `i64`-only so `: usize` return annotations and usize literals keep
 //! their existing rejections.
 
+#[cfg(test)]
 use crate::mir::function::MirParamDecl;
 use crate::mir::MirType;
 
@@ -69,6 +70,7 @@ impl ExactTrivialParameterAbiV1 {
         self.scalar.source_type_name()
     }
 
+    #[cfg(test)]
     pub(crate) fn mir_param_decl(self, source_name: &str) -> MirParamDecl {
         MirParamDecl {
             name: source_name.to_string(),

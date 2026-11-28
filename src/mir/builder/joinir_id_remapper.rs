@@ -238,11 +238,15 @@ impl JoinIrIdRemapper {
                 access: access.clone(),
                 effects: *effects,
             },
-            PinnedTextOp { dst, plan, kind } => PinnedTextOp {
-                dst: remap(*dst),
-                plan: *plan,
-                kind: kind.remap_values(remap),
-            },
+            PinnedTextOp { dst, plan, kind } => {
+                let mut kind = *kind;
+                kind.rewrite_values(|id| *id = remap(*id));
+                PinnedTextOp {
+                    dst: remap(*dst),
+                    plan: *plan,
+                    kind,
+                }
+            }
             ObjectFieldGet { dst, base, field } => ObjectFieldGet {
                 dst: remap(*dst),
                 base: remap(*base),

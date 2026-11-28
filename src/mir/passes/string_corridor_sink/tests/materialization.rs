@@ -140,7 +140,11 @@ fn sinks_materialization_helper_to_array_store_boundary() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 1,
         "materialization store sink should rewrite, got {rewritten}"
@@ -292,7 +296,11 @@ fn reuses_store_side_const_suffix_for_trailing_substring() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 1,
         "store/shared receiver rewrite should trigger, got {rewritten}"
@@ -395,7 +403,11 @@ fn sinks_materialization_helper_with_trailing_length_observer() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 2,
         "materialization store plus observer length should rewrite, got {rewritten}"

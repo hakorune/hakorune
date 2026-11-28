@@ -36,13 +36,10 @@ fn test_dce_keeps_edge_args_values() {
         });
         bb0.instruction_spans.push(Span::unknown());
 
-        bb0.set_jump_with_edge_args(
-            bb1,
-            Some(crate::mir::EdgeArgs {
+        bb0.set_terminator(crate::mir::MirInstruction::Jump { target: bb1, edge_args: Some(crate::mir::EdgeArgs {
                 layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
                 values: vec![v2],
-            }),
-        );
+            }) });
     }
 
     let mut exit_block = crate::mir::BasicBlock::new(bb1);
@@ -96,7 +93,7 @@ fn test_dce_prunes_unreachable_pure_block() {
             value: ConstValue::Integer(123),
         });
         bb0.instruction_spans.push(Span::unknown());
-        bb0.set_jump_with_edge_args(reachable_exit, None);
+        bb0.set_terminator(crate::mir::MirInstruction::Jump { target: reachable_exit, edge_args: None });
     }
 
     let mut bb1 = BasicBlock::new(reachable_exit);
@@ -154,7 +151,7 @@ fn test_dce_prunes_unreachable_effectful_block() {
             value: ConstValue::Integer(123),
         });
         bb0.instruction_spans.push(Span::unknown());
-        bb0.set_jump_with_edge_args(reachable_exit, None);
+        bb0.set_terminator(crate::mir::MirInstruction::Jump { target: reachable_exit, edge_args: None });
     }
 
     let mut bb1 = BasicBlock::new(reachable_exit);
@@ -219,7 +216,7 @@ fn test_dce_prunes_phi_inputs_from_removed_unreachable_predecessors() {
             value: ConstValue::Integer(1),
         });
         bb0.instruction_spans.push(Span::unknown());
-        bb0.set_jump_with_edge_args(header_bb, None);
+        bb0.set_terminator(crate::mir::MirInstruction::Jump { target: header_bb, edge_args: None });
     }
 
     let mut header = BasicBlock::new(header_bb);
@@ -243,7 +240,7 @@ fn test_dce_prunes_phi_inputs_from_removed_unreachable_predecessors() {
         value: ConstValue::Integer(9),
     });
     dead_backedge.instruction_spans.push(Span::unknown());
-    dead_backedge.set_jump_with_edge_args(header_bb, None);
+    dead_backedge.set_terminator(crate::mir::MirInstruction::Jump { target: header_bb, edge_args: None });
     func.add_block(dead_backedge);
 
     module.add_function(func);

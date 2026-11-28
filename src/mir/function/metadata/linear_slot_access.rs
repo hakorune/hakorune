@@ -5,6 +5,7 @@ use crate::mir::a_prime_i64_physical_receipt::APrimeI64PhysicalReceiptSlotReject
 use crate::mir::a_prime_i64_physical_receipt::APrimeI64PhysicalReceiptV1;
 
 impl FunctionMetadata {
+    #[cfg(test)]
     pub(in crate::mir) fn install_dynamic_v2_aot_metadata(
         &mut self,
         projection: crate::box_callable::provider_admission::DynamicV2AotCallMetadataProjectionV1,
@@ -12,11 +13,6 @@ impl FunctionMetadata {
         self.dynamic_v2_aot_metadata.install(projection)
     }
 
-    /// Borrow the transport receipt for JSON observation only. The live
-    /// physical consumer must use `take_a_prime_i64_physical_receipt`.
-    pub(crate) fn a_prime_i64_physical_receipt(&self) -> Option<&APrimeI64PhysicalReceiptV1> {
-        self.a_prime_i64_physical_receipt.borrow()
-    }
 
     #[cfg(test)]
     pub(crate) fn install_a_prime_i64_physical_receipt_for_test(

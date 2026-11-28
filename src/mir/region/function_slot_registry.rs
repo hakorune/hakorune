@@ -71,13 +71,10 @@ impl FunctionSlotRegistry {
     }
 
     /// 全スロットを列挙するイテレータだよ（観測専用）。
+    #[cfg(test)]
     pub fn iter_slots(&self) -> impl Iterator<Item = &SlotInfo> {
         self.slots.iter()
     }
 
-    /// 名前から SlotId を引くよ。
-    pub fn get_slot(&self, name: &str) -> Option<SlotId> {
-        self.name_to_slot.get(name).copied()
-    }
 
 }

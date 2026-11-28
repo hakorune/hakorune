@@ -432,7 +432,7 @@ fn source_backed_app_main_direct_call_consumes_affine_loan() {
             .expect("static helper target"),
         )
     );
-    assert_eq!(module.canonical_callable_definition_count(), 1);
+    assert_eq!(module.canonical_callable_definitions.len(), 1);
     let backend_view = crate::mir::function::PublishedMirBackendView::try_new(&module)
         .expect("published App Main direct-call view");
     // Lifecycle-bearing direct calls lower through Invoke, which the
@@ -494,7 +494,7 @@ fn source_backed_app_main_qualified_static_call_uses_canonical_owner() {
             .expect("qualified static target"),
         )
     );
-    assert_eq!(module.canonical_callable_definition_count(), 1);
+    assert_eq!(module.canonical_callable_definitions.len(), 1);
 }
 
 #[test]
@@ -580,7 +580,7 @@ fn source_backed_declared_instance_me_method_emits_mandatory_receiver_call() {
         module.canonical_callable_definition_symbol(&key),
         Some("Probe.wrap/1")
     );
-    assert_eq!(module.canonical_callable_definition_count(), 2);
+    assert_eq!(module.canonical_callable_definitions.len(), 2);
 }
 
 #[test]

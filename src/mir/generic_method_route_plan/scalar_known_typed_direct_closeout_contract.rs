@@ -201,12 +201,6 @@ pub(crate) fn accepted_scalar_known_contracts(
         .filter(|contract| contract.status == ScalarKnownContractStatus::AcceptedScopedCloseout)
 }
 
-pub(crate) fn candidate_scalar_known_surfaces(
-) -> impl Iterator<Item = &'static ScalarKnownTypedDirectCloseoutContract> {
-    SCALAR_KNOWN_TYPED_DIRECT_CLOSEOUT_CONTRACTS
-        .iter()
-        .filter(|contract| contract.status == ScalarKnownContractStatus::CandidateNeedsPolicy)
-}
 
 #[cfg(test)]
 mod tests {
@@ -215,10 +209,9 @@ mod tests {
     #[test]
     fn scalar_known_contract_boundary_keeps_all_surfaces_accepted_after_write_closeout() {
         let accepted: Vec<_> = accepted_scalar_known_contracts().collect();
-        let candidates: Vec<_> = candidate_scalar_known_surfaces().collect();
 
         assert_eq!(accepted.len(), 4);
-        assert!(candidates.is_empty());
+        assert!(SCALAR_KNOWN_TYPED_DIRECT_CLOSEOUT_CONTRACTS.iter().all(|contract| contract.status != ScalarKnownContractStatus::CandidateNeedsPolicy));
         assert_eq!(
             accepted[0].contract_id.as_str(),
             "MapLoadScalarI64ScalarKnownTypedDirectCloseoutContract"

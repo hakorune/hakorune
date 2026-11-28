@@ -4,7 +4,6 @@
 use std::collections::BTreeSet;
 
 use crate::mir::builder::module_draft_collector::FunctionDraftKeyV1;
-use crate::mir::canonical_physical_drain::CanonicalInsertedDispositionV1;
 use crate::mir::resolved_semantics::{CanonicalCallableKeyV1, FunctionOwnerIdV1};
 
 #[cfg(test)]
@@ -25,7 +24,6 @@ pub(in crate::mir::builder) struct NormalModuleDraftExpectationV1 {
     key: FunctionDraftKeyV1,
     symbol: Box<str>,
     arity: usize,
-    disposition: CanonicalInsertedDispositionV1,
 }
 
 impl NormalModuleDraftExpectationV1 {
@@ -35,7 +33,7 @@ impl NormalModuleDraftExpectationV1 {
         symbol: impl Into<Box<str>>,
         arity: usize,
     ) -> Self {
-        Self::new(
+        Self::from_unchecked_parts_for_test(
             NormalModuleDraftRoleV1::SourceMain { owner },
             FunctionDraftKeyV1::CanonicalResolvedOwner(owner),
             symbol,
@@ -49,7 +47,7 @@ impl NormalModuleDraftExpectationV1 {
         symbol: impl Into<Box<str>>,
         arity: usize,
     ) -> Self {
-        Self::new(
+        Self::from_unchecked_parts_for_test(
             NormalModuleDraftRoleV1::Helper { key: key.clone() },
             FunctionDraftKeyV1::CanonicalCallable(key),
             symbol,
@@ -62,7 +60,7 @@ impl NormalModuleDraftExpectationV1 {
         symbol: impl Into<Box<str>>,
         arity: usize,
     ) -> Self {
-        Self::new(
+        Self::from_unchecked_parts_for_test(
             NormalModuleDraftRoleV1::PhysicalEntry,
             FunctionDraftKeyV1::Main,
             symbol,
@@ -70,20 +68,6 @@ impl NormalModuleDraftExpectationV1 {
         )
     }
 
-    fn new(
-        role: NormalModuleDraftRoleV1,
-        key: FunctionDraftKeyV1,
-        symbol: impl Into<Box<str>>,
-        arity: usize,
-    ) -> Self {
-        Self {
-            role,
-            key,
-            symbol: symbol.into(),
-            arity,
-            disposition: CanonicalInsertedDispositionV1::from_canonical_source(),
-        }
-    }
 
     pub(in crate::mir::builder) fn role(&self) -> &NormalModuleDraftRoleV1 {
         &self.role
@@ -102,7 +86,12 @@ impl NormalModuleDraftExpectationV1 {
         symbol: impl Into<Box<str>>,
         arity: usize,
     ) -> Self {
-        Self::new(role, key, symbol, arity)
+        Self {
+            role,
+            key,
+            symbol: symbol.into(),
+            arity,
+        }
     }
 }
 

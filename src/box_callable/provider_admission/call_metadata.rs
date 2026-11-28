@@ -584,7 +584,7 @@ fn project_call(
         .site(site_id)
         .ok_or(DynamicV2AotCallMetadataRejectV1::CensusSiteMismatch)?;
     let edge = receipt
-        .call_edge(site_id)
+        .call_edges().iter().find(|edge| edge.site_id == site_id)
         .ok_or(DynamicV2AotCallMetadataRejectV1::MissingCallSite)?;
     if edge.role != role.as_str() {
         return Err(DynamicV2AotCallMetadataRejectV1::CallSiteRoleMismatch);
