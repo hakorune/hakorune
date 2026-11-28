@@ -169,9 +169,7 @@ U2 closeout:
   supported first-slice consumer;
 - the HHako wrapper and fixture are green with `NYASH_STR_CP` unset and set to
   `1`; the runtime-direct fixture covers ASCII, multibyte scalars, combining
-  versus precomposed text, and embedded NUL;
-- the stable guard is
-  `tools/checks/rust_lifecycle_mirbuilder_decoded_utf8_byte_len_v0_capability_guard.sh`.
+  versus precomposed text, and embedded NUL.
 
 ### U3 — Independent local `ValidatedTextV0` (complete)
 
@@ -202,10 +200,7 @@ U3 closeout:
   scalar containment plus a repository guard, not a runtime tamper-proof
   carrier or a physical String-copy proof;
 - no Hako structured reader/traversal is claimed yet. U4 is the first slice
-  that may call this normal factory from structured ingress;
-- stable evidence remains
-  `rust_lifecycle_mirbuilder_decoded_utf8_byte_len_v0_guard.sh` and
-  `rust_lifecycle_mirbuilder_hako_bounded_body_snapshot_model_v0_guard.sh`.
+  that may call this normal factory from structured ingress.
 
 ### U4 — Resume S3 B2/B3 (active)
 

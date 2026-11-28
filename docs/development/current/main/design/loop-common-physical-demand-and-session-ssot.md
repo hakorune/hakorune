@@ -741,8 +741,8 @@ The latest landed real-candidate JSON slice has:
 - `current_state_pointer_guard.sh` green;
 - `common_v2_s6c_structure_guard.sh` green;
 - `text_formal_residence_finish_or_abort_abi_guard.sh` green;
-- `pinned_text_residence_carrier_lowering_smoke.sh` green.
-- `pure_compile_generic_dispatch_split_guard.sh` green at parent 714 / child 114;
+- the carrier-lowering smoke passed before retirement.
+- the generic dispatch split guard passed before retirement at parent 714 / child 114;
 - selected carrier-bound preflight guard and runtime-generated JSON smoke green;
 - selected private textual lowerer verifier and ordering negative green;
 - selected runtime-call `nounwind` positive and forbidden-effect negative green;

@@ -6,7 +6,6 @@ Row: MIMAP-356A
 Scope: allocator execution seam summary closeout before provider-facing work.
 Related:
   - docs/development/current/main/phases/phase-293x/293x-972-MIMAP-356A-EXECUTION-SEAM-SUMMARY-CLOSEOUT.md
-  - tools/checks/k2_wide_hako_alloc_execution_seam_summary_closeout_guard.sh
 ---
 
 # Hako Alloc Execution Seam Summary Closeout
@@ -40,9 +39,3 @@ without reopening earlier seams.
 - No backend `.inc` matcher by app, box, owner, or row name.
 - No source-level worker-local or concurrency surface.
 - No cross-function `Result` direct ABI or runtime sum materialization.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_execution_seam_summary_closeout_guard.sh
-```

@@ -5,8 +5,6 @@ Related:
 - docs/development/current/main/design/valueflow-blockparams-ssot.md
 - docs/development/current/main/design/ai-handoff-and-debug-contract.md
 - docs/development/current/main/design/compiler-task-map-ssot.md
-Enforcement:
-- tools/checks/no_direct_copy_emission.sh
 ---
 
 # Copy Emission SSOT
@@ -53,12 +51,6 @@ fail-fast（dominance）を一貫して適用できるようにする。
 
 ## Enforcement
 
-このルールはリポジトリ側で強制する:
-
-- `tools/checks/no_direct_copy_emission.sh`
-
-スクリプトは allowlist 外での直Copyを検出した場合に FAIL する。
-
 ## Plan (SSOT; near-term)
 
 “好き勝手に Copy を作る” を止めるため、次の順で進める（1コミット=1ファイルの粒度）。
@@ -67,7 +59,7 @@ fail-fast（dominance）を一貫して適用できるようにする。
    - 追加: “detached block（後から func に付ける BasicBlock）” への Copy 発行も CopyEmitter に寄せる
      - dominance 検査は不可能なので、Verifier/後段の in-func 入口で担保する
 2) `CopyEmitReason` を enum 化して SSOT 化（文字列 reason を縮退、typo を防止）【完了】
-3) `tools/checks/no_direct_copy_emission.sh` を PASS する状態まで、残存直Copyを段階移行する
+3) 残存直Copyを段階移行する
 
 ## Rationale (SSOT pointers)
 

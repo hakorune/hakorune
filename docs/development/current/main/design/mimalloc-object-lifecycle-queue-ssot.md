@@ -41,7 +41,6 @@ The owner must not:
 
 ```text
 apps/mimalloc-object-lifecycle-queue-proof/main.hako
-tools/checks/k2_wide_mimalloc_object_lifecycle_queue_exe_guard.sh
 ```
 
 ## Follow-up

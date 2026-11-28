@@ -121,12 +121,6 @@ CLI の現行オプションは `docs/tools/cli-options.md` を正本として�
 
 ## 5. Module Registry Hygiene
 
-`hako.toml` / `nyash.toml` の `[modules]` 境界（top-only / override / duplicate）確認:
-
-```bash
-bash tools/checks/module_registry_hygiene_guard.sh
-```
-
 SSOT:
 - `docs/development/current/main/phases/phase-29y/84-MODULE-REGISTRY-HYGIENE-SSOT.md`
 
@@ -270,29 +264,13 @@ macOS（hardware がない間の契約ガード）:
 bash tools/checks/macos_portability_guard.sh
 ```
 
-## 11. Smoke Inventory (overgrowth triage)
+## 11. Smoke の実行対象を確認
 
-任意の smoke subtree の過密状態を可視化して、orphan 候補を洗い出す:
+既存の suite は `tools/smokes/v2/run.sh` の `--dry-run` で実行対象を確認できる。
 
 ```bash
-bash tools/checks/smoke_inventory_report.sh
-cat target/smoke_inventory/integration_apps_summary.txt
-
-# 別 subtree を見る例
-SMOKE_INVENTORY_DIR=tools/smokes/v2/profiles/integration/joinir \
-  bash tools/checks/smoke_inventory_report.sh
+bash tools/smokes/v2/run.sh --profile integration --suite real-apps-exe-boundary --dry-run
 ```
-
-出力:
-- `target/smoke_inventory/integration_apps_inventory.tsv`
-- `target/smoke_inventory/integration_apps_summary.txt`
-- suite-aware summary は target subtree の scope に対して計算される
-- profile root を target にすると profile-wide suite coverage を見やすい
-- subtree を target にすると domain 別の orphan / coverage を見やすい
-
-注意:
-- `archive/lib/tmp/fixtures` は既定で live inventory から除外される
-- それらを含めて見たいときだけ `SMOKE_INVENTORY_INCLUDE_PRUNED=1` を使う
 
 ## 12. Checks Script Index
 
@@ -300,7 +278,6 @@ SMOKE_INVENTORY_DIR=tools/smokes/v2/profiles/integration/joinir \
 
 ```bash
 cat docs/tools/check-scripts-index.md
-tools/checks/env_dead_accessors_report.sh
 ```
 
 ## 13. Script Index (導線まとまり)
@@ -314,13 +291,11 @@ tools/checks/route_env_probe.sh --route direct --require-no-fallback
 tools/checks/route_no_fallback_guard.sh
 tools/dev/direct_loop_progression_sweep.sh --profile default
 tools/dev/direct_loop_progression_sweep.sh --profile phase29x-probe
-tools/checks/phase29ca_direct_verify_dominance_block_canary.sh
 ```
 
 `route_env_probe` は、`emit_mir_route.sh` 実行前の
 fallback トグルを1回で確認する短絡入口。
 `direct_loop_progression_sweep.sh` は direct route の loop progression 監視入口で、`phase29x-probe` は monitor-only（emit fail 許容）モード。
-`phase29ca_direct_verify_dominance_block_canary.sh` は phase29ca の direct route 回帰（direct-verify/step-budget）を fail-fast で監視する。
 
 ## 推奨デバッグ順
 

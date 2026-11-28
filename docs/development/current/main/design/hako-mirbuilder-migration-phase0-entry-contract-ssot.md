@@ -266,7 +266,6 @@ Pin fixture (SSOT):
 - compat alias を root `[modules]` に残す必要がある場合だけ、`tools/checks/module_registry_*_top_only_allowlist.txt` の明示更新つきでレビューする
 - drift check（登録漏れ / direct add 検知）:
   - `rg -n "lang/src/compiler/mirbuilder/" lang/src/compiler/hako_module.toml`
-  - `bash tools/checks/module_registry_hygiene_guard.sh`
 
 Box naming (SSOT; fail-fast distance reduction):
 

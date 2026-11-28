@@ -13,7 +13,6 @@ Related:
   - src/config/env/stage1.rs
   - src/runner/stage1_bridge/env/runtime_defaults.rs
   - docs/reference/environment-variables.md
-  - tools/checks/k2_wide_phase296x_nyrt_startup_env_p0_centralization_guard.sh
 ---
 
 # NYRT-ENV-003 P0 Centralization Implementation

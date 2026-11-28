@@ -1232,7 +1232,6 @@ Status:
 ```text
 landed_by=
   docs/development/current/main/phases/phase-293x/293x-1009-COREPLAN-E1-001-ACTIVE-V0-INVENTORY.md
-  tools/checks/coreplan_active_v0_inventory_guard.sh
 ```
 
 Purpose:
@@ -1251,12 +1250,6 @@ legacy_normalizer_empty_and_active_v0_empty_are_separate=1
 one_v0_box_per_retire_slice=1
 ```
 
-Proof:
-
-```bash
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
-```
-
 ### COREPLAN-E1-002: first one-v0 retire pilot
 
 Status: Landed.
@@ -1265,7 +1258,6 @@ Landed by:
 
 ```text
 docs/development/current/main/phases/phase-293x/293x-1010-COREPLAN-E1-002-FIRST-V0-RETIRE-PILOT.md
-tools/checks/coreplan_first_v0_retire_guard.sh
 ```
 
 Retired:
@@ -1290,13 +1282,6 @@ accepted_shape_added=0
 active_v0_box_count=5
 ```
 
-Proof:
-
-```bash
-bash tools/checks/coreplan_first_v0_retire_guard.sh
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
-```
-
 ### COREPLAN-E1-003: collect_using_entries v0 retire
 
 Status: Landed.
@@ -1305,7 +1290,6 @@ Landed by:
 
 ```text
 docs/development/current/main/phases/phase-293x/293x-1011-COREPLAN-E1-003-COLLECT-USING-ENTRIES-V0-RETIRE.md
-tools/checks/coreplan_collect_using_entries_v0_retire_guard.sh
 ```
 
 Retired:
@@ -1323,7 +1307,6 @@ loop_simple_while
 Proof:
 
 ```bash
-bash tools/checks/coreplan_collect_using_entries_v0_retire_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh \
   --only selfhost_collect_using_entries_loop_min
 ```
@@ -1336,7 +1319,6 @@ Landed by:
 
 ```text
 docs/development/current/main/phases/phase-293x/293x-1012-COREPLAN-E1-004-BUNDLE-RESOLVER-V0-RETIRE.md
-tools/checks/coreplan_bundle_resolver_v0_retire_guard.sh
 ```
 
 Retired:
@@ -1354,7 +1336,6 @@ flowbox_adopt
 Proof:
 
 ```bash
-bash tools/checks/coreplan_bundle_resolver_v0_retire_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_bundle_resolver_min
 ```
 
@@ -1366,7 +1347,6 @@ Landed by:
 
 ```text
 docs/development/current/main/phases/phase-293x/293x-1013-COREPLAN-E1-005-SCAN-V0-RETIRE.md
-tools/checks/coreplan_scan_v0_retire_guard.sh
 ```
 
 Retired:
@@ -1384,7 +1364,6 @@ generic_loop_v1 plus flowbox adoption
 Proof:
 
 ```bash
-bash tools/checks/coreplan_scan_v0_retire_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only scan_loop_v0_comma_close_min
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only scan_loop_v0_lte_n_minus1_min
 ```
@@ -1397,7 +1376,6 @@ Landed by:
 
 ```text
 docs/development/current/main/phases/phase-293x/293x-1014-COREPLAN-E1-006-SCAN-METHODS-V0-RETIRE.md
-tools/checks/coreplan_scan_methods_v0_retire_guard.sh
 ```
 
 Target:
@@ -1417,7 +1395,6 @@ flowbox/adopt
 Proof:
 
 ```bash
-bash tools/checks/coreplan_scan_methods_v0_retire_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh \
   --only selfhost_blocker_scan_methods_loop_min
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh \

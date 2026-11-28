@@ -191,12 +191,6 @@ new Hako pointer or borrow syntax
 
    Status: landed.
 
-   Evidence:
-
-   ```bash
-   bash tools/checks/rust_lifecycle_text_order_rust_string_ord_v1_guard.sh
-   ```
-
 3. `Use total text ordering in OrderedMapBox`
 
    ```text
@@ -208,12 +202,6 @@ new Hako pointer or borrow syntax
    ```
 
    Status: landed.
-
-   Evidence:
-
-   ```bash
-   bash tools/checks/rust_lifecycle_ordered_map_text_order_guard.sh
-   ```
 
 4. `Lower RegionObserver through verified source-ordered read-fold`
 

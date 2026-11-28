@@ -1651,8 +1651,6 @@ source file is 669 lines, below the 800-line hard stop. Evidence passed:
 ```text
 cargo test --profile quick --lib normal_callable_loop_source_facts::tests  # 8 passed
 rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh              # ok
-rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh             # ok
-rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh               # ok
 current_state_pointer_guard.sh + git diff --check                            # ok
 ```
 

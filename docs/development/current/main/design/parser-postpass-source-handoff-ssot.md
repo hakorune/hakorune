@@ -615,8 +615,7 @@ ownership of retained seals; final Box paths come from the prepared source
 seals rather than post-prune AST ordinals. `parse`, metadata, and public
 explain remain projections of the same completed postpass product, and the
 shared path contains no predicate re-evaluation, old generic prune, or retry.
-The implementation receipt is guarded by
-`tools/checks/parser_public_ast_postpass_i0_c_projection_i0_guard.sh`.
+The implementation receipt used a dedicated projection check, since retired.
 
 ## R6-S3B-B design receipt — accepted; B1 implementation opened
 
@@ -862,8 +861,7 @@ finalizer expansion beyond the bounded rich product
 ```
 
 The B2 implementation receipt is closed by the parser source-session tests and
-the dedicated guard
-`tools/checks/frontend_parsed_box_source_seal_r6_s3b_b2_guard.sh`. The focused
+the original B2 guard. The focused
 Rust suites cover source-preordered ledger transport, method/body scope
 closure, direct/sibling/nested/empty gate pruning, selected-branch seal
 preservation, and consume-return session validation. The B2 guard also checks
@@ -977,8 +975,7 @@ is acquired.
 This receipt proves parser-time source transport, selected-gate path rebasing,
 prepared-payload carriage, and final-seal isolation only. It does not open
 target lookup, generated placement, all-host/expose preflight, resolver target
-issuance, Recipe/CallSlot, or a second source authority. The focused tests and
-`frontend_parsed_box_source_seal_r6_s3b_c_s0_guard.sh` landed with the
+issuance, Recipe/CallSlot, or a second source authority. The focused tests and the original source-seal guard landed with the
 implementation; source authority and source-seal modules remain below 800
 lines.
 

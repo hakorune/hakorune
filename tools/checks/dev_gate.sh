@@ -89,7 +89,6 @@ LIST
     - tools/checks/k2_wide_allocator_provider_manifest_cli_surface_guard.sh
     - tools/checks/k2_wide_allocator_provider_readiness_preflight_guard.sh
     - tools/checks/k2_wide_allocator_provider_combined_dry_run_guard.sh
-    - tools/checks/k2_wide_allocator_provider_proof_validation_guard.sh
     - tools/checks/k2_wide_allocator_provider_diagnostic_inactive_actions_guard.sh
     - tools/checks/k2_wide_allocator_provider_runtime_diagnostic_module_boundaries_guard.sh
     - tools/checks/k2_wide_allocator_provider_diagnostic_helper_cleanup_guard.sh

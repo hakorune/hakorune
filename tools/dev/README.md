@@ -41,8 +41,6 @@ These used to live under `tools/dev`, but checks own them now:
 
 - `tools/checks/mir_builder_layer_dependency_guard.sh`
 - `tools/checks/loop_pattern_context_zero_guard.sh`
-- `tools/checks/phase29ca_direct_verify_dominance_block_canary.sh`
-- `tools/checks/cargo_check_safe.sh`
 
 ## Archived Helpers
 

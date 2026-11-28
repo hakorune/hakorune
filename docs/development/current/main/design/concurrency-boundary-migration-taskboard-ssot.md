@@ -258,7 +258,7 @@ compat/archive lane and let canonical smokes cover the live behavior.
 | `CONC-CAP-INVENTORY-001` | landed-code | Inventory HakoSend/HakoShare/ThreadRoot gaps before cross-worker value movement. | `thread_capability_inventory_report_fields()` + `293x-1002-CONC-CAP-INVENTORY-001-SEND-SHARE-THREAD-ROOT-GAPS.md` | no source semantics change |
 | `CONC-FUTURE-SEM-001` | landed-code | Pin existing MIRBuilder `nowait` / `await` / `Future<T>` boundary and align MIR JSON producer with the already-supported reader opcodes before opening structured ownership lowering. | `293x-1035-CONC-FUTURE-SEM-001-MIRBUILDER-FUTURE-BOUNDARY.md` + `src/mir/builder/stmts/async_stmt.rs` + `src/runner/mir_json_emit/emitters/basic.rs` | no OS thread spawn semantics; no `co` ownership lowering |
 | `CONC-CO-MIR-001` | implemented | Lower `co` / compatibility `task_scope` as explicit TaskGroup ownership events after the Future boundary is pinned. | `293x-CONC-CO-MIR-001-TASKGROUP-OWNERSHIP-LOWERING.md` + `src/mir/builder/stmts/task_scope_stmt.rs` + `co_task_scope_vm.sh` | v0 uses runtime hook calls and normal-completion-only lowering |
-| `CONC-COMPAT-001` | landed-audit | Audit legacy concurrency spellings and smoke-only compatibility users. | `tools/checks/concurrency_boundary_surface_guard.sh` | no parser/runtime deletion |
+| `CONC-COMPAT-001` | landed-audit | Audit legacy concurrency spellings and smoke-only compatibility users. | compatibility audit | no parser/runtime deletion |
 | `CONC-CO-001` | landed-parser-json | Add `co` as canonical structured concurrency source spelling while keeping `task_scope` as compat/internal wording. | parser + AST JSON + Program JSON row | runtime hook lowering remains fail-fast |
 | `CONC-CHANNEL-001` | landed-api-docs | Pin Channel API shapes around await-visible `send` / `recv` / `close`. | docs/reference + guard | no wait runtime rewrite |
 | `CONC-CHANNEL-002` | landed-code | Implement `await ch.close()` semantics in the future `Channel<T>` queue runtime scaffold. | `src/runtime/channel_queue.rs` + `293x-1004-CONC-CHANNEL-002-REFERENCE-CLOSE-SEMANTICS.md` | no true parallel scheduler |
@@ -313,8 +313,6 @@ Classification:
 Acceptance:
 
 ```text
-rg-based audit command is checked in:
-  tools/checks/concurrency_boundary_surface_guard.sh
 no active non-smoke use remains before parser/runtime quarantine
 canonical parser/Program JSON tests cover the live behavior
 compat smoke is either archived or explicitly named legacy-compat
@@ -620,13 +618,7 @@ lowering.
 
 `CONC-GUARD-AST-CRATE0` is a behavior-neutral prerequisite. Its historical
 name is narrower than the audited drift: update only these stale guards to
-read the current frontend AST, split decoder, Program JSON, and MIR owners:
-
-```text
-concurrency_sync_box_surface_guard.sh
-concurrency_boundary_surface_guard.sh
-concurrency_context_surface_guard.sh
-```
+read the current frontend AST, split decoder, Program JSON, and MIR owners.
 
 Required owner refresh includes
 `crates/hakorune_frontend_ast/src/{ast_node.rs,utils/node_type.rs}`,
@@ -635,7 +627,7 @@ current raw-expression dispatch modules. Do not recreate deleted facade paths.
 Baseline audit (2026-08-19): channel API and sync-wait guards are green;
 boundary, context, and sync-surface guards are red only on these stale owner
 paths/expectations and are classified as known baseline debt for this row.
-`concurrency_sync_box_wait_guard.sh` is already green and must not be rewritten
+The sync-wait guard was already green and must not be rewritten
 as part of this row. After the guard seam is current, add grammar SSOT one
 durable task at a time: `sync box`, then the separate `co` and `task_scope`
 spelling rows, then the separate `context` and `scoped` spelling rows. Every

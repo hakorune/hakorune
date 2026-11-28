@@ -39,9 +39,5 @@ hidden env / implicit discovery / process-global activation config
 
 ## Validation
 
-```text
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_representative_benchmark_execution_closeout_guard.sh
-```
-
 The closeout re-runs the MIMAP-444A and MIMAP-445A L2 guards. It does not add
 C mimalloc execution evidence; that belongs to a later explicit row.

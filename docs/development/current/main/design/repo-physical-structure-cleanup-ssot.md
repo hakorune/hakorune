@@ -205,10 +205,9 @@ Census boundary: tools/checks tracked guard surface -> docs index/registry/
   excludes unknown-retain adjudication and semantic lanes.
 ```
 
-One observed candidate is the unregistered
-`tools/checks/mir_call_canonical_corridor_guard.sh`. At the current HEAD the
-active `mir_call_d1b_active_surface_guard.py` and pointer guard pass, while
-the old shell guard fails only on a retired Call spelling; an exact search
+The Call corridor shell guard was an unregistered retirement candidate. At
+the time of the survey the active-surface and pointer guards passed, while
+the shell guard failed on a retired Call spelling; an exact search
 found no active manifest, registry, dev-gate, or CI invocation. Do not repair
 this shell guard piecemeal or count its historical references as active
 callers. Reopen the existing guard-retirement train only after the finite
@@ -226,9 +225,8 @@ historical_archive=0; delete_after_equivalent=0;
 index_untracked=0; manifest_untracked=0
 ```
 
-The two closest rows are already retired (`13ca2339a3`) with the successor
-`hako_bounded_body_loop_feature_summary_v0_guard.sh`; their tombstones remain
-the evidence owner. No new delete set exists at this boundary.
+The two closest rows were retired in `13ca2339a3`. GR-1b retired their
+successor and removed the corresponding navigation tombstones.
 Closed tombstone: `LEGACY-TESTS-RETIRE-R0` landed at `bcc9a6ba65`. The disabled
 feature, four cfg barrels, 34 roots, and nine exclusive support files were
 retired from the tree; Git history owns the detailed delete set. It is not a
@@ -915,8 +913,7 @@ Its sole owner is this terminal audit row, and every record has at least:
 `retire_when`, `evidence`, `loop_coverage_parity`, and
 `legacy_joinmodule_disposition`. Unknown fields are rejected; duplicate paths,
 unclassified records, and missing evidence are zero. The implementation row
-adds `tools/checks/repo_final_convergence_guard.sh` and registers it in
-`docs/tools/check-scripts-index.md`; no earlier row may claim this guard.
+added a dedicated convergence guard, since retired.
 
 The current-entry parity set is explicit: `CURRENT_STATE.toml`,
 `CURRENT_TASK.md`, `docs/development/current/main/05-Restart-Quick-Resume.md`,

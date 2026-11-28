@@ -6,7 +6,6 @@ Related:
   - docs/reference/language/EBNF.md
   - docs/development/current/main/design/generic-type-annotation-metadata-capsule-ssot.md
   - src/stage1/program_json_v0/generic_arity_checker.rs
-  - tools/checks/k2_wide_generic_arity_checker_guard.sh
 ---
 
 # GEN-002 Generic Arity Checker SSOT
@@ -105,9 +104,3 @@ GEN-002 does not add:
 
 Unknown type names remain metadata unless a later Stage1 row owns existence
 checking.
-
-## Guard
-
-```bash
-bash tools/checks/k2_wide_generic_arity_checker_guard.sh
-```

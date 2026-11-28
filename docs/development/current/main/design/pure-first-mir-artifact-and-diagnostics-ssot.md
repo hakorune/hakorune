@@ -389,14 +389,6 @@ Minimum docs/current guard:
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
-Expected future row guards:
-
-```bash
-bash tools/checks/pure_first_mir_artifact_exactness_guard.sh
-bash tools/checks/pure_first_route_preflight_guard.sh
-bash tools/checks/selfhost_progress_diagnostics_guard.sh
-```
-
 After `MIR-EMIT-SSOT-001`, rerun the allocator guard that exposed the issue:
 
 ```bash

@@ -238,3 +238,39 @@ id = "generic-method-route-plan-generated"
 label = "Generic method route-plan generated Rust drift guard"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/generic_method_route_plan_generated_guard.sh"]
+
+[[rows]]
+id = "dynamic-v2-vm-nonconsumer-fence"
+label = "Dynamic V2 VM nonconsumer fence guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/dynamic_v2_vm_nonconsumer_fence_guard.sh"]
+
+[[rows]]
+id = "hako-aot-same-module-method-view-registry-drift"
+label = "Hako AOT same-module method view registry drift guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/hako_aot_same_module_method_view_registry_drift_guard.sh"]
+
+[[rows]]
+id = "mir-call-link-direct-seam"
+label = "MIR direct-call link seam guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/mir_call_link_direct_seam_guard.sh"]
+
+[[rows]]
+id = "text-formal-residence-finish-or-abort-abi"
+label = "Text formal residence finish-or-abort ABI guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/text_formal_residence_finish_or_abort_abi_guard.sh"]
+
+[[rows]]
+id = "pinned-text-selected-preflight"
+label = "Pinned text selected preflight guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/pinned_text_selected_preflight_guard.sh"]
+
+[[rows]]
+id = "hako-mirbuilder-no-hostbridge"
+label = "Hako MirBuilder host bridge exclusion guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/hako_mirbuilder_no_hostbridge.sh"]

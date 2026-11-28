@@ -28,9 +28,3 @@ decision selection row.
 - No hidden discovery or process-global activation.
 - No worker/thread execution.
 - No cross-function `Result` direct ABI or runtime sum materialization.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_reporting_closeout_guard.sh
-```

@@ -38,8 +38,6 @@ Scope: `tools/` 配下の頻用導線。履歴・実験スクリプトは原則�
   - fallback/helper トグル混入を quick gate 前に fail-fast で検出
 - `tools/dev/direct_loop_progression_sweep.sh`
   - direct route（`--emit-mir-json -> --mir-json-file`）の loop progression を profile 単位で監視
-- `tools/checks/phase29ca_direct_verify_dominance_block_canary.sh`
-  - phase29ca の direct route 回帰監視（emit/run 契約: `emit_rc=0`, `run_rc=4`）
 - `tools/hako_check.sh`  
   - lint/解析導線
 - `tools/selfhost/mainline/build_stage1.sh`
@@ -56,12 +54,10 @@ Scope: `tools/` 配下の頻用導線。履歴・実験スクリプトは原則�
 
 ## 4. 監査 / ガード
 
-- `tools/checks/module_registry_hygiene_guard.sh`
 - `tools/checks/ring1_core_scope_guard.sh`
 - `tools/checks/macos_portability_guard.sh`
 - `tools/checks/windows_wsl_cmd_smoke.sh`
 - `tools/checks/phase29x_optimization_gate_guard.sh`
-- `tools/checks/env_dead_accessors_report.sh`
 
 ## 5. 更新ルール
 

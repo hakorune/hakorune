@@ -739,10 +739,6 @@ After every physical batch:
 ```bash
 python3 tools/docs/repository_artifact_lifecycle_inventory.py --check --strict
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/docs_slim_001_archive_policy_guard.sh
-bash tools/checks/docs_slim_002_archive_manifest_guard.sh
-bash tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh
-bash tools/checks/docs_slim_026_phase_card_resolver_leak_helper_guard.sh
 bash tools/checks/dev_gate.sh quick
 git diff --check
 ```
