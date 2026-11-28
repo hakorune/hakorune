@@ -54,6 +54,7 @@ checked_callout_id_api!(CheckedCallOutLeaseSlotIdV1);
 impl CheckedCallOutEntryIdV1 {
     /// Project an already-admitted provider entry into the neutral MIR type.
     /// The provider admission remains the identity authority.
+    #[cfg(test)]
     pub(crate) const fn from_admitted(value: u32) -> Self {
         Self(value)
     }
@@ -85,6 +86,7 @@ pub(crate) struct CheckedCallOutSitePlanV1 {
 /// provide only already-admitted ABI facts; site/slot identities are issued by
 /// the pair constructor below.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct CheckedCallOutAdmittedSiteInputV1 {
     pub(crate) entry: CheckedCallOutEntryIdV1,
     pub(crate) call_abi_revision: u32,
@@ -94,6 +96,7 @@ pub(crate) struct CheckedCallOutAdmittedSiteInputV1 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) enum CheckedCallOutSitePlanPairRejectV1 {
     InvalidI6,
     InvalidI7,
@@ -104,6 +107,7 @@ pub(crate) enum CheckedCallOutSitePlanPairRejectV1 {
 /// Exactly the two admitted TextScan call plans.  It cannot be cloned or
 /// split; the selected session consumes it into its function-local plan table.
 #[derive(Debug)]
+#[cfg(test)]
 pub(crate) struct CheckedCallOutSitePlanPairV1 {
     i6: CheckedCallOutSitePlanV1,
     i7: CheckedCallOutSitePlanV1,
@@ -134,10 +138,12 @@ impl CheckedCallOutSitePlanV1 {
         self.site_id
     }
 
+    #[cfg(test)]
     pub(crate) const fn admitted_entry(&self) -> CheckedCallOutEntryIdV1 {
         self.admitted_entry
     }
 
+    #[cfg(test)]
     pub(crate) const fn call_abi_revision(&self) -> u32 {
         self.call_abi_revision
     }
@@ -268,6 +274,7 @@ impl CheckedCallOutSitePlanV1 {
     }
 }
 
+#[cfg(test)]
 impl CheckedCallOutSitePlanPairV1 {
 
     pub(crate) fn from_admitted(
@@ -368,6 +375,7 @@ impl CheckedCallOutPlanTableV1 {
         self.plans.get(&site)
     }
 
+    #[cfg(test)]
     pub(crate) fn plan_for_entry(
         &self,
         entry: CheckedCallOutEntryIdV1,

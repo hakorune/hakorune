@@ -153,7 +153,7 @@ fn non_aot_backends_reject_checked_callout_by_name() {
 fn function_census_accepts_exact_plan_terminator_projection_triplet() {
     let (function, plans) = test_function_with_site(true);
     let verified = plans.verify_function(&function).expect("exact triplet");
-    assert_eq!(verified.site_count(), 1);
+    assert_eq!(verified.with_view(|view| view.sites().len()), 1);
 }
 
 #[test]
