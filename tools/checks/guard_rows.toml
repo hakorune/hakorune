@@ -232,3 +232,9 @@ id = "mirbuilder-qualified-route-scope"
 label = "qualified-methods canonical route scope guard (QualifiedUnbound only)"
 profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/mirbuilder_qualified_route_scope_guard.sh"]
+
+[[rows]]
+id = "generic-method-route-plan-generated"
+label = "Generic method route-plan generated Rust drift guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/generic_method_route_plan_generated_guard.sh"]

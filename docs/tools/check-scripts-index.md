@@ -29,6 +29,9 @@ Use this order for normal work:
 
 Compatibility vocabulary retained for the naming charter: phase-1 compatibility selfhost sources; phase-1 compatibility bridge runtime defaults; bootstrap cleanup/catch boundary; phase-1 compatibility Program(JSON v0) runtime helper route; GlobalCallTarget shape inventory SSOT; mode-B compatibility Program(JSON) stdout capture helper; mode-B compatibility `.hako` parser; mode-B compatibility FuncScanner / JSON builder; mode-B compatibility enrichment seam; phase-1 compatibility Program(JSON) compat execution helper.
 
+The quick-static row `generic-method-route-plan-generated` regenerates and compares
+the generic method route-plan Rust files in a temporary directory.
+
 ## Guard Growth Rule
 
 Do not add a dedicated shell guard for every inventory or selection row.
