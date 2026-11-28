@@ -56,10 +56,6 @@ inputs, infer types or run post-append Result checks. The Builder front door
 delegates through canonical CFG to the same shared span-append owner.
 
 F22 retires the generic Loop writer adapter; F25 retires selected Dynamic I9
-and its private V13 publication/poisoning machinery. Their old guards and
-caller-count claims are retired. Shared preparation/definition-source,
-no-ambient-repair, exact single span append, source caps and split-trigger
-checks remain in the existing
-`tools/checks/dynamic_v2_physical_input_authority_guard.sh`. Current callers
-retain responsibility for their own result publication and cleanup contracts;
-retiring the old adapters does not relax this shared operand/append boundary.
+and its private V13 publication/poisoning machinery. Current callers retain
+responsibility for their own result publication and cleanup contracts and
+follow the shared operand/append boundary.
