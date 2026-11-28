@@ -10,6 +10,8 @@ mod outcome_contract;
 mod refresh;
 mod route;
 mod route_spec;
+#[cfg(test)]
+mod tests;
 
 pub use outcome_contract::{
     extern_outcome_activation, extern_outcome_backend_support, extern_outcome_spec,
