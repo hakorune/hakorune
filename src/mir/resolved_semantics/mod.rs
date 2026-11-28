@@ -17,7 +17,6 @@ mod brand_source_relation;
 mod brand_source_relation_tests;
 mod callable_catalog;
 mod callable_catalog_candidate;
-mod callable_catalog_resolution_source;
 mod callable_header_source_unit;
 mod callable_header_view;
 mod callable_index;
@@ -109,7 +108,6 @@ pub(crate) use callable_catalog_candidate::{
     CallableCatalogCandidateSealErrorV1, PreparedOwnerFreeCallableCatalogV1,
     VerifiedOwnerFreeCallableCatalogSourceUnitV1,
 };
-pub(in crate::mir) use callable_catalog_resolution_source::locate_catalog_function_v1;
 pub(crate) use callable_header_source_unit::VerifiedCallableHeaderSourceUnitV1;
 pub(crate) use callable_header_view::{CallableFunctionSyntaxViewV1, CallableHeaderSyntaxViewV1};
 pub(crate) use callable_index::{

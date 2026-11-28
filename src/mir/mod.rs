@@ -11,7 +11,6 @@
 pub(crate) mod a_prime_i64_formal_representation; // opaque selected A-prime formal representation carrier
 pub(crate) mod a_prime_i64_physical_receipt; // sealed post-session A-prime LLVM capability
 pub mod agg_local_scalarization; // generic agg_local scalarization owner seam folded from landed pilots
-pub mod analysis; // analysis-only views (no AST rewrite)
 #[cfg(feature = "aot-plan-import")]
 pub mod aot_plan_import;
 pub(crate) mod array_element_write; // canonical Array mutation owner
@@ -97,7 +96,6 @@ pub(crate) use compiler::normal_source_plan;
 pub mod cfg_extractor; // Phase 154: CFG extraction for hako_check
 pub(crate) mod checked_callout; // canonical MIR-owned checked Normal/Fault callout vocabulary
 pub mod contracts; // backend-core instruction contracts (SSOT)
-pub mod control_form;
 pub mod core_method_op; // MIR-side CoreMethodOp carrier vocabulary
 pub(crate) mod core_method_result_kind; // generated neutral Core result-kind view
 pub(crate) mod declared_type_storage; // shared declared type-name -> storage classification

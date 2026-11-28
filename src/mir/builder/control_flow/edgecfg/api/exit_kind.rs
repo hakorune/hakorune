@@ -5,7 +5,7 @@
  * 脱出エッジの配線先を決定するための一次概念。
  */
 
-use crate::mir::control_form::LoopId;
+use hakorune_mir_core::LoopId;
 
 /// 制御フローの脱出種別
 ///
@@ -15,9 +15,8 @@ use crate::mir::control_form::LoopId;
 /// - 合成則（seq/if_/loop_/cleanup）で配線ルールを統一
 ///
 /// # 既存型の使用
-/// - `LoopId`: `crate::mir::control_form::LoopId` を使用（既存の安定な型）
+/// - `LoopId`: `hakorune_mir_core::LoopId` を使用（既存の安定な型）
 ///   - 定義場所: `src/mir/control_form.rs:23`
-///   - 後で差し替える必要なし（既に control_form で SSOT 化済み）
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ExitKind {
     /// 通常のフォールスルー（次の文・ループ継続など）
