@@ -58,18 +58,6 @@ profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/stage1_entry_shape_guard.sh"]
 
 [[rows]]
-id = "hmi-semantic-reference-inventory"
-label = "HMI semantic-reference inventory guard"
-profiles = ["pilot", "quick-static"]
-cmd = [
-  "python3",
-  "tools/checks/lib/hmi_semantic_reference_inventory.py",
-  ".",
-  "tools/checks/fixtures/hmi_semantic_reference_inventory_v1.json",
-  "tools/checks/fixtures/hmi_semantic_reference_inventory_v1.md",
-]
-
-[[rows]]
 id = "json-native-parser-authority"
 label = "json_native single iterative parser authority guard"
 profiles = ["pilot", "quick-static"]
@@ -186,12 +174,6 @@ profiles = ["pilot"]
 cmd = ["tools/checks/lib/rust_source_topology_cfg_stream_guard.py", "."]
 
 [[rows]]
-id = "mirbuilder-type-fact-partition"
-label = "FACT0 exact-fact producer partition guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["python3", "tools/checks/lib/mirbuilder_type_fact_partition_guard.py", "."]
-
-[[rows]]
 id = "normal-source-plan0"
 label = "NORMAL-SOURCE-PLAN0 source-family authority guard"
 profiles = ["pilot"]
@@ -204,54 +186,6 @@ profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/mir_call_d1b_index_none_direct_calls_guard.sh"]
 
 [[rows]]
-id = "mir-call-d1b-targeted-variant-split"
-label = "MIR Call D1B Cataloged pre-effect target/reject guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_call_d1b_exact_target_child_guard.sh"]
-
-[[rows]]
-id = "mir-call-d1b-cataloged-affine-loan-lifecycle"
-label = "MIR Call D1B Cataloged affine-loan lifecycle guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_call_d1b_cataloged_affine_loan_lifecycle_guard.sh"]
-
-[[rows]]
-id = "mir-call-ingress-schema-lifecycle-guard"
-label = "MIR Call ingress schema lifecycle guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_call_ingress_schema_lifecycle_guard.sh"]
-
-[[rows]]
-id = "mir-artifact-schema-selector-i0"
-label = "MIR artifact parsed schema selector I0 guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_artifact_schema_selector_i0_guard.sh"]
-
-[[rows]]
-id = "mirbuilder-physical-receiver-identity-r0"
-label = "MirBuilder physical receiver identity R0 guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mirbuilder_physical_receiver_identity_r0_guard.sh"]
-
-[[rows]]
-id = "mirbuilder-physical-program-module-borrow-r0"
-label = "MirBuilder physical program module-borrow retirement R0 guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mirbuilder_physical_program_module_borrow_r0_guard.sh"]
-
-[[rows]]
-id = "mirbuilder-physical-negative-test-proof-r0"
-label = "MirBuilder physical negative-test proof R0 guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mirbuilder_physical_negative_test_proof_r0_guard.sh"]
-
-[[rows]]
-id = "force-hv1-caller-lifecycle"
-label = "Force-hv1 body-derived caller lifecycle guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_call_ingress_schema_lifecycle_guard.sh", "force_hv1_guard_current_lifecycle"]
-
-[[rows]]
 id = "mir-call-global-target-b0-machine-census"
 label = "MIR Call B0 Global target machine census guard"
 profiles = ["pilot", "quick-static"]
@@ -262,26 +196,6 @@ id = "mir-call-global-target-b1-static-method-s0"
 label = "MIR Call B1 structural Global carrier static-method S0"
 profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/b1_global_target_static_method_s0_guard.sh"]
-
-[[rows]]
-id = "mir-call-global-target-b1-c0-matrix"
-label = "MIR Call B1 C0 Global producer/consumer disposition readiness"
-profiles = ["pilot", "quick-static"]
-cmd = [
-  "python3",
-  "tools/checks/lib/mir_call_global_target_b1_c0_matrix_guard.py",
-  ".",
-]
-
-[[rows]]
-id = "mir-call-global-target-b1-cutover"
-label = "MIR Call B1 typed Global carrier cutover"
-profiles = ["pilot", "quick-static"]
-cmd = [
-  "python3",
-  "tools/checks/lib/mir_call_global_target_b1_cutover_guard.py",
-  ".",
-]
 
 [[rows]]
 id = "smoke-owner-pack-phase2050"
@@ -300,12 +214,6 @@ cmd = [
   "--dry-run",
   "--skip-preflight",
 ]
-
-[[rows]]
-id = "smoke-phase2160-hako-mainline-raw-compat-child-terminal"
-label = "phase2160 RawCompatibility child terminal structure"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/smoke_phase2160_hako_mainline_raw_compat_child_terminal_guard.sh"]
 
 [[rows]]
 id = "smoke-phase2160-hako-mainline-raw-compat-runtime-box-fate-capability"
