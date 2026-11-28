@@ -291,6 +291,7 @@ impl MapHomeFlow {
             | MapDestinationV1::ContainedIn { .. } => None,
         }
     }
+    #[cfg(test)]
     pub(crate) fn source_scope(&self) -> ScopeId {
         self.source_scope
     }

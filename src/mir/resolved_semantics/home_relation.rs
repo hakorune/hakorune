@@ -126,6 +126,7 @@ impl HomeRelationBrandIssuerV1 {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn require_same_brand(
         &self,
         root: HomeRootRefV1,

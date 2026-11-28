@@ -132,6 +132,7 @@ pub(crate) struct CatalogSealedResolverContinuationV1 {
 }
 
 impl CatalogSealedResolverContinuationV1 {
+    #[cfg(test)]
     pub(in crate::mir) fn into_resolver(self) -> FunctionSemanticResolverSessionV1 {
         self.resolver
     }

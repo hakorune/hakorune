@@ -179,29 +179,25 @@ fn normalized_catalog_is_independent_of_declaration_order_and_owner_brand() {
     .unwrap();
     let (first, _) = first.into_parts();
     let (second, _) = second.into_parts();
-    let first_normalized = NormalizedCallableCatalogV1::from_catalog(first.catalog());
-    let second_normalized = NormalizedCallableCatalogV1::from_catalog(second.catalog());
-
-    assert_eq!(first_normalized, second_normalized);
-    assert_eq!(first_normalized.rows().len(), 2);
-    assert_eq!(first_normalized.rows()[0].name(), "alpha");
-    assert_eq!(first_normalized.rows()[1].name(), "zeta");
-    assert_eq!(first_normalized.rows()[0].arity(), 1);
-    assert_eq!(first_normalized.rows()[1].arity(), 2);
-    assert_eq!(first_normalized.rows()[0].symbol(), "alpha/1");
-    assert_eq!(first_normalized.rows()[1].symbol(), "zeta/2");
-    assert_eq!(
-        first_normalized.rows()[0].namespace(),
-        CallableNamespaceV1::FreeStatic
-    );
-    assert_eq!(
-        first_normalized.rows()[0].params(),
-        &[ExactCallableParamAbiV1::I64]
-    );
-    assert_eq!(
-        first_normalized.rows()[0].result(),
-        Some(ExactTrivialScalarAbiV1::I64)
-    );
+    let first_headers: Vec<_> = first.catalog().index().headers().collect();
+    let second_headers: Vec<_> = second.catalog().index().headers().collect();
+    assert_eq!(first_headers.len(), 2);
+    assert_eq!(second_headers.len(), first_headers.len());
+    for (first, second) in first_headers.iter().zip(second_headers) {
+        assert_eq!(first.source_key(), second.source_key());
+        assert_eq!(first.symbol(), second.symbol());
+        assert_eq!(first.signature(), second.signature());
+    }
+    let [alpha, zeta] = first_headers.as_slice() else { unreachable!("two headers") };
+    assert_eq!(alpha.source_key().name(), "alpha");
+    assert_eq!(zeta.source_key().name(), "zeta");
+    assert_eq!(alpha.source_key().arity(), 1);
+    assert_eq!(zeta.source_key().arity(), 2);
+    assert_eq!(alpha.symbol().as_mir_name(), "alpha/1");
+    assert_eq!(zeta.symbol().as_mir_name(), "zeta/2");
+    assert_eq!(alpha.source_key().namespace(), CallableNamespaceV1::FreeStatic);
+    assert_eq!(alpha.signature().params(), &[ExactCallableParamAbiV1::I64]);
+    assert_eq!(alpha.signature().result(), Some(ExactTrivialScalarAbiV1::I64));
 }
 
 #[test]

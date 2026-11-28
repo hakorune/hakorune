@@ -2,6 +2,40 @@ use super::*;
 use crate::mir::builder::module_draft_collector::FunctionDraftKeyV1;
 use crate::mir::resolved_semantics::{CanonicalCallableKeyV1, FunctionOwnerIssuerV1};
 
+fn callable_key(name: &str, arity: u32) -> CanonicalCallableKeyV1 {
+    use crate::mir::resolved_semantics::{
+        VerifiedCallableHeaderSourceUnitV1, VerifiedOwnerFreeCallableCatalogSourceUnitV1,
+    };
+    use crate::ast::{ASTNode, DeclarationAttrs, ParamDecl, Span};
+    let params: Vec<_> = (0..arity).map(|i| format!("p{i}")).collect();
+    let param_decls = params.iter().map(|name| ParamDecl {
+        name: name.clone(),
+        declared_type_name: Some("i64".into()),
+    }).collect();
+    let program = ASTNode::Program {
+        statements: vec![ASTNode::FunctionDeclaration {
+            name: name.into(),
+            params,
+            param_decls,
+            return_type_name: Some("i64".into()),
+            body: Vec::new(),
+            uses: Vec::new(),
+            contracts: Vec::new(),
+            is_static: true,
+            is_override: false,
+            attrs: DeclarationAttrs::default(),
+            span: Span::unknown(),
+        }],
+        span: Span::unknown(),
+    };
+    let headers = VerifiedCallableHeaderSourceUnitV1::seal_header_surface(program)
+        .expect("test callable header source");
+    let site = headers.declaration_sites()[0];
+    let catalog = VerifiedOwnerFreeCallableCatalogSourceUnitV1::seal(headers)
+        .expect("test callable key issuer");
+    catalog.candidate(site).expect("test callable header").source_key().clone()
+}
+
 fn owner() -> crate::mir::resolved_semantics::FunctionOwnerIdV1 {
     FunctionOwnerIssuerV1::new_for_compilation()
         .expect("test issuer")
@@ -11,7 +45,7 @@ fn owner() -> crate::mir::resolved_semantics::FunctionOwnerIdV1 {
 
 fn helper(name: &str, arity: u32) -> NormalModuleDraftExpectationV1 {
     NormalModuleDraftExpectationV1::helper(
-        CanonicalCallableKeyV1::free_static_for_test(name, arity),
+        callable_key(name, arity),
         format!("{name}/{arity}"),
         arity as usize,
     )
@@ -55,8 +89,8 @@ fn main_only_and_helper_batches_seal_in_deterministic_role_order() {
         NormalModuleDraftRoleV1::PhysicalEntry
     ));
 
-    let first_key = CanonicalCallableKeyV1::free_static_for_test("a", 1);
-    let second_key = CanonicalCallableKeyV1::free_static_for_test("z", 2);
+    let first_key = callable_key("a", 1);
+    let second_key = callable_key("z", 2);
     let mut rows = vec![
         NormalModuleDraftExpectationV1::physical_entry("main", 0),
         NormalModuleDraftExpectationV1::helper(second_key, "z/2", 2),
@@ -125,7 +159,7 @@ fn missing_and_duplicate_required_roles_are_typed_and_retained() {
 #[test]
 fn duplicate_key_and_symbol_are_rejected_before_any_mutation() {
     let main_owner = owner();
-    let duplicate_key = CanonicalCallableKeyV1::free_static_for_test("same", 1);
+    let duplicate_key = callable_key("same", 1);
     let rows = vec![
         NormalModuleDraftExpectationV1::source_main(main_owner, "Main.main/0", 0),
         NormalModuleDraftExpectationV1::helper(duplicate_key.clone(), "first/1", 1),
@@ -145,7 +179,7 @@ fn duplicate_key_and_symbol_are_rejected_before_any_mutation() {
         NormalModuleDraftExpectationV1::source_main(main_owner, "Main.main/0", 0),
         helper("a", 1),
         NormalModuleDraftExpectationV1::helper(
-            CanonicalCallableKeyV1::free_static_for_test("b", 1),
+            callable_key("b", 1),
             "a/1",
             1,
         ),
@@ -162,7 +196,7 @@ fn duplicate_key_and_symbol_are_rejected_before_any_mutation() {
 #[test]
 fn role_key_arity_and_entry_relation_drift_are_typed() {
     let main_owner = owner();
-    let helper_key = CanonicalCallableKeyV1::free_static_for_test("helper", 1);
+    let helper_key = callable_key("helper", 1);
     let malformed = NormalModuleDraftExpectationV1::from_unchecked_parts_for_test(
         NormalModuleDraftRoleV1::SourceMain { owner: main_owner },
         FunctionDraftKeyV1::CanonicalCallable(helper_key),

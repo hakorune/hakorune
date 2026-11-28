@@ -10,7 +10,7 @@ use crate::ast::ASTNode;
 use crate::mir::callable_parameter_contract::issue_callable_parameter_contract_v1;
 use crate::mir::callable_semantic_batch::ResolvedCallableDeclarationModeV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    issue_new_home_prefixes_v1, HomePrefixUnavailableV1,
+    issue_new_home_prefixes_with_arguments_v1, HomePrefixUnavailableV1,
 };
 use crate::mir::resolved_semantics::{
     CallableHomeAbiIssuerV1, OwnedExprSiteV1, VerifiedInstanceEntryHomeLoanV1,
@@ -101,7 +101,7 @@ fn new_prefixes(
                     new_sites.insert(site, initializer.binding());
                 }
             }
-            issue_new_home_prefixes_v1(input, &new_sites, entry_home)
+            issue_new_home_prefixes_with_arguments_v1(input, &new_sites, &Default::default(), [], entry_home, None).0
         })
         .expect("batch slot lowering input")
 }

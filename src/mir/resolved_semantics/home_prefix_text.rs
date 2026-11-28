@@ -374,7 +374,8 @@ pub(crate) fn assert_identity_for_test(
     frame: Rc<CheckedInitializerExpressionFrameV1>,
     next: &CheckedInitializerExpressionFrameV1,
 ) {
-    let read = &next.residence_reads()[0];
+    use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Read;
+    let read = next.evaluation().references().values().filter_map(|read| match read { Read::Residence(read) => Some(read), _ => None }).next().expect("residence read");
     let site = next.source().nodes()[read.node()].site();
     let mut current = PrefixLocalFlow::new(input);
     current.install_text_initializer(Rc::clone(&frame));
@@ -391,7 +392,7 @@ pub(crate) fn assert_identity_for_test(
     );
     let snapshot = current.clone();
     assert!(
-        current.join_branch(&snapshot),
+        current.join_branch_at(&snapshot, None),
         "same acquisition survives a branch clone"
     );
     current.install_uninitialized(frame.binding());
@@ -411,7 +412,7 @@ pub(crate) fn assert_identity_for_test(
         "alias cannot follow an equal-content acquisition"
     );
     assert!(
-        !current.join_branch(&snapshot),
+        !current.join_branch_at(&snapshot, None),
         "different acquisitions cannot merge by binding name"
     );
 }

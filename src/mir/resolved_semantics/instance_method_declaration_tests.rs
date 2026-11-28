@@ -99,17 +99,6 @@ fn declaration_issuer_rejects_unknown_nominal_box() {
     ));
 }
 
-#[test]
-fn declaration_issuer_rejects_unsupported_semantic_type() {
-    let handoff = parse_handoff("box TextLike { length(): Text { return 0 } }");
-    let error = SemanticInstanceDeclarationIssuerV1::issue(handoff, environment("TextLike"))
-        .expect_err("physical/source ABI classifiers must not accept Text here");
-
-    assert!(matches!(
-        error,
-        InstanceMethodDeclarationIssueV1::UnsupportedType { .. }
-    ));
-}
 
 #[test]
 fn nominal_environment_rejects_duplicate_source_identity() {

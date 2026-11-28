@@ -3,9 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
-use crate::ast::ASTNode;
+#[cfg(test)]
+use crate::{ast::ASTNode, mir::resolved_semantics::FunctionOriginV1};
 use crate::mir::resolved_semantics::{
-    EnumMatchDemandV1, EnumVariantDemandV1, FunctionOriginV1, FunctionSyntaxViewV1,
+    EnumMatchDemandV1, EnumVariantDemandV1, FunctionSyntaxViewV1,
     RecordSchemaDemandV1, ScriptSyntaxViewV1, SourceExprSiteV1, VerifiedScriptRootDemandWindowV1,
 };
 
@@ -19,6 +20,7 @@ use super::resolver::{
 use super::root_traversal::{FileCallScopeV1, ShadowRootTraversalInputV1};
 use super::traversal_profile::ShadowTraversalProfileV1;
 
+#[cfg(test)]
 pub(super) fn resolve_function_shadow_v0(
     _function_origin: FunctionOriginV1,
     function: &ASTNode,

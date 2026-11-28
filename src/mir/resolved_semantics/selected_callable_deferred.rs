@@ -138,6 +138,7 @@ impl SelectedCallableResolverSourceIdentityV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn constructor_source_id(&self) -> Option<&ConstructorSourceIdV1> {
         match self {
             Self::Callable { .. } => None,

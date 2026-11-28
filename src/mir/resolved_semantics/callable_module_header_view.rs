@@ -14,6 +14,7 @@ pub(crate) struct SourceCallableDeclarationSiteV1 {
 }
 
 impl SourceCallableDeclarationSiteV1 {
+    #[cfg(test)]
     pub(crate) fn from_statement_index(
         statement_index: usize,
     ) -> Result<Self, CallableModuleHeaderSyntaxErrorV1> {
@@ -30,6 +31,7 @@ impl SourceCallableDeclarationSiteV1 {
     }
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CallableModuleHeaderSyntaxErrorV1 {
     RootMustBeProgram {
@@ -77,12 +79,14 @@ impl<'a> LocatedCallableHeaderSyntaxViewV1<'a> {
     }
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CallableModuleHeaderSyntaxViewV1<'a> {
     statements: &'a [ASTNode],
     statement_count: u32,
 }
 
+#[cfg(test)]
 impl<'a> CallableModuleHeaderSyntaxViewV1<'a> {
     pub(crate) fn from_program(
         program: &'a ASTNode,

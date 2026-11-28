@@ -1,5 +1,5 @@
 //! Original Local initializer purpose over the shared checked expression body.
-use super::super::{BindingRefV1, SourceExprSiteV1, SourceScalarKind};
+use super::super::{BindingRefV1, SourceExprSiteV1};
 use super::*;
 use crate::mir::normal_callable_semantic_package::FiniteEntryReadV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
@@ -73,44 +73,6 @@ impl CheckedInitializerExpressionFrameV1 {
             .values()
             .filter_map(|read| match read {
                 CheckedExpressionReferenceV1::FiniteEntry { read, .. } => Some(read),
-                _ => None,
-            })
-            .collect()
-    }
-    pub(crate) fn entry_refinements(
-        &self,
-    ) -> BTreeMap<usize, &Rc<crate::mir::resolved_semantics::home_new_prefix::SourceNullExclusionV1>>
-    {
-        self.evaluation
-            .references()
-            .iter()
-            .filter_map(|(&node, read)| match read {
-                CheckedExpressionReferenceV1::FiniteEntry {
-                    exclusion: Some(proof),
-                    ..
-                } => Some((node, proof)),
-                _ => None,
-            })
-            .collect()
-    }
-    pub(crate) fn residence_reads(&self) -> Vec<&TextResidenceReadV1> {
-        self.evaluation
-            .references()
-            .values()
-            .filter_map(|read| match read {
-                CheckedExpressionReferenceV1::Residence(read) => Some(read),
-                _ => None,
-            })
-            .collect()
-    }
-    pub(crate) fn scalar_reads(&self) -> BTreeMap<usize, (BindingRefV1, SourceScalarKind)> {
-        self.evaluation
-            .references()
-            .iter()
-            .filter_map(|(&node, read)| match read {
-                CheckedExpressionReferenceV1::Scalar(read) => {
-                    Some((node, (read.binding(), read.kind())))
-                }
                 _ => None,
             })
             .collect()

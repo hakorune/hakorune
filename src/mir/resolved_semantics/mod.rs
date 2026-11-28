@@ -63,7 +63,6 @@ mod if_region;
 mod instance_method_declaration;
 mod loop_region;
 mod normalized;
-mod normalized_callable_catalog;
 mod ordered_capture;
 mod owner_construction_tree;
 mod owner_forest;
@@ -118,13 +117,15 @@ pub(crate) use callable_index::{
     ExactCallableParamAbiV1, ExactTrivialCallableSignatureV1, ResolvedCallableRefV1,
     VerifiedCallableHeaderV1, VerifiedCallableIndexV1, VerifiedOwnerFreeCallableHeaderV1,
 };
+#[cfg(test)]
 pub(crate) use callable_module_header_view::{
     CallableModuleHeaderSyntaxErrorV1, CallableModuleHeaderSyntaxViewV1,
+};
+pub(crate) use callable_module_header_view::{
     LocatedCallableHeaderSyntaxViewV1, SourceCallableDeclarationSiteV1,
 };
 pub(crate) use callable_source_ledger::{
-    CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, CallableSourceRowDispositionV1,
-    CallableSourceRowFamilyV1, VerifiedCallableLoopMembershipV1,
+    CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, VerifiedCallableLoopMembershipV1,
 };
 pub(crate) use callable_symbol::CanonicalCallableSymbolV1;
 pub(crate) use core_method_instance_target::{
@@ -184,9 +185,11 @@ pub(crate) use if_region::{
 pub(crate) use instance_method_declaration::{
     ResolverCatalogBrandV1, ResolverNominalBoxDeclarationInputV1, ResolverNominalBoxTypeIdV1,
     ResolverNominalTypeEnvironmentIssueV1, ResolverNominalTypeEnvironmentV1,
-    ResolverSemanticValueTypeV1, SemanticInstanceDeclarationIssuerV1,
+    ResolverSemanticValueTypeV1,
     VerifiedInstanceMethodDeclarationCatalogV1, VerifiedInstanceMethodDeclarationV1,
 };
+#[cfg(test)]
+pub(crate) use instance_method_declaration::SemanticInstanceDeclarationIssuerV1;
 #[cfg(test)]
 pub(crate) use loop_region::{loop_execution_frame_key_for_test, ResolvedLoopSourceForestRejectV1};
 pub(crate) use loop_region::{
@@ -196,7 +199,6 @@ pub(crate) use loop_region::{
     VerifiedResolvedLoopSourceV1,
 };
 pub use normalized::NormalizedResolvedFunctionGraphV1;
-pub(crate) use normalized_callable_catalog::NormalizedCallableCatalogV1;
 pub(crate) use owner_forest::SemanticOwnerForestDraftV1;
 pub use owner_forest::{UpvarAccessKindV1, VerifiedSemanticOwnerForestV1};
 pub(crate) use owner_forest_payload::VerifiedSemanticOwnerProductV1;

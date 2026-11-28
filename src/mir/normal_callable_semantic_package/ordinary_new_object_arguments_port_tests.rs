@@ -1,3 +1,4 @@
+use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Read;
 use crate::mir::normal_callable_semantic_package::STORED_BORROWED_LOCAL_SOURCE;
 
 use super::*;
@@ -467,8 +468,9 @@ fn ordinary_core_argument_frame_requires_the_real_covered_prefix() {
                 let frame = plan.argument_frame().unwrap();
                 assert!(Rc::ptr_eq(plan.source(), frame.source_loan().plan()));
                 assert_eq!(frame.references().len(), 2);
-                assert_eq!(frame.text_reads().len(), 1);
-                assert_eq!(frame.text_reads()[0].formal(), (0, contract.parameters[0].binding));
+                let reads: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::ArgumentEntry(read) => Some(read), _ => None }).collect();
+                let [read] = reads.as_slice() else { panic!("one formal read") };
+                assert_eq!(read.formal(), (0, contract.parameters[0].binding));
                 assert_eq!(frame.evaluation().owned_result_nodes(), [0]);
                 assert_eq!(frame.evaluation().ordered_nodes().last(), Some(&0));
                 assert!(frame.evaluation().ordered_nodes().iter().all(|node| !frame.transfers_node(*node)), "Core receiver/bounds remain in source postorder");

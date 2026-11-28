@@ -1,4 +1,4 @@
-//! Observation-preserving sibling of `issue_new_home_prefixes_v1`.
+//! Home prefix issuance that retains original argument observations.
 //!
 //! Same single source walk, but the caller keeps the selected-New argument
 //! observations the walk already computes and installs the caller's declared

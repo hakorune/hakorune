@@ -4,6 +4,7 @@ use super::super::{
     BindingRefV1, LocalCallObservationV1, LocalCallResultClassV1, OwnedExprSiteV1,
     SourceExprSiteV1, SourceScalarKind,
 };
+#[cfg(test)]
 use super::leaves::ExpressionLeafProfileV1;
 use super::*;
 use crate::mir::dynamic_operator_contract::{DynamicOperatorFamilyV1, DynamicOperatorValueClassV1};
@@ -73,6 +74,7 @@ impl CheckedBoolConditionFrameV1 {
     }
 }
 
+#[cfg(test)]
 /// Every source/operator/call/refusal check precedes the last strict field
 /// batch. Only a complete candidate may enter the existing Home inventory.
 pub(crate) fn qualify_bool_condition_v1<E>(

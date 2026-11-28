@@ -451,9 +451,13 @@ mod tests {
             };
             use crate::mir::BasicBlockId;
             use std::rc::Rc;
+            use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Read;
+            let text_reads: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::ArgumentEntry(read) => Some(read), _ => None }).collect();
+            let static_reads: Vec<_> = frame.evaluation().references().values().filter_map(|read| match read { Read::StaticText(read) => Some(read), _ => None }).collect();
+            let has_residence_reads = frame.evaluation().references().values().any(|read| matches!(read, Read::Residence(_)));
             let mut state = CallableSemanticLoweringState::from_exact_source(input).unwrap();
             let mut builder = MirBuilder::new();
-            if frame.text_reads().is_empty() {
+            if text_reads.is_empty() {
                 builder.enter_function_for_test("core_argument".into());
             } else {
                 let mut names: Vec<_> = input
@@ -498,9 +502,8 @@ mod tests {
             // Reference-free evaluation needs no entry values. In particular
             // this unit cannot manufacture the unfinished caller's Text entry.
             state.lend_ordinary_new_claim_ledger(Rc::clone(&ledger));
-            if !frame.text_reads().is_empty() {
-                let formals: std::collections::BTreeSet<_> = frame
-                    .text_reads()
+            if !text_reads.is_empty() {
+                let formals: std::collections::BTreeSet<_> = text_reads
                     .iter()
                     .map(|read| read.formal())
                     .collect();
@@ -533,7 +536,7 @@ mod tests {
 
             crate::mir::builder::vars::lexical_scope::try_with_lexical_scope(
                 &mut builder, |mut builder| -> Result<(), String> {
-                    if !frame.static_reads().is_empty() {
+                    if !static_reads.is_empty() {
                         // This fixture is an original zeroarg source caller. Install its
                         // actual empty header, then use genuine local writer receipts.
                         let entry = crate::mir::builder::normal_callable_binding_materialization_port::CallableEntryShapeV1::Static { parameter_count: 0 }
@@ -559,7 +562,7 @@ mod tests {
                             state.record_completed_local(statement.node(), &crate::mir::builder::stmts::CompletedLocalStatementV1::from_parts(value, completed)).unwrap();
                         }
                     }
-                    if let Some(source) = frame.static_reads().last() {
+                    if let Some(source) = static_reads.last() {
                         let snapshot = builder.function_state.current_function.as_ref().unwrap().clone();
                         let pending = state.prepare_exact_lexical_read(input.owner(), source.read().node(), source.binding()).unwrap();
                         let read = pending.observation_v1();
@@ -589,13 +592,13 @@ mod tests {
                             let reason = if mutation < 2 { "reference-dependency-identity" } else { "reference-static-value" };
                             assert!(rejected.contains(reason), "{rejected}");
                             assert_eq!(physical_rows(builder.function_state.current_function.as_ref().unwrap()), expected);
-                            for original in frame.static_reads() {
+                            for original in &static_reads {
                                 state.prepare_exact_lexical_read(input.owner(), original.read().node(), original.binding()).unwrap();
                             }
                             *builder.function_state.current_function.as_mut().unwrap() = snapshot.clone();
                         }
                     }
-                    for requirement in frame.text_reads() {
+                    for requirement in &text_reads {
                         let read = state.prepare_exact_lexical_read(input.owner(), requirement.read().node(), requirement.binding()).unwrap();
                         let function = builder.function_state.current_function.as_ref().unwrap();
                         match ledger.validate_prepared_text_entry_read_v1(requirement, function, read.observation_v1()) {
@@ -630,16 +633,16 @@ mod tests {
                         .flat_map(|(id, block)| block.all_instructions().map(move |row| (*id, row.clone()))).collect::<Vec<_>>();
                     let result = super::super::expression_value::emit(&mut builder, &mut state, &ledger, frame.evaluation(),
                         &mut |_, _, _, _, _, _| Err("unexpected ordinary Call".to_owned()));
-                    if !frame.residence_reads().is_empty() || !frame.text_reads().is_empty() {
+                    if has_residence_reads || !text_reads.is_empty() {
                         let error = result.err().unwrap();
-                        if !frame.residence_reads().is_empty() {
+                        if has_residence_reads {
                             // This source-only shell has not installed the original
                             // initializer/Home. The real compiler test owns execution.
                             assert!(error.contains("lexical-call-prior-home-unavailable"), "{error}");
                         } else {
                             assert!(error.contains("scalar-entry-signature") || error.contains("domain-not-text-only"), "{error}");
                         }
-                        for requirement in frame.text_reads() {
+                        for requirement in &text_reads {
                             state.prepare_exact_lexical_read(input.owner(), requirement.read().node(), requirement.binding()).unwrap();
                         }
                         let after = builder.function_state.current_function.as_ref().unwrap().blocks.iter()
@@ -679,7 +682,7 @@ mod tests {
                     view.validate_original_reference_dependencies(context, builder.function_state.current_function.as_ref().unwrap()).unwrap();
                     view.assert_reference_finishing_for_test(builder.function_state.current_function.as_ref().unwrap());
                     if !emitted.body.reference_reads.is_empty() {
-                        assert_eq!(emitted.body.reference_reads.len(), frame.static_reads().len());
+                        assert_eq!(emitted.body.reference_reads.len(), static_reads.len());
                         // Dependency producers precede the expression entry. Mutation
                         // or removal must fail the shared physical check independently.
                         let producer = emitted.body.reference_reads.values().next().unwrap().definition().unwrap();

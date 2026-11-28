@@ -7,7 +7,7 @@ use hakorune_mir_core::BindingId;
 
 use super::body_shape::{
     issue_resolved_method_call_sources_v1, seal_shadow_body_shape,
-    ResolvedFunctionBodyShapeProductV1, ResolvedMethodCallSourceIssueV1,
+    ResolvedMethodCallSourceIssueV1,
     VerifiedResolvedBodyShapeInventoryV1,
 };
 use super::brand_source_relation::{
@@ -164,22 +164,6 @@ impl FunctionSemanticResolverSessionV1 {
         self.seal_owner(owner, origin, draft).map(Arc::new)
     }
 
-    /// Issue the existing resolved function and neutral body shape from the
-    /// same shadow traversal.  This is the sole resolver-session entry for
-    /// the I0 shape inventory; callers cannot rescan the AST afterward.
-    pub(crate) fn resolve_with_body_shape(
-        &mut self,
-        view: FunctionSyntaxViewV1<'_>,
-    ) -> Result<ResolvedFunctionBodyShapeProductV1, ResolveFunctionErrorV1> {
-        let (origin, owner) = self.issue_owner()?;
-        let draft =
-            resolve_function_shadow_view_v0(view).map_err(ResolveFunctionErrorV1::Syntax)?;
-        let sealed = self.seal_owner_with_maps(owner, origin, draft)?;
-        Ok(ResolvedFunctionBodyShapeProductV1::from_parts(
-            Arc::new(sealed.product),
-            sealed.body_shape,
-        ))
-    }
 
     pub(crate) fn resolve_script(
         &mut self,
