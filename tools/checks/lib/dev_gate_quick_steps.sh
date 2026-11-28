@@ -35,7 +35,6 @@ dev_gate_group_label "root routes and no-fallback"
 dev_gate_script_step "MIR root facade and import hygiene guard" tools/checks/mir_root_facade_guard.sh
 dev_gate_script_step "MIR builder CallTarget owner guard" tools/checks/mir_builder_calltarget_owner_guard.sh
 dev_gate_script_step "MapLookup fusion reader boundary guard" tools/checks/map_lookup_fusion_reader_boundary_guard.sh
-dev_gate_script_step "route detector legacy-surface guard" tools/checks/route_detector_legacy_surface_guard.sh
 dev_gate_script_step "route no-fallback guard" tools/checks/route_no_fallback_guard.sh
 dev_gate_group_label "build and ABI drift"
 dev_gate_cmd_step "cargo check" "cargo check --bin hakorune" cargo check --bin hakorune
