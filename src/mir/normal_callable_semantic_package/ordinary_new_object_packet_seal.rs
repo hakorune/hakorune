@@ -397,15 +397,6 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         Ok(BorrowedObjectCallPacketV1 { arguments, row, teardown, object })
     }
-
-    /// Entry-receiver flow rows intentionally carry no argument authority.
-    pub(crate) fn receiver_object_packet_arguments_v1<'a>(
-        &'a self,
-        row: &LexicalInstanceCallDispositionRowV1,
-    ) -> Result<&'a [crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1], String>
-    {
-        self.object_packet_arguments_for_v1(row, true)
-    }
 }
 
 fn same_incoming(a: &BorrowedIncomingCallDraftV1, b: &BorrowedIncomingCallDraftV1) -> bool {

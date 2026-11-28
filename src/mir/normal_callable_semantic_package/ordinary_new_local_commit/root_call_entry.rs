@@ -427,6 +427,7 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl RootHomeExitEntry {
+    #[cfg(test)]
     pub(crate) fn call_invoke(&self) -> Option<&(BasicBlockId, MirInstruction)> {
         match self {
             Self::Call { invoke, .. } => Some(invoke),

@@ -12,6 +12,7 @@ use crate::mir::normal_callable_semantic_package::{
     selected_mapping::VerifiedSelectedCallableBatchMapV1, OrdinaryNewClaimLedgerV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
+#[cfg(test)]
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -269,6 +270,7 @@ pub(super) fn checked_ready_scalar_rows_v1<'a>(
     Ok(Some(retained.into_boxed_slice()))
 }
 
+#[cfg(test)]
 /// Original scalar identity survives input finishing. This is only a source
 /// loan; callers still demand the whole cohort before executable projection.
 pub(super) fn original_scalar_source_v1(

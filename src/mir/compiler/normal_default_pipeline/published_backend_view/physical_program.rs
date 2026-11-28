@@ -356,15 +356,6 @@ fn collect_ordinary_calls(function: &MirFunction) -> Result<Vec<OrdinaryCallSite
     Ok(calls)
 }
 
-pub(super) fn issue_function<'module>(
-    function: &'module MirFunction,
-    role: PublishedLifecyclePhysicalFunctionRoleV1,
-    script: bool,
-    ordinary_calls: &[OrdinaryCallSite],
-) -> Result<PublishedLifecyclePhysicalFunctionV1<'module>, String> {
-    issue_function_with_module(None, function, role, script, ordinary_calls, None)
-}
-
 /// The same final consumer checks retained source outcomes against the complete
 /// current Return inventory. It never reissues an original source projection.
 pub(super) fn validate_object_return_census(
@@ -387,7 +378,7 @@ pub(super) fn validate_object_return_census(
     Ok(())
 }
 
-fn issue_function_with_module<'module>(
+pub(super) fn issue_function_with_module<'module>(
     module: Option<&'module MirModule>,
     function: &'module MirFunction,
     role: PublishedLifecyclePhysicalFunctionRoleV1,
@@ -612,14 +603,6 @@ fn issue_function_with_module<'module>(
         entry: function.entry_block,
         blocks: blocks.into_boxed_slice(),
     })
-}
-
-fn validate_instruction(
-    instruction: &MirInstruction,
-    script: bool,
-    ordinary_calls: &[OrdinaryCallSite],
-) -> Result<(), String> {
-    validate_instruction_with_context(None, instruction, script, ordinary_calls, false)
 }
 
 fn validate_instruction_with_context(

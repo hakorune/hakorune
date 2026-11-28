@@ -36,7 +36,7 @@ fn scalar_control_fixture(with_cycle: bool) -> (MirFunction, Vec<(BasicBlockId, 
 fn recorded_scalar_call_rechecks_external_branch_and_condition_producer() {
     for with_cycle in [false, true] {
         let (original, bindings) = scalar_control_fixture(with_cycle);
-        let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         let mut projection = boundary.project(&original).unwrap();
         boundary.validate_complete(&original, &mut projection, &bindings).unwrap();
         projection.validate_finished_sequences_v1(&original).unwrap();
@@ -71,7 +71,7 @@ fn recorded_scalar_call_rechecks_external_branch_and_condition_producer() {
         let hint = MirInstruction::KeepAlive { values: vec![ValueId(1)] };
         original.blocks.get_mut(&BasicBlockId(1)).unwrap().instructions.extend([hint.clone(), hint.clone()]);
         bindings.extend([(BasicBlockId(1), hint.clone()), (BasicBlockId(1), hint.clone())]);
-        let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         let mut finished = original.clone();
         finished.blocks.get_mut(&BasicBlockId(1)).unwrap().instructions.truncate(3 - omitted);
         let mut projection = boundary.project(&finished).unwrap();
@@ -107,7 +107,7 @@ fn control_phi_preservation_uses_finishing_roots_and_leaves_dead_temporaries_rem
         .canonical_global_target_v1().unwrap());
     original.blocks.get_mut(&BasicBlockId(1)).unwrap().instructions[0] = bindings[0].1.clone();
     original.update_cfg();
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let required: BTreeSet<_> = boundary.control_producer_bindings_v1(&original).unwrap().iter().filter_map(|(_, row)| row.dst_value()).collect();
     assert!(required.contains(&ValueId(6)));
     assert!(!required.contains(&ValueId(7)) && !required.contains(&ValueId(8)));
@@ -120,7 +120,7 @@ fn control_phi_preservation_uses_finishing_roots_and_leaves_dead_temporaries_rem
         else { unreachable!() };
     inputs.push((BasicBlockId(2), ValueId(2)));
     two_arms.update_cfg();
-    let paired = PhysicalBoundary::capture(&two_arms, &bindings).unwrap();
+    let paired = PhysicalBoundary::capture_with_source_loop_roles_v2(&two_arms, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut observed = paired.project(&two_arms).unwrap();
     paired.validate_complete(&two_arms, &mut observed, &bindings).unwrap();
     let MirInstruction::Phi { inputs, .. } = &mut two_arms.blocks.get_mut(&BasicBlockId(4)).unwrap().instructions[0]

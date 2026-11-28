@@ -127,9 +127,9 @@ fn map_literal_actual_c_query_binds_before_same_invocation_compile_or_cancel() {
         }
         if !planner_reject {
             let frame =
-                super::super::super::c_transport_v2::PublishedStaticMethodCFrameV2::from_view(
+                super::super::super::c_transport_v2::PublishedStaticMethodCFrameV2::from_view_with_query(
                     &view,
-                    [(("main", 0, 2), consumer)],
+                    |name, block, row| Ok(((name, block, row) == ("main", 0, 2)).then_some(consumer)),
                 )
                 .unwrap();
             let header = frame.header();

@@ -69,11 +69,6 @@ impl ConstructionSourceStructureV1 {
         }
     }
 
-    pub(crate) fn is_allocation_only_i64(&self) -> bool {
-        self.allocation_only_fields().is_some_and(|fields|
-            fields.iter().all(|field| field.storage == TypedObjectFieldStorage::I64))
-    }
-
     /// Allocation-only objects may carry declared Dynamic slots as well as
     /// I64 slots. Their execution still requires the separately sealed field
     /// drain inventory before the local Home can be published.

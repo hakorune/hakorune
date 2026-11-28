@@ -569,22 +569,27 @@ impl<'module> PublishedMirBackendView<'module> {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn static_method_calls(&self) -> &[PublishedStaticMethodCallRef<'module>] {
         &self.static_method_calls
     }
 
+    #[cfg(test)]
     pub(crate) fn free_function_calls(&self) -> &[PublishedFreeFunctionCallRef<'module>] {
         &self.free_function_calls
     }
 
+    #[cfg(test)]
     pub(crate) fn builtin_print_calls(&self) -> &[PublishedBuiltinPrintCallRef<'module>] {
         &self.builtin_print_calls
     }
 
+    #[cfg(test)]
     pub(crate) fn array_element_reads(&self) -> &[PublishedArrayElementReadRef<'module>] {
         &self.array_element_reads
     }
 
+    #[cfg(test)]
     pub(crate) fn array_element_writes(&self) -> &[PublishedArrayElementWriteRef<'module>] {
         &self.array_element_writes
     }

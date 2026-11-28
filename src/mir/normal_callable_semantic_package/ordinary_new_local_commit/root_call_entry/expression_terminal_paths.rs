@@ -4,8 +4,7 @@ use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use crate::mir::normal_callable_semantic_package::LexicalCallArgumentProjectionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    ArgumentCallObservationV1, CheckedArgumentExpressionFrameV1, LocalCallArgumentV1,
-    LocalCallObservationV1,
+    ArgumentCallObservationV1, LocalCallArgumentV1, LocalCallObservationV1,
 };
 pub(in crate::mir) use crate::mir::builder::ExpressionOwnedTemporaryV1;
 /// Borrow original ordered arguments and live Homes across Call purposes;
@@ -232,41 +231,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             parent,
         })
     }
-    pub(in crate::mir) fn for_prepared_argument(
-        frame: &'a std::rc::Rc<CheckedArgumentExpressionFrameV1>,
-        earlier: &'a [LexicalCallArgumentProjectionV1],
-        context: CallValidationContextV1<'a>,
-        parent: Option<&'a Self>,
-    ) -> Result<Self, String> {
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = frame.source().root()
-            else { return Err(freeze("argument-expression/transient-purpose")) };
-        let site = OwnedExprSiteV1::new(frame.source().owner(), call.site().clone());
-        let original = context.ledger().qualified_argument_expression_frame_v1(
-            &site,
-            *ordinal,
-            frame
-                .source()
-                .nodes()
-                .first()
-                .ok_or_else(|| freeze("argument-expression/root-missing"))?
-                .site(),
-        )?;
-        if earlier.len() != *ordinal as usize || !std::rc::Rc::ptr_eq(&original, frame) {
-            return Err(freeze("argument-expression/prefix-ordinal-frame"));
-        }
-        let call = context
-            .ledger()
-            .local_call_for_owner(site.owner(), site.site())
-            .ok_or_else(|| freeze("argument-expression/prefix-original-call"))?;
-        Self::for_prepared_call_argument(
-            ExpressionCallArgumentSourceV1::from_local(call),
-            *ordinal as usize,
-            earlier,
-            context,
-            parent,
-        )
-    }
-    /// The original Call/position also covers a CallResult argument, which has
+
     /// no expression frame. Callers lend the same source observation used by
     /// their packet; this synchronous view never becomes stored authority.
     pub(in crate::mir) fn for_prepared_call_argument(

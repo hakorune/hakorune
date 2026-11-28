@@ -7,7 +7,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::mir::builder::VerifiedSameModuleCallableDeclarationCatalogV1;
-use crate::mir::builder::{CanonicalSameModuleCallableKeyV1, SameModuleCallableCatalogBrandV1};
+use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
+#[cfg(test)]
+use crate::mir::builder::SameModuleCallableCatalogBrandV1;
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 
@@ -142,6 +144,7 @@ pub(crate) struct VerifiedStaticCallResultPublicationOwnerV1 {
 }
 
 impl VerifiedStaticCallResultPublicationOwnerV1 {
+    #[cfg(test)]
     /// Validate the whole selected source cohort before moving any row.
     /// The brand is lent from the same sealed source catalog; this does not
     /// issue a second result or physical-call authority.
@@ -384,14 +387,17 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn pending_len(&self) -> usize {
         self.rows.len() + self.target_only_targets.len()
     }
 
+    #[cfg(test)]
     pub(crate) fn pending_selected_len(&self) -> usize {
         self.rows.len()
     }
 
+    #[cfg(test)]
     pub(crate) fn pending_target_only_len(&self) -> usize {
         self.target_only_targets.len()
     }

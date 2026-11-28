@@ -218,6 +218,7 @@ impl OwnedArrayReadSourceLoanV1 {
     }
 }
 impl OwnedArrayLifecycleSourceLoanV1<'_> {
+    #[cfg(test)]
     pub(crate) fn prepare_read_v1(
         &self,
         site: &crate::mir::resolved_semantics::OwnedExprSiteV1,

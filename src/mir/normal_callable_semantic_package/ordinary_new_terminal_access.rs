@@ -343,6 +343,7 @@ impl OrdinaryNewClaimLedgerV1 {
         self.root_owner() != Some(owner) && self.terminal_relation_is_indexed(owner, site)
     }
 
+    #[cfg(test)]
     /// The sole root terminal relation — `None` when the root retains zero
     /// or several exit relations. Callers needing a specific exit must use
     /// the `*_at` accessors; this never picks an arbitrary row.
@@ -352,7 +353,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .flatten()
     }
 
-
+    #[cfg(test)]
     pub(crate) fn terminal_unit_return(&self) -> Option<&TerminalUnitReturnV1> {
         match self.sole_root_terminal_relation() {
             Some(TerminalRelationV1::Unit(row)) => Some(row),
@@ -360,6 +361,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn terminal_integer_literal_return(
         &self,
     ) -> Option<&TerminalIntegerLiteralReturnV1> {

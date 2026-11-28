@@ -347,6 +347,7 @@ pub(super) enum NormalCallableDynamicProjectionV1 {
     },
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, Copy)]
 pub(in crate::mir) enum NormalCallableDynamicProjectionRefV1<'package> {
     ValidUnselected,
@@ -591,6 +592,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         &self.instance_constructors
     }
 
+    #[cfg(test)]
     pub(super) fn declared_instance_call_locators(
         &self,
     ) -> &super::declared_instance_locator::DeclaredInstanceCallPackageLocatorDispositionV1 {

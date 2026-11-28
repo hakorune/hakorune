@@ -439,6 +439,7 @@ impl FinalizedRootSourceHandoffV1 {
             })
     }
 
+    #[cfg(test)]
     /// Same original literal observations, not final operand correspondence.
     pub(in crate::mir) fn with_borrowed_ordinary_compare_integer_literals_v1(
         &self,

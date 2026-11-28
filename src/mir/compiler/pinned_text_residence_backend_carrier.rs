@@ -6,10 +6,12 @@
 //! never reconstruct lane/root meaning from an ordinal or frame row.
 
 use crate::mir::basic_block::BasicBlockId;
+#[cfg(test)]
 use crate::mir::compiler::pinned_text_backend_frame::{
     PinnedTextBackendFrameBorrowV1, PINNED_TEXT_BACKEND_FRAME_CONTRACT_ID_V1,
     PINNED_TEXT_BACKEND_FRAME_SCHEMA_REVISION_V1,
 };
+#[cfg(test)]
 use crate::mir::normal_callable_semantic_package::{
     PhysicalCallableLaneRoleV1, PhysicalCallableSignatureRowRefV1,
 };
@@ -22,6 +24,7 @@ pub(crate) const PINNED_TEXT_RESIDENCE_BACKEND_CARRIER_SCHEMA_REVISION_V1: u32 =
 pub(crate) const PINNED_TEXT_RESIDENCE_FINISH_OBLIGATION_V1: &str =
     "finish_every_explicit_normal_return";
 
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PinnedTextResidenceBackendCarrierIssueV1 {
     OwnerMismatch,
@@ -104,6 +107,7 @@ pub(super) struct PinnedTextResidenceBackendCarrierProjectionViewV1<'carrier> {
 }
 
 impl PinnedTextResidenceBackendCarrierV1 {
+    #[cfg(test)]
     /// Issue one carrier from the package-owned signature and the existing
     /// frame/lifecycle products.  No lane or root relation is inferred.
     fn issue(
@@ -120,7 +124,7 @@ impl PinnedTextResidenceBackendCarrierV1 {
             return Err(PinnedTextResidenceBackendCarrierIssueV1::OwnerMismatch);
         }
         if frame.contract_id() != PINNED_TEXT_BACKEND_FRAME_CONTRACT_ID_V1
-            || frame.schema_revision() != PINNED_TEXT_BACKEND_FRAME_SCHEMA_REVISION_V1
+            || frame.to_transport_json()["schema_revision"] != PINNED_TEXT_BACKEND_FRAME_SCHEMA_REVISION_V1
         {
             return Err(PinnedTextResidenceBackendCarrierIssueV1::FrameContractMismatch);
         }

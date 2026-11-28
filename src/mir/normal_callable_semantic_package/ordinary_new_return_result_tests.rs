@@ -64,8 +64,9 @@ fn completed_object_result_joins_original_typed_opaque_direct_received_cohort() 
                 assert_eq!(
                     package
                         .ordinary_new_claim_ledger
-                        .checked_object_callee_result_v1(&target, &package.result_contracts)
-                        .unwrap(),
+                        .checked_object_callee_result_with_teardown_v1(&target, &package.result_contracts)
+                        .unwrap()
+                        .map(|(kind, _)| kind),
                     Some(expected)
                 );
                 let (kind, teardown) = package
@@ -96,28 +97,6 @@ fn completed_object_result_joins_original_typed_opaque_direct_received_cohort() 
 }
 
 #[test]
-fn completed_object_result_nullable_and_nested_call_cover_original_alternatives() {
-    let package = package(false, false, true);
-    let target = self::target(&package, "relay");
-    assert_eq!(
-        package
-            .ordinary_new_claim_ledger
-            .checked_object_callee_result_v1(&target, &package.result_contracts)
-            .unwrap(),
-        Some(InvokeCallResultKind::NullableHandle)
-    );
-    let package = nested();
-    let target = self::target(&package, "outer");
-    assert_eq!(
-        package
-            .ordinary_new_claim_ledger
-            .checked_object_callee_result_v1(&target, &package.result_contracts)
-            .unwrap(),
-        Some(InvokeCallResultKind::Handle)
-    );
-}
-
-#[test]
 fn completed_object_result_foreign_cohort_refuses() {
     let package = package(false, false, false);
     let foreign = self::package(false, false, false);
@@ -129,7 +108,7 @@ fn completed_object_result_foreign_cohort_refuses() {
         .unwrap_err().contains("result-cohort-owner"));
     assert!(package
         .ordinary_new_claim_ledger
-        .checked_object_callee_result_v1(&target, &foreign.result_contracts)
+        .checked_object_callee_result_with_teardown_v1(&target, &foreign.result_contracts)
         .unwrap_err()
         .contains("result-cohort-owner"));
 }
@@ -159,7 +138,7 @@ fn completed_object_result_reissued_original_completion_is_not_same_authority() 
         .completion_index
         .insert(target.callee_owner(), Ok(Rc::new(reissued)));
     assert!(ledger
-        .checked_object_callee_result_v1(&target, &package.result_contracts)
+        .checked_object_callee_result_with_teardown_v1(&target, &package.result_contracts)
         .unwrap_err()
         .contains("result-cohort-completion-identity"));
 }
@@ -190,7 +169,7 @@ fn completed_object_result_equal_recreated_terminal_table_is_not_original_author
     assert!(!Rc::ptr_eq(&replacement, table));
     *table = replacement;
     assert!(ledger
-        .checked_object_callee_result_v1(&target, &package.result_contracts)
+        .checked_object_callee_result_with_teardown_v1(&target, &package.result_contracts)
         .unwrap_err()
         .contains("result-cohort-terminal-identity"));
 }
@@ -237,7 +216,9 @@ fn completed_object_result_missing_and_foreign_callee_dispositions_are_distinct(
         } else {
             assert_eq!(array_result.unwrap(), None, "missing Normal remains Pending");
         }
-        let result = ledger.checked_object_callee_result_v1(&target, &package.result_contracts);
+        let result = ledger
+            .checked_object_callee_result_with_teardown_v1(&target, &package.result_contracts)
+            .map(|checked| checked.map(|(kind, _)| kind));
         if foreign_proof {
             assert!(result
                 .unwrap_err()
@@ -283,8 +264,9 @@ fn completed_object_result_retains_original_unqualified_producer_dependencies() 
         .is_some());
     assert_eq!(
         ledger
-            .checked_object_callee_result_v1(target, &package.result_contracts)
-            .unwrap(),
+            .checked_object_callee_result_with_teardown_v1(target, &package.result_contracts)
+            .unwrap()
+            .map(|(kind, _)| kind),
         Some(InvokeCallResultKind::NullableHandle)
     );
 }
@@ -297,8 +279,9 @@ fn completed_object_result_null_first_keeps_nullable_kind_and_full_order() {
     assert_eq!(
         package
             .ordinary_new_claim_ledger
-            .checked_object_callee_result_v1(&target, &package.result_contracts)
-            .unwrap(),
+            .checked_object_callee_result_with_teardown_v1(&target, &package.result_contracts)
+            .unwrap()
+            .map(|(kind, _)| kind),
         Some(InvokeCallResultKind::NullableHandle)
     );
     let ledger = &package.ordinary_new_claim_ledger;

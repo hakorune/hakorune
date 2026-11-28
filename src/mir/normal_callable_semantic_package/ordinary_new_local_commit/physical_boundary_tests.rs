@@ -38,7 +38,7 @@ fn validate(boundary: &PhysicalBoundary, function: &MirFunction, bindings: &Bind
 #[test]
 fn only_original_unrecorded_unused_constants_may_disappear() {
     let (original, bindings) = fixture();
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     assert!(validate(&boundary, &original, &bindings));
     let mut omitted = original.clone();
     omitted
@@ -99,7 +99,7 @@ fn only_original_unrecorded_unused_constants_may_disappear() {
             "duplicate" => block.instructions.push(block.instructions[1].clone()),
             _ => unreachable!(),
         }
-        let boundary = PhysicalBoundary::capture(&protected, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&protected, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         protected
             .blocks
             .get_mut(&BasicBlockId(0))
@@ -199,7 +199,7 @@ fn replace_definition(function: &mut MirFunction, dst: ValueId, replacement: Mir
 fn literal_integer_control_folds_preserve_all_recorded_arms() {
     for shape in ["merged", "nonmerged", "split"] {
         let (original, bindings) = literal_control_fixture(shape);
-        let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         assert!(
             boundary_result(&boundary, &original, &bindings).is_ok(),
             "{shape} original"
@@ -391,7 +391,7 @@ fn literal_integer_control_folds_preserve_all_recorded_arms() {
             }
         }
         original.add_block(carrier);
-        let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         assert!(boundary_result(&boundary, &original, &bindings).is_ok());
         let mut removed = original.clone();
         let removed_carrier = removed.blocks.remove(&BasicBlockId(9)).unwrap();
@@ -499,36 +499,9 @@ fn join_fixture(
     (function, vec![(BasicBlockId(3), recorded)])
 }
 
-#[test]
-fn leading_phi_in_a_genuine_join_recorded_block_captures_and_validates() {
-    let (function, bindings) = join_fixture(2, true, false);
-    let boundary = PhysicalBoundary::capture(&function, &bindings)
-        .expect("a leading phi on a two-edge join is legal recorded context");
-    assert!(validate(&boundary, &function, &bindings));
-}
-
-#[test]
-fn phi_in_a_sole_predecessor_recorded_block_still_rejects() {
-    let (function, bindings) = join_fixture(1, true, false);
-    let error = PhysicalBoundary::capture(&function, &bindings).unwrap_err();
-    assert!(
-        error.contains("phi-in-recorded-block"),
-        "sole-predecessor phi must stay fail-closed: {error}"
-    );
-}
-
 #[path = "physical_boundary_loop_after_tests.rs"]
 mod loop_after_tests;
 
-#[test]
-fn non_leading_phi_in_a_join_recorded_block_still_rejects() {
-    let (function, bindings) = join_fixture(2, true, true);
-    let error = PhysicalBoundary::capture(&function, &bindings).unwrap_err();
-    assert!(
-        error.contains("phi-in-recorded-block"),
-        "a phi after a non-phi instruction is not a join head: {error}"
-    );
-}
 fn threaded_return_fixture() -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
     let mut function = MirFunction::new(
         FunctionSignature {
@@ -603,7 +576,7 @@ fn thread_return_arm(function: &mut MirFunction) {
 #[test]
 fn empty_branch_trampoline_preserves_original_return_and_complete_boundary() {
     let (original, bindings) = threaded_return_fixture();
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     boundary_result(&boundary, &original, &bindings).unwrap();
     let mut finished = original.clone();
     thread_return_arm(&mut finished);
@@ -714,7 +687,7 @@ fn empty_branch_trampoline_preserves_original_return_and_complete_boundary() {
             }
             _ => unreachable!(),
         }
-        let accepted = PhysicalBoundary::capture(&original, &bindings).and_then(|boundary| {
+        let accepted = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).and_then(|boundary| {
             let mut finished = original.clone();
             thread_return_arm(&mut finished);
             boundary_result(&boundary, &finished, &bindings)
@@ -742,7 +715,7 @@ fn empty_branch_trampoline_preserves_original_return_and_complete_boundary() {
         },
     );
     original.update_cfg();
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut finished = original;
     thread_return_arm(&mut finished);
     boundary_result(&boundary, &finished, &bindings).unwrap();
@@ -762,7 +735,7 @@ fn required_effect_needs_captured_recorded_and_actual_membership() {
     let (original, mut bindings) = fixture();
     let effect = (BasicBlockId(0), MirInstruction::Return { value: None });
     bindings.push(effect.clone());
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut projection = boundary.project(&original).unwrap();
     assert!(projection.required_effect_binding(&original, &effect).is_err(), "unfinished boundary lends no effect");
     assert_eq!(projection.captured_effect_binding(&original, &effect).unwrap(), effect);

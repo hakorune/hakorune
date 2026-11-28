@@ -130,6 +130,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn recheck_returned_field_source_v1<'a>(
         &self, batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,

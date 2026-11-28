@@ -116,6 +116,7 @@ impl VerifiedDynamicLoopFullBodySourceInventoryV1 {
         self.owner
     }
 
+    #[cfg(test)]
     pub(crate) const fn loop_membership(&self) -> &VerifiedCallableLoopMembershipV1 {
         &self.loop_membership
     }

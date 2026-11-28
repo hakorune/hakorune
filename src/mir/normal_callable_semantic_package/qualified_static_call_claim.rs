@@ -219,6 +219,7 @@ impl QualifiedStaticCallClaimIndexV1 {
         self.source_targets.get(&(caller.clone(), site.clone()))
     }
 
+    #[cfg(test)]
     /// Exact original source site, not an executable result or argument claim.
     pub(in crate::mir::normal_callable_semantic_package) fn call_result_source(
         &self,
@@ -300,6 +301,7 @@ impl QualifiedStaticCallClaimIndexV1 {
             }))
     }
 
+    #[cfg(test)]
     /// Original sealed ExactI64 target membership only; no transport permission.
     pub(super) fn contains_exact_i64_target(
         &self,

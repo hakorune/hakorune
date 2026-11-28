@@ -527,6 +527,7 @@ impl EmittedLexicalCallProjectionV1 {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn new_static(
         original: std::rc::Rc<crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1>,
         publication: crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1,
@@ -553,6 +554,7 @@ impl EmittedLexicalCallProjectionV1 {
         Ok(packet)
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn value_for_source(
         &self,
         owner: FunctionOwnerIdV1,

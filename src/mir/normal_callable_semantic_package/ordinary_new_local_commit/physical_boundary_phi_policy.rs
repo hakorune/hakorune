@@ -7,24 +7,6 @@ use super::*;
 pub(super) type SourcePhiRoles =
     BTreeMap<BasicBlockId, (Box<[MirInstruction]>, Option<BasicBlockId>)>;
 
-impl PhysicalBoundary {
-    pub(in super::super) fn capture_with_source_phi_roles(
-        function: &MirFunction,
-        bindings: &Bindings,
-        copies: &[(ValueId, ValueId)],
-        borrowed_copies: &Bindings,
-        source_phi_roles: &SourcePhiRoles,
-    ) -> Result<Self, String> {
-        Self::capture_with_phi_policy(
-            function,
-            bindings,
-            copies,
-            borrowed_copies,
-            source_phi_roles,
-        )
-    }
-}
-
 pub(super) fn validate_recorded_phi(
     function: &MirFunction,
     id: BasicBlockId,

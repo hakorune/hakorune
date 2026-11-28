@@ -498,7 +498,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         }
         let bindings = self.original.to_vec();
         let boundary =
-            super::super::physical_boundary::PhysicalBoundary::capture(&original, &bindings)
+            super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[])
                 .unwrap();
         let mut projection = boundary.project(&original).unwrap();
         boundary

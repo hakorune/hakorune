@@ -318,13 +318,13 @@ fn root_ordered_paths_reject_normal_substitution_fault_retry_and_wrong_outcome()
 #[test]
 fn root_ordered_structure_accepts_fault_only_release_without_fixed_count() {
     let (_, mut function, bindings) = fixture();
-    super::super::super::super::root_cleanup_graph::ordered_structure::validate_original(
+    super::super::super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
         &function,
         &bindings,
         &RootHomeExitEntry::Plain {
             local_bindings: vec![],
         },
-        crate::mir::instruction::InvokeCallResultKind::I64,
+        Some(crate::mir::instruction::InvokeCallResultKind::I64), &[], None,
     )
     .unwrap();
     // The same structural owner recognizes one explicit caller continuation,
@@ -401,28 +401,35 @@ fn root_ordered_structure_accepts_fault_only_release_without_fixed_count() {
         .unwrap()
         .instructions
         .push(phi.clone());
-    super::super::super::super::root_cleanup_graph::ordered_structure::validate_original(
+    super::super::super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
         &function,
         &bindings,
         &RootHomeExitEntry::Plain {
             local_bindings: vec![],
         },
-        crate::mir::instruction::InvokeCallResultKind::I64,
+        Some(crate::mir::instruction::InvokeCallResultKind::I64), &[], None,
     )
     .expect("source prefix is outside the cleanup instruction owner");
-    let boundary = super::super::super::super::physical_boundary::PhysicalBoundary::capture(
+    let boundary = super::super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function, &bindings,
+        &[],
+        &[],
+        &Default::default(),
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(boundary.contains("phi-in-recorded-block"), "{boundary}");
     let roles =
         std::collections::BTreeMap::from([(BasicBlockId(0), (vec![phi].into_boxed_slice(), None))]);
-    super::super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_phi_roles(
+    super::super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function,
         &bindings,
         &[],
         &[],
         &roles,
+        &[],
+        &[],
     )
     .expect("independent physical owner still requires the exact source prefix role");
 }
@@ -481,13 +488,13 @@ fn root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_node
             _ => unreachable!(),
         }
         assert!(
-            super::super::super::super::root_cleanup_graph::ordered_structure::validate_original(
+            super::super::super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
                 &function,
                 &bindings,
                 &RootHomeExitEntry::Plain {
                     local_bindings: vec![]
                 },
-                crate::mir::instruction::InvokeCallResultKind::I64
+                Some(crate::mir::instruction::InvokeCallResultKind::I64), &[], None,
             )
             .is_err(),
             "mutation {mutation}"
@@ -550,8 +557,13 @@ fn root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_node
 #[test]
 fn root_ordered_structure_and_paths_accept_finished_plain_entry_contraction() {
     let (order, original, bindings) = fixture();
-    let boundary = super::super::super::super::physical_boundary::PhysicalBoundary::capture(
+    let boundary = super::super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
         &original, &bindings,
+        &[],
+        &[],
+        &Default::default(),
+        &[],
+        &[],
     )
     .unwrap();
     let mut function = original.clone();

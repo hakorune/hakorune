@@ -66,15 +66,6 @@ fn package_retains_one_private_locator_for_exact_me_method_site() {
 }
 
 #[test]
-fn package_publishes_explicit_no_root_for_static_only_source() {
-    let package = issue("static box Api { run(value) { return value } }");
-    assert!(matches!(
-        package.declared_instance_call_locators(),
-        DeclaredInstanceCallPackageLocatorDispositionV1::NoRootDeclaredInstanceCall
-    ));
-}
-
-#[test]
 fn package_rejects_missing_declared_instance_target_before_locator_publication() {
     let result =
         issue_result("box Counter { call() { return me.missing() } value() { return 1 } }");

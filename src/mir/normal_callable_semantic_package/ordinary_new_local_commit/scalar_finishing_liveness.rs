@@ -256,9 +256,14 @@ mod tests {
         block.add_instruction(literal.1.clone());
         block.add_instruction(original.1.clone());
         block.set_terminator(MirInstruction::Return { value: None });
-        let boundary = super::super::super::physical_boundary::PhysicalBoundary::capture(
+        let boundary = super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
             &function,
             std::slice::from_ref(&original),
+            &[],
+            &[],
+            &Default::default(),
+            &[],
+            &[],
         )
         .unwrap();
         assert_eq!(

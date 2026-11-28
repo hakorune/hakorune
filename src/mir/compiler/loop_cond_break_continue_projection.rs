@@ -4,21 +4,27 @@
 //! keeps resolver-owned sites and typed exit evidence; it contains no AST,
 //! Recipe, route, Builder, CFG, PHI, or physical identity.
 
-use crate::ast::{ASTNode, LiteralValue};
+use crate::ast::ASTNode;
+#[cfg(test)]
+use crate::ast::LiteralValue;
+#[cfg(test)]
 use crate::mir::loop_structural_facts::{
-    VerifiedLoopCondBreakContinueSourceForestProjectionV1,
     VerifiedLoopCondBreakContinueSourceProjectionV1, VerifiedLoopCondBreakContinueSourceShapeV1,
-    VerifiedLoopCondSourceExitV1,
 };
+use crate::mir::loop_structural_facts::{
+    VerifiedLoopCondBreakContinueSourceForestProjectionV1, VerifiedLoopCondSourceExitV1,
+};
+use crate::mir::resolved_semantics::ResolvedExitSiteV1;
+#[cfg(test)]
 use crate::mir::resolved_semantics::{
     BodyChildRoleV1, ExprChildRoleV1, ResolvedControlTransferV1, ResolvedExitOriginV1,
-    ResolvedExitRecordV1, ResolvedExitSiteV1, SourceStmtSiteV1, VerifiedResolvedFunctionV1,
-    VerifiedResolvedLoopSourceV1,
+    ResolvedExitRecordV1, SourceStmtSiteV1, VerifiedResolvedFunctionV1, VerifiedResolvedLoopSourceV1,
 };
 
 use super::function_input::ResolvedFunctionLoweringInputV1;
 use super::located::LocatedStmtV1;
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LoopCondBreakContinueProjectionRejectV1 {
     ForeignOwner,
@@ -104,6 +110,7 @@ pub(crate) fn issue_loop_cond_break_continue_source_forest_projection_v1(
     ))
 }
 
+#[cfg(test)]
 pub(crate) fn issue_loop_cond_break_continue_source_projection_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     loop_stmt: &LocatedStmtV1<'_>,
@@ -217,6 +224,7 @@ pub(crate) fn issue_loop_cond_break_continue_source_projection_v1(
     ))
 }
 
+#[cfg(test)]
 fn verify_source_identity(
     function: &VerifiedResolvedFunctionV1,
     loop_stmt: &LocatedStmtV1<'_>,
@@ -232,7 +240,7 @@ fn verify_source_identity(
         Err(LoopCondBreakContinueProjectionRejectV1::SourceLookup)
     }
 }
-
+#[cfg(test)]
 fn verify_exit(
     function: &VerifiedResolvedFunctionV1,
     site: &SourceStmtSiteV1,

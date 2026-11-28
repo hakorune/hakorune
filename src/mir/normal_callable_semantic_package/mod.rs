@@ -198,7 +198,6 @@ pub(in crate::mir) use ordinary_new_coseal::{
 };
 pub(crate) use ordinary_new_coseal::{
     PendingChildPhysicalValidationV1,
-PreparedRootHomeGraphPlanV1, PreparedRootHomeOrderV1,
     PreparedRootLexicalCallBindingGroupV1, PreparedStaticTerminalPacketV1,
     PreparedStaticTerminalRootRouteV1, RootCleanupActionV1, RootHomeFaultSequencesV1,
     RootHomeReleaseOriginV1,

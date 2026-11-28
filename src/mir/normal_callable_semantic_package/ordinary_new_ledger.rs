@@ -171,6 +171,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self.original_parameter_contracts
     }
 
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn requires_map_lifecycle_consumer(
         &self,
     ) -> bool {
@@ -535,6 +536,7 @@ impl OrdinaryNewClaimLedgerV1 {
         self.field_write_claims.writes()
     }
 
+    #[cfg(test)]
     /// Original field/writer/constructor correspondence, without a value-class
     /// or execution grant. Numeric preservation must close every writer later.
     pub(crate) fn field_value_source(
@@ -661,6 +663,7 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    #[cfg(test)]
     /// Passive caller-branded return origins; never a Home or emission capability.
     pub(in crate::mir::normal_callable_semantic_package) fn callable_result_origins(
         &self,

@@ -92,32 +92,6 @@ impl VerifiedResolvedSourceUnitV1 {
     }
 }
 
-/// Explicit provenance for inputs that do not carry canonical source identity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LegacyModuleOriginV1 {
-    BareAst,
-}
-
-/// Legacy input owns syntax only and structurally cannot carry a sealed forest.
-#[derive(Debug)]
-pub(in crate::mir) struct LegacyModuleLoweringInputV1 {
-    ast: ASTNode,
-    origin: LegacyModuleOriginV1,
-}
-
-impl LegacyModuleLoweringInputV1 {
-    pub(in crate::mir) fn bare_ast(ast: ASTNode) -> Self {
-        Self {
-            ast,
-            origin: LegacyModuleOriginV1::BareAst,
-        }
-    }
-
-    pub(super) fn into_parts(self) -> (ASTNode, LegacyModuleOriginV1) {
-        (self.ast, self.origin)
-    }
-}
-
 /// The outer lowering error is part of the existing public compiler surface;
 /// this stage payload intentionally stays MIR-internal so typed reject owners
 /// are not duplicated as a second public API.
@@ -270,13 +244,6 @@ mod tests {
             attrs: DeclarationAttrs::default(),
             span: Span::unknown(),
         }
-    }
-
-    #[test]
-    fn explicit_legacy_origins_do_not_carry_a_forest() {
-        let (ast, origin) = LegacyModuleLoweringInputV1::bare_ast(function()).into_parts();
-        assert_eq!(origin, LegacyModuleOriginV1::BareAst);
-        assert!(matches!(ast, ASTNode::FunctionDeclaration { .. }));
     }
 
     #[test]

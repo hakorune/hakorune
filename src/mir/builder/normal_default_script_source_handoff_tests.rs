@@ -46,7 +46,10 @@ fn script_source_survives_scope_and_reaches_both_finishing_consumers() {
         assert!(handoff.root_source().is_none());
         assert!(handoff.root_result(&module).unwrap().is_none());
         assert!(handoff.births().is_none());
-        assert!(handoff.birth_keys().is_none());
+        assert!(matches!(
+            handoff,
+            crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::ScriptArray { .. }
+        ));
     }
 }
 

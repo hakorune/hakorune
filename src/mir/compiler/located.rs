@@ -1,5 +1,6 @@
 //! Immutable syntax carriers paired with exact owner-branded source sites.
 
+#[cfg(test)]
 use std::num::NonZeroU32;
 
 use crate::ast::ASTNode;
@@ -177,6 +178,7 @@ impl<'a> LocatedExprV1<'a> {
     }
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone)]
 pub(crate) struct LocatedBodySuffixV1<'a> {
     body: LocatedBodyV1<'a>,
@@ -184,6 +186,7 @@ pub(crate) struct LocatedBodySuffixV1<'a> {
     _seal: SourceViewSealV1,
 }
 
+#[cfg(test)]
 impl<'a> LocatedBodySuffixV1<'a> {
     pub(super) const fn new(
         body: LocatedBodyV1<'a>,
@@ -201,6 +204,7 @@ impl<'a> LocatedBodySuffixV1<'a> {
         &self.body
     }
 
+    #[cfg(test)]
     pub(crate) const fn start_index(&self) -> u32 {
         self.start_index
     }
@@ -215,6 +219,7 @@ impl<'a> LocatedBodySuffixV1<'a> {
     }
 }
 
+#[cfg(test)]
 /// One nonempty, exact, contiguous prefix consumed from a located body suffix.
 ///
 /// Only `FunctionSourceViewV1` can construct this in production safe code.
@@ -226,6 +231,7 @@ pub(crate) struct ConsumedSourceRangeV1 {
     _seal: SourceViewSealV1,
 }
 
+#[cfg(test)]
 impl ConsumedSourceRangeV1 {
     pub(super) const fn new(
         body: SourceBodySiteV1,

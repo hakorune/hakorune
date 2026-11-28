@@ -110,7 +110,7 @@ fn source_forwarded_child_copy_is_captured_once_and_validated_at_finish() {
             .count(),
         1
     );
-    let boundary = PhysicalBoundary::capture(&physical, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut projection = boundary.project(&physical).unwrap();
     boundary
         .validate_complete(&physical, &mut projection, &bindings)
@@ -126,7 +126,7 @@ fn source_forwarded_child_finish_refuses_missing_changed_and_duplicate_copy() {
         let (ledger, _, packet, mut physical, copies) = fixture();
         let owner = packet.call_site().owner();
         let bindings = ledger.lifecycle_bindings(owner).unwrap();
-        let boundary = PhysicalBoundary::capture(&physical, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         let projection = boundary.project(&physical).unwrap();
         let block = physical.blocks.get_mut(&copies[0].0).unwrap();
         let index = block
@@ -158,7 +158,7 @@ fn source_forwarded_copy_survives_block_contraction_and_original_packet_rebind()
     let (ledger, exit, packet, mut finished, copies) = fixture_at(BasicBlockId(10));
     let owner = packet.call_site().owner();
     let bindings = ledger.lifecycle_bindings(owner).unwrap();
-    let boundary = PhysicalBoundary::capture(&finished, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&finished, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let child = finished.blocks.remove(&BasicBlockId(10)).unwrap();
     let entry = finished.blocks.get_mut(&BasicBlockId(0)).unwrap();
     entry.instructions.extend(child.instructions);
@@ -232,7 +232,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
     let bindings = ledger.lifecycle_bindings(owner).unwrap();
     let aliases = ledger.borrowed_ordinary_alias_bindings_v1(owner).unwrap();
     let boundary =
-        PhysicalBoundary::capture_with_source_copies(&physical, &bindings, &[], &aliases).unwrap();
+        PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &aliases, &Default::default(), &[], &[]).unwrap();
     let mut projection = boundary.project(&physical).unwrap();
     boundary
         .validate_complete(&physical, &mut projection, &bindings)
@@ -253,7 +253,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
     );
     root.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator =
         Some(MirInstruction::Return { value: None });
-    let root_boundary = PhysicalBoundary::capture(&root, &[]).unwrap();
+    let root_boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&root, &[], &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut root_projection = root_boundary.project(&root).unwrap();
     root_boundary
         .validate_complete(&root, &mut root_projection, &[])
@@ -450,7 +450,7 @@ pub(super) fn publish_borrowed_visitor_callee(
     body.add_instruction(MirInstruction::Const { dst: result, value: ConstValue::Integer(0) });
     body.set_terminator(MirInstruction::Return { value: Some(result) });
 
-    let boundary = PhysicalBoundary::capture(&callee, &[]).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&callee, &[], &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut projection = boundary.project(&callee).unwrap();
     boundary.validate_complete(&callee, &mut projection, &[]).unwrap();
     source.ledger.record_borrowed_ordinary_entry_values_v1(

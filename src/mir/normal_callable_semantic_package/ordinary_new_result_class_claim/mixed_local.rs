@@ -166,6 +166,8 @@ impl MixedLocalCallSourceLoanV1 {
             })
             .expect("mixed source retained fresh class")
     }
+
+    #[cfg(test)]
     pub(crate) fn formal_witnesses_v1(&self) -> Option<&[Rc<ResultOriginWitnessV1>]> {
         match &self.anchor {
             MixedCallerAnchorV1::Formal { witnesses, .. } => Some(witnesses),

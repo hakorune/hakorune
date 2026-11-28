@@ -160,6 +160,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         self.callable_index
     }
 
+    #[cfg(test)]
     pub(crate) const fn callable_header(self) -> Option<&'a VerifiedCallableHeaderV1> {
         self.callable_header
     }

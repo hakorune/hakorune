@@ -25,7 +25,7 @@ fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
             let contract = view.issue_lifecycle_compiled_entry_contract()?;
             assert_eq!(contract.births().len(), 1);
             assert_eq!(contract.birth_calls().len(), 2);
-            let actuals = view.retained_birth_actuals().unwrap();
+            let actuals = view.retained_handoff.and_then(|handoff| handoff.birth_actuals()).unwrap();
             assert_eq!(actuals.len(), 2);
             assert_ne!(actuals[0].site(), actuals[1].site());
             assert_ne!(actuals[0].receiver(), actuals[1].receiver());
@@ -34,7 +34,7 @@ fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
                 assert!(call.actual().arguments().iter().all(|argument| matches!(argument.source().kind(),
                     crate::mir::normal_callable_semantic_package::SelectedNewArgumentKindV1::Local { .. })));
             }
-            let [root, births @ ..] = contract.program().functions() else { panic!("root missing") };
+            let [_, births @ ..] = contract.program().functions() else { panic!("root missing") };
             let PublishedLifecyclePhysicalFunctionRoleV1::BirthUnit { abi } = births[0].role()
                 else { panic!("Birth ABI missing") };
             let formals = contract.births()[0].formals();
@@ -46,13 +46,13 @@ fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
                 assert_eq!(formal.source_ordinal(), Some(source.ordinal()));
                 assert_eq!(formal.disposition(), Some(source.disposition()));
             }
-            let result = view.retained_root_result().unwrap().unwrap();
+            let birth_functions = births.iter().enumerate().map(|(index, birth)| ((index + 1) as u32, birth)).collect::<Vec<_>>();
             let mut reordered = actuals.to_vec();
             reordered.reverse();
-            assert_eq!(issue_birth_calls(root, births, &reordered, result)?, contract.birth_calls());
-            assert!(issue_birth_calls(root, births, &actuals[..1], result).unwrap_err().contains("actual-mismatch"));
+            assert_eq!(issue_birth_calls_for_program(contract.program(), &birth_functions, &reordered)?, contract.birth_calls());
+            assert!(issue_birth_calls_for_program(contract.program(), &birth_functions, &actuals[..1]).unwrap_err().contains("actual-mismatch"));
             let duplicated = vec![actuals[0].clone(), actuals[0].clone()];
-            assert!(issue_birth_calls(root, births, &duplicated, result).unwrap_err().contains("actual-membership"));
+            assert!(issue_birth_calls_for_program(contract.program(), &birth_functions, &duplicated).unwrap_err().contains("actual-membership"));
             // 549a54c811 admits Local scalar transport only with exact caller
             // Integer corroboration; the original source kind stays Local.
             let input = view.issue_lifecycle_physical_abi_input()?;
@@ -108,7 +108,7 @@ fn child_birth_actual_is_retained_and_attributed_to_child_function() {
                 assert_eq!(contract.birth_calls().len(), 1);
                 assert_eq!(contract.birth_calls()[0].caller_function_index(), 1);
                 assert_eq!(contract.birth_calls()[0].function_index(), 2);
-                assert_eq!(view.retained_birth_actuals().unwrap().len(), 1);
+                assert_eq!(view.retained_handoff.and_then(|handoff| handoff.birth_actuals()).unwrap().len(), 1);
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 let json = crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.contains("\"role\":\"ordinary_i64\""));
@@ -177,13 +177,15 @@ fn map_cleanup_coordinates_follow_physical_block_contraction() {
             assert!(crate::mir::passes::simplify_cfg::simplify(&mut module) > 0);
         }
         let function = &module.functions["coordinates"];
-        let physical = super::super::physical_program::issue_function(
+        let physical = super::super::physical_program::issue_function_with_module(
+            None,
             function,
             PublishedLifecyclePhysicalFunctionRoleV1::Root {
                 result: CompiledEntryRootResultV1::I64,
             },
             false,
             &[],
+            None,
         )
         .unwrap();
         let rows = issue_cleanup_coordinates(&[physical]).unwrap();
@@ -262,7 +264,7 @@ fn provider_publication_selects_original_birth_caller_closure() {
                                 assert!(verification.is_ok(), "{verification:?}");
                                 let contract = view.issue_lifecycle_compiled_entry_contract()?;
                                 let program = contract.program();
-                                let actuals = view.retained_birth_actuals().unwrap();
+                                let actuals = view.retained_handoff.and_then(|handoff| handoff.birth_actuals()).unwrap();
                                 let expected = if construct_parent { 3 } else { 1 };
                                 assert_eq!(actuals.len(), expected);
                                 let definitions = if construct_parent && shared_target {

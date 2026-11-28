@@ -324,6 +324,8 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
     pub(crate) fn layouts(&self) -> &[PublishedLifecyclePhysicalObjectLayoutV1] {
         &self.layouts
     }
+
+    #[cfg(test)]
     pub(crate) fn diagnostic_sites(&self) -> &[PublishedLifecycleOperationDiagnosticSiteV1] {
         &self.diagnostic_sites
     }

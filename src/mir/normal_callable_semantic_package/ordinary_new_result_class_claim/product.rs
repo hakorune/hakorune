@@ -140,6 +140,7 @@ impl VerifiedSourceCallableResultFactsV1 {
     ) -> Option<&BTreeSet<OwnedExprSiteV1>> {
         self.child_construction_sites_complete.then(|| self.child_construction_sites.get(&parent)).flatten()
     }
+    #[cfg(test)]
     pub(crate) fn construction_child_relation(
         &self,
         outer: &OwnedExprSiteV1,

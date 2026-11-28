@@ -56,11 +56,12 @@ fn original_child_seeds(package: &Package) -> VerifiedCallableResultContractBuil
         );
         assert!(std::ptr::eq(original.as_ref(), row.borrow().completion()));
         seeds
-            .push_completion(
+            .push_completion_with_scalar_results(
                 declaration,
                 &package.selected,
                 original,
                 row.borrow().terminal_relations().clone(),
+                None,
             )
             .unwrap();
     }

@@ -513,9 +513,22 @@ mod tests {
         assert_eq!(frames.len(), 2);
         assert_eq!(frames[0].source().owner(), frames[1].source().owner());
         let context = CallValidationContextV1::Lowering(ledger);
-        let prefix =
-            ExpressionCallTransientPrefixV1::for_prepared_argument(&frames[0], &[], context, None)
-                .unwrap();
+        let source = frames[0].source();
+        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
+            call, ordinal, ..
+        } = source.root()
+        else {
+            panic!("expected the original call argument");
+        };
+        let original = ledger.local_call_for_owner(source.owner(), call.site()).unwrap();
+        let prefix = ExpressionCallTransientPrefixV1::for_prepared_call_argument(
+            ExpressionCallArgumentSourceV1::from_local(original),
+            *ordinal as usize,
+            &[],
+            context,
+            None,
+        )
+        .unwrap();
         assert!(prefix
             .for_argument(frames[0].evaluation())
             .unwrap()

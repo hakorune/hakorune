@@ -40,8 +40,11 @@ use crate::mir::instance_constructor_abi::{
 };
 use crate::mir::resolved_semantics::home_new_prefix::{
     CallerNewHomePrefixV1, HomePrefixUnavailableV1, ResultNewHomePrefixV1,
-    SelectedNewArgumentUnavailableV1, TerminalIntegerLiteralReturnV1, TerminalMapGetReturnV1,
-    TerminalRelationV1, TerminalUnitReturnV1,
+    SelectedNewArgumentUnavailableV1, TerminalMapGetReturnV1, TerminalRelationV1,
+};
+#[cfg(test)]
+use crate::mir::resolved_semantics::home_new_prefix::{
+    TerminalIntegerLiteralReturnV1, TerminalUnitReturnV1,
 };
 use crate::mir::resolved_semantics::DeclaredInstanceCallSemanticEffectV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
@@ -126,8 +129,7 @@ pub(in crate::mir) use local_commit::EmittedDynamicInvocationCallProjectionV1;
 pub(crate) use local_commit::EmittedOwnedArrayReadV1;
 #[cfg(test)]
 pub(in crate::mir) use local_commit::ExpressionPhysicalProjectionRefV1;
-pub(crate) use local_commit::PreparedRootHomeGraphPlanV1;
-pub(crate) use local_commit::PreparedRootHomeOrderV1;
+
 pub(crate) use local_commit::PreparedRootLexicalCallBindingGroupV1;
 pub(crate) use local_commit::PreparedStaticTerminalPacketV1;
 pub(crate) use local_commit::{

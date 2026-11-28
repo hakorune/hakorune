@@ -256,6 +256,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
         self.rows_by_key.iter()
     }
 
+    #[cfg(test)]
     pub(crate) fn call_rows(
         &self,
     ) -> impl Iterator<

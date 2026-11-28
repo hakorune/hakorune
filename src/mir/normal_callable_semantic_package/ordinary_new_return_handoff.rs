@@ -138,22 +138,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
-    pub(super) fn checked_object_return_handoff_v1(
-        &self,
-        value: &TerminalValueReturnV1,
-        selected: &VerifiedSelectedCallableBatchMapV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-        signatures: &VerifiedCallablePhysicalSignatureCohortV1,
-    ) -> Result<ObjectReturnHandoffAvailabilityV1, String> {
-        self.checked_object_return_handoff_with_memo_v1(
-            value,
-            selected,
-            contracts,
-            signatures,
-            &mut ObjectReturnHandoffMemoV1::default(),
-        )
-    }
-
     pub(super) fn checked_object_return_handoff_with_memo_v1(
         &self,
         value: &TerminalValueReturnV1,
