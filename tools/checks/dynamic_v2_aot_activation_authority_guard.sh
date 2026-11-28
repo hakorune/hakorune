@@ -83,8 +83,13 @@ if [[ "$(rg -n '^static int hako_llvmc_census_selected_dynamic_identity\(' "$C1A
 fi
 guard_expect_fixed_in_file "$TAG" "launch_has_zero_params" "$C1A_ROUTE" \
   "C1-A dual identity census must require a zero-argument launch"
-guard_expect_fixed_in_file "$TAG" "ParserScanLoopBox.skip_while/4" "$C1A_ROUTE" \
-  "C1-A dual identity census must require the selected helper identity"
+guard_expect_fixed_in_file "$TAG" "!has_receipt || !has_admission || helper_count != 0" "$C1A_ROUTE" \
+  "C1-A dual identity census must require both marks on one helper"
+guard_expect_fixed_in_file "$TAG" "!hako_llvmc_selected_dynamic_parameter_signature_valid(fn)" "$C1A_ROUTE" \
+  "C1-A dual identity census must require the helper parameter signature"
+if rg -Fq 'ParserScanLoopBox.skip_while/4' "$C1A_ROUTE"; then
+  guard_fail "$TAG" "C1-A dual identity census must not depend on the fixture helper name"
+fi
 
 # Rust owns the first selected launch/helper identity fence.  The C dual view
 # remains a later child; do not let the route bypass this pre-backend check.

@@ -139,6 +139,25 @@ static int hako_llvmc_selected_dynamic_metadata_flags(
   return 0;
 }
 
+static int hako_llvmc_selected_dynamic_parameter_signature_valid(yyjson_val* fn) {
+  yyjson_val* params = fn ? yyjson_obj_get(fn, "params") : NULL;
+  size_t count;
+  long long values[4];
+  if (!(params && yyjson_is_arr(params))) return 0;
+  count = yyjson_arr_size(params);
+  if (count != 4) return 0;
+  for (size_t i = 0; i < count; i++) {
+    yyjson_val* value = yyjson_arr_get(params, i);
+    if (!(value && yyjson_is_int(value))) return 0;
+    values[i] = (long long)yyjson_get_sint(value);
+    if (values[i] < 0) return 0;
+    for (size_t prior = 0; prior < i; prior++) {
+      if (values[prior] == values[i]) return 0;
+    }
+  }
+  return 1;
+}
+
 /* 1 = selected dual view, 0 = ordinary module, -1 = malformed selected view. */
 static int hako_llvmc_census_selected_dynamic_identity(
     yyjson_val* root,
@@ -146,7 +165,6 @@ static int hako_llvmc_census_selected_dynamic_identity(
   yyjson_val* fns = root ? yyjson_obj_get(root, "functions") : NULL;
   size_t launch_count = 0;
   size_t helper_count = 0;
-  size_t selected_markers = 0;
   int launch_has_zero_params = 0;
   if (out) memset(out, 0, sizeof(*out));
   if (!(fns && yyjson_is_arr(fns))) return -1;
@@ -176,18 +194,8 @@ static int hako_llvmc_census_selected_dynamic_identity(
     }
 
     if (has_receipt || has_admission) {
-      selected_markers++;
-      if (!has_receipt || !has_admission || !metadata) return -1;
-      if (strcmp(name, "ParserScanLoopBox.skip_while/4") != 0 ||
-          yyjson_arr_size(params) != 4 || helper_count != 0) return -1;
-      for (size_t p = 0; p < yyjson_arr_size(params); p++) {
-        yyjson_val* value = yyjson_arr_get(params, p);
-        if (!value || !yyjson_is_int(value) || yyjson_get_sint(value) < 0) return -1;
-        for (size_t prior = 0; prior < p; prior++) {
-          yyjson_val* prior_value = yyjson_arr_get(params, prior);
-          if (yyjson_get_sint(prior_value) == yyjson_get_sint(value)) return -1;
-        }
-      }
+      if (!has_receipt || !has_admission || helper_count != 0 ||
+          !hako_llvmc_selected_dynamic_parameter_signature_valid(fn)) return -1;
       helper_count++;
       if (out) {
         out->helper_fn = fn;
@@ -197,7 +205,7 @@ static int hako_llvmc_census_selected_dynamic_identity(
     }
   }
 
-  if (selected_markers == 0) return 0;
+  if (helper_count == 0) return 0;
   if (launch_count != 1 || !launch_has_zero_params || helper_count != 1 || !out ||
       out->launch_fn == out->helper_fn) return -1;
   return 1;
@@ -304,40 +312,23 @@ static int hako_llvmc_selected_dynamic_admission_present(yyjson_val* fn) {
   return admission && yyjson_is_obj(admission);
 }
 
-static int hako_llvmc_selected_dynamic_parameter_signature_valid(yyjson_val* fn) {
-  yyjson_val* params = fn ? yyjson_obj_get(fn, "params") : NULL;
-  size_t count;
-  long long values[4];
-  if (!(params && yyjson_is_arr(params))) return 0;
-  count = yyjson_arr_size(params);
-  if (count != 4) return 0;
-  for (size_t i = 0; i < count; i++) {
-    yyjson_val* value = yyjson_arr_get(params, i);
-    if (!(value && yyjson_is_int(value))) return 0;
-    values[i] = (long long)yyjson_get_sint(value);
-    if (values[i] < 0) return 0;
-    for (size_t prior = 0; prior < i; prior++) {
-      if (values[prior] == values[i]) return 0;
-    }
-  }
-  return 1;
-}
-
 static int hako_llvmc_selected_dynamic_entry_signature_gate(yyjson_val* root) {
   hako_llvmc_selected_dynamic_identity_view view;
-  int census = hako_llvmc_census_selected_dynamic_identity(root, &view);
-  if (census <= 0) return census == 0 ? 1 : 0;
-  return hako_llvmc_selected_dynamic_parameter_signature_valid(view.helper_fn);
+  return hako_llvmc_census_selected_dynamic_identity(root, &view) >= 0;
 }
+
+static int llvm_quoted_symbol_name_is_safe(const char* name);
 
 static int hako_llvmc_emit_selected_dynamic_entry_header(
     FILE* f,
     const hako_llvmc_entry_rune_selection* selection,
     yyjson_val* fn) {
   yyjson_val* params = fn ? yyjson_obj_get(fn, "params") : NULL;
-  const char* symbol = fn ? yyjson_get_str(yyjson_obj_get(fn, "name")) : NULL;
+  yyjson_val* name = fn ? yyjson_obj_get(fn, "name") : NULL;
+  const char* symbol = yyjson_get_str(name);
   const char* callconv_prefix = hako_llvmc_entry_callconv_prefix(selection);
-  if (!f || !symbol || !symbol[0] ||
+  if (!f || !llvm_quoted_symbol_name_is_safe(symbol) ||
+      yyjson_get_len(name) != strlen(symbol) ||
       !hako_llvmc_selected_dynamic_parameter_signature_valid(fn)) return 0;
   fprintf(f, "define %si64 @\"%s\"(", callconv_prefix, symbol);
   for (size_t i = 0; i < 4; i++) {

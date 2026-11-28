@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="dynamic-v2-checked-callout-physicalizer"
-BASE="$ROOT_DIR/apps/tests/mir_shape_guard/method_call_only_small.prebuilt.mir.json"
+BASE="$ROOT_DIR/crates/nyash-llvm-compiler/src/link_driver/static_artifact_publication/selected_dynamic_fixture.json"
 FFI="$ROOT_DIR/target/release/libhako_llvmc_ffi.so"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/$TAG.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -15,153 +15,52 @@ fi
 
 bash "$ROOT_DIR/tools/build_hako_llvmc_ffi.sh" >/dev/null
 
-python3 - "$BASE" "$TMP_DIR/valid.json" "$TMP_DIR/invalid.json" "$TMP_DIR/invalid_launch.json" "$TMP_DIR/invalid_arity.json" "$TMP_DIR/invalid_missing_helper.json" "$TMP_DIR/invalid_duplicate_helper.json" "$TMP_DIR/invalid_duplicate_launch.json" "$TMP_DIR/invalid_missing_launch.json" "$TMP_DIR/invalid_nonzero_launch.json" "$TMP_DIR/invalid_physical.json" "$TMP_DIR/invalid_edge_target.json" "$TMP_DIR/ordinary.json" <<'PY'
+python3 - "$BASE" "$TMP_DIR" <<'PY'
 import copy
 import json
+from pathlib import Path
 import sys
 
-(
-    base_path, valid_path, invalid_path, invalid_launch_path, invalid_arity_path,
-    invalid_missing_helper_path, invalid_duplicate_helper_path,
-    invalid_duplicate_launch_path, invalid_missing_launch_path,
-    invalid_nonzero_launch_path, invalid_physical_path, invalid_edge_target_path,
-    ordinary_path,
-) = sys.argv[1:]
-data = json.load(open(base_path, encoding="utf-8"))
-function = data["functions"][0]
-launch = copy.deepcopy(function)
-launch["name"] = "main"
-launch["params"] = []
-launch["metadata"] = {}
-launch["blocks"] = [{"id": 0, "instructions": [{"op": "ret", "value": None}]}]
-function["name"] = "ParserScanLoopBox.skip_while/4"
-function["params"] = [0, 1, 2, 3]
-admission = {
-    "schema_version": 2,
-    "contract_id": "hako.text.scan@1",
-    "profile": 1,
-    "abi_revision": 1,
-    "wire_revision": 2,
-    "registry_generation": 18446744073709551613,
-    "plan_stamp": {
-        "compiler_domain": 18446744073709551615,
-        "invocation_ordinal": 18446744073709551614,
-    },
-    "return_type": "i64",
-    "return_lane": "immediate_i64",
-    "function_effects": 16,
-    "formal_parameters": [
-        {"role": "src", "value_id": 0, "lane": "opaque_handle"},
-        {"role": "pos", "value_id": 1, "lane": "immediate_i64"},
-        {"role": "end", "value_id": 2, "lane": "immediate_i64"},
-        {"role": "pred_chars", "value_id": 3, "lane": "opaque_handle"},
-    ],
-    "calls": [
-        {
-            "role": "substring", "site_id": 0, "entry_id": 1,
-            "symbol": "hako.text.scan.substring.v1", "abi_revision": 1,
-            "wire_revision": 2, "receiver_lane": "opaque_handle",
-            "argument_lanes": ["immediate_i64", "immediate_i64"],
-            "result_lane": "opaque_handle", "lease": "end_authorized",
-            "normal_shape": "end_authorized_handle", "outcome_slot": 0,
-            "normal_result_dst": 20, "effects": 16,
-            "source_block": 0, "receiver": 0, "arguments": [1, 2],
-            "normal_landing": 2, "fault_landing": 3,
-            "fault_terminal_block": 3, "normal_result_block": 2,
-            "normal_result_index": 0,
-        },
-        {
-            "role": "index_of", "site_id": 1, "entry_id": 2,
-            "symbol": "hako.text.scan.index_of.v1", "abi_revision": 1,
-            "wire_revision": 2, "receiver_lane": "opaque_handle",
-            "argument_lanes": ["opaque_handle"],
-            "result_lane": "immediate_i64", "lease": "none",
-            "normal_shape": "immediate_i64", "outcome_slot": 1,
-            "normal_result_dst": 21, "effects": 16,
-            "source_block": 2, "receiver": 3, "arguments": [20],
-            "normal_landing": 4, "fault_landing": 5,
-            "fault_terminal_block": 5, "normal_result_block": 4,
-            "normal_result_index": 0,
-        },
-    ],
-    "end_facts": [
-        {"site_id": 0, "lease_slot": 0, "block": 4, "instruction_index": 2},
-        {"site_id": 0, "lease_slot": 0, "block": 5, "instruction_index": 0},
-        {"site_id": 0, "lease_slot": 0, "block": 6, "instruction_index": 0},
-    ],
-}
-function["metadata"] = {
-    "a_prime_i64_physical_receipt": {"schema_version": 1},
-    "dynamic_v2_aot_call_admission_v2": admission,
-}
-for block in function["blocks"]:
-    block["instructions"] = []
-function["blocks"][0]["instructions"] = [
-    {"op": "checked_callout", "site_id": 0, "receiver": 0,
-     "args": [1, 2], "normal": 2, "fault": 3, "effects": 16},
-]
-function["blocks"][1]["instructions"] = [
-    {"op": "phi", "dst": 22, "dst_type": "i64", "incoming": [[21, 4]]},
-    {"op": "ret", "value": 22},
-]
-function["blocks"][2]["instructions"] = [
-    {"op": "checked_callout_normal_result", "site_id": 0, "dst": 20},
-    {"op": "checked_callout", "site_id": 1, "receiver": 3,
-     "args": [20], "normal": 4, "fault": 5, "effects": 16},
-]
-function["blocks"][3]["instructions"] = [
-    {"op": "checked_callout_fault", "site_id": 0}
-]
-function["blocks"][4]["instructions"] = [
-    {"op": "checked_callout_normal_result", "site_id": 1, "dst": 21},
-    {"op": "phi", "dst": 23, "dst_type": "i64", "incoming": [[20, 2]]},
-    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-    {"op": "jump", "target": 1},
-]
-function["blocks"][5]["instructions"] = [
-    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-    {"op": "checked_callout_fault", "site_id": 1},
-]
-function["blocks"].append({"id": 6, "instructions": [
-    {"op": "checked_callout_end", "site_id": 0, "lease_slot": 0},
-    {"op": "ret", "value": None},
-]})
-data["functions"] = [launch, function]
-json.dump(data, open(valid_path, "w", encoding="utf-8"))
-invalid = copy.deepcopy(data)
-invalid["functions"][1]["metadata"]["dynamic_v2_aot_call_admission_v2"]["calls"][1]["wire_revision"] = 99
-json.dump(invalid, open(invalid_path, "w", encoding="utf-8"))
-invalid_launch = copy.deepcopy(data)
-invalid_launch["functions"][0]["metadata"] = copy.deepcopy(invalid_launch["functions"][1]["metadata"])
-invalid_launch["functions"][1]["metadata"] = {}
-json.dump(invalid_launch, open(invalid_launch_path, "w", encoding="utf-8"))
-invalid_arity = copy.deepcopy(data)
-invalid_arity["functions"][1]["params"] = [0, 1, 2]
-json.dump(invalid_arity, open(invalid_arity_path, "w", encoding="utf-8"))
-invalid_missing_helper = copy.deepcopy(data)
-invalid_missing_helper["functions"][1]["name"] = "ParserScanLoopBox.not_selected/4"
-json.dump(invalid_missing_helper, open(invalid_missing_helper_path, "w", encoding="utf-8"))
-invalid_duplicate_helper = copy.deepcopy(data)
-invalid_duplicate_helper["functions"].append(copy.deepcopy(function))
-json.dump(invalid_duplicate_helper, open(invalid_duplicate_helper_path, "w", encoding="utf-8"))
-invalid_duplicate_launch = copy.deepcopy(data)
-duplicate_launch = copy.deepcopy(launch)
-duplicate_launch["name"] = "ny_main"
-invalid_duplicate_launch["functions"].append(duplicate_launch)
-json.dump(invalid_duplicate_launch, open(invalid_duplicate_launch_path, "w", encoding="utf-8"))
-invalid_missing_launch = copy.deepcopy(data)
-invalid_missing_launch["functions"] = [copy.deepcopy(function)]
-json.dump(invalid_missing_launch, open(invalid_missing_launch_path, "w", encoding="utf-8"))
-invalid_nonzero_launch = copy.deepcopy(data)
-invalid_nonzero_launch["functions"][0]["params"] = [0]
-json.dump(invalid_nonzero_launch, open(invalid_nonzero_launch_path, "w", encoding="utf-8"))
-invalid_physical = copy.deepcopy(data)
-invalid_physical["functions"][1]["metadata"]["dynamic_v2_aot_call_admission_v2"]["calls"][0]["source_block"] = 9
-json.dump(invalid_physical, open(invalid_physical_path, "w", encoding="utf-8"))
-invalid_edge_target = copy.deepcopy(data)
-invalid_edge_target["functions"][1]["blocks"][4]["instructions"][-1]["target"] = 99
-json.dump(invalid_edge_target, open(invalid_edge_target_path, "w", encoding="utf-8"))
-json.dump({
+base_path, output = map(Path, sys.argv[1:])
+data = json.loads(base_path.read_text(encoding="utf-8"))
+launch, function = data["functions"]
+receipt = "a_prime_i64_physical_receipt"
+admission = "dynamic_v2_aot_call_admission_v2"
+
+
+def write(name, value):
+    (output / f"{name}.json").write_text(json.dumps(value), encoding="utf-8")
+
+
+def variant(name):
+    value = copy.deepcopy(data)
+    variants[name] = value
+    return value["functions"]
+
+
+variants = {"valid": data}
+variant("invalid")[1]["metadata"][admission]["calls"][1]["wire_revision"] = 99
+marked_launch, unmarked_helper = variant("invalid_launch")
+marked_launch["metadata"], unmarked_helper["metadata"] = unmarked_helper["metadata"], {}
+variant("invalid_arity")[1]["params"] = [0, 1, 2]
+variant("renamed")[1]["name"] = "Renamed.Scan$predicate/4"
+variant("unsafe_helper_symbol")[1]["name"] = 'Invalid"Symbol'
+variant("nul_helper_symbol")[1]["name"] = "Invalid\0Symbol"
+variant("invalid_duplicate_helper").append(copy.deepcopy(function))
+variant("invalid_duplicate_launch").append(dict(launch, name="ny_main"))
+del variant("invalid_missing_launch")[0]
+variant("invalid_nonzero_launch")[0]["params"] = [0]
+variant("invalid_physical")[1]["metadata"][admission]["calls"][0]["source_block"] = 9
+variant("invalid_edge_target")[1]["blocks"][4]["instructions"][-1]["target"] = 99
+del variant("receipt_only")[1]["metadata"][admission]
+del variant("admission_only")[1]["metadata"][receipt]
+variant("duplicate_params")[1]["params"] = [0, 1, 1, 3]
+variant("negative_param")[1]["params"] = [0, 1, -2, 3]
+variant("wrong_end_lease")[1]["blocks"][4]["instructions"][2]["lease_slot"] = 1
+
+for name, value in variants.items():
+    write(name, value)
+write("ordinary", {
     "kind": "MIR",
     "schema_version": "1.0",
     "metadata": {"extern_c": []},
@@ -172,24 +71,29 @@ json.dump({
             {"op": "ret", "value": 1},
         ]}],
     }],
-}, open(ordinary_path, "w", encoding="utf-8"))
+})
 PY
 
-python3 - "$FFI" "$TMP_DIR/valid.json" "$TMP_DIR/valid.o" <<'PY'
+python3 - "$FFI" "$TMP_DIR" <<'PY'
 import ctypes
 import os
+from pathlib import Path
 import sys
 
-ffi_path, json_path, obj_path = sys.argv[1:]
+ffi_path, tmp_dir = sys.argv[1:]
 lib = ctypes.CDLL(ffi_path)
 compile_fn = lib.hako_llvmc_compile_json_pure_first
 compile_fn.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
 compile_fn.restype = ctypes.c_int
-error = ctypes.c_void_p()
-result = compile_fn(json_path.encode(), obj_path.encode(), ctypes.byref(error))
-if result != 0 or not os.path.exists(obj_path):
-    message = ctypes.cast(error, ctypes.c_char_p).value.decode() if error.value else "(no error)"
-    raise SystemExit(f"positive C1 physicalization failed: rc={result}: {message}")
+
+for name in ("valid", "renamed"):
+    json_path = Path(tmp_dir) / f"{name}.json"
+    obj_path = json_path.with_suffix(".o")
+    error = ctypes.c_void_p()
+    result = compile_fn(os.fsencode(json_path), os.fsencode(obj_path), ctypes.byref(error))
+    if result != 0 or not obj_path.is_file():
+        message = ctypes.cast(error, ctypes.c_char_p).value.decode() if error.value else "(no error)"
+        raise SystemExit(f"positive C1 physicalization failed for {name}: rc={result}: {message}")
 PY
 
 if ! nm -u "$TMP_DIR/valid.o" | grep -Fq 'hako.text.scan.substring.v1'; then
@@ -222,6 +126,11 @@ if [[ "$(nm -g --defined-only "$TMP_DIR/valid.o" | grep -Fc 'ny_main')" -ne 1 ]]
 fi
 if [[ "$(nm -g --defined-only "$TMP_DIR/valid.o" | grep -Fc 'ParserScanLoopBox.skip_while/4')" -ne 1 ]]; then
   echo "[$TAG] selected object must define exactly one selected helper" >&2
+  exit 1
+fi
+
+if [[ "$(nm -g --defined-only "$TMP_DIR/renamed.o" | grep -Fc 'Renamed.Scan$predicate/4')" -ne 1 ]]; then
+  echo "[$TAG] renamed object must define the exact helper symbol once" >&2
   exit 1
 fi
 
@@ -271,9 +180,9 @@ then
 fi
 
 for negative in \
-  invalid_launch invalid_arity invalid_missing_helper invalid_duplicate_helper \
+  invalid_launch invalid_arity unsafe_helper_symbol nul_helper_symbol invalid_duplicate_helper \
   invalid_duplicate_launch invalid_missing_launch invalid_nonzero_launch invalid_physical \
-  invalid_edge_target; do
+  invalid_edge_target receipt_only admission_only duplicate_params negative_param wrong_end_lease; do
   if ! python3 - "$FFI" "$TMP_DIR/${negative}.json" "$TMP_DIR/${negative}.o" <<'PY'
 import ctypes
 import os
