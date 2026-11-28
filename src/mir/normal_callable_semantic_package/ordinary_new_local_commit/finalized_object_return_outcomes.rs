@@ -238,19 +238,6 @@ impl FinalizedObjectReturnOutcomeV1 {
     pub(in crate::mir) fn transport_bindings(&self) -> &[Binding] {
         &self.transport
     }
-
-    pub(in crate::mir) fn origin_name(&self) -> &'static str {
-        match self.origin {
-            FinalizedObjectReturnOriginV1::Null { .. } => "null",
-            FinalizedObjectReturnOriginV1::Fresh { .. } => "fresh",
-            FinalizedObjectReturnOriginV1::OwnedCall { .. } => "owned_call",
-            FinalizedObjectReturnOriginV1::BorrowedCall { .. } => "borrowed_call",
-            FinalizedObjectReturnOriginV1::BorrowedFormal { .. } => "borrowed_formal",
-            FinalizedObjectReturnOriginV1::BorrowedReceiver { .. } => "borrowed_receiver",
-            FinalizedObjectReturnOriginV1::BorrowedReceiverField { .. } => "borrowed_receiver_field",
-            FinalizedObjectReturnOriginV1::MapSlot(_) => "borrowed_map_slot",
-        }
-    }
 }
 
 impl FinalizedRootSourceHandoffV1 {

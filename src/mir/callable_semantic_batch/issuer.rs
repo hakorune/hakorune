@@ -84,19 +84,6 @@ pub(crate) fn issue_resolved_callable_semantic_batch_v1(
     )
 }
 
-pub(crate) fn issue_resolved_callable_semantic_batch_with_brand_catalog_v1(
-    resolver: &mut FunctionSemanticResolverSessionV1,
-    source: VerifiedFinalCallableProgramSourceV1,
-    brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
-    issue_resolved_callable_semantic_batch_with_policy_v1(
-        resolver,
-        source,
-        brand_catalog,
-        DirectCallObservationBatchPolicyV1::RejectUnissued,
-    )
-}
-
 pub(crate) fn issue_resolved_callable_semantic_batch_with_policy_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,

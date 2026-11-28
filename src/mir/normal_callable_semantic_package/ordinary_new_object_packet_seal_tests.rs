@@ -211,7 +211,7 @@ fn object_packet_taken_lends_same_typed_opaque_zero_direct_received_storage() {
                 assert_eq!(actuals.as_ptr(), original.as_ptr());
                 assert_eq!(actuals.len(), usize::from(opaque));
                 if received {
-                    let arguments = ledger.receiver_object_packet_arguments_v1(&row).unwrap();
+                    let arguments = ledger.object_packet_arguments_for_v1(&row, true).unwrap();
                     let original = &ledger.borrowed_formal_actuals[row.call_site()]
                         .as_ref()
                         .unwrap()

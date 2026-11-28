@@ -1,6 +1,21 @@
 //! Composed I64 results keep the original caller/callee and cleanup authority.
 use super::*;
 
+fn original_result_origin_name(
+    origin: &crate::mir::normal_callable_semantic_package::FinalizedObjectReturnOriginV1,
+) -> &'static str {
+    use crate::mir::normal_callable_semantic_package::FinalizedObjectReturnOriginV1;
+    match origin {
+        FinalizedObjectReturnOriginV1::Null { .. } => "null",
+        FinalizedObjectReturnOriginV1::Fresh { .. } => "fresh",
+        FinalizedObjectReturnOriginV1::OwnedCall { .. } => "owned_call",
+        FinalizedObjectReturnOriginV1::BorrowedCall { .. } => "borrowed_call",
+        FinalizedObjectReturnOriginV1::BorrowedFormal { .. } => "borrowed_formal",
+        FinalizedObjectReturnOriginV1::BorrowedReceiver { .. } => "borrowed_receiver",
+        FinalizedObjectReturnOriginV1::BorrowedReceiverField { .. } => "borrowed_receiver_field",
+        FinalizedObjectReturnOriginV1::MapSlot(_) => "borrowed_map_slot",
+    }
+}
 
 #[test]
 fn borrowed_call_results_publish_grounded_chains_in_both_orders() {
@@ -599,7 +614,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                         let block = issued.blocks().iter().find(|block| block.id() == row.returned().0).unwrap();
                         let at = (block.id(), block.terminator().index());
                         let json = wire::encode_object_return(&issued, at, &row.returned().1)?.unwrap();
-                        assert_eq!(json["kind"], row.origin_name());
+                        assert_eq!(json["kind"], original_result_origin_name(row.origin()));
                         assert_eq!(json["copies"].as_array().unwrap().len(), row.transport_bindings().len());
                         assert!(wire::encode_object_return(&issued, (at.0, at.1 + 1), &row.returned().1).is_err());
                     }
@@ -623,7 +638,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                 let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocHeap", "realloc", 2);
                 let rows = source.mixed_return_projections_v1(view.module(), &key)?;
                 let retained_role = retain(&key, &rows, crate::mir::instruction::InvokeCallResultKind::MixedHandle { formal_ordinal: 0 })?;
-                let origins: std::collections::BTreeSet<_> = rows.iter().map(|row| row.origin_name()).collect();
+                let origins: std::collections::BTreeSet<_> = rows.iter().map(|row| original_result_origin_name(row.origin())).collect();
                 assert_eq!(origins, std::collections::BTreeSet::from(["null", "owned_call", "borrowed_call"]));
                 assert_eq!(rows.len(), 8, "all original realloc exits, without duplicate witness roots");
                 let copy = rows.iter().flat_map(|row| row.transport_bindings()).next()
@@ -705,7 +720,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                 assert!(read_result.is_none());
                 let retained_role = retain(&key, &rows, crate::mir::instruction::InvokeCallResultKind::borrowed_nullable_formal(0))?;
                 assert_eq!(rows.len(), 8, "seven explicit null exits and one nullable formal Return");
-                let origins: std::collections::BTreeSet<_> = rows.iter().map(|row| row.origin_name()).collect();
+                let origins: std::collections::BTreeSet<_> = rows.iter().map(|row| original_result_origin_name(row.origin())).collect();
                 assert_eq!(origins, std::collections::BTreeSet::from(["null", "borrowed_formal"]));
                 for drift in 0..5 {
                     let mut changed = view.module().clone();

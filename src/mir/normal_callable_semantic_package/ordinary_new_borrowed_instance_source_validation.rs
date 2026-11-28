@@ -414,19 +414,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn recheck_pending_array_so
     Ok(())
 }
 
-/// Source-domain validation only, used outside qualified Static execution scope.
-pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_instance_incoming_v1(
-    ingress: &PreparedBorrowedFormalIngressV1,
-    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    rows: &PreparedBorrowedCallActualsV1,
-    classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
-) -> Result<bool, String> {
-    revalidate_passive_instance_incoming_with_array_context_v1(
-        ingress, contracts, call, rows, classes, None,
-    )
-}
-
 pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_instance_incoming_with_array_context_v1(
     ingress: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,

@@ -783,7 +783,7 @@ pub(super) use super::instance_validation::{
 pub(in crate::mir::normal_callable_semantic_package) use super::instance_validation::{
     project_pending_instance_source_arguments_v1,
     project_pending_instance_source_arguments_with_array_context_v1, source_instance_scalar_reads_v1,
-    recheck_pending_array_source_actuals_v1, revalidate_passive_instance_incoming_v1,
+    recheck_pending_array_source_actuals_v1,
     revalidate_passive_instance_incoming_with_array_context_v1,
 };
 

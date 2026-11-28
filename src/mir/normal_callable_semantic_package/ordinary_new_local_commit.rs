@@ -11,9 +11,11 @@ use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 use crate::mir::function::{RootOrdinaryNewObservation, RootOrdinaryNewUnavailable};
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    LocalCallObservationV1, LocalCallResultClassV1, TerminalIntegerLiteralReturnV1,
-    TerminalRelationV1, TerminalReturnedSourceV1, TerminalUnitReturnV1,
+    LocalCallObservationV1, LocalCallResultClassV1, TerminalRelationV1, TerminalReturnedSourceV1,
+    TerminalUnitReturnV1,
 };
+#[cfg(test)]
+use crate::mir::resolved_semantics::home_new_prefix::TerminalIntegerLiteralReturnV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, SourceBindingSiteV1, SourceNodeSiteV1,
     SourceStmtSiteV1,
@@ -27,8 +29,7 @@ use std::rc::Rc;
 
 #[path = "ordinary_new_local_commit/physical_validation_scope.rs"]
 mod physical_validation_scope;
-pub(crate) use self::root_home::PreparedRootHomeGraphPlanV1;
-pub(crate) use self::root_home::PreparedRootHomeOrderV1;
+
 pub(crate) use self::root_home::PreparedRootLexicalCallBindingGroupV1;
 pub(crate) use self::root_home::PreparedStaticTerminalPacketV1;
 use self::root_home::RootHomeExitEntry;
@@ -281,6 +282,7 @@ mod finalized_received_birth_actual;
 pub(in crate::mir) use finalized_borrowed_call_visit::FinalizedBorrowedCallPacketV1;
 
 impl FinalizedRootSourceHandoffV1 {
+    #[cfg(test)]
     pub(in crate::mir) fn local_call_binding_groups(
         &self,
     ) -> impl Iterator<Item = (FunctionOwnerIdV1, &RootLifecyclePrefixBindingGroupV1)> {
@@ -289,6 +291,7 @@ impl FinalizedRootSourceHandoffV1 {
             .flat_map(|(owner, groups)| groups.iter().map(move |group| (*owner, group)))
     }
 
+    #[cfg(test)]
     fn sole_terminal(&self) -> Option<&TerminalRelationV1> {
         (self.terminals.len() == 1)
             .then(|| self.terminals.values().next())
@@ -299,10 +302,12 @@ impl FinalizedRootSourceHandoffV1 {
         self.owner
     }
 
+    #[cfg(test)]
     pub(crate) fn app_main_identity(&self) -> &CallableDeclarationIdentityV1 {
         &self.app_main_identity
     }
 
+    #[cfg(test)]
     /// The sole Call payload — `None` when zero or several exits carry Call
     /// entries. Callers that need a specific exit must index
     /// `call_entries()` by its site instead.
@@ -312,6 +317,7 @@ impl FinalizedRootSourceHandoffV1 {
             .flatten()
     }
 
+    #[cfg(test)]
     /// Cleanup bindings of the sole Call payload. `None` for zero or
     /// several Call exits — never a silently picked row.
     pub(crate) fn call_cleanup(&self) -> Option<&[(BasicBlockId, MirInstruction)]> {
@@ -325,12 +331,14 @@ impl FinalizedRootSourceHandoffV1 {
             .flatten()
     }
 
+    #[cfg(test)]
     pub(crate) fn terminal_unit_return(&self) -> Option<&TerminalUnitReturnV1> {
         match self.sole_terminal() {
             Some(TerminalRelationV1::Unit(row)) => Some(row),
             _ => None,
         }
     }
+    #[cfg(test)]
     pub(crate) fn terminal_integer_literal(&self) -> Option<&TerminalIntegerLiteralReturnV1> {
         match self.sole_terminal() {
             Some(TerminalRelationV1::IntegerLiteral(row)) => Some(row),

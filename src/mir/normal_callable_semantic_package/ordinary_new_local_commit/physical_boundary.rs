@@ -113,35 +113,6 @@ pub(in crate::mir) struct FinishedBindings {
 }
 
 impl PhysicalBoundary {
-    pub(super) fn capture(function: &MirFunction, bindings: &Bindings) -> Result<Self, String> {
-        Self::capture_with_source_copies(function, bindings, &[], &[])
-    }
-
-    pub(super) fn capture_with_source_copies(
-        function: &MirFunction,
-        bindings: &Bindings,
-        copies: &[(ValueId, ValueId)],
-        borrowed_copies: &Bindings,
-    ) -> Result<Self, String> {
-        Self::capture_with_phi_policy(
-            function,
-            bindings,
-            copies,
-            borrowed_copies,
-            &BTreeMap::new(),
-        )
-    }
-
-    fn capture_with_phi_policy(
-        function: &MirFunction,
-        bindings: &Bindings,
-        copies: &[(ValueId, ValueId)],
-        borrowed_copies: &Bindings,
-        source_phi_roles: &phi_policy::SourcePhiRoles,
-    ) -> Result<Self, String> {
-        Self::capture_with_phi_policy_and_source_loops(function, bindings, copies, borrowed_copies,
-            source_phi_roles, &[], &[])
-    }
 
     fn capture_with_phi_policy_and_source_loops(
         function: &MirFunction, bindings: &Bindings, copies: &[(ValueId, ValueId)], borrowed_copies: &Bindings,

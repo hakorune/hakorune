@@ -45,7 +45,8 @@ fn function() -> ASTNode {
 fn verified_coverage_preserves_owner_branded_preorder_and_outer_range() {
     let unit = VerifiedResolvedSourceUnitV1::resolve_function(function()).unwrap();
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let suffix = view.body_suffix(body.clone(), 0).unwrap();
     let range = view
@@ -77,7 +78,8 @@ fn verified_coverage_preserves_owner_branded_preorder_and_outer_range() {
 fn coverage_rejects_empty_and_duplicate_typed_sites() {
     let unit = VerifiedResolvedSourceUnitV1::resolve_function(function()).unwrap();
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let suffix = view.body_suffix(body, 0).unwrap();
     let statement = view.suffix_first_stmt(&suffix).unwrap();
@@ -107,7 +109,8 @@ fn coverage_rejects_empty_and_duplicate_typed_sites() {
 fn coverage_rejects_foreign_outer_and_each_foreign_site_family() {
     let unit = VerifiedResolvedSourceUnitV1::resolve_function(function()).unwrap();
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let suffix = view.body_suffix(body.clone(), 0).unwrap();
     let first = view.suffix_first_stmt(&suffix).unwrap();
@@ -133,7 +136,8 @@ fn coverage_rejects_foreign_outer_and_each_foreign_site_family() {
 
     let foreign_unit = VerifiedResolvedSourceUnitV1::resolve_function(function()).unwrap();
     let foreign_owner = foreign_unit.forest().roots()[0];
-    let foreign_view = foreign_unit.function_source_view(foreign_owner).unwrap();
+    let foreign_view = foreign_unit.root_function_input().unwrap().source();
+    assert_eq!(foreign_view.owner(), foreign_owner);
     let foreign_body = foreign_view.root_body().unwrap();
     let foreign_stmt = foreign_view.body_stmt(&foreign_body, 0).unwrap();
     let foreign_expr = foreign_view

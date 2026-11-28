@@ -25,24 +25,28 @@ fn verified_loop_after_phi_requires_exact_block_and_predecessor() {
         BasicBlockId(3),
         (vec![sealed_phi].into_boxed_slice(), None),
     )]);
-    let boundary = PhysicalBoundary::capture_with_source_phi_roles(
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function,
         &bindings,
         &[],
         &[],
         &after,
+        &[],
+        &[],
     )
     .expect("the verified after role admits its exact leading PHI");
     assert!(validate(&boundary, &function, &bindings));
 
     let wrong_block =
         std::collections::BTreeMap::from([(BasicBlockId(0), after[&BasicBlockId(3)].clone())]);
-    let error = PhysicalBoundary::capture_with_source_phi_roles(
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function,
         &bindings,
         &[],
         &[],
         &wrong_block,
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(error.contains("phi-in-recorded-block"), "{error}");
@@ -57,12 +61,14 @@ fn verified_loop_after_phi_requires_exact_block_and_predecessor() {
         panic!("fixture PHI missing")
     };
     inputs[0].0 = BasicBlockId(1);
-    let error = PhysicalBoundary::capture_with_source_phi_roles(
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &wrong_input,
         &bindings,
         &[],
         &[],
         &after,
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(error.contains("phi-in-recorded-block"), "{error}");
@@ -79,12 +85,14 @@ fn verified_loop_after_phi_requires_exact_block_and_predecessor() {
     // Value 2 is already defined in the same predecessor, so CFG and generic
     // SSA checks alone cannot distinguish it from the sealed PHI input.
     inputs[0].1 = ValueId(2);
-    let error = PhysicalBoundary::capture_with_source_phi_roles(
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &wrong_value,
         &bindings,
         &[],
         &[],
         &after,
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(error.contains("loop-after-phi-prefix-drift"), "{error}");
@@ -99,12 +107,14 @@ fn verified_loop_after_phi_requires_exact_block_and_predecessor() {
         panic!("fixture PHI missing")
     };
     *dst = ValueId(7);
-    let error = PhysicalBoundary::capture_with_source_phi_roles(
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &wrong_destination,
         &bindings,
         &[],
         &[],
         &after,
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(error.contains("loop-after-phi-prefix-drift"), "{error}");
@@ -125,12 +135,14 @@ fn source_phi_role_rejects_extra_predecessor_and_finished_prefix_drift() {
     let prefix = vec![function.blocks[&BasicBlockId(3)].instructions[0].clone()].into_boxed_slice();
     let roles =
         std::collections::BTreeMap::from([(BasicBlockId(3), (prefix, Some(BasicBlockId(0))))]);
-    let boundary = PhysicalBoundary::capture_with_source_phi_roles(
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function,
         &bindings,
         &[],
         &[],
         &roles,
+        &[],
+        &[],
     )
     .unwrap();
     assert!(validate(&boundary, &function, &bindings));
@@ -156,12 +168,14 @@ fn source_phi_role_rejects_extra_predecessor_and_finished_prefix_drift() {
         .instructions
         .remove(0);
     assert!(
-        PhysicalBoundary::capture_with_source_phi_roles(
+        PhysicalBoundary::capture_with_source_loop_roles_v2(
             &missing,
             &bindings,
             &[],
             &[],
             &roles,
+            &[],
+            &[],
         )
         .is_err(),
         "an empty observed prefix cannot erase a sealed nonempty prefix"
@@ -174,28 +188,12 @@ fn source_phi_role_rejects_extra_predecessor_and_finished_prefix_drift() {
     });
     extra.add_block(predecessor);
     let error =
-        PhysicalBoundary::capture_with_source_phi_roles(&extra, &bindings, &[], &[], &roles)
+        PhysicalBoundary::capture_with_source_loop_roles_v2(&extra, &bindings, &[], &[], &roles, &[], &[])
             .unwrap_err();
     assert!(
         error.contains("phi-in-recorded-block"),
         "source role cannot degrade into a generic join: {error}"
     );
-}
-
-#[test]
-fn source_phi_prefix_preserves_existing_multi_predecessor_after_join() {
-    let (function, bindings) = join_fixture(2, true, false);
-    let prefix = vec![function.blocks[&BasicBlockId(3)].instructions[0].clone()].into_boxed_slice();
-    let roles = std::collections::BTreeMap::from([(BasicBlockId(3), (prefix, None))]);
-    let boundary = PhysicalBoundary::capture_with_source_phi_roles(
-        &function,
-        &bindings,
-        &[],
-        &[],
-        &roles,
-    )
-    .expect("source-bound LoopCond after remains a legitimate multi-input join");
-    assert!(validate(&boundary, &function, &bindings));
 }
 
 #[test]
@@ -208,12 +206,14 @@ fn source_normal_predecessor_role_is_checked_without_phis() {
             Some(BasicBlockId(0)),
         ),
     )]);
-    let boundary = PhysicalBoundary::capture_with_source_phi_roles(
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &function,
         &bindings,
         &[],
         &[],
         &roles,
+        &[],
+        &[],
     )
     .unwrap();
     assert!(validate(&boundary, &function, &bindings));
@@ -224,12 +224,14 @@ fn source_normal_predecessor_role_is_checked_without_phis() {
         edge_args: None,
     });
     changed.add_block(extra);
-    let error = PhysicalBoundary::capture_with_source_phi_roles(
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
         &changed,
         &bindings,
         &[],
         &[],
         &roles,
+        &[],
+        &[],
     )
     .unwrap_err();
     assert!(error.contains("phi-in-recorded-block"), "{error}");

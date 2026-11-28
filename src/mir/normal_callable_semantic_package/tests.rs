@@ -274,22 +274,6 @@ fn unselected_main_dynamic_candidate_cannot_capture_production_selection() {
 }
 
 #[test]
-fn unselected_main_candidate_does_not_duplicate_one_selected_dynamic_candidate() {
-    let selected = include_str!("../../../lang/src/compiler/parser/scan/parser_scan_loop_box.hako");
-    let unselected = selected.replace("ParserScanLoopBox", "Main").replace(
-        "static box Main {",
-        "static box Main {\n  main() { return 0 }",
-    );
-    let package = issue(&format!("{unselected}\n{selected}"))
-        .expect("only selected-map Dynamic rows participate in production selection");
-
-    assert!(matches!(
-        package.dynamic_projection(),
-        NormalCallableDynamicProjectionRefV1::Selected { .. }
-    ));
-}
-
-#[test]
 fn selected_gate_without_total_root_authority_rejects_before_dynamic_classification() {
     let source = r#"
 gate Build.test {

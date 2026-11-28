@@ -3,15 +3,6 @@
 use super::super::root_home::RootHomeExitEntry;
 use super::*;
 
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_original(
-    function: &MirFunction,
-    bindings: &Bindings,
-    entry: &RootHomeExitEntry,
-    expected_kind: crate::mir::instruction::InvokeCallResultKind,
-) -> Result<(), String> {
-    validate_original_with_wrapper(function, bindings, entry, Some(expected_kind), &[], None)
-}
-
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_original_with_wrapper(
     function: &MirFunction, bindings: &Bindings, entry: &RootHomeExitEntry,
     expected_kind: Option<crate::mir::instruction::InvokeCallResultKind>,

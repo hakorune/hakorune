@@ -531,102 +531,6 @@ impl<'module> PublishedMirBackendView<'module> {
     }
 }
 
-fn issue_birth_calls_for_owner(
-    root: &super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>,
-    births: &[(
-        u32,
-        &super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>,
-    )],
-    actuals: &[FinalizedBirthActualsV1],
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
-    issue_birth_calls_for_owner_at(0, root, births, actuals, owner)
-}
-
-fn issue_birth_calls_for_owner_at(
-    caller_function_index: u32,
-    root: &super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>,
-    births: &[(
-        u32,
-        &super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>,
-    )],
-    actuals: &[FinalizedBirthActualsV1],
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
-    for (i, actual) in actuals.iter().enumerate() {
-        if actuals[..i].iter().any(|previous| {
-            previous.site() == actual.site()
-                || (actual.destination().is_some()
-                    && previous.destination() == actual.destination())
-        }) || actual.site().owner() != owner
-            || actual.owner() != owner
-            || actual
-                .arguments()
-                .iter()
-                .enumerate()
-                .any(|(ordinal, argument)| {
-                    argument.source().ordinal() as usize != ordinal
-                        || argument.source().owner() != actual.owner()
-                        || argument.source().new_site() != actual.site()
-                })
-        {
-            return Err(fault("compiled-entry-actual-membership"));
-        }
-    }
-    let mut consumed = vec![false; actuals.len()];
-    let mut referenced = vec![false; births.len()];
-    let mut calls = Vec::new();
-    for block in root.blocks() {
-        for row in block
-            .instructions()
-            .iter()
-            .copied()
-            .chain(std::iter::once(block.terminator()))
-        {
-            let MirInstruction::Invoke { operation: InvokeOperation::Birth(call), .. } = row.instruction()
-                else { continue; };
-            let key = &call.key;
-            let receiver = &call.receiver;
-            let index = births
-                .iter()
-                .position(|(_, birth)| {
-                    matches!(birth.role(),
-                PublishedLifecyclePhysicalFunctionRoleV1::BirthUnit { abi } if abi.target() == key)
-                })
-                .ok_or_else(|| fault("compiled-entry-call-target"))?;
-            let matching = actuals
-                .iter()
-                .enumerate()
-                .filter(|(_, actual)| {
-                    actual.target() == key
-                        && actual.receiver() == *receiver
-                        && call.arguments.iter().eq(actual.arguments().iter().map(|argument| argument.payload()))
-                })
-                .map(|(i, _)| i)
-                .collect::<Vec<_>>();
-            let [actual_index] = matching.as_slice() else {
-                return Err(fault("compiled-entry-call-actual-mismatch"));
-            };
-            if std::mem::replace(&mut consumed[*actual_index], true) {
-                return Err(fault("compiled-entry-call-duplicate"));
-            }
-            if call.arguments.len() != births[index].1.params().len().saturating_sub(1) {
-                return Err(fault("compiled-entry-call-arity"));
-            }
-            referenced[index] = true;
-            calls.push(CompiledEntryBirthCallV1 {
-                caller_function_index,
-                function_index: births[index].0,
-                actual: actuals[*actual_index].clone(),
-            });
-        }
-    }
-    if consumed.contains(&false) || referenced.contains(&false) {
-        return Err(fault("compiled-entry-call-missing"));
-    }
-    Ok(calls)
-}
-
 fn issue_birth_calls_for_program(
     program: &super::physical_program::PublishedLifecyclePhysicalProgramV1<'_>,
     births: &[(
@@ -636,30 +540,6 @@ fn issue_birth_calls_for_program(
     actuals: &[FinalizedBirthActualsV1],
 ) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
     birth_calls::issue_birth_calls_for_program(program, births, actuals)
-}
-
-fn issue_birth_calls(
-    root: &super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>,
-    births: &[super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>],
-    actuals: &[FinalizedBirthActualsV1],
-    result: FinalizedRootResultAbiV1,
-) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
-    let owner = match result {
-        FinalizedRootResultAbiV1::ObjectReturn { owner, .. }
-        | FinalizedRootResultAbiV1::I64Return { owner }
-        | FinalizedRootResultAbiV1::UnitReturn { owner } => owner,
-    };
-    let indexed = births
-        .iter()
-        .enumerate()
-        .map(|(index, birth)| {
-            Ok((
-                u32::try_from(index + 1).map_err(|_| fault("compiled-entry-call-index"))?,
-                birth,
-            ))
-        })
-        .collect::<Result<Vec<_>, String>>()?;
-    issue_birth_calls_for_owner(root, &indexed, actuals, owner)
 }
 
 fn issue_cleanup_coordinates(

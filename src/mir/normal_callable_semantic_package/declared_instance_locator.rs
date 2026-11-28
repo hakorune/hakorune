@@ -44,6 +44,7 @@ impl SealedDeclaredInstanceCallLocatorRowV1 {
         &self.call_site
     }
 
+    #[cfg(test)]
     pub(super) const fn caller_batch_slot(&self) -> u32 {
         self.caller_batch_slot
     }
@@ -60,6 +61,7 @@ impl SealedDeclaredInstanceCallLocatorRowV1 {
         self.relation_row_ordinal
     }
 
+    #[cfg(test)]
     pub(super) const fn effect_row_ordinal(&self) -> u32 {
         self.effect_row_ordinal
     }
@@ -94,6 +96,7 @@ impl<'a> DeclaredInstanceCallLocatorViewV1<'a> {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn is_no_root(&self) -> bool {
         matches!(
             self.disposition,
@@ -179,6 +182,7 @@ impl<'a> DeclaredInstanceCallLocatorScopeV1<'a> {
         Self { view, consumed }
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn is_no_root(&self) -> bool {
         self.view.is_no_root()
     }

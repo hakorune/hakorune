@@ -390,11 +390,13 @@ impl OrdinaryNewFieldWriteClaimsV1 {
     pub(crate) fn value_sources(&self) -> impl Iterator<Item = (&str, &str, &Result<Rc<DeclaredFieldValueSourceV1>, FieldValueSourceIssueV1>)> {
         self.value_sources.iter().map(|((class, name), source)| (class.as_ref(), name.as_ref(), source))
     }
+    #[cfg(test)]
     /// Missing function inventory and unknown receivers remain explicit vetoes
     /// for every later typed consumer, including when no object claim exists.
     pub(crate) fn has_hidden_writers(&self) -> bool {
         self.writers.opaque
     }
+    #[cfg(test)]
     pub(crate) fn has_unattributed_field(&self, field: &str) -> bool {
         self.writers.unattributed_fields.contains(field)
     }

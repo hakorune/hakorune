@@ -100,15 +100,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(Some(descriptor.clone()))
     }
 
-    pub(in crate::mir::normal_callable_semantic_package) fn checked_object_callee_result_v1(
-        &self,
-        source: &LexicalInstanceCallSourceTargetV1,
-        results: &VerifiedCallableResultContractCohortV1,
-    ) -> Result<Option<InvokeCallResultKind>, String> {
-        self.checked_object_callee_result_with_teardown_v1(source, results)
-            .map(|checked| checked.map(|(kind, _)| kind))
-    }
-
     /// The same full-exit proof retains the exact checked teardown alternatives.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn checked_object_callee_result_with_teardown_v1(
         &self,

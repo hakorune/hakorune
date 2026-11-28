@@ -16,7 +16,7 @@ mod implicit;
 mod prepare;
 #[path = "root_home/record.rs"]
 mod record;
-pub(crate) use prepare::{PreparedRootHomeGraphPlanV1, PreparedRootHomeOrderV1};
+
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;

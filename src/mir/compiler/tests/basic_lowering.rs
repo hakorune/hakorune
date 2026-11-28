@@ -20,7 +20,7 @@ fn test_mir_dump() {
     let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     }).unwrap();
-    let mir_dump = compiler.dump_mir(&result.module);
+    let mir_dump = crate::mir::printer::MirPrinter::new().print_module(&result.module);
 
     assert!(!mir_dump.is_empty(), "MIR dump should not be empty");
     assert!(

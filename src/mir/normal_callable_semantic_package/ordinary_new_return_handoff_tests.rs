@@ -52,11 +52,12 @@ fn check(
 ) -> Result<ObjectReturnHandoffAvailabilityV1, String> {
     package
         .ordinary_new_claim_ledger
-        .checked_object_return_handoff_v1(
+        .checked_object_return_handoff_with_memo_v1(
             value,
             &package.selected,
             &package.parameter_contracts,
             &package.physical_signature,
+            &mut Default::default(),
         )
 }
 

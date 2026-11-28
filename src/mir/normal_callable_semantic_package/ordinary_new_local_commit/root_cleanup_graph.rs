@@ -93,8 +93,13 @@ impl RootCleanupBoundary {
         release_count: usize,
     ) -> Result<Self, String> {
         validate_original(function, bindings, release_count)?;
-        Ok(Self(super::physical_boundary::PhysicalBoundary::capture(
+        Ok(Self(super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
             function, bindings,
+            &[],
+            &[],
+            &Default::default(),
+            &[],
+            &[],
         )?))
     }
     fn project(

@@ -63,6 +63,7 @@ impl NormalCallableCompatibilityOriginV1 {
         &self.reason
     }
 
+    #[cfg(test)]
     pub(crate) fn lineage(&self) -> &NormalParserSourceLineageV1 {
         &self.lineage
     }

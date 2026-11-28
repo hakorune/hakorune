@@ -255,7 +255,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 site: forward.argument_sites()[0].clone(), value: BorrowedCallActualValueV1::SelfRooted { binding: root, root } }];
             let forward_rows = prepare_instance_source_actuals_v1(&ingress, parameters, forward.call_site(), &forward_candidates).unwrap().unwrap();
             let forward_original = ingress.source_incoming.exact_rows().find(|row| &row.call == forward.call_site()).unwrap();
-            assert!(revalidate_passive_instance_incoming_v1(&ingress, parameters, forward_original, &forward_rows, &classes).unwrap());
+            assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, forward_original, &forward_rows, &classes, None).unwrap());
             assert!(forward_rows.require_executable_v1().is_err(), "passive validation lends no execution");
             let ordinary = calls.values().find(|row| row.target().name() == "make").unwrap();
             assert!(!ingress.original_array_argument_source_v1(ordinary).unwrap(),
@@ -364,7 +364,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 .exact_rows()
                 .find(|row| &row.call == target.call_site())
                 .unwrap();
-            assert!(revalidate_passive_instance_incoming_v1(&ingress, parameters, original, &rows, &classes).unwrap(),
+            assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &rows, &classes, None).unwrap(),
                 "whole original source agreement grants no live Array read");
             use std::sync::Arc;
             let BorrowedCallActualValueV1::MethodCall(method) = &candidates[0].value else { panic!("original method source") };
@@ -394,14 +394,14 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 let super::super::super::borrowed_formal_actuals::model::BorrowedCallActualEvidencePhaseV1::SourceInstance(forged_identity) = &mut forged.phase else { panic!("source phase") };
                 forged_identity.candidates = changed.into_boxed_slice();
                 let forged_identity = forged_identity.clone();
-                assert!(revalidate_passive_instance_incoming_v1(&ingress, parameters, original, &forged, &classes)
+                assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &forged, &classes, None)
                     .unwrap_err().contains("method-original-source-drift"));
                 assert!(super::super::super::borrowed_formal_actuals::instance_source::reconstruct_instance_source_actuals_v1(
                     &ingress, parameters, original, &forged_identity, None).unwrap_err().contains("method-original-source-drift"));
             }
             let mut drifted = rows.clone();
             drifted.ordered_arguments = Box::new([]);
-            assert!(revalidate_passive_instance_incoming_v1(&ingress, parameters, original, &drifted, &classes)
+            assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &drifted, &classes, None)
                 .unwrap_err().contains("reconstructed-snapshot"));
             assert!(super::super::super::borrowed_formal_actuals::instance_source::reconstruct_instance_source_actuals_v1(&ingress, parameters, original, identity, None).is_err());
             let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Main { main() { return 0 } }").unwrap();
@@ -411,7 +411,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
             let mut forged = rows.clone();
             forged.phase = super::super::super::borrowed_formal_actuals::model::BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity.clone());
             assert!(forged.require_executable_v1().is_err());
-            assert!(revalidate_passive_instance_incoming_v1(&ingress, parameters, original, &forged, &classes)
+            assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &forged, &classes, None)
                 .unwrap_err().contains("array-execution-unconnected"));
             assert!(loan
                 .recheck(&ingress, &OrdinaryNewResultClassClaimsV1::new(), &calls)

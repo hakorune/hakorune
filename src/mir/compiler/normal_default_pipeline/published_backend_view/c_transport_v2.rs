@@ -250,19 +250,6 @@ pub(crate) struct PublishedStaticMethodCFrameV2 {
 }
 
 impl PublishedStaticMethodCFrameV2 {
-    pub(super) fn from_view<'m>(
-        view: &super::PublishedMirBackendView<'m>,
-        observations: impl IntoIterator<
-            Item = (
-                super::map_body_index::Site<'m>,
-                super::map_named_allocations::NamedAllocationConsumer,
-            ),
-        >,
-    ) -> Result<Self, String> {
-        use super::map_body_index::MapBodyIndex;
-        let index = MapBodyIndex::from_view(view)?.with_named_allocations(observations)?;
-        Self::from_index(view, index)
-    }
 
     pub(crate) fn from_view_with_query<'m>(
         view: &super::PublishedMirBackendView<'m>,

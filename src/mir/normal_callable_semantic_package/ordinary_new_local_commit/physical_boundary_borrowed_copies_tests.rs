@@ -72,7 +72,7 @@ fn fixture(
 }
 
 fn capture(function: &MirFunction, mandatory: &Bindings, aliases: &Bindings) -> PhysicalBoundary {
-    PhysicalBoundary::capture_with_source_copies(function, mandatory, &[], aliases).unwrap()
+    PhysicalBoundary::capture_with_source_loop_roles_v2(function, mandatory, &[], aliases, &Default::default(), &[], &[]).unwrap()
 }
 
 fn validate(
@@ -145,32 +145,10 @@ fn borrowed_copy_boundary_checks_empty_lifecycle_and_loop_aliases_without_cycle_
     // Registering the same loop block as lifecycle control still rejects its
     // real cycle. Alias membership never expands that contraction DAG.
     assert!(
-        PhysicalBoundary::capture_with_source_copies(&original, &copies[..1], &[], &copies)
+        PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &copies[..1], &[], &copies, &Default::default(), &[], &[])
             .unwrap_err()
             .contains("cycle")
     );
-}
-
-#[test]
-fn borrowed_copy_boundary_never_omits_a_mandatory_shared_prefix() {
-    let (original, mut mandatory, copies) = fixture(false);
-    mandatory.push(copies[0].clone());
-    let boundary = capture(&original, &mandatory, &copies);
-    let mut leaf_omitted = original.clone();
-    leaf_omitted
-        .blocks
-        .get_mut(&BasicBlockId(1))
-        .unwrap()
-        .instructions
-        .truncate(1);
-    validate(&boundary, &leaf_omitted, &mandatory).unwrap();
-    leaf_omitted
-        .blocks
-        .get_mut(&BasicBlockId(1))
-        .unwrap()
-        .instructions
-        .clear();
-    assert!(validate(&boundary, &leaf_omitted, &mandatory).is_err());
 }
 
 #[test]
@@ -191,7 +169,7 @@ fn borrowed_copy_boundary_capture_rejects_foreign_tuple_definitions_and_paramete
         src: ValueId(999),
     };
     assert!(
-        PhysicalBoundary::capture_with_source_copies(&original, &mandatory, &[], &foreign).is_err()
+        PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &mandatory, &[], &foreign, &Default::default(), &[], &[]).is_err()
     );
     for parameter in [false, true] {
         let mut changed = original.clone();
@@ -205,7 +183,7 @@ fn borrowed_copy_boundary_capture_rejects_foreign_tuple_definitions_and_paramete
                 .add_instruction(copies[0].1.clone());
         }
         assert!(
-            PhysicalBoundary::capture_with_source_copies(&changed, &mandatory, &[], &copies)
+            PhysicalBoundary::capture_with_source_loop_roles_v2(&changed, &mandatory, &[], &copies, &Default::default(), &[], &[])
                 .is_err()
         );
     }

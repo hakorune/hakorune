@@ -167,6 +167,7 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    #[cfg(test)]
     /// Original append observations only; consumers still owe final SSA mapping.
     pub(in crate::mir) fn with_borrowed_ordinary_compare_integer_literals_v1(
         &self,

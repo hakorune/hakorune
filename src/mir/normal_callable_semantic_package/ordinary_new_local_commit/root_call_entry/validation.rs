@@ -467,15 +467,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(selected)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_local_call_binding_groups(
-        &self,
-        owner: FunctionOwnerIdV1,
-        exit: &SourceStmtSiteV1,
-        groups: &[RootLifecyclePrefixBindingGroupV1],
-    ) -> Result<(), String> {
-        self.validate_local_call_binding_groups_with_pending(owner, exit, groups, &[])
-    }
-
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_local_call_binding_groups_with_pending(
         &self,
         owner: FunctionOwnerIdV1,

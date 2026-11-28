@@ -125,14 +125,6 @@ impl FinalizedRootHandoffV1 {
             Self::Births { births, .. } => Some(births),
         }
     }
-
-    pub(crate) fn birth_keys(&self) -> Option<&[CanonicalSameModuleCallableKeyV1]> {
-        match self {
-            Self::Module { .. } | Self::ScriptArray { .. } => None,
-            Self::NoBirth { .. } => Some(&[]),
-            Self::Births { keys, .. } => Some(keys),
-        }
-    }
 }
 
 /// The original cohort lends its rows before an affine handoff consumes them.

@@ -1,5 +1,6 @@
 //! Immutable function syntax views and exact parent-relative navigation.
 
+#[cfg(test)]
 use std::num::NonZeroU32;
 
 use crate::ast::ASTNode;
@@ -10,11 +11,9 @@ use crate::mir::resolved_semantics::{
     VerifiedSemanticOwnerForestV1,
 };
 
-use super::located::{
-    ConsumedSourceRangeV1, LocatedBodySuffixV1, LocatedBodyV1, LocatedExprV1, LocatedStmtV1,
-    SourceBodySiteV1,
-};
-use super::lowering_input::VerifiedResolvedSourceUnitV1;
+#[cfg(test)]
+use super::located::{ConsumedSourceRangeV1, LocatedBodySuffixV1};
+use super::located::{LocatedBodyV1, LocatedExprV1, LocatedStmtV1, SourceBodySiteV1};
 use super::source_projection::{
     ProjectedSourceV1, SourceNavigationErrorV1, VerifiedSourceProjectionV1,
 };
@@ -47,22 +46,7 @@ pub(crate) struct FunctionSourceViewV1<'a> {
     projection: &'a VerifiedSourceProjectionV1,
 }
 
-impl VerifiedResolvedSourceUnitV1 {
-    pub(crate) fn function_source_view(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> Result<FunctionSourceViewV1<'_>, SourceNavigationErrorV1> {
-        FunctionSourceViewV1::from_unit(self, owner)
-    }
-}
-
 impl<'a> FunctionSourceViewV1<'a> {
-    fn from_unit(
-        unit: &'a VerifiedResolvedSourceUnitV1,
-        owner: FunctionOwnerIdV1,
-    ) -> Result<Self, SourceNavigationErrorV1> {
-        Self::from_exact_parts(unit.syntax_root(), owner, unit.forest(), unit.projection())
-    }
 
     pub(super) fn from_exact_parts(
         unit_syntax_root: &'a ASTNode,
@@ -262,6 +246,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         self.child_body(parent.owner(), parent.site().node(), parent.node(), role)
     }
 
+    #[cfg(test)]
     pub(crate) fn child_body_from_expr(
         self,
         parent: &LocatedExprV1<'a>,
@@ -270,6 +255,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         self.child_body(parent.owner(), parent.site().node(), parent.node(), role)
     }
 
+    #[cfg(test)]
     pub(crate) fn body_suffix(
         self,
         body: LocatedBodyV1<'a>,
@@ -295,6 +281,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         ))
     }
 
+    #[cfg(test)]
     pub(crate) fn suffix_first_stmt(
         self,
         suffix: &LocatedBodySuffixV1<'a>,
@@ -315,6 +302,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         self.body_stmt(suffix.body(), suffix.start_index() as usize)
     }
 
+    #[cfg(test)]
     pub(crate) fn consumed_prefix(
         self,
         suffix: &LocatedBodySuffixV1<'a>,
@@ -351,6 +339,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         ))
     }
 
+    #[cfg(test)]
     pub(crate) fn advance_body_suffix(
         self,
         suffix: LocatedBodySuffixV1<'a>,
@@ -395,6 +384,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         ))
     }
 
+    #[cfg(test)]
     pub(crate) fn child_function(
         self,
         lambda: &LocatedExprV1<'a>,
@@ -533,6 +523,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         })
     }
 
+    #[cfg(test)]
     fn checked_range_end(
         self,
         body: &SourceBodySiteV1,

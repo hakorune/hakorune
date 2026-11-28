@@ -406,21 +406,6 @@ impl VerifiedCallableResultContractBuilderV1 {
     }
 
     // Called inside the same source loan as ordinary-New candidate issuance.
-    pub(super) fn push_completion(
-        &mut self,
-        declaration: crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticDeclarationRefV1<'_>,
-        selected: &VerifiedSelectedCallableBatchMapV1,
-        completion: Rc<VerifiedFunctionCompletionV1>,
-        terminal_relations: BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    ) -> Result<(), CallablePhysicalHeaderIssueV1> {
-        self.push_completion_with_scalar_results(
-            declaration,
-            selected,
-            completion,
-            terminal_relations,
-            None,
-        )
-    }
 
     pub(super) fn push_completion_with_scalar_results(
         &mut self,

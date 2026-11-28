@@ -286,6 +286,7 @@ impl PreparedBorrowedFormalIngressV1 {
         Ok(Some(target))
     }
 
+    #[cfg(test)]
     /// Source agreement only; an explicit physical projection is still required.
     pub(in crate::mir::normal_callable_semantic_package) fn formal_integer_agreement(
         &self,

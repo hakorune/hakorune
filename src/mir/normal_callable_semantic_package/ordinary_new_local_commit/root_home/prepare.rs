@@ -33,12 +33,14 @@ pub(super) enum RootHomePreparationV1 {
     },
 }
 
+#[cfg(test)]
 pub(crate) struct PreparedRootHomeOrderV1 {
     pub(super) owner: FunctionOwnerIdV1,
     pub(super) site: SourceStmtSiteV1,
     pub(super) order: RootHomeCleanupOrderV1,
 }
 
+#[cfg(test)]
 pub(crate) struct PreparedRootHomeGraphPlanV1 {
     pub(crate) operations: Vec<RootHomeReleaseOriginV1>,
     pub(crate) faults: RootHomeFaultSequencesV1,
@@ -126,6 +128,7 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn prepared_root_home_graph_plan_v1(
         &self,
         owner: FunctionOwnerIdV1,

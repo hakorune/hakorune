@@ -505,7 +505,7 @@ mod tests {
             BasicBlockId(0),
             original.blocks[&BasicBlockId(0)].instructions[1].clone(),
         );
-        let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         let mut projection = boundary.project(&original).unwrap();
         boundary
             .validate_complete(&original, &mut projection, &bindings)

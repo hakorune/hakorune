@@ -4,7 +4,6 @@ use super::function::MirModule;
 use super::optimizer::MirOptimizer;
 #[cfg(feature = "rc-insertion-minimal")]
 use super::passes::rc_insertion::insert_rc_instructions;
-use super::printer::MirPrinter;
 use super::semantic_refresh::{
     refresh_and_validate_for_boundary, refresh_module_semantic_metadata, ContractRefreshBoundary,
 };
@@ -25,7 +24,6 @@ mod operator_call_retirement_tests;
 mod source_view_tests;
 #[cfg(test)]
 mod static_result_target_only_emission_tests;
-pub(in crate::mir) use lowering_input::LegacyModuleLoweringInputV1;
 pub use lowering_input::{CanonicalLoweringErrorV1, VerifiedResolvedSourceUnitV1};
 use module_session::InvocationIdentityIssuerV1;
 pub(in crate::mir) use normal_default_pipeline::published_backend_view;
@@ -283,11 +281,6 @@ impl MirCompiler {
     /// Compile AST to MIR module with verification (no source hint).
     pub fn compile(&mut self, ast: crate::ast::ASTNode) -> Result<MirCompileResult, String> {
         self.compile_with_source(ast, None)
-    }
-
-    /// Dump MIR to string for debugging
-    pub fn dump_mir(&self, module: &MirModule) -> String {
-        MirPrinter::new().print_module(module)
     }
 }
 impl Default for MirCompiler {

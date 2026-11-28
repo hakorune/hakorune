@@ -435,6 +435,7 @@ impl InstalledNormalCallableSemanticPackageV1 {
         &self.map_read_facts
     }
 
+    #[cfg(test)]
     /// The undertaking sealed at pre-install: every owner's described Map
     /// obligations covered by the selected consumer's declared capability.
     pub(in crate::mir) fn map_lifecycle_undertaking(
@@ -528,18 +529,6 @@ impl InstalledNormalCallableSemanticPackageV1 {
             .is_ok_and(|catalog| catalog.brand().is_same(&self.catalog_brand))
     }
 
-    pub(crate) fn open_lowering_port(
-        &self,
-        context: &CompilationContext,
-        direct_call_loans: Option<super::direct_call_loan::DirectCallDispositionLoansV1>,
-    ) -> Result<NormalCallableSemanticPackagePortV1<'_>, NormalCallableSemanticPackageInstallIssueV1>
-    {
-        if !self.installed_in(context) {
-            return Err(NormalCallableSemanticPackageInstallIssueV1::ForeignCatalog);
-        }
-        self.open_lowering_port_after_install(direct_call_loans)
-    }
-
     pub(crate) fn open_lowering_port_after_install(
         &self,
         direct_call_loans: Option<super::direct_call_loan::DirectCallDispositionLoansV1>,
@@ -563,7 +552,10 @@ impl InstalledNormalCallableSemanticPackageV1 {
         context: &CompilationContext,
     ) -> Result<NormalCallableSemanticPackagePortV1<'_>, NormalCallableSemanticPackageInstallIssueV1>
     {
-        self.open_lowering_port(context, None)
+        if !self.installed_in(context) {
+            return Err(NormalCallableSemanticPackageInstallIssueV1::ForeignCatalog);
+        }
+        self.open_lowering_port_after_install(None)
     }
 
     pub(in crate::mir) fn take_direct_call_loans(

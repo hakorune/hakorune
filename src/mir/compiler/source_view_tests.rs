@@ -104,7 +104,8 @@ fn loop_fixture_function() -> ASTNode {
 fn located_navigation_keeps_exact_nested_blockexpr_sites() {
     let unit = verified_source_unit_for_test(fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
 
     assert_eq!(body.site().kind(), SourceBodyKindV1::Function);
@@ -180,7 +181,8 @@ fn located_navigation_keeps_exact_nested_blockexpr_sites() {
 fn navigator_rejects_wrong_roles_and_out_of_bounds_sites() {
     let unit = verified_source_unit_for_test(fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let local_x = view.body_stmt(&body, 0).unwrap();
 
@@ -212,7 +214,8 @@ fn navigator_rejects_wrong_roles_and_out_of_bounds_sites() {
 fn stmt_at_reopens_only_resolver_inventory_sites() {
     let unit = verified_source_unit_for_test(loop_fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
 
     let membership = CallableSemanticSourceLedgerView::from_forest(unit.forest(), owner)
         .unwrap()
@@ -243,7 +246,8 @@ fn stmt_at_reopens_only_resolver_inventory_sites() {
 fn lambda_child_view_preserves_owner_and_rejects_foreign_carriers() {
     let unit = verified_source_unit_for_test(fixture_function());
     let root_owner = unit.forest().roots()[0];
-    let root_view = unit.function_source_view(root_owner).unwrap();
+    let root_view = unit.root_function_input().unwrap().source();
+    assert_eq!(root_view.owner(), root_owner);
     let root_body = root_view.root_body().unwrap();
     let lambda_local = root_view.body_stmt(&root_body, 2).unwrap();
     let lambda = root_view
@@ -303,7 +307,8 @@ fn projection_rejects_syntax_and_semantic_product_mismatch() {
 fn suffix_range_navigation_is_exact_and_advances_to_body_end() {
     let unit = verified_source_unit_for_test(fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let start = view.body_suffix(body.clone(), 0).unwrap();
     let first = view.suffix_first_stmt(&start).unwrap();
@@ -340,7 +345,8 @@ fn suffix_range_navigation_is_exact_and_advances_to_body_end() {
 fn suffix_navigation_rejects_empty_bounds_and_integer_overflow() {
     let unit = verified_source_unit_for_test(fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
 
     assert!(matches!(
@@ -387,7 +393,8 @@ fn suffix_navigation_rejects_empty_bounds_and_integer_overflow() {
 fn suffix_advance_rejects_foreign_body_gap_overlap_and_reuse() {
     let unit = verified_source_unit_for_test(fixture_function());
     let owner = unit.forest().roots()[0];
-    let view = unit.function_source_view(owner).unwrap();
+    let view = unit.root_function_input().unwrap().source();
+    assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
     let suffix0 = view.body_suffix(body.clone(), 0).unwrap();
     let suffix1 = view.body_suffix(body.clone(), 1).unwrap();

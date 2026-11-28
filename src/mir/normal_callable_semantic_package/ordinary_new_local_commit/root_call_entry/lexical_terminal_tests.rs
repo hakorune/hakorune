@@ -265,7 +265,7 @@ fn lexical_return_finished_lender_preserves_original_coordinates_after_rebind() 
         .chain([&frame, &packet.invoke, packet.projection.value().unwrap()])
         .cloned()
         .collect();
-    let boundary = PhysicalBoundary::capture(&original, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut finished = original.clone();
     let child = finished.blocks.remove(&BasicBlockId(10)).unwrap();
     let entry = finished.blocks.get_mut(&BasicBlockId(0)).unwrap();
@@ -432,7 +432,7 @@ fn finalized_call_visitor_lends_original_return_and_demands_actual_function() {
         .chain([&frame, &packet.invoke, packet.projection.value().unwrap()])
         .cloned()
         .collect();
-    let boundary = PhysicalBoundary::capture(&physical, &bindings).unwrap();
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let mut projection = boundary.project(&physical).unwrap();
     boundary
         .validate_complete(&physical, &mut projection, &bindings)

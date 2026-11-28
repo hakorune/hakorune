@@ -406,7 +406,9 @@ fn construction_plan_keeps_unavailable_dependencies_out_of_empty_cleanup() {
             assert!(matches!(retained.as_ref().unwrap().completion(),
                 ConstructionCompletionV1::AllocationOnly { .. }));
             if source == "box Page { value }" {
-                assert!(!retained.as_ref().unwrap().is_allocation_only_i64());
+                assert!(!retained.as_ref().unwrap().allocation_only_fields().is_some_and(|fields| {
+                    fields.iter().all(|field| field.storage() == crate::mir::function::TypedObjectFieldStorage::I64)
+                }));
                 assert!(retained.as_ref().unwrap().allocation_only_i64_field("value").is_none());
             }
         } else {

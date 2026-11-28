@@ -140,6 +140,7 @@ impl PinnedTextCompileTargetCapabilityV1 {
         self.invocation_ordinal
     }
 
+    #[cfg(test)]
     /// Project the only target-layout row admitted by the selected A-prime
     /// exact-i64 cohort.  The closed profile match is intentionally exhaustive:
     /// no data-layout parsing or target-less default can enter the row.
@@ -154,10 +155,6 @@ impl PinnedTextCompileTargetCapabilityV1 {
                 }
             }
         }
-    }
-
-    pub fn same_invocation(&self, other: &Self) -> bool {
-        self.profile == other.profile && self.invocation_ordinal == other.invocation_ordinal
     }
 }
 
@@ -180,13 +177,6 @@ impl APrimeI64TargetStorageLayoutV1 {
 
     pub(crate) const fn invocation_ordinal(self) -> NonZeroU64 {
         self.invocation_ordinal
-    }
-
-    pub(crate) const fn is_exact_i64_non_addressable_ssa(self) -> bool {
-        matches!(
-            self.profile,
-            PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1
-        )
     }
 
     #[cfg(test)]
@@ -243,7 +233,10 @@ mod tests {
         let first = PinnedTextCompileTargetCapabilityIssuerV1::issue(profile).unwrap();
         let second = PinnedTextCompileTargetCapabilityIssuerV1::issue(profile).unwrap();
         assert_ne!(first.invocation_ordinal(), second.invocation_ordinal());
-        assert!(!first.same_invocation(&second));
+        assert_ne!(
+            (first.profile(), first.invocation_ordinal()),
+            (second.profile(), second.invocation_ordinal()),
+        );
     }
 
     #[test]
@@ -253,6 +246,9 @@ mod tests {
         let row = capability.project_a_prime_i64_target_storage_layout();
         assert_eq!(row.profile(), profile);
         assert_eq!(row.invocation_ordinal(), capability.invocation_ordinal());
-        assert!(row.is_exact_i64_non_addressable_ssa());
+        assert_eq!(
+            row.profile(),
+            PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1,
+        );
     }
 }

@@ -202,10 +202,6 @@ impl<'contract> PinnedTextBackendFrameBorrowV1<'contract> {
         PINNED_TEXT_BACKEND_FRAME_CONTRACT_ID_V1
     }
 
-    pub(crate) const fn schema_revision(&self) -> u32 {
-        PINNED_TEXT_BACKEND_FRAME_SCHEMA_REVISION_V1
-    }
-
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {
         self.contract.owner
     }
@@ -500,7 +496,7 @@ mod tests {
                 PINNED_TEXT_BACKEND_FRAME_CONTRACT_ID_V1
             );
             assert_eq!(
-                borrow.schema_revision(),
+                borrow.to_transport_json()["schema_revision"],
                 PINNED_TEXT_BACKEND_FRAME_SCHEMA_REVISION_V1
             );
             assert_eq!(borrow.owner(), owner);

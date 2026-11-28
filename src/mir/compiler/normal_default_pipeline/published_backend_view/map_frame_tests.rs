@@ -65,7 +65,7 @@ fn map_literal_owned_frame_binds_recursive_mixed_formals_and_survives_move() {
             let formal = module.get_function(&name).unwrap().params[0];
             let view = PublishedMirBackendView::try_new(&module).unwrap();
             (
-                PublishedStaticMethodCFrameV2::from_view(&view, []).unwrap(),
+                PublishedStaticMethodCFrameV2::from_view_with_query(&view, |_, _, _| Ok(None)).unwrap(),
                 name,
                 formal,
             )
@@ -128,23 +128,22 @@ fn map_literal_owned_frame_binds_recursive_mixed_formals_and_survives_move() {
 fn map_literal_owned_frame_has_no_partial_float_or_foreign_observation_result() {
     let (module, _) = input(true, true);
     let view = PublishedMirBackendView::try_new(&module).unwrap();
-    assert!(PublishedStaticMethodCFrameV2::from_view(&view, [])
+    assert!(PublishedStaticMethodCFrameV2::from_view_with_query(&view, |_, _, _| Ok(None))
         .unwrap_err()
         .contains("original-float-unavailable"));
     let (module, _) = input(false, true);
     let view = PublishedMirBackendView::try_new(&module).unwrap();
-    assert!(PublishedStaticMethodCFrameV2::from_view(
-        &view,
-        [(("main", 0, 99), NamedAllocationConsumer::Array)]
-    )
-    .is_err());
+    assert!(super::super::super::map_body_index::MapBodyIndex::from_view(&view)
+        .unwrap()
+        .with_named_allocations([(("main", 0, 99), NamedAllocationConsumer::Array)])
+        .is_err());
 }
 
 #[test]
 fn map_literal_owned_frame_empty_tables_are_null_and_unrelated_defs_stay_unexpanded() {
     let module = module(function("main", 0));
     let view = PublishedMirBackendView::try_new(&module).unwrap();
-    let frame = PublishedStaticMethodCFrameV2::from_view(&view, []).unwrap();
+    let frame = PublishedStaticMethodCFrameV2::from_view_with_query(&view, |_, _, _| Ok(None)).unwrap();
     let header = frame.header();
     assert_eq!(
         (

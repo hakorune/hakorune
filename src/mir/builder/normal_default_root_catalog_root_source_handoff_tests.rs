@@ -34,8 +34,11 @@ fn final_handoff_retains_exact_source_for_alias_and_multiple_homes() {
             Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
                 if source.owner() == owner
         ));
+        let crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Births { keys, .. } = &handoff else {
+            panic!("expected callable keys");
+        };
         assert_eq!(
-            handoff.birth_keys().expect("callable keys"),
+            keys.as_ref(),
             [hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::birth_constructor("Pair", 2)],
             "several New sites retain one canonical Birth definition"
         );
@@ -102,8 +105,11 @@ fn artifact_validation_retains_issued_root_birth_handoff() {
             if root_source.owner() == owner
     ));
     let _identity = root_source.app_main_identity();
+    let crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Births { keys, .. } = &handoff else {
+        panic!("expected callable keys");
+    };
     assert_eq!(
-        handoff.birth_keys().expect("callable keys"),
+        keys.as_ref(),
         [hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::birth_constructor("Pair", 2)],
     );
 }

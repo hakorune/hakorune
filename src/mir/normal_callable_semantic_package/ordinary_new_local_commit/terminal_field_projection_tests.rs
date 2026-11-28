@@ -127,8 +127,11 @@ fn rearm_children(ledger: &OrdinaryNewClaimLedgerV1, original: &crate::mir::MirM
         let copies = ledger.source_local_copies(owner).unwrap();
         let aliases = ledger.borrowed_ordinary_alias_bindings_v1(owner).unwrap();
         let boundary =
-            super::super::physical_boundary::PhysicalBoundary::capture_with_source_copies(
+            super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
                 function, &bindings, &copies, &aliases,
+                &Default::default(),
+                &[],
+                &[],
             )
             .unwrap();
         ledger

@@ -53,9 +53,10 @@ fn projection_keeps_exact_two_typed_sites_and_stamp() {
         projection.callable_storage_layout(),
         APrimeI64CallableStorageLayoutV1::NonAddressableSsaI64
     );
-    assert!(projection
-        .target_storage_layout()
-        .is_exact_i64_non_addressable_ssa());
+    assert_eq!(
+        projection.target_storage_layout().profile(),
+        crate::mir::compile_target_capability::PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1,
+    );
     assert_eq!(projection.function_effects(), EffectMask::READ);
     assert_eq!(
         projection.formal_parameters()[1].role(),
