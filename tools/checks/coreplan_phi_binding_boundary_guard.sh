@@ -40,15 +40,15 @@ guard_expect_fixed_in_file "$TAG" \
   "phase card must record PHI/BINDING stop-the-line row"
 guard_expect_fixed_in_file "$TAG" \
   "pub(in crate::mir::builder) struct PhiTxn" \
-  "src/mir/builder/emission/phi_lifecycle.rs" \
+  "src/mir/builder/emission/phi_lifecycle/transaction.rs" \
   "phi_lifecycle must expose a transaction wrapper"
 guard_expect_fixed_in_file "$TAG" \
   "[freeze:contract][phi_lifecycle/provisional_left_unpatched]" \
-  "src/mir/builder/emission/phi_lifecycle.rs" \
+  "src/mir/builder/emission/phi_lifecycle/transaction.rs" \
   "PhiTxn commit must fail-fast on unpatched provisional PHIs"
 guard_expect_fixed_in_file "$TAG" \
   "[freeze:contract][phi_lifecycle/txn_abort]" \
-  "src/mir/builder/emission/phi_lifecycle.rs" \
+  "src/mir/builder/emission/phi_lifecycle/transaction.rs" \
   "PhiTxn abort must fail-fast after rollback"
 guard_expect_fixed_in_file "$TAG" \
   "define_phi_batch_prepend" \
