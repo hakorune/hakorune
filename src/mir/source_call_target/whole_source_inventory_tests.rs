@@ -215,6 +215,13 @@ fn closed_app_static_omission_rejects_foreign_app_brand() {
         .is_empty());
 }
 
+fn target_count(inventory: &VerifiedWholeSourceStaticCallTargetInventoryV1<'_>) -> usize {
+    inventory.calls().filter(|row| {
+        let call = row.call();
+        inventory.target(call.caller(), call.site()).is_some()
+    }).count()
+}
+
 fn inventory_counts(source: &str, aliases: &[(&str, &str)]) -> (usize, usize, usize, usize) {
     let declarations = catalog(source);
     let imports = VerifiedStaticImportAliasViewV1::seal(
@@ -227,11 +234,12 @@ fn inventory_counts(source: &str, aliases: &[(&str, &str)]) -> (usize, usize, us
     let inventory = VerifiedWholeSourceStaticCallTargetInventoryV1::verify(&declarations, &imports)
         .expect("complete whole-source inventory");
     assert!(inventory.is_branded_by(&declarations));
+    let targets = target_count(&inventory);
     (
-        inventory.observed_declaration_count(),
+        inventory.observed_callers().count(),
         inventory.len(),
-        inventory.target_len(),
-        inventory.noncandidate_len(),
+        targets,
+        inventory.len() - targets,
     )
 }
 
@@ -358,7 +366,7 @@ fn bounded_observation_unavailability_does_not_hide_a_later_exact_target() {
             ..
         }
     ));
-    assert_eq!(inventory.target_len(), 1);
+    assert_eq!(target_count(&inventory), 1);
     assert_eq!(inventory.len(), 2);
 }
 

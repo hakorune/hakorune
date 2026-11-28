@@ -6,7 +6,7 @@ use crate::mir::resolved_semantics::{
     CallableFunctionSyntaxViewV1, FunctionSemanticResolverSessionV1,
     ResolveSelectedCallableForestsOutcomeV1, SourcePathSegmentV1, SourcePathV1,
 };
-use crate::mir::source_call_target::issue_source_bound_core_method_calls_v1;
+use crate::mir::source_call_target::issue_source_bound_core_method_calls_with_dynamic_sources_v1;
 use crate::mir::ValueId;
 use crate::parser::NyashParser;
 
@@ -83,7 +83,7 @@ fn core_method_fixture() -> (
     let ledger = forest
         .callable_source_ledger(owner)
         .expect("core-method source ledger");
-    let rows = issue_source_bound_core_method_calls_v1(&ledger).expect("core-method rows");
+    let rows = issue_source_bound_core_method_calls_with_dynamic_sources_v1(&ledger, &[]).expect("core-method rows");
     let site = rows
         .iter()
         .find_map(|(site, row)| {

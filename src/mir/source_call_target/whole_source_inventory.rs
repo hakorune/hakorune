@@ -109,6 +109,7 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
         self.calls.values()
     }
 
+    #[cfg(test)]
     pub(crate) fn observed_callers(
         &self,
     ) -> impl Iterator<Item = &CanonicalSameModuleCallableKeyV1> {
@@ -127,22 +128,14 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
         self.calls.len()
     }
 
-    pub(crate) const fn observed_declaration_count(&self) -> usize {
-        self.observed_callers.len()
-    }
 
-    pub(crate) fn target_len(&self) -> usize {
-        self.targets.static_len()
-    }
 
     pub(crate) fn into_targets(self) -> VerifiedSourceStaticCallTargetCatalogV1<'catalog> {
         self.targets
     }
 
-    pub(crate) fn noncandidate_len(&self) -> usize {
-        self.len().saturating_sub(self.target_len())
-    }
 
+    #[cfg(test)]
     pub(crate) const fn first_method_observation_unavailability(
         &self,
     ) -> Option<&WholeSourceMethodObservationUnavailableV1> {

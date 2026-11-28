@@ -93,8 +93,8 @@ fn direct_unbound_and_bound_import_alias_follow_exact_precedence() {
     );
     assert_eq!(direct_facts.canonical_owner(), "Helpers");
     assert_eq!(
-        direct_facts.lexical_disposition(),
-        QualifiedReceiverLexicalDispositionV1::ProvenUnbound
+        direct_lexical.disposition_for(&direct),
+        Some(QualifiedReceiverLexicalDispositionV1::ProvenUnbound)
     );
 
     let imported_key = key(&declarations, "imported", 2);
@@ -114,8 +114,8 @@ fn direct_unbound_and_bound_import_alias_follow_exact_precedence() {
     );
     assert_eq!(imported_facts.canonical_owner(), "Helpers");
     assert_eq!(
-        imported_facts.lexical_disposition(),
-        QualifiedReceiverLexicalDispositionV1::Bound
+        imported_lexical.disposition_for(&imported),
+        Some(QualifiedReceiverLexicalDispositionV1::Bound)
     );
 }
 

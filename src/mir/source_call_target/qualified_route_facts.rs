@@ -115,9 +115,6 @@ impl<'facts, 'catalog: 'facts> VerifiedQualifiedCallRouteFactsV1<'facts, 'catalo
         self.call
     }
 
-    pub(crate) const fn lexical_disposition(&self) -> QualifiedReceiverLexicalDispositionV1 {
-        self.lexical_disposition
-    }
 
     pub(crate) const fn admission(&self) -> QualifiedReceiverAdmissionV1 {
         self.admission

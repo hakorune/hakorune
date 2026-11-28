@@ -10,7 +10,7 @@ use crate::mir::resolved_semantics::{
 use crate::parser::{NyashParser, ParserBuildConfig};
 
 use super::{
-    issue_source_bound_core_method_calls_v1,
+    issue_source_bound_core_method_calls_with_dynamic_sources_v1,
     SourceBoundCoreMethodTargetIssueV1,
 };
 
@@ -44,7 +44,7 @@ fn source_bound_core_method_issuer_keeps_exact_length_and_substring_rows() {
     let rows = batch
         .with_declaration_semantics(|view| {
             let row = &view.declarations()[0];
-            row.with_source_ledger(|ledger| issue_source_bound_core_method_calls_v1(&ledger))
+            row.with_source_ledger(|ledger| issue_source_bound_core_method_calls_with_dynamic_sources_v1(&ledger, &[]))
                 .unwrap()
         })
         .unwrap()
@@ -84,7 +84,7 @@ fn source_bound_core_method_catalog_rejects_foreign_caller() {
     let rows = batch
         .with_declaration_semantics(|view| {
             let row = &view.declarations()[0];
-            row.with_source_ledger(|ledger| issue_source_bound_core_method_calls_v1(&ledger))
+            row.with_source_ledger(|ledger| issue_source_bound_core_method_calls_with_dynamic_sources_v1(&ledger, &[]))
                 .unwrap()
         })
         .unwrap()
@@ -114,8 +114,8 @@ fn source_bound_core_method_catalog_rejects_duplicate_exact_site() {
             let row = &view.declarations()[0];
             row.with_source_ledger(|ledger| {
                 (
-                    issue_source_bound_core_method_calls_v1(&ledger).unwrap(),
-                    issue_source_bound_core_method_calls_v1(&ledger).unwrap(),
+                    issue_source_bound_core_method_calls_with_dynamic_sources_v1(&ledger, &[]).unwrap(),
+                    issue_source_bound_core_method_calls_with_dynamic_sources_v1(&ledger, &[]).unwrap(),
                 )
             })
             .unwrap()

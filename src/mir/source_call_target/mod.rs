@@ -23,7 +23,6 @@ mod whole_source_inventory_error;
 
 pub(crate) use callable_receiver_policy::SameModuleCallableSourceReceiverPolicyV1;
 pub(crate) use core_method::{
-    issue_source_bound_core_method_calls_v1,
     issue_source_bound_core_method_calls_with_dynamic_sources_v1,
     SourceBoundCoreMethodTargetIssueV1, VerifiedSourceBoundCoreMethodCallV1,
 };
