@@ -14,7 +14,6 @@ Related:
   - src/runner/modes/common_util/resolve/root.rs
   - src/main.rs
   - src/config/env.rs
-  - tools/checks/k2_wide_phase296x_nyrt_startup_env_read_inventory_guard.sh
 ---
 
 # NYRT-ENV-001 NyRT Startup Env Read Inventory

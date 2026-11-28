@@ -40,9 +40,5 @@ provider activation, or host allocator replacement.
 
 ## Guard
 
-```text
-tools/checks/k2_wide_hako_alloc_remote_free_retry_bound_guard.sh
-```
-
 The guard rejects `retries < 5` in `pushRetry`, requires the named owner method,
 and reruns the existing hako_alloc remote-free policy EXE proof.

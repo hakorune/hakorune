@@ -6,7 +6,6 @@ Row: MIMAP-368A
 Scope: provider activation first-pattern planning with activation still closed.
 Related:
   - docs/development/current/main/phases/phase-293x/293x-984-MIMAP-368A-PROVIDER-ACTIVATION-FIRST-PATTERN-PLAN.md
-  - tools/checks/k2_wide_hako_alloc_provider_activation_first_pattern_plan_guard.sh
 ---
 
 # Hako Alloc Provider Activation First-Pattern Plan
@@ -51,9 +50,3 @@ Provider activation may only open when all of these are true:
 - No backend `.inc` matcher by app, box, owner, or row name.
 - No source-level worker-local or concurrency surface.
 - No cross-function `Result` direct ABI or runtime sum materialization.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_provider_activation_first_pattern_plan_guard.sh
-```

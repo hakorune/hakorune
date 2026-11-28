@@ -70,10 +70,6 @@ add backend .inc matchers
 
 ## Guard
 
-```text
-tools/checks/k2_wide_mimalloc_facade_huge_backing_set_helper_guard.sh
-```
-
 The guard pins the helper export, README/index entries, replacement of the
 parallel `unreserved_bases` / `unreserved_bytes` route fields, and absence of
 provider / host allocator replacement.

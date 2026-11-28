@@ -49,9 +49,6 @@ apps/mimalloc-page-free-list-pilot-proof/main.hako
 
 Guard entry:
 
-```text
-tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh
-```
 
 The guard must remain a direct page/free-list contract. It must not become a broad
 allocator facade test.

@@ -50,9 +50,5 @@ global allocator installation closed.
 
 ## Validation
 
-```text
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_execution_closeout_guard.sh
-```
-
 The closeout re-runs the MIMAP-448A and MIMAP-449A L2 guards. It does not run C
 mimalloc itself.

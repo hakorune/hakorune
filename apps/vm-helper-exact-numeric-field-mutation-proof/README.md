@@ -13,7 +13,3 @@ Stop line
 - No performance claim.
 
 Run
-
-```bash
-tools/checks/k2_wide_vm_exact_numeric_helper_field_mutation_guard.sh
-```

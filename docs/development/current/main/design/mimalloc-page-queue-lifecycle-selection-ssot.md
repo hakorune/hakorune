@@ -30,7 +30,6 @@ The owner observes scalar page lifecycle state and selects pages in this order:
 
 ```text
 apps/mimalloc-page-queue-lifecycle-selection-proof/main.hako
-tools/checks/k2_wide_mimalloc_page_queue_lifecycle_selection_guard.sh
 ```
 
 Next row: `MIMAP-011 allocator facade lifecycle route pilot`.

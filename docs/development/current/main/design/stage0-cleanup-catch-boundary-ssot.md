@@ -9,7 +9,6 @@ Related:
   - src/parser/statements/exceptions.rs
   - src/mir/builder/control_flow/exception/try_catch.rs
   - src/mir/builder/control_flow/joinir/control_tree_capability_guard.rs
-  - tools/checks/k2_wide_stage0_cleanup_catch_boundary_guard.sh
 ---
 
 # Stage0 Cleanup/Catch Boundary
@@ -92,12 +91,6 @@ unless the row explicitly owns exception semantics.
 
 ## Acceptance
 
-The guard for this SSOT is:
-
-```bash
-bash tools/checks/k2_wide_stage0_cleanup_catch_boundary_guard.sh
-```
-
-Until C′ R0 replaces this bridge, it checks legacy parser freeze tags and
-JoinIR strict hints. Passing it does not promote catch or postfix cleanup to
-the target language.
+Until C′ R0 replaces this bridge, legacy parser freeze tags and JoinIR strict
+hints record the compatibility boundary. Catch and postfix cleanup remain
+reserved in the target language.

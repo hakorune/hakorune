@@ -30,9 +30,3 @@ The guard checks the current host-replacement preflight chain:
 - No `#[global_allocator]`.
 - No hidden env, implicit discovery, or process-global activation config.
 - No source-level worker-local or concurrency surface.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_host_replacement_backend_matcher_no_growth_closeout_guard.sh
-```

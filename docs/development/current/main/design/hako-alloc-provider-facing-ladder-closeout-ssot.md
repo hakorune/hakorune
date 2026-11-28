@@ -6,7 +6,6 @@ Row: MIMAP-366A
 Scope: provider-facing ladder closeout before activation first-pattern.
 Related:
   - docs/development/current/main/phases/phase-293x/293x-982-MIMAP-366A-PROVIDER-FACING-LADDER-CLOSEOUT.md
-  - tools/checks/k2_wide_hako_alloc_provider_facing_ladder_closeout_guard.sh
 ---
 
 # Hako Alloc Provider-Facing Ladder Closeout
@@ -35,9 +34,3 @@ hooks, `#[global_allocator]`, and backend owner-name matchers remain closed.
 - No backend `.inc` matcher by app, box, owner, or row name.
 - No source-level worker-local or concurrency surface.
 - No cross-function `Result` direct ABI or runtime sum materialization.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_provider_facing_ladder_closeout_guard.sh
-```

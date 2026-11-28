@@ -43,5 +43,4 @@ Represented fields:
 
 ```text
 apps/mimalloc-lifecycle-integration-pilot-proof/main.hako
-tools/checks/k2_wide_mimalloc_lifecycle_integration_pilot_guard.sh
 ```

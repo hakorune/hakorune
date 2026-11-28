@@ -339,7 +339,6 @@ The row is fixed by the direct proof app and guard:
 
 ```text
 apps/mimalloc-page-free-list-pilot-proof/main.hako
-tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh
 ```
 
 This closes the page/free-list slice for the mimalloc blueprint lane. Decommit,
@@ -448,7 +447,6 @@ Proof and guard:
 
 ```text
 apps/mimalloc-object-lifecycle-queue-proof/main.hako
-tools/checks/k2_wide_mimalloc_object_lifecycle_queue_exe_guard.sh
 ```
 
 Next candidate row: `MIMAP-013 facade composition over object-backed lifecycle

@@ -38,10 +38,6 @@ hidden env / implicit discovery / process-global activation config
 
 ## Validation
 
-```text
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_benchmark_execution_preflight_closeout_guard.sh
-```
-
 The closeout re-runs the MIMAP-436A and MIMAP-437A L2 guards. It does not add
 L3 benchmark evidence; actual benchmark execution belongs to a later explicit
 row.

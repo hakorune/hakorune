@@ -365,14 +365,6 @@ Physical archive moves are `DOCS-SLIM-002+`.
 
 `DOCS-SLIM-007` owns the lifecycle ladder resolver adoption:
 
-- convert `k2_wide_lifecycle_birth_new_only_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_parser_birth_direct_call_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_parser_birth_diagnostic_hint_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_reuse_lifecycle_explicit_methods_guard.sh` to use
-  `guard_require_phase293x_card`
 - keep lifecycle / parser / hako_alloc behavior unchanged
 - do not physically move old cards yet
 
@@ -380,12 +372,6 @@ Physical archive moves are `DOCS-SLIM-002+`.
 
 `DOCS-SLIM-008` owns the recent cleanup guard resolver adoption:
 
-- convert `k2_wide_looprange_ast_rename_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_loopclean_while_parser_facade_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_clean_stage1_lowering_stmt_split_guard.sh` to use
-  `guard_require_phase293x_card`
 - keep parser / Stage1 lowering behavior unchanged
 - do not physically move old cards yet
 
@@ -398,8 +384,6 @@ Physical archive moves are `DOCS-SLIM-002+`.
 - convert `k2_wide_check_block_surface_guard.sh` to use
   `guard_require_phase293x_card`
 - convert `k2_wide_compound_assignment_surface_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_guard_else_surface_guard.sh` to use
   `guard_require_phase293x_card`
 - keep parser / syntax / proof app behavior unchanged
 - do not physically move old cards yet
@@ -430,12 +414,6 @@ Physical archive moves are `DOCS-SLIM-002+`.
 
 `DOCS-SLIM-012` owns the inline record probe resolver adoption:
 
-- convert `k2_wide_arraybox_inline_record_probe_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_arraybox_inline_record_plan_probe_guard.sh` to use
-  `guard_require_phase293x_card`
-- convert `k2_wide_metadata_store_indexed_read_guard.sh` to use
-  `guard_require_phase293x_card`
 - remove landed-history phase README pins from the trio
 - keep probe, plan, metadata-store, and check-index assertions unchanged
 - do not physically move old cards yet

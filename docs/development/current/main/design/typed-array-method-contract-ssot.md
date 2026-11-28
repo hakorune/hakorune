@@ -58,9 +58,3 @@ row does not introduce a new Array-specific JSON node.
 - No `PackedArray<T>` fallback to ordinary `Array<T>` / `ArrayBox`.
 - No backend or ArrayBox route proof. `ARRAY-002D` owns the backend guard.
 - No aliases such as `len()` / `size()` in canonical typed `Array<T>` source.
-
-## Guard
-
-```bash
-bash tools/checks/k2_wide_array_typed_method_contract_guard.sh
-```

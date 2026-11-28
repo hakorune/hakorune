@@ -90,9 +90,6 @@ M103 must keep all activation behavior inactive:
 
 M103 uses a focused row guard:
 
-```text
-tools/checks/k2_wide_allocator_provider_proof_validation_guard.sh
-```
 
 That guard is intentionally not registered as another per-row step in
 `tools/checks/k2_wide_allocator_gate.sh`. It must prove that absence so the

@@ -6,7 +6,6 @@ Row: MIMAP-374A
 Scope: provider activation explicit-input contract with activation closed.
 Related:
   - docs/development/current/main/phases/phase-293x/293x-990-MIMAP-374A-PROVIDER-ACTIVATION-EXPLICIT-INPUT-CONTRACT.md
-  - tools/checks/k2_wide_hako_alloc_provider_activation_explicit_input_contract_guard.sh
 ---
 
 # Hako Alloc Provider Activation Explicit-Input Contract
@@ -45,9 +44,3 @@ discovery, or backend owner-name matchers.
 - No backend `.inc` matcher by app, box, owner, or row name.
 - No source-level worker-local or concurrency surface.
 - No cross-function `Result` direct ABI or runtime sum materialization.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_provider_activation_explicit_input_contract_guard.sh
-```

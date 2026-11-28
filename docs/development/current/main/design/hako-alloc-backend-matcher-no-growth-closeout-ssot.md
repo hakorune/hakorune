@@ -6,7 +6,6 @@ Row: MIMAP-354A
 Scope: backend matcher no-growth closeout after provider inactive boundary.
 Related:
   - docs/development/current/main/phases/phase-293x/293x-970-MIMAP-354A-BACKEND-MATCHER-NO-GROWTH-CLOSEOUT.md
-  - tools/checks/k2_wide_hako_alloc_backend_matcher_no_growth_closeout_guard.sh
 ---
 
 # Hako Alloc Backend Matcher No-Growth Closeout
@@ -41,9 +40,3 @@ The no-growth guard checks the current first-real-seam chain:
 - No host allocator replacement.
 - No hooks or `#[global_allocator]`.
 - No source-level worker-local or concurrency surface.
-
-## Validation
-
-```bash
-bash tools/checks/k2_wide_hako_alloc_backend_matcher_no_growth_closeout_guard.sh
-```

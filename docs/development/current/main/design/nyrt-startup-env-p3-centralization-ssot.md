@@ -13,7 +13,6 @@ Related:
   - crates/nyash_kernel/src/entry.rs
   - src/config/env/stage1.rs
   - docs/reference/environment-variables.md
-  - tools/checks/k2_wide_phase296x_nyrt_startup_env_p3_centralization_guard.sh
 ---
 
 # NYRT-ENV-006 P3 Centralization Implementation

@@ -13,7 +13,6 @@ Related:
   - src/runner/stage1_bridge/env/runtime_defaults.rs
   - src/config/env/mir_flags.rs
   - src/config/env/runner_flags.rs
-  - tools/checks/k2_wide_phase296x_nyrt_startup_env_centralization_priority_guard.sh
 ---
 
 # NYRT-ENV-002 NyRT Startup Env Centralization Priority
