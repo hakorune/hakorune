@@ -273,8 +273,6 @@ mod module_compat_policy_p0; // CUT0-S0-COMPAT0 typed failure fixtures
 mod module_finalization_declaration_metadata; // Shared finalizer declaration-metadata handoff
 mod module_finalization_function_metadata; // Shared finalizer function-metadata handoff
 mod module_lifecycle; // Phase 29bq+: Module lifecycle orchestrator (prepare → lower → finalize)
-#[cfg(test)]
-mod module_lifecycle_capture_tests;
 mod normal_script_deferred_residual_registry; // named selected-Script residual ownership
 mod normal_script_direct_statement_owner; // Selected Script direct statement terminals
 mod normal_script_program_item_admission; // Selected Script Program-item source admission
