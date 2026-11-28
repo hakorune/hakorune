@@ -7,6 +7,7 @@
 # - core MIR model type / compiler facade, or
 # - refresh orchestration entry point.
 ArrayElementWriteKind
+ArrayReadSiteId
 ArrayWriteProducerKind
 ArrayWriteSiteId
 BarrierOp
@@ -41,7 +42,6 @@ NormalCompileRequestV1
 NormalProgramCompileRequestErrorV1
 RejectedNormalProgramCompileRequestV1
 LocalSlotId
-ResolvedModuleLoweringInputV1
 SpannedInstruction
 TypeOpKind
 UnaryOp
