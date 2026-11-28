@@ -7,7 +7,7 @@
 #[cfg(test)]
 use super::calls::LegacyFunctionPendingSessionV1;
 use super::calls::{
-    CanonicalFunctionSessionErrorV1, PendingFunctionSessionCloseV1,
+    CanonicalFunctionSessionErrorV1,
 };
 use super::function_signature_lookup::FunctionSignatureLookupV1;
 #[cfg(test)]
@@ -313,32 +313,6 @@ impl ModuleLoweringPortV1<'_> {
         let pending = builder
             .capture_resolved_function_pending_session_v1(&symbol, lower)
             .map_err(ModuleLoweringPortChildErrorV1::Session)?;
-        pending.complete_before_restore(|draft| {
-            let prepared = self
-                .prepare_draft_admission(
-                    key,
-                    symbol,
-                    arity,
-                    DraftPublicationPolicyV1::CanonicalRejectDuplicate,
-                )
-                .map_err(ModuleLoweringPortChildErrorV1::Admission)?;
-            prepared
-                .seal(draft)
-                .map_err(ModuleLoweringPortChildErrorV1::Admission)?
-                .collect();
-            Ok(())
-        })
-    }
-
-    /// Commit one already-captured resolved child after all body/header loans
-    /// have ended.  S0 exposes the commit-only terminal but keeps it
-    /// disconnected from production callers until the re-entrant cutover.
-    pub(in crate::mir::builder) fn commit_resolved_pending(
-        &mut self,
-        pending: PendingFunctionSessionCloseV1<'_>,
-        admission: ResolvedChildDraftAdmissionV1,
-    ) -> Result<(), ModuleLoweringPortChildErrorV1> {
-        let (key, symbol, arity) = admission.collector_parts();
         pending.complete_before_restore(|draft| {
             let prepared = self
                 .prepare_draft_admission(

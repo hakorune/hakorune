@@ -25,6 +25,13 @@ use crate::mir::MirType;
 // Phase 200-3: Contract verification functions are in merge/mod.rs (private module access)
 
 /// JoinIR 関数ID（MIR 関数とは別 ID でもよい）
+///
+/// ```
+/// use nyash_rust::mir::join_ir::{JoinContId, JoinFuncId};
+/// let func_id = JoinFuncId::new(42);
+/// let continuation = JoinContId::new(func_id.0);
+/// assert_eq!(continuation.0, func_id.0);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct JoinFuncId(pub u32);
 
@@ -33,25 +40,16 @@ impl JoinFuncId {
         JoinFuncId(id)
     }
 
-    /// JoinFuncId を JoinContId に変換
-    ///
-    /// # Use Case
-    /// Jump 命令で関数を continuation として使う場合
-    /// ```rust
-    /// let func_id = JoinFuncId(42);
-    /// let cont_id = func_id.as_cont();
-    /// Jump { cont: cont_id, args: vec![], cond: None }
-    /// ```
-    ///
-    /// # Phase 34-7 Note
-    /// JoinFuncId と JoinContId は別の newtype だが、内部的には同じ u32 ID を共有する。
-    /// この変換は型レベルでの役割の明示（関数 vs 継続）を可能にする。
-    pub fn as_cont(self) -> JoinContId {
-        JoinContId(self.0)
-    }
 }
 
 /// 継続（join / ループ step / exit continuation）を識別するID
+///
+/// ```
+/// use nyash_rust::mir::join_ir::{JoinContId, JoinFuncId};
+/// let continuation = JoinContId::new(42);
+/// let func_id = JoinFuncId::new(continuation.0);
+/// assert_eq!(func_id.0, continuation.0);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct JoinContId(pub u32);
 
@@ -60,20 +58,6 @@ impl JoinContId {
         JoinContId(id)
     }
 
-    /// JoinContId を JoinFuncId に変換
-    ///
-    /// # Use Case
-    /// 継続 ID を関数 ID として参照する場合（JoinModule の functions map でルックアップ時など）
-    /// ```rust
-    /// let cont_id = JoinContId(42);
-    /// let func = join_module.functions.get(&cont_id.as_func())?;
-    /// ```
-    ///
-    /// # Phase 34-7 Note
-    /// JoinIR では継続も関数として実装されるため、この変換が必要になる。
-    pub fn as_func(self) -> JoinFuncId {
-        JoinFuncId(self.0)
-    }
 }
 
 /// 変数ID（Phase 26-H では MIR の ValueId を再利用）
@@ -216,7 +200,7 @@ pub enum JoinInst {
     /// ```rust
     /// // ✅ 正解: 条件付き早期 return
     /// Jump {
-    ///     cont: k_exit_id.as_cont(),
+    ///     cont: JoinContId::new(k_exit_id.0),
     ///     args: vec![acc],
     ///     cond: Some(exit_cond),  // exit_cond が true なら k_exit へ
     /// }

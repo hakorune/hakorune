@@ -33,15 +33,6 @@ pub trait LoopBuilderApi {
     fn seal_block(&mut self, _block: BasicBlockId) -> Result<(), String> {
         Err("seal_block not implemented".into())
     }
-    /// Insert a phi at block start
-    fn insert_phi_at_block_start(
-        &mut self,
-        _block: BasicBlockId,
-        _dst: ValueId,
-        _inputs: Vec<(BasicBlockId, ValueId)>,
-    ) -> Result<(), String> {
-        Err("insert_phi_at_block_start not implemented".into())
-    }
 }
 
 // Legacy wiring for `MirBuilder` lives in `src/mir/builder/loop_api_impl.rs`

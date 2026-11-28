@@ -8,11 +8,7 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 /// MIR への読み取り専用ビュー
 pub trait MirQuery {
-    /// ブロック内の命令列（PHI を含む）を順序付きで返す
-    fn insts_in_block(&self, bb: BasicBlockId) -> &[MirInstruction];
 
-    /// ブロックの後続（succs）を決定的順序で返す
-    fn succs(&self, bb: BasicBlockId) -> Vec<BasicBlockId>;
 
     /// 命令が読む（use する）ValueId のリスト
     fn reads_of(&self, inst: &MirInstruction) -> Vec<ValueId>;
@@ -33,25 +29,7 @@ impl<'m> MirQueryBox<'m> {
 }
 
 impl<'m> MirQuery for MirQueryBox<'m> {
-    fn insts_in_block(&self, bb: BasicBlockId) -> &[MirInstruction] {
-        static EMPTY: &[MirInstruction] = &[];
-        self.mir
-            .blocks
-            .get(&bb)
-            .map(|bb| bb.instructions.as_slice())
-            .unwrap_or(EMPTY)
-    }
 
-    fn succs(&self, bb: BasicBlockId) -> Vec<BasicBlockId> {
-        let mut v: Vec<_> = self
-            .mir
-            .blocks
-            .get(&bb)
-            .map(|bb| bb.successors.iter().copied().collect())
-            .unwrap_or_else(Vec::new);
-        v.sort_by_key(|b| b.0);
-        v
-    }
 
     fn reads_of(&self, inst: &MirInstruction) -> Vec<ValueId> {
         use MirInstruction::*;
