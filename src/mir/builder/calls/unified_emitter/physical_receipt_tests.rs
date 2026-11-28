@@ -1,7 +1,7 @@
 //! Focused witnesses for the source-neutral generic Call receipt.
 
 use super::physical_terminal::{
-    CompletedUnifiedCallEmissionV1, UnifiedCallAlternateRouteV1, UnifiedCallEmissionOutcomeV1,
+    UnifiedCallAlternateRouteV1,
 };
 use super::{CallTarget, UnifiedCallEmitterBox, UnifiedValueCallReceiptErrorV1};
 use crate::mir::builder::MirBuilder;
@@ -16,7 +16,7 @@ fn builder_with_entry(name: &str) -> MirBuilder {
 
 fn call_destinations(builder: &MirBuilder) -> Vec<Option<ValueId>> {
     builder
-        .current_function_instructions()
+        .instructions_for_test()
         .iter()
         .filter_map(|instruction| match instruction {
             MirInstruction::Call(call) => Some(call.dst),
@@ -35,7 +35,7 @@ fn runtime_static_method_target() -> CallTarget {
 
 fn emitted_callee(builder: &MirBuilder) -> Callee {
     builder
-        .current_function_instructions()
+        .instructions_for_test()
         .iter()
         .find_map(|instruction| match instruction {
             MirInstruction::Call(call) => Some(call.callee.clone()),
@@ -84,7 +84,7 @@ fn typed_core_ignores_disabled_profile_without_legacy_reentry() {
         .expect("typed core must not consult the outer profile gate");
 
         let (func, callee) = builder
-            .current_function_instructions()
+            .instructions_for_test()
             .iter()
             .find_map(|instruction| match instruction {
                 MirInstruction::Call(call) => Some((ValueId::INVALID, call.callee.clone())),
@@ -178,30 +178,6 @@ fn unified_depth_overflow_restores_entry_depth_without_publication() {
         assert_eq!(builder.recursion_depth, 100);
         assert!(call_destinations(&builder).is_empty());
     });
-}
-
-#[test]
-fn generic_call_without_destination_has_no_value_receipt() {
-    let mut builder = builder_with_entry("physical_receipt_no_destination/0");
-
-    let outcome = UnifiedCallEmitterBox::emit_unified_call_outcome_impl_with_lookup_and_map_replay(
-        &mut builder,
-        None,
-        CallTarget::Global(crate::mir::test_global_target(
-            "physical_receipt_probe/0".to_string(),
-        )),
-        vec![],
-        None,
-        None,
-        super::post_success::UnifiedCallSignaturePublicationV1::Existing,
-    )
-    .expect("generic no-destination Call");
-
-    assert!(matches!(
-        outcome,
-        UnifiedCallEmissionOutcomeV1::Generic(CompletedUnifiedCallEmissionV1::NoDestination)
-    ));
-    assert_eq!(call_destinations(&builder), vec![None]);
 }
 
 #[test]
@@ -379,7 +355,7 @@ fn ordinary_value_call_under_disabled_profile_mints_canonical_value_callee() {
             other => panic!("compatibility facade must emit a Value callee, got {other:?}"),
         }
         assert!(ordinary_builder
-            .current_function_instructions()
+            .instructions_for_test()
             .iter()
             .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
     });

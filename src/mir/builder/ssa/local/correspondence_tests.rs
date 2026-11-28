@@ -104,7 +104,7 @@ fn ordinary_arithmetic_propagates_selected_reentry_failure_before_consumer_appen
         "unexpected refusal before the selected reentry check: {error}"
     );
     assert!(!builder
-        .current_function_instructions()
+        .instructions_for_test()
         .iter()
         .any(|row| matches!(
             row,
@@ -408,13 +408,13 @@ fn selected_child_emission_failure_publishes_no_parent_cache_or_relation() {
             let target = builder.core_ctx.next_block();
             crate::mir::builder::emission::branch::emit_jump(&mut builder, target).unwrap();
             builder.start_new_block(target).unwrap();
-            let before = builder.current_function_instructions();
+            let before = builder.instructions_for_test();
             let error = super::super::checked_scalar_arg(&mut builder, parent).unwrap_err();
             assert!(
                 error.contains("builder/non_dominating_copy"),
                 "actual child Copy emission must fail: {error}"
             );
-            assert_eq!(builder.current_function_instructions(), before);
+            assert_eq!(builder.instructions_for_test(), before);
             assert!(builder.function_state.local_ssa_map.is_empty());
             assert!(builder.function_state.local_ssa_correspondence.is_empty());
         },
@@ -439,7 +439,7 @@ fn consumer_handoff_is_atomic_and_rejects_resend_without_replacing_loans() {
             _ => unreachable!("source integer law"),
         };
         let (completed, relations) = builder
-            .build_source_scalar_from_values_recorded(operator, left, right)
+            .build_source_scalar_with_divisor_from_values_recorded(operator, left, right, None)
             .unwrap();
         let function = builder.function_state.current_function.as_ref().unwrap();
         let original = ledger
@@ -581,7 +581,7 @@ fn same_block_selected_scalar_reuses_original_producer_and_facts() {
         .local_ssa_correspondence
         .install_scalar_original(function, Rc::clone(&original))
         .unwrap();
-    let instructions = builder.current_function_instructions();
+    let instructions = builder.instructions_for_test();
     let types = builder.function_state.type_ctx.value_types.clone();
     let literals = builder.function_state.type_ctx.string_literals.clone();
     let (actual, relation) = super::super::checked_scalar_arg(&mut builder, value).unwrap();
@@ -591,7 +591,7 @@ fn same_block_selected_scalar_reuses_original_producer_and_facts() {
     relation
         .verify(builder.function_state.current_function.as_ref().unwrap())
         .unwrap();
-    assert_eq!(builder.current_function_instructions(), instructions);
+    assert_eq!(builder.instructions_for_test(), instructions);
     assert_eq!(builder.function_state.type_ctx.value_types, types);
     assert_eq!(builder.function_state.type_ctx.string_literals, literals);
     let index = &builder.function_state.local_ssa_correspondence;
@@ -740,9 +740,9 @@ fn positive_divisor_preserves_copy_origin_and_rejects_reordered_source() {
     block.instructions.swap(original, copy);
     assert!(relation.verify(&reordered).is_err());
     builder.function_state.current_function = Some(reordered);
-    let before = builder.current_function_instructions().len();
+    let before = builder.instructions_for_test().len();
     assert!(super::super::checked_positive_divisor_arg(&mut builder, copied, 7).is_err());
-    assert_eq!(builder.current_function_instructions().len(), before);
+    assert_eq!(builder.instructions_for_test().len(), before);
     // Invalid origins must fail before any materialization, even when a
     // previously completed correspondence remains cached in the builder.
     for case in 0..5 {
@@ -788,12 +788,12 @@ fn positive_divisor_preserves_copy_origin_and_rejects_reordered_source() {
             }
         }
         builder.function_state.current_function = Some(invalid);
-        let before = builder.current_function_instructions().len();
+        let before = builder.instructions_for_test().len();
         assert!(
             super::super::checked_positive_divisor_arg(&mut builder, copied, 7).is_err(),
             "invalid origin {case}"
         );
-        assert_eq!(builder.current_function_instructions().len(), before);
+        assert_eq!(builder.instructions_for_test().len(), before);
     }
     let (mut chained, root) = fixture();
     let mut tail = root;

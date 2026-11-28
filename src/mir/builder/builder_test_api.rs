@@ -2,6 +2,66 @@ use super::MirBuilder;
 use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirInstruction, MirType, ValueId};
 
 impl MirBuilder {
+    pub(crate) fn new_typed_value_for_test(
+        &mut self,
+        kind: hakorune_mir_core::MirValueKind,
+    ) -> hakorune_mir_core::TypedValueId {
+        let id = self.alloc_value_for_test();
+        self.register_value_kind(id, kind);
+        hakorune_mir_core::TypedValueId::new(id, kind)
+    }
+
+    pub(crate) fn is_value_parameter_for_test(&self, id: ValueId) -> bool {
+        self.get_value_kind(id).is_some_and(|kind| kind.is_parameter())
+    }
+
+    pub(in crate::mir::builder) fn prepare_module_for_test(&mut self) -> Result<(), String> {
+        self.prepare_normal_default_module()?;
+        if crate::config::env::builder_build_static_main_entry() {
+            self.comp_ctx.callable_main_compatibility_policy =
+                super::module_compat_policy::CallableMainCompatibilityPolicyV1::Required;
+        }
+        self.open_module_main_wrapper(crate::config::env::builder_safepoint_entry())
+    }
+
+    pub(in crate::mir::builder) fn finalize_module_for_test(
+        &mut self,
+        result: ValueId,
+    ) -> Result<crate::mir::MirModule, String> {
+        self.finalize_module_with_root_validation(result, None, |_| {
+            Ok(crate::mir::function::RootOrdinaryNewObservation::NotIssued)
+        })
+    }
+
+    pub(in crate::mir) fn instructions_for_test(&self) -> Vec<super::MirInstruction> {
+        self.function_state
+            .current_function
+            .as_ref()
+            .into_iter()
+            .flat_map(|function| function.blocks.values())
+            .flat_map(|block| block.instructions.iter().cloned())
+            .collect()
+    }
+
+    pub(in crate::mir) fn value_type_for_test(&self, value: super::ValueId) -> Option<&super::MirType> {
+        self.function_state.type_ctx.value_types.get(&value)
+    }
+
+    pub(in crate::mir) fn record_value_origin_span_for_test(
+        &mut self,
+        value: super::ValueId,
+        span: crate::ast::Span,
+    ) {
+        self.function_state.value_origins.value_origin_spans.insert(value, span);
+    }
+
+    pub(in crate::mir) fn value_origin_span_for_test(
+        &self,
+        value: super::ValueId,
+    ) -> Option<crate::ast::Span> {
+        self.function_state.value_origins.span(value)
+    }
+
     pub(crate) fn emit_debug_policy_bits_for_test(&self) -> [bool; 8] {
         let policy = *self.comp_ctx.emit_debug_policy();
         [

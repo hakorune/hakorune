@@ -371,7 +371,7 @@ mod tests {
             let entry = crate::mir::builder::normal_callable_binding_materialization_port::CallableEntryShapeV1::Static { parameter_count: names.len() }
                 .prepare_values(&builder).unwrap();
             let (carriers, _) = state
-                .prepare_borrowed_entry_carriers(&entry, &builder)
+                .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
                 .unwrap()
                 .unwrap();
             state.install_entry_values(&entry).unwrap();
@@ -514,7 +514,7 @@ mod tests {
                     parameter_count: builder.function_state.current_function.as_ref().unwrap().params.len(),
                 }.prepare_values(&builder).unwrap();
                 let (carriers, projected) = state
-                    .prepare_borrowed_entry_carriers(&entry, &builder)
+                    .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
                     .unwrap()
                     .unwrap();
                 assert!(

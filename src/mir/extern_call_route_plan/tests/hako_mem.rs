@@ -51,7 +51,7 @@ fn refresh_function_extern_call_routes_records_hako_mem_free_route() {
     assert_eq!(route.source_symbol(), "hako_mem_free/1");
     assert_eq!(route.key_value(), ValueId::new(1));
     assert_eq!(route.value_value(), None);
-    assert_eq!(route.result_value(), ValueId::new(2));
+    assert_eq!(route.result_value_opt(), None);
     assert_eq!(route.arity(), 1);
     assert_eq!(route.return_shape(), "c_void");
     assert_eq!(route.value_demand(), "no_payload");

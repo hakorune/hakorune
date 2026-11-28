@@ -4,7 +4,7 @@ pub(super) mod array_emission;
 use crate::ast::ASTNode;
 use crate::mir::builder::observe::types as type_trace;
 use crate::mir::builder::recursive_child_lowering::{
-    drive_legacy_expression_v1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
+    drive_legacy_expression_v1, RecursiveChildLoweringPortV1,
 };
 use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind};
 
@@ -22,14 +22,6 @@ impl super::MirBuilder {
     {
         self.build_array_literal_with_contract_and_port_v1(port, elements, None)
             .map(|(value, _)| value)
-    }
-
-    pub(super) fn build_typed_array_literal(
-        &mut self,
-        elements: Vec<ASTNode>,
-    ) -> Result<(ValueId, String), String> {
-        let mut port = RawLegacyChildLoweringPortV1;
-        self.build_typed_array_literal_with_port_v1(&mut port, elements)
     }
 
     /// Lower a typed Local array initializer without replacing the caller's
@@ -181,6 +173,7 @@ impl super::MirBuilder {
 #[cfg(test)]
 mod tests {
     include!("collection_literal_cutover_tests.rs");
+    use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
     use crate::ast::{ASTNode, LiteralValue, Span};
     use crate::mir::builder::module_draft_collector::ModuleDraftCollectorV1;
     use crate::mir::builder::module_lowering_invocation::ModuleLoweringInvocationV1;
@@ -188,7 +181,7 @@ mod tests {
         RawInvocationSourceTransportV1, RawSourceTransportPortV1,
     };
     use crate::mir::builder::recursive_child_lowering::{
-        drive_raw_legacy_expression_v1, RawInvocationChildPortV1, RecursiveChildLoweringPortV1,
+        RawInvocationChildPortV1, RecursiveChildLoweringPortV1,
     };
     use crate::mir::{MirBuilder, MirInstruction, MirType};
 
@@ -302,7 +295,7 @@ mod tests {
             let mut legacy = MirBuilder::new();
             legacy.enter_function_for_test("array_port_parity/0".to_owned());
             let legacy_value =
-                drive_raw_legacy_expression_v1(&mut legacy, root.clone()).expect("legacy Array");
+                RawLegacyChildLoweringPortV1.lower_expression(&mut legacy, root.clone()).expect("legacy Array");
 
             let mut selected = MirBuilder::new();
             selected.enter_function_for_test("array_port_parity/0".to_owned());
@@ -379,7 +372,7 @@ mod tests {
         let mut legacy = MirBuilder::new();
         legacy.enter_function_for_test("map_port_parity/0".to_owned());
         let legacy_value =
-            drive_raw_legacy_expression_v1(&mut legacy, nested_map()).expect("legacy Map");
+            RawLegacyChildLoweringPortV1.lower_expression(&mut legacy, nested_map()).expect("legacy Map");
 
         let mut selected = MirBuilder::new();
         selected.enter_function_for_test("map_port_parity/0".to_owned());

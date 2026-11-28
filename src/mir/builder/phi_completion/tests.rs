@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::{
-    CfgReadyPhiRowsV1, CompletedPhiV1, PhiCompletionPreparationErrorV1, PhiDraftV1,
+    CompletedPhiV1, PhiCompletionPreparationErrorV1, PhiDraftV1,
     PreparedPhiCompletionV1,
 };
 use crate::mir::builder::phi_type_publication::{
@@ -83,8 +83,8 @@ fn completion_prepares_normalized_rows_and_commits_type_only_after_instruction_s
         &[(block(1), value(1)), (block(2), value(2))]
     );
     assert_eq!(
-        prepared.prepared_type(),
-        &PreparedPhiTypePublicationV1::Publish(MirType::Integer)
+        prepared.prepared_type,
+        PreparedPhiTypePublicationV1::Publish(MirType::Integer)
     );
 
     let mut port = FakeCompletionPortV1::default();
@@ -92,8 +92,8 @@ fn completion_prepares_normalized_rows_and_commits_type_only_after_instruction_s
     assert_eq!(port.instruction_commits, 1);
     assert_eq!(port.type_commits, 1);
     assert_eq!(
-        completed.prepared_type(),
-        &PreparedPhiTypePublicationV1::Publish(MirType::Integer)
+        completed.prepared_type,
+        PreparedPhiTypePublicationV1::Publish(MirType::Integer)
     );
 }
 
@@ -139,46 +139,6 @@ fn generic_completion_rejects_duplicate_input_rows() {
         PhiCompletionPreparationErrorV1::DuplicateIncomingPredecessor {
             predecessor: block(1),
         }
-    );
-}
-
-#[test]
-fn cfg_ready_completion_rejects_duplicate_missing_and_phantom_rows() {
-    assert_eq!(
-        CfgReadyPhiRowsV1::verify(&[block(1), block(1)], &[(block(1), value(1))]).unwrap_err(),
-        PhiCompletionPreparationErrorV1::DuplicateExpectedPredecessor {
-            predecessor: block(1),
-        }
-    );
-    assert_eq!(
-        CfgReadyPhiRowsV1::verify(&[block(1), block(2)], &[(block(1), value(1))]).unwrap_err(),
-        PhiCompletionPreparationErrorV1::MissingIncomingPredecessor {
-            predecessor: block(2),
-        }
-    );
-    assert_eq!(
-        CfgReadyPhiRowsV1::verify(&[block(1)], &[(block(1), value(1)), (block(3), value(3))],)
-            .unwrap_err(),
-        PhiCompletionPreparationErrorV1::PhantomIncomingPredecessor {
-            predecessor: block(3),
-        }
-    );
-}
-
-#[test]
-fn cfg_ready_completion_consumes_one_sealed_row_product() {
-    let rows = CfgReadyPhiRowsV1::verify(
-        &[block(1), block(2)],
-        &[(block(2), value(2)), (block(1), value(1))],
-    )
-    .unwrap();
-    let prepared = draft()
-        .prepare_cfg_ready(rows, &integer_types(&[1, 2]), None)
-        .unwrap();
-
-    assert_eq!(
-        prepared.logical_inputs(),
-        &[(block(1), value(1)), (block(2), value(2))]
     );
 }
 
@@ -239,14 +199,45 @@ fn failed_batch_item_preparation_never_reaches_live_commit() {
     let first = draft()
         .prepare_input_completion(&[(block(1), value(1))], &integer_types(&[1]), None)
         .unwrap();
-    let second = CfgReadyPhiRowsV1::verify(&[block(2)], &[(block(3), value(3))]);
+    use crate::mir::builder::ssa::phi_input_materializer::edge_verifier::{verify_phi_edges_v1, PhiEdgeVerificationErrorV1};
+    use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirInstruction};
+    let mut function = MirFunction::new(
+        FunctionSignature {
+            name: "phi_batch_fixture/0".to_owned(),
+            params: Vec::new(),
+            return_type: MirType::Void,
+            effects: EffectMask::PURE,
+        },
+        block(2),
+    );
+    let mut predecessor = BasicBlock::new(block(2));
+    predecessor.set_terminator(MirInstruction::Jump { target: block(9), edge_args: None });
+    let mut merge = BasicBlock::new(block(9));
+    merge.add_instruction(MirInstruction::Phi {
+        dst: value(99),
+        inputs: vec![(block(3), value(3))],
+        type_hint: None,
+    });
+    function.add_block(predecessor);
+    function.add_block(merge);
+    function.update_cfg();
+    let second = verify_phi_edges_v1(&function);
     let port = FakeCompletionPortV1::default();
 
     assert_eq!(
         second.unwrap_err(),
-        PhiCompletionPreparationErrorV1::PhantomIncomingPredecessor {
-            predecessor: block(3),
-        }
+        [
+            PhiEdgeVerificationErrorV1::PhantomPredecessor {
+                block: block(9),
+                phi_ordinal: 0,
+                predecessor: block(3),
+            },
+            PhiEdgeVerificationErrorV1::MissingPredecessor {
+                block: block(9),
+                phi_ordinal: 0,
+                predecessor: block(2),
+            },
+        ]
     );
     assert_eq!(port.instruction_commits, 0);
     assert_eq!(port.type_commits, 0);

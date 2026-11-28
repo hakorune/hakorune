@@ -59,6 +59,7 @@ impl Default for ReturnDeferTransientStateV1 {
 }
 
 impl ReturnDeferTransientStateV1 {
+    #[cfg(test)]
     pub(super) fn activate(&mut self, slot: ValueId, target: BasicBlockId) {
         *self = Self::Active {
             destination: ReturnDeferDestinationV1 { slot, target },
@@ -86,16 +87,19 @@ impl ReturnDeferTransientStateV1 {
         }
     }
 
+    #[cfg(test)]
     pub(super) fn retained_slot(&self) -> Option<ValueId> {
         self.retained_destination()
             .map(|destination| destination.slot)
     }
 
+    #[cfg(test)]
     pub(super) fn retained_target(&self) -> Option<BasicBlockId> {
         self.retained_destination()
             .map(|destination| destination.target)
     }
 
+    #[cfg(test)]
     pub(super) fn emitted(&self) -> bool {
         match self {
             Self::Inactive { emitted, .. } | Self::Active { emitted, .. } => *emitted,
@@ -112,6 +116,7 @@ impl ReturnDeferTransientStateV1 {
         }
     }
 
+    #[cfg(test)]
     fn retained_destination(&self) -> Option<ReturnDeferDestinationV1> {
         match self {
             Self::Inactive {
@@ -136,10 +141,6 @@ impl ReturnDeferTransientStateV1 {
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn invalid_active_for_test() -> Self {
-        Self::InvalidActiveForTest
-    }
 }
 
 impl ReturnDeferDestinationV1 {
@@ -283,15 +284,6 @@ impl FunctionScopeStateV1 {
 }
 
 impl FunctionCompilationScratchV1 {
-    #[inline]
-    pub(super) fn is_reserved_value_id(&self, id: ValueId) -> bool {
-        self.reserved_value_ids.contains(&id)
-    }
-
-    #[inline]
-    pub(super) fn reserve_value_id(&mut self, id: ValueId) {
-        self.reserved_value_ids.insert(id);
-    }
 
     pub(super) fn register_record_local_value(
         &mut self,
@@ -361,10 +353,6 @@ pub(super) struct FunctionValueOriginFactsV1 {
 }
 
 impl FunctionValueOriginFactsV1 {
-    #[inline]
-    pub(super) fn record_span(&mut self, value: ValueId, span: Span) {
-        self.value_origin_spans.insert(value, span);
-    }
 
     #[inline]
     pub(super) fn span(&self, value: ValueId) -> Option<Span> {

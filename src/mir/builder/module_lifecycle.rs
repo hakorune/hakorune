@@ -267,14 +267,6 @@ impl RootCallableCapturePortV1 for RawInvocationChildPortV1<'_, '_> {
 impl RootCallableCapturePortV1 for RawLegacyChildLoweringPortV1 {}
 
 impl super::MirBuilder {
-    pub(super) fn prepare_module(&mut self) -> Result<(), String> {
-        crate::config::env::validate_builder_methodize_ingress_v1()
-            .map_err(|error| format!("[mir/methodize/ingress] {error}"))?;
-        self.prepare_module_with_callable_main_policy(
-            super::module_compat_policy::CallableMainCompatibilityPolicyV1::snapshot_from_legacy_ingress(),
-            crate::config::env::builder_safepoint_entry(),
-        )
-    }
 
     /// Prepare the normal/default module shell without opening the legacy
     /// `main` wrapper.  Pre-wrapper route selection must classify the
@@ -287,15 +279,6 @@ impl super::MirBuilder {
         self.prepare_module_catalog_with_callable_main_policy(
             super::module_compat_policy::CallableMainCompatibilityPolicyV1::Omitted,
         )
-    }
-
-    fn prepare_module_with_callable_main_policy(
-        &mut self,
-        callable_main_policy: super::module_compat_policy::CallableMainCompatibilityPolicyV1,
-        entry_safepoint: bool,
-    ) -> Result<(), String> {
-        self.prepare_module_catalog_with_callable_main_policy(callable_main_policy)?;
-        self.open_module_main_wrapper(entry_safepoint)
     }
 
     fn prepare_module_catalog_with_callable_main_policy(
@@ -368,19 +351,6 @@ impl super::MirBuilder {
         }
 
         Ok(())
-    }
-
-    /// Finalize MIR module after a typed or responsibility-local lowering owner.
-    ///
-    /// Execution flow:
-    /// 1. Type propagation (TypePropagationPipeline)
-    /// 2. Type hint provision (delegation to type_hint_providers)
-    /// 3. Return type inference (delegation to return_type_strategy)
-    /// 4. Module sealing (metadata, birth verification)
-    pub(super) fn finalize_module(&mut self, result_value: ValueId) -> Result<MirModule, String> {
-        self.finalize_module_with_root_validation(result_value, None, |_| {
-            Ok(crate::mir::function::RootOrdinaryNewObservation::NotIssued)
-        })
     }
 
     pub(super) fn finalize_module_with_root_validation(

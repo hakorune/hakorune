@@ -12,7 +12,7 @@ use crate::mir::{MirBuilder, ValueId};
 
 use super::super::recursive_child_lowering::{
     drive_legacy_expression_v1, DirectCallDispositionPortV1, RawAstChildLoweringPortV1,
-    RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
+    RecursiveChildLoweringPortV1,
 };
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 use crate::mir::resolved_semantics::home_new_prefix::{LocalCallArgumentV1, LocalCallObservationV1};
@@ -320,12 +320,4 @@ where
             .cloned()
             .ok_or_else(|| format!("[call-argument-descent/missing-input] index={index}"))
     }
-}
-
-pub(in crate::mir::builder) fn drive_raw_call_arguments_v1(
-    builder: &mut MirBuilder,
-    arguments: &[ASTNode],
-) -> Result<Vec<ValueId>, String> {
-    let mut port = RawLegacyChildLoweringPortV1;
-    drive_call_arguments_v1(builder, &mut port, arguments)
 }

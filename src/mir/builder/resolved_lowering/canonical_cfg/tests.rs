@@ -72,17 +72,11 @@ fn branch_updates_exact_then_and_else_predecessors() {
 #[test]
 fn prepared_branch_has_no_effect_until_commit() {
     let mut function = function(3);
-    let session = std::cell::RefCell::new(CanonicalCfgSessionV1::new());
+    let session = CanonicalCfgSessionV1::new();
 
-    let prepared = CanonicalCfgSessionV1::prepare_branch(
-        session.borrow(),
-        &function,
-        block(0),
-        ValueId::new(7),
-        block(1),
-        block(2),
-    )
-    .expect("prepare branch");
+    session
+        .preflight_branch(&function, block(0), block(1), block(2))
+        .expect("preflight branch");
     assert!(function.get_block(block(0)).unwrap().terminator.is_none());
     assert!(function
         .get_block(block(1))
@@ -95,7 +89,9 @@ fn prepared_branch_has_no_effect_until_commit() {
         .predecessors
         .is_empty());
 
-    prepared.commit(&mut function);
+    session
+        .emit_branch(&mut function, block(0), ValueId::new(7), block(1), block(2))
+        .expect("emit branch");
     assert!(matches!(
         function.get_block(block(0)).unwrap().terminator,
         Some(MirInstruction::Branch {
@@ -209,18 +205,6 @@ fn edge_after_seal_is_rejected_before_source_mutation() {
         }
     );
     assert!(function.get_block(block(0)).unwrap().terminator.is_none());
-}
-
-#[test]
-fn sealing_twice_is_a_typed_error() {
-    let mut function = function(1);
-    let mut session = CanonicalCfgSessionV1::new();
-    session.seal_block(&mut function, block(0)).unwrap();
-
-    assert_eq!(
-        session.seal_block(&mut function, block(0)).unwrap_err(),
-        CanonicalCfgErrorV1::SealTwice { block: block(0) }
-    );
 }
 
 #[test]

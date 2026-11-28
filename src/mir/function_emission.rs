@@ -41,17 +41,6 @@ pub fn emit_const_string<S: Into<String>>(f: &mut MirFunction, bb: BasicBlockId,
     dst
 }
 
-#[inline]
-pub fn emit_const_void(f: &mut MirFunction, bb: BasicBlockId) -> ValueId {
-    let dst = f.next_value_id();
-    if let Some(block) = f.get_block_mut(bb) {
-        block.add_instruction(MirInstruction::Const {
-            dst,
-            value: ConstValue::Void,
-        });
-    }
-    dst
-}
 
 #[inline]
 pub fn emit_return_value(f: &mut MirFunction, bb: BasicBlockId, value: ValueId) {

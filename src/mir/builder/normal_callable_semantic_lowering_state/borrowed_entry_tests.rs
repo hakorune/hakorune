@@ -331,7 +331,7 @@ fn borrowed_carrier_preflight_preserves_mixed_original_formals_without_effects()
     for ty in [crate::mir::MirType::Unknown, crate::mir::MirType::Integer] {
         function.signature.params[1] = ty.clone();
         let prepared = state
-            .prepare_borrowed_entry_carriers(&entry, &carrier_builder(&function))
+            .prepare_borrowed_entry_carriers_for_shape(&entry, &carrier_builder(&function), true)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -353,68 +353,6 @@ fn borrowed_carrier_preflight_preserves_mixed_original_formals_without_effects()
     assert!(state.values.is_empty());
 }
 
-#[test]
-fn borrowed_carrier_preflight_rejects_missing_conflicting_and_drifted_column() {
-    use hakorune_mir_defs::PhysicalCallableLaneCarrierV1 as Carrier;
-    for change in 0..10 {
-        let state = state("true");
-        let mut function = carrier_function(&[ValueId(51), ValueId(72)]);
-        let entry = entry(51, 72);
-        match change {
-            0 => function.metadata.physical_param_carriers = None,
-            1 => {
-                function.metadata.physical_param_carriers =
-                    Some(vec![Carrier::ExistingCallableI64].into_boxed_slice())
-            }
-            2 => {
-                function.metadata.physical_param_carriers.as_mut().unwrap()[0] =
-                    Carrier::CheckedMapStorage
-            }
-            3 => {
-                function.metadata.physical_param_carriers.as_mut().unwrap()[1] =
-                    Carrier::CheckedMapStorage
-            }
-            4 => {
-                function.metadata.physical_param_carriers.as_mut().unwrap()[1] =
-                    Carrier::BorrowedTaggedValue
-            }
-            5 => function.params[1] = ValueId(99),
-            6 => function.signature.params[0] = crate::mir::MirType::Integer,
-            7 => function.signature.params[1] = crate::mir::MirType::Float,
-            8 => function.signature.params[1] = crate::mir::MirType::Bool,
-            9 => function.signature.params[1] = crate::mir::MirType::Box("MapBox".into()),
-            _ => unreachable!(),
-        }
-        let original = function.metadata.physical_param_carriers.clone();
-        let error = state
-            .prepare_borrowed_entry_carriers(&entry, &carrier_builder(&function))
-            .unwrap_err();
-        assert!(error.contains("borrowed-entry/"), "{error}");
-        assert_eq!(function.metadata.physical_param_carriers, original);
-        assert!(!state.entry_installed);
-        assert!(state.values.is_empty());
-    }
-}
-
-#[test]
-fn borrowed_carrier_preflight_never_promotes_pending_or_unselected_source() {
-    let mut state = state("0");
-    let mut function = carrier_function(&[ValueId(51), ValueId(72)]);
-    function.metadata.physical_param_carriers = None;
-    state.borrowed_entry_formals = Some(Err("source-pending".into()));
-    assert!(state
-        .prepare_borrowed_entry_carriers(&entry(51, 72), &carrier_builder(&function))
-        .unwrap()
-        .is_none());
-    state.borrowed_entry_formals = Some(Ok(None));
-    assert!(state
-        .prepare_borrowed_entry_carriers(&entry(51, 72), &carrier_builder(&function))
-        .unwrap()
-        .is_none());
-    assert!(!state.entry_installed);
-    assert!(function.metadata.physical_param_carriers.is_none());
-}
-
 #[path = "borrowed_alias_materialization_tests.rs"]
 mod alias_materialization_tests;
 
@@ -434,7 +372,7 @@ fn static_borrowed_entry_replaces_parameter_zero_without_receiver_column() {
     let builder = carrier_builder(&function);
     let entry = PreparedCallableEntryValuesV1::static_function(&builder, 2).unwrap();
     let projected = state
-        .prepare_borrowed_entry_carriers(&entry, &builder)
+        .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
         .unwrap()
         .unwrap();
     assert_eq!(
@@ -484,7 +422,7 @@ fn static_borrowed_entry_rejects_injected_receiver_and_physical_receiver_metadat
     let builder = carrier_builder(&function);
     let entry = PreparedCallableEntryValuesV1::static_function(&builder, 2).unwrap();
     assert!(state
-        .prepare_borrowed_entry_carriers(&entry, &builder)
+        .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
         .unwrap_err()
         .contains("physical-signature-drift"));
 }

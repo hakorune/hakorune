@@ -12,6 +12,7 @@ pub(in crate::mir::builder) use crate::mir::module_invocation_identity::{
     ModuleInvocationBrandV1, ModuleInvocationFamilyV1, ModuleInvocationTokenV1,
 };
 
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::mir::builder) enum ModuleInvocationIdentityErrorV1 {
     OrdinalExhausted,
@@ -21,12 +22,14 @@ pub(in crate::mir::builder) enum ModuleInvocationIdentityErrorV1 {
     },
 }
 
+#[cfg(test)]
 impl std::fmt::Display for ModuleInvocationIdentityErrorV1 {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(formatter, "[freeze:contract][invocation_identity] {self:?}")
     }
 }
 
+#[cfg(test)]
 impl std::error::Error for ModuleInvocationIdentityErrorV1 {}
 
 #[cfg(test)]

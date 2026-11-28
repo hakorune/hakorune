@@ -75,14 +75,16 @@ impl FixtureV1 {
             .type_ctx
             .value_origin_newbox
             .insert(ValueId::new(0), OWNER.to_string());
-        builder.comp_ctx.register_user_box_with_field_decls(
-            OWNER.to_string(),
-            vec![FieldDecl {
+        builder.comp_ctx.register_user_box_declared_fields(
+            OWNER.to_string(), &[],
+            &[FieldDecl {
                 name: "items".to_string(),
                 declared_type_name: Some("ArrayBox".to_string()),
                 is_weak: false,
                 default_value: None,
             }],
+        &[],
+        &[],
         );
         Self { builder }
     }

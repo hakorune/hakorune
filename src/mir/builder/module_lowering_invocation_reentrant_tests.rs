@@ -8,7 +8,7 @@ use crate::ast::{
 };
 use crate::mir::builder::calls::CanonicalFunctionSessionErrorV1;
 use crate::mir::builder::module_lowering_invocation::{
-    LegacyChildDraftAdmissionV1, ModuleLoweringInvocationV1, ModuleLoweringPortChildErrorV1,
+    ModuleLoweringInvocationV1, ModuleLoweringPortChildErrorV1,
 };
 use crate::mir::builder::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawInvocationSourceTransportV1,
@@ -142,9 +142,9 @@ fn collect_seed(invocation: &mut ModuleLoweringInvocationV1<'_>, symbol: &str) {
         .with_module_port(|builder, port| {
             let pending = port
                 .capture_legacy_pending(builder, symbol, |_| Ok(draft(symbol)))?;
-            port.commit_legacy_pending(
+            port.commit_legacy_symbol_pending(
                 pending,
-                LegacyChildDraftAdmissionV1::legacy_symbol(symbol.into(), 0),
+                (super::module_draft_collector::FunctionDraftKeyV1::LegacySymbol(symbol.into()), symbol.into(), 0),
             )
         })
         .unwrap();
@@ -191,9 +191,9 @@ fn pending_capture_ends_before_header_loan_and_commit() {
                 assert_eq!(headers.symbol_count(), 0);
             });
 
-            port.commit_legacy_pending(
+            port.commit_legacy_symbol_pending(
                 pending,
-                LegacyChildDraftAdmissionV1::legacy_symbol("inner/0".into(), 0),
+                (super::module_draft_collector::FunctionDraftKeyV1::LegacySymbol("inner/0".into()), "inner/0".into(), 0),
             )
         })
         .unwrap();
@@ -226,9 +226,9 @@ fn rejected_commit_restores_parent_without_collector_delta() {
                 Ok(draft("inner/0"))
             })
             .unwrap();
-        port.commit_legacy_pending(
+        port.commit_legacy_symbol_pending(
             pending,
-            LegacyChildDraftAdmissionV1::legacy_symbol("wrong/0".into(), 0),
+            (super::module_draft_collector::FunctionDraftKeyV1::LegacySymbol("wrong/0".into()), "wrong/0".into(), 0),
         )
     });
 
@@ -304,9 +304,9 @@ fn raw_capture_commit_failure_matrix_preserves_prefix_and_reuse() {
             port.capture_legacy_pending(builder, "admission/0", |_| {
                 Ok(draft("admission/0"))
             })?;
-        port.commit_legacy_pending(
+        port.commit_legacy_symbol_pending(
             pending,
-            LegacyChildDraftAdmissionV1::legacy_symbol("wrong/0".into(), 0),
+            (super::module_draft_collector::FunctionDraftKeyV1::LegacySymbol("wrong/0".into()), "wrong/0".into(), 0),
         )
     });
     assert!(matches!(

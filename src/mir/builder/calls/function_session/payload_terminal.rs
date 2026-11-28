@@ -60,12 +60,6 @@ impl<'builder, P> PendingFunctionPayloadSessionCloseV1<'builder, P> {
         result
     }
 
-    pub(super) fn abort_and_restore(mut self) {
-        self.draft.take();
-        self.payload.take();
-        self.restore_parent();
-    }
-
     #[cfg(test)]
     pub(super) fn parent_is_captured(&self) -> bool {
         self.session

@@ -1,3 +1,4 @@
+use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::mir::{ConstValue, MirBuilder, MirInstruction, ValueId};
@@ -102,7 +103,7 @@ fn empty_block_emits_one_void_and_restores_lexical_scope() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("block_driver_empty/0".to_string());
 
-    let output = super::block_stmt::build_block(&mut builder, Vec::new()).unwrap();
+    let output = RawLegacyChildLoweringPortV1.lower_body(&mut builder, Vec::new()).unwrap();
 
     let void_outputs = instructions(&builder)
         .into_iter()
@@ -124,7 +125,7 @@ fn statements_lower_once_in_source_order_and_return_the_last_value() {
     builder.enter_function_for_test("block_driver_order/0".to_string());
 
     let output =
-        super::block_stmt::build_block(&mut builder, vec![integer(11), integer(22)]).unwrap();
+        RawLegacyChildLoweringPortV1.lower_body(&mut builder, vec![integer(11), integer(22)]).unwrap();
     let constants = integer_constants(&builder);
 
     assert_eq!(constants.len(), 2);
@@ -163,7 +164,7 @@ fn termination_stops_before_an_invalid_trailing_statement() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("block_driver_termination/0".to_string());
 
-    super::block_stmt::build_block(
+    RawLegacyChildLoweringPortV1.lower_body(
         &mut builder,
         vec![return_(Some(integer(7))), variable("missing")],
     )
@@ -179,7 +180,7 @@ fn successful_local_scope_restores_variable_and_binding_views() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("block_driver_local/0".to_string());
 
-    super::block_stmt::build_block(&mut builder, vec![local("inner", integer(1))]).unwrap();
+    RawLegacyChildLoweringPortV1.lower_body(&mut builder, vec![local("inner", integer(1))]).unwrap();
 
     assert!(!builder
         .function_state
@@ -198,7 +199,7 @@ fn failure_after_local_restores_scope_state_without_retry() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("block_driver_failure/0".to_string());
 
-    let error = super::block_stmt::build_block(
+    let error = RawLegacyChildLoweringPortV1.lower_body(
         &mut builder,
         vec![local("inner", integer(1)), variable("missing")],
     )

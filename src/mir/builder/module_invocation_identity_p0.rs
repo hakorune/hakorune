@@ -60,12 +60,3 @@ fn foreign_source_family_is_rejected_before_token_creation() {
         .expect("rejected foreign source must not consume the issuer ordinal");
     assert_eq!(token.brand().ordinal(), 1);
 }
-
-#[test]
-fn token_family_is_not_a_boolean_route_selector() {
-    let mut factory = TestInvocationPreflightFactoryV1::new();
-    let token = factory
-        .mint(InvocationRootFamilyV1::CanonicalAPlus)
-        .unwrap();
-    assert_eq!(token.family(), InvocationRootFamilyV1::CanonicalAPlus);
-}

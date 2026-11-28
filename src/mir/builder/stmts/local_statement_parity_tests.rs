@@ -1,6 +1,7 @@
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, FieldDecl, LiteralValue, Span};
 use crate::mir::builder::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, with_legacy_expression_recursion_guard_v1,
+    with_legacy_expression_recursion_guard_v1,
     RawLegacyChildLoweringPortV1,
 };
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
@@ -15,7 +16,7 @@ use crate::mir::value_kind::MirValueKind;
 use crate::mir::{BasicBlockId, BindingId, MirBuilder, MirInstruction, MirType, ValueId};
 
 use super::variable_stmt::{
-    build_local_statement_from_values_with_types_and_preclaims,
+    build_local_statement_from_values_with_types_and_preclaims_with_receipt_v1,
     observe_preflighted_local_statement, preflight_exact_numeric_local_initializers,
 };
 use super::{drive_local_statement_v1, RawLegacyLocalInputV1};
@@ -193,29 +194,29 @@ fn build_pre_i0_local_reference(
         let mut preclaimed = None;
         let value = match initial_values.get(index).and_then(|value| value.as_deref()) {
             Some(ASTNode::ArrayLiteral { elements, .. }) if typed_spec.is_some() => {
-                let (value, contract_id) = builder.build_typed_array_literal(elements.to_vec())?;
+                let (value, contract_id) = builder.build_typed_array_literal_with_port_v1(&mut RawLegacyChildLoweringPortV1, elements.to_vec())?;
                 preclaimed = Some((contract_id, typed_spec.expect("guarded typed spec")));
                 value
             }
             Some(ASTNode::New {
                 class, arguments, ..
             }) if builder.is_record_constructor_class(class) => {
-                builder.build_record_constructor_value(class.to_string(), arguments.to_vec())?
+                builder.build_record_constructor_value_with_port_v1(&mut RawLegacyChildLoweringPortV1, class.to_string(), arguments.to_vec())?
             }
-            Some(initializer) => drive_raw_legacy_expression_v1(builder, initializer.clone())?,
+            Some(initializer) => RawLegacyChildLoweringPortV1.lower_expression(builder, initializer.clone())?,
             None => crate::mir::builder::emission::constant::emit_null(builder)?,
         };
         evaluated_values.push(value);
         preclaimed_arrays.push(preclaimed);
     }
 
-    build_local_statement_from_values_with_types_and_preclaims(
+    build_local_statement_from_values_with_types_and_preclaims_with_receipt_v1(
         builder,
         variables,
         evaluated_values,
         declared_type_names,
         preclaimed_arrays,
-    )
+     &mut Vec::new(), &[])
 }
 
 fn snapshot(

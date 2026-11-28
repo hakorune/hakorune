@@ -303,5 +303,5 @@ fn raw_binary_source_preparation_refusal_precedes_children_and_append_without_re
     assert_eq!(child.preparations, 1);
     assert_eq!(child.children, 0);
     assert!(child.completions.is_empty());
-    assert!(builder.current_function_instructions().is_empty());
+    assert!(builder.instructions_for_test().is_empty());
 }

@@ -3,7 +3,7 @@ use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 use super::super::raw_structured_child_scope::PreparedRawChildSourceV1;
 use super::super::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
+    RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
 use super::call_argument_descent::CallArgumentDescentPortV1;
 use super::method_call_descent::{
@@ -147,7 +147,7 @@ impl RecursiveChildLoweringPortV1 for DistinctMethodCallPort {
                 syntax
             }
         };
-        drive_raw_legacy_expression_v1(builder, syntax)
+        RawLegacyChildLoweringPortV1.lower_expression(builder, syntax)
     }
 }
 

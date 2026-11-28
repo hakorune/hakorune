@@ -212,21 +212,6 @@ impl<'a> CallableLoopSourceProjectionV1<'a> {
         }
     }
 
-    pub(super) fn project(
-        self,
-        loop_site: SourceNodeSiteV1,
-    ) -> Result<VerifiedCallableSemanticLoopBindingScheduleV1, String> {
-        match self.project_disposition(loop_site)? {
-            CallableLoopBindingProjectionDispositionV1::Ready(schedule) => Ok(schedule),
-            CallableLoopBindingProjectionDispositionV1::ReadyWithBodyOnly(_) => {
-                Err(freeze("body-only-first-cohort"))
-            }
-            CallableLoopBindingProjectionDispositionV1::Outside(_) => {
-                Err(freeze("outside-first-cohort"))
-            }
-        }
-    }
-
     pub(super) fn project_disposition(
         self,
         loop_site: SourceNodeSiteV1,

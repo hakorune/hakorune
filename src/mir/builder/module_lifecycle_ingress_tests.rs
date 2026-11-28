@@ -5,12 +5,12 @@ use crate::mir::{ConstValue, MirBuilder, MirInstruction, MirType};
 fn mirbuilder_minimal_literal_integer_path_smoke() {
     let mut builder = MirBuilder::new();
     crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
-        builder.prepare_module().expect("module shell");
+        builder.prepare_module_for_test().expect("module shell");
     });
     let literal = builder
         .build_literal(LiteralValue::Integer(0))
         .expect("literal integer");
-    let module = builder.finalize_module(literal).expect("final module");
+    let module = builder.finalize_module_for_test(literal).expect("final module");
     let main = module
         .get_function("main")
         .expect("minimal literal path should create main");
@@ -38,7 +38,7 @@ fn module_ingress_retires_explicit_methodize_before_mutation() {
     let mut builder = MirBuilder::new();
     crate::test_support::with_env_var("HAKO_MIR_BUILDER_METHODIZE", "1", || {
         let error = builder
-            .prepare_module()
+            .prepare_module_for_test()
             .expect_err("retired explicit methodize must fail at ingress");
         assert!(error.contains("[rust-methodize/retired]"));
     });

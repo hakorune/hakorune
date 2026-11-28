@@ -292,7 +292,7 @@ impl CanonicalCfgSessionV1 {
         Ok(())
     }
 
-
+    #[cfg(test)]
     pub(in crate::mir::builder) fn seal_block(
         &mut self,
         function: &mut MirFunction,

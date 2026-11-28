@@ -4,16 +4,11 @@
 //! supplies its child port directly; do not add a second matcher or facade.
 mod block_expr;
 mod explicit_extern_source_port;
-mod input_view;
 mod nonmain_static_box_lifecycle;
 mod statement_surface;
 mod static_box_state;
 #[cfg(test)]
 mod tests;
-
-pub(in crate::mir::builder) use input_view::{
-    RawBodyInputViewV1, RawLegacyBodyInputV1, RawLegacyStatementInputV1, RawStatementInputViewV1,
-};
 
 pub(in crate::mir::builder) fn unsupported_raw_ast_node_error_v1(ast: &ASTNode) -> String {
     format!("Unsupported AST node type: {:?}", ast)

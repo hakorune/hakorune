@@ -49,18 +49,4 @@ impl crate::mir::loop_api::LoopBuilderApi for MirBuilder {
         }
     }
 
-    fn insert_phi_at_block_start(
-        &mut self,
-        block: BasicBlockId,
-        dst: ValueId,
-        inputs: Vec<(BasicBlockId, ValueId)>,
-    ) -> Result<(), String> {
-        crate::mir::builder::emission::phi_lifecycle::define_phi_final(
-            self,
-            block,
-            dst,
-            inputs,
-            "loop_api:insert_phi_at_block_start",
-        )
-    }
 }

@@ -5,19 +5,9 @@
 
 use super::calls::LegacyFunctionPendingSessionV1;
 use super::module_draft_collector::DraftPublicationPolicyV1;
-#[cfg(test)]
-use super::module_lowering_invocation::LegacyChildDraftAdmissionV1;
 use super::module_lowering_invocation::{ModuleLoweringPortChildErrorV1, ModuleLoweringPortV1};
 
 impl ModuleLoweringPortV1<'_> {
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn commit_legacy_pending(
-        &mut self,
-        pending: LegacyFunctionPendingSessionV1<'_>,
-        admission: LegacyChildDraftAdmissionV1,
-    ) -> Result<(), ModuleLoweringPortChildErrorV1> {
-        self.commit_legacy_symbol_pending(pending, admission.collector_parts())
-    }
 
     pub(in crate::mir::builder) fn commit_legacy_symbol_pending(
         &mut self,

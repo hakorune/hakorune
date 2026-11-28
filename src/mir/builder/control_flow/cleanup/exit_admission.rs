@@ -21,10 +21,12 @@ impl CleanupExitPolicyV1 {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn allows_return(self) -> bool {
         self.allow_return
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn allows_throw(self) -> bool {
         self.allow_throw
     }

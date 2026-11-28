@@ -223,7 +223,7 @@ mod tests {
             .binding_ctx
             .insert("outer_binding".into(), BindingId::new(17));
         state.scope.loop_header_stack.push(BasicBlockId::new(18));
-        state.compilation.reserve_value_id(ValueId::new(19));
+        state.compilation.reserved_value_ids.insert(ValueId::new(19));
         state
             .pending_phis
             .push((BasicBlockId::new(20), ValueId::new(21), "outer".into()));
@@ -257,7 +257,7 @@ mod tests {
         assert!(state.type_ctx.map_literal_value_types.is_empty());
         assert!(state.binding_ctx.is_empty());
         assert!(state.scope.loop_header_stack.is_empty());
-        assert!(!state.compilation.is_reserved_value_id(ValueId::new(19)));
+        assert!(!state.compilation.reserved_value_ids.contains(&ValueId::new(19)));
         assert!(state.pending_phis.is_empty());
         assert!(state.local_ssa_map.is_empty());
         assert!(!state.protected_region.return_defer.is_active());
@@ -323,7 +323,7 @@ mod tests {
             Some(BindingId::new(17))
         );
         assert_eq!(state.scope.loop_header_stack, vec![BasicBlockId::new(18)]);
-        assert!(state.compilation.is_reserved_value_id(ValueId::new(19)));
+        assert!(state.compilation.reserved_value_ids.contains(&ValueId::new(19)));
         assert_eq!(state.pending_phis.len(), 1);
         assert_eq!(state.local_ssa_map.len(), 1);
         assert!(state.protected_region.return_defer.is_active());

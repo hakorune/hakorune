@@ -8,7 +8,7 @@ use super::super::me_call_header_observation::{
     MeCallHeaderObservationPortV1, MeCallHeaderSourceV1, MeCallParameterObservationV1,
 };
 use super::super::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
+    RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
 use super::call_argument_descent::CallArgumentDescentPortV1;
 use super::extern_calls::EnvMethodSpec;
@@ -101,7 +101,7 @@ impl RecursiveChildLoweringPortV1 for RoutePort {
                 syntax
             }
         };
-        drive_raw_legacy_expression_v1(builder, syntax)
+        RawLegacyChildLoweringPortV1.lower_expression(builder, syntax)
     }
 }
 
@@ -269,4 +269,26 @@ pub(super) fn builder(name: &str) -> MirBuilder {
         .unwrap();
     builder.enter_function_for_test(name.to_string());
     builder
+}
+
+impl super::super::recursive_child_lowering::DirectCallDispositionPortV1 for RoutePort {}
+impl super::super::recursive_child_lowering_port::QualifiedStaticMethodHandoffPortV1 for RoutePort {}
+
+impl super::super::static_result_publication_ingress::StaticResultPublicationIngressPortV1
+    for RoutePort
+{
+    fn take_static_result_publication_ingress_v1(
+        &mut self,
+        declarations: Option<&VerifiedSameModuleCallableDeclarationCatalogV1>,
+        owner: &str,
+        method: &str,
+        argument_count: usize,
+    ) -> Result<
+        super::super::static_result_publication_ingress::StaticResultPublicationIngressV1,
+        super::super::static_result_publication_ingress::StaticResultPublicationIngressErrorV1,
+    > {
+        RawLegacyChildLoweringPortV1.take_static_result_publication_ingress_v1(
+            declarations, owner, method, argument_count,
+        )
+    }
 }

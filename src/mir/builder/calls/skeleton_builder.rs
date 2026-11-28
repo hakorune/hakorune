@@ -11,9 +11,8 @@
 use super::function_lowering;
 use crate::ast::ASTNode;
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::MirParamDecl;
 use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
-use crate::mir::{FunctionSignature, MirType};
+use crate::mir::FunctionSignature;
 
 impl MirBuilder {
     /// 🎯 箱理論: Step 2 - 関数スケルトン作成
@@ -26,38 +25,6 @@ impl MirBuilder {
         let signature =
             function_lowering::prepare_static_method_signature(func_name.clone(), params, body);
         self.install_function_skeleton(signature, Some("create_function_skeleton"))
-    }
-
-    /// Create a canonical skeleton from an already verified physical header.
-    ///
-    /// This entry deliberately does not inspect an AST body.  Return shape and
-    /// parameter representation are supplied by the upstream contract/plan;
-    /// the legacy body-aware entry remains available only to compatibility
-    /// lowering.
-    pub(in crate::mir::builder) fn create_resolved_function_skeleton(
-        &mut self,
-        func_name: String,
-        param_decls: &[MirParamDecl],
-        declared_return_type_name: Option<&str>,
-        effects: crate::mir::EffectMask,
-    ) -> Result<(), String> {
-        let signature = FunctionSignature {
-            name: func_name,
-            params: param_decls
-                .iter()
-                .map(|decl| {
-                    decl.declared_type_name
-                        .as_deref()
-                        .map(crate::mir::builder::builder_metadata::source_type_name_to_mir)
-                        .unwrap_or(MirType::Unknown)
-                })
-                .collect(),
-            return_type: declared_return_type_name
-                .map(crate::mir::builder::builder_metadata::source_type_name_to_mir)
-                .unwrap_or(MirType::Void),
-            effects,
-        };
-        self.install_function_skeleton(signature, Some("create_resolved_function_skeleton"))
     }
 
     fn install_function_skeleton(

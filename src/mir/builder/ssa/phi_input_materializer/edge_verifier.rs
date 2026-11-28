@@ -3,6 +3,7 @@
 //! This module reads terminators directly and owns no CFG-cache update, MIR
 //! rewrite, ValueId allocation, type/origin publication, or Builder state.
 
+#[cfg(test)]
 use crate::ast::Span;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -104,6 +105,7 @@ impl std::error::Error for PhiEdgeVerificationErrorV1 {}
 /// It intentionally exposes no commit. A later side-artifact closure owner
 /// must prove that positional and value-indexed artifacts can be refreshed
 /// before it may add a mutation surface.
+#[cfg(test)]
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::mir::builder) struct UnusedPhiCandidateV1 {
     block: BasicBlockId,
@@ -113,16 +115,19 @@ pub(in crate::mir::builder) struct UnusedPhiCandidateV1 {
 }
 
 /// Private non-Clone unused-Phi candidate plan.
+#[cfg(test)]
 #[derive(Debug, PartialEq)]
 pub(in crate::mir::builder) struct PreparedUnusedPhiNormalizationV1 {
     candidates: Box<[UnusedPhiCandidateV1]>,
     _seal: UnusedPhiNormalizationSealV1,
 }
 
+#[cfg(test)]
 #[derive(Debug, PartialEq)]
 struct UnusedPhiNormalizationSealV1;
 
 /// A deletion remains blocked until a positional-artifact owner closes it.
+#[cfg(test)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(in crate::mir::builder) enum UnusedPhiNormalizationErrorV1 {
     MissingInstructionSpan {
@@ -137,6 +142,7 @@ pub(in crate::mir::builder) enum UnusedPhiNormalizationErrorV1 {
     },
 }
 
+#[cfg(test)]
 impl PreparedUnusedPhiNormalizationV1 {
     /// Collects candidate rows only; it performs no live mutation.
     pub(in crate::mir::builder) fn collect(

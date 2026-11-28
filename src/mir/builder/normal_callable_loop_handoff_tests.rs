@@ -442,10 +442,13 @@ fn production_skip_while_keeps_one_carrier_and_variable_operand_rows() {
     .expect("resolved lowering input");
     let state = super::super::normal_callable_semantic_lowering_state::CallableSemanticLoweringState::from_exact_source(input)
             .expect("callable semantic lowering state");
-    let schedule = state
+    let CallableLoopBindingProjectionDispositionV1::Ready(schedule) = state
         .loop_binding_source_projection()
-        .project(SourcePathV1::root_body(1).node())
-        .expect("production Loop source coverage");
+        .project_disposition(SourcePathV1::root_body(1).node())
+        .expect("production Loop source coverage")
+    else {
+        panic!("expected ready Loop source projection");
+    };
 
     assert_eq!(
         schedule

@@ -86,7 +86,7 @@ fn borrowed_literal_original_completion_records_once_and_allows_real_reevaluatio
             |_, observed_site, value, original| {
                 assert_eq!(observed_site, &site);
                 assert!(builder
-                    .current_function_instructions()
+                    .instructions_for_test()
                     .contains(&original.1));
                 assert_eq!(original.0, builder.current_function_entry_block().unwrap());
                 values.push(value);

@@ -93,11 +93,6 @@ pub fn resolve_slot_by_type_name(type_name: &str, method: &str) -> Option<Method
     resolve_slot(ty, method)
 }
 
-/// Minimal MIR Debug Info scaffold to map IDs back to names (off by default).
-#[derive(Default, Debug, Clone)]
-pub struct MIRDebugInfo {
-    // Optionally carry reverse maps when enabled in the future.
-}
 
 /// Seed builtin slots for a type name if present in the builtin table
 fn seed_builtin_slots(type_id: BoxTypeId, type_name: &str) {

@@ -15,6 +15,7 @@ use crate::mir::normal_callable_semantic_package::{
 };
 use crate::parser::ParserNormalProgramSourceLoanV1;
 
+#[cfg(test)]
 use super::CompilationContext;
 
 /// One-shot Builder capability accepted by the package install bridge.
@@ -140,21 +141,6 @@ impl BuilderPrivateCallableLoweringScopeV1 {
         self.installed.finish_lowering()
     }
 
-    pub(in crate::mir::builder) fn open_lowering_once(
-        &mut self,
-        context: &CompilationContext,
-    ) -> Result<NormalCallableSemanticPackagePortV1<'_>, NormalCallableSemanticPackageInstallIssueV1>
-    {
-        if self.lowering_started.replace(true) {
-            return Err(NormalCallableSemanticPackageInstallIssueV1::LoweringAlreadyStarted);
-        }
-        if self.direct_call_loans.is_none() {
-            self.direct_call_loans = self.installed.take_direct_call_loans();
-        }
-        self.installed
-            .open_lowering_port(context, self.direct_call_loans.take())
-    }
-
     pub(in crate::mir::builder) fn with_lowering_once_and_program_source_loan<R>(
         &mut self,
         callback: impl for<'package, 'source> FnOnce(
@@ -213,12 +199,11 @@ mod tests {
             .expect("package install")
             .into_lowering_scope();
 
-        let first = scope
-            .open_lowering_once(&context)
+        scope
+            .with_lowering_once_and_program_source_loan(|_port, _source| ())
             .expect("first package port");
-        drop(first);
         assert!(matches!(
-            scope.open_lowering_once(&context),
+            scope.with_lowering_once_and_program_source_loan(|_port, _source| ()),
             Err(NormalCallableSemanticPackageInstallIssueV1::LoweringAlreadyStarted)
         ));
     }
@@ -249,8 +234,11 @@ mod tests {
             .with_normal_callable_install_once(&mut context, BuilderInstallConsumerV1::new())
             .expect("package install")
             .into_lowering_scope();
-        let mut port = scope.open_lowering_once(&context).expect("package port");
-        let count = port.with_declared_instance_call_locators(|view| view.row_count());
+        let count = scope
+            .with_lowering_once_and_program_source_loan(|mut port, _source| {
+                port.with_declared_instance_call_locators(|view| view.row_count())
+            })
+            .expect("package port");
         assert_eq!(count, 1);
     }
 
@@ -266,9 +254,11 @@ mod tests {
             .with_normal_callable_install_once(&mut context, BuilderInstallConsumerV1::new())
             .expect("package install")
             .into_lowering_scope();
-        let mut port = scope.open_lowering_once(&context).expect("package port");
-        let (is_no_root, count) =
-            port.with_declared_instance_call_locators(|view| (view.is_no_root(), view.row_count()));
+        let (is_no_root, count) = scope
+            .with_lowering_once_and_program_source_loan(|mut port, _source| {
+                port.with_declared_instance_call_locators(|view| (view.is_no_root(), view.row_count()))
+            })
+            .expect("package port");
         assert!(is_no_root);
         assert_eq!(count, 0);
     }

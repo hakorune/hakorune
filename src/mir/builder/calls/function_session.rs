@@ -67,17 +67,6 @@ pub(in crate::mir) enum CanonicalFunctionSessionErrorV1 {
     Publication(FunctionDraftPublicationErrorV1),
 }
 
-impl CanonicalFunctionSessionErrorV1 {
-    pub(in crate::mir) fn duplicate_function_name(&self) -> Option<&str> {
-        match self {
-            Self::Publication(FunctionDraftPublicationErrorV1::Duplicate(error)) => {
-                Some(&error.function_name)
-            }
-            _ => None,
-        }
-    }
-}
-
 impl fmt::Display for CanonicalFunctionSessionErrorV1 {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -129,7 +118,7 @@ pub(super) fn publish_function_draft(
 }
 
 impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
-    fn open(
+    pub(in crate::mir::builder) fn open(
         builder: &'builder mut MirBuilder,
         function_name: &str,
         requires_resolved_authority: bool,
@@ -346,13 +335,5 @@ impl MirBuilder {
         .run(operation)
     }
 
-    pub(in crate::mir::builder) fn with_resolved_function_lowering_session(
-        &mut self,
-        function_name: &str,
-        operation: impl FnOnce(&mut MirBuilder) -> Result<MirFunction, String>,
-    ) -> Result<(), CanonicalFunctionSessionErrorV1> {
-        CanonicalFunctionLoweringSessionV1::open(self, function_name, true)
-        .run(operation)
-    }
 
 }

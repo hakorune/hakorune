@@ -80,10 +80,12 @@ pub(super) struct VerifiedDynamicLoopCarrierSourceV1 {
 }
 
 impl VerifiedDynamicLoopCarrierSourceV1 {
+    #[cfg(test)]
     pub(super) fn condition_reads(&self) -> &[SourceExprSiteV1] {
         &self.condition_reads
     }
 
+    #[cfg(test)]
     pub(super) fn body_rebinds(&self) -> &[SourceExprSiteV1] {
         &self.body_rebinds
     }
@@ -96,10 +98,12 @@ pub(super) struct VerifiedDynamicLoopSourceV1 {
 }
 
 impl VerifiedDynamicLoopSourceV1 {
+    #[cfg(test)]
     pub(super) const fn membership(&self) -> &VerifiedCallableLoopMembershipV1 {
         &self.membership
     }
 
+    #[cfg(test)]
     pub(super) fn carriers(&self) -> &[VerifiedDynamicLoopCarrierSourceV1] {
         &self.carriers
     }
@@ -146,6 +150,7 @@ impl VerifiedSourceBackedDynamicCallableV1 {
         &self.local_initializations
     }
 
+    #[cfg(test)]
     pub(super) fn loops(&self) -> &[VerifiedDynamicLoopSourceV1] {
         &self.loops
     }

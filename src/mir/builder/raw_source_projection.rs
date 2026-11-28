@@ -9,11 +9,6 @@ use crate::ast::ASTNode;
 
 use super::main_expansion::{VerifiedMainExpansionV1, VerifiedRawRootExpansionV1};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::mir) enum RawSourceOriginV1 {
-    BareAst,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) struct RawSourceLocatorV1 {
     top_level_statement: usize,
@@ -185,49 +180,6 @@ fn function_arity(source: &ASTNode) -> Result<usize, RawSourceProjectionErrorV1>
     Ok(params.len())
 }
 
-#[derive(Debug)]
-pub(in crate::mir) struct OwnedRawSourceV1 {
-    ast: ASTNode,
-    origin: RawSourceOriginV1,
-    projection: OwnedRawRootProjectionV1,
-}
-
-impl OwnedRawSourceV1 {
-    pub(in crate::mir) fn bind(
-        ast: ASTNode,
-        origin: RawSourceOriginV1,
-    ) -> Result<Self, RawSourceProjectionErrorV1> {
-        Self::bind_with_owner(ast, origin).map_err(|(_, error)| error)
-    }
-
-    pub(in crate::mir) fn bind_with_owner(
-        ast: ASTNode,
-        origin: RawSourceOriginV1,
-    ) -> Result<Self, (ASTNode, RawSourceProjectionErrorV1)> {
-        let expansion = match VerifiedRawRootExpansionV1::from_program(&ast) {
-            Ok(expansion) => expansion,
-            Err(_) => return Err((ast, RawSourceProjectionErrorV1::RootMustBeProgram)),
-        };
-        let projection = match OwnedRawRootProjectionV1::from_verified(&ast, &expansion) {
-            Ok(projection) => projection,
-            Err(error) => return Err((ast, error)),
-        };
-        Ok(Self {
-            ast,
-            origin,
-            projection,
-        })
-    }
-
-    pub(in crate::mir) fn projection(&self) -> &OwnedRawRootProjectionV1 {
-        &self.projection
-    }
-
-    pub(in crate::mir) fn ast(&self) -> &ASTNode {
-        &self.ast
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,20 +238,22 @@ mod tests {
     #[test]
     fn projection_owns_locators_without_borrowing_the_ast() {
         let source = program();
-        let owned = OwnedRawSourceV1::bind(source, RawSourceOriginV1::BareAst).unwrap();
-        assert_eq!(owned.origin, RawSourceOriginV1::BareAst);
+        let projection = {
+            let expansion = VerifiedRawRootExpansionV1::from_program(&source).unwrap();
+            OwnedRawRootProjectionV1::from_verified(&source, &expansion).unwrap()
+        };
+        drop(source);
         let OwnedRawRootProjectionV1::App {
             main,
             static_children,
             callable_main,
-        } = owned.projection()
+        } = &projection
         else {
             panic!("expected app projection");
         };
         assert_eq!(main.symbol(), "Main.main/1");
         assert_eq!(static_children[0].symbol(), "Main.helper/2");
         assert_eq!(callable_main.method_name(), "main");
-        assert_eq!(owned.ast().to_string().is_empty(), false);
     }
 
     #[test]
@@ -311,9 +265,10 @@ mod tests {
             }],
             span: Span::unknown(),
         };
-        let owned = OwnedRawSourceV1::bind(source, RawSourceOriginV1::BareAst).unwrap();
+        let expansion = VerifiedRawRootExpansionV1::from_program(&source).unwrap();
+        let projection = OwnedRawRootProjectionV1::from_verified(&source, &expansion).unwrap();
         assert!(matches!(
-            owned.projection(),
+            projection,
             OwnedRawRootProjectionV1::Script { statement_count: 1 }
         ));
     }

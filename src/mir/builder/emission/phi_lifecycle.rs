@@ -32,6 +32,7 @@
 //! 3. PHI Insert/Update must go through this SSOT entry point (no direct writes)
 //! 4. Failures must fail-fast with Result propagation (no silent no-ops)
 
+#[cfg(test)]
 use crate::ast::Span;
 use crate::mir::builder::MirBuilder;
 use crate::mir::ssot::cf_common::{
@@ -39,8 +40,8 @@ use crate::mir::ssot::cf_common::{
 };
 use crate::mir::{BasicBlockId, MirType, ValueId};
 
+#[cfg(test)]
 mod batch_type_publication;
-
 mod transaction;
 pub(in crate::mir::builder) use transaction::{PhiToken, PhiTxn};
 #[cfg(test)]
@@ -256,6 +257,7 @@ pub(in crate::mir::builder) fn define_final_from_prepared_completion(
     Ok(())
 }
 
+#[cfg(test)]
 /// One item in a lifecycle-owned PHI batch prepend operation.
 #[derive(Debug)]
 pub(in crate::mir::builder) struct PhiBatchItem {
@@ -266,6 +268,7 @@ pub(in crate::mir::builder) struct PhiBatchItem {
     pub item_tag: String,
 }
 
+#[cfg(test)]
 /// Define an ordered batch of PHIs before the existing block body.
 ///
 /// This shape is used by loop-header PHIs. The API materializes and validates

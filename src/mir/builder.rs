@@ -143,8 +143,6 @@ pub(in crate::mir) use normal_root_execution::{
 };
 pub(in crate::mir) use normal_runtime_inputs::NormalRuntimeInputSnapshotV1;
 pub(in crate::mir) use raw_source_projection::{OwnedRawRootProjectionV1, RawSourceLocatorV1};
-#[cfg(test)]
-pub(in crate::mir) use raw_source_projection::{OwnedRawSourceV1, RawSourceOriginV1};
 mod me_call_header_observation; // ACCESS0-MEHEADER-S0 typed source snapshot
 mod metadata_context; // Phase 136 follow-up (Step 6/7): MetadataContext extraction
 mod method_call_handlers;
@@ -273,8 +271,6 @@ mod module_compat_policy_p0; // CUT0-S0-COMPAT0 typed failure fixtures
 mod module_finalization_declaration_metadata; // Shared finalizer declaration-metadata handoff
 mod module_finalization_function_metadata; // Shared finalizer function-metadata handoff
 mod module_lifecycle; // Phase 29bq+: Module lifecycle orchestrator (prepare → lower → finalize)
-#[cfg(test)]
-mod module_lifecycle_capture_tests;
 mod normal_script_deferred_residual_registry; // named selected-Script residual ownership
 mod normal_script_direct_statement_owner; // Selected Script direct statement terminals
 mod normal_script_program_item_admission; // Selected Script Program-item source admission

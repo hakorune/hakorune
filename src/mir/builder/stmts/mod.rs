@@ -153,29 +153,7 @@ mod variable_assignment_parity_tests;
 #[cfg(test)]
 mod variable_assignment_raw_tests;
 
-use super::ValueId;
-use crate::ast::ASTNode;
-
 impl super::MirBuilder {
     // ========== Block Execution ==========
 
-    /// Build a block by sequentially processing statements
-    ///
-    /// **Delegates to**: `block_stmt::build_block`
-    ///
-    /// This is the main entry point for block execution, which integrates
-    /// with the Phase 142 JoinIR suffix router for pattern detection.
-    pub(super) fn build_block(&mut self, statements: Vec<ASTNode>) -> Result<ValueId, String> {
-        super::recursive_child_lowering::drive_raw_legacy_body_v1(self, statements)
-    }
-
-    /// Build a single statement node
-    ///
-    /// **Delegates to**: `block_stmt::build_statement`
-    ///
-    /// Handles statement-level If, While, LoopRange, and delegates other
-    /// expressions to the raw statement dispatcher.
-    pub(super) fn build_statement(&mut self, node: ASTNode) -> Result<ValueId, String> {
-        super::recursive_child_lowering::drive_raw_legacy_statement_v1(self, node)
-    }
 }

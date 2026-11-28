@@ -173,7 +173,7 @@ fn legacy_completion_preserves_port_aware_instance_draft_contract() {
             .unwrap();
         let returns_value = lookup_prepared.returns_value_for_test();
         let lookup_draft = explicit_lookup
-            .finalize_function_draft_with_lookup(returns_value, None)
+            .finalize_function_draft_with_body_sources_v1(returns_value, None, None, None)
             .unwrap();
 
         assert_function_parity(&legacy_draft, &lookup_draft);

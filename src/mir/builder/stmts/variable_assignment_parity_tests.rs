@@ -1,6 +1,7 @@
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::builder::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, with_legacy_expression_recursion_guard_v1,
+    with_legacy_expression_recursion_guard_v1,
     RawLegacyChildLoweringPortV1,
 };
 use crate::mir::builder::vars::assignment_resolver::AssignmentResolverBox;
@@ -178,7 +179,7 @@ fn lower_pre_i0_assignment_reference(
     with_legacy_expression_recursion_guard_v1(builder, node_kind, move |builder| {
         builder.metadata_ctx.set_current_span(span);
         AssignmentResolverBox::ensure_declared(builder, &name)?;
-        let value = drive_raw_legacy_expression_v1(builder, *value)?;
+        let value = RawLegacyChildLoweringPortV1.lower_expression(builder, *value)?;
         builder.build_assignment_from_value(name, value)
     })
 }

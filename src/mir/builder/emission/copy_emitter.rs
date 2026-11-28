@@ -4,7 +4,7 @@
 //! strict/dev+planner_required のときだけ dominance を検査して fail-fast する。
 
 use crate::mir::verification::utils::{compute_def_blocks, compute_dominators};
-use crate::mir::{BasicBlock, BasicBlockId, MirFunction, MirInstruction, ValueId};
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum CopyEmitReason {
@@ -129,22 +129,6 @@ pub(crate) fn emit_copy_in_block(
     let block = func
         .get_block_mut(bb)
         .ok_or_else(|| format!("copy_emitter: missing block {:?}", bb))?;
-    block.add_instruction(MirInstruction::Copy { dst, src });
-    Ok(())
-}
-
-/// Emit Copy into a detached block that isn't inserted into `MirFunction` yet.
-///
-/// This is a stop-gap for code paths that construct `BasicBlock` values and
-/// attach them to a function later (e.g. block rewrites). Dominance checks are
-/// not possible here; defer to verifier / later in-function checks.
-#[inline]
-pub(crate) fn emit_copy_into_detached_block(
-    block: &mut BasicBlock,
-    dst: ValueId,
-    src: ValueId,
-    _reason: CopyEmitReason,
-) -> Result<(), String> {
     block.add_instruction(MirInstruction::Copy { dst, src });
     Ok(())
 }

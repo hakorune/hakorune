@@ -275,7 +275,7 @@ fn ordinary_index_access_records_site_metadata() {
         assign(index(var("page_table"), var("key")), int_lit(42)),
     ];
 
-    super::super::stmts::block_stmt::build_block(&mut builder, body).unwrap();
+    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
 
     assert_eq!(function.metadata.fastmem_index_access_sites.len(), 2);
@@ -334,7 +334,7 @@ fn static_u16_load_publishes_transient_integer_before_finalization() {
         "StaticDataLoad must not publish an origin fact"
     );
     let finalized = builder
-        .finalize_function_draft(false)
+        .finalize_function_draft_with_sources_v1(false, None, None)
         .expect("finalize static load test function");
     assert_eq!(
         finalized.metadata.value_types.get(&dst),

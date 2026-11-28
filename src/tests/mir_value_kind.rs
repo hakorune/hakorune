@@ -47,15 +47,15 @@ fn test_guard_bug_prevention_full_flow() {
     // Phase 26-A-4: is_value_parameter() で型安全判定
     // ✅ GUARD checkバグ修正: ValueId(0) でも正しくパラメータ判定！
     assert!(
-        builder.is_value_parameter(s_value_id),
+        builder.is_value_parameter_for_test(s_value_id),
         "ValueId(0) はパラメータ s であり、未初期化ではない！"
     );
     assert!(
-        builder.is_value_parameter(idx_value_id),
+        builder.is_value_parameter_for_test(idx_value_id),
         "ValueId(1) はパラメータ idx"
     );
     assert!(
-        !builder.is_value_parameter(local_value_id),
+        !builder.is_value_parameter_for_test(local_value_id),
         "ValueId(2) はパラメータではない"
     );
 
@@ -88,10 +88,10 @@ fn test_instance_method_parameters() {
     // receiver (me) = ValueId(0)
     // arg1 = ValueId(1)
     // arg2 = ValueId(2)
-    assert!(builder.is_value_parameter(ValueId(0)), "receiver me");
-    assert!(builder.is_value_parameter(ValueId(1)), "arg1");
-    assert!(builder.is_value_parameter(ValueId(2)), "arg2");
-    assert!(!builder.is_value_parameter(ValueId(3)), "not parameter");
+    assert!(builder.is_value_parameter_for_test(ValueId(0)), "receiver me");
+    assert!(builder.is_value_parameter_for_test(ValueId(1)), "arg1");
+    assert!(builder.is_value_parameter_for_test(ValueId(2)), "arg2");
+    assert!(!builder.is_value_parameter_for_test(ValueId(3)), "not parameter");
 
     // 型情報確認
     assert_eq!(
@@ -116,26 +116,26 @@ fn test_loop_parameter_vs_local_distinction() {
     let mut builder = MirBuilder::new();
 
     // Phase 26-A-2: new_typed_value() で各種ValueId作成
-    let limit = builder.new_typed_value(MirValueKind::Parameter(0)); // パラメータ
-    let i = builder.new_typed_value(MirValueKind::Local(0)); // ローカル変数
-    let sum = builder.new_typed_value(MirValueKind::Local(1)); // ローカル変数
-    let carrier = builder.new_typed_value(MirValueKind::LoopCarrier); // ループキャリア
+    let limit = builder.new_typed_value_for_test(MirValueKind::Parameter(0)); // パラメータ
+    let i = builder.new_typed_value_for_test(MirValueKind::Local(0)); // ローカル変数
+    let sum = builder.new_typed_value_for_test(MirValueKind::Local(1)); // ローカル変数
+    let carrier = builder.new_typed_value_for_test(MirValueKind::LoopCarrier); // ループキャリア
 
     // パラメータ判定
     assert!(
-        builder.is_value_parameter(limit.value_id()),
+        builder.is_value_parameter_for_test(limit.value_id()),
         "limit はパラメータ"
     );
     assert!(
-        !builder.is_value_parameter(i.value_id()),
+        !builder.is_value_parameter_for_test(i.value_id()),
         "i はローカル変数"
     );
     assert!(
-        !builder.is_value_parameter(sum.value_id()),
+        !builder.is_value_parameter_for_test(sum.value_id()),
         "sum はローカル変数"
     );
     assert!(
-        !builder.is_value_parameter(carrier.value_id()),
+        !builder.is_value_parameter_for_test(carrier.value_id()),
         "carrier はループキャリア"
     );
 
@@ -158,7 +158,7 @@ fn test_no_parameters_function() {
 
     // 関数: main() - パラメータなし
     // ValueId(0) からすべて未登録（デフォルトTemporary扱い）
-    assert!(!builder.is_value_parameter(ValueId(0)));
-    assert!(!builder.is_value_parameter(ValueId(1)));
-    assert!(!builder.is_value_parameter(ValueId(2)));
+    assert!(!builder.is_value_parameter_for_test(ValueId(0)));
+    assert!(!builder.is_value_parameter_for_test(ValueId(1)));
+    assert!(!builder.is_value_parameter_for_test(ValueId(2)));
 }

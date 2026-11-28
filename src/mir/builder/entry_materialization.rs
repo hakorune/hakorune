@@ -164,7 +164,7 @@ mod tests {
         RawEntryMaterializationSourceReceiptV1,
     };
     use crate::mir::builder::main_expansion::VerifiedRawRootExpansionV1;
-    use crate::mir::builder::{OwnedRawSourceV1, RawSourceOriginV1};
+    use crate::mir::builder::OwnedRawRootProjectionV1;
     use crate::parser::NyashParser;
 
     fn parse(source: &str) -> crate::ast::ASTNode {
@@ -203,21 +203,20 @@ mod tests {
 
     #[test]
     fn raw_receipt_preserves_script_required_rejection_and_source_target() {
-        let script = OwnedRawSourceV1::bind(parse("42"), RawSourceOriginV1::BareAst)
-            .expect("raw Script source");
+        let script = parse("42");
+        let expansion = VerifiedRawRootExpansionV1::from_program(&script).unwrap();
+        let script = OwnedRawRootProjectionV1::from_verified(&script, &expansion).unwrap();
         assert!(RawEntryMaterializationSourceReceiptV1::seal(
-            script.projection(),
+            &script,
             CallableMainMaterializationPolicyV1::Required,
         )
         .is_none());
 
-        let app = OwnedRawSourceV1::bind(
-            parse("static box Main { main(p0) { return 0 } }"),
-            RawSourceOriginV1::BareAst,
-        )
-        .expect("raw App source");
+        let app = parse("static box Main { main(p0) { return 0 } }");
+        let expansion = VerifiedRawRootExpansionV1::from_program(&app).unwrap();
+        let app = OwnedRawRootProjectionV1::from_verified(&app, &expansion).unwrap();
         let receipt = RawEntryMaterializationSourceReceiptV1::seal(
-            app.projection(),
+            &app,
             CallableMainMaterializationPolicyV1::Required,
         )
         .expect("raw App receipt");

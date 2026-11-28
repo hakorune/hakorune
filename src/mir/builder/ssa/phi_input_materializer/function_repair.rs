@@ -9,13 +9,6 @@ use super::edge_rematerialization::{
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 use std::collections::{HashMap, HashSet};
 
-pub(in crate::mir::builder) fn materialize_all_phi_inputs(
-    func: &mut MirFunction,
-    context: &str,
-) -> Result<usize, String> {
-    materialize_with_preserved_phis(func, context, &[])
-}
-
 pub(in crate::mir::builder) fn materialize_all_phi_inputs_with_source_v1(
     func: &mut MirFunction, context: &str, root_key: &str,
     source: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
@@ -124,12 +117,7 @@ fn prune_unused_phi_instructions(func: &mut MirFunction, preserved: &[(BasicBloc
     changed
 }
 
-pub(super) fn complete_missing_self_carried_phi_inputs(func: &mut MirFunction) -> usize {
-    let analysis = PhiInputMaterializationAnalysis::new(func);
-    complete_missing_self_carried_phi_inputs_with_analysis(func, &analysis)
-}
-
-fn complete_missing_self_carried_phi_inputs_with_analysis(
+pub(super) fn complete_missing_self_carried_phi_inputs_with_analysis(
     func: &mut MirFunction,
     analysis: &PhiInputMaterializationAnalysis,
 ) -> usize {

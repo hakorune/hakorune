@@ -203,7 +203,6 @@ enum DefKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::builder::copy_emitter::{self, CopyEmitReason};
     use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction};
 
     fn make_test_function() -> MirFunction {
@@ -237,13 +236,10 @@ mod tests {
         value_types.insert(ValueId(1), MirType::Integer);
 
         let mut bb = BasicBlock::new(BasicBlockId::new(0));
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestPhiTypeResolverCopy,
-        )
-        .unwrap();
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb);
 
         let resolver = PhiTypeResolver::new(&f, &value_types);
@@ -296,13 +292,10 @@ mod tests {
 
         let mut bb0 = BasicBlock::new(BasicBlockId::new(0));
         // Copy v2 <- v1
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb0,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestPhiTypeResolverPhiCopy,
-        )
-        .unwrap();
+        bb0.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb0);
 
         let mut bb1 = BasicBlock::new(BasicBlockId::new(1));

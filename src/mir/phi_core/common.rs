@@ -5,9 +5,6 @@
  * predicate set checks here for both if/loop PHI normalization.
  */
 
-/// Placeholder for future shared PHI input type alias.
-/// Using the same tuple form as MIR Phi instruction inputs.
-pub type PhiInput = (crate::mir::BasicBlockId, crate::mir::ValueId);
 
 pub fn debug_verify_phi_inputs(
     function: &crate::mir::MirFunction,

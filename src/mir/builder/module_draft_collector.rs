@@ -432,6 +432,7 @@ impl ModuleDraftCollectorV1 {
         receipt
     }
 
+    #[cfg(test)]
     /// Move the collector-owned drafts out only for the invocation drain.
     ///
     /// No header or identity side table is returned: the physical drafts and
@@ -442,6 +443,7 @@ impl ModuleDraftCollectorV1 {
             .any(|entry| entry.construction.is_some())
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn into_draft_functions(
         self,
     ) -> Result<Vec<MirFunction>, &'static str> {

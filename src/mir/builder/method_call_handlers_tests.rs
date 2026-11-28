@@ -54,7 +54,13 @@ fn prepared_me_standard_unified_is_effect_free_until_execute() {
     let mut port = RawLegacyChildLoweringPortV1;
     let prepared =
         prepare_me_call_execution_v1(&builder, "routeMethod", &arguments, &mut port).unwrap();
-    assert!(prepared.is_standard_unified());
+    assert!(matches!(
+        &prepared,
+        PreparedMeCallExecutionV1::Standard {
+            prepared: PreparedStandardMethodExecutionV1::Unified,
+            ..
+        }
+    ));
     assert_eq!(
         instruction_count(&builder),
         before,

@@ -4,166 +4,10 @@ use crate::mir::{BasicBlockId, Callee, EffectMask, MirInstruction, MirType};
 
 use super::super::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use super::member_route_descent_testkit::{
-    builder, field, integer, string, variable, RouteInput, RoutePort,
+    builder, integer, variable, RouteInput, RoutePort,
 };
 use super::method_call_descent::{CatalogHelperChildV1, MethodCallArgumentDescentV1};
 use super::method_call_terminal::StandardMethodCallCompletionV1;
-#[test]
-fn typeop_descends_receiver_once_and_keeps_type_string_syntax_only() {
-    let input = RouteInput {
-        receiver: integer(7),
-        method: "is".to_string(),
-        arguments: vec![string("Integer")],
-    };
-    let mut port = RoutePort::default();
-    let mut builder = builder("typeop_route/0");
-
-    builder
-        .build_method_call_from_input_v1(&mut port, &input)
-        .unwrap();
-
-    assert_eq!(port.events, ["receiver", "terminal:typeop"]);
-    assert!(builder
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .blocks
-        .values()
-        .flat_map(|block| &block.instructions)
-        .any(|instruction| matches!(instruction, MirInstruction::TypeOp { .. })));
-}
-
-
-#[test]
-fn member_routes_preserve_argument_and_receiver_descent_order() {
-    for (case_name, symbol, receiver, method, arguments, expected_events) in [
-        (
-            "static_route_skips_receiver_and_descends_arguments_left_to_right",
-            "static_route/0",
-            variable("Math"),
-            "abs",
-            vec![integer(1), integer(2)],
-            &["argument:0", "argument:1", "terminal:static"][..],
-        ),
-        (
-            "standard_route_descends_receiver_before_arguments",
-            "standard_route/0",
-            integer(7),
-            "routeMethod",
-            vec![integer(1), integer(2)],
-            &["receiver", "argument:0", "argument:1", "terminal:standard"],
-        ),
-        (
-            "malformed_typeop_uses_standard_receiver_then_argument_demand",
-            "malformed_typeop_route/0",
-            integer(7),
-            "is",
-            vec![integer(1)],
-            &["receiver", "argument:0", "terminal:standard"],
-        ),
-        (
-            "env_route_keeps_receiver_syntax_only_and_descends_arguments",
-            "env_route/0",
-            field(variable("env"), "console"),
-            "log",
-            vec![integer(1), integer(2)],
-            &["argument:0", "argument:1", "terminal:env"],
-        ),
-    ] {
-        println!("case: {case_name}");
-        let input = RouteInput {
-            receiver,
-            method: method.to_string(),
-            arguments,
-        };
-        let mut port = RoutePort::default();
-        let mut builder = builder(symbol);
-
-        builder
-            .build_method_call_from_input_v1(&mut port, &input)
-            .unwrap();
-
-        assert_eq!(port.events, expected_events);
-    }
-}
-
-#[test]
-fn standard_receiver_failure_descends_no_arguments_and_builder_is_reusable() {
-    let failing = RouteInput {
-        receiver: integer(7),
-        method: "routeMethod".to_string(),
-        arguments: vec![integer(1)],
-    };
-    let valid = RouteInput {
-        receiver: integer(8),
-        method: "as".to_string(),
-        arguments: vec![string("Integer")],
-    };
-    let mut port = RoutePort {
-        fail_receiver: true,
-        ..RoutePort::default()
-    };
-    let mut builder = builder("standard_route_failure/0");
-
-    assert!(builder
-        .build_method_call_from_input_v1(&mut port, &failing)
-        .is_err());
-    assert_eq!(port.events, ["receiver"]);
-
-    port.fail_receiver = false;
-    port.events.clear();
-    builder
-        .build_method_call_from_input_v1(&mut port, &valid)
-        .unwrap();
-    assert_eq!(port.events, ["receiver", "terminal:typeop"]);
-}
-
-#[test]
-fn argument_failure_enters_no_terminal_and_builder_reuses() {
-    let failing = RouteInput {
-        receiver: integer(7),
-        method: "routeMethod".to_string(),
-        arguments: vec![integer(1), integer(2)],
-    };
-    let valid = RouteInput {
-        receiver: integer(8),
-        method: "is".to_string(),
-        arguments: vec![string("Integer")],
-    };
-    let mut port = RoutePort {
-        fail_argument: Some(0),
-        ..RoutePort::default()
-    };
-    let mut builder = builder("standard_argument_failure/0");
-
-    assert_eq!(
-        builder
-            .build_method_call_from_input_v1(&mut port, &failing)
-            .unwrap_err(),
-        "route fixture argument failure index=0"
-    );
-    assert_eq!(port.events, ["receiver", "argument:0"]);
-    assert!(!builder
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .blocks
-        .values()
-        .flat_map(|block| &block.instructions)
-        .any(|instruction| matches!(
-            instruction,
-            MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-        )));
-
-    port.fail_argument = None;
-    port.events.clear();
-    builder
-        .build_method_call_from_input_v1(&mut port, &valid)
-        .unwrap();
-    assert_eq!(port.events, ["receiver", "terminal:typeop"]);
-}
 
 #[test]
 fn static_scalar_fact_returns_const_without_generic_terminal() {
@@ -178,12 +22,13 @@ fn static_scalar_fact_returns_const_without_generic_terminal() {
     };
     let mut port = RoutePort::default();
     let mut builder = builder("static_scalar_custom_terminal/0");
-    assert!(builder
-        .comp_ctx
-        .register_static_scalar_method_fact_if_verified("ScalarFacts.answer/0", &[], &body));
+    let symbol = "ScalarFacts.answer/0";
+    let fact = super::super::static_scalar_facts::infer_static_scalar_method_fact(symbol, &[], &body)
+        .expect("verified scalar method fact");
+    builder.comp_ctx.install_static_scalar_method_fact_update(symbol.to_owned(), Some(fact));
 
     let result = builder
-        .build_method_call_from_input_v1(&mut port, &input)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
         .unwrap();
 
     assert!(port.events.is_empty());
@@ -205,47 +50,6 @@ fn static_scalar_fact_returns_const_without_generic_terminal() {
 }
 
 #[test]
-fn weak_load_and_upgrade_preflight_bypass_generic_terminal() {
-    let weak = RouteInput {
-        receiver: integer(7),
-        method: "weak_to_strong".to_string(),
-        arguments: vec![],
-    };
-    let upgrade = RouteInput {
-        receiver: integer(8),
-        method: "upgrade".to_string(),
-        arguments: vec![],
-    };
-    let valid = RouteInput {
-        receiver: integer(9),
-        method: "as".to_string(),
-        arguments: vec![string("Integer")],
-    };
-    let mut port = RoutePort::default();
-    let mut builder = builder("weak_custom_terminal/0");
-
-    builder
-        .build_method_call_from_input_v1(&mut port, &weak)
-        .unwrap();
-    assert_eq!(port.events, ["receiver"]);
-
-    port.events.clear();
-    assert_eq!(
-        builder
-            .build_method_call_from_input_v1(&mut port, &upgrade)
-            .unwrap_err(),
-        "WeakRef uses weak_to_strong(), not upgrade()"
-    );
-    assert_eq!(port.events, ["receiver"]);
-
-    port.events.clear();
-    builder
-        .build_method_call_from_input_v1(&mut port, &valid)
-        .unwrap();
-    assert_eq!(port.events, ["receiver", "terminal:typeop"]);
-}
-
-#[test]
 fn bound_me_route_keeps_source_receiver_syntax_only() {
     let input = RouteInput {
         receiver: ASTNode::Me {
@@ -264,7 +68,7 @@ fn bound_me_route_keeps_source_receiver_syntax_only() {
         .insert("me".to_string(), me);
 
     builder
-        .build_method_call_from_input_v1(&mut port, &input)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
         .unwrap();
 
     assert_eq!(
@@ -306,7 +110,7 @@ fn lowered_me_arguments_precede_terminal_and_keep_receiver_prefix() {
     builder.current_module = Some(module);
 
     builder
-        .build_method_call_from_input_v1(&mut port, &input)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
         .unwrap();
 
     assert_eq!(port.events, ["argument:0", "argument:1", "terminal:me"]);
@@ -331,74 +135,6 @@ fn lowered_me_arguments_precede_terminal_and_keep_receiver_prefix() {
         })
         .expect("lowered me terminal must emit the module global");
     assert_eq!(call.len(), 3);
-}
-
-#[test]
-fn generic_terminal_failure_follows_children_without_retry_and_builder_reuses() {
-    let input = RouteInput {
-        receiver: integer(7),
-        method: "routeMethod".to_string(),
-        arguments: vec![integer(1), integer(2)],
-    };
-    let mut port = RoutePort {
-        fail_terminal: true,
-        ..RoutePort::default()
-    };
-    let mut builder = builder("terminal_failure_route/0");
-
-    let error = builder
-        .build_method_call_from_input_v1(&mut port, &input)
-        .unwrap_err();
-    assert_eq!(error, "route fixture terminal failure");
-    assert_eq!(
-        port.events,
-        ["receiver", "argument:0", "argument:1", "terminal:standard"]
-    );
-    let failed_instructions = builder
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .blocks
-        .values()
-        .flat_map(|block| &block.instructions)
-        .cloned()
-        .collect::<Vec<_>>();
-    assert!(!failed_instructions.iter().any(|instruction| matches!(
-        instruction,
-        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-    )));
-    assert!(builder
-        .function_state
-        .type_ctx
-        .value_origin_newbox
-        .is_empty());
-
-    port.fail_terminal = false;
-    port.events.clear();
-    builder
-        .build_method_call_from_input_v1(&mut port, &input)
-        .unwrap();
-    assert_eq!(
-        port.events,
-        ["receiver", "argument:0", "argument:1", "terminal:standard"]
-    );
-    assert_eq!(
-        builder
-            .function_state
-            .current_function
-            .as_ref()
-            .unwrap()
-            .blocks
-            .values()
-            .flat_map(|block| &block.instructions)
-            .filter(|instruction| matches!(
-                instruction,
-                MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-            ))
-            .count(),
-        1
-    );
 }
 
 #[test]

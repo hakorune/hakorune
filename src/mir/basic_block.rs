@@ -497,10 +497,6 @@ impl BasicBlock {
             .collect()
     }
 
-    /// Mark this block as reachable
-    pub fn mark_reachable(&mut self) {
-        self.reachable = true;
-    }
 
     /// Seal this block (all predecessors are known)
     pub fn seal(&mut self) {

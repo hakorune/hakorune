@@ -188,10 +188,12 @@ impl ScriptBoundaryReceiptPackV1 {
         &self.outbox_materializations
     }
 
+    #[cfg(test)]
     pub(super) fn using_directives(&self) -> &[VerifiedScriptUsingDirectiveV1] {
         &self.using_directives
     }
 
+    #[cfg(test)]
     pub(super) fn existing_diagnostic_boundaries(
         &self,
     ) -> &[VerifiedScriptExistingDiagnosticBoundaryV1] {

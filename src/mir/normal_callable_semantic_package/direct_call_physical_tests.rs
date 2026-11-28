@@ -474,7 +474,7 @@ fn map_result_local_call_installs_lease_and_releases_at_exit() {
     };
     let map = *map;
     assert!(
-        matches!(builder.value_type(map), Some(crate::mir::MirType::Box(name)) if name == "MapBox"),
+        matches!(builder.value_type_for_test(map), Some(crate::mir::MirType::Box(name)) if name == "MapBox"),
         "the received value carries the MapBox type"
     );
     // The caller's exit cleanup releases the received lease exactly once.

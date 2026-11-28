@@ -209,54 +209,6 @@ impl UnifiedCallEmitterBox {
         result
     }
 
-    fn emit_unified_call_impl(
-        builder: &mut MirBuilder,
-        dst: Option<ValueId>,
-        target: CallTarget,
-        args: Vec<ValueId>,
-    ) -> Result<(), String> {
-        Self::emit_unified_call_impl_with_lookup_and_map_replay(
-            builder, dst, target, args, None, None,
-        )
-    }
-
-    fn emit_unified_call_impl_with_lookup_and_map_replay(
-        builder: &mut MirBuilder,
-        dst: Option<ValueId>,
-        target: CallTarget,
-        args: Vec<ValueId>,
-        lookup: Option<&dyn FunctionSignatureLookupV1>,
-        map_write_replay: Option<
-            crate::mir::builder::types::map_value::post_success::PreparedMapWriteReplayV1,
-        >,
-    ) -> Result<(), String> {
-        Self::emit_unified_call_outcome_impl_with_lookup_and_map_replay(
-            builder,
-            dst,
-            target,
-            args,
-            lookup,
-            map_write_replay,
-            UnifiedCallSignaturePublicationV1::Existing,
-        )
-        .map(drop)
-    }
-
-    fn emit_unified_call_outcome_impl_with_lookup_and_map_replay(
-        builder: &mut MirBuilder,
-        dst: Option<ValueId>,
-        target: CallTarget,
-        args: Vec<ValueId>,
-        lookup: Option<&dyn FunctionSignatureLookupV1>,
-        map_write_replay: Option<
-            crate::mir::builder::types::map_value::post_success::PreparedMapWriteReplayV1,
-        >,
-        signature_publication: UnifiedCallSignaturePublicationV1,
-    ) -> Result<UnifiedCallEmissionOutcomeV1, String> {
-        Self::emit_unified_call_outcome_impl_with_array_observation_v1(builder, dst, target,
-            args, lookup, map_write_replay, signature_publication, None)
-    }
-
     fn emit_unified_call_outcome_impl_with_array_observation_v1(
         builder: &mut MirBuilder, dst: Option<ValueId>, target: CallTarget, args: Vec<ValueId>,
         lookup: Option<&dyn FunctionSignatureLookupV1>,

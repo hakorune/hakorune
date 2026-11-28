@@ -60,7 +60,7 @@ use super::callable_declaration_catalog::{
 use super::emit_debug_policy::BuilderEmitDebugPolicySnapshotV1;
 use super::module_compat_policy::CallableMainCompatibilityPolicyV1;
 use super::properties::PropertyRegistry;
-use super::static_scalar_facts::{infer_static_scalar_method_fact, StaticScalarMethodFact};
+use super::static_scalar_facts::StaticScalarMethodFact;
 use super::type_registry::TypeRegistry;
 use hakorune_mir_builder::BoxCompilationContext;
 
@@ -241,11 +241,6 @@ impl CompilationContext {
         }
     }
 
-    /// Check if a box is user-defined
-    pub fn is_user_defined_box(&self, name: &str) -> bool {
-        self.user_defined_boxes.contains_key(name) // Phase 285LLVM-1.1: HashMap check
-    }
-
     pub(crate) fn clear_callable_declaration_catalog(&mut self) {
         self.callable_declaration_catalog = None;
     }
@@ -304,21 +299,6 @@ impl CompilationContext {
             .declaration_for(namespace, owner, method, arity))
     }
 
-    pub fn register_static_scalar_method_fact_if_verified(
-        &mut self,
-        func_name: &str,
-        params: &[String],
-        body: &[ASTNode],
-    ) -> bool {
-        let Some(fact) = infer_static_scalar_method_fact(func_name, params, body) else {
-            self.static_scalar_method_facts.remove(func_name);
-            return false;
-        };
-        self.static_scalar_method_facts
-            .insert(func_name.to_string(), fact);
-        true
-    }
-
     pub(in crate::mir::builder) fn install_static_scalar_method_fact_update(
         &mut self,
         method_symbol: String,
@@ -345,36 +325,6 @@ impl CompilationContext {
             .and_then(|decl| decl.declared_type_name.as_deref())
     }
 
-    /// Enter static box compilation mode
-    pub fn enter_static_box(&mut self, name: String) {
-        self.current_static_box = Some(name);
-    }
-
-    /// Exit static box compilation mode
-    pub fn exit_static_box(&mut self) {
-        self.current_static_box = None;
-    }
-
-    /// Check if currently compiling a static box
-    pub fn is_in_static_box(&self) -> bool {
-        self.current_static_box.is_some()
-    }
-
-    /// Check if a field is weak for a box
-    pub fn is_weak_field(&self, box_name: &str, field_name: &str) -> bool {
-        self.weak_fields_by_box
-            .get(box_name)
-            .map_or(false, |fields| fields.contains(field_name))
-    }
-
-    /// Register a weak field for a box
-    pub fn register_weak_field(&mut self, box_name: String, field_name: String) {
-        self.weak_fields_by_box
-            .entry(box_name)
-            .or_insert_with(HashSet::new)
-            .insert(field_name);
-    }
-
     /// Get synthetic getter method name for a property read.
     pub fn property_getter_method_name(&self, box_name: &str, prop_name: &str) -> Option<String> {
         self.property_registry
@@ -387,50 +337,9 @@ impl CompilationContext {
             .register_getter_method(box_name, method_name)
     }
 
-    /// Get field origin class for a value's field
-    pub fn get_field_origin_class(&self, base_id: ValueId, field: &str) -> Option<&str> {
-        self.field_origin_class
-            .get(&(base_id, field.to_string()))
-            .map(|s| s.as_str())
-    }
-
-    /// Set field origin class for a value's field
-    pub fn set_field_origin_class(&mut self, base_id: ValueId, field: String, class: String) {
-        self.field_origin_class.insert((base_id, field), class);
-    }
-
-    /// Set field origin by box (class-level)
-    pub fn set_field_origin_by_box(&mut self, base_box: String, field: String, origin: String) {
-        self.field_origin_by_box.insert((base_box, field), origin);
-    }
-
     /// Resolve an imported static-box alias to a concrete box name.
     pub fn resolve_imported_static_box(&self, alias: &str) -> Option<&str> {
         self.using_import_boxes.get(alias).map(|name| name.as_str())
-    }
-
-    /// Get method tail index candidates
-    pub fn get_method_tail_candidates(&self, tail: &str) -> Option<&[String]> {
-        self.method_tail_index.index.get(tail).map(|v| v.as_slice())
-    }
-
-    /// Rebuild method tail index if needed
-    pub fn maybe_rebuild_method_tail_index(&mut self, current_source_len: usize) -> bool {
-        if self.method_tail_index.source_len != current_source_len {
-            self.method_tail_index.source_len = current_source_len;
-            true
-        } else {
-            false
-        }
-    }
-
-    /// Add method tail index entry
-    pub fn add_method_tail_entry(&mut self, tail: String, full_name: String) {
-        self.method_tail_index
-            .index
-            .entry(tail)
-            .or_insert_with(Vec::new)
-            .push(full_name);
     }
 
     /// Clear method tail index

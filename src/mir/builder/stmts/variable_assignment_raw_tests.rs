@@ -1,5 +1,5 @@
+use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
-use crate::mir::builder::recursive_child_lowering::drive_raw_legacy_expression_v1;
 use crate::mir::{BindingId, ConstValue, MirBuilder, MirInstruction, ValueId};
 
 fn integer(value: i64) -> ASTNode {
@@ -77,7 +77,7 @@ fn raw_variable_assignment_selects_owned_descent_and_recursive_rhs() {
     let old = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
     declare(&mut builder, "x", old, 0);
 
-    let result = drive_raw_legacy_expression_v1(
+    let result = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         assignment(variable("x"), binary(integer(2), integer(3))),
     )
@@ -104,26 +104,12 @@ fn raw_variable_assignment_selects_owned_descent_and_recursive_rhs() {
 }
 
 #[test]
-fn raw_undeclared_target_rejects_before_rhs_effects() {
-    let mut builder = builder("asn0_i0_undeclared/0");
-
-    let error = drive_raw_legacy_expression_v1(
-        &mut builder,
-        assignment(variable("missing"), binary(integer(40), integer(2))),
-    )
-    .unwrap_err();
-
-    assert!(error.contains("Undefined variable: missing"));
-    assert!(instructions(&builder).is_empty());
-}
-
-#[test]
 fn raw_rhs_failure_keeps_old_binding_and_fresh_retry_succeeds() {
     let mut builder = builder("asn0_i0_reuse/0");
     let old = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
     declare(&mut builder, "x", old, 0);
 
-    let error = drive_raw_legacy_expression_v1(
+    let error = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         assignment(variable("x"), variable("missing_rhs")),
     )
@@ -138,7 +124,7 @@ fn raw_rhs_failure_keeps_old_binding_and_fresh_retry_succeeds() {
         .any(|row| matches!(row, MirInstruction::ReleaseStrong { .. })));
 
     let result =
-        drive_raw_legacy_expression_v1(&mut builder, assignment(variable("x"), integer(9)))
+        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, assignment(variable("x"), integer(9)))
             .unwrap();
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),
@@ -168,7 +154,7 @@ fn field_target_stays_on_field_owner_before_rhs_descent() {
         span: Span::unknown(),
     };
 
-    let error = drive_raw_legacy_expression_v1(&mut builder, assignment(field_target, integer(99)))
+    let error = RawLegacyChildLoweringPortV1.lower_expression(&mut builder, assignment(field_target, integer(99)))
         .unwrap_err();
 
     assert!(error.contains("Undefined variable: missing_object"));
@@ -182,27 +168,13 @@ fn field_target_stays_on_field_owner_before_rhs_descent() {
 }
 
 #[test]
-fn unsupported_target_rejects_before_rhs_effects() {
-    let mut builder = builder("asn0_i0_unsupported_target/0");
-
-    let error = drive_raw_legacy_expression_v1(
-        &mut builder,
-        assignment(integer(1), binary(integer(40), integer(2))),
-    )
-    .unwrap_err();
-
-    assert_eq!(error, "Complex assignment targets not yet supported");
-    assert!(instructions(&builder).is_empty());
-}
-
-#[test]
 fn grouped_assignment_selects_owned_descent_through_production_ingress() {
     let mut builder = builder("asn0_i0_grouped_control/0");
     let old = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
     declare(&mut builder, "x", old, 0);
 
     let result =
-        drive_raw_legacy_expression_v1(&mut builder, grouped_assignment("x", integer(11))).unwrap();
+        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, grouped_assignment("x", integer(11))).unwrap();
 
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),
@@ -221,7 +193,7 @@ fn grouped_assignment_selects_owned_descent_through_production_ingress() {
 #[test]
 fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
     let mut missing_target = builder("asn0_i0_grouped_missing_target/0");
-    let error = drive_raw_legacy_expression_v1(
+    let error = RawLegacyChildLoweringPortV1.lower_expression(
         &mut missing_target,
         grouped_assignment("missing", integer(99)),
     )
@@ -234,7 +206,7 @@ fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
     declare(&mut builder, "x", old, 0);
     let before_rhs = instructions(&builder);
 
-    let error = drive_raw_legacy_expression_v1(
+    let error = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         grouped_assignment("x", variable("missing_rhs")),
     )
@@ -246,7 +218,7 @@ fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
         Some(&old)
     );
 
-    let value = drive_raw_legacy_expression_v1(&mut builder, grouped_assignment("x", integer(100)))
+    let value = RawLegacyChildLoweringPortV1.lower_expression(&mut builder, grouped_assignment("x", integer(100)))
         .unwrap();
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),

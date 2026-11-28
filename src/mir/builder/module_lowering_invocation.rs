@@ -7,7 +7,7 @@
 #[cfg(test)]
 use super::calls::LegacyFunctionPendingSessionV1;
 use super::calls::{
-    CanonicalFunctionSessionErrorV1, PendingFunctionSessionCloseV1,
+    CanonicalFunctionSessionErrorV1,
 };
 use super::function_signature_lookup::FunctionSignatureLookupV1;
 #[cfg(test)]
@@ -49,17 +49,6 @@ pub(in crate::mir::builder) enum ResolvedChildDraftAdmissionV1 {
 }
 
 impl ResolvedChildDraftAdmissionV1 {
-    pub(in crate::mir::builder) fn canonical_resolved_owner(
-        owner: FunctionOwnerIdV1,
-        symbol: String,
-        arity: usize,
-    ) -> Self {
-        Self::CanonicalResolvedOwner {
-            owner,
-            symbol,
-            arity,
-        }
-    }
 
     pub(in crate::mir::builder) fn cataloged_box_method(
         owner: FunctionOwnerIdV1,
@@ -97,36 +86,6 @@ impl ResolvedChildDraftAdmissionV1 {
             Self::CanonicalResolvedOwner { owner, .. } => *owner,
             Self::CatalogedBoxMethod { owner, .. } => *owner,
         }
-    }
-}
-
-/// Owned legacy child identity before collector admission.
-///
-/// Legacy lowering preserves replace-by-symbol behavior.  This request is not
-/// Clone and cannot name a canonical owner, so a raw child cannot accidentally
-/// enter the resolved-child duplicate policy.
-#[derive(Debug)]
-pub(in crate::mir::builder) struct LegacyChildDraftAdmissionV1 {
-    symbol: String,
-    arity: usize,
-    _seal: LegacyChildDraftAdmissionSealV1,
-}
-
-#[derive(Debug)]
-struct LegacyChildDraftAdmissionSealV1;
-
-impl LegacyChildDraftAdmissionV1 {
-    pub(in crate::mir::builder) fn collector_parts(self) -> (FunctionDraftKeyV1, String, usize) {
-        let Self {
-            symbol,
-            arity,
-            _seal: _,
-        } = self;
-        (
-            FunctionDraftKeyV1::LegacySymbol(symbol.clone()),
-            symbol,
-            arity,
-        )
     }
 }
 
@@ -310,35 +269,10 @@ impl ModuleLoweringPortV1<'_> {
         lower: impl FnOnce(&mut MirBuilder) -> Result<MirFunction, String>,
     ) -> Result<(), ModuleLoweringPortChildErrorV1> {
         let (key, symbol, arity) = admission.collector_parts();
-        let pending = builder
-            .capture_resolved_function_pending_session_v1(&symbol, lower)
+        let pending =
+            super::calls::CanonicalFunctionLoweringSessionV1::open(builder, &symbol, true)
+            .capture_pending(lower)
             .map_err(ModuleLoweringPortChildErrorV1::Session)?;
-        pending.complete_before_restore(|draft| {
-            let prepared = self
-                .prepare_draft_admission(
-                    key,
-                    symbol,
-                    arity,
-                    DraftPublicationPolicyV1::CanonicalRejectDuplicate,
-                )
-                .map_err(ModuleLoweringPortChildErrorV1::Admission)?;
-            prepared
-                .seal(draft)
-                .map_err(ModuleLoweringPortChildErrorV1::Admission)?
-                .collect();
-            Ok(())
-        })
-    }
-
-    /// Commit one already-captured resolved child after all body/header loans
-    /// have ended.  S0 exposes the commit-only terminal but keeps it
-    /// disconnected from production callers until the re-entrant cutover.
-    pub(in crate::mir::builder) fn commit_resolved_pending(
-        &mut self,
-        pending: PendingFunctionSessionCloseV1<'_>,
-        admission: ResolvedChildDraftAdmissionV1,
-    ) -> Result<(), ModuleLoweringPortChildErrorV1> {
-        let (key, symbol, arity) = admission.collector_parts();
         pending.complete_before_restore(|draft| {
             let prepared = self
                 .prepare_draft_admission(
@@ -651,11 +585,11 @@ mod tests {
             .with_module_port(|builder, port| {
                 port.complete_resolved_child(
                     builder,
-                    ResolvedChildDraftAdmissionV1::canonical_resolved_owner(
-                        owner,
-                        "resolved_child/0".into(),
-                        0,
-                    ),
+                    ResolvedChildDraftAdmissionV1::CanonicalResolvedOwner {
+                    owner: owner,
+                    symbol: "resolved_child/0".into(),
+                    arity: 0,
+                },
                     |builder| {
                         finish_resolved_authority(builder, &resolved);
                         Ok(draft("resolved_child/0", 0))
@@ -683,11 +617,11 @@ mod tests {
         let error = invocation.with_module_port(|builder, port| {
             port.complete_resolved_child(
                 builder,
-                ResolvedChildDraftAdmissionV1::canonical_resolved_owner(
-                    owner,
-                    "rejected_child/0".into(),
-                    0,
-                ),
+                ResolvedChildDraftAdmissionV1::CanonicalResolvedOwner {
+                    owner: owner,
+                    symbol: "rejected_child/0".into(),
+                    arity: 0,
+                },
                 |builder| {
                     finish_resolved_authority(builder, &resolved);
                     Ok(draft("wrong_symbol/0", 0))
@@ -700,20 +634,5 @@ mod tests {
             assert_eq!(headers.symbol_count(), 0);
             assert!(headers.signature("rejected_child/0").is_none());
         });
-    }
-}
-
-#[cfg(test)]
-mod test_fixtures {
-    use super::*;
-
-    impl LegacyChildDraftAdmissionV1 {
-        pub(in crate::mir::builder) fn legacy_symbol(symbol: String, arity: usize) -> Self {
-            Self {
-                symbol,
-                arity,
-                _seal: LegacyChildDraftAdmissionSealV1,
-            }
-        }
     }
 }

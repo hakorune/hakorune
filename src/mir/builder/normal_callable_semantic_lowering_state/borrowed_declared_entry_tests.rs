@@ -40,7 +40,7 @@ fn original_declared_class_preflights_existing_value_and_tagged_column() {
         let builder = declared_builder(parameter_type);
         let entry = PreparedCallableEntryValuesV1::instance_method(&builder, 1).unwrap();
         let (carriers, projected) = state
-            .prepare_borrowed_entry_carriers(&entry, &builder)
+            .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
             .expect("original class/header correspondence")
             .unwrap();
         assert_eq!(
@@ -108,7 +108,7 @@ fn declared_header_and_value_drift_reject_before_any_entry_effect() {
             .physical_param_carriers
             .clone();
         let error = state
-            .prepare_borrowed_entry_carriers(&entry, &builder)
+            .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
             .unwrap_err();
         assert!(error.contains("borrowed-entry/"), "{change}: {error}");
         assert_eq!(
@@ -132,7 +132,7 @@ fn inferred_opaque_class_never_authorizes_a_declared_box_header() {
     let builder = declared_builder("Wrap");
     let entry = PreparedCallableEntryValuesV1::instance_method(&builder, 1).unwrap();
     assert!(state
-        .prepare_borrowed_entry_carriers(&entry, &builder)
+        .prepare_borrowed_entry_carriers_for_shape(&entry, &builder, true)
         .unwrap_err()
         .contains("carrier-formal-drift"));
     assert!(!state.entry_installed);

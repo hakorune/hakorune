@@ -4,21 +4,27 @@
 //! callee result disposition.  It does not replace the all-argument scalar
 //! candidate, lower a value, or select a physical route.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 
 use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1;
 use crate::mir::resolved_semantics::{
-    FunctionOwnerIdV1, ResolvedExpressionSourceInventoryV1, SourceExprSiteV1,
+    FunctionOwnerIdV1, SourceExprSiteV1,
 };
 
 use super::scalar_operand_recipe::{
-    issue_node, ScalarOperandRecipeNodeV1,
+    ScalarOperandRecipeNodeV1,
     VerifiedScriptDirectStaticScalarOperandRecipeIssueV1,
 };
 use super::{
     ScriptDirectStaticRecipeKeyV1, VerifiedScriptDirectStaticJoinHandoffV1,
-    VerifiedScriptDirectStaticJoinRowV1,
 };
+
+#[cfg(test)]
+use crate::mir::resolved_semantics::ResolvedExpressionSourceInventoryV1;
+#[cfg(test)]
+use super::{scalar_operand_recipe::issue_node, VerifiedScriptDirectStaticJoinRowV1};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum ScriptDirectStaticRequiredArgumentProofIssueV1 {
@@ -189,6 +195,7 @@ impl VerifiedScriptDirectStaticRequiredArgumentProofV1 {
     }
 }
 
+#[cfg(test)]
 fn issue_row(
     row: &VerifiedScriptDirectStaticJoinRowV1,
     inventory: &ResolvedExpressionSourceInventoryV1,

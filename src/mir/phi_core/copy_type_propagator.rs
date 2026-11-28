@@ -114,7 +114,6 @@ impl CopyTypePropagator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::builder::copy_emitter::{self, CopyEmitReason};
     use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction};
 
     fn make_test_function() -> MirFunction {
@@ -136,13 +135,10 @@ mod tests {
         value_types.insert(ValueId(1), MirType::Integer);
 
         let mut bb = BasicBlock::new(BasicBlockId::new(0));
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestCopyTypePropagatorSingle,
-        )
-        .unwrap();
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb);
 
         // Propagate
@@ -161,20 +157,14 @@ mod tests {
         value_types.insert(ValueId(1), MirType::String);
 
         let mut bb = BasicBlock::new(BasicBlockId::new(0));
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestCopyTypePropagatorChain1,
-        )
-        .unwrap();
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(3),
-            ValueId(2),
-            CopyEmitReason::TestCopyTypePropagatorChain2,
-        )
-        .unwrap();
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(3),
+            src: ValueId(2),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb);
 
         // Propagate (needs 2 iterations for chain)
@@ -195,13 +185,10 @@ mod tests {
         value_types.insert(ValueId(2), MirType::Bool); // already typed
 
         let mut bb = BasicBlock::new(BasicBlockId::new(0));
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestCopyTypePropagatorDstHasType,
-        )
-        .unwrap();
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb);
 
         // Propagate - should not overwrite existing type
@@ -218,13 +205,10 @@ mod tests {
 
         // Setup: v1 has no type, Copy v2 <- v1
         let mut bb = BasicBlock::new(BasicBlockId::new(0));
-        copy_emitter::emit_copy_into_detached_block(
-            &mut bb,
-            ValueId(2),
-            ValueId(1),
-            CopyEmitReason::TestCopyTypePropagatorSrcUnknown,
-        )
-        .unwrap();
+        bb.add_instruction(MirInstruction::Copy {
+            dst: ValueId(2),
+            src: ValueId(1),
+        });
         f.blocks.insert(BasicBlockId::new(0), bb);
 
         // Propagate - nothing to propagate

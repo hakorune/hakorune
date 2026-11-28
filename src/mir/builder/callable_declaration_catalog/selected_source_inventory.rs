@@ -129,6 +129,7 @@ impl VerifiedSelectedNormalCallableSourceInventoryV1 {
         self.rows.len()
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn blockers(&self) -> &[SelectedCallableSemanticBlockerV1] {
         &self.blockers
     }

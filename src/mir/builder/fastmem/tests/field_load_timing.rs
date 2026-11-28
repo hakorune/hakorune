@@ -14,21 +14,19 @@ fn builder_with_field_load_region(
 ) -> (MirBuilder, ValueId) {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test(name.to_string());
-    builder.comp_ctx.register_user_box_with_field_decls(
-        owner.to_string(),
-        vec![FieldDecl {
+    builder.comp_ctx.register_user_box_declared_fields(
+        owner.to_string(), &[],
+        &[FieldDecl {
             name: "items".to_string(),
             declared_type_name: declared_type.map(str::to_string),
             is_weak: false,
             default_value: None,
         }],
+        &[],
+        &[],
     );
     if declared_type.is_some() {
-        builder.comp_ctx.set_field_origin_by_box(
-            owner.to_string(),
-            "items".to_string(),
-            "ArrayBox".to_string(),
-        );
+        builder.comp_ctx.field_origin_by_box.insert((owner.to_string(), "items".to_string()), "ArrayBox".to_string());
     }
     let base = builder.next_value_id();
     builder

@@ -20,22 +20,6 @@ impl MirBuilder {
             .map(|function| function.entry_block)
     }
 
-    pub(in crate::mir) fn current_function_instructions(&self) -> Vec<super::MirInstruction> {
-        self.function_state
-            .current_function
-            .as_ref()
-            .into_iter()
-            .flat_map(|function| function.blocks.values())
-            .flat_map(|block| block.instructions.iter().cloned())
-            .collect()
-    }
-
-
-
-    pub(in crate::mir) fn value_type(&self, value: super::ValueId) -> Option<&super::MirType> {
-        self.function_state.type_ctx.value_types.get(&value)
-    }
-
     pub(in crate::mir) fn current_block_id(&self) -> Option<super::BasicBlockId> {
         self.function_state.current_block
     }
@@ -67,21 +51,6 @@ impl MirBuilder {
         self.function_state
             .compilation
             .propagate_record_local_value_from_phi(inputs, dst);
-    }
-
-    pub(in crate::mir) fn record_value_origin_span(
-        &mut self,
-        value: super::ValueId,
-        span: crate::ast::Span,
-    ) {
-        self.function_state.value_origins.record_span(value, span);
-    }
-
-    pub(in crate::mir) fn value_origin_span(
-        &self,
-        value: super::ValueId,
-    ) -> Option<crate::ast::Span> {
-        self.function_state.value_origins.span(value)
     }
 
     pub(in crate::mir) fn record_value_origin_caller(
