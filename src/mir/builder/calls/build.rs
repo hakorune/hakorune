@@ -149,19 +149,6 @@ impl MirBuilder {
         Ok(dst)
     }
 
-    pub(in crate::mir::builder) fn build_method_call_from_input_v1<Port>(
-        &mut self,
-        port: &mut Port,
-        input: &Port::MethodCallInput,
-    ) -> Result<ValueId, String>
-    where
-        Port: MethodCallLoweringPortV1,
-    {
-        self.build_method_call_from_input_with_route_v1(port, input, |builder, port, input| {
-            builder.build_member_method_call_v1(port, input)
-        })
-    }
-
     pub(in crate::mir::builder) fn build_method_call_from_input_with_claim_ingress_v1<Port>(
         &mut self,
         port: &mut Port,
@@ -302,14 +289,6 @@ impl MirBuilder {
     // Private helper methods (small functions)
     // ========================================
 
-    /// Build call arguments from AST
-    pub(in crate::mir::builder) fn build_call_args(
-        &mut self,
-        args: &[ASTNode],
-    ) -> Result<Vec<ValueId>, String> {
-        super::call_argument_descent::drive_raw_call_arguments_v1(self, args)
-    }
-
     fn emit_prepared_cataloged_call_v1(
         &mut self,
         callee: Callee,
@@ -379,12 +358,12 @@ mod raw_from_route_tests {
         let mut port = RawLegacyChildLoweringPortV1;
 
         let error = builder
-            .build_method_call_from_input_v1(&mut port, &input)
+            .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
             .expect_err("method depth overflow must reject");
 
         assert!(error.contains("101"));
         assert_eq!(builder.recursion_depth, 100);
-        assert!(builder.current_function_instructions().is_empty());
+        assert!(builder.instructions_for_test().is_empty());
     }
 
     #[test]
@@ -405,7 +384,7 @@ mod raw_from_route_tests {
         );
         let mut port = RawLegacyChildLoweringPortV1;
 
-        let _ = builder.build_method_call_from_input_v1(&mut port, &input);
+        let _ = builder.build_method_call_from_input_with_claim_ingress_v1(&mut port, &input);
 
         assert_eq!(builder.recursion_depth, 7);
     }

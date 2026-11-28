@@ -65,19 +65,6 @@ impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
 }
 
 impl MirBuilder {
-    /// Capture one resolved child draft without restoring its parent yet.
-    ///
-    /// Only the invocation-owned module port consumes this M0 seam.  The
-    /// existing resolved production entries keep their V1 close-and-publish
-    /// path until HEADERPORT0-I0.
-    pub(in crate::mir::builder) fn capture_resolved_function_pending_session_v1(
-        &mut self,
-        function_name: &str,
-        operation: impl FnOnce(&mut MirBuilder) -> Result<MirFunction, String>,
-    ) -> Result<PendingFunctionSessionCloseV1<'_>, CanonicalFunctionSessionErrorV1> {
-        CanonicalFunctionLoweringSessionV1::open(self, function_name, true)
-        .capture_pending(operation)
-    }
 
     /// Capture one raw legacy child without publishing it after restoration.
     ///
@@ -111,10 +98,6 @@ impl PendingFunctionSessionCloseV1<'_> {
             .complete_before_restore(|draft, ()| complete(draft))
     }
 
-    /// Discard the pending draft and restore after a later pre-collect error.
-    pub(in crate::mir::builder) fn abort_and_restore(self) {
-        self.pending.abort_and_restore();
-    }
 }
 
 impl LegacyFunctionPendingSessionV1<'_> {
@@ -163,7 +146,7 @@ mod tests {
         .unwrap();
         assert!(pending.pending.parent_is_captured());
 
-        pending.abort_and_restore();
+        drop(pending);
         assert_eq!(builder.next_value_id().0, 0);
     }
 
@@ -174,7 +157,7 @@ mod tests {
         .capture_pending(|_| Ok(draft("pending/0", 0)))
         .unwrap();
 
-        pending.abort_and_restore();
+        drop(pending);
         assert_eq!(builder.next_value_id().0, 0);
     }
 

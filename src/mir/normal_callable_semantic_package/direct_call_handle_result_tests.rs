@@ -74,7 +74,7 @@ fn handle_result_local_call_installs_owned_home_and_releases_at_exit() {
     };
     let received = *received;
     assert!(
-        matches!(builder.value_type(received), Some(crate::mir::MirType::Box(name)) if name == "Point"),
+        matches!(builder.value_type_for_test(received), Some(crate::mir::MirType::Box(name)) if name == "Point"),
         "the received value carries the callee's result class"
     );
     // The caller's exit cleanup releases the received object exactly once.
@@ -344,7 +344,7 @@ fn lexical_handle_result_call_installs_owned_home_and_releases_at_exit() {
     };
     let received = *projected;
     assert!(
-        matches!(builder.value_type(received), Some(crate::mir::MirType::Box(name)) if name == "Point"),
+        matches!(builder.value_type_for_test(received), Some(crate::mir::MirType::Box(name)) if name == "Point"),
         "the received value carries the callee's result class"
     );
     // Path-sensitive release contract: every path releases a live Home

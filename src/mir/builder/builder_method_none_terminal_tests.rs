@@ -11,7 +11,7 @@ fn builder_with_entry(name: &str) -> MirBuilder {
 #[test]
 fn receiverless_method_rejects_before_builder_publication() {
     let mut builder = builder_with_entry("method_none_reject/0");
-    let before = builder.current_function_instructions().len();
+    let before = builder.instructions_for_test().len();
     let instruction = MirInstruction::call(
         None,
         Callee::Method {
@@ -33,7 +33,7 @@ fn receiverless_method_rejects_before_builder_publication() {
         error,
         "[mir/call/method-none-retired] receiverless Method is not a Builder publication shape"
     );
-    assert_eq!(builder.current_function_instructions().len(), before);
+    assert_eq!(builder.instructions_for_test().len(), before);
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn typed_global_still_publishes_after_method_none_retirement() {
         .expect("typed Global remains a canonical Builder publication shape");
 
     assert!(matches!(
-        builder.current_function_instructions().as_slice(),
+        builder.instructions_for_test().as_slice(),
         [MirInstruction::Call(call)] if matches!(call.callee, Callee::Global(_))
     ));
 }

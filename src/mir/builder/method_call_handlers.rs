@@ -34,12 +34,6 @@ pub(in crate::mir::builder) enum PreparedStandardMethodExecutionV1 {
     Unified,
 }
 
-impl PreparedStandardMethodExecutionV1 {
-    pub(in crate::mir::builder) const fn is_unified(&self) -> bool {
-        matches!(self, Self::Unified)
-    }
-}
-
 /// Read-only `me.method(...)` subroute decision.  It preserves the existing
 /// route precedence while making Standard(Unified) distinguishable before any
 /// argument descent or MIR emission.
@@ -71,12 +65,6 @@ pub(in crate::mir::builder) enum PreparedMeCallExecutionV1 {
         owner: String,
     },
     NotApplicable,
-}
-
-impl PreparedMeCallExecutionV1 {
-    pub(in crate::mir::builder) const fn is_standard_unified(&self) -> bool {
-        matches!(self, Self::Standard { prepared, .. } if prepared.is_unified())
-    }
 }
 
 /// Me-call 専用のポリシー箱。

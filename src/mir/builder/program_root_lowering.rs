@@ -18,7 +18,7 @@ use super::pinned_text_invocation_binding::PinnedTextCompileInvocationBindingRef
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use super::program_root_work_plan::{
     PreparedProgramRootRuntimeWorkV1, PreparedProgramRootWorkPlanPartsV1,
-    PreparedProgramRootWorkPlanV1, ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
+    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
 };
 use super::program_static_table_metadata::PreparedNormalProgramStaticTableMetadataV1;
 use super::raw_invocation_source_transport::{
@@ -437,73 +437,7 @@ impl MirBuilder {
         }
     }
 
-    pub(in crate::mir::builder) fn lower_program_root_with_callable_port_v1<Port>(
-        &mut self,
-        statements: Vec<ASTNode>,
-        snapshot: &ASTNode,
-        expansion: &VerifiedRawRootExpansionV1<'_>,
-        callables: &mut Port,
-    ) -> Result<ValueId, String>
-    where
-        Port: RootCallableCapturePortV1,
-    {
-        let policy = match self.comp_ctx.callable_main_compatibility_policy {
-            super::module_compat_policy::CallableMainCompatibilityPolicyV1::Omitted => {
-                super::CallableMainMaterializationPolicyV1::Omitted
-            }
-            super::module_compat_policy::CallableMainCompatibilityPolicyV1::Required => {
-                super::CallableMainMaterializationPolicyV1::Required
-            }
-        };
-        let materialization = NormalEntryMaterializationSourceReceiptV1::seal(expansion, policy);
-        self.lower_program_root_with_materialization_with_callable_port_v1(
-            statements,
-            snapshot,
-            expansion,
-            &materialization,
-            &super::NormalRuntimeInputSnapshotV1::empty(),
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-            callables,
-        )
-    }
-
-    fn lower_program_root_with_materialization_with_callable_port_v1<Port>(
-        &mut self,
-        statements: Vec<ASTNode>,
-        snapshot: &ASTNode,
-        expansion: &VerifiedRawRootExpansionV1<'_>,
-        materialization: &NormalEntryMaterializationSourceReceiptV1,
-        runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-        callables: &mut Port,
-    ) -> Result<ValueId, String>
-    where
-        Port: RootCallableCapturePortV1,
-    {
-        self.prepare_program_root_lowering_state_v1(snapshot, expansion.is_app_mode())?;
-        debug_assert_eq!(
-            work_plan_admission,
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-            "legacy root lowering only owns raw compatibility"
-        );
-        let work = PreparedProgramRootWorkPlanV1::prepare_raw_compatibility(
-            statements,
-            expansion.is_app_mode(),
-        )
-        .into_parts();
-        match self.lower_program_root_work_plan_with_callable_port_v1(
-            work,
-            expansion,
-            materialization,
-            runtime_inputs,
-            work_plan_admission,
-            callables,
-        )? {
-            ProgramRootCompletionV1::WrapperBody(value) => Ok(value),
-        }
-    }
-
-    fn lower_prepared_program_root_with_callable_port_v1<Port>(
+    pub(super) fn lower_prepared_program_root_with_callable_port_v1<Port>(
         &mut self,
         work: PreparedProgramRootWorkPlanPartsV1,
         snapshot: &ASTNode,
@@ -534,17 +468,6 @@ impl MirBuilder {
             work_plan_admission,
             callables,
         )
-    }
-
-    fn prepare_program_root_lowering_state_v1(
-        &mut self,
-        snapshot: &ASTNode,
-        is_app_mode: bool,
-    ) -> Result<(), String> {
-        PreparedNormalProgramDeclarationFactsV1::collect(snapshot)
-            .map_err(|error| error.to_string())?
-            .install_into(&mut self.comp_ctx);
-        self.prepare_program_root_static_lowering_state_v1(snapshot, is_app_mode)
     }
 
     fn prepare_program_root_static_lowering_state_v1(

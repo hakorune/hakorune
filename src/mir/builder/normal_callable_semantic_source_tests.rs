@@ -146,10 +146,13 @@ fn callable_loop_handoff_issues_exact_resolver_sites_before_lowering() {
             ingress.input(),
         )
         .unwrap();
-    let schedule = state
+    let super::super::normal_callable_loop_handoff::CallableLoopBindingProjectionDispositionV1::Ready(schedule) = state
         .loop_binding_source_projection()
-        .project(SourcePathV1::root_body(2).node())
-        .expect("loop schedule");
+        .project_disposition(SourcePathV1::root_body(2).node())
+        .expect("loop schedule")
+    else {
+        panic!("expected ready Loop source projection");
+    };
     assert_eq!(schedule.receipt_count(), 3);
     assert_eq!(
             schedule

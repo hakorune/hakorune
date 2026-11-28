@@ -81,22 +81,6 @@ impl MirBuilder {
         Ok(MemberCallRoutePlan::Standard)
     }
 
-    pub(in crate::mir::builder) fn build_member_method_call_v1<Port>(
-        &mut self,
-        port: &mut Port,
-        input: &Port::MethodCallInput,
-    ) -> Result<ValueId, String>
-    where
-        Port: MethodCallLoweringPortV1,
-    {
-        let route_plan = {
-            let syntax = port.method_call_syntax(input)?;
-            self.plan_member_call_route(syntax.receiver(), syntax.method())?
-        };
-
-        self.execute_prepared_member_call_route_v1(port, input, route_plan)
-    }
-
     pub(in crate::mir::builder) fn build_member_method_call_with_claim_ingress_v1<Port>(
         &mut self,
         port: &mut Port,

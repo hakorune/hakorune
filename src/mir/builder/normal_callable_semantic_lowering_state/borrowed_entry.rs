@@ -19,16 +19,6 @@ impl CallableSemanticLoweringState {
         Ok(self.owner)
     }
 
-    /// Pre-effect projection onto the ordinary signature's existing column.
-    /// This does not authorize backend expansion or a borrowed Invoke.
-    pub(in crate::mir::builder) fn prepare_borrowed_entry_carriers(
-        &self,
-        entry: &PreparedCallableEntryValuesV1,
-        builder: &crate::mir::MirBuilder,
-    ) -> Result<Option<PreparedCarriers>, String> {
-        self.prepare_borrowed_entry_carriers_for_shape(entry, builder, true)
-    }
-
     pub(in crate::mir::builder) fn prepare_borrowed_entry_carriers_for_shape(
         &self,
         entry: &PreparedCallableEntryValuesV1,

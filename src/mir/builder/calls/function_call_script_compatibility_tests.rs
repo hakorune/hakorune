@@ -115,7 +115,7 @@ fn script_root_parked_compatibility_keeps_brand_precedence() {
 fn raw_root_main_ordinary_call_retires_before_arguments() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("raw_root_main/0".to_owned());
-    let before_instructions = builder.current_function_instructions().len();
+    let before_instructions = builder.instructions_for_test().len();
     let mut port = RecordingPortV1::default();
     let prepared = PreparedRawFunctionPreflightV1::prepare_with_brand_authority(
         &builder,
@@ -140,7 +140,7 @@ fn raw_root_main_ordinary_call_retires_before_arguments() {
     assert_eq!(port.expression_count, 0);
     assert!(port.events.is_empty());
     assert_eq!(
-        builder.current_function_instructions().len(),
+        builder.instructions_for_test().len(),
         before_instructions
     );
 }

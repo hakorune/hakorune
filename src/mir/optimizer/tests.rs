@@ -339,13 +339,10 @@ fn test_dce_keeps_edge_args_values() {
         dst: v0,
         value: ConstValue::Integer(1),
     });
-    crate::mir::builder::copy_emitter::emit_copy_into_detached_block(
-        &mut b0,
-        v1,
-        v0,
-        crate::mir::builder::copy_emitter::CopyEmitReason::TestMirOptimizerDceKeepsEdgeArgsValues,
-    )
-    .unwrap();
+    b0.add_instruction(MirInstruction::Copy {
+        dst: v1,
+        src: v0,
+    });
     b0.set_jump_with_edge_args(
         bb1,
         Some(crate::mir::EdgeArgs {

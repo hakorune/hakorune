@@ -147,6 +147,7 @@ impl TypeRegistry {
     // 🔍 取得系メソッド（型情報の読み取り）
     // ============================================================
 
+    #[cfg(test)]
     /// 起源クラス名を取得
     pub fn get_origin(&self, vid: ValueId) -> Option<&String> {
         self.origins.get(&vid)

@@ -199,10 +199,10 @@ fn seeded_builder() -> MirBuilder {
     builder
         .function_state
         .compilation
-        .reserve_value_id(ValueId::new(716));
+        .reserved_value_ids.insert(ValueId::new(716));
     builder.metadata_ctx.set_current_span(Span::new(1, 2, 3, 4));
     builder.metadata_ctx.push_region(RegionId(718));
-    builder.record_value_origin_span(ValueId::new(727), Span::new(7, 2, 7, 9));
+    builder.record_value_origin_span_for_test(ValueId::new(727), Span::new(7, 2, 7, 9));
     builder.record_value_origin_caller(ValueId::new(728), std::panic::Location::caller());
     seal_outer_frag(&mut builder);
     builder
@@ -340,14 +340,14 @@ fn assert_outer_state(builder: &MirBuilder) {
     assert!(builder
         .function_state
         .compilation
-        .is_reserved_value_id(ValueId::new(716)));
+        .reserved_value_ids.contains(&ValueId::new(716)));
     assert_eq!(builder.metadata_ctx.current_span(), Span::new(1, 2, 3, 4));
     assert_eq!(
         builder.metadata_ctx.current_region_stack(),
         &[RegionId(718)]
     );
     assert_eq!(
-        builder.value_origin_span(ValueId::new(727)),
+        builder.value_origin_span_for_test(ValueId::new(727)),
         Some(Span::new(7, 2, 7, 9))
     );
     assert!(builder.value_origin_caller(ValueId::new(728)).is_some());
@@ -399,9 +399,9 @@ fn assert_child_entry_is_reset(builder: &MirBuilder) {
     assert!(!builder
         .function_state
         .compilation
-        .is_reserved_value_id(ValueId::new(716)));
+        .reserved_value_ids.contains(&ValueId::new(716)));
     assert_eq!(
-        builder.value_origin_span(ValueId::new(727)),
+        builder.value_origin_span_for_test(ValueId::new(727)),
         Some(Span::new(7, 2, 7, 9)),
         "metadata origin spans are an explicit no-isolation control before METAISO"
     );
@@ -445,7 +445,7 @@ fn run_injected_checkpoint(
         if checkpoint == InjectedCheckpoint::AfterBody {
             return Err("injected:after_body".into());
         }
-        let draft = builder.finalize_function_draft(false)?;
+        let draft = builder.finalize_function_draft_with_sources_v1(false, None, None)?;
         assert!(builder
             .current_module
             .as_ref()
@@ -618,7 +618,7 @@ fn child_entry_resets_captured_function_owned_state_before_restoring_outer_state
                 .function_state
                 .compilation
                 .register_record_local_value(ValueId::new(902), "ChildRecord".into(), Vec::new());
-            child.record_value_origin_span(ValueId::new(908), Span::new(8, 1, 8, 9));
+            child.record_value_origin_span_for_test(ValueId::new(908), Span::new(8, 1, 8, 9));
             child.record_value_origin_caller(ValueId::new(909), std::panic::Location::caller());
             Err("injected:child_entry".into())
         })
@@ -678,7 +678,7 @@ fn child_entry_resets_captured_function_owned_state_before_restoring_outer_state
         .record_local_value(ValueId::new(902))
         .is_none());
     assert_eq!(
-        builder.value_origin_span(ValueId::new(908)),
+        builder.value_origin_span_for_test(ValueId::new(908)),
         Some(Span::new(8, 1, 8, 9)),
         "child metadata origin span intentionally remains until METAISO"
     );

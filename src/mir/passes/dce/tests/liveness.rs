@@ -25,13 +25,10 @@ fn test_dce_keeps_edge_args_values() {
         });
         bb0.instruction_spans.push(Span::unknown());
 
-        copy_emitter::emit_copy_into_detached_block(
-            bb0,
-            v2,
-            v1,
-            CopyEmitReason::TestDceEdgeArgCopy,
-        )
-        .unwrap();
+        bb0.add_instruction(MirInstruction::Copy {
+            dst: v2,
+            src: v1,
+        });
 
         bb0.instructions.push(MirInstruction::Const {
             dst: v_dead,
@@ -107,13 +104,10 @@ fn test_dce_prunes_unreachable_pure_block() {
     func.add_block(bb1);
 
     let mut dead_block = BasicBlock::new(unreachable_bb);
-    copy_emitter::emit_copy_into_detached_block(
-        &mut dead_block,
-        v_dead_copy,
-        v_entry,
-        CopyEmitReason::TestDceEdgeArgCopy,
-    )
-    .unwrap();
+    dead_block.add_instruction(MirInstruction::Copy {
+        dst: v_dead_copy,
+        src: v_entry,
+    });
     dead_block.set_terminator(MirInstruction::Return { value: None });
     func.add_block(dead_block);
 

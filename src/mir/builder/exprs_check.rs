@@ -229,7 +229,7 @@ mod tests {
         builder.enter_function_for_test("check_finalize/0".to_string());
         let result = lower_legacy_check(&mut builder, vec![boolean_item(true)]).unwrap();
 
-        let finalized = builder.finalize_function_draft(false).unwrap();
+        let finalized = builder.finalize_function_draft_with_sources_v1(false, None, None).unwrap();
         assert_eq!(
             finalized.metadata.value_types.get(&result),
             Some(&MirType::Integer)

@@ -138,6 +138,7 @@ impl BuilderInvocationConfigV1 {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn core_id_seed(&self) -> &BuilderCoreIdSeedV1 {
         &self.core_id_seed
     }
@@ -146,6 +147,7 @@ impl BuilderInvocationConfigV1 {
         self.repl_mode
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn quiet_internal_logs(&self) -> bool {
         self.quiet_internal_logs
     }
@@ -178,6 +180,7 @@ impl BuilderInvocationConfigV1 {
         &self.using_import_boxes
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn plugin_method_sigs(
         &self,
     ) -> &HashMap<(String, String), MirType> {

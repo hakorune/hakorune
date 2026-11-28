@@ -19,20 +19,6 @@ use super::{
 use crate::ast::ASTNode;
 
 impl PreparedProgramRootWorkPlanV1 {
-    pub(in crate::mir::builder) fn prepare_raw_compatibility(
-        statements: Vec<ASTNode>,
-        is_app_mode: bool,
-    ) -> Self {
-        Self::prepare_with_script_root_admission_and_constructor_sources(
-            statements,
-            is_app_mode,
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-            None,
-            None,
-            None,
-        )
-        .expect("raw compatibility work plan")
-    }
 
     pub(in crate::mir::builder) fn prepare_with_script_root_admission_and_constructor_sources(
         statements: Vec<ASTNode>,

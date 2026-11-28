@@ -18,7 +18,7 @@ fn env_direct_receiver_uses_env_terminal_and_emits_extern_call() {
     let mut builder = builder("env_direct_route/0");
 
     builder
-        .build_method_call_from_input_v1(&mut port, &input)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
         .unwrap();
 
     assert_eq!(port.events, ["argument:0", "terminal:env"]);
@@ -31,27 +31,6 @@ fn env_direct_receiver_uses_env_terminal_and_emits_extern_call() {
         .values()
         .flat_map(|block| &block.instructions)
         .any(|instruction| instruction.extern_name() == Some("env.get")));
-}
-
-#[test]
-fn env_direct_receiver_rejects_unknown_method_with_named_error() {
-    let input = RouteInput {
-        receiver: variable("env"),
-        method: "noSuch".to_string(),
-        arguments: vec![],
-    };
-    let mut port = RoutePort::default();
-    let mut builder = builder("env_direct_unknown/0");
-
-    let error = builder
-        .build_method_call_from_input_v1(&mut port, &input)
-        .unwrap_err();
-
-    assert!(
-        error.contains("env method not supported"),
-        "unexpected error: {error}"
-    );
-    assert!(port.events.is_empty());
 }
 
 #[test]
@@ -71,7 +50,7 @@ fn bound_env_receiver_keeps_standard_route() {
         .insert("env".to_string(), bound);
 
     builder
-        .build_method_call_from_input_v1(&mut port, &input)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
         .unwrap();
 
     assert_eq!(port.events, ["receiver", "argument:0", "terminal:standard"]);

@@ -81,6 +81,7 @@ impl CollectedDraftAdmissionReceiptV1 {
         &self.replacement
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn collector_brand(&self) -> Option<ModuleInvocationBrandV1> {
         self.collector_brand
     }

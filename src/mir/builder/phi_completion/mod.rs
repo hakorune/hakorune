@@ -83,21 +83,6 @@ impl PhiDraftV1 {
         self.prepare_normalized(logical_inputs, value_types, existing_destination)
     }
 
-    /// Prepare a route-owned CFG-ready completion from a sealed row product.
-    /// This stays private until a route-specific owner is selected.
-    pub(super) fn prepare_cfg_ready(
-        &self,
-        cfg_ready_rows: CfgReadyPhiRowsV1,
-        value_types: &BTreeMap<ValueId, MirType>,
-        existing_destination: Option<&MirType>,
-    ) -> Result<PreparedPhiCompletionV1, PhiCompletionPreparationErrorV1> {
-        self.prepare_normalized(
-            cfg_ready_rows.logical_inputs(),
-            value_types,
-            existing_destination,
-        )
-    }
-
     fn prepare_normalized(
         &self,
         logical_inputs: &[(BasicBlockId, ValueId)],
@@ -123,34 +108,6 @@ impl PhiDraftV1 {
     }
 }
 
-/// Exact predecessor/input rows sealed by an existing route owner.
-///
-/// The constructor is private to this disconnected vocabulary: PRED0-S0 has
-/// no production route consumer. A later CFGREADY0 row must expose only a
-/// route-specific constructor, never a generic raw-row escape hatch.
-#[derive(Debug, PartialEq, Eq)]
-pub(in crate::mir::builder) struct CfgReadyPhiRowsV1 {
-    logical_inputs: Box<[(BasicBlockId, ValueId)]>,
-}
-
-impl CfgReadyPhiRowsV1 {
-    fn verify(
-        expected_predecessors: &[BasicBlockId],
-        logical_inputs: &[(BasicBlockId, ValueId)],
-    ) -> Result<Self, PhiCompletionPreparationErrorV1> {
-        validate_cfg_ready_predecessor_rows(expected_predecessors, logical_inputs)?;
-        let mut normalized_inputs = logical_inputs.to_vec();
-        normalized_inputs.sort_unstable_by_key(|(predecessor, value)| (*predecessor, *value));
-        Ok(Self {
-            logical_inputs: normalized_inputs.into_boxed_slice(),
-        })
-    }
-
-    fn logical_inputs(&self) -> &[(BasicBlockId, ValueId)] {
-        &self.logical_inputs
-    }
-}
-
 /// A validated, still-uncommitted PHI completion request.
 ///
 /// The type decision is prepared from logical values. A later owner must
@@ -170,10 +127,6 @@ impl PreparedPhiCompletionV1 {
 
     pub(in crate::mir::builder) fn logical_inputs(&self) -> &[(BasicBlockId, ValueId)] {
         &self.logical_inputs
-    }
-
-    pub(in crate::mir::builder) fn prepared_type(&self) -> &PreparedPhiTypePublicationV1 {
-        &self.prepared_type
     }
 
     /// This transition is available only after a facade has committed its
@@ -197,10 +150,6 @@ pub(in crate::mir::builder) struct CompletedPhiV1 {
 }
 
 impl CompletedPhiV1 {
-
-    pub(in crate::mir::builder) fn prepared_type(&self) -> &PreparedPhiTypePublicationV1 {
-        &self.prepared_type
-    }
 
     /// Transfer the prepared type fact to the existing publication owner after
     /// the facade has committed its instruction mutation.
@@ -234,52 +183,6 @@ fn validate_unique_incoming_predecessors(
     {
         return Err(PhiCompletionPreparationErrorV1::DuplicateIncomingPredecessor { predecessor });
     }
-    Ok(())
-}
-
-fn validate_cfg_ready_predecessor_rows(
-    expected_predecessors: &[BasicBlockId],
-    logical_inputs: &[(BasicBlockId, ValueId)],
-) -> Result<(), PhiCompletionPreparationErrorV1> {
-    let mut expected = expected_predecessors.to_vec();
-    expected.sort_unstable();
-    if let Some(predecessor) = expected
-        .windows(2)
-        .find_map(|pair| (pair[0] == pair[1]).then_some(pair[0]))
-    {
-        return Err(PhiCompletionPreparationErrorV1::DuplicateExpectedPredecessor { predecessor });
-    }
-
-    validate_unique_incoming_predecessors(logical_inputs)?;
-
-    let mut actual = logical_inputs
-        .iter()
-        .map(|(predecessor, _)| *predecessor)
-        .collect::<Vec<_>>();
-    actual.sort_unstable();
-
-    if let Some(predecessor) = actual
-        .iter()
-        .find(|predecessor| !expected.contains(predecessor))
-    {
-        return Err(
-            PhiCompletionPreparationErrorV1::PhantomIncomingPredecessor {
-                predecessor: *predecessor,
-            },
-        );
-    }
-
-    if let Some(predecessor) = expected
-        .iter()
-        .find(|predecessor| !actual.contains(predecessor))
-    {
-        return Err(
-            PhiCompletionPreparationErrorV1::MissingIncomingPredecessor {
-                predecessor: *predecessor,
-            },
-        );
-    }
-
     Ok(())
 }
 

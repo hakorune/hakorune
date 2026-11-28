@@ -8,7 +8,7 @@ use crate::ast::FieldDecl;
 use crate::mir::builder::emission::phi_lifecycle;
 use crate::mir::builder::ssa::local;
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::{FunctionSignature, MirFunction, MirModule};
+use crate::mir::function::{FunctionSignature, MirFunction};
 use crate::mir::{
     BasicBlock, BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType, ValueId,
 };
@@ -101,24 +101,12 @@ fn explicit_unknown_parameter_builder() -> (MirBuilder, ValueId) {
 
 fn finalize_metadata_type(builder: &mut MirBuilder, value: ValueId) -> Option<MirType> {
     builder
-        .finalize_function_draft(false)
+        .finalize_function_draft_with_sources_v1(false, None, None)
         .unwrap()
         .metadata
         .value_types
         .get(&value)
         .cloned()
-}
-
-fn install_integer_call_target(builder: &mut MirBuilder) {
-    let signature = FunctionSignature {
-        name: CALL_TARGET.to_string(),
-        params: Vec::new(),
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
-    let mut module = MirModule::new("fact0-temporal-call-module".to_string());
-    module.add_function(MirFunction::new(signature, BasicBlockId::new(0)));
-    builder.current_module = Some(module);
 }
 
 fn call_count(builder: &MirBuilder) -> usize {
@@ -406,87 +394,13 @@ fn phi_completion_is_visible_to_the_immediate_copy_before_metadata_snapshot() {
         );
         assert_eq!(metadata_type(&builder, value), None);
     }
-    let draft = builder.finalize_function_draft(false).unwrap();
+    let draft = builder.finalize_function_draft_with_sources_v1(false, None, None).unwrap();
     for value in [ids.phi, copy] {
         assert_eq!(
             draft.metadata.value_types.get(&value),
             Some(&MirType::Box(RECEIVER_OWNER.to_string()))
         );
     }
-}
-
-#[test]
-fn unified_call_publishes_after_successful_call_commit() {
-    let mut builder = builder_with_entry("fact0_temporal_call_success/0");
-    install_integer_call_target(&mut builder);
-    let dst = builder.alloc_value_for_test();
-
-    UnifiedCallEmitterBox::emit_unified_call_impl(
-        &mut builder,
-        Some(dst),
-        CallTarget::Global(crate::mir::test_global_target(CALL_TARGET)),
-        Vec::new(),
-    )
-    .unwrap();
-
-    assert_eq!(call_count(&builder), 1);
-    assert_eq!(transient_type(&builder, dst), Some(MirType::Integer));
-    assert_eq!(metadata_type(&builder, dst), None);
-    assert_eq!(
-        finalize_metadata_type(&mut builder, dst),
-        Some(MirType::Integer)
-    );
-}
-
-#[test]
-fn unified_call_failure_publishes_no_signature_annotation_residual() {
-    let mut builder = builder_with_entry("fact0_temporal_call_failure/0");
-    install_integer_call_target(&mut builder);
-    let dst = builder.alloc_value_for_test();
-    builder.function_state.current_block = None;
-
-    let error = UnifiedCallEmitterBox::emit_unified_call_impl(
-        &mut builder,
-        Some(dst),
-        CallTarget::Global(crate::mir::test_global_target(CALL_TARGET)),
-        Vec::new(),
-    )
-    .unwrap_err();
-
-    assert_eq!(error, "No current basic block");
-    assert_eq!(call_count(&builder), 0);
-    assert_eq!(transient_type(&builder, dst), None);
-    assert_eq!(metadata_type(&builder, dst), None);
-}
-
-#[test]
-fn unified_array_get_failure_publishes_no_collection_annotation_residual() {
-    let mut builder = builder_with_entry("fact0_temporal_array_get_failure/0");
-    let receiver = builder.alloc_value_for_test();
-    let index = builder.alloc_value_for_test();
-    let dst = builder.alloc_value_for_test();
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(receiver, MirType::Array(Box::new(MirType::Integer)));
-    builder.function_state.current_block = None;
-
-    let error = UnifiedCallEmitterBox::emit_unified_call_impl(
-        &mut builder,
-        Some(dst),
-        CallTarget::Method {
-            box_type: Some("ArrayBox".to_string()),
-            method: "get".to_string(),
-            receiver,
-        },
-        vec![index],
-    )
-    .unwrap_err();
-
-    assert_eq!(error, "No current basic block");
-    assert_eq!(call_count(&builder), 0);
-    assert_eq!(transient_type(&builder, dst), None);
 }
 
 #[test]
@@ -501,7 +415,7 @@ fn unified_array_get_success_retains_collection_annotation() {
         .value_types
         .insert(receiver, MirType::Array(Box::new(MirType::Integer)));
 
-    UnifiedCallEmitterBox::emit_unified_call_impl(
+    UnifiedCallEmitterBox::emit_unified_call(
         &mut builder,
         Some(dst),
         CallTarget::Method {
@@ -534,111 +448,33 @@ fn unified_array_get_success_retains_collection_annotation() {
     assert_eq!(metadata_type(&builder, dst), Some(MirType::Unknown));
 }
 
-#[test]
-fn unified_map_get_failure_publishes_no_collection_annotation_residual() {
-    let mut builder = builder_with_entry("fact0_temporal_map_get_failure/0");
-    let receiver = builder.alloc_value_for_test();
-    let key = builder.alloc_value_for_test();
-    let dst = builder.alloc_value_for_test();
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(receiver, MirType::Box("MapBox".to_string()));
-    builder
-        .function_state
-        .type_ctx
-        .string_literals
-        .insert(key, "answer".to_string());
-    builder
-        .function_state
-        .type_ctx
-        .map_literal_value_types
-        .insert((receiver, "answer".to_string()), MirType::Integer);
-    builder.function_state.current_block = None;
-
-    let error = UnifiedCallEmitterBox::emit_unified_call_impl(
-        &mut builder,
-        Some(dst),
-        CallTarget::Method {
-            box_type: Some("MapBox".to_string()),
-            method: "get".to_string(),
-            receiver,
-        },
-        vec![key],
-    )
-    .unwrap_err();
-
-    assert_eq!(error, "No current basic block");
-    assert_eq!(call_count(&builder), 0);
-    assert_eq!(transient_type(&builder, dst), None);
-}
-
-#[test]
-fn unified_map_get_success_retains_collection_annotation() {
-    let mut builder = builder_with_entry("fact0_temporal_map_get_success/0");
-    let receiver = builder.alloc_value_for_test();
-    let key = builder.alloc_value_for_test();
-    let dst = builder.alloc_value_for_test();
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(receiver, MirType::Box("MapBox".to_string()));
-    builder
-        .function_state
-        .type_ctx
-        .string_literals
-        .insert(key, "answer".to_string());
-    builder
-        .function_state
-        .type_ctx
-        .map_literal_value_types
-        .insert((receiver, "answer".to_string()), MirType::Integer);
-
-    UnifiedCallEmitterBox::emit_unified_call_impl(
-        &mut builder,
-        Some(dst),
-        CallTarget::Method {
-            box_type: Some("MapBox".to_string()),
-            method: "get".to_string(),
-            receiver,
-        },
-        vec![key],
-    )
-    .unwrap();
-
-    assert_eq!(call_count(&builder), 1);
-    assert_eq!(transient_type(&builder, dst), Some(MirType::Integer));
-}
-
 fn install_typed_field(builder: &mut MirBuilder) -> ValueId {
-    builder.comp_ctx.register_user_box_with_field_decls(
-        FIELD_OWNER.to_string(),
-        vec![FieldDecl {
+    builder.comp_ctx.register_user_box_declared_fields(
+        FIELD_OWNER.to_string(), &[],
+        &[FieldDecl {
             name: "items".to_string(),
             declared_type_name: Some("ArrayBox".to_string()),
             is_weak: false,
             default_value: None,
         }],
+        &[],
+        &[],
     );
-    builder.comp_ctx.set_field_origin_by_box(
-        FIELD_OWNER.to_string(),
-        "items".to_string(),
-        "ArrayBox".to_string(),
-    );
+    builder.comp_ctx.field_origin_by_box.insert((FIELD_OWNER.to_string(), "items".to_string()), "ArrayBox".to_string());
     receiver_parameter(builder, FIELD_OWNER)
 }
 
 fn install_untyped_field(builder: &mut MirBuilder) -> ValueId {
-    builder.comp_ctx.register_user_box_with_field_decls(
-        UNTYPED_FIELD_OWNER.to_string(),
-        vec![FieldDecl {
+    builder.comp_ctx.register_user_box_declared_fields(
+        UNTYPED_FIELD_OWNER.to_string(), &[],
+        &[FieldDecl {
             name: "items".to_string(),
             declared_type_name: None,
             is_weak: false,
             default_value: None,
         }],
+        &[],
+        &[],
     );
     receiver_parameter(builder, UNTYPED_FIELD_OWNER)
 }

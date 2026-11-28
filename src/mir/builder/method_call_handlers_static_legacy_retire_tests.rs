@@ -12,13 +12,6 @@ fn integer(value: i64) -> ASTNode {
     }
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
-
 fn instruction_count(builder: &MirBuilder) -> usize {
     builder
         .function_state
@@ -50,39 +43,6 @@ fn input(receiver: ASTNode, method: &str, arguments: Vec<ASTNode>) -> RawLegacyM
 }
 
 #[test]
-fn unissued_static_route_retires_before_argument_descent() {
-    let call = input(
-        variable("LegacyStatic"),
-        "run",
-        vec![integer(1), integer(2)],
-    );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = builder("legacy_static_route/0");
-    let before = instruction_count(&builder);
-
-    let error = builder
-        .build_method_call_from_input_v1(&mut port, &call)
-        .expect_err("unissued generic static compatibility must retire");
-
-    assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
-    assert_eq!(instruction_count(&builder), before);
-}
-
-#[test]
-fn qualified_math_static_route_keeps_compatibility_owner() {
-    let call = input(variable("Math"), "abs", vec![integer(-1)]);
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = builder("math_static_route/0");
-    let before = instruction_count(&builder);
-
-    builder
-        .build_method_call_from_input_v1(&mut port, &call)
-        .expect("qualified Math remains on its existing compatibility owner");
-
-    assert!(instruction_count(&builder) > before);
-}
-
-#[test]
 fn static_this_retires_before_argument_descent() {
     let call = input(
         ASTNode::This {
@@ -97,7 +57,7 @@ fn static_this_retires_before_argument_descent() {
     let before = instruction_count(&builder);
 
     let error = builder
-        .build_method_call_from_input_v1(&mut port, &call)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &call)
         .expect_err("static this without an exact issuer must retire");
 
     assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
@@ -118,7 +78,7 @@ fn me_static_fallback_retires_before_argument_descent() {
     let before = instruction_count(&builder);
 
     let error = builder
-        .build_method_call_from_input_v1(&mut port, &call)
+        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &call)
         .expect_err("receiverless me fallback must retire");
 
     assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));

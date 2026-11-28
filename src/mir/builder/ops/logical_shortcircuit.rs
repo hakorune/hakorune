@@ -29,12 +29,12 @@
 //! **AND semantics**: LHS==true → eval RHS, LHS==false → skip (result=false)
 //! **OR semantics**: LHS==true → skip (result=true), LHS==false → eval RHS
 
+#[cfg(test)]
+use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use super::super::{MirBuilder, ValueId};
 #[cfg(test)]
 use crate::ast::ASTNode;
 use crate::ast::BinaryOperator;
-#[cfg(test)]
-use crate::mir::builder::recursive_child_lowering::drive_raw_legacy_expression_v1;
 use crate::mir::loop_api::LoopBuilderApi; // for current_block()
 use crate::mir::MirType;
 use std::collections::BTreeMap;
@@ -105,12 +105,12 @@ pub(in crate::mir::builder) fn build_logical_shortcircuit_pre_sc0_i0_reference_v
     operator: BinaryOperator,
     right: ASTNode,
 ) -> Result<ValueId, String> {
-    let lhs_val0 = drive_raw_legacy_expression_v1(builder, left)?;
+    let lhs_val0 = RawLegacyChildLoweringPortV1.lower_expression(builder, left)?;
     build_logical_shortcircuit_after_lhs_recorded_v1(
         builder,
         operator,
         lhs_val0,
-        move |builder| drive_raw_legacy_expression_v1(builder, right),
+        move |builder| RawLegacyChildLoweringPortV1.lower_expression(builder, right),
     )
     .map(|completed| completed.value())
 }

@@ -25,7 +25,7 @@ mod module_lifecycle_ingress_tests;
 /// window (`ScopedTestConfig` serializes pinned readers against writers).
 fn prepare_module_pinned(builder: &mut MirBuilder) -> Result<(), String> {
     crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
-        builder.prepare_module()
+        builder.prepare_module_for_test()
     })
 }
 
@@ -239,6 +239,40 @@ fn parsed_instance_declaration(source: &str) -> ASTNode {
     };
     statements.remove(0)
 }
+fn lower_compatibility_root(
+    builder: &mut MirBuilder,
+    statements: Vec<ASTNode>,
+    root: &ASTNode,
+    expansion: &VerifiedRawRootExpansionV1<'_>,
+    port: &mut RecordingOrdinaryPortV1,
+) -> Result<ValueId, String> {
+    use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
+    use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
+    use crate::mir::builder::program_root_work_plan::{PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1};
+    use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
+
+    let policy = if builder.comp_ctx.callable_main_compatibility_policy.is_required() {
+        CallableMainMaterializationPolicyV1::Required
+    } else {
+        CallableMainMaterializationPolicyV1::Omitted
+    };
+    let materialization = NormalEntryMaterializationSourceReceiptV1::seal(expansion, policy);
+    let declaration_facts =
+        PreparedNormalProgramDeclarationFactsV1::collect(root).map_err(|err| err.to_string())?;
+    let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+        statements,
+        expansion.is_app_mode(),
+        ProgramRootWorkPlanAdmissionV1::RawCompatibility,
+        None, None, None,
+    )?;
+    let ProgramRootCompletionV1::WrapperBody(value) =
+        builder.lower_prepared_program_root_with_callable_port_v1(
+            work.into_parts(), root, expansion, &materialization,
+            &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(), declaration_facts, port,
+        )?;
+    Ok(value)
+}
+
 #[test]
 fn shared_root_kernel_lends_each_instance_method_to_one_stack_port() {
     let source = "box Worker { run(value) { return value } }";
@@ -257,10 +291,9 @@ fn shared_root_kernel_lends_each_instance_method_to_one_stack_port() {
     let expansion =
         VerifiedRawRootExpansionV1::from_program(&root).expect("verified Script expansion");
     let mut port = RecordingOrdinaryPortV1::default();
-    let result = builder
-        .lower_program_root_with_callable_port_v1(statements, &root, &expansion, &mut port)
+    let result = lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
         .expect("shared root kernel");
-    let module = builder.finalize_module(result).expect("module");
+    let module = builder.finalize_module_for_test(result).expect("module");
 
     assert_eq!(port.methods, vec![("Worker".into(), "run".into(), 1)]);
     assert!(module.functions.contains_key("Worker.run/1"));
@@ -557,8 +590,7 @@ fn verified_main_expansion_lowers_helpers_in_order_before_body() {
         ..RecordingOrdinaryPortV1::default()
     };
 
-    builder
-        .lower_program_root_with_callable_port_v1(statements, &root, &expansion, &mut port)
+    lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
         .expect("verified Main lowering");
 
     assert_eq!(port.static_methods, vec!["Main.alpha/0", "Main.zeta/1"]);
@@ -589,8 +621,7 @@ fn verified_and_compatibility_main_share_required_callable_order() {
         record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
-    selected_builder
-        .lower_program_root_with_callable_port_v1(statements, &root, &expansion, &mut selected_port)
+    lower_compatibility_root(&mut selected_builder, statements, &root, &expansion, &mut selected_port)
         .expect("verified Main lowering");
 
     let (box_name, methods) = parsed_static_box(source);
@@ -637,8 +668,7 @@ fn verified_main_helper_failure_stops_later_helpers_and_body() {
         record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
-    let error = builder
-        .lower_program_root_with_callable_port_v1(statements, &root, &expansion, &mut port)
+    let error = lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
         .expect_err("first verified helper must fail");
     assert_eq!(
         error,

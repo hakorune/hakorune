@@ -1,3 +1,4 @@
+use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use super::*;
 use crate::mir::function::FastMemBranchConditionProofKind;
 use crate::mir::instruction::MemOpKind;
@@ -18,7 +19,7 @@ fn fastmem_source_rejects_non_owner_eq_branch_cfg_condition() {
         span: span(),
     }];
 
-    let err = super::super::super::stmts::block_stmt::build_block(&mut builder, body)
+    let err = RawLegacyChildLoweringPortV1.lower_body(&mut builder, body)
         .expect_err("fastmem branch CFG must stay closed");
     assert!(
         err.contains("[freeze:contract][fastmem/branch_cfg_requires_owner_eq_condition]"),
@@ -65,7 +66,7 @@ fn fastmem_source_lowers_owner_eq_branch_cfg_pilot() {
         },
     ];
 
-    super::super::super::stmts::block_stmt::build_block(&mut builder, body).unwrap();
+    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
     assert_eq!(function.metadata.fastmem_branch_condition_facts.len(), 1);
     assert_eq!(
@@ -177,7 +178,7 @@ fn fastmem_source_lowers_direct_owner_eq_branch_cfg_pilot() {
         },
     ];
 
-    super::super::super::stmts::block_stmt::build_block(&mut builder, body).unwrap();
+    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
     assert_eq!(function.metadata.fastmem_branch_condition_facts.len(), 1);
     assert_eq!(

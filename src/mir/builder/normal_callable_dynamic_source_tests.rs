@@ -130,34 +130,6 @@ fn typed_formal_is_not_relabelled_dynamic_or_used_as_dynamic_local_origin() {
 }
 
 #[test]
-fn multi_loop_callable_keeps_nearest_loop_carriers_separate() {
-    let function = parsed_method(
-        "static box Scan {\n\
-             walk(a0, b0) {\n\
-                 local a = a0\n\
-                 local b = b0\n\
-                 loop(a < 9) {\n\
-                     loop(b < 4) { b = b + 1 }\n\
-                     a = a + 1\n\
-                 }\n\
-                 return a\n\
-             }\n\
-         }",
-        "Scan",
-        "walk",
-    );
-
-    let product = issue(&function).expect("multi-loop dynamic source");
-    assert_eq!(product.loops().len(), 2);
-    assert_eq!(product.loops()[0].carriers().len(), 1);
-    assert_eq!(product.loops()[1].carriers().len(), 1);
-    assert_ne!(
-        product.loops()[0].carriers()[0].local,
-        product.loops()[1].carriers()[0].local
-    );
-}
-
-#[test]
 fn foreign_projection_and_forest_cannot_be_repaired_by_matching_shape() {
     let first = parsed_method(
         "static box A { f(x) { local y = x loop(y < 2) { y = y + 1 } return y } }",

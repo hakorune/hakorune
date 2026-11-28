@@ -10,34 +10,45 @@ fn test_compilation_context_creation() {
 #[test]
 fn test_user_defined_box() {
     let mut ctx = CompilationContext::new();
-    assert!(!ctx.is_user_defined_box("MyBox"));
+    assert!(!ctx.user_defined_boxes.contains_key("MyBox"));
 
     ctx.register_user_box("MyBox".to_string());
-    assert!(ctx.is_user_defined_box("MyBox"));
+    assert!(ctx.user_defined_boxes.contains_key("MyBox"));
 }
 
 #[test]
 fn test_static_box_mode() {
-    let mut ctx = CompilationContext::new();
-    assert!(!ctx.is_in_static_box());
+    let mut builder = super::super::MirBuilder::new();
+    assert!(builder.comp_ctx.current_static_box.is_none());
 
-    ctx.enter_static_box("Main".to_string());
-    assert!(ctx.is_in_static_box());
-    assert_eq!(ctx.current_static_box.as_deref(), Some("Main"));
-
-    ctx.exit_static_box();
-    assert!(!ctx.is_in_static_box());
-    assert_eq!(ctx.current_static_box.as_deref(), None);
+    let error = builder
+        .with_legacy_function_lowering_session_typed("Main.method/0", |child| {
+            assert_eq!(child.comp_ctx.current_static_box.as_deref(), Some("Main"));
+            Err("end static-box fixture without publication".to_owned())
+        })
+        .expect_err("fixture stops before publication");
+    assert!(error.to_string().contains("end static-box fixture without publication"));
+    assert_eq!(builder.comp_ctx.current_static_box.as_deref(), None);
 }
 
 #[test]
 fn test_weak_field_registry() {
-    let mut ctx = CompilationContext::new();
+    use super::super::instance_box_declaration_metadata::PreparedInstanceBoxDeclarationMetadataV1;
 
-    ctx.register_weak_field("MyBox".to_string(), "weakField".to_string());
-    assert!(ctx.is_weak_field("MyBox", "weakField"));
-    assert!(!ctx.is_weak_field("MyBox", "strongField"));
-    assert!(!ctx.is_weak_field("OtherBox", "weakField"));
+    let mut builder = super::super::MirBuilder::new();
+    builder.enter_function_for_test("weak_field_registry/0".to_owned());
+    PreparedInstanceBoxDeclarationMetadataV1::prepare(
+        "MyBox",
+        &crate::ast::BoxMethodInventoryV1::from_legacy_ast_map(HashMap::new()),
+        &["weakField".to_owned(), "strongField".to_owned()],
+        &["weakField".to_owned()],
+    )
+    .lower_with_builder_v1(&mut builder)
+    .unwrap();
+    let weak_fields = &builder.comp_ctx.weak_fields_by_box;
+    assert!(weak_fields["MyBox"].contains("weakField"));
+    assert!(!weak_fields["MyBox"].contains("strongField"));
+    assert!(!weak_fields.contains_key("OtherBox"));
 }
 
 #[test]
@@ -66,47 +77,60 @@ fn test_property_getter_registry() {
 
 #[test]
 fn test_field_origin_tracking() {
-    let mut ctx = CompilationContext::new();
+    let mut builder = super::super::MirBuilder::new();
     let base_id = ValueId::new(10);
 
-    ctx.set_field_origin_class(base_id, "name".to_string(), "StringBox".to_string());
+    builder.comp_ctx.field_origin_class
+        .insert((base_id, "name".to_owned()), "StringBox".to_owned());
     assert_eq!(
-        ctx.get_field_origin_class(base_id, "name"),
+        builder.inferred_field_result_class(base_id, "name").as_deref(),
         Some("StringBox")
     );
-    assert_eq!(ctx.get_field_origin_class(base_id, "other"), None);
+    assert_eq!(builder.inferred_field_result_class(base_id, "other"), None);
+}
+
+fn insert_tail_fixture(builder: &mut super::super::MirBuilder, symbol: &str) {
+    let module = builder.current_module.get_or_insert_with(|| crate::mir::MirModule::new("tail_fixture".into()));
+    let signature = crate::mir::FunctionSignature {
+        name: symbol.into(),
+        params: Vec::new(),
+        return_type: MirType::Void,
+        effects: crate::mir::EffectMask::PURE,
+    };
+    module.functions.insert(symbol.to_owned(), crate::mir::MirFunction::new(signature, crate::mir::BasicBlockId::new(0)));
 }
 
 #[test]
 fn test_method_tail_index() {
-    let mut ctx = CompilationContext::new();
-
-    ctx.add_method_tail_entry(".str/0".to_string(), "JsonNode.str/0".to_string());
-    ctx.add_method_tail_entry(".str/0".to_string(), "XmlNode.str/0".to_string());
-
-    let candidates = ctx.get_method_tail_candidates(".str/0").unwrap();
-    assert_eq!(candidates.len(), 2);
-    assert!(candidates.contains(&"JsonNode.str/0".to_string()));
-    assert!(candidates.contains(&"XmlNode.str/0".to_string()));
+    let mut builder = super::super::MirBuilder::new();
+    insert_tail_fixture(&mut builder, "XmlNode.str/0");
+    insert_tail_fixture(&mut builder, "JsonNode.str/0");
+    assert_eq!(builder.method_candidates("str", 0), ["JsonNode.str/0", "XmlNode.str/0"]);
 }
 
 #[test]
 fn test_method_tail_index_rebuild() {
-    let mut ctx = CompilationContext::new();
-
-    assert!(ctx.maybe_rebuild_method_tail_index(100));
-    assert!(!ctx.maybe_rebuild_method_tail_index(100));
-    assert!(ctx.maybe_rebuild_method_tail_index(200));
+    let mut builder = super::super::MirBuilder::new();
+    insert_tail_fixture(&mut builder, "First.run/1");
+    assert_eq!(builder.method_candidates("run", 1), ["First.run/1"]);
+    assert_eq!(builder.comp_ctx.method_tail_index.source_len, 1);
+    assert_eq!(builder.method_candidates("run", 1), ["First.run/1"]);
+    insert_tail_fixture(&mut builder, "Second.run/1");
+    assert_eq!(builder.method_candidates("run", 1), ["First.run/1", "Second.run/1"]);
+    assert_eq!(builder.comp_ctx.method_tail_index.source_len, 2);
 }
 
 #[test]
 fn clearing_method_tail_index_resets_freshness_witness() {
-    let mut ctx = CompilationContext::new();
-    assert!(ctx.maybe_rebuild_method_tail_index(2));
-    ctx.add_method_tail_entry(".run/1".to_owned(), "Old.run/1".to_owned());
+    let mut builder = super::super::MirBuilder::new();
+    insert_tail_fixture(&mut builder, "Old.run/1");
+    assert_eq!(builder.method_candidates("run", 1), ["Old.run/1"]);
 
-    ctx.clear_method_tail_index();
+    builder.comp_ctx.clear_method_tail_index();
 
-    assert_eq!(ctx.method_tail_index.source_len, 0);
-    assert!(ctx.get_method_tail_candidates(".run/1").is_none());
+    assert_eq!(builder.comp_ctx.method_tail_index.source_len, 0);
+    assert!(!builder.comp_ctx.method_tail_index.index.contains_key(".run/1"));
+    builder.current_module.as_mut().unwrap().functions.clear();
+    insert_tail_fixture(&mut builder, "New.run/1");
+    assert_eq!(builder.method_candidates("run", 1), ["New.run/1"]);
 }

@@ -65,7 +65,7 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
             _ => panic!("unexpected retained scalar law: {op:?}"),
         };
         let (completed, relations) = builder
-            .build_source_scalar_from_values_recorded(operator.clone(), left, right)
+            .build_source_scalar_with_divisor_from_values_recorded(operator.clone(), left, right, None)
             .unwrap();
         let entry = builder.current_block_for_test().unwrap();
         let mut physical = MirFunction::new(
@@ -78,7 +78,7 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
             entry,
         );
         physical.blocks.get_mut(&entry).unwrap().instructions =
-            builder.current_function_instructions();
+            builder.instructions_for_test();
         let function = &physical;
         let error = ledger
             .record_scalar_operation_append_v1(
@@ -148,7 +148,7 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
         let foreign_right =
             crate::mir::builder::emission::constant::emit_integer(&mut foreign_builder, 4).unwrap();
         let (_, foreign_relations) = foreign_builder
-            .build_source_scalar_from_values_recorded(operator, foreign_left, foreign_right)
+            .build_source_scalar_with_divisor_from_values_recorded(operator, foreign_left, foreign_right, None)
             .unwrap();
         assert_eq!(foreign_relations[0].values(), relations[0].values());
         assert!(ledger

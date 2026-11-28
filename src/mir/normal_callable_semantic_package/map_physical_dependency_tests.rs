@@ -266,7 +266,7 @@ fn return_boundary_map_literal_transfers_its_lease_to_return() {
         };
         assert!(
             matches!(
-                builder.value_type(*map),
+                builder.value_type_for_test(*map),
                 Some(crate::mir::MirType::Box(name)) if name == "MapBox"
             ),
             "{body}: the returned value carries the MapBox type"

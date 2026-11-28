@@ -10,13 +10,6 @@ pub(in crate::mir::builder) enum CallableMainCompatibilityPolicyV1 {
 }
 
 impl CallableMainCompatibilityPolicyV1 {
-    pub(in crate::mir::builder) fn snapshot_from_legacy_ingress() -> Self {
-        if crate::config::env::builder_build_static_main_entry() {
-            Self::Required
-        } else {
-            Self::Omitted
-        }
-    }
 
     pub(in crate::mir::builder) const fn is_required(self) -> bool {
         matches!(self, Self::Required)

@@ -118,7 +118,7 @@ pub(super) fn publish_function_draft(
 }
 
 impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
-    fn open(
+    pub(in crate::mir::builder) fn open(
         builder: &'builder mut MirBuilder,
         function_name: &str,
         requires_resolved_authority: bool,

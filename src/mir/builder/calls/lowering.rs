@@ -149,20 +149,6 @@ impl MirBuilder {
     // Step 5: 関数finalize (Function Finalization)
     // ============================================================================
 
-    /// 🎯 箱理論: Step 5 - 関数finalize
-    ///
-    /// 責務: 関数の最終処理
-    /// - Void return 追加（必要な場合）
-    /// - 型推論（return 型が不明な場合）
-    /// - session へ未公開 `MirFunction` draft を返す
-    #[allow(deprecated)]
-    pub(in crate::mir::builder) fn finalize_function_draft(
-        &mut self,
-        returns_value: bool,
-    ) -> Result<MirFunction, String> {
-        self.finalize_function_draft_with_sources_v1(returns_value, None, None)
-    }
-
     pub(in crate::mir::builder) fn finalize_function_draft_with_sources_v1(
         &mut self,
         returns_value: bool,
@@ -181,18 +167,6 @@ impl MirBuilder {
             Ok(result) => result,
             Err(payload) => std::panic::resume_unwind(payload),
         }
-    }
-
-    /// Shared finalizer with an explicitly supplied signature view.
-    ///
-    /// Legacy callers pass the current module through the facade above;
-    /// re-entrant invocation callers pass a short-lived header port instead.
-    pub(in crate::mir::builder) fn finalize_function_draft_with_lookup(
-        &mut self,
-        returns_value: bool,
-        lookup: Option<&dyn super::super::function_signature_lookup::FunctionSignatureLookupV1>,
-    ) -> Result<MirFunction, String> {
-        self.finalize_function_draft_with_body_sources_v1(returns_value, lookup, None, None)
     }
 
     pub(in crate::mir::builder) fn finalize_function_draft_with_body_sources_v1(

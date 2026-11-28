@@ -112,6 +112,7 @@ pub(super) struct CallableDynamicOriginLoweringStateV1 {
     entry_installed: bool,
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub(super) struct PreparedDynamicOriginRebindV1 {
     binding: BindingRefV1,
@@ -120,6 +121,7 @@ pub(super) struct PreparedDynamicOriginRebindV1 {
     origin: BindingRefV1,
 }
 
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CurrentDynamicBindingReceiptV1 {
     binding: BindingRefV1,
@@ -207,7 +209,7 @@ impl CallableDynamicOriginLoweringStateV1 {
         &self.source
     }
 
-
+    #[cfg(test)]
     pub(super) fn local_entry(
         &self,
         binding: BindingRefV1,
@@ -434,6 +436,7 @@ impl CallableDynamicOriginLoweringStateV1 {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn prepare_current_rebind(
         &self,
         binding: BindingRefV1,
@@ -466,6 +469,7 @@ impl CallableDynamicOriginLoweringStateV1 {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn commit_current_rebind(
         &mut self,
         prepared: PreparedDynamicOriginRebindV1,
@@ -496,6 +500,7 @@ impl CallableDynamicOriginLoweringStateV1 {
             .and_then(|(active, origin)| (*active == value).then_some(*origin))
     }
 
+    #[cfg(test)]
     pub(super) fn value_origin(&self, value: ValueId) -> Option<BindingRefV1> {
         self.value_origins.get(&value).copied()
     }

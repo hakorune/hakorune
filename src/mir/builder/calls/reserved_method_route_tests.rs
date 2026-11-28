@@ -1,9 +1,10 @@
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::instruction::MemOpKind;
 use crate::mir::{Callee, MirBuilder, MirInstruction};
 
 use super::super::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, RawLegacyChildLoweringPortV1,
+    RawLegacyChildLoweringPortV1,
 };
 use super::method_call_descent::RawLegacyMethodCallInputV1;
 use super::reserved_method_route::{build_reserved_method_call_v1, ReservedMethodCallOutcomeV1};
@@ -53,7 +54,7 @@ fn instructions(builder: &MirBuilder) -> impl Iterator<Item = &MirInstruction> {
 fn selected_mir_debug_route_preserves_debug_payload() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("mir_debug/0".into());
-    let result = drive_raw_legacy_expression_v1(
+    let result = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         method("__mir__", "log", vec![string("value"), integer(7)]),
     )
@@ -79,7 +80,7 @@ fn selected_mir_debug_route_preserves_debug_payload() {
 fn selected_mir_mark_evaluates_neither_label_nor_extra_arguments() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("mir_mark_syntax_only/0".into());
-    drive_raw_legacy_expression_v1(
+    RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         method(
             "__mir__",
@@ -99,7 +100,7 @@ fn selected_mir_mark_evaluates_neither_label_nor_extra_arguments() {
 fn selected_mir_log_stops_at_first_failed_suffix_and_builder_is_reusable() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("mir_log_failure/0".into());
-    let error = drive_raw_legacy_expression_v1(
+    let error = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         method(
             "__mir__",
@@ -120,7 +121,7 @@ fn selected_mir_log_stops_at_first_failed_suffix_and_builder_is_reusable() {
         .collect::<Vec<_>>();
     assert_eq!(integers, vec![1]);
 
-    drive_raw_legacy_expression_v1(&mut builder, integer(9)).unwrap();
+    RawLegacyChildLoweringPortV1.lower_expression(&mut builder, integer(9)).unwrap();
     assert!(instructions(&builder).any(|instruction| matches!(
         instruction,
         MirInstruction::Const {
@@ -153,7 +154,7 @@ fn selected_mir_debug_zero_argument_failure_is_stable() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("mir_debug_fail/0".into());
     assert_eq!(
-        drive_raw_legacy_expression_v1(&mut builder, method("__mir__", "mark", vec![]),)
+        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, method("__mir__", "mark", vec![]),)
             .unwrap_err(),
         "__mir__.log/__mir__.mark requires at least a label argument"
     );
@@ -165,7 +166,7 @@ fn selected_mir_debug_zero_argument_failure_is_stable() {
 fn selected_repl_route_preserves_extern_call() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("repl/0".into());
-    drive_raw_legacy_expression_v1(&mut builder, method("__repl", "get", vec![string("name")]))
+    RawLegacyChildLoweringPortV1.lower_expression(&mut builder, method("__repl", "get", vec![string("name")]))
         .unwrap();
 
     assert!(instructions(&builder).any(|instruction| match instruction {
@@ -185,7 +186,7 @@ fn selected_repl_unsupported_method_failure_is_stable() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("repl_fail/0".into());
     assert_eq!(
-        drive_raw_legacy_expression_v1(
+        RawLegacyChildLoweringPortV1.lower_expression(
             &mut builder,
             method("__repl", "other", vec![variable("must_not_be_evaluated")],),
         )
@@ -209,7 +210,7 @@ fn selected_fastmem_method_route_preserves_memop_lowering() {
         }],
         span: Span::unknown(),
     }];
-    crate::mir::builder::stmts::block_stmt::build_block(&mut builder, body).unwrap();
+    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
 
     assert!(instructions(&builder).any(|instruction| {
         matches!(
@@ -268,7 +269,7 @@ fn fastmem_method_preflight_rejects_before_argument_effects() {
             span: Span::unknown(),
         }];
         let error =
-            crate::mir::builder::stmts::block_stmt::build_block(&mut builder, body).unwrap_err();
+            RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap_err();
         assert!(error.contains(expected_error));
         assert!(!instructions(&builder).any(|instruction| matches!(
             instruction,

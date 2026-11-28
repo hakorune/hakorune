@@ -114,9 +114,9 @@ fn rehydrate_builder(
         .insert(receiver, owner);
 
     for (box_name, declarations) in &module.metadata.user_box_field_decls {
-        builder.comp_ctx.register_user_box_with_field_decls(
-            box_name.clone(),
-            declarations
+        builder.comp_ctx.register_user_box_declared_fields(
+            box_name.clone(), &[],
+            &declarations
                 .iter()
                 .map(|declaration| FieldDecl {
                     name: declaration.name.clone(),
@@ -124,7 +124,7 @@ fn rehydrate_builder(
                     is_weak: declaration.is_weak,
                     default_value: None,
                 })
-                .collect(),
+                .collect::<Vec<_>>(), &[], &[],
         );
     }
     builder.function_state.current_function = Some(function.clone());

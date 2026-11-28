@@ -1,8 +1,9 @@
+use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 use super::super::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, RecursiveChildLoweringPortV1,
+    RecursiveChildLoweringPortV1,
 };
 use super::call_argument_descent::{drive_call_arguments_v1, CallArgumentDescentPortV1};
 
@@ -198,13 +199,17 @@ fn selected_raw_facade_preserves_nested_argument_mir() {
 
     let mut selected = MirBuilder::new();
     selected.enter_function_for_test("call_argument_raw_selected/0".to_string());
-    let selected_values = selected.build_call_args(&arguments).unwrap();
+    let selected_values = super::call_argument_descent::drive_call_arguments_v1(
+        &mut selected,
+        &mut crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1,
+        &arguments,
+    ).unwrap();
 
     let mut manual = MirBuilder::new();
     manual.enter_function_for_test("call_argument_raw_selected/0".to_string());
     let manual_values = arguments
         .into_iter()
-        .map(|argument| drive_raw_legacy_expression_v1(&mut manual, argument).unwrap())
+        .map(|argument| RawLegacyChildLoweringPortV1.lower_expression(&mut manual, argument).unwrap())
         .collect::<Vec<_>>();
 
     assert_eq!(selected_values, manual_values);

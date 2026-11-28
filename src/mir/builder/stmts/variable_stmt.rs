@@ -79,29 +79,6 @@ pub(in crate::mir::builder) enum LocalValuePlacement {
     ReuseInitializer,
 }
 
-pub(in crate::mir::builder) fn build_local_statement_from_values_with_types_and_preclaims(
-    builder: &mut MirBuilder,
-    variables: Vec<String>,
-    initial_values: Vec<ValueId>,
-    declared_type_names: Vec<Option<String>>,
-    preclaimed_arrays: Vec<
-        Option<(
-            String,
-            crate::typed_array_contract_spec::ArrayElementContractSpec,
-        )>,
-    >,
-) -> Result<ValueId, String> {
-    build_local_statement_from_values_with_types_and_preclaims_with_receipt(
-        builder,
-        variables,
-        initial_values,
-        declared_type_names,
-        preclaimed_arrays,
-        None,
-        &[],
-    )
-}
-
 fn build_local_statement_from_values_with_types_and_preclaims_with_receipt(
     builder: &mut MirBuilder,
     variables: Vec<String>,

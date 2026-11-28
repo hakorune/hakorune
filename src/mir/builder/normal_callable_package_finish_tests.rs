@@ -15,12 +15,15 @@ fn unopened_dropped_and_failed_ports_cannot_finish_scope() {
             .unwrap()
             .into_lowering_scope();
         if mode != 0 {
-            let port = scope.open_lowering_once(&context).unwrap();
-            if mode == 1 {
-                drop(port);
-            } else {
-                assert!(port.complete().is_err());
-            }
+            scope
+                .with_lowering_once_and_program_source_loan(|port, _source| {
+                    if mode == 1 {
+                        drop(port);
+                    } else {
+                        assert!(port.complete().is_err());
+                    }
+                })
+                .unwrap();
         }
         assert!(matches!(
             scope.finish(),

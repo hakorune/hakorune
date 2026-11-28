@@ -4,15 +4,13 @@ use crate::mir::{MirBuilder, MirInstruction, MirType, ValueId};
 use crate::parser::NyashParser;
 use hakorune_mir_builder::BoxCompilationContext;
 
-use super::input_view::{RawLegacyBodyInputV1, RawLegacyStatementInputV1};
 use crate::mir::builder::builder_build::PreparedRawNewExpressionV1;
 use crate::mir::builder::module_compat_policy::CallableMainCompatibilityPolicyV1;
 use crate::mir::builder::recursive_child_lowering::{
-    RawBoxMethodChildPortV1, RawLegacyChildLoweringPortV1,
+    RawBoxMethodChildPortV1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
 use crate::mir::builder::stmts::block_stmt::{
-    build_block, build_block_input_view_with_port_v1, build_statement,
-    build_statement_input_view_with_port_v1,
+    build_block_with_port_v1, build_statement_with_port_v1,
 };
 
 fn integer(value: i64) -> ASTNode {
@@ -63,7 +61,7 @@ fn parsed_box(source: &str) -> ASTNode {
 fn seeded_static_box_caller() -> MirBuilder {
     let mut builder = MirBuilder::new();
     crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
-        builder.prepare_module()
+        builder.prepare_module_for_test()
     })
     .expect("module shell");
     builder.root_is_app_mode = Some(false);
@@ -173,21 +171,21 @@ fn raw_legacy_nested_static_main_retires_before_effects() {
 #[test]
 fn raw_legacy_nested_static_main_retires_from_body_statement_and_expression_facades() {
     assert_raw_legacy_nested_main_retires(|builder, port| {
-        build_block_input_view_with_port_v1(
+        build_block_with_port_v1(
             builder,
             port,
-            RawLegacyBodyInputV1::new(vec![parsed_box(
+            vec![parsed_box(
                 "static box Main { alpha() { return 1 } main() { return 0 } }",
-            )]),
+            )],
         )
     });
     assert_raw_legacy_nested_main_retires(|builder, port| {
-        build_statement_input_view_with_port_v1(
+        build_statement_with_port_v1(
             builder,
             port,
-            RawLegacyStatementInputV1::new(parsed_box(
+            parsed_box(
                 "static box Main { alpha() { return 1 } main() { return 0 } }",
-            )),
+            ),
         )
     });
     assert_raw_legacy_nested_main_retires(|builder, port| {
@@ -274,15 +272,15 @@ fn legacy_body_and_statement_facades_preserve_input_view_parity() {
 
     let mut body_facade = MirBuilder::new();
     body_facade.enter_function_for_test("raw_input_body/0".to_string());
-    let facade_body_value = build_block(&mut body_facade, body.clone()).unwrap();
+    let facade_body_value = RawLegacyChildLoweringPortV1.lower_body(&mut body_facade, body.clone()).unwrap();
 
     let mut body_view = MirBuilder::new();
     body_view.enter_function_for_test("raw_input_body/0".to_string());
     let mut body_port = RawLegacyChildLoweringPortV1;
-    let view_body_value = build_block_input_view_with_port_v1(
+    let view_body_value = build_block_with_port_v1(
         &mut body_view,
         &mut body_port,
-        RawLegacyBodyInputV1::new(body),
+        body,
     )
     .unwrap();
 
@@ -292,15 +290,15 @@ fn legacy_body_and_statement_facades_preserve_input_view_parity() {
     let statement = add(integer(4), integer(5));
     let mut statement_facade = MirBuilder::new();
     statement_facade.enter_function_for_test("raw_input_statement/0".to_string());
-    let facade_statement_value = build_statement(&mut statement_facade, statement.clone()).unwrap();
+    let facade_statement_value = RawLegacyChildLoweringPortV1.lower_statement(&mut statement_facade, statement.clone()).unwrap();
 
     let mut statement_view = MirBuilder::new();
     statement_view.enter_function_for_test("raw_input_statement/0".to_string());
     let mut statement_port = RawLegacyChildLoweringPortV1;
-    let view_statement_value = build_statement_input_view_with_port_v1(
+    let view_statement_value = build_statement_with_port_v1(
         &mut statement_view,
         &mut statement_port,
-        RawLegacyStatementInputV1::new(statement),
+        statement,
     )
     .unwrap();
 
@@ -440,7 +438,7 @@ fn raw_nonmain_static_box_failure_keeps_inner_state_and_primary_error() {
 fn raw_lambda_rejects_before_capture_or_closure_publication() {
     let mut builder = MirBuilder::new();
     crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
-        builder.prepare_module()
+        builder.prepare_module_for_test()
     })
     .expect("module shell");
     builder.enter_function_for_test("raw_lambda_dispatch/0".to_string());

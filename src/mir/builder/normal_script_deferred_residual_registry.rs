@@ -34,9 +34,6 @@ pub(super) struct ScriptDeferredResidualEntryV1 {
 }
 
 impl ScriptDeferredResidualEntryV1 {
-    pub(super) fn source_statement_index(self) -> usize {
-        self.source_statement_index
-    }
 
     pub(super) fn kind(self) -> ScriptDeferredResidualKindV1 {
         self.kind
@@ -152,7 +149,7 @@ mod tests {
         registry.record(3, &call, decision.admission(), decision.semantic());
         let entries = registry.seal();
         assert_eq!(entries.entries().len(), 1);
-        assert_eq!(entries.entries()[0].source_statement_index(), 3);
+        assert_eq!(entries.entries()[0].source_statement_index, 3);
         assert_eq!(
             entries.entries()[0].kind(),
             ScriptDeferredResidualKindV1::FunctionCall

@@ -1,11 +1,13 @@
 //! Canonical role/key/entry correspondence before any draft exists.
 
+#[cfg(test)]
 use std::collections::BTreeSet;
 
 use crate::mir::builder::module_draft_collector::FunctionDraftKeyV1;
 use crate::mir::canonical_physical_drain::CanonicalInsertedDispositionV1;
 use crate::mir::resolved_semantics::{CanonicalCallableKeyV1, FunctionOwnerIdV1};
 
+#[cfg(test)]
 use super::rejection::{
     NormalModuleTransactionSchemaErrorV1, RejectedNormalModuleTransactionSchemaV1,
 };
@@ -27,6 +29,7 @@ pub(in crate::mir::builder) struct NormalModuleDraftExpectationV1 {
 }
 
 impl NormalModuleDraftExpectationV1 {
+    #[cfg(test)]
     pub(in crate::mir::builder) fn source_main(
         owner: FunctionOwnerIdV1,
         symbol: impl Into<Box<str>>,
@@ -40,6 +43,7 @@ impl NormalModuleDraftExpectationV1 {
         )
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn helper(
         key: CanonicalCallableKeyV1,
         symbol: impl Into<Box<str>>,
@@ -53,6 +57,7 @@ impl NormalModuleDraftExpectationV1 {
         )
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn physical_entry(
         symbol: impl Into<Box<str>>,
         arity: usize,
@@ -164,6 +169,7 @@ pub(in crate::mir) struct NormalModuleTransactionSchemaV1 {
 struct NormalModuleTransactionSchemaSealV1;
 
 impl NormalModuleTransactionSchemaV1 {
+    #[cfg(test)]
     pub(in crate::mir::builder) fn seal(
         draft: NormalModuleTransactionDraftV1,
     ) -> Result<Self, RejectedNormalModuleTransactionSchemaV1> {
@@ -191,11 +197,13 @@ impl NormalModuleTransactionSchemaV1 {
         &self.rows
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn source_entry(&self) -> &NormalModuleEntryRelationV1 {
         &self.source_entry
     }
 }
 
+#[cfg(test)]
 fn validate(
     draft: &NormalModuleTransactionDraftV1,
 ) -> Result<(), NormalModuleTransactionSchemaErrorV1> {
@@ -238,6 +246,7 @@ fn validate(
     validate_entry_relation(draft)
 }
 
+#[cfg(test)]
 fn validate_role_key(
     row: &NormalModuleDraftExpectationV1,
 ) -> Result<(), NormalModuleTransactionSchemaErrorV1> {
@@ -271,6 +280,7 @@ fn validate_role_key(
     Ok(())
 }
 
+#[cfg(test)]
 fn validate_entry_relation(
     draft: &NormalModuleTransactionDraftV1,
 ) -> Result<(), NormalModuleTransactionSchemaErrorV1> {
@@ -300,6 +310,7 @@ fn validate_entry_relation(
     Ok(())
 }
 
+#[cfg(test)]
 fn compare_rows(
     left: &NormalModuleDraftExpectationV1,
     right: &NormalModuleDraftExpectationV1,
@@ -309,6 +320,7 @@ fn compare_rows(
         .then_with(|| left.key.cmp(&right.key))
 }
 
+#[cfg(test)]
 fn row_rank(role: &NormalModuleDraftRoleV1) -> u8 {
     match role {
         NormalModuleDraftRoleV1::SourceMain { .. } => 0,

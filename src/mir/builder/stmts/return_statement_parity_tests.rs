@@ -1,6 +1,7 @@
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::builder::recursive_child_lowering::{
-    drive_raw_legacy_expression_v1, with_legacy_expression_recursion_guard_v1,
+    with_legacy_expression_recursion_guard_v1,
     RawLegacyChildLoweringPortV1,
 };
 use crate::mir::exact_numeric_value_facts::{ExactNumericConstFact, ExactNumericValueFact};
@@ -175,7 +176,7 @@ fn lower_pre_i0_return_reference(
         }
         let return_value = if let Some(expr) = value {
             check_match_return_before_value(builder, &expr)?;
-            drive_raw_legacy_expression_v1(builder, *expr)?
+            RawLegacyChildLoweringPortV1.lower_expression(builder, *expr)?
         } else {
             crate::mir::builder::emission::constant::emit_void(builder)?
         };

@@ -15,6 +15,5 @@ mod session;
 #[cfg(test)]
 mod tests;
 
-pub(in crate::mir::builder::resolved_lowering) use branch::PreparedCanonicalBranchV1;
 pub(in crate::mir::builder) use error::CanonicalCfgErrorV1;
 pub(in crate::mir::builder) use session::{CanonicalCfgSessionV1, VerifiedPredecessorsV1};

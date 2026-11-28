@@ -46,7 +46,7 @@ impl OriginalScalarAppendV1 {
         };
         let right = crate::mir::builder::emission::constant::emit_integer(builder, 4).unwrap();
         let (completed, relations) = builder
-            .build_source_scalar_from_values_recorded(operator, left, right)
+            .build_source_scalar_with_divisor_from_values_recorded(operator, left, right, None)
             .unwrap();
         let entry = builder.current_block_for_test().unwrap();
         let mut function = MirFunction::new(
@@ -59,7 +59,7 @@ impl OriginalScalarAppendV1 {
             entry,
         );
         function.blocks.get_mut(&entry).unwrap().instructions =
-            builder.current_function_instructions();
+            builder.instructions_for_test();
         ledger
             .record_scalar_operation_append_v1(
                 source,

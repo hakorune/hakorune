@@ -29,13 +29,6 @@ impl Freeze {
         }
     }
 
-    pub(in crate::mir::builder) fn unstructured(message: impl Into<String>) -> Self {
-        Self {
-            tag: "unstructured",
-            message: message.into(),
-            hint: None,
-        }
-    }
 }
 
 impl fmt::Display for Freeze {
@@ -49,14 +42,3 @@ impl fmt::Display for Freeze {
 }
 
 impl std::error::Error for Freeze {}
-
-#[cfg(test)]
-mod tests {
-    use super::Freeze;
-
-    #[test]
-    fn unstructured_tag_formats_as_expected() {
-        let text = Freeze::unstructured("x").to_string();
-        assert!(text.contains("[plan/freeze:unstructured] x"));
-    }
-}

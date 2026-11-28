@@ -1,3 +1,4 @@
+use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,7 +11,6 @@ use crate::mir::instruction::{FastMemRegionId, MemOpKind};
 use crate::mir::{BasicBlockId, MirBuilder, MirInstruction, ValueId};
 
 use super::super::recursive_child_lowering::{
-    drive_raw_legacy_body_v1, drive_raw_legacy_expression_v1, drive_raw_legacy_statement_v1,
     RecursiveChildLoweringPortV1,
 };
 use super::if_statement_descent::{
@@ -95,7 +95,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
                 self.fail_if(FailAtV1::ElseLower)?;
             }
         }
-        drive_raw_legacy_body_v1(builder, input.statements)
+        RawLegacyChildLoweringPortV1.lower_body(builder, input.statements)
     }
 
     fn lower_statement(
@@ -103,7 +103,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         builder: &mut MirBuilder,
         input: Self::StatementInput,
     ) -> Result<ValueId, String> {
-        drive_raw_legacy_statement_v1(builder, input)
+        RawLegacyChildLoweringPortV1.lower_statement(builder, input)
     }
 
     fn lower_expression(
@@ -115,7 +115,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         self.fail_if(FailAtV1::ConditionLower)?;
         match self.condition_value {
             Some(value) => Ok(value),
-            None => drive_raw_legacy_expression_v1(builder, input),
+            None => RawLegacyChildLoweringPortV1.lower_expression(builder, input),
         }
     }
 }
@@ -704,7 +704,7 @@ fn if_driver_preserves_termination_and_variable_phi_shapes() {
 
     let mut builder = builder("if_driver_variable_phi/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
-    builder.build_statement(local("x", 0)).unwrap();
+    RawLegacyChildLoweringPortV1.lower_statement(&mut builder, local("x", 0)).unwrap();
     let input = if_input(vec![assignment("x", 1)], Some(vec![assignment("x", 2)]));
     let mut port = RecordingIfPortV1::new(None);
     drive_if_statement_v1(&mut builder, &mut port, &input).unwrap();

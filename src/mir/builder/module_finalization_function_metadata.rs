@@ -43,7 +43,7 @@ mod tests {
     #[test]
     fn prepares_exact_type_snapshot_and_current_origin_caller_wins_on_commit() {
         let mut builder = MirBuilder::new();
-        builder.prepare_module().expect("module shell");
+        builder.prepare_module_for_test().expect("module shell");
         let mut function = builder
             .function_state
             .current_function

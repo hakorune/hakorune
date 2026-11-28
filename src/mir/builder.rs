@@ -143,8 +143,6 @@ pub(in crate::mir) use normal_root_execution::{
 };
 pub(in crate::mir) use normal_runtime_inputs::NormalRuntimeInputSnapshotV1;
 pub(in crate::mir) use raw_source_projection::{OwnedRawRootProjectionV1, RawSourceLocatorV1};
-#[cfg(test)]
-pub(in crate::mir) use raw_source_projection::{OwnedRawSourceV1, RawSourceOriginV1};
 mod me_call_header_observation; // ACCESS0-MEHEADER-S0 typed source snapshot
 mod metadata_context; // Phase 136 follow-up (Step 6/7): MetadataContext extraction
 mod method_call_handlers;

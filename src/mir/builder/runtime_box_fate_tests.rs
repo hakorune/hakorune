@@ -8,7 +8,7 @@
 
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, ParamDecl, Span};
 use crate::mir::builder::module_lowering_invocation::{
-    LegacyChildDraftAdmissionV1, ModuleLoweringInvocationV1,
+    ModuleLoweringInvocationV1,
 };
 use crate::mir::builder::raw_compat_runtime_box_fate::{
     RawCompatibilityRuntimeBoxFateV1, RawRuntimeBoxFateDispositionV1, RuntimeBoxFateScopeV1,
@@ -267,9 +267,9 @@ fn assert_unarmed_body(body: Vec<ASTNode>, label: &str) {
             })?
         };
         module_port
-            .commit_legacy_pending(
+            .commit_legacy_symbol_pending(
                 pending,
-                LegacyChildDraftAdmissionV1::legacy_symbol("Outer.run/0".into(), 0),
+                (super::module_draft_collector::FunctionDraftKeyV1::LegacySymbol("Outer.run/0".into()), "Outer.run/0".into(), 0),
             )
             .map_err(|error| error.to_string())
     });

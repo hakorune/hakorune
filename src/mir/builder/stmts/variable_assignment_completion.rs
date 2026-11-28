@@ -144,14 +144,6 @@ impl RejectedVariableAssignmentCompletionV1 {
     pub(in crate::mir::builder) fn discard(self) {}
 }
 
-pub(in crate::mir::builder) fn build_variable_assignment_with_completion_v1(
-    builder: &mut MirBuilder,
-    target: String,
-    rhs: ValueId,
-) -> Result<CompletedVariableAssignmentV1, RejectedVariableAssignmentCompletionV1> {
-    complete(builder, target, rhs, None)
-}
-
 pub(in crate::mir::builder) fn build_checked_variable_assignment_with_completion_v1(
     builder: &mut MirBuilder, destination: CheckedRebindDestinationV1, rhs: ValueId,
 ) -> Result<CompletedVariableAssignmentV1, RejectedVariableAssignmentCompletionV1> {
@@ -185,7 +177,7 @@ fn complete(builder: &mut MirBuilder, target: String, rhs: ValueId, scalar: Opti
 mod tests {
     use crate::mir::{BindingId, MirBuilder, ValueId};
 
-    use super::build_variable_assignment_with_completion_v1;
+    use super::complete;
 
     fn declared_builder() -> MirBuilder {
         let mut builder = MirBuilder::new();
@@ -212,11 +204,11 @@ mod tests {
     #[test]
     fn receipt_retains_the_existing_assignment_result() {
         let mut builder = declared_builder();
-        let receipt = build_variable_assignment_with_completion_v1(
+        let receipt = complete(
             &mut builder,
             "x".to_owned(),
             ValueId::new(7),
-        )
+         None)
         .expect("declared assignment");
         assert_eq!(receipt.target(), "x");
         assert_eq!(receipt.rhs(), ValueId::new(7));
@@ -232,11 +224,11 @@ mod tests {
     #[test]
     fn failure_retains_the_requested_target_and_rhs() {
         let mut builder = MirBuilder::new();
-        let rejected = build_variable_assignment_with_completion_v1(
+        let rejected = complete(
             &mut builder,
             "missing".to_owned(),
             ValueId::new(9),
-        )
+         None)
         .expect_err("undeclared assignment");
         let report = rejected.bounded_report();
         assert!(report.contains("target=missing"));

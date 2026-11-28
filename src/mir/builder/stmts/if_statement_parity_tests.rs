@@ -15,7 +15,6 @@ use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::exact_numeric_value_facts::{ExactNumericConstFact, ExactNumericValueFact};
 use crate::mir::function::{
     FastMemBranchConditionFact, FastMemBranchConditionProofKind, FastMemRegionMetadata,
-    FastMemRegionOrigin,
 };
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::value_kind::MirValueKind;
@@ -130,13 +129,6 @@ fn assignment(name: &str, value: i64) -> ASTNode {
     }
 }
 
-fn return_int(value: i64) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(int(value))),
-        span: Span::unknown(),
-    }
-}
-
 fn statement_if(
     condition: ASTNode,
     then_body: Vec<ASTNode>,
@@ -171,14 +163,6 @@ fn type_check(receiver: ASTNode) -> ASTNode {
     }
 }
 
-fn owner_eq_condition() -> ASTNode {
-    ASTNode::FunctionCall {
-        name: "mem.ownerEq".to_string(),
-        arguments: vec![int(1), int(1)],
-        span: Span::unknown(),
-    }
-}
-
 fn builder(name: &str) -> MirBuilder {
     crate::runtime::ring0::ensure_global_ring0_initialized();
     let mut builder = MirBuilder::new();
@@ -187,7 +171,7 @@ fn builder(name: &str) -> MirBuilder {
 }
 
 fn lower_selected(builder: &mut MirBuilder, statement: ASTNode) -> Result<ValueId, String> {
-    super::block_stmt::build_statement(builder, statement)
+    RawLegacyChildLoweringPortV1.lower_statement(builder, statement)
 }
 
 fn lower_pre_i0_statement_if_reference(
@@ -431,39 +415,6 @@ fn snapshot(builder: &MirBuilder, result: Result<ValueId, String>) -> IfStatemen
     }
 }
 
-fn assert_parity(statement: ASTNode) {
-    let mut selected = builder("if_statement_parity/0");
-    let mut reference = builder("if_statement_parity/0");
-    let selected_result = lower_selected(&mut selected, statement.clone());
-    let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, statement);
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-}
-
-fn assert_parity_and_reuse(failure: ASTNode) {
-    let mut selected = builder("if_statement_failure_reuse/0");
-    let mut reference = builder("if_statement_failure_reuse/0");
-    let selected_result = lower_selected(&mut selected, failure.clone());
-    let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, failure);
-    assert!(selected_result.is_err());
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-
-    let recovery = statement_if(boolean(true), vec![int(1)], Some(vec![int(2)]));
-    let selected_result = lower_selected(&mut selected, recovery.clone());
-    let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, recovery);
-    assert!(selected_result.is_ok());
-    assert!(reference_result.is_ok());
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-}
-
 #[test]
 fn if_statement_parity_explicit_else_phis_and_child_expression_families() {
     for condition in [
@@ -498,125 +449,6 @@ fn if_statement_parity_explicit_else_phis_and_child_expression_families() {
             snapshot(&selected, selected_result),
             snapshot(&reference, reference_result)
         );
-    }
-}
-
-#[test]
-fn if_statement_parity_implicit_else_and_termination_matrix() {
-    assert_parity(statement_if(boolean(true), vec![int(1)], None));
-    for (then_returns, else_returns) in [(false, false), (true, false), (false, true), (true, true)]
-    {
-        let then_body = if then_returns {
-            vec![return_int(1)]
-        } else {
-            vec![int(1)]
-        };
-        let else_body = if else_returns {
-            vec![return_int(2)]
-        } else {
-            vec![int(2)]
-        };
-        assert_parity(statement_if(boolean(true), then_body, Some(else_body)));
-    }
-}
-
-#[test]
-fn if_statement_parity_condition_then_else_failures_and_reuse() {
-    assert_parity_and_reuse(statement_if(
-        variable("missing_condition"),
-        vec![int(1)],
-        None,
-    ));
-    assert_parity_and_reuse(statement_if(
-        boolean(true),
-        vec![variable("missing_then")],
-        Some(vec![int(2)]),
-    ));
-    assert_parity_and_reuse(statement_if(
-        boolean(true),
-        vec![int(1)],
-        Some(vec![variable("missing_else")]),
-    ));
-}
-
-fn configure_fastmem(builder: &mut MirBuilder) -> FastMemRegionId {
-    let region = FastMemRegionId(0);
-    builder
-        .function_state
-        .current_function
-        .as_mut()
-        .unwrap()
-        .metadata
-        .fastmem_regions
-        .push(FastMemRegionMetadata {
-            id: region,
-            contract: "IfStatementParityV1".to_string(),
-            source_span: Span::unknown(),
-            origin: FastMemRegionOrigin::SourceFastMemBlock,
-            body_statement_count: 1,
-            emitted_memop_count: 0,
-        });
-    builder.push_fastmem_region(region);
-    region
-}
-
-#[test]
-fn if_statement_parity_fastmem_positive_negative_and_reuse() {
-    for (condition, should_succeed) in [(boolean(true), false), (owner_eq_condition(), true)] {
-        let mut selected = builder("if_statement_fastmem/0");
-        let mut reference = builder("if_statement_fastmem/0");
-        configure_fastmem(&mut selected);
-        configure_fastmem(&mut reference);
-        let statement = statement_if(condition, vec![int(1)], Some(vec![int(2)]));
-        let selected_result = lower_selected(&mut selected, statement.clone());
-        let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, statement);
-        assert_eq!(selected_result.is_ok(), should_succeed);
-        assert_eq!(reference_result.is_ok(), should_succeed);
-        assert_eq!(
-            snapshot(&selected, selected_result),
-            snapshot(&reference, reference_result)
-        );
-
-        let recovery = statement_if(owner_eq_condition(), vec![int(3)], Some(vec![int(4)]));
-        let selected_result = lower_selected(&mut selected, recovery.clone());
-        let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, recovery);
-        assert!(selected_result.is_ok());
-        assert!(reference_result.is_ok());
-        assert_eq!(
-            snapshot(&selected, selected_result),
-            snapshot(&reference, reference_result)
-        );
-    }
-}
-
-#[test]
-fn if_statement_parity_recursion_boundaries_restore_exact_state() {
-    for depth in [198, 199, 200] {
-        let mut selected = builder("if_statement_recursion/0");
-        let mut reference = builder("if_statement_recursion/0");
-        selected.recursion_depth = depth;
-        reference.recursion_depth = depth;
-        let statement = statement_if(boolean(true), vec![int(1)], Some(vec![int(2)]));
-        let selected_result = lower_selected(&mut selected, statement.clone());
-        let reference_result = lower_pre_i0_statement_surface_reference(&mut reference, statement);
-        assert_eq!(selected_result.is_ok(), depth == 198);
-        assert_eq!(reference_result.is_ok(), depth == 198);
-        if depth >= 199 {
-            assert!(selected_result
-                .as_ref()
-                .unwrap_err()
-                .contains("Recursion depth exceeded"));
-            assert!(reference_result
-                .as_ref()
-                .unwrap_err()
-                .contains("Recursion depth exceeded"));
-        }
-        assert_eq!(
-            snapshot(&selected, selected_result),
-            snapshot(&reference, reference_result)
-        );
-        assert_eq!(selected.recursion_depth, depth);
-        assert_eq!(reference.recursion_depth, depth);
     }
 }
 

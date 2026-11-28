@@ -165,27 +165,3 @@ impl RawFunctionHeaderLookupPortV1 for RawLegacyChildLoweringPortV1 {
         observe(None)
     }
 }
-
-pub(in crate::mir::builder) fn drive_raw_legacy_body_v1(
-    builder: &mut MirBuilder,
-    input: Vec<ASTNode>,
-) -> Result<ValueId, String> {
-    let mut port = RawLegacyChildLoweringPortV1;
-    super::drive_legacy_body_v1(builder, &mut port, input)
-}
-
-pub(in crate::mir::builder) fn drive_raw_legacy_statement_v1(
-    builder: &mut MirBuilder,
-    input: ASTNode,
-) -> Result<ValueId, String> {
-    let mut port = RawLegacyChildLoweringPortV1;
-    super::drive_legacy_statement_v1(builder, &mut port, input)
-}
-
-pub(in crate::mir::builder) fn drive_raw_legacy_expression_v1(
-    builder: &mut MirBuilder,
-    input: ASTNode,
-) -> Result<ValueId, String> {
-    let mut port = RawLegacyChildLoweringPortV1;
-    super::drive_legacy_expression_v1(builder, &mut port, input)
-}

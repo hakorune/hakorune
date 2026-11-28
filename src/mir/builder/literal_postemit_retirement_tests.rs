@@ -1,6 +1,6 @@
+use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use super::MirBuilder;
 use crate::ast::{ASTNode, LiteralValue, Span, UnaryOperator};
-use crate::mir::builder::recursive_child_lowering::drive_raw_legacy_expression_v1;
 use crate::mir::{ConstValue, MirInstruction, MirType, WeakRefOp};
 
 fn literal(value: LiteralValue) -> ASTNode {
@@ -125,7 +125,7 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("literal_negative/0".to_string());
 
-    let value = drive_raw_legacy_expression_v1(
+    let value = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
     )
@@ -144,7 +144,7 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
 #[test]
 fn folded_negative_integer_failure_has_no_caller_postpublication() {
     let mut builder = MirBuilder::new();
-    assert!(drive_raw_legacy_expression_v1(
+    assert!(RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
     )
@@ -163,7 +163,7 @@ fn weak_unary_lowers_operand_once_before_weak_completion() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary/0".to_string());
 
-    let result = drive_raw_legacy_expression_v1(
+    let result = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, literal(LiteralValue::Integer(9))),
     )
@@ -196,7 +196,7 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary_failure/0".to_string());
 
-    let failure = drive_raw_legacy_expression_v1(
+    let failure = RawLegacyChildLoweringPortV1.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, variable("missing")),
     )
@@ -211,7 +211,7 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
         .values()
         .all(|block| block.instructions.is_empty()));
     let recovered =
-        drive_raw_legacy_expression_v1(&mut builder, literal(LiteralValue::Integer(3))).unwrap();
+        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, literal(LiteralValue::Integer(3))).unwrap();
     assert_eq!(
         emitted_consts(&builder),
         vec![(recovered, ConstValue::Integer(3))]
@@ -221,12 +221,12 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
 #[test]
 fn finalization_snapshots_the_canonical_literal_fact_without_a_late_repair() {
     let mut builder = MirBuilder::new();
-    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || builder.prepare_module()).expect("module shell");
+    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || builder.prepare_module_for_test()).expect("module shell");
     let result = builder
         .build_literal(LiteralValue::String("text".to_string()))
         .expect("String literal");
     let module = builder
-        .finalize_module(result)
+        .finalize_module_for_test(result)
         .expect("finalized literal module");
     let function = module
         .functions

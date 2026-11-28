@@ -279,6 +279,7 @@ impl ScriptOperationalDemandReceiptPackV1 {
         &self.qmark_propagations
     }
 
+    #[cfg(test)]
     pub(super) fn match_controls(&self) -> &[VerifiedScriptMatchControlDemandV1] {
         &self.match_controls
     }

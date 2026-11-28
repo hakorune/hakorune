@@ -8,7 +8,7 @@
 use crate::ast::ASTNode;
 use crate::mir::builder::compilation_context::RecordLocalFieldValue;
 use crate::mir::builder::recursive_child_lowering::{
-    drive_legacy_expression_v1, RawAstChildLoweringPortV1, RawLegacyChildLoweringPortV1,
+    drive_legacy_expression_v1, RawAstChildLoweringPortV1,
 };
 use crate::mir::builder::MirBuilder;
 use crate::mir::function::{RecordDecl, RecordValueBoundaryKind};
@@ -18,15 +18,6 @@ use std::collections::{BTreeMap, BTreeSet};
 impl MirBuilder {
     pub(in crate::mir::builder) fn is_record_constructor_class(&self, class: &str) -> bool {
         self.comp_ctx.is_record_decl(class)
-    }
-
-    pub(in crate::mir::builder) fn build_record_constructor_value(
-        &mut self,
-        class: String,
-        arguments: Vec<ASTNode>,
-    ) -> Result<ValueId, String> {
-        let mut port = RawLegacyChildLoweringPortV1;
-        self.build_record_constructor_value_with_port_v1(&mut port, class, arguments)
     }
 
     /// Lower a record constructor without dropping the caller's raw child port.

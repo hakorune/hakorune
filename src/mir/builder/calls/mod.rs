@@ -48,8 +48,6 @@ pub(in crate::mir::builder) use function_session::{
     PendingFunctionSessionCloseV1,
 };
 #[cfg(test)]
-mod finalize_value_lifecycle_tests;
-#[cfg(test)]
 mod function_publication_tests;
 #[cfg(test)]
 mod function_session_tests;

@@ -1,3 +1,4 @@
+use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use std::cell::RefCell;
 
 use crate::ast::{ASTNode, FieldDecl, LiteralValue, Span};
@@ -133,7 +134,7 @@ impl LocalStatementDescentPortV1 for RecordingLocalPortV1 {
         else {
             unreachable!("typed array hook selection")
         };
-        builder.build_typed_array_literal(elements.to_vec())
+        builder.build_typed_array_literal_with_port_v1(&mut RawLegacyChildLoweringPortV1, elements.to_vec())
     }
 
     fn lower_record_constructor_initializer(
@@ -153,7 +154,7 @@ impl LocalStatementDescentPortV1 for RecordingLocalPortV1 {
         else {
             unreachable!("record hook selection")
         };
-        builder.build_record_constructor_value(class.to_string(), arguments.to_vec())
+        builder.build_record_constructor_value_with_port_v1(&mut RawLegacyChildLoweringPortV1, class.to_string(), arguments.to_vec())
     }
 }
 

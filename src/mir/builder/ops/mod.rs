@@ -119,8 +119,6 @@ pub(in crate::mir::builder) use binary_expression_descent::{
 #[cfg(test)]
 mod binary_expression_descent_tests;
 #[cfg(test)]
-mod binary_expression_parity_tests;
-#[cfg(test)]
 mod binary_expression_raw_tests;
 pub(super) mod comparison;
 pub(in crate::mir::builder) use comparison::CompletedOrdinaryComparisonV1;
@@ -134,8 +132,6 @@ pub(in crate::mir::builder) use short_circuit_expression_descent::{
 };
 #[cfg(test)]
 mod short_circuit_expression_descent_tests;
-#[cfg(test)]
-mod short_circuit_expression_parity_tests;
 #[cfg(test)]
 mod short_circuit_expression_raw_tests;
 pub(super) mod unary;
@@ -176,13 +172,6 @@ impl super::MirBuilder {
                 .build_comparison_op_recorded(op, lhs_raw, rhs_raw, None)
                 .map(CompletedOrdinaryBinaryV1::Comparison),
         }
-    }
-
-    /// The existing arithmetic writer with selected source operand failures propagated.
-    pub(in crate::mir) fn build_source_scalar_from_values_recorded(
-        &mut self, operator: BinaryOperator, lhs_raw: ValueId, rhs_raw: ValueId,
-    ) -> Result<(CompletedOrdinaryBinaryV1, [std::rc::Rc<super::ssa::local::LocalSsaPhysicalRelationV1>; 2]), String> {
-        self.build_source_scalar_with_divisor_from_values_recorded(operator, lhs_raw, rhs_raw, None)
     }
 
     pub(in crate::mir) fn build_source_scalar_with_divisor_from_values_recorded(
