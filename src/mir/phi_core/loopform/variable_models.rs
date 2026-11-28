@@ -48,12 +48,6 @@ impl LoopBypassFlags {
     pub fn new() -> Self {
         Self::default()
     }
-
-    /// Check if all bypass flags are enabled
-    pub fn all_enabled(&self) -> bool {
-        // Currently only header flag exists
-        self.header
-    }
 }
 
 #[cfg(test)]
@@ -63,7 +57,6 @@ mod tests {
     #[test]
     fn test_bypass_flags_default() {
         let flags = LoopBypassFlags::new();
-        assert!(!flags.all_enabled());
         assert!(!flags.header);
     }
 
@@ -71,7 +64,7 @@ mod tests {
     fn test_bypass_flags_all_enabled() {
         let mut flags = LoopBypassFlags::new();
         flags.header = true;
-        assert!(flags.all_enabled());
+        assert!(flags.header);
     }
 
     #[test]

@@ -1,20 +1,38 @@
-//! Phase 40 native assigned-variable analysis tests.
-//!
-//! ## Purpose
-//! Keep the native `phi_core` assigned-variable observation independent from
-//! the retired caller-zero Program-JSON JoinIR frontend.
+//! Resolve local declarations through the canonical function resolver.
 
-#![allow(dead_code)] // ASTCLEAN-008: phase fixture keeps helper paths available under selective test filters.
+use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::mir::resolved_semantics::{
+    BindingKindV1, FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1,
+};
+use std::collections::BTreeSet;
 
-/// JoinIR経由の代入変数収集（Local宣言）
-///
-/// ## Verification Points
-/// 1. collect_assigned_vars_via_joinir が Local 宣言を正しく検出
-/// 2. Phase 40-4.1 削除後もメイン経路として動作
+fn resolved_local_names(body: Vec<ASTNode>) -> BTreeSet<String> {
+    let function = ASTNode::FunctionDeclaration {
+        name: "locals_fixture".into(),
+        params: Vec::new(),
+        param_decls: Vec::new(),
+        return_type_name: None,
+        body,
+        uses: Vec::new(),
+        contracts: Vec::new(),
+        is_static: true,
+        is_override: false,
+        attrs: DeclarationAttrs::default(),
+        span: Span::unknown(),
+    };
+    let mut resolver = FunctionSemanticResolverSessionV1::new(0).unwrap();
+    let resolved = resolver
+        .resolve(FunctionSyntaxViewV1::from_ast(&function).unwrap())
+        .unwrap();
+    resolved
+        .bindings()
+        .filter(|(_, binding)| matches!(binding.kind(), BindingKindV1::Local { .. }))
+        .map(|(_, binding)| binding.diagnostic_name().to_owned())
+        .collect()
+}
+
 #[test]
 fn phase40_joinir_detects_local_declarations() {
-    use crate::ast::{ASTNode, LiteralValue, Span};
-
     // Create simple if body with Local declarations: local x = 1; local y = 2;
     let then_body = vec![
         ASTNode::Local {
@@ -37,24 +55,16 @@ fn phase40_joinir_detects_local_declarations() {
         },
     ];
 
-    // JoinIR経由（メイン経路）
-    let vars = crate::mir::phi_core::test_utils::collect_assigned_vars_via_joinir(&then_body, None);
+    let vars = resolved_local_names(then_body);
 
     // Verify JoinIR detects Local declarations
-    assert!(vars.contains("x"), "JoinIR should detect x declaration");
-    assert!(vars.contains("y"), "JoinIR should detect y declaration");
+    assert!(vars.contains("x"), "resolver should detect x declaration");
+    assert!(vars.contains("y"), "resolver should detect y declaration");
     assert_eq!(vars.len(), 2, "Should have exactly 2 variables");
 }
 
-/// JoinIR経由のネストif内Local検出
-///
-/// ## Verification Points
-/// 1. Nested if内のLocal宣言も正しく検出
-/// 2. Phase 40-4.1 削除後の動作確認
 #[test]
 fn phase40_joinir_nested_if_local() {
-    use crate::ast::{ASTNode, LiteralValue, Span};
-
     // Create nested if body with Local:
     // if (true) { local inner = 1 }
     // local outer = 2
@@ -87,46 +97,13 @@ fn phase40_joinir_nested_if_local() {
         },
     ];
 
-    // JoinIR経由
-    let vars = crate::mir::phi_core::test_utils::collect_assigned_vars_via_joinir(&then_body, None);
+    let vars = resolved_local_names(then_body);
 
     // Verify: inner (nested in if) and outer (top-level) detected
     assert!(
         vars.contains("inner"),
-        "JoinIR: should detect inner in nested if"
+        "resolver should detect inner in nested if"
     );
-    assert!(vars.contains("outer"), "JoinIR: should detect outer");
+    assert!(vars.contains("outer"), "resolver should detect outer");
     assert_eq!(vars.len(), 2, "Should detect exactly 2 declarations");
 }
-
-// ========================================
-// Phase 40-3: Original Documentation
-// ========================================
-//
-// ## Note
-// フルパイプライン統合は非常に複雑なため、Phase 40-3では以下を実装：
-// 1. ✅ Dev flag (HAKO_JOINIR_ARRAY_FILTER)
-// 2. ✅ Test API (extract_if_in_loop_modified_vars)
-// 3. ✅ Test infrastructure
-// 4. ✅ Phase 40-3.5 A/B route switching実装完了
-//
-// ## Phase 40-3.5完了条件
-// - [x] Dev flag実装
-// - [x] collect_assigned_vars_via_joinir() 実装
-// - [x] loop_builder.rs route switching実装
-// - [x] A/Bテスト（本テストファイル）
-
-// collect_assigned_vars削除判定完了（削除不可確認）
-//
-// ## collect_assigned_vars削除判定結果
-//
-// callsites: loop_builder.rs:1069, 1075
-// - これらは旧AST→MIRパスで使用（JoinIRパスと独立）
-// - **削除不可**: 旧パスで依然必要
-// - **Phase 40-1では削除しない**
-//
-// 削除可能になる条件（Phase 40-4以降）:
-// - JoinIRパスが旧パスを完全置換
-// - loop_builder.rsの該当コードパスが削除される
-// - または旧パス全体がJoinIRパスに統合される
-//
