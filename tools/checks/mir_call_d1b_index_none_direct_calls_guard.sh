@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="mir-call-d1b-index-none-direct-calls"
-RESOLVER="$ROOT_DIR/src/mir/resolved_semantics/resolver.rs"
+RESOLVER="$ROOT_DIR/src/mir/resolved_semantics/resolver_canonicalization.rs"
 TESTS="$ROOT_DIR/src/mir/resolved_semantics/resolver_tests.rs"
 MANIFEST="$ROOT_DIR/tools/checks/guard_rows.toml"
 
@@ -25,12 +25,16 @@ resolver_text = resolver.read_text()
 tests_text = tests.read_text()
 manifest_text = manifest.read_text()
 
-if "if callable_index.is_none() && !draft.direct_calls.is_empty()" not in resolver_text:
-    raise SystemExit("index-none direct-call rejection is missing")
-if '"direct calls require a callable index"' not in resolver_text:
-    raise SystemExit("stable DraftInvariant message is missing")
-if "None => BTreeMap::new()," not in resolver_text:
-    raise SystemExit("empty no-call path was not retained")
+unindexed = """(None, DirectCallCanonicalizationPolicyV1::RejectUnindexed) => {
+            if !draft.direct_calls.is_empty() {
+                return Err(ResolveFunctionErrorV1::DraftInvariant(
+                    "direct calls require a callable index",
+                ));
+            }
+            (BTreeMap::new(), BTreeMap::new())
+        }"""
+if unindexed not in resolver_text:
+    raise SystemExit("index-none must reject direct calls and keep empty maps on the no-call path")
 if "canonical_resolver_rejects_unindexed_direct_call_draft" not in tests_text:
     raise SystemExit("focused negative witness is missing")
 if 'id = "mir-call-d1b-index-none-direct-calls"' not in manifest_text:
