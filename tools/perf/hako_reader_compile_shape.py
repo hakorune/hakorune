@@ -141,7 +141,6 @@ def parse_stages(stderr: str) -> dict[str, int]:
 
 def measure(binary: pathlib.Path, case: str, timeout: float, optimize: bool) -> dict:
     tracked = {
-        "tracked_model": "tools/checks/fixtures/bounded_body_snapshot_model_v0.hako",
         "tracked_root_reader": "tools/checks/fixtures/bounded_body_snapshot_root_reader_v0.hako",
         "tracked_leaf_reader": "tools/checks/fixtures/bounded_body_snapshot_leaf_expr_reader_v0.hako",
         "tracked_child_reader": "tools/checks/fixtures/bounded_body_snapshot_child_expr_reader_v0.hako",
@@ -187,7 +186,7 @@ def main() -> int:
     parser.add_argument(
         "--cases",
         default=(
-            "baseline,tracked_model,tracked_root_reader,tracked_leaf_reader,tracked_child_reader,tracked_call_reader,tracked_stmt_reader,tracked_direct_reader,"
+            "baseline,tracked_root_reader,tracked_leaf_reader,tracked_child_reader,tracked_call_reader,tracked_stmt_reader,tracked_direct_reader,"
             "branch_1,branch_4,branch_8,branch_12,"
             "recursion_none,recursion_direct,recursion_helper,recursion_loop,"
             "import_0,import_1,import_3,import_5,combined_plain,combined_extern"
