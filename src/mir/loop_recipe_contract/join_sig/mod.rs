@@ -26,7 +26,7 @@ pub(crate) use transfer_view_v2::{
     LoopJoinBranchTransferRefV2, LoopJoinLogicalTransferRejectV2, LoopJoinLogicalTransferViewV2,
 };
 pub(crate) use v2::{
-    issue_sole_root_carrier_join_closure_v2, LoopJoinClosureRejectV2, VerifiedLoopJoinClosureV2,
+    LoopJoinClosureRejectV2, VerifiedLoopJoinClosureV2,
 };
 
 pub(super) use transfer_view_v2::LoopJoinLogicalTransferCollectionViewV2;

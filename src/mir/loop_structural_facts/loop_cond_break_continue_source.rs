@@ -11,6 +11,7 @@ use crate::mir::resolved_semantics::{
 };
 
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct VerifiedLoopCondBreakContinueSourceShapeV1 {
     pub(crate) loop_site: SourceStmtSiteV1,
     pub(crate) loop_condition_site: SourceExprSiteV1,
@@ -25,6 +26,7 @@ pub(crate) struct VerifiedLoopCondBreakContinueSourceShapeV1 {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct VerifiedLoopCondBreakContinueSourceProjectionV1 {
     owner: FunctionOwnerIdV1,
     shape: VerifiedLoopCondBreakContinueSourceShapeV1,
@@ -33,6 +35,7 @@ pub(crate) struct VerifiedLoopCondBreakContinueSourceProjectionV1 {
     root_frame_key: LoopExecutionFrameKeyV1,
 }
 
+#[cfg(test)]
 impl VerifiedLoopCondBreakContinueSourceProjectionV1 {
     pub(crate) fn new(
         owner: FunctionOwnerIdV1,
