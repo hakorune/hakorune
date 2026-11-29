@@ -372,10 +372,9 @@ fn exact_lookup_issues_non_synthetic_loop_source_identity() {
     let site = stmt(vec![SourcePathSegmentV1::Body(0)]);
     let source = product.resolved_loop_source(&site).unwrap();
 
-    let (origin, source_kind, issued_site) = source.into_parts();
-    assert_eq!(origin, product.function_origin());
-    assert_eq!(source_kind, product.source_kind());
-    assert_eq!(issued_site, site);
+    assert_eq!(source.function_origin(), product.function_origin());
+    assert_eq!(source.source_kind(), product.source_kind());
+    assert_eq!(source.site(), &site);
 }
 
 #[test]

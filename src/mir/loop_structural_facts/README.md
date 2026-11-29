@@ -46,8 +46,9 @@ policy, candidate selection, Recipe keys, Builder/MIR effects, retry, fallback,
 or production routing. The product is move-only and remains caller-zero until
 the later Generic rows explicitly open their handoff.
 
-This module is the neutral, Builder-free boundary from sealed resolved Loop
-identity to the portable Loop recipe source binding.
+The source loop bridge borrows the resolver-issued forest and exit rows
+through the compiler forest projection. Portable wire coordinates are
+fixture data.
 
 The Generic G0 S0B/S0C cumulative products
 (`VerifiedGenericSourceBundleG0` and `VerifiedGenericTypedSourceBundleG0`)
@@ -83,43 +84,6 @@ not inspect AST or issue policy, Recipe, Builder, MIR, retry, fallback, or
 production decisions. The compiler adapter is test-only; ambiguous
 `ForestShape`/`BindingLookup` evidence stays unresolved until a separate
 resolver-side distinction is designed.
-
-Authority flows in one direction:
-
-```text
-VerifiedResolvedFunctionV1::resolved_loop_source(site)
-  -> VerifiedResolvedLoopSourceV1
-  -> bind_resolved_loop_root_v1(token)
-  -> VerifiedLoopRootSourceV1
-  -> into_root_claim(&VerifiedLoopRecipeV1)
-  -> LoopRecipeSourceBindingV1
-
-VerifiedLoopRootSourceV1
-  -> into_root_claim_v2(&VerifiedLoopRecipeV2)
-  -> LoopRecipeSourceBindingV1
-
-VerifiedResolvedFunctionV1::resolved_loop_source_forest(root)
-  -> VerifiedResolvedLoopSourceForestV1
-  -> bind_resolved_loop_source_forest_v1(forest)
-  -> VerifiedLoopSourceForestBindingV1
-  -> into_source_binding(&VerifiedLoopRecipeV1)
-  -> LoopRecipeSourceBindingV1
-```
-
-`VerifiedResolvedLoopSourceV1` and `VerifiedLoopRootSourceV1` are local source
-authority: both originate in the sealed resolved product and are non-Clone.
-`LoopRecipeSourceBindingV1` is different. It is a serializable wire claim, and
-even the contract module's structurally verified claim capability proves only
-recipe coverage and path shape—not source existence or AST correspondence.
-
-The adapter consumes the non-Clone resolved token. Root-key binding consumes
-the local authority and reads the key only from `VerifiedLoopRecipeV1` or
-`VerifiedLoopRecipeV2`; an arbitrary `LoopNodeKeyV1` cannot be injected. The adapter must not scan AST,
-inspect `LoopRouteContext`, read route-local facts, infer an index from body
-contents, or call Builder/Planner/Lower. Only the declared-function root and
-the closed `Body` / `ScopeBody` / `LoopBody` statement lineage are portable in
-this slice. Lambda and Program owners, every other ancestor, and orphan
-body-root markers fail with typed rejection.
 
 `selected_demand.rs` is the next neutral handoff. It consumes one policy-owned
 `VerifiedDirectAccumRouteAdmissionV1`, one AST-free structural identity
