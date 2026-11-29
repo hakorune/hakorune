@@ -135,13 +135,11 @@ method-name match from masking the actual transfer checks.
   a route and cannot inspect source ownership or the producer receipt.
 - `LoopRecipeVerifierV1` owns structural recipe preconditions; the JoinSig
   elaborator owns logical dataflow/edge rows. Do not merge these authorities.
-- Artifact verification proves only the wire claim's internal structure:
-  canonical source-key order, exact coverage, unique paths, root entry through
-  `body_item`, and direct-child path grammar. It does not prove that the named
-  function or AST sites exist, nor that they produced this recipe.
-- `StructurallyVerifiedLoopRecipeSourceClaimV1` is therefore an internal,
-  non-`Clone` validation capability. Its wire DTO remains intentionally
-  `Clone`; neither type is source authority.
+
+The fixed V2 wire fixture includes `source_binding` coordinates and prints
+an artifact. Production verifies its internally produced recipe and checks it
+against the original source and schedule. There is no production entry point
+for verifying or accepting an external artifact.
 
 ## Current M8 boundary
 
@@ -308,12 +306,7 @@ partition. The detailed mapping and negative matrix are owned by
 `LOOP-V2-CONTROL-STRUCTURE-GUARD-R0` is now landed. V2 uses a separate
 `typed_schema_v2_structure.rs` owner for root/parent, block/If ownership,
 exact block/Loop/Exit use, terminal Exit, target ancestry, and recursive
-preorder. Artifact verification also consumes the common structural
-source-path verifier and stores a non-Clone verified source claim. The
-resolved-source adapter can bind its non-Clone Loop root directly to a
-verified V2 root; callers cannot provide a key or coordinates. R0 is
-BoxShape-only and adds no accepted source shape. The complete producer I0 is
-now open.
+preorder. R0 added no accepted source shape.
 
 ## M8 S6C typed Recipe I0 implementation receipt (2026-08-15)
 
@@ -810,7 +803,7 @@ It contains no method/Box name, resolver target, Home/effect/ABI contract,
 MIR/physical ID, or runtime lookup string. The resolver target and source-bound
 call relation are later rows.
 
-The first V2 verifier checks schema version, canonical logical keys, referenced
+The V2 recipe verifier checks canonical logical keys, referenced
 values, duplicate definitions, numeric domains, and `TextEq(Text, Text) ->
 Bool`. Its focused closeout keeps duplicate-definition and wrong-result-class
 fixtures independent, so the verifier contract remains unchanged. It performs

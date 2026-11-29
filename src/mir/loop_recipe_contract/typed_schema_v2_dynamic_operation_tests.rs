@@ -199,8 +199,9 @@ fn v2_dynamic_operations_cover_the_four_unchanged_source_roles() {
         ]
     );
 
-    let decoded = serde_json::from_str(&json).expect("Dynamic operations decode");
-    LoopRecipeVerifierV2::verify_artifact(decoded).expect("Dynamic operations verify");
+    let decoded: LoopRecipeArtifactV2 =
+        serde_json::from_str(&json).expect("Dynamic operations decode");
+    LoopRecipeVerifierV2::verify(decoded.recipe).expect("Dynamic operations verify");
 }
 
 #[test]
@@ -213,7 +214,7 @@ fn v2_dynamic_add_rejects_reversed_operands() {
         std::mem::swap(left, right);
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::InvalidOperationDomain {
             item: LoopItemKeyV1::new(3),
         })
@@ -243,7 +244,7 @@ fn dynamic_operations_reject_invalid_right_value() {
             }
         }
         assert_eq!(
-            LoopRecipeVerifierV2::verify_artifact(artifact),
+            LoopRecipeVerifierV2::verify(artifact.recipe),
             Err(LoopRecipeV2RejectReason::InvalidOperationDomain {
                 item: LoopItemKeyV1::new(index as _),
             })
@@ -282,7 +283,7 @@ fn dynamic_less_rejects_invalid_left_value() {
             *left = LoopValueKeyV1::new(replacement);
         }
         assert_eq!(
-            LoopRecipeVerifierV2::verify_artifact(artifact),
+            LoopRecipeVerifierV2::verify(artifact.recipe),
             Err(expected)
         );
     }
@@ -293,7 +294,7 @@ fn v2_dynamic_add_rejects_wrong_result_class() {
     let mut artifact = dynamic_operation_recipe();
     artifact.recipe.values[10].class = LoopValueClassV2::Bool;
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::ValueClassMismatch {
             key: LoopValueKeyV1::new(10),
         })

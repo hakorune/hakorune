@@ -1,43 +1,9 @@
-//! Typed structural rejection vocabulary for portable Loop recipes.
+//! Typed rejections for read-only loop inputs.
 
-use super::ids::{
-    LoopBindingKeyV1, LoopNodeKeyV1, LoopValueKeyV1,
-};
+use super::ids::{LoopBindingKeyV1, LoopValueKeyV1};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LoopRecipeRejectReasonV1 {
-    SourceBindingCoverageMismatch {
-        expected: usize,
-        found: usize,
-    },
-    NonCanonicalSourceBindingOrder {
-        expected: LoopNodeKeyV1,
-        found: LoopNodeKeyV1,
-    },
-    DuplicateLoopSourcePath {
-        first: LoopNodeKeyV1,
-        second: LoopNodeKeyV1,
-    },
-    RootSourcePathMustStartWithBodyItem {
-        loop_key: LoopNodeKeyV1,
-    },
-    SourcePathBodyItemAfterRoot {
-        loop_key: LoopNodeKeyV1,
-        step_index: usize,
-    },
-    NestedSourcePathNotDescendant {
-        loop_key: LoopNodeKeyV1,
-        parent_loop: LoopNodeKeyV1,
-    },
-    NestedSourcePathMustEnterLoopBody {
-        loop_key: LoopNodeKeyV1,
-        parent_loop: LoopNodeKeyV1,
-    },
-    NestedSourcePathSkipsIntermediateLoop {
-        loop_key: LoopNodeKeyV1,
-        parent_loop: LoopNodeKeyV1,
-        step_index: usize,
-    },
     DanglingBinding {
         key: LoopBindingKeyV1,
     },

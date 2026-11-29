@@ -161,16 +161,6 @@ impl VerifiedResolvedLoopSourceV1 {
             && &self.site == site
     }
 
-    pub(crate) fn into_parts(
-        self,
-    ) -> (
-        FunctionOriginV1,
-        SemanticOwnerSourceKindV1,
-        SourceStmtSiteV1,
-    ) {
-        (self.function_origin, self.owner_source_kind, self.site)
-    }
-
     pub(crate) fn site(&self) -> &SourceStmtSiteV1 {
         &self.site
     }
