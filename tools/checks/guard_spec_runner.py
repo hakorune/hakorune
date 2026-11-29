@@ -71,8 +71,8 @@ def test_only_rust_ranges(root: Path, name: str, tag: str) -> list[tuple[int, in
         return [(0, len(source))]
     result = subprocess.run(
         [
-            "cargo", "run", "--quiet", "--manifest-path",
-            "tools/checks/rust_source_topology/Cargo.toml", "--",
+            "cargo", "run", "--quiet", "--bin", "rust-source-topology-check",
+            "--manifest-path", "tools/checks/rust_source_topology/Cargo.toml", "--",
             "single-file", name, "--module-syntax-path", "crate",
         ],
         cwd=root,
