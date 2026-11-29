@@ -5522,7 +5522,7 @@
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:76:declared_return_type_name",
-     "src/mir/type_contracts/return_exit.rs:54:declared_return_type_name"
+     "src/mir/type_contracts/return_exit.rs:42:declared_return_type_name"
     ],
     "count": 10
    },

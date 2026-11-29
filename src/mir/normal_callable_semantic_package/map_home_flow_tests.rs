@@ -284,7 +284,13 @@ fn map_completion_retains_transfer_replacement_and_fault_successors() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             assert_eq!(
-                map.source_scope(),
+                crate::mir::resolved_control_flow::map_source_outward(
+                    input,
+                    map.site(),
+                    map.local_binding().unwrap()
+                )
+                .unwrap()
+                .0,
                 input.function().lowering_roots().body_pair().scope()
             );
             assert_eq!(map.target_function(), input.function().function_region());

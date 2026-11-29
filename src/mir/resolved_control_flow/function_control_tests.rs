@@ -9,7 +9,7 @@ use crate::parser::NyashParser;
 use super::function_control::{
     verify_function_completion_v1, DeclaredFunctionResultContractV1,
     FunctionCompletionVerificationErrorV1, FunctionExitCoverageV1, FunctionUnitOriginV1,
-    ReturnExitRelationV1, SealedFunctionExitDispositionV1, VerifiedFunctionCompletionV1,
+    SealedFunctionExitDispositionV1, VerifiedFunctionCompletionV1,
 };
 
 fn literal(value: i64) -> ASTNode {
@@ -192,7 +192,6 @@ fn explicit_value_return_seals_exact_site_target_and_empty_cleanup() {
     let completion = verify(vec![return_stmt(Some(literal(7)))]).unwrap();
     assert!(completion.returns_value());
     assert!(!matches!(completion, VerifiedFunctionCompletionV1::ImplicitVoid(_)));
-    assert_eq!(completion.unreachable_suffix_count(), 0);
     assert!(completion.cleanup().crossed_scopes().is_empty());
     assert_eq!(
         completion.explicit_site().unwrap().node().segments(),
@@ -208,10 +207,6 @@ fn explicit_value_return_seals_exact_site_target_and_empty_cleanup() {
     assert_eq!(
         contract.coverage(),
         FunctionExitCoverageV1::ExactOneTerminalRootReturn
-    );
-    assert_eq!(
-        contract.return_contract_relation(),
-        ReturnExitRelationV1::NotRequired
     );
     assert!(matches!(
         contract.disposition(),
@@ -412,7 +407,7 @@ fn declared_nonvoid_unit_completion_is_rejected() {
 }
 
 #[test]
-fn declared_void_rejects_value_return_and_exact_numeric_relation_is_deferred() {
+fn declared_void_rejects_value_return_and_i64_annotation_is_retained() {
     let void_value =
         verify_with_return_type(vec![return_stmt(Some(literal(1)))], Some("void")).unwrap_err();
     assert!(matches!(
@@ -422,8 +417,8 @@ fn declared_void_rejects_value_return_and_exact_numeric_relation_is_deferred() {
 
     let exact = verify_with_return_type(vec![return_stmt(Some(literal(1)))], Some("i64")).unwrap();
     assert_eq!(
-        exact.function_exit_contract().return_contract_relation(),
-        ReturnExitRelationV1::ExistingExactNumericDeferred
+        exact.function_exit_contract().declared_result(),
+        &DeclaredFunctionResultContractV1::Annotated("i64".into())
     );
 }
 

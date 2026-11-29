@@ -547,10 +547,6 @@ fn ordinary_new_fault_continuation_is_source_owned_and_not_normal_completion() {
                 assert_eq!(fault.site(), claim.core().site());
                 assert_eq!(fault.target_function(), input.function().function_region());
                 assert_eq!(
-                    fault.source_scope(),
-                    input.function().lowering_roots().body_pair().scope()
-                );
-                assert_eq!(
                     issue_new_fault_continuation_v1(
                         input,
                         &OwnedExprSiteV1::new(foreign, claim.core().site().site().clone())

@@ -115,11 +115,6 @@ fn resolved_shape_issues_typed_block_expr_and_exact_expectation() {
     );
     let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    assert!(product
-        .body_shape()
-        .expressions()
-        .iter()
-        .any(|row| matches!(row, BodyExpressionShapeV1::BlockExpr { .. })));
     let expectation =
         super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
             .unwrap();
@@ -128,7 +123,15 @@ fn resolved_shape_issues_typed_block_expr_and_exact_expectation() {
         expectation.function_origin(),
         product.function().function_origin()
     );
-    assert_eq!(expectation.pair_count(), 1);
+    assert_eq!(
+        product
+            .body_shape()
+            .expressions()
+            .iter()
+            .filter(|row| matches!(row, BodyExpressionShapeV1::BlockExpr { .. }))
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -136,10 +139,17 @@ fn resolved_shape_issues_zero_block_expr_expectation_without_defaulting_a_count(
     let tree = function(vec![return_value(Some(int(1)))], true);
     let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let expectation =
-        super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
+    super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
             .unwrap();
-    assert_eq!(expectation.pair_count(), 0);
+    assert_eq!(
+        product
+            .body_shape()
+            .expressions()
+            .iter()
+            .filter(|row| matches!(row, BodyExpressionShapeV1::BlockExpr { .. }))
+            .count(),
+        0
+    );
 }
 
 #[test]
@@ -153,10 +163,17 @@ fn resolved_shape_counts_nested_block_expr_pairs_from_the_same_source_product() 
     );
     let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let expectation =
-        super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
+    super::issue_resolved_block_expr_expectation_v1(product.function(), product.body_shape())
             .unwrap();
-    assert_eq!(expectation.pair_count(), 2);
+    assert_eq!(
+        product
+            .body_shape()
+            .expressions()
+            .iter()
+            .filter(|row| matches!(row, BodyExpressionShapeV1::BlockExpr { .. }))
+            .count(),
+        2
+    );
 }
 
 #[test]

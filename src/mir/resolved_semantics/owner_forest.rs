@@ -127,8 +127,6 @@ pub struct VerifiedSemanticOwnerForestV1 {
     owners: BTreeMap<FunctionOwnerIdV1, VerifiedSemanticOwnerProductV1>,
     parents: BTreeMap<FunctionOwnerIdV1, OwnerParentEdgeV1>,
     root: FunctionOwnerIdV1,
-    child_at: BTreeMap<OwnedExprSiteV1, FunctionOwnerIdV1>,
-    upvar_observations: Box<[UpvarObservationV1]>,
     upvars: Box<[UpvarRefV1]>,
     ordered_capture_demands: BTreeMap<FunctionOwnerIdV1, Box<[OrderedCaptureDemandV1]>>,
     normalized: NormalizedSemanticOwnerForestGraphV1,
@@ -240,13 +238,10 @@ impl SemanticOwnerForestDraftV1 {
             }
         }
 
-        let mut child_at = BTreeMap::new();
+        let mut definition_sites = BTreeSet::new();
         for (child, edge) in &self.parents {
             verify_parent_edge(&owners, *child, edge)?;
-            if child_at
-                .insert(edge.definition_site.clone(), *child)
-                .is_some()
-            {
+            if !definition_sites.insert(&edge.definition_site) {
                 return Err(
                     SemanticOwnerForestVerificationErrorV1::DuplicateDefinitionSite(
                         edge.definition_site.clone(),
@@ -278,8 +273,6 @@ impl SemanticOwnerForestDraftV1 {
             owners,
             parents: self.parents,
             root,
-            child_at,
-            upvar_observations,
             upvars,
             ordered_capture_demands: self.ordered_capture_demands,
             normalized,
@@ -725,22 +718,12 @@ impl VerifiedSemanticOwnerForestV1 {
         std::slice::from_ref(&self.root)
     }
 
-    #[cfg(test)]
-    pub fn child_at(&self, site: &OwnedExprSiteV1) -> Option<FunctionOwnerIdV1> {
-        self.child_at.get(site).copied()
-    }
-
     pub fn owner_count(&self) -> usize {
         self.owners.len()
     }
 
     pub fn upvars(&self) -> &[UpvarRefV1] {
         &self.upvars
-    }
-
-    #[cfg(test)]
-    pub fn upvar_observations(&self) -> &[UpvarObservationV1] {
-        &self.upvar_observations
     }
 
     pub(crate) fn ordered_capture_demands(
@@ -756,4 +739,39 @@ impl VerifiedSemanticOwnerForestV1 {
     pub fn normalized_graph(&self) -> &NormalizedSemanticOwnerForestGraphV1 {
         &self.normalized
     }
+}
+
+#[cfg(test)]
+pub(super) fn assert_normalized_upvar_observations(
+    forest: &VerifiedSemanticOwnerForestV1,
+    upvar: UpvarRefV1,
+    sites: &[(SourceExprSiteV1, UpvarAccessKindV1)],
+) {
+    let root = &forest.owners[&forest.root];
+    let mut keys = BTreeMap::new();
+    let mut key = |owner| {
+        normalized_owner_key(
+            owner,
+            root.function_origin(),
+            root.source_kind(),
+            &forest.parents,
+            &mut keys,
+        )
+    };
+    let owner = key(upvar.capturing_owner());
+    let source = upvar.source();
+    let source_owner = key(source.owner());
+    let binding = forest.owners[&source.owner()].binding(source).unwrap();
+    let source_binding = NormalizedBindingKeyV1(binding.origin().clone());
+    let expected = sites
+        .iter()
+        .map(|(site, access)| NormalizedUpvarObservationV1 {
+            owner: owner.clone(),
+            site: site.clone(),
+            access: *access,
+            source_owner: source_owner.clone(),
+            source_binding: source_binding.clone(),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(forest.normalized_graph().upvar_observations.as_ref(), expected);
 }

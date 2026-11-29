@@ -137,14 +137,6 @@ impl SelectedCallableResolverSourceIdentityV1 {
             Self::Constructor { .. } => None,
         }
     }
-
-    #[cfg(test)]
-    pub(crate) fn constructor_source_id(&self) -> Option<&ConstructorSourceIdV1> {
-        match self {
-            Self::Callable { .. } => None,
-            Self::Constructor { source_id, .. } => Some(source_id),
-        }
-    }
 }
 
 /// Structurally non-empty Deferred batch. No default/empty constructor exists.

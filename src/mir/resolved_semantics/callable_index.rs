@@ -230,14 +230,12 @@ pub(crate) enum CallableLookupErrorV1 {
     PhysicalSymbolSpellingInSource,
     MissingExactSourceKey,
     MissingCallableIdentity,
-    MissingPhysicalSymbol,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct VerifiedCallableIndexV1 {
     headers_by_key: BTreeMap<CanonicalCallableKeyV1, VerifiedCallableHeaderV1>,
     key_by_callable: BTreeMap<ResolvedCallableRefV1, CanonicalCallableKeyV1>,
-    key_by_symbol: BTreeMap<CanonicalCallableSymbolV1, CanonicalCallableKeyV1>,
 }
 
 impl VerifiedCallableIndexV1 {
@@ -291,20 +289,6 @@ impl VerifiedCallableIndexV1 {
             .ok()
     }
 
-    #[cfg(test)]
-    pub(crate) fn header_for_symbol(
-        &self,
-        symbol: &CanonicalCallableSymbolV1,
-    ) -> Result<&VerifiedCallableHeaderV1, CallableLookupErrorV1> {
-        let key = self
-            .key_by_symbol
-            .get(symbol)
-            .ok_or(CallableLookupErrorV1::MissingPhysicalSymbol)?;
-        self.headers_by_key
-            .get(key)
-            .ok_or(CallableLookupErrorV1::MissingPhysicalSymbol)
-    }
-
     pub(super) fn headers(&self) -> impl Iterator<Item = &VerifiedCallableHeaderV1> {
         self.headers_by_key.values()
     }
@@ -332,7 +316,7 @@ impl CallableIndexDraftV1 {
             return Err(CallableIndexSealErrorV1::IndexCardinality { actual: 0 });
         }
         let mut key_by_callable = BTreeMap::new();
-        let mut key_by_symbol = BTreeMap::new();
+        let mut seen_symbols = std::collections::BTreeSet::new();
         for (key, header) in &self.by_source_key {
             if key_by_callable
                 .insert(header.callable(), key.clone())
@@ -340,17 +324,13 @@ impl CallableIndexDraftV1 {
             {
                 return Err(CallableIndexSealErrorV1::DuplicateCallableIdentity);
             }
-            if key_by_symbol
-                .insert(header.symbol().clone(), key.clone())
-                .is_some()
-            {
+            if !seen_symbols.insert(header.symbol()) {
                 return Err(CallableIndexSealErrorV1::DuplicatePhysicalSymbol);
             }
         }
         Ok(VerifiedCallableIndexV1 {
             headers_by_key: self.by_source_key,
             key_by_callable,
-            key_by_symbol,
         })
     }
 }

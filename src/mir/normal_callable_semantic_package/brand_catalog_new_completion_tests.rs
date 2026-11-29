@@ -29,7 +29,6 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
             LiveHomeV1::Stable(prefixes[0].destination())
         ]
     );
-    assert_eq!(prefixes[2].covered_statements().len(), 4);
     let sites: Vec<_> = claims.iter().map(|claim| claim.core().site().clone()).collect();
     let destinations: Vec<_> = prefixes.iter().map(|prefix| prefix.destination()).collect();
     let declarations: Vec<_> = sites

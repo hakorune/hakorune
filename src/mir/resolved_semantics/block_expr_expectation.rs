@@ -31,13 +31,12 @@ pub(crate) enum ResolvedBlockExpressionExpectationIssueV1 {
     CountOverflow,
 }
 
-/// A non-reconstructible count receipt for one resolver-sealed function body.
+/// Coverage evidence for one resolver-sealed function body.
 #[derive(Debug)]
 pub(crate) struct VerifiedResolvedBlockExpressionExpectationV1 {
     owner: FunctionOwnerIdV1,
     function_origin: FunctionOriginV1,
     body_root: SourcePathSegmentV1,
-    pair_count: u32,
 }
 
 impl VerifiedResolvedBlockExpressionExpectationV1 {
@@ -51,11 +50,6 @@ impl VerifiedResolvedBlockExpressionExpectationV1 {
 
     pub(crate) fn body_root(&self) -> SourcePathSegmentV1 {
         self.body_root.clone()
-    }
-
-    #[cfg(test)]
-    pub(crate) const fn pair_count(&self) -> u32 {
-        self.pair_count
     }
 }
 
@@ -134,12 +128,11 @@ pub(crate) fn issue_resolved_block_expr_expectation_v1(
         );
     }
 
-    let pair_count = u32::try_from(source_origins.len())
+    u32::try_from(source_origins.len())
         .map_err(|_| ResolvedBlockExpressionExpectationIssueV1::CountOverflow)?;
     Ok(VerifiedResolvedBlockExpressionExpectationV1 {
         owner: function.owner(),
         function_origin: function.function_origin(),
         body_root: function.root_profile().body_root(),
-        pair_count,
     })
 }

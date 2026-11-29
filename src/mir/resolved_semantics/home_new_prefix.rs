@@ -109,7 +109,6 @@ pub(crate) struct CallerNewHomePrefixV1 {
     prior_homes: Box<[LiveHomeV1]>,
     normal_homes: Box<[LiveHomeV1]>,
     outward_fault: NewFaultContinuationV1,
-    covered_statements: Box<[SourceStmtSiteV1]>,
 }
 
 impl CallerNewHomePrefixV1 {
@@ -120,14 +119,12 @@ impl CallerNewHomePrefixV1 {
         homes: &HomesV1,
         moved: &[BindingRefV1],
         outward_fault: NewFaultContinuationV1,
-        covered: &[SourceStmtSiteV1],
     ) -> Self {
         Self {
             destination,
             prior_homes: homes.fault_order(),
             normal_homes: homes.normal_order_after(moved),
             outward_fault,
-            covered_statements: covered.to_vec().into_boxed_slice(),
         }
     }
     pub(crate) fn normal_homes(&self) -> &[LiveHomeV1] {
@@ -142,11 +139,6 @@ impl CallerNewHomePrefixV1 {
     pub(crate) fn required_unwind(&self) -> &OwnedExprSiteV1 {
         self.outward_fault.site()
     }
-    #[cfg(test)]
-    pub(crate) fn covered_statements(&self) -> &[SourceStmtSiteV1] {
-        &self.covered_statements
-    }
-
     #[cfg(test)]
     pub(crate) fn outward_fault(&self) -> &NewFaultContinuationV1 {
         &self.outward_fault
