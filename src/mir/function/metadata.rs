@@ -1,5 +1,4 @@
 mod canonical_transport;
-mod checked_callout_access;
 mod linear_slot_access;
 
 use super::dynamic_v2_aot_metadata_slot::DynamicV2AotMetadataSlotV1;
@@ -87,11 +86,6 @@ use std::collections::BTreeMap;
 /// should be added here unless they are module-level metadata.
 #[derive(Debug, Clone, Default)]
 pub struct FunctionMetadata {
-    /// Function-local checked-callout site plans.  The neutral MIR terminator
-    /// carries only an opaque site id; entry/ABI/shape/slot authority stays in
-    /// this table and is admitted exactly once by the canonical session.
-    checked_callout_site_plans: crate::mir::checked_callout::CheckedCallOutPlanTableV1,
-
     /// Function-local stamped Text leaf plans. JSON export validates that
     /// every row is emitted exactly once; no backend consumes this table yet.
     pub(crate) pinned_text_access_plans:

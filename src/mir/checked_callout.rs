@@ -1,8 +1,4 @@
-//! Neutral MIR vocabulary for a checked call with canonical Normal/Fault CFG.
-//!
-//! This module is deliberately physical-only. It does not resolve a provider,
-//! selector, runtime lease token, or backend function address. A function-local
-//! site plan is admitted once and the canonical CFG/SSA sessions consume it.
+//! CheckedCallOut transport IDs, Normal shapes, and End placement facts.
 
 mod census;
 mod site_plan;

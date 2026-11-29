@@ -29,7 +29,6 @@ CALLOUT_TRANSPORT_TEST="$ROOT_DIR/src/llvm_py/tests/test_checked_callout_transpo
 CALLOUT_TEST_PLAN="$ROOT_DIR/src/llvm_py/builders/checked_callout_test_plan.py"
 CALLOUT_TEST_PLAN_TEST="$ROOT_DIR/src/llvm_py/tests/test_checked_callout_test_plan.py"
 RUST_METADATA="$ROOT_DIR/src/box_callable/provider_admission/call_metadata.rs"
-RUST_METADATA_TEST="$ROOT_DIR/src/box_callable/provider_admission/call_metadata_tests.rs"
 JSON_METADATA="$ROOT_DIR/src/runner/mir_json_emit/dynamic_v2_aot_admission.rs"
 LINK_DRIVER="$ROOT_DIR/crates/nyash-llvm-compiler/src/link_driver.rs"
 PLAN_OWNER="$ROOT_DIR/crates/nyash-llvm-compiler/src/runtime_executable_plan.rs"
@@ -38,7 +37,6 @@ CALLOUT_CENSUS="$ROOT_DIR/src/mir/checked_callout/census.rs"
 CALLOUT_FACADE="$ROOT_DIR/src/mir/checked_callout.rs"
 CALLOUT_TESTS="$ROOT_DIR/src/mir/checked_callout/tests.rs"
 CALLOUT_CFG="$ROOT_DIR/src/mir/builder/resolved_lowering/canonical_cfg/session.rs"
-CALLOUT_SSA="$ROOT_DIR/src/mir/builder/resolved_lowering/canonical_ssa/session.rs"
 SELECTED_IDENTITY="$ROOT_DIR/src/runner/modes/common_util/selected_dynamic_identity.rs"
 SELECTED_BUNDLE_OWNER="$ROOT_DIR/src/runner/modes/common_util/selected_dynamic_artifact_bundle.rs"
 SEAL_OWNER="$ROOT_DIR/src/mir/builder/resolved_lowering/draft_seal_owner.rs"
@@ -66,7 +64,7 @@ guard_require_command "$TAG" python3
 guard_require_command "$TAG" rg
 guard_require_command "$TAG" wc
 guard_require_command "$TAG" llvm-nm
-guard_require_files "$TAG" "$SOURCE" "$MODULE" "$CODEGEN" "$MANIFEST" "$HEADER" "$LEASE_HEADER" "$NYRT_HEADER" "$RUST" "$PYTHON" "$CODEGEN_TEST" "$PROJECTION_TEST" "$STRICT_LEAF" "$LEASE" "$LEASE_ADAPTER" "$LEASE_FFI_MOD" "$METADATA" "$HOOK" "$METADATA_TEST" "$CALLOUT_TRANSPORT" "$CALLOUT_TRANSPORT_TEST" "$CALLOUT_TEST_PLAN" "$CALLOUT_TEST_PLAN_TEST" "$RUST_METADATA" "$RUST_METADATA_TEST" "$JSON_METADATA" "$LINK_DRIVER" "$PLAN_OWNER" "$CALLOUT_FACADE" "$CALLOUT_OWNER" "$CALLOUT_CENSUS" "$CALLOUT_TESTS" "$CALLOUT_CFG" "$CALLOUT_SSA" "$SELECTED_IDENTITY" "$CATALOGED_HANDOFF" "$PACKAGE_INSTALL" "$PACKAGE_ADAPTER"
+guard_require_files "$TAG" "$SOURCE" "$MODULE" "$CODEGEN" "$MANIFEST" "$HEADER" "$LEASE_HEADER" "$NYRT_HEADER" "$RUST" "$PYTHON" "$CODEGEN_TEST" "$PROJECTION_TEST" "$STRICT_LEAF" "$LEASE" "$LEASE_ADAPTER" "$LEASE_FFI_MOD" "$METADATA" "$HOOK" "$METADATA_TEST" "$CALLOUT_TRANSPORT" "$CALLOUT_TRANSPORT_TEST" "$CALLOUT_TEST_PLAN" "$CALLOUT_TEST_PLAN_TEST" "$RUST_METADATA" "$JSON_METADATA" "$LINK_DRIVER" "$PLAN_OWNER" "$CALLOUT_FACADE" "$CALLOUT_OWNER" "$CALLOUT_CENSUS" "$CALLOUT_TESTS" "$CALLOUT_CFG" "$SELECTED_IDENTITY" "$CATALOGED_HANDOFF" "$PACKAGE_INSTALL" "$PACKAGE_ADAPTER"
 guard_require_files "$TAG" "$C1A_ROUTE" "$C1A_PROGRAM_VIEW" "$C1A_LOWERING" "$C1A_HEADER" "$C1A_LAUNCH"
 guard_require_files "$TAG" "$C1_OWNER" "$C1_DISPATCH" "$C1_PRESCAN" "$C1_SHIM" "$C1_SMOKE" "$SELECTED_BUNDLE_OWNER" "$SEAL_OWNER"
 guard_require_files "$TAG" "$ARTIFACT_DESCRIPTOR_HEADER" "$ARTIFACT_DESCRIPTOR_EMITTER" "$ARTIFACT_DESCRIPTOR_OPEN"
@@ -160,7 +158,7 @@ for file in "$CALLOUT_TEST_PLAN" "$CALLOUT_TEST_PLAN_TEST"; do
     guard_fail "$TAG" "test-only CheckedCallOut planner reached its 650-line cap: ${file#"$ROOT_DIR/"} has $lines"
   fi
 done
-for file in "$RUST_METADATA" "$RUST_METADATA_TEST" "$JSON_METADATA"; do
+for file in "$RUST_METADATA" "$JSON_METADATA"; do
   lines="$(wc -l < "$file" | tr -d '[:space:]')"
   if (( lines >= 800 )); then
     guard_fail "$TAG" "I0-D1b metadata file reached hard 800-line boundary: ${file#"$ROOT_DIR/"} has $lines"
@@ -191,9 +189,6 @@ if rg -n 'checked_callout_transport' "$ROOT_DIR/src/llvm_py/instructions" "$ROOT
   --glob '*.py' --glob '!checked_callout_transport.py' --glob '!checked_callout_test_plan.py'; then
   guard_fail "$TAG" "transport-only CheckedCallOut view must have no production importer before W6"
 fi
-if [[ "$(rg -n '^pub\(crate\) fn project_dynamic_v2_aot_call_metadata\(' "$RUST_METADATA" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "I0-D1b Rust metadata issuer definition must be unique"
-fi
 if [[ "$(rg -n '^pub\(crate\) fn insert_dynamic_v2_aot_call_admission_json\(' "$JSON_METADATA" | wc -l | tr -d '[:space:]')" != 1 ]]; then
   guard_fail "$TAG" "I0-D1b JSON metadata emitter definition must be unique"
 fi
@@ -207,27 +202,12 @@ if [[ "$(rg -n '^pub\(crate\) fn issue_runtime_executable_plan\(' "$PLAN_OWNER" 
   guard_fail "$TAG" "W3 post-link executable plan issuer must be unique"
 fi
 
-# CheckedCallOut R0 is neutral MIR plumbing only. Keep the site-plan owner and
-# canonical CFG issuer unique while production/AOT callers remain 0.
-if [[ "$(rg -n '^pub\(crate\) struct CheckedCallOutSitePlanV1' "$CALLOUT_OWNER" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "CheckedCallOut site-plan owner definition must be unique"
-fi
-if [[ "$(rg -n 'fn emit_checked_callout\(' "$CALLOUT_CFG" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "Canonical CFG CheckedCallOut issuer must be unique"
-fi
-if [[ "$(rg -n 'fn verify_checked_callout_function_v1\(' "$CALLOUT_CENSUS" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "CheckedCallOut function census owner must be unique"
-fi
-guard_expect_fixed_in_file "$TAG" "CheckedCallOutSitePlanPairV1" "$CALLOUT_OWNER" \
-  "CheckedCallOut must own the exact two-site transport shape"
-for id in CheckedCallOutSiteIdV1 CheckedCallOutEntryIdV1 CheckedCallOutOutcomeSlotIdV1 CheckedCallOutLeaseSlotIdV1; do
+for id in CheckedCallOutSiteIdV1 CheckedCallOutOutcomeSlotIdV1 CheckedCallOutLeaseSlotIdV1; do
   guard_expect_fixed_in_file "$TAG" "struct $id(u32)" "$CALLOUT_OWNER" \
     "$id must have a private tuple field"
 done
 guard_expect_fixed_in_file "$TAG" "from_wire(value: u32)" "$CALLOUT_OWNER" \
   "CheckedCallOut JSON transport ingress must be explicit"
-guard_expect_fixed_in_file "$TAG" "from_admitted(value: u32)" "$CALLOUT_OWNER" \
-  "admitted entry/lease projection must remain explicit"
 guard_expect_fixed_in_file "$TAG" "fn parse_effect_mask" "$ROOT_DIR/src/runner/mir_json_v0/checked_callout.rs" \
   "CheckedCallOut JSON transport must reject unknown effect bits"
 guard_expect_fixed_in_file "$TAG" "consume_non_authority_evidence" "$SEAL_OWNER" \
@@ -273,11 +253,8 @@ for file in "$CATALOGED_HANDOFF" ; do
     guard_fail "$TAG" "cataloged collector handoff file reached hard 800-line boundary: ${file#"$ROOT_DIR/"} has $lines"
   fi
 done
-if [[ "$(rg -n '\.verify_checked_callout_function\(function\)' "$CALLOUT_SSA" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "canonical finish must consume the CheckedCallOut function census exactly once"
-fi
 if rg -n 'lower_method_call|RuntimeExecutablePlan|dynamic_v2_text_scan|lookup_core_method' \
-  "$CALLOUT_OWNER" "$CALLOUT_CFG" "$CALLOUT_SSA"; then
+  "$CALLOUT_OWNER" "$CALLOUT_CFG"; then
   guard_fail "$TAG" "neutral CheckedCallOut R0 must not resolve provider, runtime, or generic method routes"
 fi
 for root in "$ROOT_DIR/src/llvm_py" "$ROOT_DIR/crates/nyash_kernel" "$ROOT_DIR/src/backend" "$ROOT_DIR/src/runtime"; do
@@ -494,10 +471,6 @@ if rg -n \
   "$ROOT_DIR/src/llvm_py/builders" "$ROOT_DIR/src/llvm_py/instructions"; then
   guard_fail "$TAG" "I0-D1 metadata/hook must have zero production Python callers"
 fi
-projection_callers=()
-if [[ "${#projection_callers[@]}" -ne 1 ]]; then
-  guard_fail "$TAG" "C0-B Rust metadata projection must have exactly one selected-session caller"
-fi
 json_callers=()
 while IFS= read -r file; do
   case "$file" in
@@ -523,7 +496,6 @@ guard_expect_fixed_in_file "$TAG" 'normal_result_dst' "$JSON_METADATA" "JSON Nor
 guard_expect_fixed_in_file "$TAG" 'source_block' "$RUST_METADATA" "AOT source-block parity transport is missing"
 guard_expect_fixed_in_file "$TAG" 'normal_result_block' "$JSON_METADATA" "JSON Normal-result block parity transport is missing"
 guard_expect_fixed_in_file "$TAG" 'end_facts' "$JSON_METADATA" "JSON End placement transport is missing"
-guard_expect_fixed_in_file "$TAG" 'with_view' "$CALLOUT_CENSUS" "canonical CheckedCallOut census must expose one borrowed view"
 guard_expect_fixed_in_file "$TAG" 'site_id' "$RUST_METADATA" "AOT metadata projection must use canonical CheckedCallOut site identity"
 guard_expect_fixed_in_file "$TAG" 'site_id' "$METADATA" "Python AOT metadata loader must require canonical site identity"
 guard_expect_fixed_in_file "$TAG" 'formal_parameters' "$METADATA" "Python AOT metadata loader must require formal transport"

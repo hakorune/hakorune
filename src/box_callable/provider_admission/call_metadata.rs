@@ -1,7 +1,6 @@
 //! Typed transport projection for the selected Dynamic V2 AOT call sites.
 //!
-//! This module co-seals already-issued admission and physical receipt facts.
-//! It does not select a provider, inspect MIR, or issue a semantic result.
+//! These transport rows are serialized by the MIR JSON emitter.
 
 #[cfg(test)]
 use crate::abi::text_scan_aot_export_facts::{
@@ -12,49 +11,14 @@ use crate::abi::text_scan_aot_export_facts::{
 };
 use crate::mir::a_prime_i64_formal_representation::APrimeI64FormalPhysicalRepresentationProjectionV1;
 use crate::mir::a_prime_i64_physical_receipt::APrimeI64LaneV1;
-#[cfg(test)]
-use crate::mir::a_prime_i64_physical_receipt::{
-    APrimeI64PhysicalReceiptRejectV1, APrimeI64PhysicalReceiptV1,
-};
 use crate::mir::checked_callout::{
     CheckedCallOutEndCensusV1, CheckedCallOutNormalShapeV1, CheckedCallOutSiteIdV1,
-};
-#[cfg(test)]
-use crate::mir::checked_callout::{
-    CheckedCallOutEntryIdV1, CheckedCallOutFunctionCensusViewV1, CheckedCallOutPlanTableV1,
-    VerifiedCheckedCallOutFunctionV1,
 };
 use crate::mir::compile_target_capability::APrimeI64TargetStorageLayoutV1;
 use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
 use crate::mir::policies::a_prime_i64_callable_storage_layout::APrimeI64CallableStorageLayoutV1;
 use crate::mir::{BasicBlockId, EffectMask, ValueId};
-#[cfg(test)]
-use crate::mir::{MirFunction, MirType};
-
-#[cfg(test)]
-use super::admitted_registry::TextScanAdmittedRoleV1;
-#[cfg(test)]
-use super::aot_admission::PreparedAotExecutableAdmissionV1;
 use super::aot_admission::TextScanEntryContractV1;
-
-#[cfg(test)]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DynamicV2AotCallMetadataRejectV1 {
-    InvalidReceipt(APrimeI64PhysicalReceiptRejectV1),
-    MissingCallSite,
-    CallSiteRoleMismatch,
-    AdmissionEntryMismatch,
-    MissingSitePlan,
-    FunctionSignatureMismatch,
-    FormalLaneMismatch,
-    FormalValueMismatch,
-    ReceiverLaneMismatch,
-    ArgumentLaneMismatch,
-    ResultLaneMismatch,
-    ArityMismatch,
-    CensusSiteMismatch,
-    CensusEndMismatch,
-}
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum DynamicV2AotCallRoleV1 {
@@ -120,22 +84,6 @@ impl DynamicV2AotCallRoleV1 {
         match self {
             Self::Substring => "substring",
             Self::IndexOf => "index_of",
-        }
-    }
-
-    #[cfg(test)]
-    const fn expected_entry(&self) -> TextScanAotEntryIdV1 {
-        match self {
-            Self::Substring => TextScanAotEntryIdV1::Substring,
-            Self::IndexOf => TextScanAotEntryIdV1::IndexOf,
-        }
-    }
-
-    #[cfg(test)]
-    const fn admitted_role(&self) -> TextScanAdmittedRoleV1 {
-        match self {
-            Self::Substring => TextScanAdmittedRoleV1::TextSliceRange,
-            Self::IndexOf => TextScanAdmittedRoleV1::TextFindNeedle,
         }
     }
 }
@@ -445,206 +393,3 @@ impl DynamicV2AotCallMetadataProjectionV1 {
         }
     }
 }
-
-#[cfg(test)]
-/// Co-seal the existing AOT admission and canonical physical receipt.
-///
-/// The function deliberately borrows both sources and returns only an owned
-/// transport projection.  No source/Recipe/Core row is reconstructed here.
-pub(crate) fn project_dynamic_v2_aot_call_metadata(
-    admission: &PreparedAotExecutableAdmissionV1,
-    receipt: &APrimeI64PhysicalReceiptV1,
-    site_plans: &CheckedCallOutPlanTableV1,
-    function: &MirFunction,
-    formal_parameters: [DynamicV2AotFormalProjectionV1; 4],
-    formal_physical_representation: APrimeI64FormalPhysicalRepresentationProjectionV1,
-    callable_storage_layout: APrimeI64CallableStorageLayoutV1,
-    target_storage_layout: APrimeI64TargetStorageLayoutV1,
-    expected_effects: EffectMask,
-    census: &VerifiedCheckedCallOutFunctionV1,
-) -> Result<DynamicV2AotCallMetadataProjectionV1, DynamicV2AotCallMetadataRejectV1> {
-    receipt
-        .validate()
-        .map_err(DynamicV2AotCallMetadataRejectV1::InvalidReceipt)?;
-    validate_function_transport(function, formal_parameters, expected_effects)?;
-    let (substring, index_of, end_facts) = census.with_view(|view| {
-        let substring = project_call(
-            admission,
-            receipt,
-            site_plans,
-            &view,
-            DynamicV2AotCallRoleV1::Substring,
-        )?;
-        let index_of = project_call(
-            admission,
-            receipt,
-            site_plans,
-            &view,
-            DynamicV2AotCallRoleV1::IndexOf,
-        )?;
-        if view.sites().len() != 2 || view.ends().len() != 3 {
-            return Err(DynamicV2AotCallMetadataRejectV1::CensusEndMismatch);
-        }
-        Ok((substring, index_of, view.ends().to_vec().into_boxed_slice()))
-    })?;
-    Ok(DynamicV2AotCallMetadataProjectionV1 {
-        schema_version: 2,
-        contract_id: admission.contract_id(),
-        profile: admission.profile(),
-        abi_revision: admission.abi_revision(),
-        wire_revision: substring.entry().call_abi().out_wire_revision,
-        registry_generation: admission.registry_generation(),
-        plan_stamp: admission.plan_stamp(),
-        formal_parameters,
-        formal_physical_representation,
-        callable_storage_layout,
-        target_storage_layout,
-        return_lane: APrimeI64LaneV1::ImmediateI64,
-        function_effects: function.signature.effects,
-        calls: [substring, index_of],
-        end_facts,
-    })
-}
-
-#[cfg(test)]
-fn validate_function_transport(
-    function: &MirFunction,
-    formal_parameters: [DynamicV2AotFormalProjectionV1; 4],
-    expected_effects: EffectMask,
-) -> Result<(), DynamicV2AotCallMetadataRejectV1> {
-    if function.params.len() != 4
-        || function.signature.params.len() != 4
-        || function.signature.return_type != MirType::Integer
-        || function.signature.effects != expected_effects
-    {
-        return Err(DynamicV2AotCallMetadataRejectV1::FunctionSignatureMismatch);
-    }
-    let expected_roles = [
-        DynamicV2AotFormalRoleV1::Src,
-        DynamicV2AotFormalRoleV1::Pos,
-        DynamicV2AotFormalRoleV1::End,
-        DynamicV2AotFormalRoleV1::PredChars,
-    ];
-    for (index, row) in formal_parameters.iter().copied().enumerate() {
-        if row.role != expected_roles[index] || function.params[index] != row.value_id {
-            return Err(if row.role != expected_roles[index] {
-                DynamicV2AotCallMetadataRejectV1::FormalLaneMismatch
-            } else {
-                DynamicV2AotCallMetadataRejectV1::FormalValueMismatch
-            });
-        }
-        if index == 1 || index == 2 {
-            if row.lane != APrimeI64LaneV1::ImmediateI64
-                || function.signature.params[index] != MirType::Integer
-            {
-                return Err(DynamicV2AotCallMetadataRejectV1::FormalLaneMismatch);
-            }
-        } else if row.lane != APrimeI64LaneV1::OpaqueHandle {
-            return Err(DynamicV2AotCallMetadataRejectV1::FormalLaneMismatch);
-        }
-    }
-    Ok(())
-}
-
-#[cfg(test)]
-fn project_call(
-    admission: &PreparedAotExecutableAdmissionV1,
-    receipt: &APrimeI64PhysicalReceiptV1,
-    site_plans: &CheckedCallOutPlanTableV1,
-    census: &CheckedCallOutFunctionCensusViewV1<'_>,
-    role: DynamicV2AotCallRoleV1,
-) -> Result<DynamicV2AotCallSiteProjectionV1, DynamicV2AotCallMetadataRejectV1> {
-    let entry = admission.entry_for(role.admitted_role());
-    if entry.entry() != role.expected_entry() {
-        return Err(DynamicV2AotCallMetadataRejectV1::AdmissionEntryMismatch);
-    }
-    let entry_id = CheckedCallOutEntryIdV1::from_admitted(entry.entry() as u32);
-    let plan = site_plans
-        .plan_for_entry(entry_id)
-        .ok_or(DynamicV2AotCallMetadataRejectV1::MissingSitePlan)?;
-    if site_plans.len() != 2
-        || plan.call_abi_revision() != 1
-        || plan.wire_revision() != 2
-        || plan.plan_stamp() != admission.plan_stamp()
-        || match role {
-            DynamicV2AotCallRoleV1::Substring => !matches!(
-                plan.normal_shape(),
-                CheckedCallOutNormalShapeV1::EndAuthorizedHandle { .. }
-            ),
-            DynamicV2AotCallRoleV1::IndexOf => !matches!(
-                plan.normal_shape(),
-                CheckedCallOutNormalShapeV1::ImmediateI64
-            ),
-        }
-    {
-        return Err(DynamicV2AotCallMetadataRejectV1::MissingSitePlan);
-    }
-    let site_id = plan.site_id();
-    let site = census
-        .site(site_id)
-        .ok_or(DynamicV2AotCallMetadataRejectV1::CensusSiteMismatch)?;
-    let edge = receipt
-        .call_edges().iter().find(|edge| edge.site_id == site_id)
-        .ok_or(DynamicV2AotCallMetadataRejectV1::MissingCallSite)?;
-    if edge.role != role.as_str() {
-        return Err(DynamicV2AotCallMetadataRejectV1::CallSiteRoleMismatch);
-    }
-    if entry.arity() as usize != edge.arguments.len()
-        || entry.call_abi().logical_arity as usize != edge.arguments.len()
-    {
-        return Err(DynamicV2AotCallMetadataRejectV1::ArityMismatch);
-    }
-    if site.receiver() != edge.receiver_value_id
-        || site.arguments().len() != edge.arguments.len()
-        || site
-            .arguments()
-            .iter()
-            .zip(edge.arguments.iter())
-            .any(|(actual, expected)| *actual != expected.value_id)
-    {
-        return Err(DynamicV2AotCallMetadataRejectV1::CensusSiteMismatch);
-    }
-    if lane_from_text(entry.receiver_lane()) != edge.receiver_lane {
-        return Err(DynamicV2AotCallMetadataRejectV1::ReceiverLaneMismatch);
-    }
-    if entry
-        .argument_lanes()
-        .iter()
-        .zip(edge.arguments.iter())
-        .any(|(expected, actual)| lane_from_text(*expected) != actual.lane)
-    {
-        return Err(DynamicV2AotCallMetadataRejectV1::ArgumentLaneMismatch);
-    }
-    if lane_from_text(entry.result_lane()) != edge.result_lane {
-        return Err(DynamicV2AotCallMetadataRejectV1::ResultLaneMismatch);
-    }
-    Ok(DynamicV2AotCallSiteProjectionV1 {
-        role,
-        site_id,
-        entry,
-        normal_shape: plan.normal_shape(),
-        outcome_slot: plan.outcome_slot(),
-        normal_result_dst: site.normal_result_dst(),
-        effects: plan.effects(),
-        source_block: site.source_block(),
-        receiver: site.receiver(),
-        arguments: site.arguments().to_vec().into_boxed_slice(),
-        normal_landing: site.normal_landing(),
-        fault_landing: site.fault_landing(),
-        fault_terminal_block: site.fault_terminal_block(),
-        normal_result_block: site.normal_result_block(),
-        normal_result_index: site.normal_result_index(),
-    })
-}
-
-#[cfg(test)]
-fn lane_from_text(lane: TextScanValueLaneV1) -> APrimeI64LaneV1 {
-    match lane {
-        TextScanValueLaneV1::HostHandle => APrimeI64LaneV1::OpaqueHandle,
-        TextScanValueLaneV1::ImmediateI64 => APrimeI64LaneV1::ImmediateI64,
-    }
-}
-
-#[cfg(test)]
-#[path = "call_metadata_tests.rs"]
-mod tests;
