@@ -144,15 +144,13 @@ pub(crate) use function_root::ResolvedFunctionLoweringRootsV1;
 pub(crate) use function_view::FunctionSyntaxViewV1;
 pub(in crate::mir) use function_view::ReceiverPolicyV1;
 pub(crate) use home_abi::{
-    CallableHomeAbiIssuerV1, ResolverHomeCapabilityEnvironmentV1,
-    VerifiedDeclaredInstanceMethodHomeCatalogV1, VerifiedHomeAbiV1,
+    CallableHomeAbiIssuerV1,
     VerifiedInstanceEntryHomeCatalogV1, VerifiedInstanceEntryHomeLoanV1,
     VerifiedInstanceEntryHomeParameterV1,
 };
 pub(crate) use home_relation::{
     BorrowedLifetimeAnchorV1,
     HomeDemandV1, HomeRelationBrandIssuerV1, HomeRelationBrandV1, HomeRelationRejectV1,
-    HomeResultRelationV1,
 };
 pub(crate) use ids::FunctionOwnerIssuerV1;
 pub use ids::{BindingRefV1, FunctionOwnerIdV1, RegionId, ScopeId, UpvarRefV1};
@@ -162,11 +160,7 @@ pub(crate) use if_region::{
 pub(crate) use instance_method_declaration::{
     ResolverCatalogBrandV1, ResolverNominalBoxDeclarationInputV1, ResolverNominalBoxTypeIdV1,
     ResolverNominalTypeEnvironmentIssueV1, ResolverNominalTypeEnvironmentV1,
-    ResolverSemanticValueTypeV1,
-    VerifiedInstanceMethodDeclarationCatalogV1, VerifiedInstanceMethodDeclarationV1,
 };
-#[cfg(test)]
-pub(crate) use instance_method_declaration::SemanticInstanceDeclarationIssuerV1;
 #[cfg(test)]
 pub(crate) use loop_region::{loop_execution_frame_key_for_test, ResolvedLoopSourceForestRejectV1};
 pub(crate) use loop_region::{

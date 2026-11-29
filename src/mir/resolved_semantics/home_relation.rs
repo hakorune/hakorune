@@ -1,8 +1,7 @@
-//! Passive Home relation vocabulary for the resolver semantic boundary.
+//! Home demands, branded source relations, and caller lifetime anchors.
 //!
-//! This module brands source-root and destination references and defines the
-//! capability/result enums used by the later Home ABI issuer. It does not
-//! classify types, inspect bodies, or connect Home relations to MIR.
+//! The core instance target resolver uses a fresh relation brand for each
+//! issue. Root and destination references carry their issuing brand.
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -60,16 +59,6 @@ pub(crate) enum HomeDemandV1 {
     Handle,
     Home,
     Trivial,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum HomeResultRelationV1 {
-    Unit,
-    Trivial,
-    HomeToCaller,
-    FromReceiver,
-    FromParameter(u16),
-    SharedHomeToCaller,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
