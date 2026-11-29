@@ -1,10 +1,10 @@
 /*
  * Boundary-C physicalization for the selected Dynamic CheckedCallOut lane.
  *
- * This file is a transport consumer only.  The Rust MIR site-id projection
- * owns the call/shape/target facts; this owner validates those facts, emits
- * the direct static entry calls, and preserves the MIR-selected successors.
- * It does not select a provider, inspect coordinates, or own lease state.
+ * This consumer validates the site-id projection against the MIR JSON
+ * instructions, emits direct static entry calls, and preserves the
+ * MIR-selected successors. Provider choice and lease state stay with
+ * their existing owners.
  */
 
 #include "../../../include/nyrt_dynamic_call_slot_v2.h"
@@ -102,8 +102,7 @@ static long long hako_llvmc_c1_block_id(yyjson_val* block, int* ok) {
 
 /* Count the canonical JSON terminator edges into one landing.  JSON does not
  * expose mutable predecessor state; the edge census is therefore derived
- * from the already-emitted terminators, while source/target identity still
- * comes from the Rust census metadata. */
+ * from the actual terminators and compared with the reported site identity. */
 static int hako_llvmc_c1_incoming_edge_count(
     yyjson_val* blocks,
     long long target,
@@ -266,8 +265,8 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
   yyjson_val* blocks;
   int ok = 0;
   int metadata_seen[2] = {0, 0};
-  int callout_seen[2] = {0, 0};
-  int result_seen[2] = {0, 0};
+  long long normal_landings[2] = {-1, -1};
+  long long result_blocks[2] = {-1, -1};
   int fault_seen[2] = {0, 0};
   size_t callout_count = 0;
   size_t result_count = 0;
@@ -343,6 +342,7 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
     yyjson_val* insts = block ? yyjson_obj_get(block, "instructions") : NULL;
     int block_ok = 0;
     long long block_id = hako_llvmc_c1_block_id(block, &block_ok);
+    int seen_non_phi = 0;
     if (!(insts && yyjson_is_arr(insts))) return 0;
     if (!block_ok) return 0;
     for (size_t ii = 0; ii < yyjson_arr_size(insts); ii++) {
@@ -361,7 +361,7 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
         long long expected_effect = call ? hako_llvmc_c1_int(call, "effects", &ok) : -1;
         long long actual_effect = hako_llvmc_c1_int(ins, "effects", &ok);
         if (!ok || site < 0 || site > 1 || callout_count >= 2 || metadata_seen[site] != 1 ||
-            callout_seen[site] || block_id != source || ii + 1 != yyjson_arr_size(insts) ||
+            normal_landings[site] >= 0 || block_id != source || ii + 1 != yyjson_arr_size(insts) ||
             actual_receiver != expected_receiver || actual_effect != expected_effect ||
             !args || !yyjson_is_arr(args) || yyjson_arr_size(args) != (site == 0 ? 2 : 1) ||
             !hako_llvmc_c1_array_u32_equal(args, yyjson_obj_get(call, "arguments")) ||
@@ -370,19 +370,19 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
             normal == fault) {
           return 0;
         }
-        callout_seen[site] = 1;
+        normal_landings[site] = normal;
         callout_count++;
       } else if (!strcmp(op, "checked_callout_normal_result")) {
         long long dst = hako_llvmc_c1_int(ins, "dst", &ok);
         yyjson_val* call = hako_llvmc_c1_call_for_site(metadata, site);
         long long expected_block = call ? hako_llvmc_c1_int(call, "normal_result_block", &ok) : -1;
         long long expected_index = call ? hako_llvmc_c1_int(call, "normal_result_index", &ok) : -1;
-        if (!ok || site < 0 || site > 1 || result_seen[site] || !call ||
-            block_id != expected_block || (long long)ii != expected_index ||
+        if (!ok || site < 0 || site > 1 || result_blocks[site] >= 0 || !call ||
+            seen_non_phi || block_id != expected_block || (long long)ii != expected_index ||
             dst != hako_llvmc_c1_int(call, "normal_result_dst", &ok) || !ok) {
           return 0;
         }
-        result_seen[site] = 1;
+        result_blocks[site] = block_id;
         result_count++;
       } else if (!strcmp(op, "checked_callout_fault")) {
         yyjson_val* call = hako_llvmc_c1_call_for_site(metadata, site);
@@ -403,6 +403,7 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
         end_seen[end_index] = 1;
         end_count++;
       }
+      if (strcmp(op, "phi") != 0) seen_non_phi = 1;
     }
   }
   for (int site = 0; site < 2; site++) {
@@ -414,14 +415,14 @@ static int hako_llvmc_c1_validate_projection(yyjson_val* root) {
     long long normal = hako_llvmc_c1_int(call, "normal_landing", &normal_ok);
     long long fault = hako_llvmc_c1_int(call, "fault_landing", &fault_ok);
     if (!call || !source_ok || !normal_ok || !fault_ok ||
+        normal_landings[site] < 0 || normal_landings[site] != result_blocks[site] ||
         hako_llvmc_c1_incoming_edge_count(blocks, normal, source) != 1 ||
         hako_llvmc_c1_incoming_edge_count(blocks, fault, source) != 1) {
       return 0;
     }
   }
   return callout_count == 2 && result_count == 2 && fault_count == 2 && end_count == 3 &&
-         metadata_seen[0] && metadata_seen[1] && callout_seen[0] && callout_seen[1] &&
-         result_seen[0] && result_seen[1] && fault_seen[0] && fault_seen[1] &&
+         metadata_seen[0] && metadata_seen[1] && fault_seen[0] && fault_seen[1] &&
          end_seen[0] && end_seen[1] && end_seen[2];
 }
 

@@ -58,6 +58,51 @@ variant("duplicate_params")[1]["params"] = [0, 1, 1, 3]
 variant("negative_param")[1]["params"] = [0, 1, -2, 3]
 variant("wrong_end_lease")[1]["blocks"][4]["instructions"][2]["lease_slot"] = 1
 
+
+# Move site 1's result to the successor of its Normal landing. Update the
+# dependent jump, merge Phi, and metadata so SSA and the declared position
+# agree. Only the relation to the call's actual Normal landing is wrong.
+helper = variant("result_outside_normal_landing")[1]
+blocks = helper["blocks"]
+metadata = helper["metadata"][admission]
+result = blocks[4]["instructions"].pop(0)
+blocks[4]["instructions"][-1]["target"] = 7
+blocks.append({"id": 7, "instructions": [result, {"op": "jump", "target": 1}]})
+blocks[1]["instructions"][0]["incoming"][0][1] = 7
+metadata["calls"][1]["normal_result_block"] = 7
+metadata["end_facts"][0]["instruction_index"] -= 1
+
+# Keep the result in its Normal landing and update both declared indices.
+# An earlier non-Phi makes the otherwise consistent projection invalid.
+helper = variant("result_after_non_phi")[1]
+helper["blocks"][4]["instructions"].insert(
+    0, {"op": "const", "dst": 24, "value": {"type": "i64", "value": 0}})
+metadata = helper["metadata"][admission]
+metadata["calls"][1]["normal_result_index"] += 1
+metadata["end_facts"][0]["instruction_index"] += 1
+
+helper = variant("missing_normal_result")[1]
+helper["blocks"][4]["instructions"].pop(0)
+helper["metadata"][admission]["end_facts"][0]["instruction_index"] -= 1
+
+helper = variant("duplicate_normal_result")[1]
+instructions = helper["blocks"][4]["instructions"]
+instructions.insert(1, copy.deepcopy(instructions[0]))
+helper["metadata"][admission]["end_facts"][0]["instruction_index"] += 1
+
+variant("extra_landing_edge")[1]["blocks"][1]["instructions"][-1] = {
+    "op": "jump", "target": 4,
+}
+helper = variant("same_normal_and_fault")[1]
+helper["blocks"][0]["instructions"][0]["fault"] = 2
+helper["metadata"][admission]["calls"][0]["fault_landing"] = 2
+variant("duplicate_site")[1]["metadata"][admission]["calls"][1]["site_id"] = 0
+variant("wrong_effect")[1]["blocks"][0]["instructions"][0]["effects"] = 32
+variant("zero_domain")[1]["metadata"][admission]["plan_stamp"]["compiler_domain"] = 0
+variant("zero_invocation_ordinal")[1]["metadata"][admission]["plan_stamp"]["invocation_ordinal"] = 0
+variant("wrong_site_one_shape")[1]["metadata"][admission]["calls"][1]["normal_shape"] = "end_authorized_handle"
+variant("wrong_formal_role")[1]["metadata"][admission]["formal_parameters"][1]["role"] = "src"
+
 for name, value in variants.items():
     write(name, value)
 write("ordinary", {
@@ -203,5 +248,38 @@ PY
     exit 1
   fi
 done
+
+python3 - "$FFI" "$TMP_DIR" <<'PY'
+import ctypes
+import os
+from pathlib import Path
+import sys
+
+ffi_path, temp_dir = sys.argv[1:]
+lib = ctypes.CDLL(ffi_path)
+compile_fn = lib.hako_llvmc_compile_json_pure_first
+compile_fn.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
+compile_fn.restype = ctypes.c_int
+lib.hako_mem_free.argtypes = [ctypes.c_void_p]
+lib.hako_mem_free.restype = None
+expected = "selected Dynamic CheckedCallOut projection is missing or inconsistent"
+
+for name in (
+    "result_outside_normal_landing", "result_after_non_phi",
+    "missing_normal_result", "duplicate_normal_result", "extra_landing_edge",
+    "same_normal_and_fault", "duplicate_site", "wrong_effect",
+    "zero_domain", "zero_invocation_ordinal", "wrong_site_one_shape", "wrong_formal_role",
+):
+    source = Path(temp_dir) / f"{name}.json"
+    output = source.with_suffix(".o")
+    error = ctypes.c_void_p()
+    status = compile_fn(os.fsencode(source), os.fsencode(output), ctypes.byref(error))
+    message = ctypes.string_at(error.value).decode(errors="replace") if error.value else ""
+    if error.value:
+        lib.hako_mem_free(error)
+    if status == 0 or message != expected or output.exists():
+        raise SystemExit(f"{name}: exit={status}, object={output.exists()}, error={message!r}")
+    print(f"{name}: {message} (no object)")
+PY
 
 echo "[$TAG] PASS"

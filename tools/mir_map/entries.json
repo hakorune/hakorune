@@ -705,17 +705,6 @@
   },
   {
     "category": "call",
-    "file": "src/mir/builder/resolved_lowering/canonical_cfg/session.rs",
-    "fn": "emit_checked_callout",
-    "owner": "impl CanonicalCfgSessionV1",
-    "line": 179,
-    "definition_justification": "本文を物理MIRまたはCorePlan/effectへ下ろす定義。writerの独立性/選択可否はcoverageとは別。",
-    "role": "writer",
-    "old_group": "12",
-    "has_body": true
-  },
-  {
-    "category": "call",
     "file": "src/mir/builder/calls/emit.rs",
     "fn": "emit_unified_call",
     "owner": "impl MirBuilder",

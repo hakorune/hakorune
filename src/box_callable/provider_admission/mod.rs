@@ -8,7 +8,5 @@
 mod admitted_registry;
 mod aot_admission;
 mod call_metadata;
-#[cfg(test)]
-mod seal;
 
 pub(crate) use call_metadata::DynamicV2AotCallMetadataProjectionV1;

@@ -3,8 +3,6 @@ use super::predecessors::{derive_and_verify_predecessors, TerminatorPredecessors
 #[cfg(test)]
 use crate::mir::builder::MirBuilder;
 #[cfg(test)]
-use crate::mir::checked_callout::CheckedCallOutSiteIdV1;
-#[cfg(test)]
 use crate::mir::pinned_text_residence_lifecycle::{
     PinnedTextResidenceFinishCapabilityV1, PreparedPinnedTextResidenceLifecycleV1,
 };
@@ -169,57 +167,6 @@ impl CanonicalCfgSessionV1 {
     ) -> Result<(), CanonicalCfgErrorV1> {
         self.preflight_terminator(function, source)?;
         self.commit_instruction(function, source, MirInstruction::Return { value }, None);
-        Ok(())
-    }
-
-    /// Sole canonical CFG writer for the neutral CheckedCallOut terminator.
-    /// The function-local site plan is the authority for effect/ABI/shape;
-    /// this method only installs the terminator and its two CFG edges.
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn emit_checked_callout(
-        &self,
-        function: &mut MirFunction,
-        source: BasicBlockId,
-        site_id: CheckedCallOutSiteIdV1,
-        receiver: ValueId,
-        arguments: Vec<ValueId>,
-        normal_landing: BasicBlockId,
-        fault_landing: BasicBlockId,
-    ) -> Result<(), CanonicalCfgErrorV1> {
-        if source == normal_landing || source == fault_landing {
-            return Err(CanonicalCfgErrorV1::CheckedCallOut(
-                "source and landing blocks must be distinct".to_owned(),
-            ));
-        }
-        let effects = function
-            .metadata
-            .checked_callout_plan(site_id)
-            .ok_or_else(|| {
-                CanonicalCfgErrorV1::CheckedCallOut(format!(
-                    "missing function-local site plan for {site_id:?}"
-                ))
-            })?
-            .effects();
-        self.preflight_edge(function, source, &[normal_landing, fault_landing])?;
-        function
-            .metadata
-            .checked_callout_plan(site_id)
-            .expect("site plan remained present")
-            .validate_instruction(site_id, normal_landing, fault_landing, effects)
-            .map_err(|error| CanonicalCfgErrorV1::CheckedCallOut(format!("{error:?}")))?;
-        self.commit_instruction(
-            function,
-            source,
-            MirInstruction::CheckedCallOut {
-                site_id,
-                receiver,
-                arguments,
-                normal_landing,
-                fault_landing,
-                effects,
-            },
-            None,
-        );
         Ok(())
     }
 
@@ -453,13 +400,8 @@ impl CanonicalCfgSessionV1 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::checked_callout::{
-        CheckedCallOutEntryIdV1, CheckedCallOutNormalShapeV1, CheckedCallOutSiteIdV1,
-        CheckedCallOutSitePlanV1,
-    };
     use crate::mir::compiler::pinned_text_backend_frame::PinnedTextBackendFrameContractV1;
     use crate::mir::function::{FunctionSignature, MirFunction};
-    use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
     use crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1;
     use crate::mir::pinned_text_residence_lifecycle::PreparedPinnedTextResidenceLifecycleV1;
     use crate::mir::resolved_semantics::FunctionOwnerIssuerV1;
@@ -475,76 +417,6 @@ mod tests {
             },
             BasicBlockId::new(0),
         )
-    }
-
-    #[test]
-    fn checked_callout_is_the_only_two_edge_cfg_write() {
-        let mut function = function();
-        function.add_block(BasicBlock::new(BasicBlockId::new(1)));
-        function.add_block(BasicBlock::new(BasicBlockId::new(2)));
-        function
-            .metadata
-            .admit_checked_callout_plan(CheckedCallOutSitePlanV1::from_test(
-                CheckedCallOutSiteIdV1::from_test(6),
-                CheckedCallOutEntryIdV1::from_test(17),
-                CheckedCallOutNormalShapeV1::EndAuthorizedHandle {
-                    lease_slot: crate::mir::checked_callout::CheckedCallOutLeaseSlotIdV1::from_test(
-                        1,
-                    ),
-                },
-                EffectMask::READ,
-                ModuleInvocationBrandV1::legacy_test(),
-            ))
-            .expect("plan admission");
-        CanonicalCfgSessionV1::new()
-            .emit_checked_callout(
-                &mut function,
-                BasicBlockId::new(0),
-                CheckedCallOutSiteIdV1::from_test(6),
-                ValueId::new(0),
-                vec![ValueId::new(1), ValueId::new(2)],
-                BasicBlockId::new(1),
-                BasicBlockId::new(2),
-            )
-            .expect("checked callout");
-        let source = function.get_block(BasicBlockId::new(0)).unwrap();
-        assert_eq!(source.successors.len(), 2);
-        assert!(matches!(
-            source.terminator,
-            Some(MirInstruction::CheckedCallOut { .. })
-        ));
-        assert_eq!(source.terminator.as_ref().unwrap().dst_value(), None);
-    }
-
-    #[test]
-    fn checked_callout_rejects_same_normal_and_fault_landing() {
-        let mut function = function();
-        function.add_block(BasicBlock::new(BasicBlockId::new(1)));
-        function
-            .metadata
-            .admit_checked_callout_plan(CheckedCallOutSitePlanV1::from_test(
-                CheckedCallOutSiteIdV1::from_test(7),
-                CheckedCallOutEntryIdV1::from_test(18),
-                CheckedCallOutNormalShapeV1::ImmediateI64,
-                EffectMask::READ,
-                ModuleInvocationBrandV1::legacy_test(),
-            ))
-            .expect("plan admission");
-        let error = CanonicalCfgSessionV1::new().emit_checked_callout(
-            &mut function,
-            BasicBlockId::new(0),
-            CheckedCallOutSiteIdV1::from_test(7),
-            ValueId::new(0),
-            vec![],
-            BasicBlockId::new(1),
-            BasicBlockId::new(1),
-        );
-        assert!(matches!(error, Err(CanonicalCfgErrorV1::CheckedCallOut(_))));
-        assert!(function
-            .get_block(BasicBlockId::new(0))
-            .unwrap()
-            .terminator
-            .is_none());
     }
 
     fn residence_carrier(

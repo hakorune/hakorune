@@ -5,7 +5,7 @@
  "source": {
   "path": "src/mir/function/metadata.rs",
   "anchor": "pub struct FunctionMetadata",
-  "field_count": 117
+  "field_count": 116
  },
  "boundary": {
   "start": "src/mir/function/metadata.rs::FunctionMetadata stored fields",
@@ -30,51 +30,6 @@
   "authority_policy": "manifest observes owner evidence and never infers semantic authority or enables a backend"
  },
  "rows": [
-  {
-   "field": "checked_callout_site_plans",
-   "class": "SemanticFacts",
-   "producer": {
-    "owners": [
-     "src/mir/function/metadata.rs"
-    ],
-    "anchors": [
-     "src/mir/function/metadata.rs:93:checked_callout_site_plans"
-    ],
-    "count": 1,
-    "kind": "default_carrier"
-   },
-   "production_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "backend_consumer": {
-    "role": "none",
-    "evidence": {
-     "owners": [],
-     "anchors": [],
-     "count": 0
-    }
-   },
-   "reference_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "non_selected_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "egress": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "verification_kind": "static_owner_file",
-   "caller_state": "producer_only",
-   "retire_when": "retain as producer-only carrier until a named replacement owner reaches caller-zero; do not delete from this census"
-  },
   {
    "field": "borrowed_integer_comparisons",
    "class": "SemanticFacts",
@@ -244,7 +199,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:107:dynamic_v2_aot_metadata"
+     "src/mir/function/metadata.rs:101:dynamic_v2_aot_metadata"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -366,7 +321,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:113:line_number"
+     "src/mir/function/metadata.rs:107:line_number"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2163,7 +2118,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:228:fastmem_index_access_sites"
+     "src/mir/function/metadata.rs:222:fastmem_index_access_sites"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2528,7 +2483,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:273:direct_exact_hotcore_call_plans"
+     "src/mir/function/metadata.rs:267:direct_exact_hotcore_call_plans"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -3007,7 +2962,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:306:string_corridor_relations"
+     "src/mir/function/metadata.rs:300:string_corridor_relations"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -5485,15 +5440,13 @@
    },
    "production_consumer": {
     "owners": [
-     "src/box_callable/provider_admission/call_metadata.rs",
      "src/mir/function/dynamic_metadata_observation.rs",
      "src/mir/mod.rs"
     ],
     "anchors": [
-     "src/box_callable/provider_admission/call_metadata.rs:16:a_prime_i64_physical_receipt",
      "src/mir/function/dynamic_metadata_observation.rs:26:a_prime_i64_physical_receipt"
     ],
-    "count": 3
+    "count": 2
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -6832,7 +6785,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:646:exact_numeric_runtime_check_contracts"
+     "src/mir/function/metadata.rs:640:exact_numeric_runtime_check_contracts"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -6891,7 +6844,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:650:exact_numeric_field_contract_proofs"
+     "src/mir/function/metadata.rs:644:exact_numeric_field_contract_proofs"
     ],
     "count": 1,
     "kind": "default_carrier"

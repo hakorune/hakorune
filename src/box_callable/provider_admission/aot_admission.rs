@@ -3,12 +3,6 @@
 use crate::abi::text_scan_aot_export_facts::{
     TextScanAotEntryIdV1, TextScanCallAbiFactV1, TextScanLeaseCapabilityV1, TextScanValueLaneV1,
 };
-#[cfg(test)]
-use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
-
-#[cfg(test)]
-use super::admitted_registry::{AdmittedTextScanRegistryV1, TextScanAdmittedRoleV1};
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TextScanEntryContractV1 {
     entry: TextScanAotEntryIdV1,
@@ -75,89 +69,5 @@ impl TextScanEntryContractV1 {
 
     pub(crate) const fn call_abi(self) -> TextScanCallAbiFactV1 {
         self.call_abi
-    }
-}
-
-#[cfg(test)]
-/// Move-only pre-link product.  Final image/address resolution belongs to the
-/// post-object AOT link owner, not this MIR-side admission.
-#[derive(Debug)]
-pub(crate) struct PreparedAotExecutableAdmissionV1 {
-    contract_id: &'static str,
-    profile: u32,
-    abi_revision: u32,
-    canonical_receiver: &'static str,
-    aliases: [&'static str; 2],
-    registry: AdmittedTextScanRegistryV1,
-    substring: TextScanEntryContractV1,
-    index_of: TextScanEntryContractV1,
-    plan_stamp: ModuleInvocationBrandV1,
-}
-
-#[cfg(test)]
-impl PreparedAotExecutableAdmissionV1 {
-    pub(crate) const fn contract_id(&self) -> &'static str {
-        self.contract_id
-    }
-
-    pub(crate) const fn profile(&self) -> u32 {
-        self.profile
-    }
-
-    pub(crate) const fn abi_revision(&self) -> u32 {
-        self.abi_revision
-    }
-
-    pub(crate) const fn canonical_receiver(&self) -> &'static str {
-        self.canonical_receiver
-    }
-
-    pub(crate) const fn aliases(&self) -> [&'static str; 2] {
-        self.aliases
-    }
-
-    #[cfg(test)]
-    pub(crate) const fn registry_branch_count(&self) -> usize {
-        self.registry.branch_count()
-    }
-
-    pub(crate) const fn registry_generation(&self) -> u64 {
-        self.registry.generation()
-    }
-
-    pub(crate) const fn plan_stamp(&self) -> ModuleInvocationBrandV1 {
-        self.plan_stamp
-    }
-
-    pub(crate) const fn entry_for(&self, role: TextScanAdmittedRoleV1) -> TextScanEntryContractV1 {
-        match role {
-            TextScanAdmittedRoleV1::TextSliceRange => self.substring,
-            TextScanAdmittedRoleV1::TextFindNeedle => self.index_of,
-        }
-    }
-}
-
-#[cfg(test)]
-pub(super) fn build(
-    contract_id: &'static str,
-    profile: u32,
-    abi_revision: u32,
-    canonical_receiver: &'static str,
-    aliases: [&'static str; 2],
-    registry: AdmittedTextScanRegistryV1,
-    substring: TextScanEntryContractV1,
-    index_of: TextScanEntryContractV1,
-) -> PreparedAotExecutableAdmissionV1 {
-    let plan_stamp = registry.plan_stamp();
-    PreparedAotExecutableAdmissionV1 {
-        contract_id,
-        profile,
-        abi_revision,
-        canonical_receiver,
-        aliases,
-        registry,
-        substring,
-        index_of,
-        plan_stamp,
     }
 }

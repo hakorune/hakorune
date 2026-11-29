@@ -89,10 +89,6 @@ bid::types::tests::test_handle_packing
 bid::types::tests::test_type_tags
 box_callable::provider_admission::admitted_registry::tests::admitted_rows_are_deterministic_and_complete
 box_callable::provider_admission::admitted_registry::tests::duplicate_slots_are_rejected
-box_callable::provider_admission::call_metadata::tests::malformed_receipt_is_rejected_before_projection
-box_callable::provider_admission::call_metadata::tests::projection_keeps_exact_two_typed_sites_and_stamp
-box_callable::provider_admission::call_metadata::tests::projection_rejects_missing_or_duplicate_normal_result
-box_callable::provider_admission::call_metadata::tests::projection_rejects_signature_and_formal_drift
 box_callable::providers::builtin_type_registry::tests::seeds_known_builtin_typeboxes
 box_callable::providers::builtin_type_registry::tests::seeds_primitive_string_separately_from_stringbox
 box_callable::providers::builtin_type_registry::tests::seeds_stringbox_method_entry_as_internal_slot
@@ -1526,8 +1522,6 @@ mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_collect_fr
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_double_emit_returns_err
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_new_session_is_empty
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_reset_clears_sealed
-mir::builder::resolved_lowering::canonical_cfg::session::tests::checked_callout_is_the_only_two_edge_cfg_write
-mir::builder::resolved_lowering::canonical_cfg::session::tests::checked_callout_rejects_same_normal_and_fault_landing
 mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_enter_and_finish_are_canonical_cfg_writes
 mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_rejects_nonempty_trap_before_cfg_mutation
 mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_rejects_return_before_finish
@@ -1876,14 +1870,7 @@ mir::canonical_direct_call::tests::materializes_exact_callee_without_legacy_reso
 mir::canonical_direct_call::tests::materializes_the_already_published_definition_key_without_source_relookup
 mir::canonical_direct_call::tests::rejects_argument_cardinality_before_materialization
 mir::canonical_direct_call::tests::rejects_non_scalar_parameter_abi_before_materialization
-mir::checked_callout::tests::admitted_text_scan_pair_is_typed_and_move_only
-mir::checked_callout::tests::admitted_text_scan_pair_rejects_wrong_i7_shape
-mir::checked_callout::tests::duplicate_site_and_wrong_effect_are_rejected
-mir::checked_callout::tests::function_census_accepts_exact_plan_terminator_projection_triplet
-mir::checked_callout::tests::function_census_rejects_orphan_projection_and_late_predecessor
 mir::checked_callout::tests::non_aot_backends_reject_checked_callout_by_name
-mir::checked_callout::tests::plan_json_roundtrip_preserves_foreign_domain_and_rejects_zero_parts
-mir::checked_callout::tests::plan_json_roundtrip_preserves_site_shape_and_stamp
 mir::compiler::canonical_source_identity::tests::identical_bytes_share_one_digest
 mir::compiler::canonical_source_identity::tests::one_byte_drift_changes_digest
 mir::compiler::dynamic_full_body_source_tests::different_dynamic_selector_is_not_reclassified_as_the_canary_shape
