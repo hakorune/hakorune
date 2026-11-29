@@ -5892,14 +5892,13 @@ runtime::host_handles::tests::host_handles_registry_lifo_reuses_dropped_handle
 runtime::host_handles::tests::host_handles_registry_none_issues_fresh_handle_after_drop
 runtime::host_handles::tests::identity_descriptor_reports_current_strong_root
 runtime::host_handles::tests::identity_snapshot_includes_live_handle
-runtime::host_handles::tests::latest_fresh_stable_box_invalidates_after_drop_epoch_changes
-runtime::host_handles::tests::latest_fresh_stable_box_returns_current_object
 runtime::host_handles::tests::lease_identity_rejects_lifo_reuse_and_preserves_replacement
 runtime::host_handles::tests::live_host_handle_identity_is_legacy_generation
 runtime::host_handles::tests::object_handle_projection_preserves_raw_host_abi
 runtime::host_handles::tests::text_payload_get_materializes_compat_string_box
 runtime::host_handles::tests::text_payload_handle_reads_without_arc_payload
 runtime::host_handles::tests::text_payload_identity_has_no_fini_owner
+runtime::host_handles::tests::weak_and_stale_lease_reject_cross_thread_slot_reuse
 runtime::host_handles::tests::with_object_handle_borrows_without_arc_clone_api
 runtime::host_handles_policy::tests::host_handles_policy_fresh_issue_is_monotonic
 runtime::host_handles_policy::tests::host_handles_policy_lifo_reuses_last_dropped_handle
