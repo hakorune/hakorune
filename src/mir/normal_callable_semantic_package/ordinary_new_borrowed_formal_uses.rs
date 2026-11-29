@@ -16,8 +16,7 @@ use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSem
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{field_write_claim, result_class_claim};
 use crate::mir::resolved_semantics::{
     BindingKindV1, BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, ResolvedAssignmentTargetV1,
-    ResolvedBinaryOperatorV1, ResolvedLexicalRefV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
-    SourcePathSegmentV1, SourcePathV1,
+    ResolvedLexicalRefV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
 };
 
 #[path = "ordinary_new_borrowed_formal_use_array_element.rs"]
@@ -52,6 +51,7 @@ mod mul_source;
 pub(in crate::mir) use mul_source::{BorrowedMulSideV1, BorrowedMulSourceV1};
 
 use operands::{
+    loop_condition_operand_kind_v1,
     add_operand_kind, is_call_argument, normal_integer_operand,
     use_dominated_by_if,
 };
@@ -447,59 +447,6 @@ fn instance_method_receiver_kind_v1(
     Ok(Some(BorrowedFormalUseDraftKindV1::InstanceMethodReceiver {
         call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
     }))
-}
-
-fn loop_condition_operand_kind_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    site: &SourceExprSiteV1,
-) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
-    use crate::mir::resolved_semantics::ResolvedLoopPlacementV1;
-    let function = input.function();
-    let mut found = None;
-    for loop_site in function.loop_sites() {
-        let placement = function
-            .resolved_loop_placement(loop_site, site)
-            .map_err(|_| BorrowedFormalUseDraftErrorV1::SourceIdentity)?;
-        if placement != Some(ResolvedLoopPlacementV1::Condition) {
-            continue;
-        }
-        let condition = SourcePathV1::from_node(loop_site.node())
-            .child(SourcePathSegmentV1::LoopCondition)
-            .expr();
-        let mut binaries = function
-            .expression_source()
-            .binaries()
-            .filter(|binary| binary.site() == &condition && (binary.lhs() == site || binary.rhs() == site));
-        let Some(binary) = binaries.next() else {
-            continue;
-        };
-        if binaries.next().is_some() {
-            return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
-                input.owner(), site.clone(),
-            )));
-        }
-        if !matches!(
-            binary.operator(),
-            ResolvedBinaryOperatorV1::Equal
-                | ResolvedBinaryOperatorV1::NotEqual
-                | ResolvedBinaryOperatorV1::Less
-                | ResolvedBinaryOperatorV1::LessEqual
-                | ResolvedBinaryOperatorV1::Greater
-                | ResolvedBinaryOperatorV1::GreaterEqual
-        ) {
-            continue;
-        }
-        if found.is_some() {
-            return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
-                input.owner(), site.clone(),
-            )));
-        }
-        found = Some(BorrowedFormalUseDraftKindV1::LoopConditionOperand {
-            loop_site: loop_site.clone(),
-            binary: OwnedExprSiteV1::new(input.owner(), condition),
-        });
-    }
-    Ok(found)
 }
 
 fn classify_borrowed_formal_source_product_v1(

@@ -14,7 +14,7 @@ use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSem
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, OwnedExprSiteV1,
     ResolvedBinaryOperatorV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1, SourceExprSiteV1,
-    SourceNodeSiteV1,
+    SourceNodeSiteV1, SourcePathSegmentV1, SourcePathV1,
 };
 
 use super::{BorrowedCompareSourceV1, BorrowedFormalUseDraftErrorV1, BorrowedFormalUseDraftKindV1};
@@ -318,4 +318,57 @@ pub(super) fn is_call_argument(
 /// physical gate's own proof.
 pub(super) fn use_dominated_by_if(use_node: &SourceNodeSiteV1, guard: &SourceNodeSiteV1) -> bool {
     guard.precedes_in_sequence(use_node)
+}
+
+pub(super) fn loop_condition_operand_kind_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
+    use crate::mir::resolved_semantics::ResolvedLoopPlacementV1;
+    let function = input.function();
+    let mut found = None;
+    for loop_site in function.loop_sites() {
+        let placement = function
+            .resolved_loop_placement(loop_site, site)
+            .map_err(|_| BorrowedFormalUseDraftErrorV1::SourceIdentity)?;
+        if placement != Some(ResolvedLoopPlacementV1::Condition) {
+            continue;
+        }
+        let condition = SourcePathV1::from_node(loop_site.node())
+            .child(SourcePathSegmentV1::LoopCondition)
+            .expr();
+        let mut binaries = function
+            .expression_source()
+            .binaries()
+            .filter(|binary| binary.site() == &condition && (binary.lhs() == site || binary.rhs() == site));
+        let Some(binary) = binaries.next() else {
+            continue;
+        };
+        if binaries.next().is_some() {
+            return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
+                input.owner(), site.clone(),
+            )));
+        }
+        if !matches!(
+            binary.operator(),
+            ResolvedBinaryOperatorV1::Equal
+                | ResolvedBinaryOperatorV1::NotEqual
+                | ResolvedBinaryOperatorV1::Less
+                | ResolvedBinaryOperatorV1::LessEqual
+                | ResolvedBinaryOperatorV1::Greater
+                | ResolvedBinaryOperatorV1::GreaterEqual
+        ) {
+            continue;
+        }
+        if found.is_some() {
+            return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
+                input.owner(), site.clone(),
+            )));
+        }
+        found = Some(BorrowedFormalUseDraftKindV1::LoopConditionOperand {
+            loop_site: loop_site.clone(),
+            binary: OwnedExprSiteV1::new(input.owner(), condition),
+        });
+    }
+    Ok(found)
 }
