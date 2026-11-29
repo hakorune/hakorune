@@ -46,7 +46,6 @@ pub(crate) use source_loop_bool::{project_source_loop_bool_v1, CheckedLoopBoolEx
 mod read_only_inputs;
 mod retained_source_loop;
 pub(crate) use retained_source_loop::RetainedSourceLoopProductV1;
-mod source_binding;
 mod typed_schema_v2;
 mod typed_schema_v2_structure;
 
@@ -109,6 +108,5 @@ pub(crate) use schema_v2::{
     LOOP_RECIPE_SCHEMA_VERSION_V2,
 };
 pub(crate) use typed_schema_v2::{
-    LoopRecipeV2RejectReason, LoopRecipeVerifierV2, VerifiedLoopRecipeArtifactV2,
-    VerifiedLoopRecipeV2,
+    LoopRecipeV2RejectReason, LoopRecipeVerifierV2, VerifiedLoopRecipeV2,
 };

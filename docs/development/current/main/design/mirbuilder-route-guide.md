@@ -92,7 +92,7 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 - source の位置は resolver の site を `FunctionSourceViewV1::body_stmt` などで開き直す。旧 suffix range とその専用 coverage を退役した。
 - `source_loop_bridge.rs` は resolver の forest と exit を共通射影で照合する。旧 LoopCond の非 true・明示 else 限定の射影を退役した。
 - 旧 loop planner と拒否専用の LoopBreak package を退役した。確認済み V2 の成果物が無い site は `raw-loop-child-entry/checked-source-route-unavailable` で断る。
-- 現行の Loop Recipe は `m/loop_recipe_contract/typed_schema_v2.rs::LoopRecipeVerifierV2` で検証する。旧 V1 Recipe の検証と G0 の source window を退役した。V2 が読む source binding、read-only input、JoinSig と wire の producer ID は残す。
+- 現行の Loop Recipe は `m/loop_recipe_contract/typed_schema_v2.rs::LoopRecipeVerifierV2` で検証する。旧 V1 Recipe の検証と G0 の source window を退役した。V2 は元の source と schedule を照合する。外部 artifact の Rust adapter と専用の検証入口を退役し、固定 fixture の wire は残す。
 - 旧 canonical の Invoke と Compare の書き手を退役した。Invoke は `b/ordinary_new_admission/selected/invoke_operation.rs::emit`、比較は `b/emission/compare.rs::emit_planned_recorded` から共通の命令発行へ進み、完成した MIR は `m/verification.rs` で照合する。
 - 旧 canonical root finalizer、instance method prefix harness、未接続の plan 補助関数、テスト専用の旧 EdgeCFG seq／loop を削除した。継続中の短絡評価・strict EdgeCFG 検証・公開 raw 経路はそれぞれの既存発行先を使う。
 - 旧集計(18 構文)では、異なる emit 関数を 75 と数えた(890896d144)。step 7 で loop の 2 経路(LoopBreak 直接・LoopTrue)を削除。正規化 1 の共通 Local に続き、正規化 2 で文・式と Local の AST 選択を一箇所にまとめた。更新後の全構文の emit は再集計していない。

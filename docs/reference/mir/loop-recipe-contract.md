@@ -11,7 +11,7 @@ The artifact has four fields.
 
 | Field | Contents |
 |---|---|
-| `schema_version` | Must be 2 for `verify_artifact`. |
+| `schema_version` | Version 2 in the fixed wire fixture. |
 | `provenance` | The producer identifier. |
 | `source_binding` | Structural claims linking recipe keys to source coordinates. |
 | `recipe` | The typed logical loop representation. |
@@ -48,18 +48,14 @@ a typed rejection. It checks these relations.
   exit targets follow the control structure, and unreachable items are
   rejected. [Control structure checks](../../../src/mir/loop_recipe_contract/typed_schema_v2_structure.rs)
 
-`verify_artifact` checks the version, verifies the recipe, and binds
-structural source claims to that exact verified recipe.
-`bind_verified_artifact` consumes a recipe that has already passed
-`verify` and checks the same source claims without repeating recipe
-verification. The claim checker validates coverage and consistency
-against recipe keys. Establishing that a claim refers to the original
-source is the responsibility of the source-bound compiler path.
-[Source claim checker](../../../src/mir/loop_recipe_contract/source_binding.rs)
+[The fixed Hako fixture](../../../lang/src/mir/builder/loop_recipe/emit_m8c_scans_wire.hako)
+prints a V2 artifact with its `source_binding`. Production has no entry
+point that verifies or accepts an external artifact.
 
-The compiler issues V2 recipes through the source-loop, typed scan, and
-Dynamic full-body producers. Physical placement, MIR generation, and
-verification before publication belong to the later compiler stages.
-[Source loop](../../../src/mir/loop_recipe_contract/source_loop_v2.rs)
-[Typed scan](../../../src/mir/loop_recipe_contract/s6c_scan_with_init.rs)
-[Dynamic full body](../../../src/mir/compiler/dynamic_full_body_recipe/mod.rs)
+The compiler builds V2 recipes from resolved source and calls
+`LoopRecipeVerifierV2::verify` on the recipe. The source-loop producer checks
+the original incoming edges, source facts, and execution schedule against
+that verified recipe. Later compiler stages own physical placement, MIR
+generation, and verification before publication.
+[Source-loop producer](../../../src/mir/loop_recipe_contract/source_loop_v2.rs)
+[Schedule verification](../../../src/mir/loop_recipe_contract/source_loop_schedule_verify.rs)

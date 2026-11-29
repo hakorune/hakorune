@@ -1,8 +1,7 @@
-//! Structural verification for the explicit V2 typed Loop wire.
+//! Structural verification for a typed V2 Loop recipe.
 //!
-//! This verifier owns no source lookup and no physical lowering.  It checks
-//! only the self-contained logical wire before a resolver/source-bound row is
-//! allowed to consume it.
+//! The source-bound loop producer checks source and schedule correspondence
+//! after this verifier checks the logical recipe.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,10 +9,8 @@ use super::ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopCarrierKeyV1, LoopExitKeyV1, LoopItemKeyV1,
     LoopNodeKeyV1, LoopValueKeyV1,
 };
-use super::schema::LoopRecipeSourceBindingV1;
 use super::schema_v2::{
-    LoopConditionV2, LoopExitKindV2, LoopRecipeArtifactV2, LoopRecipeItemV2, LoopRecipeV2,
-    LoopValueClassV2, LOOP_RECIPE_SCHEMA_VERSION_V2,
+    LoopConditionV2, LoopExitKindV2, LoopRecipeItemV2, LoopRecipeV2, LoopValueClassV2,
 };
 
 #[path = "typed_schema_v2_operations.rs"]
@@ -22,9 +19,6 @@ use typed_schema_v2_operations::check_operation;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LoopRecipeV2RejectReason {
-    UnsupportedVersion {
-        found: u16,
-    },
     NonCanonicalKeyOrder {
         domain: &'static str,
         expected: u32,
@@ -136,7 +130,6 @@ pub(crate) enum LoopRecipeV2RejectReason {
     UnreachableItem {
         item: LoopItemKeyV1,
     },
-    SourceBinding(super::error::LoopRecipeRejectReasonV1),
     ReadOnlyInput(super::error::LoopRecipeRejectReasonV1),
 }
 
@@ -153,63 +146,9 @@ impl VerifiedLoopRecipeV2 {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct VerifiedLoopRecipeArtifactV2 {
-    provenance: super::schema::LoopRecipeProvenanceV1,
-    source_binding: super::source_binding::StructurallyVerifiedLoopRecipeSourceClaimV1,
-    recipe: VerifiedLoopRecipeV2,
-}
-
-impl VerifiedLoopRecipeArtifactV2 {
-    pub(crate) fn recipe(&self) -> &VerifiedLoopRecipeV2 {
-        &self.recipe
-    }
-
-    pub(crate) fn provenance(&self) -> &super::schema::LoopRecipeProvenanceV1 {
-        &self.provenance
-    }
-
-    pub(crate) fn source_binding(&self) -> &LoopRecipeSourceBindingV1 {
-        self.source_binding.as_source_binding()
-    }
-}
-
 pub(crate) struct LoopRecipeVerifierV2;
 
 impl LoopRecipeVerifierV2 {
-    pub(crate) fn verify_artifact(
-        artifact: LoopRecipeArtifactV2,
-    ) -> Result<VerifiedLoopRecipeArtifactV2, LoopRecipeV2RejectReason> {
-        if artifact.schema_version != LOOP_RECIPE_SCHEMA_VERSION_V2 {
-            return Err(LoopRecipeV2RejectReason::UnsupportedVersion {
-                found: artifact.schema_version,
-            });
-        }
-        let recipe = Self::verify(artifact.recipe)?;
-        Self::bind_verified_artifact(artifact.provenance, artifact.source_binding, recipe)
-    }
-
-    /// Bind source structure to this exact verified Recipe instance.
-    ///
-    /// Producers that already verified a logical Recipe use this consuming
-    /// terminal instead of cloning and re-verifying a second raw wire.
-    pub(crate) fn bind_verified_artifact(
-        provenance: super::schema::LoopRecipeProvenanceV1,
-        source_binding: super::schema::LoopRecipeSourceBindingV1,
-        recipe: VerifiedLoopRecipeV2,
-    ) -> Result<VerifiedLoopRecipeArtifactV2, LoopRecipeV2RejectReason> {
-        let source_binding = super::source_binding::LoopRecipeSourceClaimVerifierV1::verify_v2(
-            recipe.as_recipe(),
-            source_binding,
-        )
-        .map_err(LoopRecipeV2RejectReason::SourceBinding)?;
-        Ok(VerifiedLoopRecipeArtifactV2 {
-            provenance,
-            source_binding,
-            recipe,
-        })
-    }
-
     pub(crate) fn verify(
         recipe: LoopRecipeV2,
     ) -> Result<VerifiedLoopRecipeV2, LoopRecipeV2RejectReason> {

@@ -104,7 +104,7 @@ fn row(key: u32, item: LoopRecipeItemV2) -> LoopRecipeItemRowV2 {
 
 #[test]
 fn v2_accepts_one_sided_return_with_parent_fallthrough_structure() {
-    LoopRecipeVerifierV2::verify_artifact(control_artifact())
+    LoopRecipeVerifierV2::verify(control_artifact().recipe)
         .expect("structure is valid without claiming JoinSig authorization");
 }
 
@@ -119,7 +119,7 @@ fn v2_rejects_if_child_owned_by_another_loop() {
     });
     artifact.recipe.blocks[2].owner_loop = LoopNodeKeyV1::new(1);
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(Reject::BlockOwnerMismatch {
             key: LoopBlockKeyV1::new(2),
         })
@@ -131,7 +131,7 @@ fn v2_rejects_unused_block() {
     let mut artifact = control_artifact();
     artifact.recipe.blocks.push(block(3, vec![]));
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(Reject::UnusedBlock {
             key: LoopBlockKeyV1::new(3),
         })
@@ -144,7 +144,7 @@ fn v2_rejects_non_recursive_item_preorder() {
     artifact.recipe.blocks[1].items = vec![LoopItemKeyV1::new(0), LoopItemKeyV1::new(1)];
     artifact.recipe.blocks[2].items = vec![LoopItemKeyV1::new(2)];
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(Reject::NonCanonicalKeyOrder {
             domain: "recursive_items",
             expected: 1,
@@ -177,46 +177,9 @@ fn v2_rejects_same_exit_used_by_both_if_arms() {
         },
     ));
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(Reject::DuplicateExitUse {
             key: LoopExitKeyV1::new(0),
         })
-    );
-}
-
-#[test]
-fn v2_rejects_duplicate_source_loop_path() {
-    let mut artifact = control_artifact();
-    artifact.recipe.loops.push(LoopNodeV2 {
-        key: LoopNodeKeyV1::new(1),
-        parent: Some(LoopNodeKeyV1::new(0)),
-        condition: LoopConditionV2::Always,
-        body: LoopBlockKeyV1::new(3),
-    });
-    artifact.recipe.blocks.push(LoopRecipeBlockV2 {
-        key: LoopBlockKeyV1::new(3),
-        owner_loop: LoopNodeKeyV1::new(1),
-        items: vec![],
-    });
-    artifact.recipe.items.push(row(
-        3,
-        LoopRecipeItemV2::Loop {
-            loop_key: LoopNodeKeyV1::new(1),
-        },
-    ));
-    artifact.recipe.blocks[1].items.push(LoopItemKeyV1::new(3));
-    artifact
-        .source_binding
-        .loops
-        .push(artifact.source_binding.loops[0].clone());
-    artifact.source_binding.loops[1].loop_key = LoopNodeKeyV1::new(1);
-    assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
-        Err(Reject::SourceBinding(
-            super::error::LoopRecipeRejectReasonV1::DuplicateLoopSourcePath {
-                first: LoopNodeKeyV1::new(0),
-                second: LoopNodeKeyV1::new(1),
-            },
-        ))
     );
 }

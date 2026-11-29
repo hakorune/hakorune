@@ -210,8 +210,8 @@ fn v2_typed_call_and_text_eq_round_trip() {
     assert!(json.contains("\"call_slot\""));
     assert!(json.contains("\"text_eq\""));
     let decoded: LoopRecipeArtifactV2 = serde_json::from_str(&json).expect("V2 artifact decodes");
-    let verified = LoopRecipeVerifierV2::verify_artifact(decoded).expect("V2 verifies");
-    assert_eq!(verified.recipe().as_recipe().values.len(), 4);
+    let verified = LoopRecipeVerifierV2::verify(decoded.recipe).expect("V2 verifies");
+    assert_eq!(verified.as_recipe().values.len(), 4);
 }
 
 #[test]
@@ -221,11 +221,11 @@ fn v2_dynamic_value_round_trip_covers_logical_domains() {
     assert!(json.contains("\"dynamic\""));
     let decoded: LoopRecipeArtifactV2 =
         serde_json::from_str(&json).expect("V2 Dynamic artifact decodes");
-    let verified = LoopRecipeVerifierV2::verify_artifact(decoded).expect("V2 Dynamic verifies");
-    assert_eq!(verified.recipe().as_recipe().inputs.len(), 1);
-    assert_eq!(verified.recipe().as_recipe().bindings.len(), 1);
-    assert_eq!(verified.recipe().as_recipe().carriers.len(), 1);
-    assert_eq!(verified.recipe().as_recipe().exits.len(), 1);
+    let verified = LoopRecipeVerifierV2::verify(decoded.recipe).expect("V2 Dynamic verifies");
+    assert_eq!(verified.as_recipe().inputs.len(), 1);
+    assert_eq!(verified.as_recipe().bindings.len(), 1);
+    assert_eq!(verified.as_recipe().carriers.len(), 1);
+    assert_eq!(verified.as_recipe().exits.len(), 1);
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn v2_rejects_dynamic_predicate() {
         value: LoopValueKeyV1::new(0),
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::InvalidLoopCondition {
             loop_key: LoopNodeKeyV1::new(0),
         })
@@ -255,7 +255,7 @@ fn v2_rejects_dynamic_in_i64_operation_domain() {
         },
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::InvalidOperationDomain {
             item: LoopItemKeyV1::new(1),
         })
@@ -273,7 +273,7 @@ fn v2_rejects_dynamic_in_text_operation_domain() {
         },
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::TextEqOperandClassMismatch {
             item: LoopItemKeyV1::new(1),
         })
@@ -285,7 +285,7 @@ fn v2_rejects_mixed_dynamic_carrier_class() {
     let mut artifact = minimal_dynamic_recipe();
     artifact.recipe.carriers[0].class = LoopValueClassV2::Text;
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::InvalidCarrierBinding {
             key: LoopCarrierKeyV1::new(0),
         })
@@ -297,7 +297,7 @@ fn v2_rejects_text_eq_with_non_text_operand() {
     let mut artifact = minimal_typed_recipe();
     artifact.recipe.values[1].class = LoopValueClassV2::I64;
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::TextEqOperandClassMismatch {
             item: LoopItemKeyV1::new(1),
         })
@@ -309,7 +309,7 @@ fn v2_rejects_text_eq_with_non_bool_result() {
     let mut artifact = minimal_typed_recipe();
     artifact.recipe.values[3].class = LoopValueClassV2::Text;
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::TextEqResultClassMismatch {
             item: LoopItemKeyV1::new(1),
         })
@@ -336,20 +336,10 @@ fn v2_rejects_duplicate_result_definition() {
         *result = Some(LoopValueKeyV1::new(0));
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::DuplicateValueDefinition {
             key: LoopValueKeyV1::new(0),
         })
-    );
-}
-
-#[test]
-fn v2_rejects_wrong_schema_version_before_recipe_use() {
-    let mut artifact = minimal_typed_recipe();
-    artifact.schema_version = 1;
-    assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
-        Err(LoopRecipeV2RejectReason::UnsupportedVersion { found: 1 })
     );
 }
 
@@ -363,7 +353,7 @@ fn v2_rejects_unknown_call_slot_argument() {
         args.push(LoopValueKeyV1::new(99));
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::UnknownValue {
             key: LoopValueKeyV1::new(99),
         })
@@ -380,7 +370,7 @@ fn v2_rejects_call_receiver_used_before_definition() {
         *receiver = Some(LoopValueKeyV1::new(3));
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::ValueUsedBeforeDefinition {
             item: LoopItemKeyV1::new(0),
             key: LoopValueKeyV1::new(3),
@@ -398,7 +388,7 @@ fn v2_rejects_call_argument_used_before_definition() {
         args.push(LoopValueKeyV1::new(3));
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::ValueUsedBeforeDefinition {
             item: LoopItemKeyV1::new(0),
             key: LoopValueKeyV1::new(3),
@@ -429,7 +419,7 @@ fn v2_rejects_numeric_operand_used_before_definition() {
         },
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::ValueUsedBeforeDefinition {
             item: LoopItemKeyV1::new(0),
             key: LoopValueKeyV1::new(3),
@@ -444,7 +434,7 @@ fn v2_rejects_numeric_operand_used_before_definition() {
                 result: LoopValueKeyV1::new(3),
             },
         };
-        assert_eq!(LoopRecipeVerifierV2::verify_artifact(artifact),
+        assert_eq!(LoopRecipeVerifierV2::verify(artifact.recipe),
             Err(LoopRecipeV2RejectReason::InvalidOperationDomain { item: LoopItemKeyV1::new(1) }));
     }
 }
@@ -459,7 +449,7 @@ fn v2_rejects_text_operand_used_before_definition() {
         *left = LoopValueKeyV1::new(3);
     }
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::ValueUsedBeforeDefinition {
             item: LoopItemKeyV1::new(1),
             key: LoopValueKeyV1::new(3),
@@ -485,7 +475,7 @@ fn v2_rejects_unknown_return_value() {
         },
     });
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::UnknownValue {
             key: LoopValueKeyV1::new(99),
         })
@@ -497,7 +487,7 @@ fn v2_rejects_root_with_parent() {
     let mut artifact = minimal_typed_recipe();
     artifact.recipe.loops[0].parent = Some(LoopNodeKeyV1::new(0));
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::InvalidRootParent)
     );
 }
@@ -510,7 +500,7 @@ fn v2_rejects_condition_and_body_reusing_one_block() {
         value: LoopValueKeyV1::new(3),
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::DuplicateBlockUse {
             key: LoopBlockKeyV1::new(0),
         })
@@ -530,7 +520,7 @@ fn v2_rejects_unreachable_item_after_exit() {
         },
     };
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::UnreachableItem {
             item: LoopItemKeyV1::new(3),
         })
@@ -546,24 +536,9 @@ fn v2_rejects_unconsumed_exit() {
         kind: LoopExitKindV2::Return { value: None },
     });
     assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
+        LoopRecipeVerifierV2::verify(artifact.recipe),
         Err(LoopRecipeV2RejectReason::UnusedExit {
             key: super::ids::LoopExitKeyV1::new(0),
         })
-    );
-}
-
-#[test]
-fn v2_rejects_incomplete_source_binding() {
-    let mut artifact = minimal_typed_recipe();
-    artifact.source_binding.loops.clear();
-    assert_eq!(
-        LoopRecipeVerifierV2::verify_artifact(artifact),
-        Err(LoopRecipeV2RejectReason::SourceBinding(
-            super::error::LoopRecipeRejectReasonV1::SourceBindingCoverageMismatch {
-                expected: 1,
-                found: 0,
-            },
-        ))
     );
 }
