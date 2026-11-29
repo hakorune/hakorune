@@ -275,3 +275,9 @@ id = "llvm-codegen-route-identity"
 label = "LLVM codegen route identity guard"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/llvm_codegen_route_identity_guard.sh"]
+
+[[rows]]
+id = "mir-owner-count"
+label = "MIR owner syntax count ratchet"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/mir_owner_count_guard.sh"]

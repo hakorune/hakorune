@@ -15,7 +15,7 @@ APPROVED_BASE="${1:-${MIR_OWNER_APPROVED_BASE:-$(git merge-base HEAD main)}}"
 APPROVED_BASELINE="$(git show "$APPROVED_BASE:tools/checks/mir_owner_count_baseline.tsv")"
 RETIRED="$ROOT_DIR/tools/checks/mir_owner_retired_symbols.txt"
 guard_require_files "$TAG" "$RETIRED"
-COUNTS="$(CARGO_BUILD_JOBS=4 cargo run --quiet --manifest-path "$ROOT_DIR/tools/checks/rust_source_topology/Cargo.toml" --bin mir_owner_census -- "$ROOT_DIR")"
+COUNTS="$(CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo run --quiet --manifest-path "$ROOT_DIR/tools/checks/rust_source_topology/Cargo.toml" --bin mir_owner_census -- "$ROOT_DIR")"
 python3 - "$BASELINE" "$COUNTS" "$APPROVED_BASELINE" "$RETIRED" "$ROOT_DIR/src" <<'PY'
 import pathlib, sys
 def parse_baseline(text):
