@@ -18,12 +18,11 @@ mod text_read;
 
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
-use std::cell::RefCell;
 #[cfg(test)]
 use std::sync::Mutex;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
-    Arc, Weak,
+    Arc,
 };
 
 use super::host_handles_policy;
@@ -61,18 +60,6 @@ static TEST_HOST_HANDLE_POLICY_ENV_LOCK: OnceCell<Mutex<()>> = OnceCell::new();
 #[cfg(test)]
 pub(crate) fn test_host_handle_policy_lock() -> &'static Mutex<()> {
     TEST_HOST_HANDLE_POLICY_ENV_LOCK.get_or_init(|| Mutex::new(()))
-}
-
-#[derive(Clone)]
-struct LatestFreshStableBox {
-    handle: u64,
-    drop_epoch: u64,
-    object: Weak<dyn NyashBox>,
-}
-
-thread_local! {
-    static LATEST_FRESH_STABLE_BOX: RefCell<Option<LatestFreshStableBox>> =
-        const { RefCell::new(None) };
 }
 
 enum HandlePayload {
@@ -467,25 +454,10 @@ fn reg() -> &'static Registry {
     REG.get_or_init(Registry::new)
 }
 
-#[inline(always)]
-fn remember_latest_fresh_stable_box(handle: u64, object: Weak<dyn NyashBox>) {
-    let drop_epoch = DROP_EPOCH.load(Ordering::Relaxed);
-    LATEST_FRESH_STABLE_BOX.with(|slot| {
-        *slot.borrow_mut() = Some(LatestFreshStableBox {
-            handle,
-            drop_epoch,
-            object,
-        });
-    });
-}
-
 /// Arc<dyn NyashBox> → HostHandle (u64)
 #[inline(always)]
 pub fn to_handle_arc(arc: Arc<dyn NyashBox>) -> u64 {
-    let cached = Arc::downgrade(&arc);
-    let handle = reg().alloc(arc);
-    remember_latest_fresh_stable_box(handle, cached);
-    handle
+    reg().alloc(arc)
 }
 
 /// String payload -> HostHandle (u64) without storing `Arc<dyn NyashBox>`.
@@ -591,22 +563,6 @@ pub fn with_handle_caller<R>(
         perf_observe::object_with_handle(h, caller);
     }
     f(obj)
-}
-
-#[inline(always)]
-pub fn with_latest_fresh_stable_box<R>(
-    h: u64,
-    f: impl FnOnce(&Arc<dyn NyashBox>) -> R,
-) -> Option<R> {
-    let current_epoch = DROP_EPOCH.load(Ordering::Relaxed);
-    LATEST_FRESH_STABLE_BOX.with(|slot| {
-        let cached = slot.borrow();
-        let entry = cached
-            .as_ref()
-            .filter(|entry| entry.handle == h && entry.drop_epoch == current_epoch)?;
-        let object = entry.object.upgrade()?;
-        Some(f(&object))
-    })
 }
 
 /// HostHandle(u64) -> borrowed &str under one registry read lock.

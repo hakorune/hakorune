@@ -1,5 +1,8 @@
 use super::*;
 use crate::box_trait::IntegerBox;
+use crate::runtime::weak_handles;
+use std::sync::mpsc;
+use std::thread;
 use crate::runtime::object_identity::ObjectGeneration;
 
 fn with_host_handle_policy_env<F: FnOnce()>(value: &str, f: F) {
@@ -45,31 +48,6 @@ fn host_handles_registry_none_issues_fresh_handle_after_drop() {
         let second = registry.alloc(int_box(2));
         assert!(second > first);
         assert_ne!(second, first);
-    });
-}
-
-#[test]
-fn latest_fresh_stable_box_returns_current_object() {
-    with_global_host_handles(|| {
-        let handle = to_handle_arc(int_box(41));
-        let got = with_latest_fresh_stable_box(handle, |obj| {
-            obj.as_any()
-                .downcast_ref::<IntegerBox>()
-                .expect("integer latest fresh object")
-                .value
-        });
-        assert_eq!(got, Some(41));
-        drop_handle(handle);
-    });
-}
-
-#[test]
-fn latest_fresh_stable_box_invalidates_after_drop_epoch_changes() {
-    with_global_host_handles(|| {
-        let handle = to_handle_arc(int_box(52));
-        assert!(with_latest_fresh_stable_box(handle, |_| ()).is_some());
-        drop_handle(handle);
-        assert!(with_latest_fresh_stable_box(handle, |_| ()).is_none());
     });
 }
 
@@ -124,6 +102,36 @@ fn lease_identity_rejects_lifo_reuse_and_preserves_replacement() {
             Some("replacement".to_owned())
         );
         assert!(drop_if_lease_identity_matches(replacement_identity));
+    });
+}
+
+#[test]
+fn weak_and_stale_lease_reject_cross_thread_slot_reuse() {
+    with_host_handle_policy_env("lifo", || {
+        let original: Arc<dyn NyashBox> = Arc::new(StringBox::new("A"));
+        let weak = weak_handles::to_handle_weak(Arc::downgrade(&original));
+        let raw = to_handle_arc(original);
+        let stale = capture_text_lease_identity(raw).expect("live lease identity for A");
+
+        let (reused_tx, reused_rx) = mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(move || {
+                drop_handle(raw);
+                let replacement = to_handle_arc(Arc::new(StringBox::new("B")));
+                reused_tx.send(replacement).unwrap();
+            });
+
+            let replacement = reused_rx.recv().expect("worker registered B");
+            assert_eq!(replacement, raw, "LIFO must reuse A's slot");
+            assert_eq!(weak_handles::upgrade_weak_handle(weak), 0);
+            weak_handles::drop_weak_handle(weak);
+            assert!(!drop_if_lease_identity_matches(stale));
+            assert_eq!(
+                with_str_handle_ready(raw, str::to_owned).as_deref(),
+                Some("B"),
+            );
+            drop_handle(replacement);
+        });
     });
 }
 
