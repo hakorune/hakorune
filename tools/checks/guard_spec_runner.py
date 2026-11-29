@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -62,6 +63,59 @@ def check_contains(root: Path, tag: str, entries: Any) -> None:
             fail(tag, message)
 
 
+def test_only_rust_ranges(root: Path, name: str, tag: str) -> list[tuple[int, int]]:
+    source = (root / name).read_bytes()
+    # An inner crate/module attribute also protects out-of-line modules when
+    # the file is considered by itself.
+    if source.lstrip().startswith(b"#![cfg(test)]"):
+        return [(0, len(source))]
+    result = subprocess.run(
+        [
+            "cargo", "run", "--quiet", "--manifest-path",
+            "tools/checks/rust_source_topology/Cargo.toml", "--",
+            "single-file", name, "--module-syntax-path", "crate",
+        ],
+        cwd=root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        fail(tag, f"cannot inspect Rust cfg scope in {name}: {result.stderr.strip()}")
+    items = json.loads(result.stdout)["source_file"]["items"]
+    return [
+        (item["source_range"]["byte_start"], item["source_range"]["byte_end"])
+        for item in items
+        if any(
+            "".join(cfg.split()) == "cfg(test)"
+            for cfg in item["direct_cfg_syntax"] + item["inherited_cfg_syntax"]
+        )
+    ]
+
+
+def forbidden_matches(root: Path, tag: str, output: str) -> list[str]:
+    ranges: dict[str, list[tuple[int, int]]] = {}
+    remaining = []
+    for line in output.splitlines():
+        event = json.loads(line)
+        if event["type"] != "match":
+            continue
+        hit = event["data"]
+        name = hit["path"]["text"]
+        if Path(name).suffix == ".rs":
+            if name not in ranges:
+                ranges[name] = test_only_rust_ranges(root, name, tag)
+            offset = hit["absolute_offset"]
+            if all(
+                any(start <= offset + m["start"] and offset + m["end"] <= end
+                    for start, end in ranges[name])
+                for m in hit["submatches"]
+            ):
+                continue
+        remaining.append(f'{name}:{hit["line_number"]}:{hit["lines"]["text"].rstrip()}')
+    return remaining
+
+
 def check_forbidden(root: Path, tag: str, entries: Any) -> None:
     if entries is None:
         return
@@ -76,8 +130,11 @@ def check_forbidden(root: Path, tag: str, entries: Any) -> None:
         missing = [path for path in paths if not (root / path).exists()]
         if missing:
             fail(tag, f"forbidden target missing: {', '.join(missing)}")
+        allow_cfg_test = entry.get("allow_rust_cfg_test", False)
+        if not isinstance(allow_cfg_test, bool):
+            fail(tag, f"forbidden[{idx}].allow_rust_cfg_test must be boolean")
         result = subprocess.run(
-            ["rg", "-n", "--", pattern, *paths],
+            ["rg", "--json" if allow_cfg_test else "-n", "--", pattern, *paths],
             cwd=root,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -85,8 +142,10 @@ def check_forbidden(root: Path, tag: str, entries: Any) -> None:
             check=False,
         )
         if result.returncode == 0:
-            sys.stderr.write(result.stdout)
-            fail(tag, message)
+            matches = forbidden_matches(root, tag, result.stdout) if allow_cfg_test else result.stdout.splitlines()
+            if matches:
+                sys.stderr.write("\n".join(matches) + "\n")
+                fail(tag, message)
         if result.returncode not in (0, 1):
             sys.stderr.write(result.stderr)
             fail(tag, f"forbidden rg failed for pattern: {pattern}")
