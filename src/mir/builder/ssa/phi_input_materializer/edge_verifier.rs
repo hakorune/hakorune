@@ -3,8 +3,6 @@
 //! This module reads terminators directly and owns no CFG-cache update, MIR
 //! rewrite, ValueId allocation, type/origin publication, or Builder state.
 
-#[cfg(test)]
-use crate::ast::Span;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -99,112 +97,6 @@ impl std::fmt::Display for PhiEdgeVerificationErrorV1 {
 }
 
 impl std::error::Error for PhiEdgeVerificationErrorV1 {}
-
-/// Read-only candidate for an unused Phi deletion.
-///
-/// It intentionally exposes no commit. A later side-artifact closure owner
-/// must prove that positional and value-indexed artifacts can be refreshed
-/// before it may add a mutation surface.
-#[cfg(test)]
-#[derive(Clone, Debug, PartialEq)]
-pub(in crate::mir::builder) struct UnusedPhiCandidateV1 {
-    block: BasicBlockId,
-    instruction_index: u32,
-    destination: ValueId,
-    span: Span,
-}
-
-/// Private non-Clone unused-Phi candidate plan.
-#[cfg(test)]
-#[derive(Debug, PartialEq)]
-pub(in crate::mir::builder) struct PreparedUnusedPhiNormalizationV1 {
-    candidates: Box<[UnusedPhiCandidateV1]>,
-    _seal: UnusedPhiNormalizationSealV1,
-}
-
-#[cfg(test)]
-#[derive(Debug, PartialEq)]
-struct UnusedPhiNormalizationSealV1;
-
-/// A deletion remains blocked until a positional-artifact owner closes it.
-#[cfg(test)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(in crate::mir::builder) enum UnusedPhiNormalizationErrorV1 {
-    MissingInstructionSpan {
-        block: BasicBlockId,
-        instruction_index: u32,
-        destination: ValueId,
-    },
-    BlockedByArtifactReference {
-        block: BasicBlockId,
-        instruction_index: u32,
-        destination: ValueId,
-    },
-}
-
-#[cfg(test)]
-impl PreparedUnusedPhiNormalizationV1 {
-    /// Collects candidate rows only; it performs no live mutation.
-    pub(in crate::mir::builder) fn collect(
-        function: &MirFunction,
-    ) -> Result<Self, UnusedPhiNormalizationErrorV1> {
-        let mut used = BTreeSet::new();
-        for block_id in function.block_ids() {
-            let block = &function.blocks[&block_id];
-            for instruction in block.all_instructions() {
-                used.extend(instruction.used_values());
-            }
-        }
-
-        let mut candidates = Vec::new();
-        for block_id in function.block_ids() {
-            let block = &function.blocks[&block_id];
-            for (instruction_index, instruction) in block.instructions.iter().enumerate() {
-                let MirInstruction::Phi { dst, .. } = instruction else {
-                    continue;
-                };
-                if !used.contains(dst) {
-                    let Some(span) = block.instruction_spans.get(instruction_index).copied() else {
-                        return Err(UnusedPhiNormalizationErrorV1::MissingInstructionSpan {
-                            block: block_id,
-                            instruction_index: instruction_index as u32,
-                            destination: *dst,
-                        });
-                    };
-                    candidates.push(UnusedPhiCandidateV1 {
-                        block: block_id,
-                        instruction_index: instruction_index as u32,
-                        destination: *dst,
-                        span,
-                    });
-                }
-            }
-        }
-        Ok(Self {
-            candidates: candidates.into_boxed_slice(),
-            _seal: UnusedPhiNormalizationSealV1,
-        })
-    }
-
-    /// Refuses to delete until a future artifact-closure owner proves safety.
-    pub(in crate::mir::builder) fn require_artifact_closure(
-        &self,
-    ) -> Result<(), UnusedPhiNormalizationErrorV1> {
-        let Some(candidate) = self.candidates.first() else {
-            return Ok(());
-        };
-        Err(UnusedPhiNormalizationErrorV1::BlockedByArtifactReference {
-            block: candidate.block,
-            instruction_index: candidate.instruction_index,
-            destination: candidate.destination,
-        })
-    }
-
-    #[cfg(test)]
-    fn candidates(&self) -> &[UnusedPhiCandidateV1] {
-        &self.candidates
-    }
-}
 
 /// Verifies reachable PHI edges without reading or updating CFG caches.
 pub(in crate::mir::builder) fn verify_phi_edges_v1(
@@ -407,10 +299,7 @@ fn terminator_dominators(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        verify_phi_edges_v1, PhiEdgeVerificationErrorV1, PreparedUnusedPhiNormalizationV1,
-        UnusedPhiNormalizationErrorV1,
-    };
+    use super::{verify_phi_edges_v1, PhiEdgeVerificationErrorV1};
     use crate::mir::{
         BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
         MirInstruction, MirType,
@@ -515,66 +404,6 @@ mod tests {
                 phi_ordinal: 0,
                 predecessor: BasicBlockId::new(0),
             }])
-        );
-    }
-
-    #[test]
-    fn unused_phi_plan_is_blocked_without_a_mutation_surface() {
-        let mut function = function();
-        let phi = function.next_value_id();
-        function
-            .get_block_mut(BasicBlockId::new(0))
-            .unwrap()
-            .add_instruction(MirInstruction::Phi {
-                dst: phi,
-                inputs: Vec::new(),
-                type_hint: None,
-            });
-        let instruction_count = function
-            .get_block(BasicBlockId::new(0))
-            .unwrap()
-            .instructions
-            .len();
-
-        let prepared = PreparedUnusedPhiNormalizationV1::collect(&function).unwrap();
-        assert_eq!(prepared.candidates().len(), 1);
-        assert_eq!(
-            prepared.require_artifact_closure(),
-            Err(UnusedPhiNormalizationErrorV1::BlockedByArtifactReference {
-                block: BasicBlockId::new(0),
-                instruction_index: 0,
-                destination: phi,
-            })
-        );
-        assert_eq!(
-            function
-                .get_block(BasicBlockId::new(0))
-                .unwrap()
-                .instructions
-                .len(),
-            instruction_count
-        );
-    }
-
-    #[test]
-    fn unused_phi_plan_rejects_a_missing_aligned_span() {
-        let mut function = function();
-        let phi = function.next_value_id();
-        let block = function.get_block_mut(BasicBlockId::new(0)).unwrap();
-        block.add_instruction(MirInstruction::Phi {
-            dst: phi,
-            inputs: Vec::new(),
-            type_hint: None,
-        });
-        block.instruction_spans.clear();
-
-        assert_eq!(
-            PreparedUnusedPhiNormalizationV1::collect(&function),
-            Err(UnusedPhiNormalizationErrorV1::MissingInstructionSpan {
-                block: BasicBlockId::new(0),
-                instruction_index: 0,
-                destination: phi,
-            })
         );
     }
 }

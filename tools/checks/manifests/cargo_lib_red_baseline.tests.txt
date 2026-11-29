@@ -1629,12 +1629,12 @@ mir::builder::ssa::local::post_success::tests::synthetic_failure_commits_no_type
 mir::builder::ssa::local::post_success::tests::synthetic_success_commit_preserves_the_full_type_origin_receiver_matrix
 mir::builder::ssa::phi_input_materializer::edge_rematerialization_tests::rematerializes_runtime_data_substring_for_phi_pred
 mir::builder::ssa::phi_input_materializer::edge_verifier::tests::duplicate_phi_predecessor_is_a_stable_error
-mir::builder::ssa::phi_input_materializer::edge_verifier::tests::unused_phi_plan_is_blocked_without_a_mutation_surface
-mir::builder::ssa::phi_input_materializer::edge_verifier::tests::unused_phi_plan_rejects_a_missing_aligned_span
 mir::builder::ssa::phi_input_materializer::edge_verifier::tests::valid_self_carried_phi_verifies_without_cfg_mutation
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_ignores_unreachable_phi_rows_but_keeps_reachable_order_stable
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_rejects_missing_phantom_and_undefined_phi_rows
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_rejects_nondominating_rows_and_cache_drift
+mir::builder::ssa::phi_input_materializer::function_repair::tests::repair_keeps_exactly_one_unused_source_phi_and_prunes_the_synthetic_phi
+mir::builder::ssa::phi_input_materializer::function_repair::tests::repair_rejects_missing_or_changed_source_phi
 mir::builder::ssa::phi_input_materializer::function_repair_tests::completes_missing_input_with_single_dominating_existing_incoming
 mir::builder::ssa::phi_input_materializer::function_repair_tests::completes_self_carried_phi_input_for_dominated_backedge
 mir::builder::ssa::phi_input_materializer::function_repair_tests::does_not_complete_missing_input_for_undominated_merge_pred
