@@ -1,7 +1,7 @@
 //! Source-unit callable header index for canonical direct calls.
 //!
-//! CAT0 seals every exact-i64 callable header through the cardinality-independent
-//! `seal_many` path. Singleton Programs use the same catalog authority.
+//! The App Main resolver assembles eligible exact-i64 headers through
+//! `seal_many`, regardless of the number of headers.
 
 use std::collections::BTreeMap;
 
@@ -303,10 +303,6 @@ impl VerifiedCallableIndexV1 {
         self.headers_by_key
             .get(key)
             .ok_or(CallableLookupErrorV1::MissingPhysicalSymbol)
-    }
-
-    pub(crate) fn len(&self) -> usize {
-        self.headers_by_key.len()
     }
 
     pub(super) fn headers(&self) -> impl Iterator<Item = &VerifiedCallableHeaderV1> {

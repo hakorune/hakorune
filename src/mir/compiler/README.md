@@ -947,26 +947,6 @@ There is no legacy callable resolver, one-entry facade, exact-one policy,
 fallback, or ownership operation. The ordinary `compile_resolved` ingress
 remains explicitly call-disabled.
 
-## MP0-S0/R0 resolved callable module
-
-`VerifiedResolvedCallableModuleV1` is the disconnected multi-function carrier.
-It owns the exact CAT0 Program/catalog source unit once and indexes
-`VerifiedResolvedFunctionUnitV1` rows only by `CanonicalCallableKeyV1`. Each
-function row keeps its declaration site, single-root semantic owner forest,
-and exact source projection together.
-
-MP0-S0 provides only the carrier shape. MP0-R0 adds its sole constructor. That
-constructor consumes the same CAT0 resolver continuation, reuses every
-pre-reserved top-level owner, resolves self/forward/backward direct-call targets
-against the complete immutable catalog, issues nested Lambda owners from the
-same compilation brand, and seals one exact source projection per function.
-
-The body-reading source view consumes the CAT0 source unit and keeps Program
-syntax and catalog inseparable until resolution finishes. MP0-R0 creates no
-Builder, MIR draft, backend capability, runtime effect, or module publication;
-capability preflight and atomic publication remain with the retained plan and
-module-transaction boundaries.
-
 ## MP0-P0/TX0 module transaction
 
 The unconnected aggregate module-preflight prototype was retired. Retained

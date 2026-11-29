@@ -50,7 +50,7 @@ fn seals_one_exact_static_i64_header_without_new_identity() {
     let index =
         VerifiedCallableIndexV1::seal_many([owned_header(owner_id, &tree).unwrap()]).unwrap();
 
-    assert_eq!(index.len(), 1);
+    assert_eq!(index.headers().count(), 1);
     let header = index
         .resolve_free_static_source_call("countdown", 1)
         .unwrap();

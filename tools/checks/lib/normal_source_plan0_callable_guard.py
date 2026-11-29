@@ -48,9 +48,6 @@ def check_callable_source(
     analyzer_policy_path = root / "src/mir/resolved_value_profile/analyzer_policy.rs"
     acyclic_graph_path = root / "src/mir/compiler/acyclic_callable_graph.rs"
     scc_partition_path = root / "src/mir/compiler/callable_scc_partition.rs"
-    header_source_path = root / "src/mir/resolved_semantics/callable_header_source_unit.rs"
-    header_source_tests_path = root / "src/mir/resolved_semantics/callable_header_source_unit_tests.rs"
-    header_view_path = root / "src/mir/resolved_semantics/callable_module_header_view.rs"
     files = (
         task_path,
         direct_call_task_path,
@@ -84,9 +81,6 @@ def check_callable_source(
         analyzer_policy_path,
         acyclic_graph_path,
         scc_partition_path,
-        header_source_path,
-        header_source_tests_path,
-        header_view_path,
         Path(__file__),
     )
 
@@ -121,9 +115,6 @@ def check_callable_source(
     scc_partition = scc_partition_path.read_text()
     capability = capability_path.read_text()
     function_role_policy = function_role_policy_path.read_text()
-    header_source = header_source_path.read_text()
-    header_source_tests = header_source_tests_path.read_text()
-    header_view = header_view_path.read_text()
 
     for fragment in (
         "NORMAL-CALLABLE-SOURCE0-S0",
@@ -148,8 +139,6 @@ def check_callable_source(
             f"sole normal callable source definition {definition}",
         )
     for fragment in (
-        "VerifiedCallableHeaderSourceUnitV1::validate_exact_sites(",
-        "VerifiedCallableHeaderSourceUnitV1::seal_exact_sites(",
         "NormalAdditionalCallableSiteV1::TopLevel",
         "NormalAdditionalCallableSiteV1::MainMethod",
         "MainMethodHelperUnsupported",
@@ -158,20 +147,6 @@ def check_callable_source(
         "fn discard(self)",
     ):
         require(callable_source, fragment, f"normal callable source law {fragment}")
-    for fragment in (
-        "fn seal_exact_sites(",
-        "fn validate_exact_sites(",
-        "declaration_sites.sort_unstable()",
-        "DuplicateDeclarationSite",
-        "MissingProgramStatement",
-    ):
-        require(header_source, fragment, f"exact-site header owner {fragment}")
-    require(
-        header_view,
-        "fn from_statement_index(",
-        "checked callable declaration-site constructor",
-    )
-
     for test_name in (
         "one_program_owner_exposes_exact_top_level_helper_sites",
         "helper_declaration_reorder_preserves_exact_selected_meaning",
@@ -182,16 +157,6 @@ def check_callable_source(
             f"fn {test_name}(",
             f"normal callable source fixture {test_name}",
         )
-    for test_name in (
-        "exact_sites_keep_one_mixed_program_owner_without_reclassifying_main",
-        "exact_sites_reject_empty_duplicate_missing_and_non_function_rows",
-    ):
-        require(
-            header_source_tests,
-            f"fn {test_name}(",
-            f"exact-site source fixture {test_name}",
-        )
-
     for definition in (
         "struct NormalInstanceBoxSiteV1",
         "struct VerifiedNormalModuleSourceV1",
@@ -570,26 +535,6 @@ def check_callable_source(
     ):
         combined = callable_catalog_source + direct_call_source + direct_call_plan
         require_count(combined, definition, 1, f"sole direct-call owner {definition}")
-    for fragment in (
-        "PreparedOwnerFreeCallableCatalogV1::prepare(",
-        "PreparedCallableCatalogSealV1::prepare(",
-        "catalog_plan.commit(owner_free)",
-    ):
-        require(
-            callable_catalog_source,
-            fragment,
-            f"borrow-only helper catalog preparation {fragment}",
-        )
-    for fragment in (
-        "CatalogSealedResolverContinuationV1::restore(",
-        "from_exact_parts_with_callable_index(",
-        "source.catalog().index()",
-    ):
-        require(
-            direct_call_source,
-            fragment,
-            f"continuation-owned Main resolution {fragment}",
-        )
     for fragment in (
         "profile.direct_calls()",
         "fn discard(self)",

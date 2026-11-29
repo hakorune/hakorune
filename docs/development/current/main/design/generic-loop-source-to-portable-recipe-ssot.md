@@ -411,8 +411,8 @@ S0B has one natural-source projector and one AST-free issuer. The projector
 opens `FunctionSourceViewV1::root()` once, derives the paired callable header
 view from that same declaration, and emits an observation. The issuer in
 `resolved_semantics/generic_g0/` verifies and seals the inventory; it never
-opens AST or re-resolves a binding by name. `SourceCallableDeclarationSiteV1`
-is not a substitute because body-only function input has no Program ordinal.
+opens AST or re-resolves a binding by name. Body-only function input uses
+the function owner to identify header sites.
 
 The common source provenance vocabulary gains an owner-branded header site:
 

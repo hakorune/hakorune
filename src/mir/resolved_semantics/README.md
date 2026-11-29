@@ -1118,13 +1118,12 @@ truth.
 signature, and physical symbol projection are observed once without widening
 the body-oriented `FunctionSyntaxViewV1` or teaching Lower to read raw names.
 
-`VerifiedCallableIndexV1` is the sole callable-header authority. CAT0 seals one
-or more static, non-main, all-`i64` headers through the same deterministic
-`seal_many` path. A singleton Program is ordinary catalog cardinality one; it
-has no separate one-entry seal, sole-header facade, or callable-forest sidecar.
+`VerifiedCallableIndexV1` is the callable-header authority for the App Main
+resolver's exact static i64 headers. The resolver seals individual headers before
+assembling them with `seal_many`.
 
 `CallableFunctionSyntaxViewV1` derives the header and body views from the same
-function AST for CAT0/MP0 resolution. The Program/catalog source unit owns the index once; each
+function AST. Each
 `VerifiedResolvedFunctionV1` stores only exact
 `SourceExprSiteV1 -> ResolvedDirectCallTargetV1` identity rows when a callable
 index is available. Selected observer sealing keeps an unissued
@@ -1150,31 +1149,11 @@ The symbol is never parsed back into source identity. The runtime/plugin
 Box-callable registry, MIR module function table, legacy global resolver, and
 Lower name comparisons are not callable-index authorities.
 
-CAT0-S0 adds a separate Program-owned header source-unit shell. It validates
-the complete top-level surface as one non-empty function-only Program before
-exposing opaque `SourceCallableDeclarationSiteV1` rows. Callers can borrow
-only `CallableHeaderSyntaxViewV1` through those sites; the owned Program, raw
-statement list, function bodies, and a constructor that pairs independent
-Program/catalog products remain hidden. S0 does not validate exact-i64 header
-profiles, issue owners, build a multi-header index, resolve bodies, or connect
-Builder/Lower/runtime behavior. Those responsibilities begin at CAT0-C0a and
-later rows.
-
-CAT0-C0a consumes that S0 source unit into one owner-free candidate product.
-The primary candidate store is declaration-site keyed; exact callable key and
-physical symbol indexes point back to those sites and do not duplicate a
-candidate. Every header must satisfy the exact static non-main all-`i64`
-profile, and duplicate keys reject with both source sites before any
-`FunctionOriginV1` or `FunctionOwnerIdV1` is issued. Candidate sealing still
-does not resolve bodies, create the immutable owned catalog, or connect a
-production caller.
-
 ## Typed instance-call contract frontier (aggregate design stop)
 
 The typed LoopRecipe V2 row is intentionally separate from callable target
-resolution. The current `VerifiedCallableIndexV1` is FreeStatic-only and the
-header source unit is function-header-only; it is not an instance-method
-target issuer. MIR `FunctionSignature`/`EffectMask` and the resolver semantic
+resolution. The current `VerifiedCallableIndexV1` is FreeStatic-only.
+Declared instance-method targets use the source-backed declaration catalog. MIR `FunctionSignature`/`EffectMask` and the resolver semantic
 Home and declaration products are not interchangeable resolver contracts.
 
 Before adding `ResolvedInstanceMethodRefV1`, the resolver must consume the

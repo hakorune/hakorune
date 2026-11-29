@@ -15,12 +15,8 @@ pub(crate) mod borrowed_integer_comparison;
 mod brand_source_relation;
 #[cfg(test)]
 mod brand_source_relation_tests;
-mod callable_catalog;
-mod callable_catalog_candidate;
-mod callable_header_source_unit;
 mod callable_header_view;
 mod callable_index;
-mod callable_module_header_view;
 mod callable_source_ledger;
 mod callable_symbol;
 mod core_method_instance_target;
@@ -99,28 +95,11 @@ pub(crate) use body_shape::{
 pub(crate) use brand_source_relation::{
     BrandCallSourceRelationKindV1, VerifiedBrandCallSourceRelationV1,
 };
-pub(crate) use callable_catalog::{
-    CallableCatalogOwnerSealErrorV1, CallableCatalogSealOutcomeV1,
-    CatalogSealedResolverContinuationV1, PreparedCallableCatalogSealV1,
-    VerifiedCallableCatalogSourceUnitV1, VerifiedCallableCatalogV1,
-};
-pub(crate) use callable_catalog_candidate::{
-    CallableCatalogCandidateSealErrorV1, PreparedOwnerFreeCallableCatalogV1,
-    VerifiedOwnerFreeCallableCatalogSourceUnitV1,
-};
-pub(crate) use callable_header_source_unit::VerifiedCallableHeaderSourceUnitV1;
 pub(crate) use callable_header_view::{CallableFunctionSyntaxViewV1, CallableHeaderSyntaxViewV1};
 pub(crate) use callable_index::{
     CallableIndexSealErrorV1, CallableLookupErrorV1, CallableNamespaceV1, CanonicalCallableKeyV1,
     ExactCallableParamAbiV1, ExactTrivialCallableSignatureV1, ResolvedCallableRefV1,
     VerifiedCallableHeaderV1, VerifiedCallableIndexV1, VerifiedOwnerFreeCallableHeaderV1,
-};
-#[cfg(test)]
-pub(crate) use callable_module_header_view::{
-    CallableModuleHeaderSyntaxErrorV1, CallableModuleHeaderSyntaxViewV1,
-};
-pub(crate) use callable_module_header_view::{
-    LocatedCallableHeaderSyntaxViewV1, SourceCallableDeclarationSiteV1,
 };
 pub(crate) use callable_source_ledger::{
     CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, VerifiedCallableLoopMembershipV1,
@@ -272,12 +251,6 @@ pub use verifier::ResolvedFunctionVerificationErrorV1;
 mod block_expr_tests;
 #[cfg(test)]
 mod body_shape_tests;
-#[cfg(test)]
-mod callable_catalog_candidate_tests;
-#[cfg(test)]
-mod callable_catalog_tests;
-#[cfg(test)]
-mod callable_header_source_unit_tests;
 #[cfg(test)]
 mod callable_source_ledger_contract_tests;
 #[cfg(test)]

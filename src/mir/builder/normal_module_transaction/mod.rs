@@ -19,6 +19,3 @@ pub(in crate::mir::builder) use schema::{
     NormalModuleDraftExpectationV1, NormalModuleEntryRelationV1, NormalModuleTransactionDraftV1,
     NormalModuleTransactionSchemaV1,
 };
-
-#[cfg(test)]
-mod tests;
