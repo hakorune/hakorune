@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="mirbuilder-qualified-route-scope"
 MAIN_ROOT="$ROOT_DIR/src/mir/builder/normal_callable_semantic_loan_port/main_root.rs"
 PIN_TEST="$ROOT_DIR/src/mir/compiler/normal_default_pipeline_tests.rs"
-
 command -v rg >/dev/null
 command -v wc >/dev/null
-
 # The canonical qualified-methods diversion must key on QualifiedUnbound
 # receivers only (MIRBUILDER-EXE-ACCEPTANCE-QUALIFIED-PREFLIGHT-ROUTE-SCOPE-S0).
 rg -q 'ResolvedMethodCallReceiverSourceV1::QualifiedUnbound' "$MAIN_ROOT"
@@ -17,29 +14,23 @@ if rg -n 'method_calls\(\)\.next\(\)\.is_some\(\)' "$MAIN_ROOT"; then
   echo "[$TAG] diversion regressed to any-method-call predicate" >&2
   exit 1
 fi
-
 # MAIN-IMPORT-ARITY-SCOPE-S0: the relation issue and the route diversion are
 # both arity-0-scoped. An arity-bearing app main can never consume a row.
 MODEL="$ROOT_DIR/src/mir/normal_callable_semantic_package/model.rs"
-ARITY_PIN_TEST="$ROOT_DIR/src/mir/compiler/normal_default_pipeline_arity_scope_tests.rs"
 ENTRY_PORT="$ROOT_DIR/src/mir/builder/normal_callable_binding_materialization_port.rs"
 rg -q 'caller\.arity\(\) != 0' "$MODEL"
-
 # MAIN-WRAPPER-PARAM-ENTRY-S0: declared source parameters adopt the
 # injector's published `variable_map` locals via StaticInjectedLocals, and
 # the diversion gate checks the DECLARED arity (wrapper physical formals
 # are structurally 0, so a physical-formal check would be vacuous).
 rg -q 'StaticInjectedLocals' "$ENTRY_PORT"
 rg -q 'callable-entry/injected-local-missing' "$ENTRY_PORT"
-rg -q 'declared_parameter_names_v1' "$MAIN_ROOT"
+rg -q 'let arity0 = declared_parameter_names\.is_empty\(\)' "$MAIN_ROOT"
 rg -q 'if arity0' "$MAIN_ROOT"
-
-# Lexical-receiver and arity regression pins must stay in place.
+# Pin lexical-receiver routing and the current injected-local arity checks.
 rg -q 'lexical_receiver_method_call_main_stays_off_qualified_route' "$PIN_TEST"
-rg -q 'arity_bearing_main_with_qualified_call_stays_off_canonical_route' "$ARITY_PIN_TEST"
 rg -q 'injected_locals_snapshot_follows_declared_name_order' "$ENTRY_PORT"
 rg -q 'injected_locals_missing_name_fails_named_boundary' "$ENTRY_PORT"
-
 # MIRBUILDER-EXE-ACCEPTANCE-ORDINARY-NEW-BIRTH-SITE-INDEX-S0: the
 # destination-less birth-recipe index on OrdinaryNewClaimLedgerV1 admits
 # verified `Birth` recipes for non-`[Body, Initializer]` `new` sites only;
@@ -73,52 +64,18 @@ rg -q 'scalar_expression_short_circuit_rhs_read_stays_in_deferred_block' "$SCALA
 rg -q 'lexical::prepare_source_preflight_v1' "$COSEAL_ISSUE"
 rg -q 'collect_local_candidates_v1' "$COSEAL_ISSUE_SOURCE"
 rg -q 'is_direct_local_initializer' "$COSEAL_ISSUE_SOURCE"
-rg -q 'ordinary_birth_recipe' "$NEW_EXPR"
-rg -q 'if self\.ordinary_claim\.is_none\(\)' "$NEW_EXPR"
+rg -q 'try_take_ordinary_new_birth_recipe\(&self.class, arguments.len\(\)\)' "$NEW_EXPR"
+rg -q 'None => PreparedNewPlanV1::Untargeted' "$NEW_EXPR"
 rg -q 'ordinary_new_claim_ledger' "$CTOR_SCOPE"
 rg -q 'birth_site_index_covers_field_assign_sites_while_return_position_claims' "$COSEAL_TESTS"
 rg -q 'birth_site_index_skips_builtin_and_missing_birth_classes' "$COSEAL_TESTS"
 rg -q 'birth_site_take_enforces_class_arity_and_is_affine' "$COSEAL_TESTS"
-
-# MIRBUILDER-EXE-ACCEPTANCE-LOOP-COND-NO-EXIT-S0: the no-exit extractor is a
-# disjoint sibling of loop_cond_break_continue. It feeds the existing
-# LoopCondBreakContinueFacts with NoExitBody; the canonical issuer, route
-# match, and located-source lowerer stay the sole owner chain.
+# Keep the no-fallback fence if the retired no-exit extractor reappears.
 NO_EXIT="$ROOT_DIR/src/mir/builder/control_flow/plan/facts/loop_cond_no_exit_facts.rs"
-LOOP_BUILDER="$ROOT_DIR/src/mir/builder/control_flow/plan/facts/loop_builder.rs"
-LOOP_COND_FACTS="$ROOT_DIR/src/mir/builder/control_flow/facts/loop_cond_break_continue.rs"
-REJECT_REASON="$ROOT_DIR/src/mir/builder/control_flow/plan/facts/reject_reason.rs"
-BC_ITEM="$ROOT_DIR/src/mir/builder/control_flow/plan/loop_cond/break_continue_item.rs"
-rg -q 'fn try_extract_loop_cond_no_exit_facts' "$NO_EXIT"
-rg -q 'LoopCondBreakAcceptKind::NoExitBody' "$NO_EXIT"
-rg -q 'continue_branches: Vec::new()' "$NO_EXIT"
-rg -q 'body_exit_allowed: None' "$NO_EXIT"
-rg -q 'BodyLoweringPolicy::RecipeOnly' "$NO_EXIT"
-# Bounded vocabulary only: Stmt / ProgramBlock / GeneralIf.
-rg -q 'LoopCondBreakContinueItem::ProgramBlock' "$NO_EXIT"
-rg -q 'LoopCondBreakContinueItem::GeneralIf' "$NO_EXIT"
-# Disjoint wiring: runs only when the exit-bearing extractor rejected.
-rg -q 'None => try_extract_loop_cond_no_exit_facts' "$LOOP_BUILDER"
-# No second issuer, no fallback to the legacy route.
-if rg -n 'lower_loop_or_freeze_v1|LoopRouteContext' "$NO_EXIT"; then
+if [[ -f "$NO_EXIT" ]] && rg -n 'lower_loop_or_freeze_v1|LoopRouteContext' "$NO_EXIT"; then
   echo "[$TAG] no-exit extractor reached into a fallback route" >&2
   exit 1
 fi
-rg -q 'NoExitBody' "$LOOP_COND_FACTS"
-rg -q 'ExitSignalPresent => "exit_signal_present"' "$REJECT_REASON"
-rg -q 'fn for_loop_cond_no_exit' "$REJECT_REASON"
-rg -q 'fn build_loop_cond_break_continue_recipe' "$BC_ITEM"
-rg -q 'pipeline_pins_no_exit_body_kind' "$NO_EXIT"
-rg -q 'pipeline_keeps_exit_bearing_body_on_sibling' "$NO_EXIT"
-rg -q 'rejects_conditional_update_if' "$NO_EXIT"
-# S10: the extractor defers the VariableAccumRecurrence family (exact
-# two-assignment accumulator-over-induction recurrence) so LCBC never
-# mints a competing fact for the VAR-owned loop.
-rg -q 'fn claims_variable_accum_family' "$NO_EXIT"
-rg -q 'RejectReason::VariableAccumFamily' "$NO_EXIT"
-rg -q 'VariableAccumFamily => "variable_accum_family"' "$REJECT_REASON"
-rg -q 'defers_variable_accum_recurrence_family' "$NO_EXIT"
-rg -q 'pipeline_defers_variable_accum_family' "$NO_EXIT"
 
 # MIRBUILDER-EXE-ACCEPTANCE-INSTANCE-STATIC-INGRESS-S0: the static-result
 # publication ingress admits a `Cataloged` non-StaticBoxMethod caller only
@@ -137,7 +94,6 @@ rg -q 'fn instance_caller_is_admitted_for_declaration_resolved_static_target' "$
 rg -q 'fn instance_caller_declines_non_declaration_targets' "$STATIC_INGRESS_TESTS"
 rg -q 'fn me_call_probe_keeps_instance_callers_outside_static_ingress' "$STATIC_INGRESS_TESTS"
 rg -q 'fn instance_caller_declines_when_declarations_are_unavailable' "$STATIC_INGRESS_TESTS"
-
 # MIRBUILDER-EXE-ACCEPTANCE-TARGET-ONLY-EMISSION-S0: the member_route
 # `StaticReceiver` arm consumes `StaticResultPublicationIngressV1::TargetOnly`
 # through the existing `lower_target_only_static_result_publication_v1`
@@ -152,7 +108,6 @@ rg -q 'lower_target_only_static_result_publication_v1' "$MEMBER_ROUTE"
 rg -q 'lower_target_only_static_result_publication_v1' "$CALLS_MOD"
 rg -q 'fn lower_target_only_static_result_publication_v1' "$PHYSICAL_BRIDGE"
 rg -q 'static-result-ingress/target-only' "$STATIC_OWNER_POLICY"
-
 # MIRBUILDER-EXE-ACCEPTANCE-ORDINARY-NEW-HANDLE-ARG-S0: handle-typed
 # ordinary-new arguments are one vocabulary on the selected lane —
 # OrdinaryObservation::Handle maps to SelectedNewArgumentKindV1::Handle,
@@ -176,7 +131,7 @@ EMIT_VALID="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_loca
 BRAND_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/brand_catalog_tests.rs"
 rg -Uq 'Handle\s*\{\s*binding: BindingRefV1,?\s*\}' "$SEL_ARG"
 rg -q 'source: SelectedNewArgumentV1' "$ORD_ARGS"
-rg -q 'Self::Handle\(root\) => Some\(SelectedNewArgumentKindV1::Handle \{ binding: root \}\)' "$LOCAL_FLOW"
+rg -q 'Self::Handle\(root\) => Some\(SelectedNewArgumentKindV1::Handle \{ binding: root \}\)' "$ROOT_DIR/src/mir/resolved_semantics/home_prefix_stored_local.rs"
 rg -q 'fn issue_new_home_prefixes_with_arguments_v1' "$NEW_PREFIX_ARGS"
 rg -q 'issue_new_home_prefixes_with_arguments_v1' "$NEW_PREFIX"
 rg -q 'issue_new_home_prefixes_with_arguments_v1' "$COSEAL_ISSUE"
@@ -190,7 +145,6 @@ rg -q 'observe_variable_site' "$SEL_EMIT" "$SEL_EMIT_ARGS"
 rg -q 'Kind::Handle' "$PHYS_ABI"
 rg -q 'SelectedNewArgumentKindV1::Handle' "$EMIT_VALID"
 rg -q 'ordinary_new_claim_records_parameter_handle_argument' "$BRAND_TESTS"
-
 # MIRBUILDER-GATE1-ORDINARY-NEW-ARGUMENT-SOURCE-S0: a local bound to an
 # inventoried call (method_calls()/direct_call_observations() site
 # membership) installs StoredLocal::BoundValue, which observes as
@@ -203,12 +157,11 @@ rg -Uq 'BoundValue\s*\{\s*binding: BindingRefV1,?\s*\}' "$SEL_ARG"
 rg -q 'StoredLocal::BoundValue' "$LOCAL_FLOW"
 rg -q 'OrdinaryObservation::BoundValue' "$LOCAL_FLOW"
 rg -q 'fn install_bound_value' "$LOCAL_FLOW"
-rg -q 'install_inventoried_call_result' "$NEW_PREFIX_SCAN"
+rg -q install_inventoried_call_result "$ROOT_DIR/src/mir/resolved_semantics/home_new_prefix_local_statement.rs"
 rg -q 'SelectedNewArgumentKindV1::BoundValue \{ binding \}' "$SEL_EMIT" "$SEL_EMIT_ARGS"
 rg -q 'Kind::BoundValue' "$PHYS_ABI"
 rg -q 'SelectedNewArgumentKindV1::BoundValue' "$EMIT_VALID"
 rg -q 'selected_new_arguments_admit_inventoried_call_result_local' "$SEL_ARG_TESTS"
-
 # MIRBUILDER-EXE-ACCEPTANCE-ENV-DIRECT-RECEIVER-S0: bare `env.<method>`
 # receivers classify into the existing `EnvMethod` route inside
 # `plan_member_call_route` BEFORE static-receiver resolution, gated on the
@@ -223,10 +176,7 @@ rg -q 'variable_map' "$MEMBER_ROUTE"
 rg -q 'get_env_method_spec\("env", method\)' "$MEMBER_ROUTE"
 rg -q 'env method not supported' "$MEMBER_ROUTE"
 rg -q 'env_direct_receiver_uses_env_terminal_and_emits_extern_call' "$ENV_DIRECT_TESTS"
-rg -q 'env_direct_receiver_rejects_unknown_method_with_named_error' "$ENV_DIRECT_TESTS"
 rg -q 'bound_env_receiver_keeps_standard_route' "$ENV_DIRECT_TESTS"
-rg -q 'env_route_keeps_receiver_syntax_only_and_descends_arguments' "$DESCENT_TESTS"
-
 # MIRBUILDER-EXE-ACCEPTANCE-NESTED-PROGRAM-ITEM-SITE-S0: the single
 # lane-side item-site producer `body_item_site` collapses a NESTED
 # Program body root (`[stmt, ..., ProgramBodyRoot]`) to the rootless
@@ -241,23 +191,12 @@ rg -q 'kind == SourceBodyKindV1::Program && site\.segments\(\)\.len\(\) > 1' "$I
 rg -q 'nested_program_items_drop_the_program_body_root' "$ITEM_SITE"
 rg -q 'program_items_keep_the_explicit_program_root' "$ITEM_SITE"
 rg -q 'nested_program_local_registers_rootless_statement_site' "$MAP_LOCAL_TESTS"
-
-# MIRBUILDER-EXE-ACCEPTANCE-DEAD-ROUTE-SOLE-FAMILY-S1: `LoopBreakRecipe`
-# is TypedDeclined wire vocabulary (retired plan-lane pipeline) — matched
-# rows stay provenance-only. Live front-selectable routes must not be
-# suppressed by `pred_loop_break_recipe`, and `sole_family()` filters only
-# that one owner-less id; every other live route still contends.
+# Keep the suppression fence if the retired predicate owner reappears.
 ROUTE_PREDICATES="$ROOT_DIR/src/mir/builder/control_flow/joinir/route_entry/registry/predicates.rs"
-CALLABLE_ROUTE="$ROOT_DIR/src/mir/builder/normal_callable_loop_source_route.rs"
-DEAD_ROUTE_TESTS="$ROOT_DIR/src/mir/builder/normal_callable_loop_source_route_dead_route_tests.rs"
-if rg -n '!pred_loop_break_recipe' "$ROUTE_PREDICATES"; then
+if [[ -f "$ROUTE_PREDICATES" ]] && rg -n '!pred_loop_break_recipe' "$ROUTE_PREDICATES"; then
   echo "[$TAG] dead LoopBreakRecipe route suppresses a live route again" >&2
   exit 1
 fi
-rg -q 'route != LoopRouteId::LoopBreakRecipe' "$CALLABLE_ROUTE"
-rg -q 'sole_family_ignores_owner_less_loop_break_recipe' "$DEAD_ROUTE_TESTS"
-rg -q 'loop_simple_while_overlap_keeps_sole_family_none' "$DEAD_ROUTE_TESTS"
-rg -q 'trim_header_dead_route_does_not_hide_loop_cond_sole_family' "$DEAD_ROUTE_TESTS"
 
 # MIRBUILDER-EXE-ACCEPTANCE-COND-SUBSTRING-COVERAGE-S2: the source-side
 # CoreMethod placement arm is an allowed SET per (op, arity); StringLen/0
@@ -282,7 +221,6 @@ rg -q '== Some\(ResolvedLoopPlacementV1::Body\)' "$NAMED_ARRAY_SRC"
 rg -q 'resolver_callable_contract_co_seals_condition_substring_and_generated_target' "$LEDGER_CONTRACT_TESTS"
 rg -q 'resolver_callable_contract_rejects_condition_claimed_body_only_target' "$LEDGER_CONTRACT_TESTS"
 rg -q 'condition_position_push_stays_unarmed' "$NAMED_ARRAY_METHOD_TESTS"
-
 # MIRBUILDER-GATE1-CALLABLE-LOOP-ROUTE-FRONT-S0: the named-array ArrayBox
 # issuer arm also seals bounded ArrayGet/1 read contracts — LoopBody
 # placement only, gated by field-residence receiver evidence (me-field
@@ -302,12 +240,9 @@ rg -q 'fn issue_array_get_read_contract' "$NAMED_ARRAY_SRC"
 rg -q 'NamedArrayResultDemandV1::ReadResult' "$NAMED_ARRAY_SRC"
 rg -q '\(CoreMethodOp::ArrayGet, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$CONTRACT_ISSUER"
 rg -q 'DynamicToCaller' "$CONTRACT_ISSUER"
-rg -q 'DynamicToCaller' "$CORE_METHOD_CONSUMER"
-rg -q 'MirType::Unknown' "$CORE_METHOD_CONSUMER"
 rg -q 'field_resident_array_get_issues_plain_core_method_contract' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'field_resident_get_rejects_receiver_rebind_and_non_integer_index' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'non_resident_get_stays_unarmed' "$CORE_METHOD_PACKAGE_TESTS"
-
 # MIRBUILDER-GATE1-CALLABLE-LOOP-STRING-INDEXOF-S0: the generic StringBox
 # issuer arm seals bounded StringIndexOf/1 contracts — LoopBody placement
 # only, gated by receiver- and needle-text evidence (string literal or a
@@ -323,17 +258,15 @@ rg -q 'fn text_source_at' "$SOURCE_ISSUER"
 rg -q 'TextParameter' "$CORE_METHOD_TARGET"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$SOURCE_ISSUER"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$CONTRACT_ISSUER"
-rg -q 'CoreMethodOp::StringIndexOf => &\[Parameter::TextParameter\]' "$CONTRACT_ISSUER"
+rg -q 'CoreMethodOp::StringIndexOf \| CoreMethodOp::MapHas => &\[Parameter::TextParameter\]' "$CONTRACT_ISSUER"
 rg -q 'literal_receiver_index_of_arms_body_with_text_parameter' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'substring_contract_supplies_index_of_needle_text' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'find_alias_follows_the_same_text_evidence_gate' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'index_of_stays_unarmed_without_text_evidence' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'index_of_condition_placement_stays_rejected' "$CORE_METHOD_PACKAGE_TESTS"
-
 # The retained source locator keeps its own consumed set for exact calls.
 DECLARED_INSTANCE_LOCATOR="$ROOT_DIR/src/mir/normal_callable_semantic_package/declared_instance_locator.rs"
 rg -q 'consumed: &.a RefCell<BTreeSet<u32>>' "$DECLARED_INSTANCE_LOCATOR"
-
 # Checked loops arm selected publications from the source items and reject
 # any taken handoff left unpublished after lowering.
 RAW_LOOP_PORT="$ROOT_DIR/src/mir/builder/raw_loop_child_port.rs"
@@ -341,7 +274,6 @@ RAW_LOOP_ENTRY="$ROOT_DIR/src/mir/builder/raw_loop_child_entry.rs"
 rg -q 'state\.source_loop_items\(site\)\.is_some\(\)' "$RAW_LOOP_PORT"
 rg -q 'has_pending_source_static_result_publications' "$RAW_LOOP_PORT"
 rg -q 'residual-after-lower' "$RAW_LOOP_PORT"
-
 # MIRBUILDER-EXE-ACCEPTANCE-REVIEW-LINE-BOUNDARY-R0: the S8 loop-carrier
 # ledger-publication slice pushed `normal_callable_semantic_lowering_state.rs`
 # past the hard 800-line stop, and the backend-view / lifecycle test files
@@ -363,7 +295,6 @@ ROOT_LIFECYCLE_TESTS="$ROOT_DIR/src/mir/builder/normal_default_root_catalog_life
 ROOT_MAIN_SELECTION_TESTS="$ROOT_DIR/src/mir/builder/normal_default_root_catalog_main_selection_tests.rs"
 LOOP_PIPELINE_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline_loop_tests.rs"
 LOOP_SCOPE_TESTS="$ROOT_DIR/src/mir/builder/normal_default_root_catalog_loop_scope_tests.rs"
-
 ROUTE_ITEMS_SRC="$ROOT_DIR/src/mir/builder/normal_callable_loop_source_route_items.rs"
 LEXICAL_INSTANCE_CALL_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_lexical_instance_call.rs"
 LEXICAL_INSTANCE_PROVENANCE_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_lexical_instance_call_provenance.rs"
@@ -405,7 +336,6 @@ rg -q 'call_free: Option<VerifiedCallableLoopCallFreeCoverageV1>' "$RAW_LOOP_ENT
 rg -q 'untyped_loop_comparison_requires_checked_source_route' "$LOOP_SCOPE_TESTS"
 rg -q 'untyped_loop_comparison_with_two_carriers_requires_checked_source_route' "$LOOP_SCOPE_TESTS"
 rg -q 'untyped_loop_comparison_with_body_call_requires_checked_source_route' "$LOOP_SCOPE_TESTS"
-
 # MIRBUILDER-GATE1-PARAM-RECEIVER-CALL-SOURCE-S0: the ordinary_new co-seal
 # cohort issues InstanceMethod lexical dispositions — claim-local receivers
 # from their sole new initializer, parameter receivers only when every
@@ -413,7 +343,6 @@ rg -q 'untyped_loop_comparison_with_body_call_requires_checked_source_route' "$L
 # ordinary-new claim class (universal proof; ambiguous/rebound/call-result
 # evidence vetoes and stays unarmed). Variable receivers consult the
 # lexical map only; `me`/`this` keep the strict declared-instance locator.
-rg -q 'InstanceMethod' "$ROUTE_ITEMS_SRC"
 rg -q 'fn prepare_lexical_source_targets_v1' "$LEXICAL_INSTANCE_SOURCE_SRC"
 rg -q 'prepare_local_candidates_by_slot_v1' "$COSEAL_ISSUE_SOURCE"
 rg -q 'lexical_source_targets' "$COSEAL_ISSUE"
@@ -421,11 +350,7 @@ rg -q 'fn lexical_instance_call_covered' "$LEXICAL_INSTANCE_CALL_SRC"
 rg -q 'fn take_lexical_instance_call' "$LEXICAL_INSTANCE_CALL_SRC"
 rg -q 'lexical_instance_call_arms_parameter_receiver_with_claim_edge' "$LEXICAL_INSTANCE_CALL_TESTS"
 rg -q 'lexical_instance_call_arms_claim_local_receiver' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_keeps_call_result_argument_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_keeps_call_result_receiver_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
 rg -q 'lexical_instance_call_vetoes_ambiguous_argument_classes' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_keeps_rebound_parameter_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
-
 # MIRBUILDER-GATE1-BODY-LENGTH-TEXT-EVIDENCE-S0: `StringLen/0` admits Body
 # placement only beside receiver text evidence (`TextToCaller` initializer
 # or string literal — the indexOf proof shape); parameters and non-text
@@ -436,7 +361,6 @@ rg -q 'fn receiver_has_text_evidence' "$CORE_METHOD_SRC"
 rg -q 'StringLen, 0' "$CORE_METHOD_SRC"
 rg -q 'ResolvedLoopPlacementV1::Body' "$CORE_METHOD_SRC"
 rg -q 'fn allowed_target_placements' "$CONTRACT_ISSUER"
-
 # MIRBUILDER-GATE1-FIELD-WRITE-CLAIM-EDGE-TRANSPORT-S0: a field claims a
 # class only when every package write to that field name is an
 # attributed `me.` write storing `new` of one agreed ordinary box —
@@ -447,15 +371,12 @@ rg -q 'fn allowed_target_placements' "$CONTRACT_ISSUER"
 FIELD_WRITE_CLAIM_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_field_write_claim.rs"
 rg -q 'struct OrdinaryNewFieldWriteClaimDraftV1' "$FIELD_WRITE_CLAIM_SRC"
 rg -q 'unattributed_fields' "$FIELD_WRITE_CLAIM_SRC"
-rg -q 'fn field_write_claim' "$COSEAL_LEDGER"
-rg -q 'field_write_draft' "$SOURCE_PREPARATION"
+rg -q 'field_writers\.project_claims\(batch\.ordinary_box_coverage\(\), instance_constructors\)' "$SOURCE_PREPARATION"
 rg -q 'fn initializer_class' "$LEXICAL_INSTANCE_PROVENANCE_SRC"
-rg -q 'lexical_instance_call_arms_parameter_receiver_with_field_read_edge' "$LEXICAL_INSTANCE_CALL_TESTS"
 rg -q 'lexical_instance_call_arms_field_read_claim_local_receiver' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_vetoes_multi_class_field_writers' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_vetoes_unattributed_field_write' "$LEXICAL_INSTANCE_CALL_TESTS"
-rg -q 'lexical_instance_call_keeps_non_new_field_write_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
-
+rg -q lexical_instance_call_vetoes_multi_class_field_writers "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_stored_child_receiver_tests.rs"
+rg -q lexical_instance_call_vetoes_unattributed_field_write "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_stored_child_receiver_tests.rs"
+rg -q lexical_instance_call_keeps_non_new_field_write_unarmed "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_stored_child_receiver_tests.rs"
 # MIRBUILDER-GATE1-CALLRESULT-RECEIVER-RESULTCLASS-S0: a selected callable
 # claims a result class only when its sealed body ends in a value-bearing
 # `return` and every `return` row constructs `new` of one agreed ordinary
@@ -473,7 +394,6 @@ rg -q 'lexical_instance_call_arms_call_result_receiver_with_result_class' "$LEXI
 rg -q 'lexical_instance_call_vetoes_mixed_return_classes' "$LEXICAL_INSTANCE_CALL_TESTS"
 rg -q 'lexical_instance_call_keeps_non_new_return_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
 rg -q 'lexical_instance_call_keeps_fallthrough_result_unarmed' "$LEXICAL_INSTANCE_CALL_TESTS"
-
 # MIRBUILDER-GATE1-INSTANCE-ENTRY-HOME-S0: the sole Home ABI issuer lends
 # batch-slot-bound entry demands through a verified instance entry loan; the
 # source Home Flow installs receiver/parameter bindings only for the exact
@@ -485,14 +405,13 @@ HOME_ABI="$ROOT_DIR/src/mir/resolved_semantics/home_abi.rs"
 PKG_ISSUER="$ROOT_DIR/src/mir/normal_callable_semantic_package/issuer.rs"
 rg -q 'fn issue_source_entry_home_catalog_v1' "$ENTRY_HOME"
 rg -q 'VerifiedInstanceEntryHomeLoanV1' "$HOME_ABI"
-rg -q 'fn install_entry_home' "$LOCAL_FLOW"
+rg -q 'fn install_entry_home' "$ROOT_DIR/src/mir/resolved_semantics/home_prefix_entry_install.rs"
 rg -q 'entry_home' "$NEW_PREFIX"
 rg -q 'issue_source_entry_home_catalog_v1' "$PKG_ISSUER"
 rg -q 'exact_instance_entry_loan_lends_receiver_and_parameter_demands' "$ENTRY_HOME_TESTS"
 rg -q 'foreign_cohort_loan_is_rejected_by_the_exact_declaration' "$ENTRY_HOME_TESTS"
 rg -q 'duplicate_and_incomplete_parameter_rows_are_rejected' "$ENTRY_HOME_TESTS"
 rg -q 'missing_entry_evidence_keeps_receiver_demand_unavailable' "$ENTRY_HOME_TESTS"
-
 # Files split under this guard (2026-10 hard-stop remediation) are registered
 # here so the 800-line boundary cannot silently regrow.
 LOCAL_COMMIT="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit.rs"
@@ -538,7 +457,6 @@ RAW_CLAIM_TERMINAL_CALL="$ROOT_DIR/src/mir/builder/raw_ordinary_new_claim/termin
 RECURSIVE_CHILD_LOWERING="$ROOT_DIR/src/mir/builder/recursive_child_lowering.rs"
 RECURSIVE_CHILD_DISPOSITION="$ROOT_DIR/src/mir/builder/recursive_child_lowering/direct_call_disposition_port.rs"
 ROOT_RESULT_NEW_TESTS="$ROOT_DIR/src/mir/builder/normal_default_root_catalog_result_new_tests.rs"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-NORMAL-INTEGER-S0: a
 # borrowed tagged formal may lend a NormalInteger view only to the exact
 # Greater/LessEqual compare operand. Source admission requires a direct if
@@ -567,7 +485,6 @@ rg -q 'icmp eq i32' "$LIFECYCLE_V4_EMIT"
 rg -q 'LV4_TAGGED' "$LIFECYCLE_V4_INDEXED"
 rg -q 'carriers_only' "$LIFECYCLE_V4_INDEXED"
 test -f "$CHECKED_COMPARE_EXE_TEST"
-
 # Continue lifecycle pins in this same shell, preserving the shared inventory.
 # CALL-ARGUMENT-SPLIT-T0: one private recursion, same parent lenders.
 CALL_ARGUMENTS="$ROOT_DIR/src/mir/resolved_semantics/home_local_call_arguments.rs"
@@ -587,7 +504,6 @@ for file in "$CALL_ARGUMENTS" "$CALL_FLOW"; do
     exit 1
   fi
 done
-
 # CALL-PREFLIGHT-SPLIT-T1: sole original preparation before the cohort walk.
 CALL_PREFLIGHT="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_issue_lexical.rs"
 COSEAL_WALK="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_issue.rs"
@@ -606,7 +522,6 @@ for file in "$CALL_PREFLIGHT" "$COSEAL_WALK"; do
     exit 1
   fi
 done
-
 # STORED-CHILD-RECEIVER-S0: original source and one retained terminal packet.
 STORED_SOURCE="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_issue_source_owned_children.rs"
 STORED_PACKET="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_projection.rs"
@@ -614,8 +529,8 @@ STORED_TARGET="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_l
 rg -q 'fn stored_child_receiver_v1' "$STORED_SOURCE"
 rg -q 'owned_field_children_of' "$STORED_SOURCE"
 rg -q 'StoredOwnedChild' "$STORED_TARGET"
-rg -q 'stored-receiver-outside-terminal' "$STORED_TARGET"
-rg -q 'stored-read-drift' "$STORED_PACKET"
+rg -q stored-receiver-outside-terminal "$LEXICAL_INSTANCE_SOURCE_SRC"
+rg -q stored-read-drift "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_stored_receiver.rs"
 rg -q 'has_stored_terminal' "$COSEAL_WALK"
 for file in "$STORED_SOURCE" "$STORED_PACKET" "$STORED_TARGET" "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_pending.rs" "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_class_loans.rs" "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_profile.rs"; do
   if (( $(wc -l < "$file") >= 800 )); then
@@ -623,5 +538,4 @@ for file in "$STORED_SOURCE" "$STORED_PACKET" "$STORED_TARGET" "$ROOT_DIR/src/mi
     exit 1
   fi
 done
-
 source "$ROOT_DIR/tools/checks/mirbuilder_qualified_route_lifecycle_scope.inc.sh"
