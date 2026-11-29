@@ -14,43 +14,12 @@ use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::i
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-#[derive(Debug)]
-pub(in crate::mir::normal_callable_semantic_package) struct VerifiedStaticForwardedActualV1 {
-    original: Rc<StaticIncomingSourceV1>,
-    caller_formal: BindingRefV1,
-    actual: PreparedBorrowedFormalActualV1,
-}
-
-impl VerifiedStaticForwardedActualV1 {
-    pub(in crate::mir::normal_callable_semantic_package) fn actual(
-        &self,
-    ) -> &PreparedBorrowedFormalActualV1 {
-        &self.actual
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package) fn corroborates(
-        &self,
-        original: &Rc<StaticIncomingSourceV1>,
-        caller_formal: BindingRefV1,
-    ) -> bool {
-        Rc::ptr_eq(&self.original, original)
-            && self.caller_formal == caller_formal
-            && original.argument_sites() == [self.actual.site.clone()]
-            && original.parameters().len() == 1
-            && original.parameters()[0].binding == self.actual.formal
-            && self.actual.ordinal == 0
-            && matches!(&self.actual.source,
-                BorrowedFormalActualSourceV1::Forwarded { binding, formal }
-                    if *formal == self.caller_formal && binding.owner() == self.caller_formal.owner())
-    }
-}
-
-pub(in crate::mir::normal_callable_semantic_package) fn issue_original_static_forwarded_actual_v1(
+pub(super) fn checked_selected_static_forwarded_actual_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     pending: &PendingBorrowedFormalActualsV1,
     original: &Rc<StaticIncomingSourceV1>,
     caller_formal: BindingRefV1,
-) -> Result<VerifiedStaticForwardedActualV1, String> {
+) -> Result<PreparedBorrowedFormalActualV1, String> {
     let reason = "borrowed-static/selected-forwarded-actual-unavailable";
     let reject = || freeze(reason);
     let [formal] = original.parameters() else {
@@ -73,11 +42,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_original_static_fo
     {
         return Err(reject());
     }
-    Ok(VerifiedStaticForwardedActualV1 {
-        original: Rc::clone(original),
-        caller_formal,
-        actual,
-    })
+    Ok(actual)
 }
 
 /// Source-only decision 27. The selected read uses the resolver's reaching
@@ -666,15 +631,12 @@ impl OrdinaryNewClaimLedgerV1 {
                 .static_arguments
                 .get(&(site.clone(), *ordinal))
                 .ok_or_else(|| freeze("static-one/forward-source-missing"))?;
-            let issued = super::static_selected_actual::issue_original_static_forwarded_actual_v1(
+            let actual = checked_selected_static_forwarded_actual_v1(
                 source,
                 &self.borrowed_formal_actuals,
                 &original,
                 fact.formal(),
             )?;
-            if !issued.corroborates(&original, fact.formal()) {
-                return Err(freeze("static-one/forward-identity"));
-            }
             let staged = self
                 .borrowed_formal_actuals
                 .get(site)
@@ -706,7 +668,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     completion,
                     staged,
                     StaticInputEvidenceV1::Forwarded,
-                    Box::new([issued.actual().clone()]),
+                    Box::new([actual]),
                     None,
                 ),
             ));

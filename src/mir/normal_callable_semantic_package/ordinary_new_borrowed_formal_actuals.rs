@@ -35,9 +35,6 @@ mod static_numeric_evidence;
 #[path = "ordinary_new_borrowed_static_selected_actual.rs"]
 mod static_selected_actual;
 pub(in crate::mir::normal_callable_semantic_package) use static_selected_actual::original_tagged_forward_at_v1;
-pub(in crate::mir::normal_callable_semantic_package) use static_selected_actual::{
-    issue_original_static_forwarded_actual_v1, VerifiedStaticForwardedActualV1,
-};
 
 /// Revalidate a passive Object input without lending executable arguments.
 pub(super) fn revalidate_passive_object_incoming_v1(
