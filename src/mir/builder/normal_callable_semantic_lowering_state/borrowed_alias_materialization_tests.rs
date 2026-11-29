@@ -172,23 +172,11 @@ fn borrowed_alias_materialization_completes_proved_reuse_chain() {
             .record_completed_local(site, &completed(72, 72, false))
             .unwrap();
         assert_eq!(state.values.get(&binding), Some(&ValueId(72)));
-        let dynamic_entry = state.dynamic_origins.local_entry(binding);
-        if index == 0 {
-            assert!(
-                dynamic_entry.is_some(),
-                "direct formal alias must use existing dynamic alias arm"
-            );
-        }
-        if let Some(row) = dynamic_entry {
-            assert_eq!(row.formal(), formal);
-            assert_eq!(row.initializer(), ValueId(72));
-            assert_eq!(row.local(), ValueId(72));
+        let origin = state.dynamic_origins.current_origin(binding, ValueId(72));
+        if index == 0 || origin.is_some() {
+            assert_eq!(origin, Some(formal));
         }
     }
-    assert_eq!(
-        state.dynamic_origins.value_origin(ValueId(72)),
-        Some(formal)
-    );
     let mut count = 0;
     state
         .ordinary_new_claim_ledger
@@ -243,7 +231,7 @@ fn borrowed_alias_materialization_completes_source_loop_local_reuse() {
     let binding = state.locals[&site][0];
     assert_eq!(state.values.get(&binding), Some(&ValueId(72)));
     assert_eq!(
-        state.dynamic_origins.value_origin(ValueId(72)),
+        state.dynamic_origins.current_origin(binding, ValueId(72)),
         Some(state.parameters[0])
     );
 }

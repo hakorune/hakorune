@@ -78,28 +78,11 @@ fn skip_while_source_seals_complete_dynamic_formals_and_exact_carrier() {
         vec![0, 1, 2, 3]
     );
     assert_eq!(product.local_initializations().len(), 1);
-    assert_eq!(product.loops().len(), 1);
-    assert_eq!(product.loops()[0].carriers().len(), 1);
-    assert_eq!(
-        product.loops()[0].carriers()[0].local,
-        product.local_initializations()[0].local()
-    );
-    assert_eq!(product.loops()[0].carriers()[0].condition_reads().len(), 1);
-    assert_eq!(product.loops()[0].carriers()[0].body_rebinds().len(), 1);
     assert_eq!(
         product.formals()[1].binding(),
         product.local_initializations()[0].formal()
     );
     assert_eq!(product.owner(), product.formals()[0].binding().owner());
-    assert_eq!(
-        product.loops()[0]
-            .membership()
-            .source()
-            .site()
-            .node()
-            .segments(),
-        &[crate::mir::resolved_semantics::SourcePathSegmentV1::Body(1)]
-    );
 }
 
 #[test]
@@ -126,7 +109,6 @@ fn typed_formal_is_not_relabelled_dynamic_or_used_as_dynamic_local_origin() {
         vec![0, 2]
     );
     assert!(product.local_initializations().is_empty());
-    assert!(product.loops()[0].carriers().is_empty());
 }
 
 #[test]

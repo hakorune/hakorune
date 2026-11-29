@@ -125,37 +125,35 @@ fn exact_entry_and_local_copy_preserve_source_backed_origin() {
     let (formal, local, statement, ordinal) = fixture.dynamic_local.unwrap();
     let initializer = fixture.entry.parameters()[0];
     let local_value = ValueId::new(900);
-    fixture
-        .state
-        .record_local(
-            &statement,
-            &[local],
-            &[CompletedLocalBindingV1::new(
-                ordinal,
-                initializer,
-                local_value,
-            )],
-        )
-        .unwrap();
+    let completed = [CompletedLocalBindingV1::new(ordinal, initializer, local_value)];
+    fixture.state.record_local(&statement, &[local], &completed).unwrap();
     assert_eq!(
         fixture.state.current_origin(local, local_value),
         Some(formal)
     );
-    assert_eq!(fixture.state.value_origin(local_value), Some(formal));
-    let retained = fixture.state.local_entry(local).expect("exact local entry");
+    assert_eq!(fixture.state.value_origins.get(&local_value), Some(&formal));
     assert_eq!(
-        retained.declaration(),
-        &SourceBindingSiteV1::Local {
-            statement: crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(
-                statement.clone(),
-            ),
+        fixture.state.local_expectations[&local].declaration,
+        SourceBindingSiteV1::Local {
+            statement: crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(statement.clone()),
             ordinal,
         }
     );
-    assert_eq!(retained.formal(), formal);
-    assert_eq!(retained.binding, local);
-    assert_eq!(retained.initializer(), initializer);
-    assert_eq!(retained.local(), local_value);
+    assert_eq!(
+        fixture.state.record_local(&statement, &[local], &completed),
+        Err(CallableDynamicOriginErrorV1::DuplicateLocalCompletion(local))
+    );
+    assert_eq!(
+        fixture.state.record_alias_local(&statement, local, formal, initializer, ordinal),
+        Err(CallableDynamicOriginErrorV1::AliasAlreadyCompleted(local))
+    );
+
+    // Isolate the active-origin check when completion bookkeeping has no row.
+    assert!(fixture.state.completed_locals.remove(&local));
+    assert_eq!(
+        fixture.state.record_alias_local(&statement, local, formal, initializer, ordinal),
+        Err(CallableDynamicOriginErrorV1::DuplicateLocalCompletion(local))
+    );
     fixture.state.finish().unwrap();
 }
 
@@ -295,6 +293,11 @@ fn unrelated_local_is_not_promoted_and_rebind_invalidates_current_origin() {
             )],
         )
         .unwrap();
+    assert_eq!(
+        dynamic_fixture.state.invalidate_rebind(local, dynamic_fixture.entry.parameters()[0]),
+        Err(CallableDynamicOriginErrorV1::StaleRebindOrigin(local))
+    );
+    assert_eq!(dynamic_fixture.state.current_origin(local, local_value), Some(formal));
     dynamic_fixture
         .state
         .invalidate_rebind(local, local_value)
@@ -304,116 +307,12 @@ fn unrelated_local_is_not_promoted_and_rebind_invalidates_current_origin() {
         None
     );
     assert_eq!(
-        dynamic_fixture.state.value_origin(local_value),
-        Some(formal)
+        dynamic_fixture.state.value_origins.get(&local_value),
+        Some(&formal)
     );
 
     let unrelated = fixture("static box Scan { walk(pos) { local unrelated = 1 return pos } }");
     assert!(unrelated.dynamic_local.is_none());
-}
-
-#[test]
-fn dynamic_rebind_preflight_rejects_stale_foreign_and_reused_values_without_mutation() {
-    let mut fixture = fixture(dynamic_local_source());
-    fixture
-        .state
-        .install_entry(&fixture.parameters, &fixture.entry)
-        .unwrap();
-    let (origin, local, statement, ordinal) = fixture.dynamic_local.unwrap();
-    let local_value = ValueId::new(920);
-    fixture
-        .state
-        .record_local(
-            &statement,
-            &[local],
-            &[CompletedLocalBindingV1::new(
-                ordinal,
-                fixture.entry.parameters()[0],
-                local_value,
-            )],
-        )
-        .unwrap();
-
-    assert!(matches!(
-        fixture.state.prepare_current_rebind(
-            local,
-            ValueId::new(999),
-            ValueId::new(921),
-            origin,
-        ),
-        Err(error) if error == CallableDynamicOriginErrorV1::StaleRebindOrigin(local)
-    ));
-    assert!(matches!(
-        fixture.state.prepare_current_rebind(
-            local,
-            local_value,
-            ValueId::new(921),
-            fixture.parameters[1],
-        ),
-        Err(error) if error == CallableDynamicOriginErrorV1::RebindOriginMismatch(local)
-    ));
-    assert!(matches!(
-        fixture
-            .state
-            .prepare_current_rebind(local, local_value, local_value, origin),
-        Err(error)
-            if error == CallableDynamicOriginErrorV1::RebindResultReusesCurrent(local_value)
-    ));
-    assert!(matches!(
-        fixture.state.prepare_current_rebind(
-            local,
-            local_value,
-            fixture.entry.parameters()[1],
-            origin,
-        ),
-        Err(error)
-            if error == CallableDynamicOriginErrorV1::DuplicateRebindResult(
-                fixture.entry.parameters()[1]
-            )
-    ));
-    assert_eq!(
-        fixture.state.current_origin(local, local_value),
-        Some(origin)
-    );
-    assert_eq!(fixture.state.value_origin(ValueId::new(921)), None);
-}
-
-#[test]
-fn prepared_dynamic_rebind_commits_current_and_lineage_together() {
-    let mut fixture = fixture(dynamic_local_source());
-    fixture
-        .state
-        .install_entry(&fixture.parameters, &fixture.entry)
-        .unwrap();
-    let (origin, local, statement, ordinal) = fixture.dynamic_local.unwrap();
-    let local_value = ValueId::new(930);
-    fixture
-        .state
-        .record_local(
-            &statement,
-            &[local],
-            &[CompletedLocalBindingV1::new(
-                ordinal,
-                fixture.entry.parameters()[0],
-                local_value,
-            )],
-        )
-        .unwrap();
-    let result = ValueId::new(931);
-    let prepared = fixture
-        .state
-        .prepare_current_rebind(local, local_value, result, origin)
-        .unwrap();
-
-    let receipt = fixture.state.commit_current_rebind(prepared);
-
-    assert_eq!(receipt.binding, local);
-    assert_eq!(receipt.previous, local_value);
-    assert_eq!(receipt.current, result);
-    assert_eq!(receipt.origin, origin);
-    assert_eq!(fixture.state.current_origin(local, local_value), None);
-    assert_eq!(fixture.state.current_origin(local, result), Some(origin));
-    assert_eq!(fixture.state.value_origin(result), Some(origin));
 }
 
 #[test]

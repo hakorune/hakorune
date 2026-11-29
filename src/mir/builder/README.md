@@ -717,7 +717,7 @@ canary.
 untyped/dynamic callables. It combines the exact function root,
 `VerifiedSourceProjectionV1`, and matching resolver forest once, then emits one
 non-`Clone`, AST-free aggregate containing complete untyped-formal coverage and
-exact formal-to-local-to-Loop-carrier relations. It never derives Dynamic from
+exact formal-to-local origin relations. It never derives Dynamic from
 `MirType::Unknown`, result requirements, names, or Builder state.
 
 `normal_callable_dynamic_origin.rs` is the private P0 physical projection. The
