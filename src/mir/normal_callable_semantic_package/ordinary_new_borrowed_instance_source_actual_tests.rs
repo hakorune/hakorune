@@ -507,6 +507,10 @@ fn returned_field_input_keeps_qualified_object_phase_and_refuses_instance_drift(
         &package.parameter_contracts, &call.call).unwrap().expect("Object delegation");
     assert_eq!(actual, rows.ordered_arguments);
     assert_eq!(&before, pending, "source projection must not issue an executable phase");
+    assert!(
+        rows.require_executable_v1().is_err(),
+        "a projected source observation must not grant execution",
+    );
     let mut forged = pending.clone();
     forged.get_mut(&call.call).unwrap().as_mut().unwrap().phase =
         BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
