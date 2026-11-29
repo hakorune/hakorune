@@ -4,15 +4,13 @@ use crate::ast::ASTNode;
 use crate::mir::resolved_semantics::{
     BindingRefV1, ScriptDiagnosticBoundaryV1, ScriptRootRuntimeDispositionV1,
     ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1, SourceBindingSiteV1,
-    SourceStmtSiteV1, VerifiedResolvedScriptV1, VerifiedScriptRootDemandWindowV1,
+    SourcePathSegmentV1, SourceStmtSiteV1, VerifiedResolvedScriptV1, VerifiedScriptRootDemandWindowV1,
 };
 
 #[derive(Debug)]
 pub(super) struct ScriptBoundaryReceiptPackV1 {
     outbox_materializations: Box<[VerifiedScriptOutboxMaterializationV1]>,
     _static_const_completions: Box<[VerifiedScriptStaticConstCompletionV1]>,
-    using_directives: Box<[VerifiedScriptUsingDirectiveV1]>,
-    existing_diagnostic_boundaries: Box<[VerifiedScriptExistingDiagnosticBoundaryV1]>,
     runtime_source_indices: Box<[usize]>,
 }
 
@@ -27,17 +25,6 @@ pub(super) struct VerifiedScriptOutboxMaterializationV1 {
     pub(super) bindings: Box<[BindingRefV1]>,
 }
 
-#[derive(Debug)]
-pub(super) struct VerifiedScriptUsingDirectiveV1 {
-    pub(super) site: SourceStmtSiteV1,
-}
-
-#[derive(Debug)]
-pub(super) struct VerifiedScriptExistingDiagnosticBoundaryV1 {
-    pub(super) site: SourceStmtSiteV1,
-    pub(super) boundary: ScriptDiagnosticBoundaryV1,
-}
-
 impl ScriptBoundaryReceiptPackV1 {
     pub(super) fn seal(
         source: &ASTNode,
@@ -49,8 +36,6 @@ impl ScriptBoundaryReceiptPackV1 {
         };
         let mut static_const_completions = Vec::new();
         let mut outbox_materializations = Vec::new();
-        let mut using_directives = Vec::new();
-        let mut existing_diagnostic_boundaries = Vec::new();
         let mut runtime_source_indices = Vec::new();
         for entry in window.entries() {
             let source_statement_index = program_statement_index(entry.site())?;
@@ -123,43 +108,19 @@ impl ScriptBoundaryReceiptPackV1 {
                 ) => {}
                 ScriptRootSemanticDispositionV1::Transparent(
                     crate::mir::resolved_semantics::ScriptTransparentBoundaryV1::UsingDirective,
-                ) if matches!(statement, ASTNode::UsingStatement { .. }) => {
-                    using_directives.push(VerifiedScriptUsingDirectiveV1 {
-                        site: entry.site().clone(),
-                    });
-                }
+                ) if matches!(statement, ASTNode::UsingStatement { .. }) => {}
                 ScriptRootSemanticDispositionV1::Diagnostic(
                     ScriptDiagnosticBoundaryV1::ExistingSelectedUnsupported,
-                ) if super::normal_script_program_item_admission::is_direct_selected_unsupported_statement_v1(statement) => {
-                    existing_diagnostic_boundaries.push(VerifiedScriptExistingDiagnosticBoundaryV1 {
-                        site: entry.site().clone(),
-                        boundary: ScriptDiagnosticBoundaryV1::ExistingSelectedUnsupported,
-                    });
-                }
+                ) if super::normal_script_program_item_admission::is_direct_selected_unsupported_statement_v1(statement) => {}
                 ScriptRootSemanticDispositionV1::Diagnostic(
                     ScriptDiagnosticBoundaryV1::ExistingReceiverAbsent,
-                ) if matches!(statement, ASTNode::Me { .. }) => {
-                    existing_diagnostic_boundaries.push(VerifiedScriptExistingDiagnosticBoundaryV1 {
-                        site: entry.site().clone(),
-                        boundary: ScriptDiagnosticBoundaryV1::ExistingReceiverAbsent,
-                    });
-                }
+                ) if matches!(statement, ASTNode::Me { .. }) => {}
                 ScriptRootSemanticDispositionV1::Diagnostic(
                     ScriptDiagnosticBoundaryV1::ExistingBareThisUnsupported,
-                ) if matches!(statement, ASTNode::This { .. }) => {
-                    existing_diagnostic_boundaries.push(VerifiedScriptExistingDiagnosticBoundaryV1 {
-                        site: entry.site().clone(),
-                        boundary: ScriptDiagnosticBoundaryV1::ExistingBareThisUnsupported,
-                    });
-                }
+                ) if matches!(statement, ASTNode::This { .. }) => {}
                 ScriptRootSemanticDispositionV1::Diagnostic(
                     ScriptDiagnosticBoundaryV1::ExistingContextScopeUnsupported,
-                ) if matches!(statement, ASTNode::ContextScope { .. }) => {
-                    existing_diagnostic_boundaries.push(VerifiedScriptExistingDiagnosticBoundaryV1 {
-                        site: entry.site().clone(),
-                        boundary: ScriptDiagnosticBoundaryV1::ExistingContextScopeUnsupported,
-                    });
-                }
+                ) if matches!(statement, ASTNode::ContextScope { .. }) => {}
                 ScriptRootSemanticDispositionV1::Resolved(_)
                 | ScriptRootSemanticDispositionV1::Deferred(_)
                 | ScriptRootSemanticDispositionV1::Transferred(
@@ -174,8 +135,6 @@ impl ScriptBoundaryReceiptPackV1 {
         Ok(Self {
             outbox_materializations: outbox_materializations.into_boxed_slice(),
             _static_const_completions: static_const_completions.into_boxed_slice(),
-            using_directives: using_directives.into_boxed_slice(),
-            existing_diagnostic_boundaries: existing_diagnostic_boundaries.into_boxed_slice(),
             runtime_source_indices: runtime_source_indices.into_boxed_slice(),
         })
     }
@@ -187,23 +146,11 @@ impl ScriptBoundaryReceiptPackV1 {
     pub(super) fn outbox_materializations(&self) -> &[VerifiedScriptOutboxMaterializationV1] {
         &self.outbox_materializations
     }
-
-    #[cfg(test)]
-    pub(super) fn using_directives(&self) -> &[VerifiedScriptUsingDirectiveV1] {
-        &self.using_directives
-    }
-
-    #[cfg(test)]
-    pub(super) fn existing_diagnostic_boundaries(
-        &self,
-    ) -> &[VerifiedScriptExistingDiagnosticBoundaryV1] {
-        &self.existing_diagnostic_boundaries
-    }
 }
 
-fn program_statement_index(site: &SourceStmtSiteV1) -> Result<usize, String> {
+pub(super) fn program_statement_index(site: &SourceStmtSiteV1) -> Result<usize, String> {
     match site.node().segments() {
-        [crate::mir::resolved_semantics::SourcePathSegmentV1::ProgramBodyRoot, crate::mir::resolved_semantics::SourcePathSegmentV1::ProgramBody(index)] => {
+        [SourcePathSegmentV1::ProgramBodyRoot, SourcePathSegmentV1::ProgramBody(index)] => {
             Ok(*index as usize)
         }
         _ => Err("[mir/script-semantic/window-site] expected ProgramBody ordinal".to_owned()),
