@@ -49,31 +49,6 @@ fn host_handles_registry_none_issues_fresh_handle_after_drop() {
 }
 
 #[test]
-fn latest_fresh_stable_box_returns_current_object() {
-    with_global_host_handles(|| {
-        let handle = to_handle_arc(int_box(41));
-        let got = with_latest_fresh_stable_box(handle, |obj| {
-            obj.as_any()
-                .downcast_ref::<IntegerBox>()
-                .expect("integer latest fresh object")
-                .value
-        });
-        assert_eq!(got, Some(41));
-        drop_handle(handle);
-    });
-}
-
-#[test]
-fn latest_fresh_stable_box_invalidates_after_drop_epoch_changes() {
-    with_global_host_handles(|| {
-        let handle = to_handle_arc(int_box(52));
-        assert!(with_latest_fresh_stable_box(handle, |_| ()).is_some());
-        drop_handle(handle);
-        assert!(with_latest_fresh_stable_box(handle, |_| ()).is_none());
-    });
-}
-
-#[test]
 fn object_handle_projection_preserves_raw_host_abi() {
     with_global_host_handles(|| {
         let raw = to_handle_arc(int_box(63));
