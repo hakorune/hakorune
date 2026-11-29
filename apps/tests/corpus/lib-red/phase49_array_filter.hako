@@ -1,0 +1,21 @@
+static box ArrayExtBox {
+    filter(arr, pred) {
+        local out = new ArrayBox()
+        local i = 0
+        local n = arr.size()
+        loop(i < n) {
+            local v = arr.get(i)
+            if pred(v) {
+                out.push(v)
+            }
+            i = i + 1
+        }
+        return out
+    }
+}
+
+static box Main {
+    main() {
+        return 0
+    }
+}

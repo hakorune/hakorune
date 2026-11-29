@@ -53707,6 +53707,218 @@
       ],
       "coverage_exe": true,
       "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/b05_call_local.hako",
+      "sha256": "d9ddbce85c18c029a35a37c58215a00142ac8c0b0a77aa910fa039c98b54f3bd",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "main-arguments/root-completion"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "main-arguments/root-completion"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "main-arguments/root-completion"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/bench_kilo_kernel_small.hako",
+      "sha256": "041d7e63d58a35f7f368a6349bc7699ca99c1cf215848ea23f5b333fbd985039",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/bench_kilo_meso_substring_concat_array_set.hako",
+      "sha256": "a0207e847be6ff40cee5e3c36fbb2ff2230682b28ddf24701de1191f15fb6d9d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/bench_kilo_meso_substring_concat_array_set_loopcarry.hako",
+      "sha256": "0b3509a62353bf033d5490d8646dd409f6a59a1ce5c40b3bbc8a16d52bee5db5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/bench_kilo_micro_array_string_store.hako",
+      "sha256": "d22620e0c85005910258d5efcd8ebd4d22734ef8cbacdbcc63373a926d198625",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "array-holder/append-source"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/bench_kilo_micro_substring_concat.hako",
+      "sha256": "9426ee0308bcb92875580069429f58249d96890825b52796521c46a688215592",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "source-loop/v2/source Loop has an unavailable path"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "source-loop/v2/source Loop has an unavailable path"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "source-loop/v2/source Loop has an unavailable path"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/birth_once_property_read.hako",
+      "sha256": "e5a9ee4d47039a9e6182c1b94e75f38179c6e06e3f5436c80d15d386b9cf3569",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/issue / InstanceConstructors / ReceiverNonEscape / UnprovenUse"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/issue / InstanceConstructors / ReceiverNonEscape / UnprovenUse"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/issue / InstanceConstructors / ReceiverNonEscape / UnprovenUse"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/phase49_array_filter.hako",
+      "sha256": "37dffecfcad1943cf5bc37e39ecfa5382b947df56ca353c07da1a7e8daffcb95",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/issue / CoreMethodSource / NamedArray(TextSourceMissing)"
+        },
+        "compile": {
+          "exit": 0
+        },
+        "executable_mir": {
+          "exit": 0
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/issue / CoreMethodSource / NamedArray(TextSourceMissing)"
+        },
+        "run": {
+          "exit": 0
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lib-red/phase49_print_tokens.hako",
+      "sha256": "433f468792778df9546dcf64316756ef15eb7e8daa16daa20614eaa6a52f6061",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-input/callee-exit"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-input/callee-exit"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-input/callee-exit"
+        }
+      }
     }
   ]
 }

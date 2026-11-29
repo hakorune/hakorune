@@ -1,0 +1,27 @@
+box JsonTokenizer {
+    tokens: ArrayBox
+    errors: ArrayBox
+
+    birth() {
+        me.tokens = new ArrayBox()
+        me.errors = new ArrayBox()
+    }
+
+    // Phase 49 ターゲット関数
+    print_tokens() {
+        local i = 0
+        loop(i < me.tokens.length()) {
+            local token = me.tokens.get(i)
+            print(token)
+            i = i + 1
+        }
+    }
+}
+
+static box Main {
+    main() {
+        local t = new JsonTokenizer()
+        t.print_tokens()
+        return 0
+    }
+}
