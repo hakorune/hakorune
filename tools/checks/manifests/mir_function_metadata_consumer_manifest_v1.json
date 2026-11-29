@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "kind": "MirFunctionMetadataConsumerManifestV1",
- "observed_revision": "ce55431e6da0bbd7c220c01eb1afd29f9d9e6c6d",
+ "observed_revision": "2d623251b2785accd1fdb9cd40cc1e6dd0e64ad4",
  "source": {
   "path": "src/mir/function/metadata.rs",
   "anchor": "pub struct FunctionMetadata",
@@ -131,25 +131,23 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/mir/builder/pinned_text_invocation_binding.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs"
+     "src/runner/mir_json_emit/tests.rs"
     ],
     "anchors": [
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs:335:pinned_text_access_plans"
+     "src/runner/mir_json_emit/tests.rs:149:pinned_text_access_plans"
     ],
-    "count": 2,
+    "count": 1,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs",
-     "src/mir/builder/pinned_text_invocation_binding.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs"
+     "src/mir/builder/pinned_text_invocation_binding.rs"
     ],
     "anchors": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs:48:pinned_text_access_plans"
     ],
-    "count": 3
+    "count": 2
    },
    "backend_consumer": {
     "role": "none",
@@ -201,13 +199,12 @@
     "owners": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs",
      "src/mir/builder/pinned_text_invocation_binding.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs",
      "src/mir/compiler/pinned_text_residence_backend_projection.rs"
     ],
     "anchors": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs:46:pinned_text_backend_frame_contract"
     ],
-    "count": 4
+    "count": 3
    },
    "backend_consumer": {
     "role": "none",
@@ -245,29 +242,23 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/mir/builder/resolved_lowering/draft_seal.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs",
-     "src/mir/compiler/pinned_text_residence_backend_projection.rs",
+     "src/mir/function/metadata.rs"
+    ],
+    "anchors": [
+     "src/mir/function/metadata.rs:108:pinned_text_residence_backend_carrier"
+    ],
+    "count": 1,
+    "kind": "default_carrier"
+   },
+   "production_consumer": {
+    "owners": [
      "src/runner/mir_json_emit/metadata.rs",
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/mir/builder/resolved_lowering/draft_seal.rs:520:pinned_text_residence_backend_carrier"
+     "src/runner/mir_json_emit/root.rs:163:pinned_text_residence_backend_carrier"
     ],
-    "count": 5,
-    "kind": "observed_mutation"
-   },
-   "production_consumer": {
-    "owners": [
-     "src/mir/builder/resolved_lowering/draft_seal.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs",
-     "src/mir/compiler/module_registry.in.rs",
-     "src/mir/compiler/pinned_text_residence_backend_projection.rs"
-    ],
-    "anchors": [
-     "src/mir/builder/resolved_lowering/draft_seal.rs:520:pinned_text_residence_backend_carrier"
-    ],
-    "count": 4
+    "count": 2
    },
    "backend_consumer": {
     "role": "none",
@@ -294,7 +285,7 @@
     ],
     "anchors": [
      "src/runner/mir_json_emit/metadata.rs:516:pinned_text_residence_backend_carrier",
-     "src/runner/mir_json_emit/root.rs:152:pinned_text_residence_backend_carrier"
+     "src/runner/mir_json_emit/root.rs:163:pinned_text_residence_backend_carrier"
     ],
     "count": 2
    },
@@ -361,22 +352,16 @@
      "src/mir/builder/builder_metadata.rs",
      "src/mir/builder/module_invocation_session.rs",
      "src/mir/builder/module_lifecycle.rs",
-     "src/mir/compiler/loop_candidate_abort_p0.rs",
      "src/mir/compiler/mod.rs",
      "src/mir/compiler/normal_default_pipeline.rs",
-     "src/mir/compiler/raw_public_cutover_parity_snapshot.rs",
-     "src/mir/compiler/raw_public_ingress.rs",
-     "src/mir/compiler/resolved_direct_accum_cutover.rs",
-     "src/mir/compiler/resolved_nested_predicate_cutover.rs",
      "src/mir/function/types.rs",
-     "src/mir/printer.rs",
-     "src/mir/raw_vm_reference_contract.rs"
+     "src/mir/printer.rs"
     ],
     "anchors": [
      "src/backend/mir_interpreter/exec/function_loop.rs:116:source_file",
      "src/backend/vm_types.rs:42:source_file"
     ],
-    "count": 15,
+    "count": 9,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -385,26 +370,15 @@
      "src/mir/builder/module_invocation_session.rs",
      "src/mir/builder/module_invocation_session_p0.rs",
      "src/mir/builder/module_lifecycle.rs",
-     "src/mir/compiler/loop_candidate_abort_p0.rs",
      "src/mir/compiler/mod.rs",
      "src/mir/compiler/normal_default_pipeline.rs",
-     "src/mir/compiler/raw_public_cutover_parity_snapshot.rs",
-     "src/mir/compiler/raw_public_ingress.rs",
-     "src/mir/compiler/raw_public_ingress_p0.rs",
-     "src/mir/compiler/raw_published_compile.rs",
-     "src/mir/compiler/raw_root_decl_access.rs",
-     "src/mir/compiler/raw_root_package.rs",
-     "src/mir/compiler/raw_source_binding_p0.rs",
-     "src/mir/compiler/resolved_direct_accum_cutover.rs",
-     "src/mir/compiler/resolved_nested_predicate_cutover.rs",
      "src/mir/function/types.rs",
-     "src/mir/printer.rs",
-     "src/mir/raw_vm_reference_contract.rs"
+     "src/mir/printer.rs"
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:49:source_file"
     ],
-    "count": 19
+    "count": 8
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -560,7 +534,6 @@
    "production_consumer": {
     "owners": [
      "src/mir/basic_block.rs",
-     "src/mir/builder/ssa/phi_input_materializer/legacy_candidate.rs",
      "src/mir/function/display.rs",
      "src/mir/function/function_impl.rs",
      "src/mir/function/module_impl.rs",
@@ -577,9 +550,9 @@
      "src/runtime/core_box_ids/specs/special.rs"
     ],
     "anchors": [
-     "src/mir/basic_block.rs:534:is_pure"
+     "src/mir/basic_block.rs:509:is_pure"
     ],
-    "count": 16
+    "count": 15
    },
    "backend_consumer": {
     "role": "none",
@@ -680,22 +653,14 @@
      "src/mir/builder/calls/parameter_setup.rs",
      "src/mir/builder/calls/resolver.rs",
      "src/mir/builder/calls/unified_emitter.rs",
-     "src/mir/builder/control_flow/plan/loop_accum_physical_digest_test_support.rs",
-     "src/mir/builder/control_flow/plan/lowerer/emission_port.rs",
      "src/mir/builder/decls.rs",
      "src/mir/builder/emission/value_lifecycle_definition.rs",
      "src/mir/builder/metadata/propagate.rs",
-     "src/mir/builder/module_completion_candidate.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
-     "src/mir/builder/normal_module_transaction/physical_thunk.rs",
-     "src/mir/builder/observe/ssa.rs",
      "src/mir/builder/phi_completion/mod.rs",
      "src/mir/builder/phi_type_publication/commit.rs",
      "src/mir/builder/phi_type_publication/decision.rs",
      "src/mir/builder/record_helper_args.rs",
-     "src/mir/builder/resolved_lowering/draft_seal/multi_site_exit.rs",
-     "src/mir/builder/resolved_lowering/draft_seal.rs",
-     "src/mir/builder/resolved_lowering/trivial_ssa/lowerer.rs",
      "src/mir/builder/return_type_strategy.rs",
      "src/mir/builder/ssa/local.rs",
      "src/mir/builder/type_facts.rs",
@@ -707,9 +672,6 @@
      "src/mir/global_call_route_plan/box_type_inspector_describe_body.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/global_call_route_plan/value_type_publish.rs",
-     "src/mir/join_ir_to_mir/joinir_block_converter/utils.rs",
-     "src/mir/join_ir_to_mir/joinir_function_converter.rs",
-     "src/mir/passes/callsite_canonicalize/helpers.rs",
      "src/mir/passes/callsite_canonicalize/pass.rs",
      "src/mir/passes/inline_soft_leaf.rs",
      "src/mir/passes/string_corridor_sink/concat_corridor_apply.rs",
@@ -731,7 +693,7 @@
      "src/mir/builder/array_element_write.rs:118:value_types",
      "src/mir/builder/calls/guard.rs:28:value_types"
     ],
-    "count": 52,
+    "count": 41,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -747,20 +709,12 @@
      "src/mir/builder/calls/resolver.rs",
      "src/mir/builder/calls/unified_emitter.rs",
      "src/mir/builder/collection_literals.rs",
-     "src/mir/builder/control_flow/joinir/merge/loop_header_phi_builder.rs",
-     "src/mir/builder/control_flow/plan/features/generic_loop_body/cleanup.rs",
-     "src/mir/builder/control_flow/plan/loop_accum_physical_digest_test_support.rs",
-     "src/mir/builder/control_flow/plan/lowerer/effect_emission.rs",
-     "src/mir/builder/control_flow/plan/lowerer/emission_port.rs",
-     "src/mir/builder/control_flow/plan/normalizer/newbox.rs",
      "src/mir/builder/decls.rs",
      "src/mir/builder/emission/constant.rs",
      "src/mir/builder/emission/loop_operation.rs",
      "src/mir/builder/emission/value_lifecycle.rs",
      "src/mir/builder/emission/value_lifecycle_definition.rs",
      "src/mir/builder/exprs_check.rs",
-     "src/mir/builder/exprs_enum_match.rs",
-     "src/mir/builder/fact_session.rs",
      "src/mir/builder/fastmem/ops.rs",
      "src/mir/builder/field_receiver_provenance/analysis.rs",
      "src/mir/builder/field_receiver_provenance/mod.rs",
@@ -769,12 +723,9 @@
      "src/mir/builder/indexing.rs",
      "src/mir/builder/metadata/mod.rs",
      "src/mir/builder/metadata/propagate.rs",
-     "src/mir/builder/module_completion_candidate.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
      "src/mir/builder/module_lifecycle.rs",
      "src/mir/builder/new_expression.rs",
-     "src/mir/builder/normal_module_transaction/physical_thunk.rs",
-     "src/mir/builder/observe/ssa.rs",
      "src/mir/builder/observe/types.rs",
      "src/mir/builder/ops/arithmetic.rs",
      "src/mir/builder/ops/comparison.rs",
@@ -784,25 +735,13 @@
      "src/mir/builder/origin/infer.rs",
      "src/mir/builder/phi_completion/connection.rs",
      "src/mir/builder/phi_completion/mod.rs",
-     "src/mir/builder/phi_completion/resolved_if_connection.rs",
      "src/mir/builder/phi_type_publication/commit.rs",
      "src/mir/builder/phi_type_publication/connection.rs",
      "src/mir/builder/phi_type_publication/decision.rs",
      "src/mir/builder/raw_expression_dispatch/static_box_state.rs",
      "src/mir/builder/record_helper_args.rs",
      "src/mir/builder/record_values.rs",
-     "src/mir/builder/resolved_lowering/canonical_ssa/session/generic_g0_entry_adoption.rs",
-     "src/mir/builder/resolved_lowering/canonical_ssa/session.rs",
-     "src/mir/builder/resolved_lowering/draft_seal/exit_projection.rs",
-     "src/mir/builder/resolved_lowering/draft_seal/multi_site_exit.rs",
-     "src/mir/builder/resolved_lowering/draft_seal.rs",
-     "src/mir/builder/resolved_lowering/loop_recipe_physicalizer/operation_type.rs",
-     "src/mir/builder/resolved_lowering/lowerer.rs",
-     "src/mir/builder/resolved_lowering/trivial_ssa/lowerer.rs",
-     "src/mir/builder/resolved_lowering/trivial_ssa/operation.rs",
-     "src/mir/builder/resolved_lowering/trivial_ssa/parameter_entry.rs",
      "src/mir/builder/return_type_strategy.rs",
-     "src/mir/builder/rewrite/known.rs",
      "src/mir/builder/rewrite/special.rs",
      "src/mir/builder/ssa/binding/mir_adapter.rs",
      "src/mir/builder/ssa/local.rs",
@@ -826,10 +765,6 @@
      "src/mir/global_call_route_plan/generic_string_facts.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/global_call_route_plan/value_type_publish.rs",
-     "src/mir/join_ir_to_mir/joinir_block_converter/handlers.rs",
-     "src/mir/join_ir_to_mir/joinir_block_converter/utils.rs",
-     "src/mir/join_ir_to_mir/joinir_function_converter.rs",
-     "src/mir/passes/callsite_canonicalize/helpers.rs",
      "src/mir/passes/callsite_canonicalize/pass.rs",
      "src/mir/passes/cse.rs",
      "src/mir/passes/inline_soft_leaf.rs",
@@ -863,9 +798,9 @@
     ],
     "anchors": [
      "src/mir/array_receiver_proof.rs:132:value_types",
-     "src/mir/builder/array_element_write.rs:24:value_types"
+     "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 124
+    "count": 97
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -991,20 +926,18 @@
      "src/mir/builder/emission/copy_emitter.rs",
      "src/mir/builder/emission/phi_lifecycle/batch_type_publication.rs",
      "src/mir/builder/emission/phi_lifecycle.rs",
-     "src/mir/builder/fact_session.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
-     "src/mir/builder/resolved_lowering/draft_seal.rs",
      "src/mir/passes/string_corridor_sink/shared.rs"
     ],
     "anchors": [
      "src/mir/builder/builder_emit.rs:449:value_origin_callers",
      "src/mir/builder/calls/lowering.rs:312:value_origin_callers"
     ],
-    "count": 10
+    "count": 8
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -1280,7 +1213,7 @@
      "src/runner/json_v0_bridge/lowering/loop_.rs"
     ],
     "anchors": [
-     "src/mir/direct_array_extent_fact.rs:306:counting_loop_facts",
+     "src/mir/direct_array_extent_fact.rs:302:counting_loop_facts",
      "src/mir/range_index_fact.rs:41:counting_loop_facts"
     ],
     "count": 3
@@ -1347,7 +1280,7 @@
      "src/mir/span_access_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_text_loop_session_plan.rs:202:range_index_facts",
+     "src/mir/array_text_loop_session_plan.rs:195:range_index_facts",
      "src/mir/builder/fastmem/ops.rs:394:range_index_facts"
     ],
     "count": 8
@@ -2387,25 +2320,18 @@
    "class": "SemanticFacts",
    "producer": {
     "owners": [
-     "src/mir/builder/resolved_lowering/lowerer.rs",
      "src/mir/builder/stmts/variable_stmt.rs"
     ],
     "anchors": [
-     "src/mir/builder/resolved_lowering/lowerer.rs:292:outbox_bindings",
-     "src/mir/builder/stmts/variable_stmt.rs:384:outbox_bindings"
+     "src/mir/builder/stmts/variable_stmt.rs:359:outbox_bindings"
     ],
-    "count": 2,
+    "count": 1,
     "kind": "observed_mutation"
    },
    "production_consumer": {
-    "owners": [
-     "src/mir/builder/resolved_lowering/lowerer.rs",
-     "src/mir/builder/stmts/variable_stmt.rs"
-    ],
-    "anchors": [
-     "src/mir/builder/resolved_lowering/lowerer.rs:292:outbox_bindings"
-    ],
-    "count": 2
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "backend_consumer": {
     "role": "none",
@@ -2431,7 +2357,7 @@
     "count": 0
    },
    "verification_kind": "static_owner_file",
-   "caller_state": "live",
+   "caller_state": "producer_only",
    "retire_when": "retain until the owning production consumer is retired or replaced with parity and caller-zero evidence"
   },
   {
@@ -2734,9 +2660,7 @@
      "src/macro/ast_json/joinir_compat/helpers.rs",
      "src/macro/ast_json/shared.rs",
      "src/mir/builder/builder_metadata.rs",
-     "src/mir/compiler/generic_g0_top_level_declaration_header.rs",
      "src/mir/compiler/mod.rs",
-     "src/mir/compiler/raw_root_helper_coverage.rs",
      "src/mir/effect_capability_plan.rs",
      "src/mir/inline_plan.rs",
      "src/mir/rune_plan_refresh.rs",
@@ -2755,7 +2679,7 @@
      "src/macro/ast_json/joinir_compat/helpers.rs:6:runes",
      "src/macro/ast_json/shared.rs:213:runes"
     ],
-    "count": 19
+    "count": 17
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -2764,7 +2688,7 @@
       "lang/c-abi/shims/hako_llvmc_ffi_route.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_route.inc:225:runes"
+      "lang/c-abi/shims/hako_llvmc_ffi_route.inc:251:runes"
      ],
      "count": 1
     }
@@ -2784,7 +2708,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:249:runes"
+     "src/runner/mir_json_emit/root.rs:272:runes"
     ],
     "count": 1
    },
@@ -2905,7 +2829,7 @@
      "src/mir/effect_capability_plan.rs"
     ],
     "anchors": [
-     "src/mir/effect_capability_plan.rs:178:effect_plans"
+     "src/mir/effect_capability_plan.rs:175:effect_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2916,7 +2840,7 @@
      "src/mir/verification/rune_contracts.rs"
     ],
     "anchors": [
-     "src/mir/effect_capability_plan.rs:178:effect_plans",
+     "src/mir/effect_capability_plan.rs:175:effect_plans",
      "src/mir/verification/rune_contracts.rs:16:effect_plans"
     ],
     "count": 2
@@ -2960,7 +2884,7 @@
      "src/mir/effect_capability_plan.rs"
     ],
     "anchors": [
-     "src/mir/effect_capability_plan.rs:180:capability_plans"
+     "src/mir/effect_capability_plan.rs:177:capability_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2970,7 +2894,7 @@
      "src/mir/effect_capability_plan.rs"
     ],
     "anchors": [
-     "src/mir/effect_capability_plan.rs:180:capability_plans"
+     "src/mir/effect_capability_plan.rs:177:capability_plans"
     ],
     "count": 1
    },
@@ -3155,7 +3079,7 @@
      "src/mir/string_corridor_relation.rs"
     ],
     "anchors": [
-     "src/mir/passes/string_corridor_sink/mod.rs:108:string_corridor_relations",
+     "src/mir/passes/string_corridor_sink/mod.rs:101:string_corridor_relations",
      "src/mir/passes/string_corridor_sink/shared.rs:590:string_corridor_relations"
     ],
     "count": 5
@@ -3334,7 +3258,7 @@
      "src/mir/thin_entry_selection.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:121:thin_entry_selections",
+     "src/mir/agg_local_scalarization.rs:100:thin_entry_selections",
      "src/mir/placement_effect/routes.rs:131:thin_entry_selections"
     ],
     "count": 5
@@ -3623,14 +3547,12 @@
     "role": "selected_observed",
     "evidence": {
      "owners": [
-      "lang/c-abi/shims/hako_llvmc_ffi_common.inc",
       "lang/c-abi/shims/hako_llvmc_ffi_string_candidate_plan_readers.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_common.inc:175:placement_effect_routes",
       "lang/c-abi/shims/hako_llvmc_ffi_string_candidate_plan_readers.inc:118:placement_effect_routes"
      ],
-     "count": 2
+     "count": 1
     }
    },
    "reference_consumer": {
@@ -4050,16 +3972,15 @@
    "production_consumer": {
     "owners": [
      "src/mir/direct_array_access_plan.rs",
-     "src/mir/direct_array_extent_fact.rs",
      "src/mir/fastpath_required_diagnostic.rs",
      "src/mir/hotcore_method_summary.rs",
      "src/mir/route_decision/mod.rs"
     ],
     "anchors": [
      "src/mir/direct_array_access_plan.rs:456:direct_array_access_plans",
-     "src/mir/direct_array_extent_fact.rs:354:direct_array_access_plans"
+     "src/mir/route_decision/mod.rs:214:direct_array_access_plans"
     ],
-    "count": 5
+    "count": 4
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -4244,8 +4165,8 @@
      "src/runtime/mirbuilder_emit.rs"
     ],
     "anchors": [
-     "src/host_providers/mir_builder.rs:483:global_call_routes",
-     "src/mir/generic_method_route_plan/flow_origin.rs:466:global_call_routes"
+     "src/host_providers/mir_builder.rs:484:global_call_routes",
+     "src/mir/generic_method_route_plan/flow_origin.rs:465:global_call_routes"
     ],
     "count": 6,
     "kind": "observed_mutation"
@@ -4267,7 +4188,7 @@
      "src/runtime/mirbuilder_emit.rs"
     ],
     "anchors": [
-     "src/host_providers/mir_builder.rs:483:global_call_routes",
+     "src/host_providers/mir_builder.rs:484:global_call_routes",
      "src/mir/generic_method_route_plan/flow_origin.rs:131:global_call_routes"
     ],
     "count": 13
@@ -5080,16 +5001,9 @@
     "kind": "observed_mutation"
    },
    "production_consumer": {
-    "owners": [
-     "src/mir/array_text_loopcarry_plan/refresh.rs",
-     "src/mir/array_text_residence_session_plan/derive.rs",
-     "src/mir/array_text_residence_session_plan.rs"
-    ],
-    "anchors": [
-     "src/mir/array_text_loopcarry_plan/refresh.rs:41:array_text_loopcarry_len_store_routes",
-     "src/mir/array_text_residence_session_plan/derive.rs:379:array_text_loopcarry_len_store_routes"
-    ],
-    "count": 3
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -5134,7 +5048,7 @@
      "src/mir/array_text_edit_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_text_edit_plan.rs:76:array_text_edit_routes"
+     "src/mir/array_text_edit_plan.rs:75:array_text_edit_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5310,7 +5224,7 @@
      "src/mir/array_text_observer_plan/routes.rs"
     ],
     "anchors": [
-     "src/mir/array_text_observer_plan/routes.rs:50:array_text_observer_routes"
+     "src/mir/array_text_observer_plan/routes.rs:45:array_text_observer_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5371,15 +5285,13 @@
    "producer": {
     "owners": [
      "src/mir/exact_seed_backend_route.rs",
-     "src/mir/mod.rs",
      "src/mir/semantic_refresh.rs",
      "src/runner/mir_json_emit/metadata_seed.rs"
     ],
     "anchors": [
-     "src/mir/exact_seed_backend_route.rs:94:exact_seed_backend_route",
-     "src/mir/mod.rs:296:exact_seed_backend_route"
+     "src/mir/exact_seed_backend_route.rs:94:exact_seed_backend_route"
     ],
-    "count": 4,
+    "count": 3,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -5390,7 +5302,7 @@
     ],
     "anchors": [
      "src/mir/exact_seed_backend_route.rs:94:exact_seed_backend_route",
-     "src/mir/mod.rs:122:exact_seed_backend_route"
+     "src/mir/mod.rs:119:exact_seed_backend_route"
     ],
     "count": 3
    },
@@ -5465,7 +5377,7 @@
     "count": 7
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -5515,13 +5427,13 @@
      "src/mir/builder/builder_metadata.rs",
      "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
      "src/mir/parameter_entry_backend_capability.rs",
-     "src/mir/verification/invoke.rs",
-     "src/mir/verification/invoke_map.rs"
+     "src/mir/verification/invoke_map.rs",
+     "src/mir/verification/invoke_call_edge.rs"
     ],
     "anchors": [
      "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:601:physical_param_carriers",
      "src/mir/parameter_entry_backend_capability.rs:127:physical_param_carriers",
-     "src/mir/verification/invoke.rs:394:physical_param_carriers",
+     "src/mir/verification/invoke_call_edge.rs:25:physical_param_carriers",
      "src/mir/verification/invoke_map.rs:25:physical_param_carriers"
     ],
     "count": 5
@@ -5575,13 +5487,13 @@
      "src/mir/verification/contract_carriers.rs"
     ],
     "anchors": [
-     "src/mir/parameter_entry_backend_capability.rs:22:parameter_entry_contracts",
-     "src/mir/semantic_refresh/contracts.rs:247:parameter_entry_contracts"
+     "src/mir/parameter_entry_backend_capability.rs:23:parameter_entry_contracts",
+     "src/mir/semantic_refresh/contracts.rs:236:parameter_entry_contracts"
     ],
     "count": 4
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -5620,32 +5532,26 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/box_callable/provider_admission/call_metadata.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs",
-     "src/mir/function/dynamic_metadata_observation.rs",
-     "src/runner/mir_json_emit/a_prime_i64_capability.rs",
-     "src/runner/mir_json_emit/dynamic_v2_aot_admission.rs"
+     "src/runner/mir_json_emit/io.rs",
+     "src/mir/function/metadata/linear_slot_access.rs"
     ],
     "anchors": [
-     "src/box_callable/provider_admission/call_metadata.rs:16:a_prime_i64_physical_receipt",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs:11:a_prime_i64_physical_receipt"
+     "src/mir/function/metadata/linear_slot_access.rs:22:a_prime_i64_physical_receipt"
     ],
-    "count": 5,
+    "count": 2,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
      "src/box_callable/provider_admission/call_metadata.rs",
-     "src/mir/a_prime_i64_physical_receipt.rs",
-     "src/mir/builder/resolved_lowering/draft_seal_owner.rs",
      "src/mir/function/dynamic_metadata_observation.rs",
      "src/mir/mod.rs"
     ],
     "anchors": [
      "src/box_callable/provider_admission/call_metadata.rs:16:a_prime_i64_physical_receipt",
-     "src/mir/a_prime_i64_physical_receipt.rs:679:a_prime_i64_physical_receipt"
+     "src/mir/function/dynamic_metadata_observation.rs:26:a_prime_i64_physical_receipt"
     ],
-    "count": 5
+    "count": 3
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -5709,8 +5615,6 @@
    "production_consumer": {
     "owners": [
      "src/mir/builder/builder_metadata.rs",
-     "src/mir/builder/calls/skeleton_builder.rs",
-     "src/mir/builder/exprs_enum_match.rs",
      "src/mir/compiler/source_view.rs",
      "src/mir/exact_numeric_value_facts.rs",
      "src/mir/resolved_control_flow/function_control.rs",
@@ -5723,12 +5627,12 @@
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:76:declared_return_type_name",
-     "src/mir/builder/calls/skeleton_builder.rs:41:declared_return_type_name"
+     "src/mir/type_contracts/return_exit.rs:54:declared_return_type_name"
     ],
-    "count": 12
+    "count": 10
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -5790,7 +5694,7 @@
     "count": 5
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -5839,19 +5743,19 @@
    },
    "production_consumer": {
     "owners": [
-     "src/mir/builder/stmts/variable_stmt.rs",
      "src/mir/local_slot_backend_capability.rs",
      "src/mir/semantic_refresh/contracts.rs",
      "src/mir/type_contracts/local_slot.rs",
-     "src/mir/verification/contract_carriers.rs"
+     "src/mir/verification/contract_carriers.rs",
+     "src/mir/verification/local_slot_writes.rs"
     ],
     "anchors": [
-     "src/mir/builder/stmts/variable_stmt.rs:538:local_slot_contracts"
+     "src/mir/verification/local_slot_writes.rs:28:local_slot_contracts"
     ],
     "count": 5
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -5959,12 +5863,12 @@
     ],
     "anchors": [
      "src/mir/record_value_backend_capability.rs:13:record_value_contracts",
-     "src/mir/semantic_refresh/contracts.rs:262:record_value_contracts"
+     "src/mir/semantic_refresh/contracts.rs:251:record_value_contracts"
     ],
     "count": 3
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6114,10 +6018,10 @@
    "class": "Contracts",
    "producer": {
     "owners": [
-     "src/mir/builder/control_flow/plan/lowerer/effect_emission.rs"
+     "src/mir/builder/ordinary_new_admission/selected/field_array_append.rs"
     ],
     "anchors": [
-     "src/mir/builder/control_flow/plan/lowerer/effect_emission.rs:144:named_array_write_obligations"
+     "src/mir/builder/ordinary_new_admission/selected/field_array_append.rs:52:named_array_write_obligations"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -6130,7 +6034,7 @@
     ],
     "anchors": [
      "src/mir/named_array_obligation.rs:44:named_array_write_obligations",
-     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:186:named_array_write_obligations"
+     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:296:named_array_write_obligations"
     ],
     "count": 3
    },
@@ -6278,7 +6182,7 @@
      "src/mir/builder/assignment_lowering.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:584:typed_array_contract_sources",
+     "src/mir/array_element_write.rs:569:typed_array_contract_sources",
      "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
     ],
     "count": 2,
@@ -6292,13 +6196,13 @@
      "src/mir/type_contracts/typed_array.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:314:typed_array_contract_sources",
+     "src/mir/array_element_write.rs:298:typed_array_contract_sources",
      "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
     ],
     "count": 4
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6354,7 +6258,7 @@
     "count": 4
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6413,7 +6317,7 @@
     "count": 1
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6630,7 +6534,7 @@
     "count": 2
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6738,7 +6642,7 @@
     "count": 2
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -6846,7 +6750,7 @@
     "count": 2
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
@@ -7003,7 +6907,7 @@
     "count": 3
    },
    "backend_consumer": {
-    "role": "reference_only",
+    "role": "none",
     "evidence": {
      "owners": [],
      "anchors": [],
