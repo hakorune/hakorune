@@ -5,6 +5,7 @@ Scope: unchanged boxtorrent-mini, canonical EXE, expected output and exit.
 Refs: [RULES](../../../RULES.md), [CURRENT_STATE](../CURRENT_STATE.toml), [Home contract](../../../../reference/language/ownership.md), [Map contract](../../../../reference/runtime/runtime-data-dispatch.md).
 
 ## 現在地
+- WC-1: 未使用の TLS cache を退役。別 thread による LIFO 再利用後に、元の weak と古い lease の両方が無効で、同じ raw 番号では新しい値を読めることを 1 テストで検証する。
 - nullable先行着地: Shared fresh/Clone/Moveの4読取、T? formal/new/literal-nullの格納と既存読取、元sourceで一度選ぶ初期化と9形の理由付き拒否（alias含む）を接続。元writer/constructor/field/canonical child・Normal/Faultと独立検証を保持し、formal/loan/Homeの偽装なし。各着地で最適化target/quick CLI/runtime・固定8/8・既知115失敗名一致、対象EXE/C検証PASS。先行合計production純増415/test純増102（責務移管の+3は純減扱いしない）。詳細はGit履歴。
 - 宣言Null着地（明示Birth）: Statement/Declarationの共通Init origin/keyで元Box宣言・field/type・完全zero-writer inventoryへ結び、実在entry receiverでbody前に一度install。NullにHome/Endはなく、後続のFresh/ForwardとFault検証を保持。AST/site/Birth/ownerの捏造、未設定slotのnull読み、AllocationOnlyの初期化済み扱い、新opcode/公開ABI/runtime変更なし。
 - 整理/保護着地（Sonnet実装・Opus監査）: actions SHA固定、Dependabot、SECURITY.md、ルートCargo.lock追跡、GitHub保護有効化。parserは文脈語判定と`ParserTransferKindV1`へ統合し`Shared(...)`行をrejectedへ（Rust production +12/test +26、main上で最適化CLI固定8/8、parser失敗16名は既知）。未追加: from/take/edit/copy/share/T?行（AST evidence不可、Rust限定印なし）。既存の赤: naming guard、vm-reference build、externcall drift。cargo-denyはbranch `security-step1`で保留（33件）。宣言Null検証の詳細はGit履歴。
