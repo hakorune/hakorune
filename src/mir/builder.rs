@@ -149,9 +149,7 @@ mod module_draft_collector_receipt_p0; // ROUTEINV-P0a-RECEIPT-P0 matrix
 mod module_draft_collector_receipt_tests; // ROUTEINV-P0a-RECEIPT-S0 fixtures
 #[cfg(test)]
 mod module_finalization_candidate_p0; // HEADERPORT0-I0-MODULEFINAL0-CANDIDATE0-P0 matrix
-mod module_invocation_identity; // CUT0-I0-ID0-S0 disconnected identity/token
-#[cfg(test)]
-mod module_invocation_identity_p0; // CUT0-I0-ID0-S0 fixtures
+mod module_invocation_identity; // Compiler-issued identity and token re-exports
 #[cfg(test)]
 mod module_invocation_owner_chain;
 #[cfg(test)]

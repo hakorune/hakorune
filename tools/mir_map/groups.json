@@ -413,7 +413,6 @@
   "src/mir/builder/module_finalization_declaration_metadata.rs": "builder/top: module_* (misc)",
   "src/mir/builder/module_finalization_function_metadata.rs": "builder/top: module_* (misc)",
   "src/mir/builder/module_invocation_identity.rs": "builder/top: module_invocation_*",
-  "src/mir/builder/module_invocation_identity_p0.rs": "builder/top: module_invocation_*",
   "src/mir/builder/module_invocation_owner_chain.rs": "builder/top: module_invocation_*",
   "src/mir/builder/module_invocation_session.rs": "builder/top: module_invocation_*",
   "src/mir/builder/module_invocation_session_p0.rs": "builder/top: module_invocation_*",

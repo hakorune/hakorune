@@ -129,16 +129,4 @@ impl ModuleInvocationTokenV1 {
             _seal: ModuleInvocationTokenSealV1,
         }
     }
-
-    #[cfg(test)]
-    pub(crate) fn from_test(
-        invocation_ordinal: NonZeroU64,
-        family: ModuleInvocationFamilyV1,
-    ) -> Self {
-        Self::from_issued(
-            NonZeroU64::new(1).expect("non-zero test domain"),
-            invocation_ordinal,
-            family,
-        )
-    }
 }
