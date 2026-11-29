@@ -1,5 +1,4 @@
-use crate::ast::Span;
-use crate::mir::builder::emission::phi_lifecycle::{self, PhiBatchItem, PhiTxn};
+use crate::mir::builder::emission::phi_lifecycle::{self, PhiTxn};
 use crate::mir::builder::ssa::local;
 use crate::mir::builder::MirBuilder;
 use crate::mir::{
@@ -141,7 +140,7 @@ fn raw_phi(ids: PhiTimingIds) -> MirInstruction {
 }
 
 #[test]
-fn phi_type_publication_i0_connects_exactly_the_four_builder_completion_shapes() {
+fn phi_type_publication_i0_connects_exactly_the_three_builder_completion_shapes() {
     let (mut raw, ids) = timing_builder();
     raw.emit_instruction(raw_phi(ids)).unwrap();
     assert_eq!(
@@ -226,36 +225,6 @@ fn phi_type_publication_i0_connects_exactly_the_four_builder_completion_shapes()
         Some(&MirType::Box(OWNER.to_string()))
     );
 
-    let (mut batch_builder, ids) = timing_builder();
-    phi_lifecycle::define_phi_batch_prepend(
-        &mut batch_builder,
-        ids.merge_block,
-        vec![PhiBatchItem {
-            dst: ids.phi,
-            inputs: logical_inputs(ids),
-            type_hint: None,
-            span: Span::unknown(),
-            item_tag: "type-publish0-m0-batch-item".to_string(),
-        }],
-        "type-publish0-m0-batch",
-    )
-    .unwrap();
-    assert_eq!(
-        batch_builder
-            .function_state
-            .type_ctx
-            .value_types
-            .get(&ids.phi),
-        Some(&MirType::Box(OWNER.to_string()))
-    );
-    assert_eq!(
-        batch_builder
-            .function_state
-            .type_ctx
-            .value_origin_newbox
-            .get(&ids.phi),
-        None
-    );
 }
 
 #[test]
@@ -413,70 +382,6 @@ fn phi_type_publication_i0_conflicts_precede_single_phi_mutation() {
 }
 
 #[test]
-fn phi_type_publication_i0_batch_conflict_is_instruction_and_type_atomic() {
-    let (mut builder, ids) = timing_builder();
-    let second = builder
-        .function_state
-        .current_function
-        .as_mut()
-        .unwrap()
-        .next_value_id();
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(second, MirType::String);
-    let before_function = format!(
-        "{:?}",
-        builder
-            .function_state
-            .current_function
-            .as_ref()
-            .unwrap()
-            .blocks
-    );
-    let before_types = builder.function_state.type_ctx.value_types.clone();
-
-    let error = phi_lifecycle::define_phi_batch_prepend(
-        &mut builder,
-        ids.merge_block,
-        vec![
-            PhiBatchItem {
-                dst: ids.phi,
-                inputs: logical_inputs(ids),
-                type_hint: None,
-                span: Span::unknown(),
-                item_tag: "type-publish0-i0-batch-first".to_string(),
-            },
-            PhiBatchItem {
-                dst: second,
-                inputs: logical_inputs(ids),
-                type_hint: None,
-                span: Span::unknown(),
-                item_tag: "type-publish0-i0-batch-conflict".to_string(),
-            },
-        ],
-        "type-publish0-i0-batch-atomic",
-    )
-    .unwrap_err();
-
-    assert!(error.contains("phi_type_publication/concrete_fact_conflict"));
-    assert_eq!(
-        format!(
-            "{:?}",
-            builder
-                .function_state
-                .current_function
-                .as_ref()
-                .unwrap()
-                .blocks
-        ),
-        before_function
-    );
-    assert_eq!(builder.function_state.type_ctx.value_types, before_types);
-}
-
-#[test]
 fn phi_completion_i0_duplicate_rows_reject_before_every_generic_mutation() {
     let (mut raw, ids) = timing_builder();
     let error = raw
@@ -553,46 +458,4 @@ fn phi_completion_i0_duplicate_rows_reject_before_every_generic_mutation() {
         .type_ctx
         .value_types
         .contains_key(&ids.phi));
-
-    let (mut batch_builder, ids) = timing_builder();
-    let before_function = format!(
-        "{:?}",
-        batch_builder
-            .function_state
-            .current_function
-            .as_ref()
-            .unwrap()
-            .blocks
-    );
-    let before_types = batch_builder.function_state.type_ctx.value_types.clone();
-    let error = phi_lifecycle::define_phi_batch_prepend(
-        &mut batch_builder,
-        ids.merge_block,
-        vec![PhiBatchItem {
-            dst: ids.phi,
-            inputs: duplicate_inputs(ids),
-            type_hint: None,
-            span: Span::unknown(),
-            item_tag: "phi-completion-i0-batch-duplicate".to_string(),
-        }],
-        "phi-completion-i0-batch-duplicate",
-    )
-    .unwrap_err();
-    assert!(error.contains("phi_completion/duplicate_incoming_predecessor"));
-    assert_eq!(
-        format!(
-            "{:?}",
-            batch_builder
-                .function_state
-                .current_function
-                .as_ref()
-                .unwrap()
-                .blocks
-        ),
-        before_function
-    );
-    assert_eq!(
-        batch_builder.function_state.type_ctx.value_types,
-        before_types
-    );
 }

@@ -15,9 +15,9 @@ Decision boundary:
   receiver proof, field lookup, final metadata, runtime, or backend authority
   lives here.
 
-TYPE-PUBLISH0-I0 connects exactly four Builder completion entries: raw emit,
-complete final insertion, provisional patch, and atomic batch insertion. Each
-entry prepares from logical inputs before mutation and commits only after its
-own PHI mutation succeeds. Provisional define and function-level PHI APIs stay
+TYPE-PUBLISH0-I0 connects exactly three Builder completion entries: raw emit,
+complete final insertion, and provisional patch. Each entry prepares from
+logical inputs before mutation and commits only after its own PHI mutation
+succeeds. Provisional define and function-level PHI APIs stay
 non-consumers. Raw origin publication remains a separate success-committed
 owner; lifecycle entries never publish origin facts.

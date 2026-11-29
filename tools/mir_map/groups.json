@@ -329,7 +329,6 @@
   "src/mir/builder/emission/mod.rs": "builder/emission/",
   "src/mir/builder/emission/phi.rs": "builder/emission/",
   "src/mir/builder/emission/phi_lifecycle.rs": "builder/emission/",
-  "src/mir/builder/emission/phi_lifecycle/batch_type_publication.rs": "builder/emission/",
   "src/mir/builder/emission/phi_lifecycle/transaction.rs": "builder/emission/",
   "src/mir/builder/emission/phi_lifecycle_tests.rs": "builder/emission/",
   "src/mir/builder/emission/value_lifecycle.rs": "builder/emission/",

@@ -1395,9 +1395,8 @@ mir::builder::phi_completion::tests::generic_completion_rejects_duplicate_input_
 mir::builder::phi_completion::tests::provisional_draft_has_no_prepared_or_completed_type_fact
 mir::builder::phi_completion::tests::raw_final_patch_and_batch_requests_have_identical_preparation
 mir::builder::phi_type_publication::m0_tests::phi_completion_i0_duplicate_rows_reject_before_every_generic_mutation
-mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_batch_conflict_is_instruction_and_type_atomic
 mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_conflicts_precede_single_phi_mutation
-mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_connects_exactly_the_four_builder_completion_shapes
+mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_connects_exactly_the_three_builder_completion_shapes
 mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_is_visible_to_the_immediate_local_copy
 mir::builder::phi_type_publication::tests::phi_type_publication_commit_writes_only_publish
 mir::builder::phi_type_publication::tests::phi_type_publication_conflict_display_uses_stable_tag
