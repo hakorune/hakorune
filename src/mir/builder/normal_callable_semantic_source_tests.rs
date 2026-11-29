@@ -91,7 +91,6 @@ fn mixed_callable_batch_seals_and_reacquires_exact_program_sites() {
         VerifiedNormalCallableSemanticSourceV1::seal(
             &program,
             catalog.selected_source_inventory(),
-            false,
             &mut resolver,
         )
         .unwrap()
@@ -114,7 +113,6 @@ fn callable_loop_handoff_issues_exact_resolver_sites_before_lowering() {
         VerifiedNormalCallableSemanticSourceV1::seal(
             &program,
             catalog.selected_source_inventory(),
-            false,
             &mut resolver,
         )
         .unwrap()
@@ -191,7 +189,6 @@ fn function_call_defers_before_unresolved_argument_child() {
         VerifiedNormalCallableSemanticSourceV1::seal(
             &program,
             catalog.selected_source_inventory(),
-            false,
             &mut resolver,
         )
         .unwrap(),
@@ -210,7 +207,6 @@ fn selected_direct_call_observation_is_a_typed_package_terminal() {
         VerifiedNormalCallableSemanticSourceV1::seal(
             &program,
             catalog.selected_source_inventory(),
-            true,
             &mut resolver,
         )
         .unwrap(),
@@ -246,30 +242,7 @@ fn main_methods_are_absent_from_callable_semantic_batch() {
 }
 
 #[test]
-fn nonplain_instance_blocker_defers_the_whole_mixed_batch_before_resolution() {
-    let program = NyashParser::parse_from_string(
-        "static box Fixture { helper(x) { return x } }\n\
-             record Pair { value: i64 }",
-    )
-    .unwrap();
-    let catalog = VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&program).unwrap();
-    assert_eq!(catalog.selected_source_inventory().len(), 1);
-    assert_eq!(catalog.selected_source_inventory().blockers().len(), 1);
-    let mut resolver = FunctionSemanticResolverSessionV1::new(0).unwrap();
-    assert!(matches!(
-        VerifiedNormalCallableSemanticSourceV1::seal(
-            &program,
-            catalog.selected_source_inventory(),
-            false,
-            &mut resolver,
-        )
-        .unwrap(),
-        NormalCallableSemanticAdmissionV1::Deferred
-    ));
-}
-
-#[test]
-fn nonplain_blocker_is_script_only_and_app_remains_complete_eligible() {
+fn nonplain_declaration_leaves_static_helper_eligible_for_resolution() {
     let program = NyashParser::parse_from_string(
         "static box Fixture { helper(x) { return x } } record Pair { value: i64 }",
     )
@@ -280,7 +253,6 @@ fn nonplain_blocker_is_script_only_and_app_remains_complete_eligible() {
         VerifiedNormalCallableSemanticSourceV1::seal(
             &program,
             catalog.selected_source_inventory(),
-            true,
             &mut resolver,
         )
         .unwrap(),

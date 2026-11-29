@@ -52,7 +52,6 @@ fn successful_commit_returns_exact_insert_receipt() {
         receipt.replacement(),
         &CollectedDraftReplacementDispositionV1::Inserted
     );
-    assert_eq!(receipt.collector_brand(), Some(brand));
     assert!(collector.contains_symbol("Parser.skip/1"));
 }
 

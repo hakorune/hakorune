@@ -64,16 +64,10 @@ struct SelectedNormalCallableSourceRowV1 {
     site: SelectedNormalCallableSourceSiteV1,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SelectedCallableSemanticBlockerV1 {
-    NonPlainInstanceBox { statement_index: usize },
-}
-
 #[derive(Debug)]
 pub(crate) struct VerifiedSelectedNormalCallableSourceInventoryV1 {
     brand: SameModuleCallableCatalogBrandV1,
     rows: Box<[SelectedNormalCallableSourceRowV1]>,
-    blockers: Box<[SelectedCallableSemanticBlockerV1]>,
 }
 
 impl VerifiedSelectedNormalCallableSourceInventoryV1 {
@@ -97,7 +91,6 @@ impl VerifiedSelectedNormalCallableSourceInventoryV1 {
             SelectedNormalCallableKeyV1,
             SelectedNormalCallableSourceSiteV1,
         )>,
-        blockers: Vec<SelectedCallableSemanticBlockerV1>,
     ) -> Self {
         let mut rows = rows
             .into_iter()
@@ -107,7 +100,6 @@ impl VerifiedSelectedNormalCallableSourceInventoryV1 {
         Self {
             brand,
             rows: rows.into_boxed_slice(),
-            blockers: blockers.into_boxed_slice(),
         }
     }
 
@@ -127,11 +119,6 @@ impl VerifiedSelectedNormalCallableSourceInventoryV1 {
 
     pub(crate) fn len(&self) -> usize {
         self.rows.len()
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn blockers(&self) -> &[SelectedCallableSemanticBlockerV1] {
-        &self.blockers
     }
 
     pub(in crate::mir::builder) fn entries(

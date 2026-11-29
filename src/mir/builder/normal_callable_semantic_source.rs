@@ -79,12 +79,8 @@ impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
     pub(in crate::mir) fn seal(
         program: &'source ASTNode,
         inventory: &VerifiedSelectedNormalCallableSourceInventoryV1,
-        is_app_mode: bool,
         resolver: &mut FunctionSemanticResolverSessionV1,
     ) -> Result<NormalCallableSemanticAdmissionV1<'source>, String> {
-        if !is_app_mode && !inventory.blockers().is_empty() {
-            return Ok(NormalCallableSemanticAdmissionV1::Deferred);
-        }
         let ASTNode::Program { statements, .. } = program else {
             return Err("[freeze:contract][mir/callable-semantic/program-required]".to_owned());
         };
