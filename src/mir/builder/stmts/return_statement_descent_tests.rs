@@ -176,27 +176,6 @@ fn current_terminator(builder: &MirBuilder) -> Option<MirInstruction> {
 }
 
 #[test]
-fn cleanup_precedes_match_child_and_return_effects() {
-    let mut builder = builder("ret0_cleanup/0");
-    builder.function_state.protected_region.cleanup.active = true;
-    builder.function_state.protected_region.cleanup.allow_return = false;
-    let input = ReturnInputV1 { value: integer(1) };
-    let mut port = RecordingReturnPortV1::accepting();
-
-    let error = drive_value_return_statement_v1(
-        &mut builder,
-        &mut port,
-        input,
-        lower_recorded_value_after_probe_v1,
-    )
-    .unwrap_err();
-
-    assert!(error.contains("return is not allowed inside cleanup block"));
-    assert!(port.events().is_empty());
-    assert!(instructions(&builder).is_empty());
-}
-
-#[test]
 fn ordinary_value_probes_then_descends_once_and_completes_once() {
     let mut builder = builder("ret0_order/0");
     let input = ReturnInputV1 { value: integer(1) };
@@ -268,64 +247,6 @@ fn syntax_match_input_and_child_failures_emit_no_return_completion() {
     )
     .unwrap();
     assert_eq!(return_count(&fresh), 1);
-}
-
-#[test]
-fn configured_defer_reuses_copy_and_jump_completion_without_direct_return() {
-    let mut builder = builder("ret0_defer/0");
-    let slot = builder.next_value_id();
-    let target = builder.next_block_id();
-    builder
-        .function_state
-        .protected_region
-        .return_defer
-        .activate(slot, target);
-    let input = ReturnInputV1 { value: integer(1) };
-    let mut port = RecordingReturnPortV1::accepting();
-
-    let result = drive_value_return_statement_v1(
-        &mut builder,
-        &mut port,
-        input,
-        lower_recorded_value_after_probe_v1,
-    )
-    .unwrap();
-    let rows = instructions(&builder);
-
-    assert!(builder
-        .function_state
-        .protected_region
-        .return_defer
-        .emitted());
-    assert_eq!(return_count(&builder), 0);
-    assert_eq!(
-        rows.iter()
-            .filter(|row| matches!(row, MirInstruction::Copy { dst, src } if *dst == slot && *src == result))
-            .count(),
-        1
-    );
-    assert_eq!(
-        rows.iter()
-            .filter(|row| matches!(row, MirInstruction::Jump { target: row_target, .. } if *row_target == target))
-            .count(),
-        1
-    );
-    assert_eq!(
-        rows.iter()
-            .filter(|row| matches!(
-                row,
-                MirInstruction::Jump { .. } | MirInstruction::Return { .. }
-            ))
-            .count(),
-        1
-    );
-    assert!(matches!(
-        current_terminator(&builder),
-        Some(MirInstruction::Jump {
-            target: row_target,
-            ..
-        }) if row_target == target
-    ));
 }
 
 #[test]

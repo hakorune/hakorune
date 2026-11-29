@@ -167,7 +167,7 @@ The match hook is not a second Match/CorePlan authority. Raw lowering delegates
 to the existing `try_apply_match_return_optimization`; a future located port
 may invoke that owner only after proving a Match-valued subtree inactive. A
 selected match result bypasses ordinary child demand and completion exactly as
-before. Cleanup/defer policy, CorePlan composition, Return ABI/contracts,
+before. CorePlan composition, Return ABI/contracts,
 instruction emission, source location, and callable-result ledger ownership
 remain outside this driver.
 
@@ -202,7 +202,7 @@ existing raw Match/CorePlan owner; an active row below Match fails closed
 before Match, child, or Return effects. Ordinary values continue through the
 located expression spine and its ledger claims. Void Return stays outside the
 adapter and remains on the raw/default exact Void owner. The adapter owns no
-site/path construction, call-row claim, cleanup/defer policy, completion,
+site/path construction, call-row claim, completion,
 retry, or production located root.
 
 ## Statement If associated-input descent

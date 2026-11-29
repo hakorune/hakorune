@@ -11,7 +11,6 @@ use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
 use crate::mir::{MirBuilder, ValueId};
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
-use super::control_flow::cleanup::CleanupExitPolicyV1;
 use super::normal_callable_semantic_lowering_state::construction::TakenConstructionStore;
 use super::normal_script_semantic_lowering_state::{
     ScriptDirectStaticClaimLedgerIssueV1, ScriptDirectStaticClaimTakeV1,
@@ -371,12 +370,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
     /// instance body cannot leave an unconsumed semantic product behind.
     fn lower_me_expression_v1(&mut self, builder: &mut MirBuilder) -> Result<ValueId, String> {
         super::stmts::variable_stmt::build_me_expression(builder)
-    }
-
-    /// Isolated test-only ports deny cleanup exits unless they explicitly
-    /// provide an operation policy. Production ports must override this.
-    fn cleanup_exit_policy_v1(&self) -> CleanupExitPolicyV1 {
-        CleanupExitPolicyV1::default()
     }
 
     fn prepare_expression_child_source_v1(

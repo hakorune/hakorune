@@ -1,11 +1,12 @@
 use super::VerifiedScriptSemanticSourceV1;
 use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::mir::builder::normal_script_boundary_receipt_pack::ScriptBoundaryReceiptPackV1;
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptDiagnosticBoundaryV1,
     ScriptRootRuntimeDispositionV1, ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1,
     ScriptTransparentBoundaryV1, SourcePathSegmentV1, SourcePathV1,
-    VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
+    VerifiedResolvedScriptV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
 use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 use crate::parser::NyashParser;
@@ -187,16 +188,26 @@ fn literal_program_seals_one_shared_script_owner_and_projection() {
         .is_ok());
 }
 
+fn assert_boundary_rejects_foreign_literal(
+    owner: &VerifiedResolvedScriptV1,
+    window: &VerifiedScriptRootDemandWindowV1,
+) {
+    let foreign = NyashParser::parse_from_string("0").expect("literal source");
+    assert_eq!(
+        ScriptBoundaryReceiptPackV1::seal(&foreign, owner, window).unwrap_err(),
+        "[mir/script-semantic/window-boundary] source mismatch"
+    );
+}
+
 #[test]
 fn bare_receivers_preserve_legacy_diagnostics_and_compiler_reuse() {
-    for (case_name, receiver, entry, receiver_absent, path, reuse_path) in [
+    for (case_name, receiver, entry, path, reuse_path) in [
         (
             "bare_me_seals_script_source_then_uses_existing_rootlower_diagnostic",
             ASTNode::Me {
                 span: Span::unknown(),
             },
             receiver_absent_entry(0),
-            true,
             "script-bare-me.hako",
             "script-bare-me-reuse.hako",
         ),
@@ -206,7 +217,6 @@ fn bare_receivers_preserve_legacy_diagnostics_and_compiler_reuse() {
                 span: Span::unknown(),
             },
             bare_this_unsupported_entry(0),
-            false,
             "script-bare-this.hako",
             "script-bare-this-reuse.hako",
         ),
@@ -228,15 +238,10 @@ fn bare_receivers_preserve_legacy_diagnostics_and_compiler_reuse() {
         else {
             panic!("bare receiver has a complete diagnostic boundary");
         };
+        assert_boundary_rejects_foreign_literal(&owner, &window);
         let product = VerifiedScriptSemanticSourceV1::seal(&source, owner, &window)
             .expect("bare receiver Script source");
         assert_eq!(product.forest().owner_count(), 1);
-        let site_count = if receiver_absent {
-            product.receiver_absent_sites().count()
-        } else {
-            product.bare_this_unsupported_sites().count()
-        };
-        assert_eq!(site_count, 1);
         let mut legacy = MirCompiler::with_options(false);
         let legacy_error = legacy
             .compile_with_source(program.clone(), Some(path))
@@ -287,10 +292,10 @@ fn using_directive_is_complete_and_retains_void_runtime_completion() {
     else {
         panic!("Using is a transparent Script boundary");
     };
+    assert_boundary_rejects_foreign_literal(&owner, &window);
     let product =
         VerifiedScriptSemanticSourceV1::seal(&source, owner, &window).expect("Using Script source");
     assert_eq!(product.forest().owner_count(), 1);
-    assert_eq!(product.using_directive_sites().count(), 1);
     assert_selected_program_parity(
         ASTNode::Program {
             statements: vec![
@@ -337,10 +342,10 @@ fn context_scope_is_complete_without_observing_value_or_body() {
     else {
         panic!("ContextScope is a zero-child diagnostic boundary")
     };
+    assert_boundary_rejects_foreign_literal(&owner, &window);
     let product = VerifiedScriptSemanticSourceV1::seal(&source, owner, &window)
         .expect("ContextScope Script source");
     assert_eq!(product.forest().owner_count(), 1);
-    assert_eq!(product.existing_diagnostic_sites().count(), 1);
     let mut legacy = MirCompiler::with_options(false);
     let legacy_error = legacy
         .compile_with_source(program.clone(), Some("script-context-scope.hako"))
@@ -372,7 +377,6 @@ fn context_scope_is_complete_without_observing_value_or_body() {
 
 #[test]
 fn instance_transfer_boundary_rejects_static_box_and_non_box_source() {
-    use crate::mir::builder::normal_script_boundary_receipt_pack::ScriptBoundaryReceiptPackV1;
     use crate::mir::resolved_semantics::ScriptTransferredBoundaryV1;
     let source = NyashParser::parse_from_string("0").unwrap();
     let resolved = VerifiedScriptRootDemandWindowV1::seal(vec![resolved_entry(0)], 1).unwrap();

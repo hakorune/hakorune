@@ -7,7 +7,6 @@
 use crate::ast::{ASTNode, BoxMethodInventoryV1, DeclarationAttrs, ParamDecl};
 use crate::mir::{MirBuilder, ValueId};
 
-use super::super::control_flow::cleanup::CleanupExitPolicyV1;
 use super::super::function_signature_lookup::FunctionSignatureLookupV1;
 use super::super::me_call_header_observation::{
     MeCallHeaderObservationPortV1, MeCallHeaderSourceV1, MeCallParameterObservationV1,
@@ -43,10 +42,6 @@ impl RecursiveChildLoweringPortV1 for RawLegacyChildLoweringPortV1 {
     type BodyInput = Vec<ASTNode>;
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;
-
-    fn cleanup_exit_policy_v1(&self) -> CleanupExitPolicyV1 {
-        CleanupExitPolicyV1::capture_from_environment()
-    }
 
     fn lower_body(
         &mut self,

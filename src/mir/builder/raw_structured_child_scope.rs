@@ -564,8 +564,8 @@ where
     ) -> Result<Option<super::fields::PreparedRawFieldReadV1>, String> {
         self.child.prepare_terminal_field_read(object, field)
     }
-    fn prepare_root_home_exit(&mut self, builder: &MirBuilder) -> Result<bool, String> {
-        self.child.prepare_root_home_exit(builder)
+    fn prepare_root_home_exit(&mut self) -> Result<bool, String> {
+        self.child.prepare_root_home_exit()
     }
     fn emit_terminal_i64_call_exit(
         &mut self,

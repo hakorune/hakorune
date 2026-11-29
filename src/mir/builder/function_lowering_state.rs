@@ -17,149 +17,6 @@ use crate::mir::builder::vars::resolved_binding_state::ResolvedBindingLoweringSt
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::{BasicBlockId, MirFunction, ValueId};
 
-/// Total transient state owned by a protected TryCatch region.
-///
-/// This groups the return-defer vector and cleanup admission vector so each
-/// transaction can capture and restore one complete value. The individual
-/// members intentionally remain accessible within the builder until R0 turns
-/// the active-defer shape into a stronger invariant.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct ProtectedRegionTransientStateV1 {
-    pub(super) return_defer: ReturnDeferTransientStateV1,
-    pub(super) cleanup: CleanupTransientStateV1,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ReturnDeferTransientStateV1 {
-    Inactive {
-        retained_destination: Option<ReturnDeferDestinationV1>,
-        emitted: bool,
-    },
-    Active {
-        destination: ReturnDeferDestinationV1,
-        emitted: bool,
-    },
-    #[cfg(test)]
-    InvalidActiveForTest,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct ReturnDeferDestinationV1 {
-    slot: ValueId,
-    target: BasicBlockId,
-}
-
-impl Default for ReturnDeferTransientStateV1 {
-    fn default() -> Self {
-        Self::Inactive {
-            retained_destination: None,
-            emitted: false,
-        }
-    }
-}
-
-impl ReturnDeferTransientStateV1 {
-    #[cfg(test)]
-    pub(super) fn activate(&mut self, slot: ValueId, target: BasicBlockId) {
-        *self = Self::Active {
-            destination: ReturnDeferDestinationV1 { slot, target },
-            emitted: false,
-        };
-    }
-
-    pub(super) fn is_active(&self) -> bool {
-        match self {
-            Self::Active { .. } => true,
-            Self::Inactive { .. } => false,
-            #[cfg(test)]
-            Self::InvalidActiveForTest => true,
-        }
-    }
-
-    pub(super) fn active_destination(&self) -> Result<Option<ReturnDeferDestinationV1>, String> {
-        match self {
-            Self::Inactive { .. } => Ok(None),
-            Self::Active { destination, .. } => Ok(Some(*destination)),
-            #[cfg(test)]
-            Self::InvalidActiveForTest => Err(
-                "[return-defer/invariant] active defer lacks configured destination".to_string(),
-            ),
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn retained_slot(&self) -> Option<ValueId> {
-        self.retained_destination()
-            .map(|destination| destination.slot)
-    }
-
-    #[cfg(test)]
-    pub(super) fn retained_target(&self) -> Option<BasicBlockId> {
-        self.retained_destination()
-            .map(|destination| destination.target)
-    }
-
-    #[cfg(test)]
-    pub(super) fn emitted(&self) -> bool {
-        match self {
-            Self::Inactive { emitted, .. } | Self::Active { emitted, .. } => *emitted,
-            #[cfg(test)]
-            Self::InvalidActiveForTest => false,
-        }
-    }
-
-    pub(super) fn mark_emitted(&mut self) {
-        match self {
-            Self::Inactive { emitted, .. } | Self::Active { emitted, .. } => *emitted = true,
-            #[cfg(test)]
-            Self::InvalidActiveForTest => {}
-        }
-    }
-
-    #[cfg(test)]
-    fn retained_destination(&self) -> Option<ReturnDeferDestinationV1> {
-        match self {
-            Self::Inactive {
-                retained_destination,
-                ..
-            } => *retained_destination,
-            Self::Active { destination, .. } => Some(*destination),
-            #[cfg(test)]
-            Self::InvalidActiveForTest => None,
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn inactive_with_retained_destination_for_test(
-        slot: ValueId,
-        target: BasicBlockId,
-        emitted: bool,
-    ) -> Self {
-        Self::Inactive {
-            retained_destination: Some(ReturnDeferDestinationV1 { slot, target }),
-            emitted,
-        }
-    }
-
-}
-
-impl ReturnDeferDestinationV1 {
-    pub(super) const fn slot(self) -> ValueId {
-        self.slot
-    }
-
-    pub(super) const fn target(self) -> BasicBlockId {
-        self.target
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct CleanupTransientStateV1 {
-    pub(super) active: bool,
-    pub(super) allow_return: bool,
-    pub(super) allow_throw: bool,
-}
-
 /// The sole physical owner of FunctionOwned Builder state.
 ///
 /// `core_ctx`, observation state, module state, and legacy compatibility state
@@ -183,7 +40,6 @@ pub(super) struct FunctionLoweringStateV1 {
     pub(super) checked_mul_reuse: super::ssa::local::checked_mul::CheckedMulReuseV1,
     pub(super) schedule_mat_map: HashMap<(BasicBlockId, ValueId), ValueId>,
     pub(super) pin_slot_names: HashMap<ValueId, String>,
-    pub(super) protected_region: ProtectedRegionTransientStateV1,
     pub(super) suppress_pin_entry_copy_next: bool,
     pub(super) in_unified_boxcall_fallback: bool,
 }
@@ -197,7 +53,6 @@ impl FunctionLoweringStateV1 {
 
 
     fn write_neutral_transient_control_vector_v1(&mut self) {
-        self.protected_region = ProtectedRegionTransientStateV1::default();
         self.suppress_pin_entry_copy_next = false;
         self.in_unified_boxcall_fallback = false;
     }
@@ -232,7 +87,6 @@ impl FunctionLoweringStateV1 {
             && self.checked_mul_reuse.is_empty()
             && self.schedule_mat_map.is_empty()
             && self.pin_slot_names.is_empty()
-            && self.protected_region == ProtectedRegionTransientStateV1::default()
             && !self.suppress_pin_entry_copy_next
             && !self.in_unified_boxcall_fallback
     }

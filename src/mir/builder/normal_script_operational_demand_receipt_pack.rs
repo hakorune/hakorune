@@ -1,5 +1,6 @@
 //! Verified Script receipts for structured lowering descendants.
 
+use super::normal_script_boundary_receipt_pack::program_statement_index;
 use crate::ast::ASTNode;
 use crate::mir::resolved_semantics::{
     project_source_node_v1, EnumVariantAdmissionV1, ScriptRootResolvedDemandV1,
@@ -13,7 +14,6 @@ pub(super) struct ScriptOperationalDemandReceiptPackV1 {
     enum_variant_demands: Box<[VerifiedScriptEnumVariantDemandV1]>,
     enum_match_demands: Box<[VerifiedScriptEnumMatchDemandV1]>,
     qmark_propagations: Box<[VerifiedScriptQMarkPropagationV1]>,
-    match_controls: Box<[VerifiedScriptMatchControlDemandV1]>,
 }
 
 #[derive(Debug)]
@@ -44,13 +44,6 @@ pub(super) struct VerifiedScriptQMarkPropagationV1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ScriptQMarkPropagationTargetV1 {
     CurrentScriptOwner,
-}
-
-/// Source-only receipt for a root Match expression.
-#[derive(Debug)]
-pub(super) struct VerifiedScriptMatchControlDemandV1 {
-    pub(super) site: SourceExprSiteV1,
-    pub(super) arm_count: u32,
 }
 
 impl ScriptOperationalDemandReceiptPackV1 {
@@ -202,64 +195,51 @@ impl ScriptOperationalDemandReceiptPackV1 {
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let match_controls = product
-            .match_control_sites()
-            .map(|site| {
-                let source_statement_index =
-                    program_statement_index(&SourceStmtSiteV1::from_node(site.node().clone()))?;
-                let Some(entry) = window.entry_at(source_statement_index) else {
-                    return Err("[mir/script-semantic/match-window] missing root demand".to_owned());
-                };
-                if entry.site().node() != site.node()
-                    || !matches!(
-                        entry.semantic(),
-                        ScriptRootSemanticDispositionV1::Resolved(
-                            ScriptRootResolvedDemandV1::MatchControl(_)
-                        )
+        for site in product.match_control_sites() {
+            let source_statement_index =
+                program_statement_index(&SourceStmtSiteV1::from_node(site.node().clone()))?;
+            let Some(entry) = window.entry_at(source_statement_index) else {
+                return Err("[mir/script-semantic/match-window] missing root demand".to_owned());
+            };
+            if entry.site().node() != site.node()
+                || !matches!(
+                    entry.semantic(),
+                    ScriptRootSemanticDispositionV1::Resolved(
+                        ScriptRootResolvedDemandV1::MatchControl(_)
                     )
-                {
-                    return Err("[mir/script-semantic/match-window] source mismatch".to_owned());
+                )
+            {
+                return Err("[mir/script-semantic/match-window] source mismatch".to_owned());
+            }
+            let projected = project_source_node_v1(source, site.node()).ok_or_else(|| {
+                "[mir/script-semantic/match-projection] missing MatchExpr".to_owned()
+            })?;
+            let crate::mir::resolved_semantics::ProjectedSourceNodeV1::Node(
+                ASTNode::MatchExpr { arms, .. },
+            ) = projected
+            else {
+                return Err("[mir/script-semantic/match-site] expected MatchExpr".to_owned());
+            };
+            let arm_count = u32::try_from(arms.len())
+                .map_err(|_| "[mir/script-semantic/match-arm-count] overflow".to_owned())?;
+            let roles = std::iter::once(SourcePathSegmentV1::MatchScrutinee)
+                .chain((0..arm_count).map(SourcePathSegmentV1::MatchArm))
+                .chain(std::iter::once(SourcePathSegmentV1::MatchElse));
+            for role in roles {
+                let child_site = SourcePathV1::from_node(site.node()).child(role).expr();
+                if !matches!(
+                    project_source_node_v1(source, child_site.node()),
+                    Some(crate::mir::resolved_semantics::ProjectedSourceNodeV1::Node(_))
+                ) {
+                    return Err("[mir/script-semantic/match-child-site] expected node".to_owned());
                 }
-                let projected = project_source_node_v1(source, site.node()).ok_or_else(|| {
-                    "[mir/script-semantic/match-projection] missing MatchExpr".to_owned()
-                })?;
-                let crate::mir::resolved_semantics::ProjectedSourceNodeV1::Node(
-                    ASTNode::MatchExpr { arms, .. },
-                ) = projected
-                else {
-                    return Err("[mir/script-semantic/match-site] expected MatchExpr".to_owned());
-                };
-                let arm_count = u32::try_from(arms.len())
-                    .map_err(|_| "[mir/script-semantic/match-arm-count] overflow".to_owned())?;
-                let mut roles = Vec::with_capacity(arms.len() + 2);
-                roles.push(SourcePathSegmentV1::MatchScrutinee);
-                roles.extend((0..arm_count).map(SourcePathSegmentV1::MatchArm));
-                roles.push(SourcePathSegmentV1::MatchElse);
-                for role in roles {
-                    let child_site = SourcePathV1::from_node(site.node()).child(role).expr();
-                    if !matches!(
-                        project_source_node_v1(source, child_site.node()),
-                        Some(crate::mir::resolved_semantics::ProjectedSourceNodeV1::Node(
-                            _
-                        ))
-                    ) {
-                        return Err(
-                            "[mir/script-semantic/match-child-site] expected node".to_owned()
-                        );
-                    }
-                }
-                Ok(VerifiedScriptMatchControlDemandV1 {
-                    site: site.clone(),
-                    arm_count,
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+            }
+        }
         Ok(Self {
             record_literal_demands: record_literal_demands.into_boxed_slice(),
             enum_variant_demands: enum_variant_demands.into_boxed_slice(),
             enum_match_demands: enum_match_demands.into_boxed_slice(),
             qmark_propagations: qmark_propagations.into_boxed_slice(),
-            match_controls: match_controls.into_boxed_slice(),
         })
     }
 
@@ -277,19 +257,5 @@ impl ScriptOperationalDemandReceiptPackV1 {
 
     pub(super) fn qmark_propagations(&self) -> &[VerifiedScriptQMarkPropagationV1] {
         &self.qmark_propagations
-    }
-
-    #[cfg(test)]
-    pub(super) fn match_controls(&self) -> &[VerifiedScriptMatchControlDemandV1] {
-        &self.match_controls
-    }
-}
-
-fn program_statement_index(site: &SourceStmtSiteV1) -> Result<usize, String> {
-    match site.node().segments() {
-        [SourcePathSegmentV1::ProgramBodyRoot, SourcePathSegmentV1::ProgramBody(index)] => {
-            Ok(*index as usize)
-        }
-        _ => Err("[mir/script-semantic/window-site] expected ProgramBody ordinal".to_owned()),
     }
 }

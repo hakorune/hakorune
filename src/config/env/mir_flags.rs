@@ -195,29 +195,6 @@ pub fn gc_metrics() -> bool {
     std::env::var("NYASH_GC_METRICS").ok().as_deref() == Some("1")
 }
 
-// ---- Cleanup (method-level postfix) policy toggles ----
-/// Allow `return` inside a cleanup block. Default: false (0)
-pub fn cleanup_allow_return() -> bool {
-    match std::env::var("NYASH_CLEANUP_ALLOW_RETURN").ok() {
-        Some(v) => {
-            let lv = v.to_ascii_lowercase();
-            !(lv == "0" || lv == "false" || lv == "off")
-        }
-        None => false,
-    }
-}
-
-/// Allow `throw` inside a cleanup block. Default: false (0)
-pub fn cleanup_allow_throw() -> bool {
-    match std::env::var("NYASH_CLEANUP_ALLOW_THROW").ok() {
-        Some(v) => {
-            let lv = v.to_ascii_lowercase();
-            !(lv == "0" || lv == "false" || lv == "off")
-        }
-        None => false,
-    }
-}
-
 /// Run a collection every N safepoints (if Some)
 pub fn gc_collect_sp_interval() -> Option<u64> {
     std::env::var("NYASH_GC_COLLECT_SP").ok()?.parse().ok()

@@ -6,7 +6,6 @@
 //! invent source identity, targets, or fallback policy. The small legacy port
 //! below remains a separate compatibility facade.
 use super::calls::LegacyFunctionPendingSessionV1;
-use super::control_flow::cleanup::CleanupExitPolicyV1;
 use super::function_signature_lookup::FunctionSignatureLookupV1;
 use super::generic_loop_admission_observation::GenericLoopAdmissionDiagnosticStateV1;
 use super::me_call_header_observation::{
@@ -309,7 +308,6 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
         crate::mir::normal_callable_semantic_package::DeclaredInstanceCallLocatorScopeV1<'port>,
     >,
     pub(in crate::mir::builder) runtime_box_fate: RuntimeBoxFateScopeV1<'port>,
-    pub(in crate::mir::builder) cleanup_exit_policy: CleanupExitPolicyV1,
     _seal: RawInvocationChildPortSealV1,
 }
 
@@ -319,39 +317,25 @@ impl QualifiedStaticMethodHandoffPortV1 for RawInvocationChildPortV1<'_, '_> {}
 
 impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
     /// Start one raw recursive frame from the exact invocation port.
-    #[cfg(test)]
     pub(in crate::mir::builder) fn new(
         module_port: &'port mut ModuleLoweringPortV1<'collector>,
     ) -> Self {
-        Self::new_with_cleanup_exit_policy(
-            module_port,
-            CleanupExitPolicyV1::capture_from_environment(),
-        )
-    }
-
-    pub(in crate::mir::builder) fn new_with_cleanup_exit_policy(
-        module_port: &'port mut ModuleLoweringPortV1<'collector>,
-        cleanup_exit_policy: CleanupExitPolicyV1,
-    ) -> Self {
-        Self::new_with_optional_callable_loop_root_scope(module_port, cleanup_exit_policy, None)
+        Self::new_with_optional_callable_loop_root_scope(module_port, None)
     }
 
     #[cfg(test)]
-    pub(in crate::mir::builder) fn new_with_cleanup_exit_policy_and_callable_loop_scope(
+    pub(in crate::mir::builder) fn new_with_callable_loop_scope(
         module_port: &'port mut ModuleLoweringPortV1<'collector>,
-        cleanup_exit_policy: CleanupExitPolicyV1,
         callable_loop_root_scope: &'port mut super::UnpublishedCallableLoopRootScopeV1,
     ) -> Self {
         Self::new_with_optional_callable_loop_root_scope(
             module_port,
-            cleanup_exit_policy,
             Some(callable_loop_root_scope),
         )
     }
 
-    pub(in crate::mir::builder) fn new_with_cleanup_exit_policy_and_callable_loop_scope_and_direct_call_loan(
+    pub(in crate::mir::builder) fn new_with_callable_loop_scope_and_direct_call_loan(
         module_port: &'port mut ModuleLoweringPortV1<'collector>,
-        cleanup_exit_policy: CleanupExitPolicyV1,
         callable_loop_root_scope: &'port mut super::UnpublishedCallableLoopRootScopeV1,
         direct_call_loans: Option<
             &'port mut crate::mir::normal_callable_semantic_package::DirectCallDispositionLoansV1,
@@ -359,7 +343,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
     ) -> Self {
         Self::new_with_optional_callable_loop_root_scope_and_direct_call_loan(
             module_port,
-            cleanup_exit_policy,
             Some(callable_loop_root_scope),
             direct_call_loans,
         )
@@ -367,12 +350,10 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
 
     fn new_with_optional_callable_loop_root_scope(
         module_port: &'port mut ModuleLoweringPortV1<'collector>,
-        cleanup_exit_policy: CleanupExitPolicyV1,
         callable_loop_root_scope: Option<&'port mut super::UnpublishedCallableLoopRootScopeV1>,
     ) -> Self {
         Self::new_with_optional_callable_loop_root_scope_and_direct_call_loan(
             module_port,
-            cleanup_exit_policy,
             callable_loop_root_scope,
             None,
         )
@@ -380,7 +361,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
 
     fn new_with_optional_callable_loop_root_scope_and_direct_call_loan(
         module_port: &'port mut ModuleLoweringPortV1<'collector>,
-        cleanup_exit_policy: CleanupExitPolicyV1,
         callable_loop_root_scope: Option<&'port mut super::UnpublishedCallableLoopRootScopeV1>,
         direct_call_loans: Option<
             &'port mut crate::mir::normal_callable_semantic_package::DirectCallDispositionLoansV1,
@@ -403,7 +383,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             direct_call_loans,
             declared_instance_locator: None,
             runtime_box_fate: RuntimeBoxFateScopeV1::Unarmed,
-            cleanup_exit_policy,
             _seal: RawInvocationChildPortSealV1,
         }
     }
@@ -433,7 +412,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
                 .as_mut()
                 .map(|locator| locator.reborrow()),
             runtime_box_fate: self.runtime_box_fate.reborrow(),
-            cleanup_exit_policy: self.cleanup_exit_policy,
             _seal: RawInvocationChildPortSealV1,
         }
     }

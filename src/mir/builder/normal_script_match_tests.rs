@@ -1,4 +1,5 @@
 use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::mir::builder::normal_script_operational_demand_receipt_pack::ScriptOperationalDemandReceiptPackV1;
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptRootMatchControlAdmissionV1,
@@ -60,18 +61,36 @@ fn root_match_seals_all_child_sites_and_matches_legacy() {
     else {
         panic!("root Match must complete");
     };
-    let sealed = super::VerifiedScriptSemanticSourceV1::seal(&source, product, &window)
-        .expect("Match source seal");
-    let receipts = sealed.match_controls().collect::<Vec<_>>();
-    assert_eq!(receipts.len(), 1);
-    assert_eq!(receipts[0].1, 1);
+    let root_site = window.entry_at(0).unwrap().site();
+    assert!(matches!(
+        product.match_control_sites().collect::<Vec<_>>().as_slice(),
+        [site] if site.node() == root_site.node()
+    ));
+    let foreign_window = VerifiedScriptRootDemandWindowV1::seal(
+        vec![VerifiedScriptRootDemandEntryV1::new(
+            root_site.clone(),
+            ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::LexicalCore),
+            ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
+        )],
+        1,
+    )
+    .expect("non-Match demand window");
     assert_eq!(
-        receipts[0].0.node().segments(),
-        &[
-            SourcePathSegmentV1::ProgramBodyRoot,
-            SourcePathSegmentV1::ProgramBody(0),
-        ]
+        ScriptOperationalDemandReceiptPackV1::seal(&program, &product, &foreign_window)
+            .unwrap_err(),
+        "[mir/script-semantic/match-window] source mismatch"
     );
+
+    let foreign = ASTNode::Program {
+        statements: vec![integer(1)],
+        span: Span::unknown(),
+    };
+    assert_eq!(
+        ScriptOperationalDemandReceiptPackV1::seal(&foreign, &product, &window).unwrap_err(),
+        "[mir/script-semantic/match-site] expected MatchExpr"
+    );
+    super::VerifiedScriptSemanticSourceV1::seal(&source, product, &window)
+        .expect("Match source seal");
 }
 
 #[test]

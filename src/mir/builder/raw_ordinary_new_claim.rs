@@ -27,10 +27,7 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
     ) -> Result<Option<PreparedRawFieldReadV1>, String> {
         Ok(None)
     }
-    fn prepare_root_home_exit(
-        &mut self,
-        _builder: &crate::mir::MirBuilder,
-    ) -> Result<bool, String> {
+    fn prepare_root_home_exit(&mut self) -> Result<bool, String> {
         Ok(false)
     }
     fn emit_terminal_scalar_literal_return(

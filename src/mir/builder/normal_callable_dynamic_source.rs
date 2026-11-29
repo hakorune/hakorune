@@ -1,4 +1,4 @@
-//! Source-backed dynamic formal/local/Loop carrier authority.
+//! Source-backed Dynamic formal and local origin authority.
 //!
 //! This module runs only at the existing normal-callable semantic source
 //! seal, while canonical syntax and the matching resolver forest are both
@@ -13,9 +13,8 @@ use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     project_source_node_v1, BindingKindV1, BindingOriginV1, BindingRefV1,
     CallableFunctionSyntaxViewV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1,
-    ProjectedSourceNodeV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, SourceBindingSiteV1,
-    SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1,
-    VerifiedCallableLoopMembershipV1, VerifiedSemanticOwnerForestV1,
+    ProjectedSourceNodeV1, ResolvedLexicalRefV1, SourceBindingSiteV1, SourceExprSiteV1,
+    SourcePathSegmentV1, SourcePathV1, VerifiedSemanticOwnerForestV1,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,7 +30,6 @@ pub(super) enum SourceBackedDynamicCallableIssueV1 {
     ForeignInitializerBinding(SourceExprSiteV1),
     DuplicateDynamicFormal(BindingRefV1),
     DuplicateDynamicLocal(BindingRefV1),
-    LoopMembership(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,54 +70,16 @@ impl VerifiedDynamicLocalInitializationSourceV1 {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct VerifiedDynamicLoopCarrierSourceV1 {
-    local: BindingRefV1,
-    condition_reads: Box<[SourceExprSiteV1]>,
-    body_rebinds: Box<[SourceExprSiteV1]>,
-}
-
-impl VerifiedDynamicLoopCarrierSourceV1 {
-    #[cfg(test)]
-    pub(super) fn condition_reads(&self) -> &[SourceExprSiteV1] {
-        &self.condition_reads
-    }
-
-    #[cfg(test)]
-    pub(super) fn body_rebinds(&self) -> &[SourceExprSiteV1] {
-        &self.body_rebinds
-    }
-}
-
-#[derive(Debug)]
-pub(super) struct VerifiedDynamicLoopSourceV1 {
-    membership: VerifiedCallableLoopMembershipV1,
-    carriers: Box<[VerifiedDynamicLoopCarrierSourceV1]>,
-}
-
-impl VerifiedDynamicLoopSourceV1 {
-    #[cfg(test)]
-    pub(super) const fn membership(&self) -> &VerifiedCallableLoopMembershipV1 {
-        &self.membership
-    }
-
-    #[cfg(test)]
-    pub(super) fn carriers(&self) -> &[VerifiedDynamicLoopCarrierSourceV1] {
-        &self.carriers
-    }
-}
-
 /// Complete source-backed dynamic inventory for one resolved callable.
 ///
 /// The product is deliberately non-`Clone`. Partial row types have no public
 /// constructors, so later stages cannot combine a formal from one callable
-/// with a local or Loop from another.
+/// with a local from another.
 #[derive(Debug)]
 pub(in crate::mir) struct VerifiedSourceBackedDynamicCallableV1 {
     owner: FunctionOwnerIdV1,
     formals: Box<[VerifiedDynamicFormalSourceV1]>,
     local_initializations: Box<[VerifiedDynamicLocalInitializationSourceV1]>,
-    loops: Box<[VerifiedDynamicLoopSourceV1]>,
 }
 
 impl VerifiedSourceBackedDynamicCallableV1 {
@@ -150,10 +110,6 @@ impl VerifiedSourceBackedDynamicCallableV1 {
         &self.local_initializations
     }
 
-    #[cfg(test)]
-    pub(super) fn loops(&self) -> &[VerifiedDynamicLoopSourceV1] {
-        &self.loops
-    }
 }
 
 pub(super) struct SourceBackedDynamicCallableIssuerV1;
@@ -199,12 +155,10 @@ impl SourceBackedDynamicCallableIssuerV1 {
             .collect::<BTreeSet<_>>();
         let local_initializations =
             issue_local_initializations(function, &ledger, &dynamic_bindings)?;
-        let loops = issue_loop_carriers(&ledger, &local_initializations)?;
         Ok(VerifiedSourceBackedDynamicCallableV1 {
             owner: input.owner(),
             formals: formals.into_boxed_slice(),
             local_initializations: local_initializations.into_boxed_slice(),
-            loops: loops.into_boxed_slice(),
         })
     }
 }
@@ -335,79 +289,6 @@ fn issue_local_initializations(
         });
     }
     Ok(rows)
-}
-
-fn issue_loop_carriers(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-    local_initializations: &[VerifiedDynamicLocalInitializationSourceV1],
-) -> Result<Vec<VerifiedDynamicLoopSourceV1>, SourceBackedDynamicCallableIssueV1> {
-    let loop_sites = ledger.loop_sites().cloned().collect::<Vec<_>>();
-    let mut rows = Vec::new();
-    for loop_site in &loop_sites {
-        let membership = ledger.resolved_loop_source(loop_site).map_err(|error| {
-            SourceBackedDynamicCallableIssueV1::LoopMembership(format!("{error:?}"))
-        })?;
-        let mut carriers = Vec::new();
-        for initialization in local_initializations {
-            let condition_reads = ledger
-                .variable_refs()
-                .filter_map(|(site, resolved)| {
-                    (resolved == &ResolvedLexicalRefV1::Local(initialization.local())
-                        && nearest_loop_site(site, &loop_sites) == Some(loop_site)
-                        && is_loop_condition_site(site, loop_site))
-                    .then(|| site.clone())
-                })
-                .collect::<Vec<_>>();
-            let body_rebinds = ledger
-                .assignment_targets()
-                .filter_map(|(site, target)| {
-                    (target == &ResolvedAssignmentTargetV1::BindingRebind(initialization.local())
-                        && nearest_loop_site(site, &loop_sites) == Some(loop_site)
-                        && is_loop_body_site(site, loop_site))
-                    .then(|| site.clone())
-                })
-                .collect::<Vec<_>>();
-            if !condition_reads.is_empty() && !body_rebinds.is_empty() {
-                carriers.push(VerifiedDynamicLoopCarrierSourceV1 {
-                    local: initialization.local(),
-                    condition_reads: condition_reads.into_boxed_slice(),
-                    body_rebinds: body_rebinds.into_boxed_slice(),
-                });
-            }
-        }
-        rows.push(VerifiedDynamicLoopSourceV1 {
-            membership,
-            carriers: carriers.into_boxed_slice(),
-        });
-    }
-    Ok(rows)
-}
-
-fn nearest_loop_site<'a>(
-    site: &SourceExprSiteV1,
-    loops: &'a [SourceStmtSiteV1],
-) -> Option<&'a SourceStmtSiteV1> {
-    loops
-        .iter()
-        .filter(|loop_site| {
-            site.node()
-                .segments()
-                .starts_with(loop_site.node().segments())
-        })
-        .max_by_key(|loop_site| loop_site.node().segments().len())
-}
-
-fn is_loop_condition_site(site: &SourceExprSiteV1, loop_site: &SourceStmtSiteV1) -> bool {
-    let prefix = loop_site.node().segments();
-    site.node().segments().get(prefix.len()) == Some(&SourcePathSegmentV1::LoopCondition)
-}
-
-fn is_loop_body_site(site: &SourceExprSiteV1, loop_site: &SourceStmtSiteV1) -> bool {
-    let prefix = loop_site.node().segments();
-    matches!(
-        site.node().segments().get(prefix.len()),
-        Some(SourcePathSegmentV1::LoopBody(_))
-    )
 }
 
 #[cfg(test)]

@@ -18,7 +18,7 @@ use super::normal_script_source_continuation::VerifiedScriptSourceContinuationV1
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 #[cfg(test)]
 use crate::mir::resolved_semantics::{
-    BindingRefV1, EnumVariantAdmissionV1, ScriptDiagnosticBoundaryV1, SemanticOwnerForestDraftV1,
+    BindingRefV1, EnumVariantAdmissionV1, SemanticOwnerForestDraftV1,
     SourceExprSiteV1, SourceStmtSiteV1, VerifiedResolvedScriptV1,
 };
 use crate::mir::resolved_semantics::{
@@ -179,14 +179,6 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
     }
 
     #[cfg(test)]
-    pub(super) fn match_controls(&self) -> impl Iterator<Item = (&SourceExprSiteV1, u32)> {
-        self.demands
-            .match_controls()
-            .iter()
-            .map(|receipt| (&receipt.site, receipt.arm_count))
-    }
-
-    #[cfg(test)]
     pub(super) fn enum_variant_demands(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &EnumVariantAdmissionV1)> {
@@ -212,44 +204,6 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
             .outbox_materializations()
             .iter()
             .map(|receipt| (&receipt.site, receipt.bindings.as_ref()))
-    }
-
-    #[cfg(test)]
-    pub(super) fn existing_diagnostic_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.boundaries
-            .existing_diagnostic_boundaries()
-            .iter()
-            .map(|receipt| &receipt.site)
-    }
-
-    #[cfg(test)]
-    pub(super) fn using_directive_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.boundaries
-            .using_directives()
-            .iter()
-            .map(|receipt| &receipt.site)
-    }
-
-    #[cfg(test)]
-    pub(super) fn receiver_absent_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.boundaries
-            .existing_diagnostic_boundaries()
-            .iter()
-            .filter(|receipt| {
-                receipt.boundary == ScriptDiagnosticBoundaryV1::ExistingReceiverAbsent
-            })
-            .map(|receipt| &receipt.site)
-    }
-
-    #[cfg(test)]
-    pub(super) fn bare_this_unsupported_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.boundaries
-            .existing_diagnostic_boundaries()
-            .iter()
-            .filter(|receipt| {
-                receipt.boundary == ScriptDiagnosticBoundaryV1::ExistingBareThisUnsupported
-            })
-            .map(|receipt| &receipt.site)
     }
 
     pub(super) fn into_lowering_parts(

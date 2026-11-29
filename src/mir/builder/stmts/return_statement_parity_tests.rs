@@ -48,12 +48,6 @@ struct ReturnParitySnapshotV1 {
     temp_slot_counter: u32,
     recursion_depth: usize,
     current_span: Span,
-    in_cleanup_block: bool,
-    cleanup_allow_return: bool,
-    return_defer_active: bool,
-    return_defer_slot: Option<ValueId>,
-    return_defer_target: Option<BasicBlockId>,
-    return_deferred_emitted: bool,
 }
 
 fn integer(value: i64) -> ASTNode {
@@ -169,13 +163,8 @@ fn lower_pre_i0_return_reference(
 
     with_legacy_expression_recursion_guard_v1(builder, node_kind, move |builder| {
         builder.metadata_ctx.set_current_span(span);
-        if builder.function_state.protected_region.cleanup.active
-            && !builder.function_state.protected_region.cleanup.allow_return
-        {
-            return Err("return is not allowed inside cleanup block (enable NYASH_CLEANUP_ALLOW_RETURN=1 to permit)".to_string());
-        }
         let return_value = if let Some(expr) = value {
-            check_match_return_before_value(builder, &expr)?;
+            check_match_return_before_value(&expr)?;
             RawLegacyChildLoweringPortV1.lower_expression(builder, *expr)?
         } else {
             crate::mir::builder::emission::constant::emit_void(builder)?
@@ -336,28 +325,6 @@ fn snapshot(builder: &MirBuilder, result: Result<ValueId, String>) -> ReturnPari
         temp_slot_counter: builder.core_ctx.temp_slot_counter,
         recursion_depth: builder.recursion_depth,
         current_span: builder.metadata_ctx.current_span(),
-        in_cleanup_block: builder.function_state.protected_region.cleanup.active,
-        cleanup_allow_return: builder.function_state.protected_region.cleanup.allow_return,
-        return_defer_active: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .is_active(),
-        return_defer_slot: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .retained_slot(),
-        return_defer_target: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .retained_target(),
-        return_deferred_emitted: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .emitted(),
     }
 }
 
@@ -397,60 +364,7 @@ fn selected_match_return_has_exact_pre_i0_parity() {
 }
 
 #[test]
-fn configured_defer_has_exact_pre_i0_parity() {
-    let mut selected = builder("return_parity_defer/0");
-    let mut reference = builder("return_parity_defer/0");
-    let selected_slot = selected.next_value_id();
-    let reference_slot = reference.next_value_id();
-    let selected_target = selected.next_block_id();
-    let reference_target = reference.next_block_id();
-    assert_eq!(selected_slot, reference_slot);
-    assert_eq!(selected_target, reference_target);
-
-    for builder in [&mut selected, &mut reference] {
-        builder
-            .function_state
-            .protected_region
-            .return_defer
-            .activate(selected_slot, selected_target);
-    }
-
-    let expression = value_return(type_check(integer(8)));
-    let selected_result = lower_selected(&mut selected, expression.clone());
-    let reference_result = lower_pre_i0_return_reference(&mut reference, expression);
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-}
-
-#[test]
 fn cleanup_and_child_failures_plus_same_builder_reuse_have_exact_pre_i0_parity() {
-    let mut selected = builder("return_parity_cleanup/0");
-    let mut reference = builder("return_parity_cleanup/0");
-    for builder in [&mut selected, &mut reference] {
-        builder.function_state.protected_region.cleanup.active = true;
-        builder.function_state.protected_region.cleanup.allow_return = false;
-    }
-
-    let cleanup = value_return(type_check(integer(8)));
-    let selected_result = lower_selected(&mut selected, cleanup.clone());
-    let reference_result = lower_pre_i0_return_reference(&mut reference, cleanup);
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-
-    selected.function_state.protected_region.cleanup.active = false;
-    reference.function_state.protected_region.cleanup.active = false;
-    let recovery = value_return(integer(1));
-    let selected_result = lower_selected(&mut selected, recovery.clone());
-    let reference_result = lower_pre_i0_return_reference(&mut reference, recovery);
-    assert_eq!(
-        snapshot(&selected, selected_result),
-        snapshot(&reference, reference_result)
-    );
-
     let mut selected = builder("return_parity_child_failure/0");
     let mut reference = builder("return_parity_child_failure/0");
     let failure = value_return(variable("missing"));

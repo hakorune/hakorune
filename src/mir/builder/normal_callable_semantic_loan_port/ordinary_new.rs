@@ -19,9 +19,9 @@ impl RawOrdinaryNewClaimPortV1 for NormalCallableSemanticPackagePortAdapterV1<'_
         self.check_new_ledger_identity()?;
         self.inner.prepare_terminal_field_read(object, field)
     }
-    fn prepare_root_home_exit(&mut self, builder: &MirBuilder) -> Result<bool, String> {
+    fn prepare_root_home_exit(&mut self) -> Result<bool, String> {
         self.check_new_ledger_identity()?;
-        self.inner.prepare_root_home_exit(builder)
+        self.inner.prepare_root_home_exit()
     }
     fn emit_terminal_i64_call_exit(
         &mut self,

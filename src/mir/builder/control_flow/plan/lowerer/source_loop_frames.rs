@@ -27,8 +27,6 @@ pub(super) fn emit_return(
     if !source.corroborates(input) || !product.schedule().returns_v2().any(|row| Rc::ptr_eq(row, source)) {
         return Err(freeze("call-source-drift"));
     }
-    crate::mir::builder::control_flow::cleanup::ensure_cleanup_exit_allowed_v1(
-        &builder.function_state, crate::mir::builder::control_flow::cleanup::CleanupExitKindV1::Return)?;
     let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
     let mut exit_prepared = false;
     let (value, read) = if let Some(source_read) = &source.read {
