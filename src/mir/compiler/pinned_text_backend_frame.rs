@@ -226,10 +226,6 @@ impl<'contract> PinnedTextBackendFrameBorrowV1<'contract> {
         self.contract.physical_callable_lane_count
     }
 
-    pub(crate) const fn exact_text_root_count(&self) -> u32 {
-        self.contract.exact_text_root_count
-    }
-
     pub(crate) const fn plan_stamp(&self) -> u64 {
         self.contract.plan_stamp
     }
@@ -248,18 +244,6 @@ impl<'contract> PinnedTextBackendFrameBorrowV1<'contract> {
 
     pub(crate) const fn frame_size(&self) -> u32 {
         self.contract.frame_size
-    }
-
-    pub(crate) const fn target_profile_id(&self) -> &'static str {
-        self.contract.target_profile_id
-    }
-
-    pub(crate) const fn target_triple(&self) -> &'static str {
-        self.contract.target_triple
-    }
-
-    pub(crate) const fn target_data_layout(&self) -> &'static str {
-        self.contract.target_data_layout
     }
 
     pub(crate) const fn target_pointer_width(&self) -> u16 {
@@ -505,21 +489,11 @@ mod tests {
             assert_eq!(borrow.receiver_lane_count(), 1);
             assert_eq!(borrow.physical_formal_lane_count(), 4);
             assert_eq!(borrow.physical_callable_lane_count(), 5);
-            assert_eq!(borrow.exact_text_root_count(), 2);
             assert_eq!(borrow.plan_stamp(), 19);
             assert_eq!(borrow.plan_count(), 3);
             assert_eq!(borrow.residence_abi_revision(), "text-formal-residence-v1");
             assert_eq!(borrow.frame_revision(), 1);
             assert_eq!(borrow.frame_size(), 64);
-            assert_eq!(
-                borrow.target_profile_id(),
-                "nyrt-text-residence-ptr64-as0-v1"
-            );
-            assert_eq!(borrow.target_triple(), "x86_64-pc-linux-gnu");
-            assert_eq!(
-                borrow.target_data_layout(),
-                "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
-            );
             assert_eq!(borrow.target_pointer_width(), 64);
             assert_eq!(borrow.target_pointer_alignment(), 8);
             assert_eq!(borrow.consumer_abi_revision(), "hako-llvmc-pure-first-v2");
@@ -538,7 +512,16 @@ mod tests {
         );
         assert_eq!(json["physical_callable_lane_count"], 5);
         assert_eq!(json["residence"]["derived_frame_size"], 64);
+        assert_eq!(json["exact_text_root_count"], 2);
+        assert_eq!(
+            json["target"]["profile_id"],
+            "nyrt-text-residence-ptr64-as0-v1"
+        );
         assert_eq!(json["target"]["triple"], "x86_64-pc-linux-gnu");
+        assert_eq!(
+            json["target"]["data_layout"],
+            "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
+        );
         assert!(json.get("runtime").is_none());
         assert!(json.get("pointer").is_none());
     }

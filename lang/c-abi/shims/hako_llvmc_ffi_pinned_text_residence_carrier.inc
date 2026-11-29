@@ -1,11 +1,9 @@
 /*
- * Caller-zero C materializer for the Rust-owned pinned-Text lifecycle carrier.
+ * Pinned-Text lifecycle carrier parsing and fixture materialization.
  *
- * This is deliberately a fixture boundary, not a production lowering path.
- * It consumes the strict carrier projection together with its existing frame
- * contract and writes inspectable textual LLVM.  It does not infer roots from
- * ordinals, issue a second contract, enter the target-machine session, or
- * provide an alternate route.
+ * The selected C compiler and fixture read the carrier and frame contract from
+ * directly supplied MIR JSON. Rust has no carrier issuer. The fixture emits
+ * inspectable textual LLVM outside the target-machine session.
  */
 #ifndef HAKO_LLVM_C_PTFB_RESIDENCE_CARRIER_INC
 #define HAKO_LLVM_C_PTFB_RESIDENCE_CARRIER_INC

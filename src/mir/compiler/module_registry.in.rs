@@ -32,8 +32,6 @@ pub(in crate::mir) mod loop_cond_break_continue_projection;
 mod lowering_input;
 mod module_session;
 pub(in crate::mir) mod pinned_text_backend_frame;
-pub(in crate::mir) mod pinned_text_residence_backend_carrier;
-pub(crate) mod pinned_text_residence_backend_projection;
 #[cfg(test)]
 mod loop_cond_break_continue_projection_tests;
 #[cfg(test)]

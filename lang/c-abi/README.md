@@ -54,12 +54,11 @@ Windows direct-harness child-env verification
   The test compares parent Win32/MSVCRT/UCRT option snapshots across the call.
   This proves serial invocation behavior, not concurrent environment mutation.
 
-Caller-zero pinned-Text lowering fixture
-- `shims/hako_llvmc_ffi_pinned_text_residence_carrier.inc` consumes only the
-  Rust-issued `hako.pinned_text_residence_carrier@1` projection together with
-  its existing backend-frame contract and writes textual LLVM containing the
-  direct Residence Enter normal/trap branch and success-only Finish before
-  explicit returns.
+Pinned-Text carrier ingress and lowering fixture
+- C reads `hako.pinned_text_residence_carrier@1` and its backend-frame contract
+  from directly supplied MIR JSON. Rust has no carrier issuer. The selected C
+  compiler and the fixture use the direct Residence Enter normal/trap branch
+  and success-only Finish before explicit returns.
 - `hako_llvmc_emit_pinned_text_residence_carrier_fixture` is a test/inspection
   helper, not a production compiler entry. It does not open the TargetMachine,
   publish an object, infer lane meaning, or select a fallback route. Missing,

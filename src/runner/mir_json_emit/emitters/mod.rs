@@ -46,7 +46,6 @@ pub(crate) fn emit_non_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
-    pinned_text_residence_transport: bool,
     profile: JsonEgressProfile,
     canonical_transport: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
@@ -68,7 +67,6 @@ pub(crate) fn emit_non_phi_instructions(
             block.id,
             instruction_index,
             copy.as_ref().unwrap_or(inst),
-            pinned_text_residence_transport,
             profile,
             canonical_transport,
             boxed_sum_abi_plans,
@@ -81,16 +79,10 @@ pub(crate) fn emit_non_phi_instructions(
 
 pub(crate) fn emit_terminator(
     terminator: &Option<crate::mir::MirInstruction>,
-    pinned_text_residence_transport: bool,
     canonical_transport: bool,
 ) -> Result<Option<serde_json::Value>, String> {
     match terminator.as_ref() {
-        Some(term) => control_flow::emit_terminator(
-            term,
-            pinned_text_residence_transport,
-            canonical_transport,
-        )
-        .map(Some),
+        Some(term) => control_flow::emit_terminator(term, canonical_transport).map(Some),
         None => Ok(None),
     }
 }
@@ -100,7 +92,6 @@ fn emit_instruction(
     block: crate::mir::BasicBlockId,
     instruction_index: usize,
     inst: &crate::mir::MirInstruction,
-    pinned_text_residence_transport: bool,
     profile: JsonEgressProfile,
     canonical_transport: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
@@ -117,10 +108,7 @@ fn emit_instruction(
         ));
     }
 
-    let pinned_text_residence_instruction =
-        pinned_text_residence_transport && matches!(inst, I::PinnedTextResidenceFinish { .. });
-    if (!crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
-        && !pinned_text_residence_instruction)
+    if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (canonical_transport && matches!(inst, I::NullCompare { .. }))
     {
         return Err(format!(
@@ -332,18 +320,6 @@ fn emit_instruction(
             region, kind, dst, operands, access, effects,
         )),
         I::PinnedTextOp { dst, plan, kind } => Ok(basic::emit_pinned_text_op(dst, plan, *kind)),
-        I::PinnedTextResidenceEnter {
-            plan,
-            normal_landing,
-            trap_landing,
-        } => Ok(basic::emit_pinned_text_residence_enter(
-            plan,
-            normal_landing,
-            trap_landing,
-        )),
-        I::PinnedTextResidenceFinish { residence } => {
-            Ok(basic::emit_pinned_text_residence_finish(residence))
-        }
         I::MapLiteralEntryWrite {
             receiver,
             key,
