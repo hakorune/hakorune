@@ -1,3 +1,4 @@
+use super::super::static_selected_actual::checked_selected_static_forwarded_actual_v1;
 use super::*;
 
 #[test]
@@ -26,15 +27,14 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
         .static_arguments
         .get(&(original.call_site().clone(), 0))
         .unwrap();
-    let receipt = issue_original_static_forwarded_actual_v1(
+    let receipt = checked_selected_static_forwarded_actual_v1(
         ingress,
         &ledger.borrowed_formal_actuals,
         original,
         fact.formal(),
     )
     .unwrap();
-    assert!(receipt.corroborates(original, fact.formal()));
-    assert!(matches!(&receipt.actual().source,
+    assert!(matches!(&receipt.source,
         BorrowedFormalActualSourceV1::Forwarded { binding, formal }
             if *binding == fact.binding() && *formal == fact.formal()));
     for source in &cohort {
@@ -42,18 +42,17 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
             .static_arguments
             .get(&(source.call_site().clone(), 0))
             .unwrap();
-        let witness = issue_original_static_forwarded_actual_v1(
+        let witness = checked_selected_static_forwarded_actual_v1(
             ingress,
             &ledger.borrowed_formal_actuals,
             source,
             fact.formal(),
         )
         .unwrap();
-        assert!(witness.corroborates(source, fact.formal()));
-        assert_eq!(witness.actual().ordinal, 0);
-        assert_eq!(witness.actual().site, source.argument_sites()[0]);
-        assert_eq!(witness.actual().formal, source.parameters()[0].binding);
-        assert!(matches!(&witness.actual().source,
+        assert_eq!(witness.ordinal, 0);
+        assert_eq!(witness.site, source.argument_sites()[0]);
+        assert_eq!(witness.formal, source.parameters()[0].binding);
+        assert!(matches!(&witness.source,
             BorrowedFormalActualSourceV1::Forwarded { binding, formal }
                 if *binding == fact.binding() && *formal == fact.formal()));
     }
@@ -75,7 +74,7 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
         .unwrap()
         .formal();
     assert!(
-        issue_original_static_forwarded_actual_v1(ingress, &changed, sibling, sibling_formal,)
+        checked_selected_static_forwarded_actual_v1(ingress, &changed, sibling, sibling_formal,)
             .unwrap_err()
             .contains("selected-forwarded-actual-unavailable")
     );
