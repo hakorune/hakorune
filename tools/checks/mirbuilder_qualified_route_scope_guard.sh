@@ -509,6 +509,7 @@ EXACT_LEXICAL_READ="$ROOT_DIR/src/mir/builder/normal_callable_semantic_receiver_
 EXACT_LEXICAL_READ_TESTS="$ROOT_DIR/src/mir/builder/normal_callable_semantic_receiver_crosswalk_tests.rs"
 LEXICAL_I64_FIXTURE="$ROOT_DIR/src/mir/builder/lexical_call_projection_test_fixture.rs"
 LOCAL_CALL_GROUP="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group.rs"
+LOCAL_CALL_GROUP_VALIDATION="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_validation.rs"
 LOCAL_CALL_GROUP_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_tests.rs"
 FINISHED_SOURCE_PROJECTION="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_source_projection.rs"
 FINISHED_SOURCE_PROJECTION_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/finished_projection_tests.rs"

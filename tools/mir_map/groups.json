@@ -1639,6 +1639,7 @@
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_map.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_packets.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_tests.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
+  "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_group_validation.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_origin_obligations.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs": "normal_callable_semantic_package/ONLC/root_call_entry/local_binding_*",
   "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs": "normal_callable_semantic_package/ONLC/root_call_entry/field_write+append_*",
