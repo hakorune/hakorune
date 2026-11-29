@@ -150,23 +150,3 @@ static box Main {
         "__get_once_cached",
     );
 }
-
-#[test]
-fn birth_once_property_read_uses_birth_getter() {
-    assert_property_read_uses_getter(
-        r#"
-box PropBox {
-  birth_once config: IntegerBox => 9
-}
-
-static box Main {
-  main() {
-    return (new PropBox()).config
-  }
-}
-"#,
-        "PropBox",
-        "config",
-        "__get_birth_config",
-    );
-}

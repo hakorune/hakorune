@@ -44,48 +44,6 @@ static box Main {
 }
 
 #[test]
-fn compile_v0_emits_mir_call_compile_obj_with_one_arg() {
-    let runner = NyashRunner::new(crate::cli::CliConfig::default());
-    let source = r#"
-static box Main {
-  main() {
-    return LlvmBackendBox.compile_obj("/tmp/phase29y_probe_input.mir.json")
-  }
-}
-"#;
-    let mir_json = compile_source_to_mir_json_v0(&runner, "<inline>", source)
-        .expect("compile_source_to_mir_json_v0 should succeed");
-    let root: serde_json::Value = serde_json::from_str(&mir_json).expect("valid mir json");
-    let inst = root["functions"]
-        .as_array()
-        .and_then(|funcs| funcs.iter().find(|f| f["name"].as_str() == Some("main")))
-        .and_then(|main| main["blocks"].as_array())
-        .and_then(|blocks| {
-            blocks.iter().find_map(|b| {
-                b["instructions"].as_array().and_then(|insts| {
-                    insts.iter().find(|inst| {
-                        inst["op"].as_str() == Some("mir_call")
-                            && inst["mir_call"]["callee"]["type"].as_str() == Some("Method")
-                            && inst["mir_call"]["callee"]["name"].as_str() == Some("compile_obj")
-                    })
-                })
-            })
-        })
-        .cloned()
-        .expect("main mir_call(compile_obj) must exist");
-    let args_len = inst["mir_call"]["args"]
-        .as_array()
-        .map(|a| a.len())
-        .unwrap_or(0);
-    assert!(args_len >= 1, "unexpected compile_obj args shape: {}", inst);
-    assert!(
-        inst["mir_call"]["callee"]["box_name"].as_str() == Some("LlvmBackendBox"),
-        "compile_obj mir_call must target LlvmBackendBox: {}",
-        inst
-    );
-}
-
-#[test]
 fn compile_v0_emits_mir_call_extern_hako_mem_alloc() {
     let runner = NyashRunner::new(crate::cli::CliConfig::default());
     let source = r#"

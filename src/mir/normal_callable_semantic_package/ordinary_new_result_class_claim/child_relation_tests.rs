@@ -11,93 +11,119 @@ fn facts(source: &str) -> OrdinaryNewResultClassClaimsV1 {
     super::super::source_result_facts_for_test(source)
 }
 
-#[test]
-fn child_relation_real_page_heap_pins_all_sites_and_retains_prefix_failures() {
+fn real_page_heap_source() -> String {
     // This string issuer does not expand `using`: lend the original provider
     // source as well so capacity's Birth basis is checked, not invented.
-    let source = format!(
+    format!(
         "{}\n{}\n{}",
         include_str!("../../../../lang/src/hako_alloc/memory/page_heap_box.hako"),
         include_str!("../../../../lang/src/hako_alloc/memory/layout_box.hako"),
         include_str!("../../../../lang/src/hako_alloc/memory/size_class_box.hako"),
-    );
-    let package = issue(&source).unwrap();
-    let facts = &package.ordinary_new_claim_ledger.callable_result_classes;
-    let relations: Vec<_> = facts.construction_child_relations().collect();
-    assert_eq!(relations.len(), 8);
-    let key = SelectedNormalCallableKeyV1::Cataloged(
-        CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocHeap", "reallocResult", 2),
-    );
-    let slot = package.selected.batch_slot(&key).unwrap();
-    let owner = package
-        .batch
-        .declarations()
-        .find(|row| row.batch_slot() == slot)
-        .unwrap()
-        .owner();
-    let mut exact_frontiers = 0;
-    for relation in &relations {
-        assert_eq!(relation.field().declaration_ordinal(), 2);
-        assert_eq!(relation.formal_ordinal(), Some(2));
-        assert_eq!(
-            relation.formal_binding().map(|binding| binding.owner()),
-            Some(relation.constructor_owner())
-        );
-        let mut argument = relation.outer().site().node().segments().to_vec();
-        argument.push(P::Argument(2));
-        assert_eq!(relation.actual().site().node().segments(), argument);
-        assert_eq!(relation.actual().owner(), relation.outer().owner());
-        assert!(std::ptr::eq(
-            *relation,
-            facts
-                .construction_child_relation(relation.outer(), relation.field())
-                .unwrap()
-        ));
-        let birth = package
-            .instance_constructors
-            .rows()
-            .iter()
-            .find(|birth| birth.source_id().same_as(relation.constructor_source()))
-            .unwrap();
-        assert_eq!(birth.object(), relation.field().object());
-        if relation.outer().owner() != owner {
-            continue;
-        }
-        if relation.outer().site().node().segments() == [P::Body(4), P::IfThen(0), P::Value] {
-            assert_eq!(relation.witnesses().len(), 1);
-            assert_eq!(relation.witnesses()[0].origin(), &ResultValueOriginV1::Null);
-            assert!(matches!(
-                relation.witnesses()[0].step(),
-                ResultWitnessStepV1::NullLiteral
-            ));
-            exact_frontiers += 1;
-        }
-        if relation.outer().site().node().segments() == [P::Body(5), P::Value] {
-            let origins: BTreeSet<_> = relation
-                .witnesses()
-                .iter()
-                .map(|w| w.origin().clone())
-                .collect();
-            assert_eq!(
-                origins,
-                BTreeSet::from([
-                    ResultValueOriginV1::Null,
-                    ResultValueOriginV1::Fresh("HakoAllocHandle".into()),
-                    ResultValueOriginV1::ForwardFormal { ordinal: 0 }
-                ])
+    )
+}
+
+#[test]
+fn child_relation_real_page_heap_preserves_source_sites_and_witnesses() {
+    super::super::with_source_claims_fixture(
+        &real_page_heap_source(),
+        |batch, selected, constructors, parameters, main, writers| {
+            let (_, _, facts, _) =
+                super::super::super::coseal_issue::source_claims::prepare_source_claims(
+                    batch,
+                    selected,
+                    main,
+                    constructors,
+                    parameters,
+                    std::rc::Rc::clone(writers),
+                    None,
+                )
+                .expect("prepare original PageHeap child relations");
+            let relations: Vec<_> = facts.construction_child_relations().collect();
+            assert_eq!(relations.len(), 8);
+            let key = SelectedNormalCallableKeyV1::Cataloged(
+                CanonicalSameModuleCallableKeyV1::instance_box_method(
+                    "HakoAllocHeap",
+                    "reallocResult",
+                    2,
+                ),
             );
-            for witness in relation.witnesses() {
-                assert_eq!(witness.site(), relation.actual());
-                let ResultWitnessStepV1::Call { site, key, .. } = witness.step() else {
-                    panic!("replacement initializer")
-                };
-                assert_eq!(key.name(), "realloc");
-                assert_ne!(site, relation.actual());
+            let slot = selected.batch_slot(&key).unwrap();
+            let owner = batch
+                .declarations()
+                .find(|row| row.batch_slot() == slot)
+                .unwrap()
+                .owner();
+            let mut exact_frontiers = 0;
+            for relation in &relations {
+                assert_eq!(relation.field().declaration_ordinal(), 2);
+                assert_eq!(relation.formal_ordinal(), Some(2));
+                assert_eq!(
+                    relation.formal_binding().map(|binding| binding.owner()),
+                    Some(relation.constructor_owner())
+                );
+                let mut argument = relation.outer().site().node().segments().to_vec();
+                argument.push(P::Argument(2));
+                assert_eq!(relation.actual().site().node().segments(), argument);
+                assert_eq!(relation.actual().owner(), relation.outer().owner());
+                assert!(std::ptr::eq(
+                    *relation,
+                    facts
+                        .construction_child_relation(relation.outer(), relation.field())
+                        .unwrap()
+                ));
+                let birth = constructors
+                    .rows()
+                    .iter()
+                    .find(|birth| birth.source_id().same_as(relation.constructor_source()))
+                    .unwrap();
+                assert_eq!(birth.object(), relation.field().object());
+                if relation.outer().owner() != owner {
+                    continue;
+                }
+                if relation.outer().site().node().segments() == [P::Body(4), P::IfThen(0), P::Value]
+                {
+                    assert_eq!(relation.witnesses().len(), 1);
+                    assert_eq!(relation.witnesses()[0].origin(), &ResultValueOriginV1::Null);
+                    assert!(matches!(
+                        relation.witnesses()[0].step(),
+                        ResultWitnessStepV1::NullLiteral
+                    ));
+                    exact_frontiers += 1;
+                }
+                if relation.outer().site().node().segments() == [P::Body(5), P::Value] {
+                    let origins: BTreeSet<_> = relation
+                        .witnesses()
+                        .iter()
+                        .map(|w| w.origin().clone())
+                        .collect();
+                    assert_eq!(
+                        origins,
+                        BTreeSet::from([
+                            ResultValueOriginV1::Null,
+                            ResultValueOriginV1::Fresh("HakoAllocHandle".into()),
+                            ResultValueOriginV1::ForwardFormal { ordinal: 0 }
+                        ])
+                    );
+                    for witness in relation.witnesses() {
+                        assert_eq!(witness.site(), relation.actual());
+                        let ResultWitnessStepV1::Call { site, key, .. } = witness.step() else {
+                            panic!("replacement initializer")
+                        };
+                        assert_eq!(key.name(), "realloc");
+                        assert_ne!(site, relation.actual());
+                    }
+                    exact_frontiers += 1;
+                }
             }
-            exact_frontiers += 1;
-        }
-    }
-    assert_eq!(exact_frontiers, 2);
+            assert_eq!(exact_frontiers, 2);
+        },
+    );
+}
+
+#[test]
+fn child_relation_real_page_heap_pins_all_sites_and_retains_prefix_failures() {
+    // Prefix validation still needs the complete package.
+    let package = issue(&real_page_heap_source()).unwrap();
     let claims = package
         .ordinary_new_claim_ledger
         .pending_result_claims_for_test();

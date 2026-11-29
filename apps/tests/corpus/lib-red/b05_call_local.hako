@@ -1,0 +1,6 @@
+static box Main {
+  main() {
+    local pred = 0
+    return pred(1)
+  }
+}

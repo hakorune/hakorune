@@ -22,12 +22,6 @@ pub fn set_core_on() {
     std::env::set_var("NYASH_JOINIR_CORE", "1");
 }
 
-/// JoinIR test flagsをすべてクリアする。
-pub fn clear_joinir_flags() {
-    std::env::remove_var("NYASH_JOINIR_CORE");
-    std::env::remove_var("NYASH_JOINIR_EXPERIMENT");
-}
-
 /// Phase 72-A: NYASH_JOINIR_EXPERIMENT SSOT ヘルパー
 /// 実験モードが有効かどうかを判定する
 pub fn is_experiment_enabled() -> bool {

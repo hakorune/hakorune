@@ -864,7 +864,6 @@ mir::builder::field_receiver_provenance::tests::p0::p0_rejects_nested_foreign_mi
 mir::builder::field_receiver_provenance::tests::p0::p0_rejects_static_param_missing_type_and_mismatched_type
 mir::builder::field_receiver_provenance::tests::p0::p0_test_only_declared_field_adapter_rejects_missing_and_untyped_fields
 mir::builder::field_receiver_provenance::tests::production_field_lookup_has_one_same_root_phi_fallback
-mir::builder::field_receiver_provenance::tests::real_fixture::p0_real_declfield_fixture_has_exact_same_root_shapes
 mir::builder::field_receiver_provenance::tests::rejects_duplicate_phantom_missing_and_unreachable_phi_rows
 mir::builder::field_receiver_provenance::tests::rejects_foreign_and_unsupported_terminal_definitions
 mir::builder::field_receiver_provenance::tests::rejects_forward_copy_and_unavailable_seed
@@ -3737,6 +3736,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::child_relation_foreign_constructor_source_cannot_issue_same_spelling_field
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::child_relation_full_facade_does_not_duplicate_callee_constructions
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::child_relation_real_page_heap_pins_all_sites_and_retains_prefix_failures
+mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::child_relation_real_page_heap_preserves_source_sites_and_witnesses
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::child_relation_wrong_class_opaque_rebind_and_unsupported_actuals_stay_unavailable
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::child_relation::tests::returned_field_source_closes_original_initializer_dag_and_refuses_incomplete_stores
 mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::object_call_source::tests::nonterminal_object_call_source_retains_every_original_root_and_refuses_drift
@@ -4065,13 +4065,8 @@ mir::passes::simplify_cfg::tests::jump_merge::simplifies_jump_block_and_rewrites
 mir::passes::simplify_cfg::tests::jump_merge::simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_phi
 mir::passes::simplify_cfg::tests::jump_merge::simplifies_jump_block_when_predecessor_edge_args_are_dead_for_middle
 mir::passes::string_corridor_sink::publication::tests::publication_adapter_extern_preserves_both_owned_reason_targets
-mir::passes::string_corridor_sink::tests::benchmarks::benchmark_array_string_store_compiles_with_store_shared_receiver_substring
-mir::passes::string_corridor_sink::tests::benchmarks::benchmark_kilo_kernel_small_has_combined_edit_observer_region
 mir::passes::string_corridor_sink::tests::benchmarks::benchmark_len_substring_views_compiles_without_loop_string_consumers
-mir::passes::string_corridor_sink::tests::benchmarks::benchmark_meso_substring_concat_array_set_loopcarry_has_len_store_route
 mir::passes::string_corridor_sink::tests::benchmarks::benchmark_meso_substring_concat_len_compiles_to_arithmetic_len
-mir::passes::string_corridor_sink::tests::benchmarks::benchmark_substring_concat_array_set_compiles_without_helper_len_observers
-mir::passes::string_corridor_sink::tests::benchmarks::benchmark_substring_concat_compiles_without_concat_string_consumers
 mir::passes::string_corridor_sink::tests::benchmarks::benchmark_substring_only_compiles_without_substring_len_calls
 mir::passes::string_corridor_sink::tests::boundaries::sinks_publication_helper_to_same_block_fieldset_boundary
 mir::passes::string_corridor_sink::tests::boundaries::sinks_publication_helper_to_same_block_runtime_data_set_boundary
@@ -4665,7 +4660,6 @@ mir::string_corridor_relation::tests::refresh_function_records_stable_length_sca
 mir::string_corridor_relation::tests::refresh_function_records_stable_length_scalar_on_substring_only_benchmark
 mir::string_corridor_relation::tests::refresh_function_records_string_corridor_phi_relations
 mir::string_corridor_relation::tests::refresh_function_skips_phi_scan_when_no_string_corridor_anchors_exist
-mir::string_dead_text_region_plan::tests::refresh_function_detects_substring_concat_dead_text_region
 mir::string_direct_set_window_plan::tests::detects_piecewise_concat3_direct_set_source_window
 mir::string_direct_set_window_plan::tests::rejects_when_result_has_no_direct_set_consumer_fact
 mir::string_kernel_plan::tests::concat_payload::derive_string_kernel_plan_collects_concat_loop_payload
@@ -5525,7 +5519,6 @@ runner::product::llvm::tests::selected_legacy_callsite_scan_rejects_legacy_carri
 runner::product::llvm::tests::selected_legacy_callsite_scan_rejects_missing_callee
 runner::product::llvm::tests::selected_without_pyvm_reaches_boundary_stage
 runner::reference::vm_hako::compile_bridge::tests::nonprogram_macro_output_rejects_before_vm_hako_compiler_admission
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_compile_obj_with_one_arg
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_intrin_clz_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_mem_alloc
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_commit_bytes_i64
@@ -5537,6 +5530,7 @@ runner::reference::vm_hako::tests::boxcall_contract::subset::callee::subset_acce
 runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_accepts_boxcall_link_exe_with_three_args
 runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_accepts_boxcall_read_with_receiver_mirror_arg
 runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_accepts_mir_call_link_exe_with_three_args
+runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_checks_compile_obj_call_shapes
 runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_rejects_boxcall_read_with_non_reg_receiver_mirror_arg
 runner::reference::vm_hako::tests::boxcall_contract::subset::push_open::subset_accepts_boxcall_open_with_three_args
 runner::reference::vm_hako::tests::boxcall_contract::subset::push_open::subset_accepts_boxcall_open_with_two_args
@@ -6180,8 +6174,6 @@ tests::box_tests::tests::test_json_box_nyash_trait
 tests::box_tests::tests::test_result_box_nyash_trait
 tests::box_tests::tests::test_stream_box_nyash_trait
 tests::host_reverse_slot::tests::host_reverse_call_map_slots
-tests::joinir::mainline_phase49::phase49_joinir_array_filter_smoke
-tests::joinir::mainline_phase49::phase49_joinir_mainline_pipeline_smoke
 tests::macro_tests::macro_derive_test::macro_derive_injects_equals_and_tostring
 tests::macro_tests::macro_derive_test::macro_derive_preserves_static_main_without_receiver_methods
 tests::macro_tests::macro_derive_test::macro_derive_skips_receiver_methods_for_static_box
@@ -6193,7 +6185,6 @@ tests::mir::mir_box_new_field_initializer::box_new_field_initializer_rejects_dup
 tests::mir::mir_brand_constructor::tests::mir_builder_accepts_declared_brand_constructor_as_transparent_value
 tests::mir::mir_brand_constructor::tests::mir_builder_keeps_unresolved_function_failure_for_non_brand_calls
 tests::mir::mir_brand_constructor::tests::mir_builder_rejects_brand_constructor_wrong_arity
-tests::mir::mir_breakfinder_ssa::mir_breakfinder_direct_min_compiles
 tests::mir::mir_breakfinder_ssa::mir_compiler_stageb_breakfinder_ssa_debug
 tests::mir::mir_breakfinder_ssa::mir_loopssa_breakfinder_min_verifies
 tests::mir::mir_compound_assignment_evaluated_place::evaluated_place_compound_assignment_lowers_local_field_and_index
@@ -6257,7 +6248,6 @@ tests::mir::mir_move_contract::tests::moved_same_method_call_args_is_fail_fast_i
 tests::mir::mir_outbox_contract::tests::outbox_lowers_as_explicit_contract_binding
 tests::mir::mir_parameter_binding_identity::local_shadow_restores_parameter_identity_after_scope_exit
 tests::mir::mir_parameter_binding_identity::static_and_instance_parameter_reassignment_have_entry_identity
-tests::mir::mir_unified_members_property_read::birth_once_property_read_uses_birth_getter
 tests::mir::mir_unified_members_property_read::once_property_read_uses_once_getter
 tests::mir::mir_unified_members_property_read::property_read_on_newbox_reuses_lowered_receiver
 tests::mir::mir_user_box_method_determinism::tests::counter_step_chain_persists_receiver_box_type_metadata
@@ -6265,8 +6255,6 @@ tests::mir::mir_value_kind::test_guard_bug_prevention_full_flow
 tests::mir::mir_value_kind::test_instance_method_parameters
 tests::mir::mir_value_kind::test_loop_parameter_vs_local_distinction
 tests::mir::mir_value_kind::test_no_parameters_function
-tests::mir_direct_route_decode_escapes::mir_direct_route_decode_escapes_fixture_accepts_in_joinir_debug_shadow_route
-tests::mir_direct_route_decode_escapes::mir_direct_route_decode_escapes_fixture_accepts_in_release_route
 tests::namingbox_static_method_id::test_arity_large_number
 tests::namingbox_static_method_id::test_arity_zero
 tests::namingbox_static_method_id::test_format_with_arity

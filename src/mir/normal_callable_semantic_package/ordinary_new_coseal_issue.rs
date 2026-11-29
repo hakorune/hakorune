@@ -62,6 +62,31 @@ use route::{OwnershipRouteV1, RouteFactsV1, ScanRequestV1, ScanRequestsV1};
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) mod source_claims;
 use source_claims::collect_birth_site_index_v1;
 
+#[cfg(test)]
+pub(super) mod test_support {
+    use super::*;
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn local_construction_classes(
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
+        selected: &VerifiedSelectedCallableBatchMapV1,
+        constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+        app_main_slot: Option<u32>,
+    ) -> BTreeMap<OwnedExprSiteV1, Box<str>> {
+        source_claims::prepare_local_candidates_by_slot_v1(
+            batch,
+            selected,
+            &BTreeMap::new(),
+            constructors,
+            app_main_slot,
+            None,
+        )
+        .into_values()
+        .flat_map(|rows| rows.expect("prepare original local constructions"))
+        .map(|candidate| (candidate.site, candidate.class))
+        .collect()
+    }
+}
+
 #[path = "ordinary_new_coseal_issue_result_membership.rs"]
 mod result_membership;
 

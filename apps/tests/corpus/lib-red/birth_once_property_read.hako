@@ -1,0 +1,9 @@
+box PropBox {
+  birth_once config: IntegerBox => 9
+}
+
+static box Main {
+  main() {
+    return (new PropBox()).config
+  }
+}

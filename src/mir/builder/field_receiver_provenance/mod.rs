@@ -129,22 +129,6 @@ fn verify_with_normalized_test_view(
     ))
 }
 
-#[cfg(test)]
-fn verify_with_normalized_test_view_at(
-    builder: &MirBuilder,
-    value: ValueId,
-    block: BasicBlockId,
-    instruction_index: usize,
-) -> Result<(VerifiedSameRootReceiverValueV1, String), SameRootReceiverProofErrorV1> {
-    let result = analysis::verify_at(builder, value, true, block, instruction_index)?;
-    Ok((
-        result.proof,
-        result
-            .normalized
-            .ok_or(SameRootReceiverProofErrorV1::TraversalBudgetExceeded)?,
-    ))
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SameRootReceiverProofErrorV1 {
     NoCurrentFunction,
