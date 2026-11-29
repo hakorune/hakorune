@@ -4,45 +4,6 @@ use super::capi_transport::compile_via_capi_keep;
 use super::provider_keep::mir_json_to_object_llvmlite;
 use super::{CodegenRouteRequestV1, Opts};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum HakoLlBridgeLane {
-    Compare,
-}
-
-impl HakoLlBridgeLane {
-    fn tag(self) -> &'static str {
-        "compare"
-    }
-}
-
-fn hako_ll_bridge_lane(recipe: Option<&str>) -> Option<HakoLlBridgeLane> {
-    match recipe {
-        Some("hako-ll-compare-v0") => Some(HakoLlBridgeLane::Compare),
-        _ => None,
-    }
-}
-
-fn llvm_route_trace_enabled() -> bool {
-    matches!(
-        std::env::var("NYASH_LLVM_ROUTE_TRACE").ok().as_deref(),
-        Some("1" | "on" | "true" | "yes")
-    )
-}
-
-fn required_hako_ll_context_field(
-    field_name: &str,
-    value: Option<String>,
-    lane: HakoLlBridgeLane,
-) -> Result<String, String> {
-    value.ok_or_else(|| {
-        format!(
-            "[llvmemit/hako-ll/context-missing] lane={} field={}",
-            lane.tag(),
-            field_name
-        )
-    })
-}
-
 pub(super) fn try_compile_via_capi_keep(
     mir_json: &str,
     opts: &Opts,
@@ -137,44 +98,8 @@ fn validate_route_request(opts: &Opts) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        hako_ll_bridge_lane, llvm_route_trace_enabled, required_hako_ll_context_field,
-        validate_route_request, CodegenRouteRequestV1, HakoLlBridgeLane,
-    };
+    use super::{validate_route_request, CodegenRouteRequestV1};
     use crate::host_providers::llvm_codegen::defaults::boundary_default_object_opts;
-
-    #[test]
-    fn hako_ll_bridge_lane_stays_explicit() {
-        assert_eq!(
-            hako_ll_bridge_lane(Some("hako-ll-compare-v0")),
-            Some(HakoLlBridgeLane::Compare)
-        );
-        assert_eq!(hako_ll_bridge_lane(Some("hako-ll-min-v0")), None);
-        assert_eq!(hako_ll_bridge_lane(Some("pure-first")), None);
-        assert_eq!(hako_ll_bridge_lane(None), None);
-    }
-
-    #[test]
-    fn required_hako_ll_context_field_is_fail_fast() {
-        let err =
-            required_hako_ll_context_field("acceptance_case", None, HakoLlBridgeLane::Compare)
-                .expect_err("missing acceptance_case should fail");
-        assert!(err.contains("field=acceptance_case"));
-        assert!(err.contains("lane=compare"));
-    }
-
-    #[test]
-    fn llvm_route_trace_enabled_accepts_explicit_truthy_values_only() {
-        std::env::remove_var("NYASH_LLVM_ROUTE_TRACE");
-        assert!(!llvm_route_trace_enabled());
-        std::env::set_var("NYASH_LLVM_ROUTE_TRACE", "1");
-        assert!(llvm_route_trace_enabled());
-        std::env::set_var("NYASH_LLVM_ROUTE_TRACE", "yes");
-        assert!(llvm_route_trace_enabled());
-        std::env::set_var("NYASH_LLVM_ROUTE_TRACE", "0");
-        assert!(!llvm_route_trace_enabled());
-        std::env::remove_var("NYASH_LLVM_ROUTE_TRACE");
-    }
 
     #[test]
     fn boundary_request_rejects_inherited_harness_replay() {

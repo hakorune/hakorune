@@ -103,10 +103,6 @@ need_fixed "$AOT" '--driver harness' "generic C -> hako_aot harness selector mis
 # OBSERVE0-R0 keeps route selection and actual child evidence on separate
 # existing owners.  This is a static census only; it must not create a
 # durable receipt or infer child reachability from a runner hint.
-need_fixed "$ROUTE" '[llvm-route/select] owner={} recipe={} compat_replay={}' \
-  "Hako route selection observation owner drifted"
-need_fixed "$ROUTE" 'fn llvm_route_trace_enabled()' "Hako trace gate owner missing"
-need_fixed "$ROUTE" 'Some("1" | "on" | "true" | "yes")' "Hako trace default-off gate drifted"
 need_fixed "$BOUNDARY_FFI" '[llvm-route/select] owner=boundary recipe={}' \
   "Boundary route selection observation owner drifted"
 need_fixed "$C_COMMON" 'static int hako_llvmc_route_trace_enabled(void)' \

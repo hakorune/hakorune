@@ -46,15 +46,17 @@ impl OpenBoxMethodSourceTransactionV1 {
         }
         let gate_ordinal = gate_site.box_member_ordinal();
         for relation in &mut constructor_relations {
-            let branch_ordinal =
-                relation
-                    .source_member_ordinal()
-                    .ok_or_else(|| ParseError::BuildCfg {
-                        message: "generated constructor cannot originate inside a selected gate"
-                            .to_owned(),
-                        line: 0,
-                    })?;
-            relation.prepend_selected_gate(gate_ordinal, branch_ordinal);
+            if matches!(
+                relation.origin(),
+                super::constructor_source::ConstructorSourceOriginV1::GeneratedBirthInitializer
+            ) {
+                return Err(ParseError::BuildCfg {
+                    message: "generated constructor cannot originate inside a selected gate"
+                        .to_owned(),
+                    line: 0,
+                });
+            }
+            relation.prepend_selected_gate(gate_ordinal);
             if self
                 .constructor_relations
                 .iter()
@@ -70,8 +72,7 @@ impl OpenBoxMethodSourceTransactionV1 {
             }
         }
         for trigger in &mut generated_birth_triggers {
-            let branch_ordinal = trigger.source_site().source_member_ordinal();
-            trigger.prepend_selected_gate(gate_ordinal, branch_ordinal);
+            trigger.prepend_selected_gate(gate_ordinal);
         }
         let mut rebased = Vec::with_capacity(relations.len());
         for (entry, relation) in entries.iter_mut().zip(relations.iter_mut()) {
@@ -81,18 +82,15 @@ impl OpenBoxMethodSourceTransactionV1 {
                     line: 0,
                 });
             }
-            let branch_ordinal = relation.source_member_ordinal();
+            let branch_ordinal = relation.branch_entry_ordinal();
             entry
                 .prepend_selected_gate(gate_site, branch_ordinal)
                 .map_err(inventory_error_to_parse_error)?;
-            relation.prepend_selected_gate(gate_ordinal, branch_ordinal);
+            relation.prepend_selected_gate(gate_ordinal);
             rebased.push(relation.clone());
         }
         for declaration in &mut declarations {
-            declaration.prepend_selected_gate(
-                gate_ordinal,
-                declaration.source_site.source_member_ordinal(),
-            );
+            declaration.prepend_selected_gate(gate_ordinal);
         }
         let placements = self
             .inventory

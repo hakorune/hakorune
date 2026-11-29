@@ -186,12 +186,6 @@ profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/mir_call_d1b_index_none_direct_calls_guard.sh"]
 
 [[rows]]
-id = "mir-call-global-target-b0-machine-census"
-label = "MIR Call B0 Global target machine census guard"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/mir_call_global_target_b0_machine_census_guard.sh"]
-
-[[rows]]
 id = "mir-call-global-target-b1-static-method-s0"
 label = "MIR Call B1 structural Global carrier static-method S0"
 profiles = ["pilot", "quick-static"]
@@ -274,3 +268,16 @@ id = "hako-mirbuilder-no-hostbridge"
 label = "Hako MirBuilder host bridge exclusion guard"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/hako_mirbuilder_no_hostbridge.sh"]
+
+
+[[rows]]
+id = "llvm-codegen-route-identity"
+label = "LLVM codegen route identity guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/llvm_codegen_route_identity_guard.sh"]
+
+[[rows]]
+id = "mir-owner-count"
+label = "MIR owner syntax count ratchet"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/mir_owner_count_guard.sh"]

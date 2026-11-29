@@ -605,7 +605,7 @@ Decision: reuse `NYASH_LLVM_ROUTE_TRACE` as diagnostic events; no durable route
   selection event; child-command owner emits one child event.
 Non-authority: trace text, Python output, paths, names, `NYASH_LLVM_USE_HARNESS`,
   or lookup after failure. Fail-fast: contradictory selectors/child/artifact
-  evidence stop. Acceptance: route guard pins both producers, trace default-off,
+  evidence stop. Acceptance: route guard pins Boundary selection, the C child-command owner, default-off tracing,
   selectors, and field contract
   (`request_id`, `entry_family`, `driver`, `export`, `recipe`, `compat_replay`,
   `python_child`, `artifact_result`).

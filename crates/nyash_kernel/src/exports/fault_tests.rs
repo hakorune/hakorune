@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use super::*;
 
 thread_local! { static SHARED_ENDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Compare the fixed quick ``cargo test --lib`` red baseline.
 
-This runner is intentionally a verifier, not a re-baseliner.  It observes one
-complete Cargo summary and one complete ``--list`` inventory, then compares
-their sorted names and hashes with the checked-in receipt.  A known red result
-is acceptable only when every field is identical; compile/link/abort and any
-name-set drift remain failures.
+By default, compare one complete Cargo summary and test inventory with the
+checked-in receipt. An explicit --refresh records a fresh, complete run of the
+same fixed commands. Compile, link, abort and unnamed failures cannot refresh
+the baseline.
 """
 
 from __future__ import annotations
@@ -13,11 +12,13 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 
@@ -282,13 +283,91 @@ def run(root: Path, manifest_path: Path) -> int:
     return 0
 
 
+def refresh(root: Path, manifest_path: Path) -> int:
+    spec = load_manifest(manifest_path)
+    inventory_path = root / spec.inventory_path
+    failures_path = root / spec.failures_path
+    old_inventory = read_receipt_lines(inventory_path, allow_empty=False)
+    old_failures = read_receipt_lines(failures_path, allow_empty=True)
+    if (canonical_sha256(old_inventory) != spec.inventory_sha256
+            or canonical_sha256(old_failures) != spec.failures_sha256):
+        raise BaselineError("checked-in receipt hashes must match before refresh")
+
+    observation = observe(root, spec)
+    summary = observation.summary
+    if summary.filtered or len(observation.inventory) != summary.total:
+        raise BaselineError("refresh requires the complete unfiltered lib inventory")
+    if not set(observation.failures) <= set(observation.inventory):
+        raise BaselineError("refresh found a failure outside the lib test inventory")
+    expected_result = ("FAILED", 101) if summary.failed else ("ok", 0)
+    if (summary.status, observation.exit_code) != expected_result:
+        raise BaselineError("refresh observed an invalid Cargo status and exit-code pair")
+
+    values = {
+        "expected_status": summary.status,
+        "expected_exit_code": observation.exit_code,
+        **{f"expected_{field}": getattr(summary, field)
+           for field in ("passed", "failed", "ignored", "measured", "filtered")},
+        "inventory_sha256": canonical_sha256(observation.inventory),
+        "failures_sha256": canonical_sha256(observation.failures),
+    }
+    text = manifest_path.read_text(encoding="utf-8")
+    for name, value in values.items():
+        text, replacements = re.subn(
+            rf"(?m)^{name}\s*=.*$", f"{name} = {json.dumps(value)}", text
+        )
+        if replacements != 1:
+            raise BaselineError(f"expected one manifest assignment for {name}")
+
+    # Stage all three outputs first. Replace the manifest last so a partial
+    # update is detectable by the normal verifier's receipt hash checks.
+    staged = []
+    try:
+        for path, payload in (
+            (inventory_path, "".join(f"{name}\n" for name in observation.inventory)),
+            (failures_path, "".join(f"{name}\n" for name in observation.failures)),
+            (manifest_path, text),
+        ):
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
+                                             delete=False) as stream:
+                temporary = Path(stream.name)
+                staged.append((temporary, path))
+                stream.write(payload)
+            temporary.chmod(path.stat().st_mode & 0o777)
+        for temporary, path in staged:
+            temporary.replace(path)
+    finally:
+        for temporary, _ in staged:
+            temporary.unlink(missing_ok=True)
+
+    new_inventory = set(observation.inventory)
+    new_failures = set(observation.failures)
+    for label, names in (
+        ("inventory added", new_inventory - set(old_inventory)),
+        ("inventory removed", set(old_inventory) - new_inventory),
+        ("failures added", new_failures - set(old_failures)),
+        ("failures removed", set(old_failures) - new_failures),
+    ):
+        print(f"[cargo-lib-red-baseline] {label}: {len(names)}")
+        for name in sorted(names):
+            print(name)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument("--refresh", action="store_true", help="record fresh results from the fixed commands")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     manifest = args.manifest if args.manifest.is_absolute() else root / args.manifest
+    if args.refresh:
+        try:
+            return refresh(root, manifest)
+        except (BaselineError, OSError) as exc:
+            print(f"[cargo-lib-red-baseline] ERROR: {exc}", file=sys.stderr)
+            return 1
     return run(root, manifest)
 
 

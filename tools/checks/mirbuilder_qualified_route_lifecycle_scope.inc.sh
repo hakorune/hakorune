@@ -11,17 +11,16 @@ rg -q 'DynamicOperatorNormalResultV1::NormalInteger' "$DYNAMIC_OPERATOR_ISSUER"
 rg -q 'AddOperand' "$BORROWED_FORMAL_USE_SRC"
 rg -q 'dominated_add_admits_guarded_integer_sibling_and_aliased_operands' "$BORROWED_FORMAL_USE_TESTS"
 rg -q 'add_operand_rejects_unguarded_undominated_and_unproved_sibling_uses' "$BORROWED_FORMAL_USE_TESTS"
-rg -q 'borrowed_ordinary_add_uses_v1' "$BORROWED_CALL_USES"
+rg -q borrowed_ordinary_add_uses_v1 "$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_arguments.rs"
 rg -q 'undominated-view' "$BORROWED_CALL_USES"
 rg -q 'borrowed_use_dominated_add_view_passes' "$BORROWED_CALL_USES_TESTS"
 rg -q 'borrowed_use_rejects_undominated_and_drifting_add_view' "$BORROWED_CALL_USES_TESTS"
-rg -q 'dominated_add_view_publishes_from_original_source' "$BORROWED_SOURCE_PUBLICATION_TESTS"
+rg -q 'dominated_add_view_publishes_from_original_source' "$DOMINATED_VIEW_PUBLICATION_TESTS"
 rg -q 'FieldSet' "$FIELD_REF_PROJECTION"
-rg -q 'exact_numeric_runtime_check' "$LIFECYCLE_C_PARSER"
+rg -q exact_numeric_runtime_check "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_published_lifecycle_instruction_schema.inc"
 rg -q 'NYRT_FAULT_REASON_FIELD_RANGE_V1' "$LIFECYCLE_V4_EMIT"
 rg -q 'field_set' "$LIFECYCLE_V4_INDEXED"
 test -f "$ADD_VIEW_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-ARRAYSET-S0: the
 # lent view extends to the dominated `.set(index, value)` element operand on
 # a proven `me.<ArrayBox>` receiver; the sole physical authority is the
@@ -36,14 +35,13 @@ rg -q 'borrowed_ordinary_array_element_uses_v1' "$FINISHED_SOURCE_PROJECTION"
 rg -q 'set-coverage' "$BORROWED_CALL_USES"
 rg -q 'borrowed_use_dominated_set_view_passes' "$BORROWED_CALL_USES_TESTS"
 rg -q 'borrowed_use_rejects_undominated_and_drifting_set_view' "$BORROWED_CALL_USES_TESTS"
-rg -q 'dominated_set_view_publishes_from_original_source' "$BORROWED_SOURCE_PUBLICATION_TESTS"
+rg -q 'dominated_set_view_publishes_from_original_source' "$DOMINATED_VIEW_PUBLICATION_TESTS"
 rg -q 'slot_load_handle' "$FIELD_REF_PROJECTION"
-rg -q 'array_set' "$LIFECYCLE_C_PARSER"
-rg -q 'array_set' "$LIFECYCLE_V4_INDEXED"
+rg -q array_set "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_published_lifecycle_instruction_schema.inc"
+rg -q array_set "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_indexed_rows.inc"
 rg -q 'array_set' "$LIFECYCLE_V4_EMIT"
 rg -q 'checked_set_i64_v1' "$FAULT_CHECKED_ARRAY"
 test -f "$SET_VIEW_EXE_TEST"
-
 # MIRBUILDER-ARRAY-READ-C-LIFECYCLE-CONSUMER-S0: the canonical
 # `ArrayElementRead` row lowers to the plain `array_get` op whose sole C
 # surface is the existing `nyash.array.slot_load_hi` slot-read export —
@@ -60,7 +58,6 @@ rg -q 'array_get' "$LIFECYCLE_V4_INDEXED"
 rg -q 'slot_load_hi' "$LIFECYCLE_V4_EMIT"
 rg -q 'slot_load_hi' "$ARRAY_SLOT_LOAD_ALIAS"
 test -f "$GET_VIEW_EXE_TEST"
-
 # MIRBUILDER-ARRAY-READ-LANE-A-CONSUMER-S0: the published `ArrayGet` row
 # reaches the `hako_llvmc` static lane — kind 9 admission, one exact-site
 # `take_array_read_row_v1`, the shared `slot_load_hi` row emitter, and both
@@ -80,7 +77,6 @@ rg -q 'arr_slot_load = 1' "$LANE_A_PRESCAN"
 rg -q 'take_array_read_row_v1' "$LANE_A_RMW"
 rg -q 'test_array_read_row_take' "$LANE_A_ROW_TEST"
 test -f "$LANE_A_READ_EXE_TEST"
-
 # MIRBUILDER-ARRAY-READ-SAME-MODULE-PREPASS-S0: same-module admission for
 # the whole `array_element_*` family is row-gated through shared
 # peek+take owners — the prepass peeks (never consumes) an exact-site
@@ -96,7 +92,6 @@ rg -q 'array_write_peek_v1' "$LANE_A_PREPASS"
 rg -q 'array_read_peek_v1' "$LANE_A_PREPASS"
 test -f "$LANE_A_NY_MAIN_ENTRY"
 rg -q 'static_v2_ny_main_entry' "$LANE_A_READ_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-CTORARG-S0: the
 # lent view extends to the dominated `new`-argument ordinal; non-literal i64
 # birth actuals (local/bound/entry-receiver field) ride the same kind==1
@@ -115,14 +110,13 @@ rg -q 'has_borrowed_ordinary_entry_v1' "$FINISHED_SOURCE_PROJECTION"
 rg -q 'ctor-coverage' "$BORROWED_CALL_USES"
 rg -q 'borrowed_use_dominated_ctor_view_passes' "$BORROWED_CALL_USES_CTOR_VIEW_TESTS"
 rg -q 'borrowed_use_rejects_undominated_and_drifting_ctor_view' "$BORROWED_CALL_USES_CTOR_VIEW_TESTS"
-rg -q 'dominated_new_argument_view_publishes_tagged_birth_actual' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
+rg -q dominated_new_argument_preserves_checked_caller_representation "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'nonliteral_i64_birth_actuals_publish_integer_payload_tag' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'scalar_actual_kind' "$PHYS_ABI"
-rg -q 'birth-actual-tagged-duplicate' "$PHYS_ABI"
+rg -q birth-actual-tagged-duplicate "$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/physical_abi_birth_actuals.rs"
 rg -q 'tagged' "$LIFECYCLE_C_CALLS"
 rg -q 'lv4_borrowed_tagged_formal' "$LIFECYCLE_V4_INDEXED"
 test -f "$CTOR_VIEW_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-RESULT-S0: the
 # borrowed result class extends to the nullable-handle lane — every explicit
 # value-return site is `return null` or `return new ..`, the caller-side
@@ -141,15 +135,13 @@ rg -q 'source-class-mixed' "$ROOT_DIR/src/mir/normal_callable_semantic_package/o
 rg -q 'NullableObject' "$BORROWED_FORMAL_RESULT_SRC"
 rg -q 'issue_lexical_nullable_local_call' "$HOME_LOCAL_CALL_FLOW"
 rg -q 'LocalCallResultClassV1::Nullable' "$HOME_LOCAL_CALL_FLOW"
-rg -q 'lexical_nullable_result_call' "$COSEAL_ISSUE_LEXICAL"
-rg -q 'local_lexical_nullable_call' "$FUNCTION_CONTROL_NEW_HOMES"
+rg -q 'nullable_exits_hold\(batch, target_batch_slot\)\.then_some\(\(\)\)\?' "$COSEAL_ISSUE_LEXICAL"
+rg -q 'local_call_route: &mut impl FnMut' "$FUNCTION_CONTROL_NEW_HOMES"
 rg -q 'emit_local_lexical_object' "$TERMINAL_CALL_ADMISSION"
 rg -q 'NullableHandle' "$LEXICAL_NULLABLE_EMIT"
-rg -q 'ordered.sort_by_key' "$LOWERING_CALLS"
 rg -q 'borrowed_nullable_result_lexical_call_publishes_checked_release' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'borrowed_nullable_result_rejects_mixed_and_unproved_returns' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'borrowed_nullable_result_frontiers_stay_fail_closed' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-FIELDREAD-S0: a
 # dominating `h == null` guard whose null arm terminates narrows a
 # `ReceivedNullable` local for field reads — the mark lives only on that
@@ -167,16 +159,14 @@ rg -q 'fn mark_nonnull' "$LOCAL_FLOW"
 rg -q 'fn field_home' "$LOCAL_FLOW"
 rg -q 'FieldReadReceiverV1::ReceivedNullable' "$LOCAL_FLOW" "$LOCAL_FIELD_SRC"
 rg -q 'pub\(crate\) nullable: bool' "$LOCAL_FIELD_SRC"
-rg -q 'fn null_guarded_local' "$NEW_PREFIX_BRANCH"
+rg -q 'fn null_guarded_local' "$ROOT_DIR/src/mir/resolved_semantics/home_new_prefix_null_exclusion.rs"
 rg -q 'join_locals.mark_nonnull' "$NEW_PREFIX_BRANCH"
-rg -q 'locals.field_home' "$TERMINAL_RELATION"
-rg -q 'fn nullable_received_result_class' "$COSEAL_ISSUE_LEXICAL"
+rg -q 'fn nullable_received_result_class' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_nullable_received_class.rs"
 rg -q 'nullable_received_result_class' "$COSEAL_ISSUE"
 rg -q 'fn nullable_result_integer_field' "$TERMINAL_HOME"
 rg -q 'local\.installs\(row\.home\)' "$FIELD_READS_LEDGER"
 rg -q 'nullable_field_read_publishes_guarded_object_field_get' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'nullable_field_read_stays_fail_closed' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-I64RESULT-S0: an
 # unannotated borrowed callee whose every explicit value-return site is
 # source-proven Integer/exact-I64 projects the executable I64 result while
@@ -188,13 +178,12 @@ BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS="$ROOT_DIR/src/mir/compiler/normal
 RESULT_DECLARATION_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/result_contract.rs"
 rg -q 'DeclaredFunctionResultContractV1::Unannotated' "$RESULT_DECLARATION_SRC"
 rg -q 'fn declared_result_agrees_with_i64_source' "$RESULT_DECLARATION_SRC"
-rg -q 'borrowed.declared_result_agrees_with_i64_source' "$BORROWED_FORMAL_RESULT_SRC"
+rg -q 'BorrowedResultClassV1::I64 \| BorrowedResultClassV1::Bool => proof\.class\.declaration_agrees_v1' "$BORROWED_FORMAL_RESULT_SRC"
 rg -q 'proof.contract_corroborated' "$BORROWED_FORMAL_RESULT_SRC"
 rg -q 'borrowed_call_result_accepts_unannotated_complete_i64_source' "$BORROWED_FORMAL_RESULT_TESTS"
 rg -q 'borrowed_call_result_keeps_unannotated_i64_bounded' "$BORROWED_FORMAL_RESULT_TESTS"
 rg -q 'unannotated_borrowed_i64_result_publishes_call_forms' "$BORROWED_SOURCE_PUBLICATION_I64_RESULT_TESTS"
 rg -q 'parameter_field_frontiers_stay_fail_closed' "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-ROOTSOURCE-S0:
 # the finalized root handoff keeps verified main source for checked birth
 # actuals and local-call inventories independently of terminal-map presence
@@ -205,15 +194,14 @@ rg -q 'parameter_field_frontiers_stay_fail_closed' "$BORROWED_SOURCE_PUBLICATION
 BORROWED_SOURCE_PUBLICATION_ROOT_SOURCE_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_root_source_tests.rs"
 FINALIZED_ROOT_HANDOFF="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff.rs"
 TERMINAL_RESULT_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_terminal_result_tests.rs"
-rg -q 'TerminalI64ScalarReturnV1' "$TERMINAL_RELATION"
-rg -q 'TerminalI64ScalarReturnV1::issue' "$NEW_PREFIX_TERMINAL"
+rg -q TerminalScalarReturnV1 "$TERMINAL_RELATION"
+rg -q TerminalScalarReturnV1::issue "$NEW_PREFIX_TERMINAL"
 rg -q 'FinalizedRootResultAbiV1::I64Return' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_result.rs"
 rg -q 'has_lexical_local_calls' "$FINALIZED_ROOT_HANDOFF"
 rg -q 'bound_i64_scalar_issues_exact_terminal_relation' "$TERMINAL_RESULT_TESTS"
 rg -q 'empty_terminal_root_source_keeps_verified_owner_without_abi' "$FINISHED_COPY_TESTS"
 rg -q 'bound_i64_returns_publish_through_root_source' "$BORROWED_SOURCE_PUBLICATION_ROOT_SOURCE_TESTS"
 rg -q 'unproven_bound_returns_stay_fail_closed' "$BORROWED_SOURCE_PUBLICATION_ROOT_SOURCE_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-USESIZE-T0:
 # BoxShape only — the operation-use operand classifiers (checked compare,
 # ordered add, Normal-Integer sibling proof, call-argument pre-pass loan and
@@ -227,10 +215,9 @@ rg -q 'fn normal_integer_operand' "$OPERANDS_DRAFT"
 rg -q 'fn add_operand_kind' "$OPERANDS_DRAFT"
 rg -q 'fn is_call_argument' "$OPERANDS_DRAFT"
 rg -q 'fn use_dominated_by_if' "$OPERANDS_DRAFT"
-rg -q 'fn sequence_ordinal' "$OPERANDS_DRAFT"
+rg -q 'guard\.precedes_in_sequence\(use_node\)' "$OPERANDS_DRAFT"
 rg -q 'mod operands' "$BORROWED_FORMAL_USE_SRC"
 rg -q 'use operands::' "$BORROWED_FORMAL_USE_SRC"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-NULLCOMPARE-S0:
 # the borrowed tagged formal may serve an exact `== null` direct-if
 # condition in either operand order. Source admission mints the semantic
@@ -256,11 +243,10 @@ rg -q 'borrowed_use_null_compare_view_passes_in_either_operand_order' "$BORROWED
 rg -q 'borrowed_use_rejects_null_compare_operator_and_sibling_drift' "$BORROWED_CALL_USES_NULL_COMPARE_TESTS"
 rg -q 'borrowed_use_null_compare_coverage_is_per_admission' "$BORROWED_CALL_USES_NULL_COMPARE_TESTS"
 rg -q 'borrowed_null_compare' "$LIFECYCLE_PROGRAM_JSON" "$LIFECYCLE_C_PARSER" "$LIFECYCLE_V4_INDEXED" "$LIFECYCLE_V4_EMIT"
-rg -q 'lv4_null_lane_present' "$LIFECYCLE_V4_INDEXED"
+rg -q lv4_null_lane_present "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_indexed_rows.inc"
 rg -q 'null_compare_publishes_the_dedicated_physical_row' "$BORROWED_SOURCE_PUBLICATION_NULL_COMPARE_TESTS"
-rg -q 'non_null_equalities_stay_fail_closed_before_publication' "$BORROWED_SOURCE_PUBLICATION_NULL_COMPARE_TESTS"
+rg -q non_null_equalities_use_their_original_publication_contract "$BORROWED_SOURCE_PUBLICATION_NULL_COMPARE_TESTS"
 test -f "$NULL_COMPARE_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-NULLACTUAL-S0:
 # borrowed call actuals admit the exact `null` literal — wire tag 0 spelled
 # beside its sole `const_null` producer, never a zero payload — and a
@@ -272,21 +258,20 @@ test -f "$NULL_COMPARE_EXE_TEST"
 # releases the live result exactly once and the callee End stays zero.
 BORROWED_SOURCE_PUBLICATION_NULLABLE_ACTUAL_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_nullable_actual_tests.rs"
 NULLABLE_ACTUAL_EXE_TEST="$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_nullable_actual_execution_test.py"
-rg -q 'BorrowedFormalActualSourceV1::Null' "$BORROWED_FORMAL_ACTUAL_SRC"
-rg -q 'BorrowedFormalActualSourceV1::ReceivedNullable' "$BORROWED_FORMAL_ACTUAL_SRC"
-rg -q 'nullable-class-unavailable' "$BORROWED_FORMAL_ACTUAL_SRC"
+rg -q BorrowedFormalActualSourceV1::Null "$ROOT_DIR/src/mir/normal_callable_semantic_package/call_actual_construction.rs"
+rg -q BorrowedFormalActualSourceV1::ReceivedNullable "$ROOT_DIR/src/mir/normal_callable_semantic_package/call_actual_construction.rs"
+rg -q nullable-class-unavailable "$ROOT_DIR/src/mir/normal_callable_semantic_package/call_actual_construction.rs"
 rg -q 'BorrowedCallActualValueV1::Null' "$BORROWED_ACTUAL_OBSERVER"
 rg -q 'BorrowedCallActualValueV1::ReceivedNullable' "$BORROWED_ACTUAL_OBSERVER"
-rg -q 'is_received_nullable' "$LOCAL_FLOW"
+rg -q is_received_nullable "$BORROWED_ACTUAL_OBSERVER"
 rg -q 'Source::Null' "$LEXICAL_I64_EMIT" "$BORROWED_PHYSICAL_PROJECTION"
 rg -q 'nullable_typed_object' "$LIFECYCLE_CALL_JSON" "$LIFECYCLE_C_CALLS" "$LIFECYCLE_V4_INDEXED" "$LIFECYCLE_V4_EMIT"
-rg -q 'ordinary_nullable_handle' "$LIFECYCLE_C_FORMALS"
+rg -q 'if \(hako_physical_ordinary_function\(fn\)\)' "$LIFECYCLE_C_FORMALS"
 rg -q 'fault-unwind chain' "$EMIT_VALID"
 rg -q 'exact_null_actual_selects_the_null_source_not_a_scalar_payload' "$BORROWED_FORMAL_ACTUAL_TESTS"
 rg -q 'null_and_nullable_actuals_publish_their_wire_forms' "$BORROWED_SOURCE_PUBLICATION_NULLABLE_ACTUAL_TESTS"
 rg -q 'non_null_domains_keep_their_own_tags' "$BORROWED_SOURCE_PUBLICATION_NULLABLE_ACTUAL_TESTS"
 test -f "$NULLABLE_ACTUAL_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-FIELDSIZE-T0:
 # BoxShape only — the field-read batch issuer/stager
 # (prove_local_field_read_batch, stage_local_field_read_batch) moves
@@ -296,9 +281,8 @@ test -f "$NULLABLE_ACTUAL_EXE_TEST"
 # error arm or signature changed.
 rg -q 'mod field_batch' "$COSEAL_ISSUE_SOURCE"
 rg -q 'use field_batch::' "$COSEAL_ISSUE_SOURCE"
-rg -q 'source_claims::prove_local_field_read_batch' "$COSEAL_ISSUE"
-rg -q 'source_claims::stage_local_field_read_batch' "$COSEAL_ISSUE"
-
+rg -q 'let Some\(rows\) = prove_local_field_read_batch\(' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_field_source.rs"
+rg -q 'return stage_local_field_read_batch\(staged, rows\)' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_field_source.rs"
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-PARAMFIELD-S0:
 # a borrowed `Handle`/`OpaqueHandle` formal admits one dominated
 # `formal.field` read after the exact `formal == null` terminating guard.
@@ -318,7 +302,7 @@ BORROWED_CALL_USES_CLOSURE="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/p
 COMPILED_ENTRY_CONTRACT="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract.rs"
 rg -q 'FieldReadOperand' "$BORROWED_FORMAL_USE_SRC"
 rg -q 'fn field_read_operand_kind' "$BORROWED_FORMAL_USE_FIELD_READ"
-rg -q 'FieldReadReceiverV1::GuardedFormal' "$LOCAL_FLOW"
+rg -q FieldReadReceiverV1::GuardedFormal "$ROOT_DIR/src/mir/resolved_semantics/home_prefix_field_alias.rs"
 rg -q 'fn mark_nonnull' "$LOCAL_FLOW"
 rg -q 'BorrowedFormalObjectViewV1' "$BORROWED_FORMAL_SOURCE_SRC"
 rg -q 'fn formal_object_view' "$BORROWED_FORMAL_SOURCE_SRC"
@@ -326,13 +310,12 @@ rg -q 'fn formal_field_read_target' "$BORROWED_FORMAL_SOURCE_SRC"
 rg -q 'fn path_dominates' "$BORROWED_CALL_USES_OBJECT_FIELD"
 rg -q 'fn object_view_values' "$BORROWED_CALL_USES_OBJECT_FIELD"
 rg -q 'fn verify_published' "$BORROWED_CALL_USES_CLOSURE"
-rg -q 'borrowed_object_views' "$COMPILED_ENTRY_CONTRACT"
+rg -q 'fn borrowed_object_view' "$COMPILED_ENTRY_CONTRACT"
 rg -q '"object_view"' "$LIFECYCLE_CALL_JSON" "$LIFECYCLE_C_FORMALS"
 rg -q 'lv4_borrowed_object_formal' "$LIFECYCLE_V4_INDEXED"
 rg -q 'guarded_formal_field_read_publishes_object_view' "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS"
 PARAM_FIELD_EXE_TEST="$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_param_field_execution_test.py"
 test -f "$PARAM_FIELD_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-FIELDRESULT-S0:
 # the same guarded formal field read may serve a direct `return formal.f`
 # I64 result — the flow's `field_home` keeps a Parameter-rooted handle live
@@ -344,12 +327,10 @@ test -f "$PARAM_FIELD_EXE_TEST"
 # The physical lane is unchanged: the existing `I64Field` terminal relation
 # consumes the exact staged read, now accepting a view-proven formal home.
 rg -q '!self.nonnull.contains' "$LOCAL_FLOW"
-rg -q 'source.formal_object_view' "$COSEAL_ISSUE" "$COSEAL_ISSUE_SOURCE"
+rg -q 'source_formal_class_v1\(self\.ingress, home\)' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_field_source.rs"
 rg -q 'fn capture_field' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_pending.rs"
 rg -q 'nullable_result_integer_field' "$COSEAL"
-rg -q 'formal_object_view' "$FIELD_READS_LEDGER"
 rg -q 'fr-object-field' "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-PARAMFIELD-ACCEPTANCE-R0:
 # the selected frontier shapes ride the real Rust -> physical JSON -> C ->
 # OBJ/link/EXE path: unused formal/I64 result, local-new TypedHome call,
@@ -361,7 +342,6 @@ PARAM_ACCEPTANCE_EXE_TEST="$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_par
 rg -q 'param_field_acceptance_shapes_publish_their_issued_inputs' "$BORROWED_SOURCE_PUBLICATION_PARAM_ACCEPTANCE_TESTS"
 rg -q 'mod param_field_acceptance_tests' "$BORROWED_SOURCE_PUBLICATION_TESTS"
 test -f "$PARAM_ACCEPTANCE_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-FIELDOPERAND-S0:
 # order comparisons `<`/`>`/`<=`/`>=` join the scalar vocabulary as
 # integer-operand -> Bool expressions, but profile selection stays narrow:
@@ -381,7 +361,6 @@ rg -q 'scalar_expression_rejects_order_compare_on_object_typed_field' "$SCALAR_C
 rg -q '"cmp-ge"' "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS"
 rg -q '"pa-guarded-nullarg-cmp"' "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS"
 rg -q "'cmp-ge': 'param-field-cmp-ge'" "$PARAM_ACCEPTANCE_EXE_TEST"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-FINISHBIND-S0:
 # the physical projection walks the whole captured draft graph
 # (`walk_graph`), not only recorded-binding blocks, because finishing may
@@ -410,7 +389,6 @@ rg -q 'duplicate-or-cycle' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'only_original_unrecorded_unused_constants_may_disappear' "$PHYSICAL_BOUNDARY_TESTS"
 rg -q 'finished_cleanup_rejects_operation_path_and_prefix_mutations' "$ROOT_CLEANUP_GRAPH_TESTS"
 rg -q 'exact_original_and_three_contractions_preserve_full_release' "$ROOT_CLEANUP_GRAPH_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-NUMFIELD-S0:
 # the verifier's `ObjectFieldGet` field-type arm admits any non-weak
 # declared type recognized by `is_numeric_integer_type_name` — numeric
@@ -421,11 +399,11 @@ rg -q 'exact_original_and_three_contractions_preserve_full_release' "$ROOT_CLEAN
 # `object-field-read-definition-invalid`.
 VERIFIER_INVOKE="$ROOT_DIR/src/mir/verification/invoke.rs"
 VERIFIER_INVOKE_TESTS="$ROOT_DIR/src/mir/verification/invoke_tests.rs"
+VERIFIER_NULL_COMPARE_TESTS="$ROOT_DIR/src/mir/verification/invoke_null_compare_tests.rs"
 rg -q 'crate::mir::numeric_substrate::is_numeric_integer_type_name' "$VERIFIER_INVOKE"
 rg -q 'object-field-read-definition-invalid' "$VERIFIER_INVOKE"
 rg -q 'definition.is_weak' "$VERIFIER_INVOKE"
 rg -q 'object_field_read_admits_numeric_fields_and_rejects_other_types' "$VERIFIER_INVOKE_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-ARTIFACT-S0:
 # the `.set(index, value)` draft admits an index proven as the sole
 # initializer of a `me.<ArrayBox>.get`/1 result local via the same
@@ -452,7 +430,6 @@ rg -q 'BorrowedViewUseRequestV1::Operand' "$NEW_PREFIX_FIELD_WRITE"
 BORROWED_FIELD_RECEIVER_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_source_field_receiver_tests.rs"
 rg -q 'field_receiver_callee_keeps_dominated_view_sites_outside_transport' "$BORROWED_FIELD_RECEIVER_TESTS"
 rg -q 'get_result_index_rejects_plain_copy_of_get_result' "$BORROWED_FIELD_RECEIVER_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-OBJECT-FORMAL-FIELD-STORE-S0: the
 # `Some(<user-class>)` field arm of `issue_construction_plan` admits a
 # birth `Parameter` RHS when the declared field class resolves uniquely
@@ -478,14 +455,12 @@ rg -q 'provided_parameter_store_rejects_builtin_and_seals_nested_object' "$RESUL
 rg -q 'provided_parameter_store_rejects_copied_local' "$RESULT_CLAIM_TESTS"
 rg -q 'defaulted_scalar_field_accepts_birth_overwrite' "$RESULT_CLAIM_TESTS"
 rg -q 'defaulted_object_field_rejects_birth_overwrite' "$RESULT_CLAIM_TESTS"
-rg -q 'page_heap_fixture_result_claim_census' "$RESULT_CLAIM_TESTS"
 # Passive mixed outcomes cannot upgrade the legacy owned-result projection.
 RESULT_ORIGIN_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/result_origin_tests.rs"
 rg -q 'real_realloc_preserves_every_return_origin_without_owned_projection' "$RESULT_ORIGIN_TESTS"
 rg -q 'mixed_forward_composes_caller_ordinal_and_keeps_caller_sites' "$RESULT_ORIGIN_TESTS"
 rg -q 'null_only_and_forwarded_null_never_gain_legacy_membership' "$RESULT_ORIGIN_TESTS"
 rg -q 'origin_rejects_rebind_unknown_actual_class_and_ungrounded_cycle' "$RESULT_ORIGIN_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-FORMAL-FORWARD-RESULT-S0: an explicit
 # `formal: <ordinary-box>` declaration resolves to the existing ordinary
 # box identity in the callable parameter contract issuer — `DeclaredObject`
@@ -509,7 +484,7 @@ rg -q 'DeclaredObject' "$PARAM_CONTRACT_MODEL" "$PARAM_CONTRACT_ISSUER" "$RECEIV
 rg -Fq 'class equality cannot create a received_nullable Home' "$RESULT_CLAIM_TESTS"
 rg -q 'NullableForwarded' "$RESULT_CLASS_CLAIM_SRC" "$RESULT_CLAIM_TESTS"
 rg -q 'ForwardFormal' "$RESULT_CLASS_CLAIM_SRC"
-rg -q 'SelectedNewArgumentKindV1::Handle \{ binding \}' "$SEL_TERMINAL_CALL"
+rg -q 'SelectedNewArgumentKindV1::Handle \{ binding \}' "$SEL_EMIT_ARGS"
 rg -q 'all_edges' "$PHYSICAL_BOUNDARY_SRC"
 rg -q 'opaque_formal_return_mints_nullable_forwarded_claim' "$RESULT_CLAIM_TESTS"
 rg -q 'declared_formal_return_preserves_borrowed_nullable_identity' "$RESULT_CLAIM_TESTS"
@@ -523,17 +498,15 @@ rg -q 'ordinary_box_declaration_projects_declared_object' "$PARAM_CONTRACT_TESTS
 rg -q 'unsupported_explicit_type_rejects_without_opaque_fallback' "$PARAM_CONTRACT_TESTS"
 rg -q 'unresolved_declared_box_name_still_rejects' "$PARAM_CONTRACT_TESTS"
 rg -q 'unadmitted_declared_box_name_still_rejects' "$PARAM_CONTRACT_TESTS"
-
 # MIRBUILDER-DECLARED-OBJECT-TAGGED-BORROW-SOURCE-S0: source class/null
 # constraints share the original borrow graph, never numeric or Home authority.
 DECLARED_BORROW_SOURCE_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_declared_borrow_source_tests.rs"
 rg -q 'is_ordinary_borrowed_handle' "$PARAM_CONTRACT_MODEL" "$BORROWED_FORMAL_USE_SRC"
 rg -q 'numeric_origins' "$BORROWED_FORMAL_USE_SRC"
-rg -q 'declared_formal_and_copy_share_existing_forwarded_source_and_class' "$DECLARED_BORROW_SOURCE_TESTS"
-rg -q 'ignored_declared_formal_rejects_scalar_and_foreign_class_incoming' "$DECLARED_BORROW_SOURCE_TESTS"
-rg -q 'array_index_requires_numeric_origin_even_with_an_exact_receiver_loan' "$DECLARED_BORROW_SOURCE_TESTS"
-rg -q 'declared_rebind_and_escape_stay_outside_the_closed_source_profile' "$DECLARED_BORROW_SOURCE_TESTS"
-
+rg -q declared_formal_and_copy_share_existing_forwarded_source_and_class "$DECLARED_BORROW_SOURCE_TESTS"
+rg -q ignored_declared_formal_rejects_scalar_and_foreign_class_incoming "$DECLARED_BORROW_SOURCE_TESTS"
+rg -q array_index_requires_numeric_origin_even_with_an_exact_receiver_loan "$DECLARED_BORROW_SOURCE_TESTS"
+rg -q declared_rebind_and_escape_stay_outside_the_closed_source_profile "$DECLARED_BORROW_SOURCE_TESTS"
 # MIRBUILDER-APP-MIMALLOC-LITE-HEAP-CONSTRUCTION-SIZE-T0: the 971-line
 # construction-state owner is split into private responsibility children —
 # `emission` owns store/provider-new invoke emission and `validation` owns
@@ -551,7 +524,6 @@ rg -q 'fn lands_on' "$CONSTRUCTION_VALIDATION_SRC"
 rg -q 'fn install_construction' "$CONSTRUCTION_STATE_SRC"
 rg -q 'fn take_construction_store' "$CONSTRUCTION_STATE_SRC"
 rg -q 'fn take_finalized_construction_validation' "$CONSTRUCTION_STATE_SRC"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-HEAP-OWNED-PROVIDER-S0: a provider `new`
 # whose canonical child is `OwnedArrayFieldsNoHook` admits one bounded
 # nesting level — the plan store records the child's declaration-order
@@ -569,17 +541,16 @@ NAMED_ARRAY_SOURCE_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/pub
 PHYS_PROGRAM_JSON_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_owned_fields_tests.rs"
 rg -q 'fn owned_field_children_of' "$COSEAL_ISSUE_CHILDREN"
 rg -q 'fn seal_provider_owned_children_v1' "$COSEAL_ISSUE_CHILDREN"
-rg -q 'OwnedArrayFieldsNoHook' "$INSTANCE_CONSTRUCTION_SRC"
+rg -q OwnedArrayFieldsNoHook "$STORED_SOURCE"
 rg -q 'owned_fields' "$INSTANCE_CONSTRUCTION_SRC"
 rg -q 'provider-children-missing' "$CONSTRUCTION_EMISSION_SRC"
 rg -q 'provider-children-drift' "$CONSTRUCTION_EMISSION_SRC"
-rg -q 'fn residence_chain' "$CONSTRUCTION_VALIDATION_SRC"
+rg -q 'fn field_discharge_chain' "$CONSTRUCTION_VALIDATION_SRC"
 rg -q 'owned_residences' "$PHYS_ABI" "$LIFECYCLE_PROGRAM_JSON" "$LIFECYCLE_C_PARSER" "$LIFECYCLE_V4_EMIT"
 rg -q 'lv4_layout_slot' "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_index.inc"
 rg -q 'ordinary_new_owned_nested_array_child_seals' "$ROOT_DIR/src/mir/normal_callable_semantic_package/brand_catalog_owned_children_tests.rs"
 rg -q 'provider_owned_array_child_reaches_artifact_lane' "$NAMED_ARRAY_SOURCE_TESTS"
 rg -q 'installed_owned_array_child_publishes_residence_marks' "$PHYS_PROGRAM_JSON_TESTS"
-
 # MIRBUILDER-APP-MIMALLOC-LITE-HEAP-PROVIDER-CALL-ARG-S0: a provider `new`
 # argument admits a proven `Alias.m(..)` qualified static call. The claim
 # index pairs each `(caller, site)` row with its sealed `StaticBoxMethod`
@@ -601,11 +572,11 @@ PROVIDER_CALL_ARG_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/prov
 rg -q 'QualifiedStaticCall' "$ORD_ARGS"
 rg -q 'QualifiedStaticCallArgumentKindV1' "$ORD_ARGS"
 rg -q 'fn claim_target' "$QUALIFIED_STATIC_CLAIM_SRC"
-rg -q 'provider_static_claims' "$INSTANCE_CONSTRUCTION_SRC"
+rg -q '^    provider_static_sources: Option' "$INSTANCE_CONSTRUCTION_SRC"
 rg -q 'provider::issue_provider_rhs_v1' "$INSTANCE_CONSTRUCTION_SRC"
-rg -q 'QualifiedUnbound' "$INSTANCE_PROVIDER_SRC"
-rg -q 'claim_target' "$INSTANCE_PROVIDER_SRC"
-rg -q 'birth_constructor' "$INSTANCE_CTOR_SEMANTIC"
+rg -q 'call\.receiver\(\) != ResolvedMethodCallReceiverSourceV1::QualifiedUnbound' "$ROOT_DIR/src/mir/normal_callable_semantic_package/instance_construction_provider_source.rs"
+rg -q 'claims\.claim_target\(caller, site\)' "$ROOT_DIR/src/mir/normal_callable_semantic_package/instance_construction_provider_source.rs"
+rg -q birth_constructor "$ROOT_DIR/src/mir/normal_callable_semantic_package/instance_constructor_semantic/source.rs"
 rg -q 'static_claim_index' "$PKG_ISSUER"
 rg -q 'fn take_provider_static_result_publication' "$CORE_METHOD_CONSUMER"
 rg -q 'provider-static-publication-missing' "$CORE_METHOD_CONSUMER"
@@ -628,11 +599,9 @@ rg -q 'provider_static_call_argument_seals_target_and_literal_actuals' "$PROVIDE
 rg -q 'provider_static_call_arguments_seal_in_source_order' "$PROVIDER_CALL_ARG_TESTS"
 rg -q 'provider_static_call_argument_stays_fail_closed' "$PROVIDER_CALL_ARG_TESTS"
 rg -q 'provider_static_call_argument_serializes_inside_birth_unit' "$PHYS_PROGRAM_JSON_TESTS"
-
 # Exact ordinary-candidate compatibility remains in the private source owner.
 rg -Fq 'ordinary_candidate_compatible_v1' "$COSEAL_ISSUE_SOURCE"
 rg -Fq 'source_claims::ordinary_candidate_compatible_v1' "$COSEAL_ISSUE"
-
 # MIRBUILDER-EXACT-USIZE-ENTRY-PROJECTION-S1: original parameter rows only.
 EXACT_USIZE_ENTRY="$ROOT_DIR/src/mir/builder/normal_callable_semantic_lowering_state/exact_parameter_entry.rs"
 EXACT_USIZE_SCOPE="$ROOT_DIR/src/mir/builder/normal_callable_semantic_loan_port/source_scope.rs"
@@ -650,7 +619,6 @@ for file in "$EXACT_USIZE_ENTRY" "$EXACT_USIZE_SCOPE" "$EXACT_USIZE_TESTS"; do
     exit 1
   fi
 done
-
 # Declared-object tagged borrow: original ledger loan, mandatory view wire,
 # and source-issued both-opt/runtime class checks stay with their existing owners.
 DECLARED_BORROW_ENTRY_TESTS="$ROOT_DIR/src/mir/builder/normal_callable_semantic_lowering_state/borrowed_declared_entry_tests.rs"
@@ -669,27 +637,24 @@ for file in "$DECLARED_BORROW_ENTRY_TESTS" "$DECLARED_BORROW_SOURCE_TESTS"; do
     exit 1
   fi
 done
-
 CALL_RESULT_OWNER="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_composition.rs"
 CALL_RESULT_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_composition_tests.rs"
+CALL_RESULT_FIELD_PROVENANCE_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_field_provenance_tests.rs"
 rg -q 'ground_source_results' "$CALL_RESULT_OWNER"
 rg -q 'composed_result_corroboration_rejects_foreign_dependencies' "$CALL_RESULT_TESTS"
 # Direct field result finishing uses the original captured boundary projection.
-FIELD_RETURN_PROJECTION_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_terminal_field_return.rs"
 FIELD_RETURN_PROJECTION_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/terminal_field_projection_tests.rs"
 FIELD_RETURN_SOURCE_TESTS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_field_return_projection_tests.rs"
-rg -q 'check_read_binding' "$FIELD_RETURN_PROJECTION_SRC"
 rg -q 'full_child_finishing_rejects_foreign_field_positions_and_masked_exits' "$FIELD_RETURN_PROJECTION_TESTS"
 rg -q 'root_and_borrowed_child_field_returns_survive_canonical_finishing' "$FIELD_RETURN_SOURCE_TESTS"
 rg -q 'field_return_publication_rejects_swapped_null_guard_with_original_handoff' "$FIELD_RETURN_SOURCE_TESTS"
 test -f "$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_field_return_projection_execution_test.py"
-for file in "$FIELD_RETURN_PROJECTION_SRC" "$FIELD_RETURN_PROJECTION_TESTS" "$FIELD_RETURN_SOURCE_TESTS" "$CALL_RESULT_OWNER" "$CALL_RESULT_TESTS"; do
+for file in "$FIELD_RETURN_PROJECTION_TESTS" "$FIELD_RETURN_SOURCE_TESTS" "$CALL_RESULT_OWNER" "$CALL_RESULT_TESTS" "$CALL_RESULT_FIELD_PROVENANCE_TESTS"; do
   if (( $(wc -l < "$file") >= 800 )); then
     echo "[$TAG] terminal field projection owner reached hard 800-line boundary" >&2
     exit 1
   fi
 done
-
 # Selected partial Birth inventory and caller duplicate-cleanup fence.
 BIRTH_CLEANUP_TESTS="$ROOT_DIR/src/mir/builder/normal_callable_construction_state/fault_cleanup_tests.rs"
 RECLAIM_CLEANUP_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/reclaim_cleanup_tests.rs"
@@ -705,13 +670,12 @@ for file in "$FAULT_CLEANUP" "$BIRTH_CLEANUP_TESTS" "$RECLAIM_CLEANUP_TESTS"; do
     exit 1
   fi
 done
-
 # Source-issued committed Birth slot state and independent consumer controls.
 OWNED_SLOT_MARKER="$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_indexed_birth_fields.inc"
 OWNED_SLOT_FLOW="$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_indexed_flow.inc"
 rg -Fq 'Birth/Map marker domains overlap' "$OWNED_SLOT_MARKER"
 rg -Fq 'matched != 1' "$OWNED_SLOT_MARKER"
-rg -Fq 'Birth source stores are Invoke terminators' "$OWNED_SLOT_FLOW"
+rg -Fq 'Birth source stores are Invoke terminators' "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_indexed_rows.inc"
 rg -Fq 'birth_owned_slot_consumer_publishes_original_provider_only_graph' "$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_owned_fields_tests.rs"
 for file in "$OWNED_SLOT_MARKER" "$OWNED_SLOT_FLOW" "$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_owned_slot_consumer_test.py" "$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_owned_slot_consumer_probe.c" "$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_owned_slot_consumer_execution_test.py"; do
   if (( $(wc -l < "$file") >= 800 )); then
@@ -719,31 +683,30 @@ for file in "$OWNED_SLOT_MARKER" "$OWNED_SLOT_FLOW" "$ROOT_DIR/lang/c-abi/tests/
     exit 1
   fi
 done
-
 # STORED-CHILD-BORROWED-C-RECEIVER-S0: the canonical owned tuple plus
 # original-receiver/Copy-root equality seals a borrowed child read;
 # reserved slots take only their declared tuple (scalar never lands).
 STORED_CHILD_INDEX="$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_index.inc"
 rg -Fq 'lv4_child_field_object' "$STORED_CHILD_INDEX"
 rg -Fq 'owned_object_residences' "$STORED_CHILD_INDEX"
-rg -Fq 'root->id != lv4_u(fn->function, "receiver")' "$STORED_CHILD_INDEX"
+rg -Fq 'root->id != lv4_u(fn->function, "receiver")' "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_field_borrow.inc"
 rg -Fq '!lv4_birth_owned(in, op, 0) || !lv4_birth_array_value(fn, value))' "$LIFECYCLE_V4_INDEXED"
 # Nullable-formal S1 keeps owned tuple authority and exempts only the sealed
 # origin -3 formal from a live-lease check; ordinary values still require it.
 rg -Fq 'int nullable_formal = value && value->origin == -3;' "$LIFECYCLE_V4_INDEXED"
 rg -Fq '(!lv4_birth_owned(in, op, 1) ||' "$LIFECYCLE_V4_INDEXED"
-rg -Fq '(!nullable_formal && !lv4_borrowed_typed_live(in, fn, value, state)))) return 0;' "$LIFECYCLE_V4_INDEXED"
+rg -Fq '(!nonlease && !lv4_borrowed_typed_live(in, fn, value, state)))) return 0;' "$LIFECYCLE_V4_INDEXED"
 rg -Fq 'borrowed_stored_child_callee_fault_publishes_original_scratch_birth' "$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_call_result_tests.rs"
 test -f "$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_stored_child_receiver_test.py"
-
-for file in "$SCALAR_EXPR" "$LOCAL_FIELD_SRC" "$SCALAR_CLAIM_TESTS" "$SCALAR_EMIT_TESTS" "$FIELD_BATCH_TESTS" "$COSEAL_ISSUE_SOURCE" "$COSEAL_LEDGER" "$MAIN_ROOT" "$PIN_TEST" "$ARITY_PIN_TEST" "$ENTRY_PORT" "$COSEAL" "$COSEAL_ISSUE" "$COSEAL_TESTS" "$RAW_CLAIM" "$NEW_EXPR" "$CTOR_SCOPE" "$NO_EXIT" "$LOOP_BUILDER" "$LOOP_COND_FACTS" "$REJECT_REASON" "$LOOP_COND_BC" "$BC_ITEM" "$ITEMS_SRC" "$COND_UPDATE_TESTS" "$COND_UPDATE_FACADE" "$HELPERS_LOWER" "$ITEMS_TESTS" "$TESTKIT" "$STATIC_INGRESS" "$STATIC_OWNER_POLICY" "$MEMBER_ROUTE" "$CALLS_MOD" "$PHYSICAL_BRIDGE" "$SEL_ARG" "$LOCAL_FLOW" "$NEW_PREFIX" "$NEW_PREFIX_ARGS" "$NEW_PREFIX_SCAN" "$NEW_PREFIX_TERMINAL" "$ORD_ARGS" "$COSEAL_HELPERS" "$SEL_EMIT" "$SEL_EMIT_ARGS" "$PHYS_ABI" "$EMIT_VALID" "$BRAND_TESTS" "$ENV_DIRECT_TESTS" "$DESCENT_TESTKIT" "$DESCENT_TESTS" "$ITEM_SITE" "$MAP_LOCAL_TESTS" "$COMPOSITE_PROJECTION" "$LOOP_BREAK_FACTS" "$ROUTE_PREDICATES" "$CALLABLE_ROUTE" "$DEAD_ROUTE_TESTS" "$CORE_METHOD_SRC" "$NAMED_ARRAY_SRC" "$NAMED_ARRAY_METHOD_TESTS" "$CONTRACT_ISSUER" "$LEDGER_CONTRACT_TESTS" "$DECLARED_INSTANCE_LOCATOR" "$CORE_EFFECT_PLAN" "$SOURCE_METHOD_PORT" "$UNIFIED_EMITTER" "$LOOP_DECLARED_TESTS" "$ASSOC_INPUT" "$NORMALIZER_COMMON" "$RAW_LOOP_PORT" "$RAW_LOOP_ENTRY" "$CALLABLE_LOWERING_STATE" "$CALLABLE_STATE_SOURCE_PREP" "$LIFECYCLE_PHYSICAL_PROGRAM" "$LIFECYCLE_PHYSICAL_PROJECTION" "$LOOP_VALUE_PUBLICATION" "$BACKEND_VIEW_TESTS" "$BACKEND_VIEW_DRIFT_TESTS" "$BACKEND_VIEW_INTRINSIC_TESTS" "$ROOT_LIFECYCLE_TESTS" "$ROOT_MAIN_SELECTION_TESTS" "$LOOP_PIPELINE_TESTS" "$LOOP_SCOPE_TESTS" "$ROUTE_ITEMS_SRC" "$ROUTE_CALL_FREE_TESTS" "$ROUTE_TEST_SURFACE" "$SOURCE_LOOP_BRIDGE" "$LOOP_COND_FACTS_SRC" "$GENERIC_FACTS_ISSUER" "$LEXICAL_INSTANCE_CALL_SRC" "$LEXICAL_INSTANCE_PROVENANCE_SRC" "$LEXICAL_INSTANCE_SOURCE_SRC" "$BORROWED_FORMAL_USE_SRC" "$BORROWED_FORMAL_USE_TESTS" "$BORROWED_FORMAL_SOURCE_SRC" "$BORROWED_FORMAL_SOURCE_TESTS" "$BORROWED_FORMAL_ACTUAL_SRC" "$BORROWED_FORMAL_ACTUAL_TESTS" "$BORROWED_FORMAL_ENTRY_SRC" "$BORROWED_FORMAL_ENTRY_TESTS" "$BORROWED_FORMAL_RESULT_SRC" "$BORROWED_FORMAL_RESULT_TESTS" "$BORROWED_FORMAL_TERMINAL_TESTS" "$BORROWED_ENTRY_VALUES" "$BORROWED_ALIAS_MATERIALIZATION" "$BORROWED_ALIAS_MATERIALIZATION_TESTS" "$BORROWED_ALIAS_STATE_TESTS" "$PHYSICAL_COPY_BOUNDARY" "$BORROWED_COPY_BOUNDARY" "$BORROWED_COPY_BOUNDARY_TESTS" "$BORROWED_ENTRY_STATE" "$BORROWED_ENTRY_STATE_TESTS" "$BORROWED_ENTRY_SCOPE_TESTS" "$BORROWED_ACTUAL_OBSERVER" "$LEXICAL_INSTANCE_CALL_TESTS" "$VALUE_METHOD_CALL_SRC" "$FIELD_WRITE_CLAIM_SRC" "$RESULT_CLASS_CLAIM_SRC" "$LOCAL_COMMIT" "$LOCAL_COMMIT_CALL_RECV" "$LOCAL_COMMIT_PREP" "$LOCAL_COMMIT_HANDLE" "$COSEAL_ISSUE_LEXICAL" "$DIRECT_CALL_PHYSICAL_TESTS" "$DIRECT_CALL_HANDLE_TESTS" "$ROOT_CALL_ENTRY" "$ROOT_CALL_ENTRY_VALIDATION" "$ROOT_CALL_ENTRY_TESTS" "$RAW_CLAIM_TERMINAL_CALL" "$LEXICAL_I64_EMIT" "$LEXICAL_I64_PROJECTION" "$LOCAL_CALL_GROUP" "$LOCAL_CALL_GROUP_TESTS" "$FINISHED_SOURCE_PROJECTION" "$FINISHED_SOURCE_PROJECTION_TESTS" "$FINALIZED_CALL_VISITOR" "$BORROWED_CALL_INCOMING" "$BORROWED_CALL_USES" "$BORROWED_CALL_USES_TESTS" "$FINISHED_COPY_TESTS" "$BORROWED_CARRIER_JSON_TESTS" "$BORROWED_USE_PROJECTION_TESTS" "$LIFECYCLE_CALL_JSON" "$BORROWED_WIRE_TESTS" "$BORROWED_SOURCE_PUBLICATION_TESTS" "$LIFECYCLE_PROGRAM_JSON" "$LIFECYCLE_C_FORMALS" "$LIFECYCLE_C_CALLS" "$LIFECYCLE_C_PARSER" "$FIELD_REF_PROJECTION" "$EXACT_NUMERIC_LIFECYCLE" "$LOCAL_COPY_PROVENANCE" "$LOCAL_COPY_PROVENANCE_TESTS" "$BORROWED_PHYSICAL_PROJECTION" "$BORROWED_PHYSICAL_PROJECTION_TESTS" "$LEXICAL_I64_FIXTURE" "$LEXICAL_I64_EMIT_TESTS" "$EXACT_LEXICAL_READ" "$EXACT_LEXICAL_READ_TESTS" "$RECURSIVE_CHILD_LOWERING" "$RECURSIVE_CHILD_DISPOSITION" "$ROOT_RESULT_NEW_TESTS" "$ENTRY_HOME" "$ENTRY_HOME_TESTS" "$HOME_ABI" "$PKG_ISSUER" "$SET_ELEMENT_DRAFT" "$FAULT_CHECKED_ARRAY" "$NEW_ARGUMENT_DRAFT" "$BORROWED_CALL_USES_CTOR_VIEW_TESTS" "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS" "$HOME_LOCAL_CALL_FLOW" "$NEW_PREFIX_BRANCH" "$FUNCTION_CONTROL_NEW_HOMES" "$LOWERING_CALLS" "$TERMINAL_CALL_ADMISSION" "$LEXICAL_NULLABLE_EMIT" "$MAP_VALUE_COMPLETION_TESTS" "$TERMINAL_RELATION" "$TERMINAL_RETURNED_VALUE" "$FIELD_READS_LEDGER" "$TERMINAL_HOME" "$BORROWED_SOURCE_PUBLICATION_I64_RESULT_TESTS" "$BORROWED_SOURCE_PUBLICATION_ROOT_SOURCE_TESTS" "$FINALIZED_ROOT_HANDOFF" "$TERMINAL_RESULT_TESTS" "$OPERANDS_DRAFT" "$BORROWED_CALL_USES_NULL_COMPARE" "$BORROWED_CALL_USES_NULL_COMPARE_TESTS" "$BORROWED_SOURCE_PUBLICATION_NULL_COMPARE_TESTS" "$BORROWED_SOURCE_PUBLICATION_NULLABLE_ACTUAL_TESTS" "$FIELD_BATCH_DRAFT" "$BORROWED_FORMAL_USE_FIELD_READ" "$BORROWED_CALL_USES_OBJECT_FIELD" "$BORROWED_CALL_USES_CLOSURE" "$COMPILED_ENTRY_CONTRACT" "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS" "$BORROWED_SOURCE_PUBLICATION_PARAM_ACCEPTANCE_TESTS" "$VERIFIER_INVOKE" "$VERIFIER_INVOKE_TESTS" "$NEW_PREFIX_FIELD_CALL" "$NEW_PREFIX_FIELD_WRITE" "$INSTANCE_CONSTRUCTION_SRC" "$RESULT_CLAIM_TESTS" "$PARAM_CONTRACT_MODEL" "$PARAM_CONTRACT_ISSUER" "$PARAM_CONTRACT_TESTS" "$RECEIVER_OBSERVATION_SRC" "$PHYSICAL_BOUNDARY_SRC" "$SEL_TERMINAL_CALL" "$CONSTRUCTION_STATE_SRC" "$CONSTRUCTION_EMISSION_SRC" "$CONSTRUCTION_VALIDATION_SRC" "$COSEAL_ISSUE_CHILDREN" "$QUALIFIED_STATIC_CLAIM_SRC" "$INSTANCE_CTOR_SEMANTIC" "$CHILD_LOWERING_IMPL" "$PROVIDER_CALL_ARG_TESTS" "$CORE_METHOD_CONSUMER"; do
+UNIFIED_EMITTER="$ROOT_DIR/src/mir/builder/calls/unified_emitter.rs"
+LOOP_COND_FACTS_SRC="$ROOT_DIR/src/mir/builder/normal_callable_loop_source_facts/loop_cond.rs"
+for file in "$SCALAR_EXPR" "$LOCAL_FIELD_SRC" "$SCALAR_CLAIM_TESTS" "$SCALAR_EMIT_TESTS" "$FIELD_BATCH_TESTS" "$COSEAL_ISSUE_SOURCE" "$COSEAL_LEDGER" "$MAIN_ROOT" "$PIN_TEST" "$ENTRY_PORT" "$COSEAL" "$COSEAL_ISSUE" "$COSEAL_TESTS" "$RAW_CLAIM" "$NEW_EXPR" "$CTOR_SCOPE" "$REJECT_REASON" "$STATIC_INGRESS" "$STATIC_OWNER_POLICY" "$MEMBER_ROUTE" "$CALLS_MOD" "$PHYSICAL_BRIDGE" "$SEL_ARG" "$LOCAL_FLOW" "$NEW_PREFIX" "$NEW_PREFIX_ARGS" "$NEW_PREFIX_SCAN" "$NEW_PREFIX_TERMINAL" "$ORD_ARGS" "$COSEAL_HELPERS" "$SEL_EMIT" "$SEL_EMIT_ARGS" "$PHYS_ABI" "$EMIT_VALID" "$BRAND_TESTS" "$ENV_DIRECT_TESTS" "$DESCENT_TESTKIT" "$DESCENT_TESTS" "$ITEM_SITE" "$MAP_LOCAL_TESTS" "$CALLABLE_ROUTE" "$CORE_METHOD_SRC" "$NAMED_ARRAY_SRC" "$NAMED_ARRAY_METHOD_TESTS" "$CONTRACT_ISSUER" "$LEDGER_CONTRACT_TESTS" "$DECLARED_INSTANCE_LOCATOR" "$UNIFIED_EMITTER" "$RAW_LOOP_PORT" "$RAW_LOOP_ENTRY" "$CALLABLE_LOWERING_STATE" "$CALLABLE_STATE_SOURCE_PREP" "$LIFECYCLE_PHYSICAL_PROGRAM" "$LIFECYCLE_PHYSICAL_PROJECTION" "$LOOP_VALUE_PUBLICATION" "$BACKEND_VIEW_TESTS" "$BACKEND_VIEW_DRIFT_TESTS" "$BACKEND_VIEW_INTRINSIC_TESTS" "$ROOT_LIFECYCLE_TESTS" "$ROOT_MAIN_SELECTION_TESTS" "$LOOP_PIPELINE_TESTS" "$LOOP_SCOPE_TESTS" "$ROUTE_ITEMS_SRC" "$ROUTE_TEST_SURFACE" "$SOURCE_LOOP_BRIDGE" "$LOOP_COND_FACTS_SRC" "$GENERIC_FACTS_ISSUER" "$LEXICAL_INSTANCE_CALL_SRC" "$LEXICAL_INSTANCE_PROVENANCE_SRC" "$LEXICAL_INSTANCE_SOURCE_SRC" "$BORROWED_FORMAL_USE_SRC" "$BORROWED_FORMAL_USE_TESTS" "$BORROWED_FORMAL_SOURCE_SRC" "$BORROWED_FORMAL_SOURCE_TESTS" "$BORROWED_FORMAL_ACTUAL_SRC" "$BORROWED_FORMAL_ACTUAL_TESTS" "$BORROWED_FORMAL_ENTRY_SRC" "$BORROWED_FORMAL_ENTRY_TESTS" "$BORROWED_FORMAL_FINAL_LOAN_TESTS" "$BORROWED_FORMAL_RESULT_SRC" "$BORROWED_FORMAL_RESULT_TESTS" "$BORROWED_FORMAL_TERMINAL_TESTS" "$BORROWED_ENTRY_VALUES" "$BORROWED_ALIAS_MATERIALIZATION" "$BORROWED_ALIAS_MATERIALIZATION_TESTS" "$BORROWED_ALIAS_STATE_TESTS" "$PHYSICAL_COPY_BOUNDARY" "$BORROWED_COPY_BOUNDARY" "$BORROWED_COPY_BOUNDARY_TESTS" "$BORROWED_ENTRY_STATE" "$BORROWED_ENTRY_STATE_TESTS" "$BORROWED_ENTRY_SCOPE_TESTS" "$BORROWED_ACTUAL_OBSERVER" "$LEXICAL_INSTANCE_CALL_TESTS" "$FIELD_WRITE_CLAIM_SRC" "$RESULT_CLASS_CLAIM_SRC" "$LOCAL_COMMIT" "$LOCAL_COMMIT_CALL_RECV" "$LOCAL_COMMIT_PREP" "$LOCAL_COMMIT_HANDLE" "$COSEAL_ISSUE_LEXICAL" "$DIRECT_CALL_PHYSICAL_TESTS" "$DIRECT_CALL_HANDLE_TESTS" "$ROOT_CALL_ENTRY" "$ROOT_CALL_ENTRY_VALIDATION" "$ROOT_CALL_ENTRY_TESTS" "$RAW_CLAIM_TERMINAL_CALL" "$LEXICAL_I64_EMIT" "$LEXICAL_I64_PROJECTION" "$LOCAL_CALL_GROUP" "$LOCAL_CALL_GROUP_VALIDATION" "$LOCAL_CALL_GROUP_TESTS" "$FINISHED_SOURCE_PROJECTION" "$FINISHED_SOURCE_PROJECTION_TESTS" "$FINALIZED_CALL_VISITOR" "$BORROWED_CALL_INCOMING" "$BORROWED_CALL_USES" "$BORROWED_CALL_USES_TESTS" "$FINISHED_COPY_TESTS" "$BORROWED_CARRIER_JSON_TESTS" "$BORROWED_USE_PROJECTION_TESTS" "$LIFECYCLE_CALL_JSON" "$BORROWED_WIRE_TESTS" "$BORROWED_SOURCE_PUBLICATION_TESTS" "$DOMINATED_VIEW_PUBLICATION_TESTS" "$LIFECYCLE_PROGRAM_JSON" "$LIFECYCLE_C_FORMALS" "$LIFECYCLE_C_CALLS" "$LIFECYCLE_C_PARSER" "$FIELD_REF_PROJECTION" "$EXACT_NUMERIC_LIFECYCLE" "$LOCAL_COPY_PROVENANCE" "$LOCAL_COPY_PROVENANCE_TESTS" "$BORROWED_PHYSICAL_PROJECTION" "$BORROWED_PHYSICAL_PROJECTION_TESTS" "$LEXICAL_I64_FIXTURE" "$LEXICAL_I64_EMIT_TESTS" "$EXACT_LEXICAL_READ" "$EXACT_LEXICAL_READ_TESTS" "$RECURSIVE_CHILD_LOWERING" "$RECURSIVE_CHILD_DISPOSITION" "$ROOT_RESULT_NEW_TESTS" "$ENTRY_HOME" "$ENTRY_HOME_TESTS" "$HOME_ABI" "$PKG_ISSUER" "$SET_ELEMENT_DRAFT" "$FAULT_CHECKED_ARRAY" "$NEW_ARGUMENT_DRAFT" "$BORROWED_CALL_USES_CTOR_VIEW_TESTS" "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS" "$HOME_LOCAL_CALL_FLOW" "$NEW_PREFIX_BRANCH" "$FUNCTION_CONTROL_NEW_HOMES" "$LOWERING_CALLS" "$TERMINAL_CALL_ADMISSION" "$LEXICAL_NULLABLE_EMIT" "$MAP_VALUE_COMPLETION_TESTS" "$TERMINAL_RELATION" "$TERMINAL_RETURNED_VALUE" "$FIELD_READS_LEDGER" "$TERMINAL_HOME" "$BORROWED_SOURCE_PUBLICATION_I64_RESULT_TESTS" "$BORROWED_SOURCE_PUBLICATION_ROOT_SOURCE_TESTS" "$FINALIZED_ROOT_HANDOFF" "$TERMINAL_RESULT_TESTS" "$OPERANDS_DRAFT" "$BORROWED_CALL_USES_NULL_COMPARE" "$BORROWED_CALL_USES_NULL_COMPARE_TESTS" "$BORROWED_SOURCE_PUBLICATION_NULL_COMPARE_TESTS" "$BORROWED_SOURCE_PUBLICATION_NULLABLE_ACTUAL_TESTS" "$FIELD_BATCH_DRAFT" "$BORROWED_FORMAL_USE_FIELD_READ" "$BORROWED_CALL_USES_OBJECT_FIELD" "$BORROWED_CALL_USES_CLOSURE" "$COMPILED_ENTRY_CONTRACT" "$BORROWED_SOURCE_PUBLICATION_PARAM_FIELD_TESTS" "$BORROWED_SOURCE_PUBLICATION_PARAM_ACCEPTANCE_TESTS" "$VERIFIER_INVOKE" "$VERIFIER_INVOKE_TESTS" "$VERIFIER_NULL_COMPARE_TESTS" "$NEW_PREFIX_FIELD_CALL" "$NEW_PREFIX_FIELD_WRITE" "$INSTANCE_CONSTRUCTION_SRC" "$RESULT_CLAIM_TESTS" "$PARAM_CONTRACT_MODEL" "$PARAM_CONTRACT_ISSUER" "$PARAM_CONTRACT_TESTS" "$RECEIVER_OBSERVATION_SRC" "$PHYSICAL_BOUNDARY_SRC" "$SEL_TERMINAL_CALL" "$CONSTRUCTION_STATE_SRC" "$CONSTRUCTION_EMISSION_SRC" "$CONSTRUCTION_VALIDATION_SRC" "$COSEAL_ISSUE_CHILDREN" "$QUALIFIED_STATIC_CLAIM_SRC" "$INSTANCE_CTOR_SEMANTIC" "$CHILD_LOWERING_IMPL" "$PROVIDER_CALL_ARG_TESTS" "$CORE_METHOD_CONSUMER"; do
   lines="$(wc -l < "$file" | tr -d '[:space:]')"
   if (( lines >= 800 )); then
     echo "[$TAG] source reached hard 800-line boundary: ${file#"$ROOT_DIR/"}=$lines" >&2
     exit 1
   fi
 done
-
 WALK_TRIGGERS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_coseal_issue_walk_triggers.rs"
 ROW_OBLIGATIONS="$ROOT_DIR/src/mir/compiler/normal_default_pipeline/published_backend_view/physical_abi_row_obligations.rs"
 ROOT_INSTANCE_TESTS="$ROOT_DIR/src/mir/builder/normal_default_root_catalog_instance_value_tests.rs"

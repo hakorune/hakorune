@@ -642,3 +642,20 @@ id = "hako-alloc-id-brand-first-pilot-closeout"
 label = "hako_alloc scalar ID brand first pilot closeout guard"
 profiles = ["pilot", "hako-alloc-closeout"]
 cmd = ["bash", "tools/checks/impl/k2_wide_hako_alloc_id_brand_first_pilot_closeout_guard.sh"]
+
+[[rows]]
+id = "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-only-extension-closeout"
+label = "hako_alloc allocator comparison C mimalloc result presentation-only extension closeout guard"
+profiles = ["pilot", "hako-alloc-closeout"]
+cmd = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh"]
+cmd_l0 = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh", "--level", "L0"]
+cmd_l1 = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh", "--level", "L1"]
+cmd_l2 = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh", "--level", "L2"]
+cmd_l3 = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh", "--level", "L3"]
+cmd_l4 = ["bash", "tools/checks/impl/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_presentation_only_extension_closeout_guard.sh", "--level", "L4"]
+
+[[rows]]
+id = "hako-alloc-mimalloc-comparison-vertical-slice-closeout"
+label = "hako_alloc mimalloc comparison vertical slice closeout guard"
+profiles = ["pilot", "hako-alloc-closeout"]
+cmd = ["bash", "tools/checks/impl/k2_wide_hako_alloc_mimalloc_comparison_vertical_slice_closeout_guard.sh"]

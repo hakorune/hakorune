@@ -23,7 +23,7 @@ use std::cell::RefCell;
 use std::sync::Mutex;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
-    Arc,
+    Arc, Weak,
 };
 
 use super::host_handles_policy;
@@ -67,7 +67,7 @@ pub(crate) fn test_host_handle_policy_lock() -> &'static Mutex<()> {
 struct LatestFreshStableBox {
     handle: u64,
     drop_epoch: u64,
-    object: Arc<dyn NyashBox>,
+    object: Weak<dyn NyashBox>,
 }
 
 thread_local! {
@@ -468,7 +468,7 @@ fn reg() -> &'static Registry {
 }
 
 #[inline(always)]
-fn remember_latest_fresh_stable_box(handle: u64, object: Arc<dyn NyashBox>) {
+fn remember_latest_fresh_stable_box(handle: u64, object: Weak<dyn NyashBox>) {
     let drop_epoch = DROP_EPOCH.load(Ordering::Relaxed);
     LATEST_FRESH_STABLE_BOX.with(|slot| {
         *slot.borrow_mut() = Some(LatestFreshStableBox {
@@ -482,8 +482,9 @@ fn remember_latest_fresh_stable_box(handle: u64, object: Arc<dyn NyashBox>) {
 /// Arc<dyn NyashBox> → HostHandle (u64)
 #[inline(always)]
 pub fn to_handle_arc(arc: Arc<dyn NyashBox>) -> u64 {
-    let handle = reg().alloc(arc.clone());
-    remember_latest_fresh_stable_box(handle, arc);
+    let cached = Arc::downgrade(&arc);
+    let handle = reg().alloc(arc);
+    remember_latest_fresh_stable_box(handle, cached);
     handle
 }
 
@@ -603,7 +604,8 @@ pub fn with_latest_fresh_stable_box<R>(
         let entry = cached
             .as_ref()
             .filter(|entry| entry.handle == h && entry.drop_epoch == current_epoch)?;
-        Some(f(&entry.object))
+        let object = entry.object.upgrade()?;
+        Some(f(&object))
     })
 }
 

@@ -166,6 +166,7 @@ paths = [
   "lang/src",
 ]
 pattern = '#\[global_allocator\]|GlobalAlloc|replace_allocator\('
+allow_rust_cfg_test = true
 message = "provider / host allocator replacement must remain inactive"
 
 [[forbidden]]

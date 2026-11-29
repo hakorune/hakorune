@@ -203,10 +203,19 @@ impl SourceBoxMethodSiteV1 {
             && self.member().member_ordinal() == expected_member_ordinal
     }
 
-    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32, branch_member_ordinal: u32) {
+    fn branch_entry_ordinal(&self) -> u32 {
+        self.selected_gate_path()
+            .and_then(|path| path.first())
+            .map_or_else(
+                || self.source_member_ordinal(),
+                |step| step.gate_member_ordinal(),
+            )
+    }
+
+    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32) {
         let selection = SourceBoxGateSelectionV1 {
             gate_member_ordinal,
-            branch_member_ordinal,
+            branch_member_ordinal: self.branch_entry_ordinal(),
         };
         match self {
             Self::Direct { member } => {
@@ -255,9 +264,9 @@ impl DelegateSourceDeclarationV1 {
         &self.exposed_method_name
     }
 
-    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32, branch_member_ordinal: u32) {
+    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32) {
         self.source_site
-            .prepend_selected_gate(gate_member_ordinal, branch_member_ordinal);
+            .prepend_selected_gate(gate_member_ordinal);
     }
 }
 
@@ -325,20 +334,20 @@ impl MethodSourceRelationV1 {
         }
     }
 
-    fn source_member_ordinal(&self) -> u32 {
+    fn branch_entry_ordinal(&self) -> u32 {
         match self {
-            Self::Explicit(relation) => relation.source_site().source_member_ordinal(),
-            Self::GeneratedProperty { source_site, .. } => source_site.source_member_ordinal(),
+            Self::Explicit(relation) => relation.source_site().branch_entry_ordinal(),
+            Self::GeneratedProperty { source_site, .. } => source_site.branch_entry_ordinal(),
         }
     }
 
-    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32, branch_member_ordinal: u32) {
+    fn prepend_selected_gate(&mut self, gate_member_ordinal: u32) {
         match self {
             Self::Explicit(relation) => relation
                 .source_site
-                .prepend_selected_gate(gate_member_ordinal, branch_member_ordinal),
+                .prepend_selected_gate(gate_member_ordinal),
             Self::GeneratedProperty { source_site, .. } => {
-                source_site.prepend_selected_gate(gate_member_ordinal, branch_member_ordinal)
+                source_site.prepend_selected_gate(gate_member_ordinal)
             }
         }
     }

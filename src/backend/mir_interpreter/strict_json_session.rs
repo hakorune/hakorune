@@ -200,7 +200,7 @@ mod tests {
         )
         .expect("normalize root reader source");
         let ast = crate::parser::NyashParser::parse_from_string(&prepared).expect("parse fixture");
-        let request = crate::mir::compiler::NormalCompileRequestV1::for_mir_mode(
+        let request = crate::mir::NormalCompileRequestV1::for_mir_mode(
             ast, Some(fixture), imports,
         )
         .expect("prepare root reader");
