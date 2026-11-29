@@ -49,6 +49,7 @@ impl TextFormalResidenceIdV1 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) enum PinnedTextResidenceLifecycleRejectV1 {
     OwnerMismatch,
     MissingPlanStamp,
@@ -65,6 +66,7 @@ pub(crate) enum PinnedTextResidenceLifecycleRejectV1 {
 /// semantic `Verified*`/`Prepared*` receipt.
 #[must_use = "the lifecycle carrier must be consumed by the canonical session"]
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct PreparedPinnedTextResidenceLifecycleV1 {
     plan: PinnedTextResidencePlanIdV1,
     residence: TextFormalResidenceIdV1,
@@ -72,7 +74,9 @@ pub(crate) struct PreparedPinnedTextResidenceLifecycleV1 {
     trap_landing: BasicBlockId,
 }
 
+#[cfg(test)]
 impl PreparedPinnedTextResidenceLifecycleV1 {
+    #[cfg(test)]
     pub(crate) fn issue_from_frame(
         owner: FunctionOwnerIdV1,
         plans: &PinnedTextAccessPlanTableV1,
@@ -159,19 +163,23 @@ impl PreparedPinnedTextResidenceLifecycleV1 {
 /// the sole exit authority.
 #[must_use = "the Enter result must be consumed by the canonical Finish writer"]
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct PinnedTextResidenceFinishCapabilityV1 {
     residence: TextFormalResidenceIdV1,
 }
 
+#[cfg(test)]
 impl PinnedTextResidenceFinishCapabilityV1 {
     pub(crate) const fn residence(&self) -> TextFormalResidenceIdV1 {
         self.residence
     }
 
+    #[cfg(test)]
     pub(crate) fn into_residence(self) -> TextFormalResidenceIdV1 {
         self.residence
     }
 
+    #[cfg(test)]
     pub(in crate::mir) const fn from_parts(residence: TextFormalResidenceIdV1) -> Self {
         Self { residence }
     }

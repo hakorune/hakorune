@@ -131,7 +131,7 @@ mod tests {
             .comp_ctx
             .current_slot_registry
             .as_ref()
-            .and_then(|registry| registry.get_slot("pending"))
+            .and_then(|registry| registry.iter_slots().find(|slot| slot.name == "pending"))
             .is_some());
     }
 }

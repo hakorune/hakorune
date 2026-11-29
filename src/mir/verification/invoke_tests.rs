@@ -1,3 +1,5 @@
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use crate::mir::instruction::InvokeCallResultKind;
 use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
 use crate::mir::types::ConstValue;
@@ -286,7 +288,7 @@ fn exact_field_store_is_unit_and_requires_published_definition() {
         rewritten.used_values(),
         vec![ValueId::new(9), ValueId::new(9)]
     );
-    let errors = super::check_function(&function).unwrap_err();
+    let errors = check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap_err();
     assert!(
         format!("{errors:?}").contains("normal-result-count"),
         "Unit store cannot expose an internal status as a source value"
@@ -297,7 +299,7 @@ fn exact_field_store_is_unit_and_requires_published_definition() {
         .unwrap()
         .instructions
         .clear();
-    super::check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     let mut module = MirModule::new("missing_field_definition".into());
     module.add_function(function);
     let errors = MirVerifier::new().verify_module(&module).unwrap_err();
@@ -315,14 +317,14 @@ fn exact_field_store_is_unit_and_requires_published_definition() {
     let mut rewritten = operation.clone();
     rewritten.rewrite_values(|value| *value = ValueId::new(9));
     assert_eq!(rewritten.used_values(), vec![ValueId::new(9)]);
-    super::check_function(&read).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&read)).unwrap();
     let mut missing_normal = read.clone();
     missing_normal.blocks.get_mut(&BasicBlockId::new(2)).unwrap().instructions.clear();
-    assert!(format!("{:?}", super::check_function(&missing_normal).unwrap_err()).contains("normal-result-count"));
+    assert!(format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&missing_normal)).unwrap_err()).contains("normal-result-count"));
     let mut escaped = read.clone();
     escaped.blocks.get_mut(&BasicBlockId::new(3)).unwrap().add_instruction(
         MirInstruction::Copy { dst: ValueId::new(9), src: ValueId::new(2) });
-    assert!(super::check_function(&escaped).is_err(), "Fault cannot use the Normal read result");
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&escaped)).is_err(), "Fault cannot use the Normal read result");
     for (declared_type_name, is_weak, accepted) in [("i64", false, true), ("i64", true, false), ("String", false, false)] {
         use crate::mir::function::{CanonicalObjectDefinitionV1, ObjectDestructionDispositionV1, UserBoxFieldDecl};
         let mut module = MirModule::new("field_read_structure".into());
@@ -821,7 +823,7 @@ fn null_comparison_reads_scalar_carriers_in_source_order_without_a_fault_frame()
                 }
             }
             assert_eq!(row.effects(), EffectMask::READ);
-            super::check_function(&function).unwrap();
+            check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
         }
     }
     // Metadata-only uses, including unreachable captured scopes, are not dead.
@@ -886,12 +888,12 @@ fn null_comparison_rejects_forged_sentinels_results_order_and_ended_carriers() {
             value: replacement,
         };
         assert!(
-            format!("{:?}", super::check_function(&function).unwrap_err())
+            format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap_err())
                 .contains("exact-sentinel")
         );
     }
     let mut both = null_read_function(ConstValue::Null);
-    assert!(format!("{:?}", super::check_function(&both).unwrap_err()).contains("exact-sentinel"));
+    assert!(format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&both)).unwrap_err()).contains("exact-sentinel"));
     for op in [CompareOp::Lt, CompareOp::Le, CompareOp::Gt, CompareOp::Ge] {
         both = baseline.clone();
         if let MirInstruction::NullCompare { op: actual, .. } =
@@ -899,7 +901,7 @@ fn null_comparison_rejects_forged_sentinels_results_order_and_ended_carriers() {
         {
             *actual = op;
         }
-        assert!(format!("{:?}", super::check_function(&both).unwrap_err())
+        assert!(format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&both)).unwrap_err())
             .contains("null-comparison/operator"));
     }
     let mut copy_null = baseline.clone();
@@ -924,7 +926,7 @@ fn null_comparison_rejects_forged_sentinels_results_order_and_ended_carriers() {
         *rhs = ValueId(3);
     }
     assert!(
-        format!("{:?}", super::check_function(&copy_null).unwrap_err()).contains("exact-sentinel")
+        format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&copy_null)).unwrap_err()).contains("exact-sentinel")
     );
     let mut wrong_type = baseline.clone();
     wrong_type
@@ -932,7 +934,7 @@ fn null_comparison_rejects_forged_sentinels_results_order_and_ended_carriers() {
         .value_types
         .insert(ValueId(2), MirType::Integer);
     assert!(
-        format!("{:?}", super::check_function(&wrong_type).unwrap_err()).contains("result-type")
+        format!("{:?}", check_function_with_geometry(&FunctionVerificationGeometry::new(&wrong_type)).unwrap_err()).contains("result-type")
     );
     let mut early = baseline.clone();
     early
@@ -941,7 +943,7 @@ fn null_comparison_rejects_forged_sentinels_results_order_and_ended_carriers() {
         .unwrap()
         .instructions
         .swap(0, 2);
-    assert!(super::check_function(&early).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&early)).is_err());
     let mut ended = baseline.clone();
     ended
         .blocks
@@ -1025,7 +1027,7 @@ fn null_comparison_keeps_copy_phi_values_and_rejects_missing_incoming_or_carrier
     });
     function.add_block(join);
     function.update_cfg();
-    super::check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     let mut missing = function.clone();
     if let MirInstruction::Phi { inputs, .. } = &mut missing
         .blocks
@@ -1035,10 +1037,10 @@ fn null_comparison_keeps_copy_phi_values_and_rejects_missing_incoming_or_carrier
     {
         inputs.pop();
     }
-    assert!(super::check_function(&missing).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&missing)).is_err());
     let mut wrong_return = function;
     wrong_return.signature.return_type = MirType::Integer;
-    assert!(super::check_function(&wrong_return).is_err());
+    assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&wrong_return)).is_err());
     let mut wrong_kind = null_read_function(ConstValue::String("text".into()));
     wrong_kind
         .metadata

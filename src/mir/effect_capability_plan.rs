@@ -170,9 +170,6 @@ pub fn capability_plans_from_sources(
     }
 }
 
-pub fn capability_plans_from_runes(function: &str, runes: &[RuneAttr]) -> Vec<CapabilityPlan> {
-    capability_plans_from_sources(function, runes, &[])
-}
 
 pub fn refresh_function_effect_capability_plans(function: &mut MirFunction) {
     function.metadata.effect_plans =
@@ -220,12 +217,6 @@ mod tests {
         assert_eq!(plans[0].source, "rune_contract");
     }
 
-    #[test]
-    fn capability_plan_boundary_has_no_parser_surface_yet() {
-        assert!(
-            capability_plans_from_runes("Main.fast/0", &[rune("Contract", "no_alloc")]).is_empty()
-        );
-    }
 
     fn assert_source_capabilities(symbol: &str, uses: &[&str], expected_allow: &[&str]) {
         let uses: Vec<_> = uses.iter().map(|name| (*name).to_string()).collect();
@@ -280,7 +271,7 @@ mod tests {
         assert_eq!(effect_plans[0].source, "rune_profile");
 
         let capability_plans =
-            capability_plans_from_runes("Main.fast/0", &[rune("Profile", "allocator.fast")]);
+            capability_plans_from_sources("Main.fast/0", &[rune("Profile", "allocator.fast")], &[]);
         assert_eq!(capability_plans.len(), 1);
         assert_eq!(
             capability_plans[0].allow,

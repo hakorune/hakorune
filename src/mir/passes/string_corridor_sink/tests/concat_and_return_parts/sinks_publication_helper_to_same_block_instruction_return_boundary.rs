@@ -135,7 +135,11 @@ fn sinks_publication_helper_to_same_block_instruction_return_boundary() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 1,
         "publication helper instruction return sink should rewrite, got {rewritten}"

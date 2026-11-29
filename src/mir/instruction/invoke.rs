@@ -280,9 +280,6 @@ impl InvokeCallResultKind {
         matches!(self, Self::NullableText | Self::OwnedDynamicCarrier)
     }
 
-    pub const fn borrowed_nullable_formal(formal_ordinal: u32) -> Self {
-        Self::BorrowedNullableHandle { support: BorrowedResultSupportV1::Formal(formal_ordinal), access: BorrowedResultAccessV1::LegacyUnqualified }
-    }
 }
 
 /// Physical Array write payload. Text keeps its complete descriptor; a

@@ -343,13 +343,10 @@ fn test_dce_keeps_edge_args_values() {
         dst: v1,
         src: v0,
     });
-    b0.set_jump_with_edge_args(
-        bb1,
-        Some(crate::mir::EdgeArgs {
+    b0.set_terminator(crate::mir::MirInstruction::Jump { target: bb1, edge_args: Some(crate::mir::EdgeArgs {
             layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
             values: vec![v1],
-        }),
-    );
+        }) });
     func.add_block(b0);
     let mut exit_block = BasicBlock::new(bb1);
     exit_block.set_terminator(MirInstruction::Return { value: None });

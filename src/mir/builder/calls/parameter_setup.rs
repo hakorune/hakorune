@@ -353,7 +353,7 @@ mod tests {
             .current_slot_registry
             .as_ref()
             .unwrap()
-            .get_slot("me")
+            .iter_slots().find(|slot| slot.name == "me")
             .is_none());
     }
 
@@ -465,7 +465,7 @@ mod tests {
             .current_slot_registry
             .as_ref()
             .unwrap()
-            .get_slot("me")
+            .iter_slots().find(|slot| slot.name == "me")
             .is_some());
     }
 

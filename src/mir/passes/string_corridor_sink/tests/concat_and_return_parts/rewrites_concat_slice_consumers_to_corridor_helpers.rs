@@ -127,7 +127,11 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 2,
         "concat corridor should rewrite both consumers, got {rewritten}"

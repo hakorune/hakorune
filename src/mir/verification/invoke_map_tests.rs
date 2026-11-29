@@ -1,3 +1,5 @@
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::{FaultFrameMode, InvokeCallResultKind, MapInvokeOperation as Map};
 use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType, ValueId};
@@ -117,7 +119,7 @@ fn graph(populated: bool) -> MirFunction {
 fn map_normal_results_and_returned_fault_paths_keep_opaque_lifetimes() {
     for populated in [false, true] {
         let function = graph(populated);
-        check_function(&function).unwrap();
+        check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     }
     // A keys snapshot is a plain Array residence, not a Map or indexed
     // object. Its length borrows it; terminal cleanup consumes it once.
@@ -135,7 +137,7 @@ fn map_normal_results_and_returned_fault_paths_keep_opaque_lifetimes() {
     });
     normal.add_instruction(MirInstruction::ArrayResidenceRelease { value: ValueId(2) });
     normal.set_terminator(MirInstruction::Jump { target: BasicBlockId(5), edge_args: None });
-    check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     for mutation in 0..5 {
         let mut invalid = function.clone();
         let normal = invalid.blocks.get_mut(&BasicBlockId(1)).unwrap();
@@ -146,14 +148,14 @@ fn map_normal_results_and_returned_fault_paths_keep_opaque_lifetimes() {
             3 => normal.set_terminator(MirInstruction::Return { value: Some(ValueId(2)) }),
             _ => normal.set_terminator(invoke(Map::End { map: ValueId(2) }, 5, 9)),
         }
-        assert!(check_function(&invalid).is_err(), "keys snapshot mutation {mutation}");
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&invalid)).is_err(), "keys snapshot mutation {mutation}");
     }
     // A Fault after acquisition still owes End; a keys Fault acquired nothing.
     let mut fault = function;
     fault.blocks.get_mut(&BasicBlockId(1)).unwrap().set_terminator(MirInstruction::ReturnFault {
         fault_frame: ValueId(0),
     });
-    check_function(&fault).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&fault)).unwrap();
 }
 
 #[test]
@@ -201,7 +203,7 @@ fn map_rejects_escape_role_drift_missing_end_and_nonexclusive_temporaries() {
                         dst: ValueId(99),
                         value: ConstValue::Integer(0),
                     });
-                assert!(check_function(&function).is_err());
+                assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err());
                 continue;
             }
         };
@@ -210,7 +212,7 @@ fn map_rejects_escape_role_drift_missing_end_and_nonexclusive_temporaries() {
             .get_mut(&BasicBlockId(block))
             .unwrap()
             .set_terminator(terminal);
-        assert!(check_function(&function).is_err(), "mutation {mutation}");
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err(), "mutation {mutation}");
     }
 }
 
@@ -286,7 +288,7 @@ fn map_return_transfers_a_live_lease_and_rejects_a_spent_one() {
         .set_terminator(MirInstruction::Return {
             value: Some(ValueId(2)),
         });
-    check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
 }
 
 #[test]
@@ -342,7 +344,7 @@ fn scalar_install_preserves_opaque_protocol_and_rejects_opaque_payload() {
                 3,
                 6,
             ));
-        check_function(&function).unwrap();
+        check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
         for bad in [2, 3, 4] {
             function
                 .blocks
@@ -358,7 +360,7 @@ fn scalar_install_preserves_opaque_protocol_and_rejects_opaque_payload() {
                     3,
                     6,
                 ));
-            assert!(check_function(&function).is_err());
+            assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err());
         }
     }
     let mut op = Map::InstallValue {
@@ -398,7 +400,7 @@ fn text_install_consumes_the_key_and_carries_no_value_operand() {
             3,
             6,
         ));
-    check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     // The sealed bytes are inline: rewriting ValueIds leaves them
     // untouched, and no payload operand exists to track.
     let mut op = Map::InstallText {
@@ -429,7 +431,7 @@ fn text_install_consumes_the_key_and_carries_no_value_operand() {
                 3,
                 6,
             ));
-        assert!(check_function(&function).is_err(), "map={map} key={key}");
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err(), "map={map} key={key}");
     }
 }
 
@@ -448,7 +450,7 @@ fn empty_array_install_consumes_the_key_and_carries_no_operands() {
             3,
             6,
         ));
-    check_function(&function).unwrap();
+    check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).unwrap();
     // The marker carries no payload operand: rewriting only moves the
     // map and key ValueIds.
     let mut op = Map::InstallEmptyArray {
@@ -473,7 +475,7 @@ fn empty_array_install_consumes_the_key_and_carries_no_operands() {
                 3,
                 6,
             ));
-        assert!(check_function(&function).is_err(), "map={map} key={key}");
+        assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&function)).is_err(), "map={map} key={key}");
     }
 }
 

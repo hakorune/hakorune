@@ -457,7 +457,7 @@ fn cataloged_publication_rejects_duplicate_and_preserves_first_definition() {
         duplicate,
         CanonicalCallableDefinitionPublicationErrorV1::DuplicateKey { .. }
     ));
-    assert_eq!(module.canonical_callable_definition_count(), 1);
+    assert_eq!(module.canonical_callable_definitions.len(), 1);
     assert_eq!(
         module
             .get_function(&key.mir_symbol_projection())

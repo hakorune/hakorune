@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn test_exit_kind_helpers() {
-        use crate::mir::control_form::LoopId;
+        use hakorune_mir_core::LoopId;
 
         assert!(!ExitKind::Normal.is_loop_exit());
         assert!(ExitKind::Break(LoopId(0)).is_loop_exit());

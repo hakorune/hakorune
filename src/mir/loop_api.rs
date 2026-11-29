@@ -29,10 +29,6 @@ pub trait LoopBuilderApi {
     fn add_predecessor(&mut self, _block: BasicBlockId, _pred: BasicBlockId) -> Result<(), String> {
         Err("add_predecessor not implemented".into())
     }
-    /// Seal a block when all predecessors are known
-    fn seal_block(&mut self, _block: BasicBlockId) -> Result<(), String> {
-        Err("seal_block not implemented".into())
-    }
 }
 
 // Legacy wiring for `MirBuilder` lives in `src/mir/builder/loop_api_impl.rs`

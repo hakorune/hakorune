@@ -140,6 +140,6 @@ fn test_phi_instruction_ordering() {
     let phi_count = bb.phi_instructions().count();
     assert_eq!(phi_count, 1);
 
-    let non_phi_count = bb.non_phi_instructions().count();
+    let non_phi_count = bb.instructions.iter().skip_while(|inst| matches!(inst, MirInstruction::Phi { .. })).count();
     assert_eq!(non_phi_count, 1);
 }

@@ -13,11 +13,6 @@ pub(crate) struct ExactNumericMirType {
     pub kind: NumericKind,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ExactNumericMirSignature {
-    pub params: Vec<Option<ExactNumericMirType>>,
-    pub return_type: Option<ExactNumericMirType>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExactNumericConstValue {
@@ -48,19 +43,6 @@ pub(crate) fn exact_numeric_mir_type_from_declared_name(
     Some(ExactNumericMirType { source_name, kind })
 }
 
-pub(crate) fn exact_numeric_mir_signature_from_declared_names<'a>(
-    param_type_names: impl IntoIterator<Item = Option<&'a str>>,
-    return_type_name: Option<&'a str>,
-    target: NumericTarget,
-) -> ExactNumericMirSignature {
-    ExactNumericMirSignature {
-        params: param_type_names
-            .into_iter()
-            .map(|name| exact_numeric_mir_type_from_declared_name(name, target))
-            .collect(),
-        return_type: exact_numeric_mir_type_from_declared_name(return_type_name, target),
-    }
-}
 
 pub(crate) fn exact_numeric_const_from_i128(
     value: i128,
@@ -99,15 +81,4 @@ pub(crate) fn exact_numeric_type_requires_dynamic_integer_range_check(
 ) -> bool {
     let range = ty.kind.value_range();
     range.min > i128::from(i64::MIN) || range.max < i128::from(i64::MAX)
-}
-
-pub(crate) fn exact_numeric_value_from_dynamic_integer_for_declared_name(
-    value: i64,
-    declared_type_name: Option<&str>,
-    target: NumericTarget,
-) -> Result<Option<ExactNumericConstValue>, ExactNumericConversionError> {
-    let Some(ty) = exact_numeric_mir_type_from_declared_name(declared_type_name, target) else {
-        return Ok(None);
-    };
-    exact_numeric_value_from_dynamic_integer(value, &ty).map(Some)
 }

@@ -75,22 +75,6 @@ pub fn is_fastmem_v0_memop_kind(kind: MemOpKind) -> bool {
     FASTMEM_V0_MEMOP_KINDS.contains(&kind)
 }
 
-pub fn is_fastmem_llvm_value_memop_kind(kind: MemOpKind) -> bool {
-    FASTMEM_LLVM_VALUE_MEMOP_KINDS.contains(&kind)
-}
-
-pub fn is_fastmem_llvm_layout_table_memop_kind(kind: MemOpKind) -> bool {
-    FASTMEM_LLVM_LAYOUT_TABLE_MEMOP_KINDS.contains(&kind)
-}
-
-pub fn is_fastmem_llvm_owner_runtime_memop_kind(kind: MemOpKind) -> bool {
-    FASTMEM_LLVM_OWNER_RUNTIME_MEMOP_KINDS.contains(&kind)
-}
-
-pub fn is_fastmem_free_list_memop_kind(kind: MemOpKind) -> bool {
-    FASTMEM_FREE_LIST_MEMOP_KINDS.contains(&kind)
-}
-
 pub fn is_fastmem_llvm_open_memop_kind(kind: MemOpKind) -> bool {
     FASTMEM_LLVM_OPEN_MEMOP_KINDS.contains(&kind)
 }
@@ -109,9 +93,6 @@ pub fn is_supported_memop_kind(backend: FastMemBackend, kind: MemOpKind) -> bool
     }
 }
 
-pub fn memop_kind_name(kind: MemOpKind) -> &'static str {
-    kind.display_name()
-}
 
 #[cfg(test)]
 mod tests {
@@ -125,7 +106,7 @@ mod tests {
     #[test]
     fn fastmem_v0_memop_kinds_are_named() {
         for kind in FASTMEM_V0_MEMOP_KINDS {
-            assert!(!memop_kind_name(*kind).is_empty());
+            assert!(!kind.display_name().is_empty());
             assert!(!kind.as_json_name().is_empty());
         }
     }
@@ -146,7 +127,6 @@ mod tests {
     fn free_list_memops_are_transport_only_until_lowering_row() {
         for kind in FASTMEM_FREE_LIST_MEMOP_KINDS {
             assert!(is_fastmem_v0_memop_kind(*kind));
-            assert!(is_fastmem_free_list_memop_kind(*kind));
             assert!(is_supported_memop_kind(FastMemBackend::MirJson, *kind));
             assert!(is_supported_memop_kind(FastMemBackend::LlvmJson, *kind));
             assert!(!is_supported_memop_kind(FastMemBackend::LlvmNative, *kind));
@@ -167,14 +147,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn llvm_open_memop_subsets_are_named() {
-        assert!(is_fastmem_llvm_value_memop_kind(MemOpKind::AddrOf));
-        assert!(is_fastmem_llvm_layout_table_memop_kind(
-            MemOpKind::TableIndex
-        ));
-        assert!(is_fastmem_llvm_owner_runtime_memop_kind(
-            MemOpKind::CurrentAllocOwnerId
-        ));
-    }
 }

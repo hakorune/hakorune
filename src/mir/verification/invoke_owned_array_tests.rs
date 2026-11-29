@@ -1,4 +1,6 @@
 //! Physical graph tests only: these issue no source Recipe or executable input.
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirType};
@@ -182,7 +184,7 @@ fn graph() -> MirFunction {
 #[test]
 fn owned_array_normal_and_fault_paths_preserve_holder_and_candidate_lifetimes() {
     let good = graph();
-    let result = super::super::check_function(&good);
+    let result = check_function_with_geometry(&FunctionVerificationGeometry::new(&good));
     assert!(result.is_ok(), "{result:?}");
     assert_eq!(check(&FunctionVerificationGeometry::new(&good)), Ok(()));
     assert_eq!(
@@ -238,7 +240,7 @@ fn owned_array_normal_and_fault_paths_preserve_holder_and_candidate_lifetimes() 
     } else {
         panic!("original Get missing");
     }
-    assert_eq!(super::super::check_function(&joined), Ok(()));
+    assert_eq!(check_function_with_geometry(&FunctionVerificationGeometry::new(&joined)), Ok(()));
     assert_eq!(check(&FunctionVerificationGeometry::new(&joined)), Ok(()));
     assert_eq!(
         check_source_uses(&FunctionVerificationGeometry::new(&joined), |_, _, _| false),

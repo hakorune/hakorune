@@ -164,7 +164,7 @@ impl PreparedUnusedPhiNormalizationV1 {
                     continue;
                 };
                 if !used.contains(dst) {
-                    let Some(span) = block.instruction_span(instruction_index) else {
+                    let Some(span) = block.instruction_spans.get(instruction_index).copied() else {
                         return Err(UnusedPhiNormalizationErrorV1::MissingInstructionSpan {
                             block: block_id,
                             instruction_index: instruction_index as u32,

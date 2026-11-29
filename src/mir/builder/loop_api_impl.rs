@@ -36,17 +36,5 @@ impl crate::mir::loop_api::LoopBuilderApi for MirBuilder {
         }
     }
 
-    fn seal_block(&mut self, block: BasicBlockId) -> Result<(), String> {
-        if let Some(ref mut f) = self.function_state.current_function {
-            if let Some(bb) = f.get_block_mut(block) {
-                bb.seal();
-                Ok(())
-            } else {
-                Err(format!("Block {} not found", block.as_u32()))
-            }
-        } else {
-            Err("No current function".into())
-        }
-    }
 
 }

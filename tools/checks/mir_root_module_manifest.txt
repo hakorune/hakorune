@@ -6,7 +6,6 @@
 a_prime_i64_formal_representation	pub(crate)	none
 a_prime_i64_physical_receipt	pub(crate)	none
 agg_local_scalarization	pub	none
-analysis	pub	none
 aot_plan_import	pub	feature
 array_element_write	pub(crate)	none
 array_receiver_proof	pub(crate)	none
@@ -33,14 +32,12 @@ callable_result_representation	pub(crate)	none
 callable_semantic_batch	pub(crate)	none
 canonical_direct_call	pub(crate)	none
 canonical_direct_call_contract	pub(crate)	none
-canonical_physical_drain	pub(crate)	none
 cfg_extractor	pub	none
 checked_callout	pub(crate)	none
 compile_target_capability	pub	none
 compile_timing	pub(crate)	none
 compiler	private	none
 contracts	pub	none
-control_form	pub	none
 core_method_op	pub	none
 core_method_result_kind	pub(crate)	none
 declared_type_storage	pub(crate)	none

@@ -431,7 +431,7 @@ fn published_app_main_retains_static_callee_definition() {
                         Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { .. })
                     ));
                     if let Some(count) = definition_count {
-                        assert_eq!(view.module().canonical_callable_definition_count(), count);
+                        assert_eq!(view.module().canonical_callable_definitions.len(), count);
                     }
                     assert_eq!(view.module().canonical_callable_definition_symbol(&key), Some(expected_symbol));
                     let contract = view.issue_lifecycle_compiled_entry_contract()?;

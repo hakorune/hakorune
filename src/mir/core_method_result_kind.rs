@@ -203,22 +203,6 @@ pub(crate) fn lookup_core_method_result_row_v2(
         .find(|row| row.matches(receiver_box, spelling, arity))
 }
 
-/// Resolve a generated callable row by its already selected core operation.
-///
-/// This is intentionally not a selector lookup. The semantic caller owns the
-/// source dispatch cross-check; this helper only projects the generated
-/// CoreMethodContractBox row that was selected by operation identity.
-pub(crate) fn lookup_core_method_result_row_by_op_v2(
-    receiver_box: &str,
-    op: CoreMethodOp,
-    arity: u32,
-) -> Option<&'static CoreMethodContractRowV2> {
-    let mut rows = CORE_METHOD_CONTRACT_ROWS_V2.iter().filter(|row| {
-        row.receiver_box == receiver_box && row.op == op && row.arities.contains(&arity)
-    });
-    let row = rows.next()?;
-    rows.next().is_none().then_some(row)
-}
 
 #[cfg(test)]
 mod tests {
@@ -286,11 +270,13 @@ mod tests {
     #[test]
     fn operation_projection_keeps_text_scan_result_kinds_in_generated_rows() {
         let substring =
-            lookup_core_method_result_row_by_op_v2("StringBox", CoreMethodOp::StringSubstring, 2)
-                .expect("generated substring row");
+            issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringSubstring, 2)
+                .expect("generated substring row").row;
         let index_of =
-            lookup_core_method_result_row_by_op_v2("StringBox", CoreMethodOp::StringIndexOf, 1)
-                .expect("generated indexOf row");
+            issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringIndexOf, 1)
+                .expect("generated indexOf row").row;
+        assert_eq!(substring.receiver_box, "StringBox");
+        assert_eq!(index_of.receiver_box, "StringBox");
         assert_eq!(substring.result_kind, CoreMethodResultKindV1::StringValue);
         assert_eq!(index_of.result_kind, CoreMethodResultKindV1::I64Value);
         assert_eq!(substring.effect, CoreMethodEffectV1::PureRead);

@@ -106,7 +106,11 @@ fn fuses_complementary_substring_len_pair_back_to_source_length() {
         .insert(ValueId(9), MirType::Integer);
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert_eq!(rewritten, 4);
 
     let function = module.get_function("main").expect("main");
@@ -221,7 +225,11 @@ fn keeps_non_complementary_substring_len_pair() {
         .insert(ValueId(6), MirType::Integer);
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert_eq!(rewritten, 1);
 
     let function = module.get_function("main").expect("main");
@@ -541,7 +549,11 @@ fn rewrites_retained_slice_length_consumer_across_blocks() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert_eq!(rewritten, 4);
 
     let function = module.get_function("main").expect("main");

@@ -108,7 +108,7 @@ mod tests {
             .comp_ctx
             .current_slot_registry
             .as_ref()
-            .is_some_and(|slots| slots.get_slot("caller").is_some()));
+            .is_some_and(|slots| slots.iter_slots().find(|slot| slot.name == "caller").is_some()));
         assert_eq!(
             builder
                 .comp_ctx

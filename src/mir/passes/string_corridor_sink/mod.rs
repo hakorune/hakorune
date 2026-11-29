@@ -58,13 +58,6 @@ use publication::*;
 use retained_len::*;
 use shared::*;
 
-pub fn sink_borrowed_string_corridors(module: &mut MirModule) -> usize {
-    let mut rewritten = 0usize;
-    for (_name, function) in &mut module.functions {
-        rewritten += apply_string_corridor_pre_dce_transforms(function);
-    }
-    rewritten
-}
 
 pub(crate) fn apply_string_corridor_pre_dce_transforms(function: &mut MirFunction) -> usize {
     apply_string_corridor_transforms(function)

@@ -301,21 +301,6 @@ impl BasicBlock {
         }
     }
 
-    /// Set jump terminator with edge args (SSOT write helper)
-    pub fn set_jump_with_edge_args(&mut self, target: BasicBlockId, edge_args: Option<EdgeArgs>) {
-        let terminator = MirInstruction::Jump {
-            target,
-            edge_args: edge_args.clone(),
-        };
-        if !self.is_terminator(&terminator) {
-            panic!("Instruction is not a valid terminator: {:?}", terminator);
-        }
-
-        self.effects = self.effects | terminator.effects();
-        self.terminator = Some(terminator);
-        self.terminator_span = Some(self.fallback_terminator_span());
-        self.update_successors_from_terminator();
-    }
 
     /// Add a predecessor
     pub fn add_predecessor(&mut self, pred: BasicBlockId) {
@@ -363,17 +348,7 @@ impl BasicBlock {
             .take_while(|inst| matches!(inst, MirInstruction::Phi { .. }))
     }
 
-    /// Get non-phi instructions
-    pub fn non_phi_instructions(&self) -> impl Iterator<Item = &MirInstruction> {
-        self.instructions
-            .iter()
-            .skip_while(|inst| matches!(inst, MirInstruction::Phi { .. }))
-    }
 
-    /// Get span for instruction index (phi/non-phi)
-    pub fn instruction_span(&self, idx: usize) -> Option<Span> {
-        self.instruction_spans.get(idx).copied()
-    }
 
     /// Get instruction with span by index.
     pub fn instruction_with_span(&self, idx: usize) -> Option<SpannedInstRef<'_>> {

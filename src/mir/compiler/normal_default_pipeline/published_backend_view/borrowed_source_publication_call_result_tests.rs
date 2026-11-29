@@ -1,4 +1,6 @@
 //! Composed I64 results keep the original caller/callee and cleanup authority.
+use crate::mir::instruction::BorrowedResultSupportV1;
+use crate::mir::instruction::BorrowedResultAccessV1;
 use super::*;
 
 fn original_result_origin_name(
@@ -606,7 +608,10 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                         let changed = match result {
                             crate::mir::instruction::InvokeCallResultKind::MixedHandle { .. } =>
                                 crate::mir::instruction::InvokeCallResultKind::MixedHandle { formal_ordinal: 1 },
-                            _ => crate::mir::instruction::InvokeCallResultKind::borrowed_nullable_formal(1),
+                            _ => crate::mir::instruction::InvokeCallResultKind::BorrowedNullableHandle {
+                                support: BorrowedResultSupportV1::Formal(1),
+                                access: BorrowedResultAccessV1::LegacyUnqualified,
+                            },
                         };
                         assert!(row.validate_physical_function_v1(function, changed, true)
                             .unwrap_err().contains("object-return/physical-result"),
@@ -718,7 +723,10 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                 let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocPage", "resizeInPlace", 2);
                 let (rows, read_result) = source.borrowed_nullable_return_projections_v1(view.module(), &key)?;
                 assert!(read_result.is_none());
-                let retained_role = retain(&key, &rows, crate::mir::instruction::InvokeCallResultKind::borrowed_nullable_formal(0))?;
+                let retained_role = retain(&key, &rows, crate::mir::instruction::InvokeCallResultKind::BorrowedNullableHandle {
+                    support: BorrowedResultSupportV1::Formal(0),
+                    access: BorrowedResultAccessV1::LegacyUnqualified,
+                })?;
                 assert_eq!(rows.len(), 8, "seven explicit null exits and one nullable formal Return");
                 let origins: std::collections::BTreeSet<_> = rows.iter().map(|row| original_result_origin_name(row.origin())).collect();
                 assert_eq!(origins, std::collections::BTreeSet::from(["null", "borrowed_formal"]));

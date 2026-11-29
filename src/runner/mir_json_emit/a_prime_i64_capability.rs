@@ -51,7 +51,6 @@ mod tests {
         APrimeI64LaneV1, APrimeI64ParameterReceiptV1, APrimeI64PhysicalReceiptV1,
         APrimeI64ReturnReceiptV1,
     };
-    use crate::mir::function::FunctionMetadata;
     use crate::mir::{BasicBlockId, ValueId};
 
     #[test]
@@ -90,15 +89,8 @@ mod tests {
             ],
         )
         .expect("valid receipt");
-        let mut metadata = FunctionMetadata::default();
-        metadata
-            .install_a_prime_i64_physical_receipt_for_test(receipt)
-            .expect("receipt slot install");
         let mut obj = serde_json::Map::new();
-        let receipt = metadata
-            .a_prime_i64_physical_receipt()
-            .expect("receipt slot remains installed");
-        insert_a_prime_i64_physical_receipt_value_json(&mut obj, receipt);
+        insert_a_prime_i64_physical_receipt_value_json(&mut obj, &receipt);
         let value = &obj["a_prime_i64_physical_receipt"];
         assert_eq!(value["schema_version"], 2);
         assert_eq!(value["backend_family"], "llvm");

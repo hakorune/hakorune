@@ -112,49 +112,6 @@ fn exact_numeric_mir_type_preserves_source_name_and_resolved_kind() {
     );
 }
 
-#[test]
-fn exact_numeric_mir_signature_keeps_non_numeric_slots_empty() {
-    let pointer32 = target(NumericResolvedWidth::Bits32);
-    let signature = exact_numeric_mir_signature_from_declared_names(
-        [Some("usize"), Some("StringBox"), Some("i64"), None],
-        Some("isize"),
-        pointer32,
-    );
-
-    assert_eq!(signature.params.len(), 4);
-    assert_eq!(
-        signature.params[0],
-        Some(ExactNumericMirType {
-            source_name: "usize".to_string(),
-            kind: NumericKind {
-                signedness: NumericSignedness::Unsigned,
-                width: NumericResolvedWidth::Bits32,
-            },
-        })
-    );
-    assert_eq!(signature.params[1], None);
-    assert_eq!(
-        signature.params[2],
-        Some(ExactNumericMirType {
-            source_name: "i64".to_string(),
-            kind: NumericKind {
-                signedness: NumericSignedness::Signed,
-                width: NumericResolvedWidth::Bits64,
-            },
-        })
-    );
-    assert_eq!(signature.params[3], None);
-    assert_eq!(
-        signature.return_type,
-        Some(ExactNumericMirType {
-            source_name: "isize".to_string(),
-            kind: NumericKind {
-                signedness: NumericSignedness::Signed,
-                width: NumericResolvedWidth::Bits32,
-            },
-        })
-    );
-}
 
 #[test]
 fn exact_numeric_kind_ranges_cover_signed_and_unsigned_widths() {
@@ -219,34 +176,6 @@ fn exact_numeric_const_converts_i64_with_range_checks() {
     );
 }
 
-#[test]
-fn exact_numeric_dynamic_conversion_by_declared_name_ignores_non_numeric_names() {
-    let pointer32 = target(NumericResolvedWidth::Bits32);
-
-    assert_eq!(
-        exact_numeric_value_from_dynamic_integer_for_declared_name(7, Some("StringBox"), pointer32),
-        Ok(None)
-    );
-    assert_eq!(
-        exact_numeric_value_from_dynamic_integer_for_declared_name(7, None, pointer32),
-        Ok(None)
-    );
-    assert_eq!(
-        exact_numeric_value_from_dynamic_integer_for_declared_name(7, Some("usize"), pointer32)
-            .unwrap()
-            .unwrap(),
-        ExactNumericConstValue {
-            ty: ExactNumericMirType {
-                source_name: "usize".to_string(),
-                kind: NumericKind {
-                    signedness: NumericSignedness::Unsigned,
-                    width: NumericResolvedWidth::Bits32,
-                },
-            },
-            value: 7,
-        }
-    );
-}
 
 #[test]
 fn exact_numeric_checked_arithmetic_accepts_in_range_usize_add() {

@@ -116,7 +116,11 @@ fn rewrites_publication_helper_length_via_plan_metadata() {
     }
     module.add_function(function);
 
-    let rewritten = sink_borrowed_string_corridors(&mut module);
+    let rewritten: usize = module
+        .functions
+        .values_mut()
+        .map(apply_string_corridor_pre_dce_transforms)
+        .sum();
     assert!(
         rewritten >= 1,
         "publication helper length should rewrite, got {rewritten}"

@@ -63,7 +63,6 @@
 // Core modules
 pub mod builder_core;
 pub mod context;
-pub mod exit_phi;
 pub mod passes;
 pub mod utils;
 pub mod variable_models;
@@ -78,23 +77,3 @@ pub use utils::{
     get_loop_bypass_flags, is_joinir_exit_bypass_target, is_loopform_debug_enabled,
     joinir_exit_bypass_enabled,
 };
-
-// Re-export exit PHI function for backward compatibility
-pub fn build_exit_phis_for_control<O: LoopFormOps>(
-    loopform: &LoopFormBuilder,
-    ops: &mut O,
-    form: &crate::mir::control_form::ControlForm,
-    exit_snapshots: &[(
-        crate::mir::BasicBlockId,
-        std::collections::BTreeMap<String, crate::mir::ValueId>,
-    )],
-    branch_source_block: crate::mir::BasicBlockId,
-) -> Result<(), String> {
-    exit_phi::ExitPhiBuilder::build_exit_phis_for_control(
-        loopform,
-        ops,
-        form,
-        exit_snapshots,
-        branch_source_block,
-    )
-}

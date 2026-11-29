@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 /// - Phase 267+ で段階的に既存コードへ適用
 pub fn verify_frag_invariants_strict(frag: &Frag) -> Result<(), String> {
     use super::exit_kind::ExitKind;
-    use crate::mir::control_form::LoopId;
+    use hakorune_mir_core::LoopId;
     use crate::mir::edge_args::JumpArgsLayout;
     use crate::mir::{BasicBlockId, EdgeArgs};
     use std::collections::BTreeSet;
