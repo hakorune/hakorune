@@ -436,7 +436,6 @@ disposition are sealed before either form participates in an SSA cutover.
 ```text
 src/mir/resolved_control_flow/
   README.md
-  source_coverage.rs
   function_control.rs
   if_control.rs
   loop_control.rs

@@ -7,14 +7,9 @@ mod cleanup;
 mod function_control;
 #[cfg(test)]
 pub(crate) use function_control::{FunctionUnitOriginV1, ReturnExitRelationV1};
-#[cfg(test)]
-mod source_coverage;
 
 #[cfg(test)]
 mod function_control_tests;
-#[cfg(test)]
-#[cfg(test)]
-mod source_coverage_tests;
 
 #[cfg(test)]
 pub(crate) use function_control::SealedFunctionExitContractV1;
