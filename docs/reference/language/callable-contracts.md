@@ -1,6 +1,6 @@
 # Callable Contracts
 
-Status: accepted language target; typed parser carriage, parser→resolver source handoff I0, bounded resolver declaration/signature I0, bounded internal Home ABI0 S0, bounded declared Query behavior I0, declared Query/Home aggregate I0, general body-source authority I0, borrowed Query body-source projection I0, resolver-owned instance-method carrier I0, catalog-level body-owner binding I0, resolved body-shape issuer I0, bounded Query body-facts I0, bounded Query body-conformance evidence I0, bounded exact Query conformance catalog I0, general body-execution evidence D0, and the bounded resolver-only Call+Return effect/control I0 are landed; the evidence aggregate and conformance catalog prove only exact `return me` structural safety plus Query Home no-transfer. The Call+Return I0 admits only exact root-direct `return me.invoke()` through a private borrowed receipt and has five focused tests. The current design stop is the focused `OWN-HOME-SOURCE-EVENT-D0`: `release root` direction is accepted, while exact `take`/`share` syntax and the parser source-event issuer are not sealed. Home-demand and Home-flow implementation remain `NoSafeSlice`. Unsupported/opaque/foreign shapes remain `NoSafeSlice` or `Rejected`. General conformance, resolver target, Recipe/CallSlot, and production remain `NoSafeSlice`; R6-S3B-C-S1 private parser target-index and C-I0 parser-private batch receipts closed; R6-S3B-D-D0/D-I0 bounded final-seal implementation closed; broad public AST postpass D0 accepted.
+Status: accepted language target; typed parser carriage, parser→resolver source handoff I0, bounded declared Query behavior I0, declared Query/Home aggregate I0, general body-source authority I0, borrowed Query body-source projection I0, resolver-owned instance-method carrier I0, catalog-level body-owner binding I0, resolved body-shape issuer I0, bounded Query body-facts I0, bounded Query body-conformance evidence I0, bounded exact Query conformance catalog I0, general body-execution evidence D0, and the bounded resolver-only Call+Return effect/control I0 are landed; the declaration/signature I0 and Home ABI0 S0 prototypes were retired. The evidence aggregate and conformance catalog prove only exact `return me` structural safety plus Query Home no-transfer. The Call+Return I0 admits only exact root-direct `return me.invoke()` through a private borrowed receipt and has five focused tests. The current design stop is the focused `OWN-HOME-SOURCE-EVENT-D0`: `release root` direction is accepted, while exact `take`/`share` syntax and the parser source-event issuer are not sealed. Home-demand and Home-flow implementation remain `NoSafeSlice`. Unsupported/opaque/foreign shapes remain `NoSafeSlice` or `Rejected`. General conformance, resolver target, Recipe/CallSlot, and production remain `NoSafeSlice`; R6-S3B-C-S1 private parser target-index and C-I0 parser-private batch receipts closed; R6-S3B-D-D0/D-I0 bounded final-seal implementation closed; broad public AST postpass D0 accepted.
 
 Decision: `LANGUAGE-TYPED-CALLABLE-PROFILE-D0` (2026-08-08).
 
@@ -19,8 +19,7 @@ box TextLike {
 value is `query`, and the first implementation cohort is an instance method.
 The Rust parser accepts and carries this syntax through its rich,
 parser-owned, non-Clone `ParserBoxSourceSealV1`; Home/Query behavior and call
-execution remain production zero. The bounded declaration/signature issuer is
-now landed for ordinary top-level Rust Boxes. The Hako parser keeps the same
+execution remain production zero. The Hako parser keeps the same
 accepted name/value syntax in its
 compatibility rune normalizer, but does not issue the Rust source seal. The
 Clone-capable `BoxMethodInventoryV1` owns selected placement and descriptive
@@ -31,12 +30,10 @@ receive only a generated source-member origin and never an explicit method
 source site. Legacy JSON and AST-only compatibility rows cannot reconstruct or
 promote the seal. The parser→resolver source handoff is now implemented as a
 one-shot, AST-free transfer product for this bounded Rust cohort. The
-declaration/signature I0 consumes that product by value and issues one fresh,
-non-Clone AST-free declaration catalog with semantic `I64`/`Unit` classes.
-Home ABI0, Query behavior I0, and the declared Query/Home aggregate I0 are now
-closed as resolver-only internal boundaries. The aggregate consumes the Home
-catalog (which owns declarations) and the selected Query catalog by value and
-seals only same-brand/site/order coverage. The general direct body-source I0
+declaration/signature I0 and Home ABI0 S0 prototypes were retired. Query
+behavior I0 and the declared Query/Home aggregate I0 describe resolver-only
+boundaries. The aggregate requires same-brand/site/order coverage from the
+Home catalog and the selected Query catalog. The general direct body-source I0
 and the separate borrowed Query body-source projection I0 are now landed. The
 projection consumes the aggregate-owned selected-contract view, preserves
 sparse source order, checks parser provenance and resolver brand, and retains
@@ -57,9 +54,7 @@ The current frontend migration also keeps the ordered
 `BoxMethodInventoryV1` carrier intact through the connected static-`Main`
 Builder compatibility ports. That R5-S2 edge retains only the historical
 name-order projection inside the compatibility leaf; it does not establish
-source-order authority or resolver target authority. The bounded resolver
-declaration/signature I0 is a separate one-shot consumer of the source
-handoff and does not reopen compatibility maps.
+source-order authority or resolver target authority.
 
 The frontend ordered-inventory migration is now closed through R5-S3: the
 production Builder no longer round-trips the inventory through compatibility
@@ -91,13 +86,6 @@ namespace in the file language. A file has no top-level `function` or
 share one Box; rename one or split the Boxes. A REPL session function follows
 the same rule inside the session's implicit Box ([repl.md](repl.md) section 2.4).
 
-Current implementation until the ADR-005 rejection round (step 3): top-level
-functions still use a separate FreeStatic namespace. FreeStatic identity
-includes exact `name/arity`, so `f/1` and `f/2` may coexist there; two
-FreeStatic declarations with the same exact `name/arity` remain ambiguous and
-reject. FreeStatic arity overloading does not authorize Box-method
-overloading.
-
 A delegate exposure occupies the host Box namespace under its exposed name.
 It collides with a direct host method or another exposure using that name.
 `as` may choose a different unique exposed name, but it never overwrites,
@@ -114,10 +102,8 @@ not select a winner.
 | direct host method and delegate exposure share a name | whole unpublished delegate batch rejected |
 | two delegate exposures share a host name | rejected unless explicit distinct aliases are used |
 | one unique Box method with wrong arity | typed arity rejection; no overload search |
-| top-level `function` or `static function` (ADR-005) | rejected as a declaration error; write it as a method in a static box (implementation pending) |
+| top-level `function` or `static function` (ADR-005) | rejected as a declaration error; write it as a method in a static box |
 | same function name with different arity in one Box (ADR-005) | rejected like any second method name; rename or split the Boxes |
-| same FreeStatic name with different arity | current implementation only: accepted as distinct exact `name/arity` identities until ADR-005 step 3 |
-| duplicate exact FreeStatic `name/arity` | current implementation only: ambiguous direct target; rejected before argument effects |
 
 These rules fix language identity and failure order. Existing parser duplicate
 checks and delegate staging are implementation evidence; delegate forwarding,
@@ -219,8 +205,8 @@ row. The catalog records only resolver/declaration identity, the normalized
 Query obligation, and optional rune provenance for diagnostics. It does not
 copy semantic signature classes, `HomeDemand`, `HomeResultRelation`, relation
 batch brands, body facts, `EffectMask`, or physical ABI. A later aggregate
-co-seal must use the same selected declaration subset and the landed
-`VerifiedHomeAbi` catalog.
+co-seal requires the same selected declaration subset and a verified
+call-site Home ABI catalog.
 
 ## Ordinary unannotated declared-instance call effect
 
@@ -391,22 +377,18 @@ The parser first normalizes the raw rune spelling into a typed
 selected-source provenance. Resolver code never reparses the strings
 `"CallableContract"` or `"query"`.
 
-The bounded parser→resolver handoff now supplies the source capability. The
-declaration/signature issuer consumes one `ParserBoxResolverSourceHandoffV1`
-by value through its sole `into_parts` path plus a resolver-owned nominal/type
-environment, then issues a fresh non-Clone declaration catalog with semantic
-parameter/result types. Parser invocation brand is provenance only; rows must
-not be cloned or re-issued, and `FunctionOwnerIdV1::compilation_brand` is not
-nominal type identity. `OWN-HOME-ABI0-S0` now consumes that declaration catalog
-by value together with a same-resolver-brand capability environment and issues
-one non-`Clone` Home ABI catalog. Its relation batch brand is provenance only
-and is never a nominal Box/method identity. The issuer maps receiver `Handle`,
-`I64`/`Unit` parameters to `Trivial`, `Unit` result to `Unit`, and `I64`
-result to `Trivial`; it does not read Query syntax or body facts. A later
-aggregate issuer consumes this Home catalog (which owns the declaration
-catalog) and the selected typed Query behavior catalog to co-seal one declared
-aggregate and a conformant catalog. It does not restate Home or infer semantic types from
-`ExactTrivial*Abi`, `MirType`, or `FunctionSignature`.
+The declaration/signature I0 and declared Home ABI0 S0 prototypes were
+retired. The production callable package uses the
+[source-backed declaration catalog](../../../src/mir/builder/callable_declaration_catalog/source_backed.rs)
+and retains exact Box and method identity from the original declarations.
+Parser invocation provenance and resolver nominal identity remain distinct.
+
+For admitted instance declarations, the package's
+[entry Home issuer](../../../src/mir/normal_callable_semantic_package/instance_entry_home.rs)
+lends the receiver binding and the ordered parameters' Home demands from the
+common parameter contract. The loan is limited to callee entry. Complete
+call-site Home ABI and result ownership require separate evidence. Query and
+conformance remain governed by their own contracts.
 
 Parser errors own syntax only:
 
