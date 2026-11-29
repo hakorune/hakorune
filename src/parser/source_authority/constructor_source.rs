@@ -33,13 +33,9 @@ impl GeneratedBirthTriggerSourceV1 {
         self.kind
     }
 
-    pub(super) fn prepend_selected_gate(
-        &mut self,
-        gate_member_ordinal: u32,
-        branch_member_ordinal: u32,
-    ) {
+    pub(super) fn prepend_selected_gate(&mut self, gate_member_ordinal: u32) {
         self.source_site
-            .prepend_selected_gate(gate_member_ordinal, branch_member_ordinal);
+            .prepend_selected_gate(gate_member_ordinal);
     }
 }
 
@@ -103,23 +99,12 @@ impl ConstructorSourceRelationV1 {
         &self.initializer_triggers
     }
 
-    pub(super) fn source_member_ordinal(&self) -> Option<u32> {
-        match &self.origin {
-            ConstructorSourceOriginV1::Direct(site) => Some(site.source_member_ordinal()),
-            ConstructorSourceOriginV1::GeneratedBirthInitializer => None,
-        }
-    }
-
-    pub(super) fn prepend_selected_gate(
-        &mut self,
-        gate_member_ordinal: u32,
-        branch_member_ordinal: u32,
-    ) {
+    pub(super) fn prepend_selected_gate(&mut self, gate_member_ordinal: u32) {
         if let ConstructorSourceOriginV1::Direct(site) = &mut self.origin {
-            site.prepend_selected_gate(gate_member_ordinal, branch_member_ordinal);
+            site.prepend_selected_gate(gate_member_ordinal);
         }
         for trigger in &mut self.initializer_triggers {
-            trigger.prepend_selected_gate(gate_member_ordinal, branch_member_ordinal);
+            trigger.prepend_selected_gate(gate_member_ordinal);
         }
     }
 }
