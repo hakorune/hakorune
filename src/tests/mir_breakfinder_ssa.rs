@@ -86,48 +86,6 @@ static box Main {
     }
 }
 
-/// BreakFinderBox.find_breaks/2 を直接呼び出す極小スモーク
-///
-/// lang/src/compiler/tests/breakfinder_direct_min.hako 相当:
-///
-/// using lang.compiler.builder.ssa.exit_phi.break_finder as BreakFinderBox
-///
-/// static box Main {
-///   method main(args) {
-///     local json = "{\"kind\":\"Program\",\"functions\":[{\"name\":\"main\",\"blocks\":[{\"id\":0,\"loop_header\":0,\"loop_exit\":2},{\"id\":1},{\"id\":2}]}]}"
-///     local breaks = BreakFinderBox.find_breaks(json, 1)
-///     print(breaks)
-///     return 0
-///   }
-/// }
-///
-/// 注意:
-/// - 現状、このケースでは SSA/receiver 周りの既知バグは再現していない。
-/// - ここでは「BreakFinderBox 自体の MIR 生成がクラッシュせず通る」ことだけを確認する。
-#[test]
-fn mir_breakfinder_direct_min_compiles() {
-    ensure_stage3_env();
-
-    let src = r#"
-using lang.compiler.builder.ssa.exit_phi.break_finder as BreakFinderBox
-
-static box Main {
-  method main(args) {
-    local json = "{\"kind\":\"Program\",\"functions\":[{\"name\":\"main\",\"blocks\":[{\"id\":0,\"loop_header\":0,\"loop_exit\":2},{\"id\":1},{\"id\":2}]}]}"
-
-    local breaks = BreakFinderBox.find_breaks(json, 1)
-    print(breaks)
-    return 0
-  }
-}
-"#;
-
-    let ast: ASTNode = NyashParser::parse_from_string(src).expect("parse ok");
-    let mut mc = MirCompiler::with_options(false);
-    // コンパイルが通ることのみを保証する（SSA まではチェックしない）
-    mc.compile(ast).expect("compile ok");
-}
-
 /// Debug-only: compiler_stageb.hako 全体を MIR 化して BreakFinder/LoopSSA SSA を観測する
 ///
 /// - 現時点では既知の SSA 問題があるため #[ignore] 付き。

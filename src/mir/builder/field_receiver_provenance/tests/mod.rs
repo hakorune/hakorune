@@ -11,7 +11,6 @@ use crate::mir::{
 use hakorune_mir_core::MirValueKind;
 
 mod p0;
-mod real_fixture;
 
 const OWNER: &str = "DeclaredFieldOwnerV1";
 

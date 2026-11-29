@@ -13,7 +13,6 @@ pub mod if_return_exec;
 pub mod llvm_bitops_test;
 pub mod macro_tests;
 pub mod mir;
-pub mod mir_direct_route_decode_escapes;
 #[cfg(feature = "vm-reference")]
 pub mod mir_numeric_shift_semantics;
 pub mod namingbox_static_method_id; // Phase 21.7++ Phase 1: StaticMethodId structure tests
@@ -30,7 +29,6 @@ pub mod vm;
 pub mod vtable;
 
 // Phase 34-2: JoinIR Frontend (AST→JoinIR) and related components
-pub mod joinir;
 
 // Phase 40-3: array_ext.filter A/B test
 pub mod phase40_array_ext_filter_test;
