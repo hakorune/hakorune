@@ -971,21 +971,21 @@ result relation:
   FromParameter(index) | SharedHomeToCaller
 ```
 
-The passive relation vocabulary for these demands/results is landed in the
-resolver as an internal, branded receipt, and the bounded `I64|Unit` Home ABI
-catalog is now issued through one same-declaration co-seal. The common
+The declared Home ABI0 S0 and the declaration/signature I0 prototypes were
+retired. The production
+[source-backed declaration catalog](../../../src/mir/builder/callable_declaration_catalog/source_backed.rs)
+supplies the callable declarations. The common
 direct-method parameter contract consumes one complete parser source catalog
 and canonical resolved bindings: absent ordinary spelling becomes
 `OpaqueHandle`, explicit `i64` becomes `ExactTrivial(I64)`, and unsupported
 explicit/non-ordinary transfer rejects. It preserves zero-parameter
 declarations and exposes no split/name-lookup API. `HomeDemand` is only a
-one-way projection from this contract. The relation brand is batch provenance
-only, not resolver nominal identity. This does not make `take`, Home grammar,
-or production ABI live: Query/body conformance, Home Flow, physical ownership,
-targets, and production remain separate gates.
+one-way projection from this contract. Query/body conformance, physical
+ownership, and call-site ABI have their own contracts.
 
-For the verified ordinary instance cohort, the same issuer lends an
-entry-only projection: batch-slot-bound `VerifiedInstanceEntryHomeLoanV1`
+For the verified ordinary instance cohort, the production
+[entry Home issuer](../../../src/mir/normal_callable_semantic_package/instance_entry_home.rs)
+lends an entry-only projection: batch-slot-bound `VerifiedInstanceEntryHomeLoanV1`
 rows carry the exact `Receiver` binding and each parameter's projected
 `home_demand()` into source Home Flow, which installs them only for the exact
 matching declaration. The loan carries no result relation and publishes no

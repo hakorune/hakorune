@@ -73,17 +73,11 @@ that name.
 
 ### Declared call target selection
 
-Current implementation until ADR-005 step 3: within the SelectedNormal
-admission cohort, multiple source occurrences that project to the same
-effective top-level `name/arity` physical symbol are an ambiguous direct
-target. They reject before body lowering and before argument evaluation.
-Declaration order, collector replacement, and a retry through the
-RawCompatibility owner do not select a winner. Different arities are still
-distinct FreeStatic identities there; this is not Box-method overloading.
-RawCompatibility keeps its own explicitly owned legacy replacement policy and
-never re-enters SelectedNormal. Under ADR-005 a top-level function is itself
-the compile error, and a moved function follows the one-name-per-Box rule
-below.
+Under [ADR-005](../../development/adr/adr-005-file-functions-live-in-static-boxes.md),
+file-mode top-level function declarations reject with
+`decl/function-outside-box`. Put file functions in a static box. One Box
+can declare a given method name only once, including methods of different
+arities.
 
 For a Box method call, the exact nominal owner/receiver relation selects one
 Box namespace before argument evaluation. A Box has at most one visible method

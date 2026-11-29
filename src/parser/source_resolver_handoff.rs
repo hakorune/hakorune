@@ -151,20 +151,6 @@ impl ParserBoxResolverSourceHandoffV1 {
         &self.boxes
     }
 
-    /// Consume the handoff without dropping its parser invocation brand.
-    ///
-    /// The next resolver issuer must move both pieces into its own
-    /// source-backed catalog. There is intentionally no `into_boxes` API:
-    /// dropping the brand would make a partial re-issuance look authoritative.
-    pub(crate) fn into_parts(
-        self,
-    ) -> (
-        ResolverSourceInvocationProvenanceV1,
-        Box<[ResolverBoxSourceRowV1]>,
-    ) {
-        (ResolverSourceInvocationProvenanceV1(self.brand), self.boxes)
-    }
-
     pub(crate) fn parser_provenance(&self) -> ResolverSourceInvocationProvenanceV1 {
         ResolverSourceInvocationProvenanceV1(self.brand.clone())
     }

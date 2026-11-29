@@ -476,27 +476,14 @@ choose a call route, or issue a Recipe. Statement `If` continues through its
 existing region owner and never enters this inventory. D7 owns the later typed
 result and `Static | Dynamic | Absent` route projection from these rows.
 
-## Instance declaration/signature I0
+## Instance declaration identity
 
-The bounded resolver declaration slice is landed in
-`instance_method_declaration.rs`. `SemanticInstanceDeclarationIssuerV1`
-consumes one `ParserBoxResolverSourceHandoffV1` by value together with a
-resolver-owned nominal/type environment, issues one fresh resolver catalog
-brand, and returns one non-`Clone` AST-free
-`VerifiedInstanceMethodDeclarationCatalogV1`.
-
-The catalog retains exact Box/method identity and semantic parameter/result
-classes. Parser invocation provenance remains distinct from the resolver
-catalog brand, nominal type, and source coordinates. `CallableContractSyntaxV1`
-is retained as syntax; `home_abi.rs` owns the bounded declaration Home ABI.
-
-`declared_instance_contract.rs` retains only
-`DeclaredInstanceMethodIdentityV1`, used by the current instance-call relation
-and effect owners. Its resolver brand, nominal Box, and exact method source
-coordinates are unchanged. The unconnected Query behavior/aggregate,
-body-source/carrier/owner-link, facts, and conformance prototypes were retired.
-This does not retire instance declaration/signature, parser provenance,
-neutral body-shape/source inventories, Home ABI, or the current call relations.
+The declaration/signature I0 prototype was retired. The source-backed
+declaration catalog supplies the production declaration rows.
+`instance_method_declaration.rs` issues the nominal Box environment.
+`DeclaredInstanceMethodIdentityV1` retains the resolver brand, nominal Box,
+and exact method source coordinates used by the current instance-call
+relation and effect owners.
 
 The neutral `Me` body shape still distinguishes a lexical instance receiver
 from `StaticCurrentOwner`; static-Box source never gains a fabricated receiver
@@ -591,30 +578,11 @@ body-carrier/evidence chain is not a current executable or ownership proof.
 Current source-event and Home checks must be supplied by their retained owners,
 not reconstructed from a retired receipt.
 
-## Home relation vocabulary S0
+## Home relation vocabulary
 
-`home_relation.rs` is the passive next-step vocabulary for that issuer. It
-provides one fresh relation brand, opaque root/destination source ordinals,
-the exhaustive `HomeDemandV1` and `HomeResultRelationV1` enums, and typed
-foreign/duplicate rejection reasons. The brand issuer is only a relation
-receipt factory: it does not classify source types or run Home Flow, and it
-does not connect to Builder/MIR/runtime. The landed ABI issuer stores this
-relation batch brand separately and never treats it as nominal source
-identity.
-
-## Home ABI0 S0
-
-`home_abi.rs` contains the sole `CallableHomeAbiIssuerV1` for the bounded
-semantic cohort. It consumes the declaration catalog by value plus a
-resolver-owned `ResolverHomeCapabilityEnvironmentV1` whose resolver brand and
-declaration anchors must match. The resulting non-`Clone`
-`VerifiedDeclaredInstanceMethodHomeCatalogV1` owns one `VerifiedHomeAbiV1`
-row per declaration in declaration order.
-
-The explicit mapping is receiver `Handle`, semantic `I64`/`Unit` parameters to
-`Trivial`, `Unit` result to `Unit`, and `I64` result to `Trivial`. The issuer
-does not read Query syntax, body facts, `MirType`, physical ABI, or runtime
-state. It has no Home Flow or production caller.
+`home_relation.rs` defines `HomeDemandV1`, caller lifetime anchors, and the
+brand used by core instance targets. The declared Home ABI0 S0 prototype
+was retired.
 
 Lambda syntax is borrowed through an AST-derived view and never cloned into a
 semantic product. A child declaration uses a child-local `BindingId`; raw IDs
@@ -622,7 +590,7 @@ may repeat across owners without aliasing.
 
 ### Instance entry Home loan (GATE1-INSTANCE-ENTRY-HOME-S0)
 
-The same sole issuer also mints the entry-only loan product
+`CallableHomeAbiIssuerV1` mints the entry-only loan product
 (`VerifiedInstanceEntryHomeCatalogV1`, one `VerifiedInstanceEntryHomeLoanV1`
 per admitted declaration). The batch-facing projection lives in
 `normal_callable_semantic_package/instance_entry_home.rs` because it consumes
@@ -1118,13 +1086,12 @@ truth.
 signature, and physical symbol projection are observed once without widening
 the body-oriented `FunctionSyntaxViewV1` or teaching Lower to read raw names.
 
-`VerifiedCallableIndexV1` is the sole callable-header authority. CAT0 seals one
-or more static, non-main, all-`i64` headers through the same deterministic
-`seal_many` path. A singleton Program is ordinary catalog cardinality one; it
-has no separate one-entry seal, sole-header facade, or callable-forest sidecar.
+`VerifiedCallableIndexV1` is the callable-header authority for the App Main
+resolver's exact static i64 headers. The resolver seals individual headers before
+assembling them with `seal_many`.
 
 `CallableFunctionSyntaxViewV1` derives the header and body views from the same
-function AST for CAT0/MP0 resolution. The Program/catalog source unit owns the index once; each
+function AST. Each
 `VerifiedResolvedFunctionV1` stores only exact
 `SourceExprSiteV1 -> ResolvedDirectCallTargetV1` identity rows when a callable
 index is available. Selected observer sealing keeps an unissued
@@ -1150,31 +1117,11 @@ The symbol is never parsed back into source identity. The runtime/plugin
 Box-callable registry, MIR module function table, legacy global resolver, and
 Lower name comparisons are not callable-index authorities.
 
-CAT0-S0 adds a separate Program-owned header source-unit shell. It validates
-the complete top-level surface as one non-empty function-only Program before
-exposing opaque `SourceCallableDeclarationSiteV1` rows. Callers can borrow
-only `CallableHeaderSyntaxViewV1` through those sites; the owned Program, raw
-statement list, function bodies, and a constructor that pairs independent
-Program/catalog products remain hidden. S0 does not validate exact-i64 header
-profiles, issue owners, build a multi-header index, resolve bodies, or connect
-Builder/Lower/runtime behavior. Those responsibilities begin at CAT0-C0a and
-later rows.
-
-CAT0-C0a consumes that S0 source unit into one owner-free candidate product.
-The primary candidate store is declaration-site keyed; exact callable key and
-physical symbol indexes point back to those sites and do not duplicate a
-candidate. Every header must satisfy the exact static non-main all-`i64`
-profile, and duplicate keys reject with both source sites before any
-`FunctionOriginV1` or `FunctionOwnerIdV1` is issued. Candidate sealing still
-does not resolve bodies, create the immutable owned catalog, or connect a
-production caller.
-
 ## Typed instance-call contract frontier (aggregate design stop)
 
 The typed LoopRecipe V2 row is intentionally separate from callable target
-resolution. The current `VerifiedCallableIndexV1` is FreeStatic-only and the
-header source unit is function-header-only; it is not an instance-method
-target issuer. MIR `FunctionSignature`/`EffectMask` and the resolver semantic
+resolution. The current `VerifiedCallableIndexV1` is FreeStatic-only.
+Declared instance-method targets use the source-backed declaration catalog. MIR `FunctionSignature`/`EffectMask` and the resolver semantic
 Home and declaration products are not interchangeable resolver contracts.
 
 Before adding `ResolvedInstanceMethodRefV1`, the resolver must consume the

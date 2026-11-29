@@ -54,9 +54,4 @@ fn relation_issuer_rejects_foreign_brand() {
 fn capability_vocabulary_has_no_implicit_unknown_case() {
     assert_eq!(HomeDemandV1::Handle, HomeDemandV1::Handle);
     assert_eq!(HomeDemandV1::Trivial, HomeDemandV1::Trivial);
-    assert_eq!(HomeResultRelationV1::Unit, HomeResultRelationV1::Unit);
-    assert_eq!(
-        HomeResultRelationV1::FromParameter(2),
-        HomeResultRelationV1::FromParameter(2)
-    );
 }
