@@ -1,14 +1,10 @@
 //! Live associated-input owner for value-bearing Return statements.
 //!
-//! This box owns only the ordering between the existing cleanup preflight,
-//! match-return check, one value-expression demand, and the existing Return
-//! completion. Void returns, Match/CorePlan semantics, cleanup/defer policy,
-//! source location, and callable-result consumption remain outside it.
+//! This owner orders the match-return check, one value-expression demand, and
+//! Return completion. Void returns, Match/CorePlan semantics, source location,
+//! and callable-result consumption remain outside it.
 
 use crate::ast::ASTNode;
-use crate::mir::builder::control_flow::cleanup::{
-    ensure_cleanup_exit_allowed_v1, CleanupExitKindV1,
-};
 use crate::mir::{MirBuilder, ValueId};
 
 use super::super::recursive_child_lowering::{
@@ -90,11 +86,11 @@ where
 
     fn check_match_return(
         &mut self,
-        builder: &mut MirBuilder,
+        _builder: &mut MirBuilder,
         _input: &Self::ReturnInput,
         value: &ASTNode,
     ) -> Result<(), String> {
-        check_match_return_before_value(builder, value)
+        check_match_return_before_value(value)
     }
 }
 
@@ -108,7 +104,6 @@ where
     Port: ReturnStatementDescentPortV1,
     LowerValue: FnOnce(&mut MirBuilder, &mut Port, Port::ReturnInput) -> Result<ValueId, String>,
 {
-    ensure_cleanup_exit_allowed_v1(&builder.function_state, CleanupExitKindV1::Return)?;
     let value = port.return_value_syntax(&input)?.value();
     port.check_match_return(builder, &input, value)?;
     let return_value = lower_value(builder, port, input)?;

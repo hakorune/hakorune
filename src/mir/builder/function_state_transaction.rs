@@ -11,7 +11,6 @@ use hakorune_mir_builder::BindingContext;
 
 use crate::mir::builder::function_lowering_state::{
     FunctionCompilationScratchV1, FunctionLoweringStateV1, FunctionScopeStateV1,
-    ProtectedRegionTransientStateV1,
 };
 use crate::mir::builder::type_context::TypeContext;
 use crate::mir::builder::variable_context::VariableContext;
@@ -60,7 +59,6 @@ pub(super) struct CapturedFunctionOwnedStateV1 {
     pub(super) checked_mul_reuse: super::ssa::local::checked_mul::CheckedMulReuseV1,
     pub(super) schedule_mat_map: HashMap<(BasicBlockId, ValueId), ValueId>,
     pub(super) pin_slot_names: HashMap<ValueId, String>,
-    pub(super) protected_region: ProtectedRegionTransientStateV1,
     pub(super) suppress_pin_entry_copy_next: bool,
     pub(super) in_unified_boxcall_fallback: bool,
 }
@@ -106,7 +104,6 @@ impl FunctionOwnedStateTransactionV1 {
             checked_mul_reuse: std::mem::take(&mut state.checked_mul_reuse),
             schedule_mat_map: std::mem::take(&mut state.schedule_mat_map),
             pin_slot_names: std::mem::take(&mut state.pin_slot_names),
-            protected_region: state.protected_region,
             suppress_pin_entry_copy_next: state.suppress_pin_entry_copy_next,
             in_unified_boxcall_fallback: state.in_unified_boxcall_fallback,
         };
@@ -156,7 +153,6 @@ impl FunctionOwnedStateTransactionV1 {
         state.checked_mul_reuse = caller.checked_mul_reuse;
         state.schedule_mat_map = caller.schedule_mat_map;
         state.pin_slot_names = caller.pin_slot_names;
-        state.protected_region = caller.protected_region;
         state.suppress_pin_entry_copy_next = caller.suppress_pin_entry_copy_next;
         state.in_unified_boxcall_fallback = caller.in_unified_boxcall_fallback;
     }
@@ -231,14 +227,6 @@ mod tests {
             (BasicBlockId::new(22), ValueId::new(23), 0),
             ValueId::new(24),
         );
-        state
-            .protected_region
-            .return_defer
-            .activate(ValueId::new(25), BasicBlockId::new(26));
-        state.protected_region.return_defer.mark_emitted();
-        state.protected_region.cleanup.active = true;
-        state.protected_region.cleanup.allow_return = true;
-        state.protected_region.cleanup.allow_throw = true;
         state.suppress_pin_entry_copy_next = true;
         state.in_unified_boxcall_fallback = true;
 
@@ -260,21 +248,6 @@ mod tests {
         assert!(!state.compilation.reserved_value_ids.contains(&ValueId::new(19)));
         assert!(state.pending_phis.is_empty());
         assert!(state.local_ssa_map.is_empty());
-        assert!(!state.protected_region.return_defer.is_active());
-        assert!(state
-            .protected_region
-            .return_defer
-            .retained_slot()
-            .is_none());
-        assert!(state
-            .protected_region
-            .return_defer
-            .retained_target()
-            .is_none());
-        assert!(!state.protected_region.return_defer.emitted());
-        assert!(!state.protected_region.cleanup.active);
-        assert!(!state.protected_region.cleanup.allow_return);
-        assert!(!state.protected_region.cleanup.allow_throw);
         assert!(!state.suppress_pin_entry_copy_next);
         assert!(!state.in_unified_boxcall_fallback);
 
@@ -326,19 +299,6 @@ mod tests {
         assert!(state.compilation.reserved_value_ids.contains(&ValueId::new(19)));
         assert_eq!(state.pending_phis.len(), 1);
         assert_eq!(state.local_ssa_map.len(), 1);
-        assert!(state.protected_region.return_defer.is_active());
-        assert_eq!(
-            state.protected_region.return_defer.retained_slot(),
-            Some(ValueId::new(25))
-        );
-        assert_eq!(
-            state.protected_region.return_defer.retained_target(),
-            Some(BasicBlockId::new(26))
-        );
-        assert!(state.protected_region.return_defer.emitted());
-        assert!(state.protected_region.cleanup.active);
-        assert!(state.protected_region.cleanup.allow_return);
-        assert!(state.protected_region.cleanup.allow_throw);
         assert!(state.suppress_pin_entry_copy_next);
         assert!(state.in_unified_boxcall_fallback);
     }

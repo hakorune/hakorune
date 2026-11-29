@@ -79,12 +79,6 @@ struct IfStatementParitySnapshotV1 {
     debug_join_counter: u32,
     recursion_depth: usize,
     current_span: Span,
-    in_cleanup_block: bool,
-    cleanup_allow_return: bool,
-    return_defer_active: bool,
-    return_defer_slot: Option<ValueId>,
-    return_defer_target: Option<BasicBlockId>,
-    return_deferred_emitted: bool,
 }
 
 fn int_at(value: i64, span: Span) -> ASTNode {
@@ -390,28 +384,6 @@ fn snapshot(builder: &MirBuilder, result: Result<ValueId, String>) -> IfStatemen
         debug_join_counter: builder.core_ctx.debug_join_counter,
         recursion_depth: builder.recursion_depth,
         current_span: builder.metadata_ctx.current_span(),
-        in_cleanup_block: builder.function_state.protected_region.cleanup.active,
-        cleanup_allow_return: builder.function_state.protected_region.cleanup.allow_return,
-        return_defer_active: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .is_active(),
-        return_defer_slot: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .retained_slot(),
-        return_defer_target: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .retained_target(),
-        return_deferred_emitted: builder
-            .function_state
-            .protected_region
-            .return_defer
-            .emitted(),
     }
 }
 

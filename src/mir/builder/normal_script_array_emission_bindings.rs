@@ -230,13 +230,9 @@ impl ScriptSemanticLoweringState {
         recipe: super::super::normal_script_source_continuation::ArrayReturnRecipeV1,
     ) -> Result<ValueId, String> {
         use super::super::normal_script_source_continuation::{ArrayReleaseRoleV1, RootResult};
-        use crate::mir::builder::control_flow::cleanup::{
-            ensure_cleanup_exit_allowed_v1, CleanupExitKindV1,
-        };
         if self.array_emissions.terminal.is_some() {
             return Err(fault("return-source-or-duplicate"));
         }
-        ensure_cleanup_exit_allowed_v1(&builder.function_state, CleanupExitKindV1::Return)?;
         let releases = recipe
             .releases()
             .iter()

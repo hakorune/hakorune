@@ -526,11 +526,7 @@ fn build_return_with_port_v1<Port>(
 where
     Port: RawExpressionDispatchPortV1,
 {
-    if port.prepare_root_home_exit(builder)? {
-        crate::mir::builder::control_flow::cleanup::ensure_cleanup_exit_allowed_v1(
-            &builder.function_state,
-            crate::mir::builder::control_flow::cleanup::CleanupExitKindV1::Return,
-        )?;
+    if port.prepare_root_home_exit()? {
         if let Some(value) = port.emit_terminal_i64_call_exit(builder)? {
             return Ok(value);
         }

@@ -586,12 +586,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         crate::mir::builder::stmts::variable_stmt::build_me_expression(builder)
     }
 
-    fn cleanup_exit_policy_v1(
-        &self,
-    ) -> crate::mir::builder::control_flow::cleanup::CleanupExitPolicyV1 {
-        self.cleanup_exit_policy
-    }
-
     fn lower_body(
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
     ) -> Result<ValueId, String> {

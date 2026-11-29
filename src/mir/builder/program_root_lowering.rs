@@ -242,17 +242,13 @@ impl MirBuilder {
                 &callable_mode,
                 NormalCallableSemanticPackageMode::Installed(_)
             ) {
-                RawInvocationChildPortV1::new_with_cleanup_exit_policy_and_callable_loop_scope_and_direct_call_loan(
+                RawInvocationChildPortV1::new_with_callable_loop_scope_and_direct_call_loan(
                     &mut module_port,
-                    runtime_inputs.cleanup_exit_policy(),
                     callable_loop_root_scope,
                     direct_call_loans.as_mut(),
                 )
             } else {
-                RawInvocationChildPortV1::new_with_cleanup_exit_policy(
-                    &mut module_port,
-                    runtime_inputs.cleanup_exit_policy(),
-                )
+                RawInvocationChildPortV1::new(&mut module_port)
             };
             match script_mode {
                 NormalScriptRootLoweringMode::Complete(source) => port

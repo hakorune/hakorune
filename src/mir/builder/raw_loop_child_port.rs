@@ -322,9 +322,8 @@ mod tests {
         let mut module_port = ModuleLoweringPortV1::from_collector(&mut collector);
         let mut scope = UnpublishedCallableLoopRootScopeV1::for_test();
         let mut port =
-            RawInvocationChildPortV1::new_with_cleanup_exit_policy_and_callable_loop_scope(
+            RawInvocationChildPortV1::new_with_callable_loop_scope(
                 &mut module_port,
-                crate::mir::builder::control_flow::cleanup::CleanupExitPolicyV1::default(),
                 &mut scope,
             );
         let program =
@@ -448,9 +447,8 @@ mixed_loop(x: i64): i64 {
         let mut module_port = ModuleLoweringPortV1::from_collector(&mut collector);
         let mut scope = UnpublishedCallableLoopRootScopeV1::for_test();
         let mut port =
-            RawInvocationChildPortV1::new_with_cleanup_exit_policy_and_callable_loop_scope(
+            RawInvocationChildPortV1::new_with_callable_loop_scope(
                 &mut module_port,
-                crate::mir::builder::control_flow::cleanup::CleanupExitPolicyV1::default(),
                 &mut scope,
             );
         port.source_ledger = crate::mir::builder::recursive_child_lowering::SourceLedgerV1::Callable(ledger);

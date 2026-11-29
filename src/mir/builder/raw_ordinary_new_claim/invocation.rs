@@ -193,7 +193,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         }
         Ok(None)
     }
-    fn prepare_root_home_exit(&mut self, builder: &crate::mir::MirBuilder) -> Result<bool, String> {
+    fn prepare_root_home_exit(&mut self) -> Result<bool, String> {
         let Some(ledger) = &self.ordinary_new_claim_ledger else {
             return Ok(false);
         };
@@ -203,17 +203,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         let site = self
             .current_source_site_v1()
             .ok_or("[root-home-exit/site-missing]")?;
-        let selected = ledger.prepare_root_home_exit(owner, &site)?;
-        if selected
-            && builder
-                .function_state
-                .protected_region
-                .return_defer
-                .is_active()
-        {
-            return Err("[freeze:contract][root-home-exit/protected-region]".into());
-        }
-        Ok(selected)
+        ledger.prepare_root_home_exit(owner, &site)
     }
 
 

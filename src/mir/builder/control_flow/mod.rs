@@ -3,7 +3,6 @@
 use super::ValueId;
 use crate::ast::ASTNode;
 
-pub(in crate::mir::builder) mod cleanup;
 pub(in crate::mir::builder) mod debug;
 pub(in crate::mir::builder) mod edgecfg;
 pub(in crate::mir::builder) mod joinir;
