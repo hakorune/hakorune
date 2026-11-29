@@ -154,7 +154,7 @@ pub(in crate::mir) use issuer::{
     issue_normal_callable_semantic_package_with_brand_catalog_v1,
 };
 pub(in crate::mir) use map_lifecycle_undertaking::{
-    MapLifecycleConsumerCapabilityV1, MapLifecycleOperationV1, MapLifecycleUndertakingV1,
+    MapLifecycleConsumerCapabilityV1, MapLifecycleOperationV1,
 };
 pub(crate) use map_read_fact::{
     MapReadFactV1, MapReadFactsV1, MapReadOperandV1, MapReadOperationV1, MapReadResultClassV1,

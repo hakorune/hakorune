@@ -1114,9 +1114,8 @@ inside `[...]` values) for the returned-map borrow-liveness check.
 `verify_map_lifecycle_undertaking` seals the one relation the aggregate
 proves — every described obligation is covered by the declared
 `MapLifecycleConsumerCapabilityV1`. C5b connected this at admission:
-`preflight_map_install` describes then verifies, and the sealed
-undertaking rides `PreparedNormalCallableSemanticPackageInstallV1` into
-`InstalledNormalCallableSemanticPackageV1` (`map_lifecycle_undertaking()`).
+`preflight_map_install` describes and verifies those obligations when it
+admits an install.
 The capability is the builder consumer's own declaration —
 `BuilderInstallConsumerV1::map_lifecycle_capability()` names exactly the
 implemented lanes (create, scalar/transferred/text/empty-array entry

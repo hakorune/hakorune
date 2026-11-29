@@ -14,5 +14,4 @@ pub(in crate::mir) enum SelectedCallableSemanticRefV1<'loan> {
 pub(crate) struct PreparedNormalCallableSemanticPackageInstallV1<'context> {
     pub(super) context: &'context mut CompilationContext,
     pub(super) package: VerifiedNormalCallableSemanticPackageV1,
-    pub(super) map_lifecycle_undertaking: Option<super::super::MapLifecycleUndertakingV1>,
 }

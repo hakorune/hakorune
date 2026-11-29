@@ -218,8 +218,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
     let exit_site = exit_stmt_site.node().clone();
     let origins = ledger
         .prepared_root_home_graph_plan_v1(sites[0].owner(), &exit_stmt_site)
-        .unwrap()
-        .operations;
+        .unwrap();
     assert_eq!(
         origins
             .iter()

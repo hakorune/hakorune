@@ -50,34 +50,40 @@ fn borrowed_map_argument_handoff_co_seals_call_edge() {
          static box Main { main() { return read_k(%{\"k\" => 7}) } }",
     )
     .expect("map-argument package");
+    let obligations = package.describe_map_lifecycle_obligations().unwrap();
+    let call_obligations = obligations
+        .iter()
+        .flat_map(|owner| owner.sites())
+        .filter_map(|row| match row.destination() {
+            crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
+                call,
+                ordinal,
+            } => Some((call, ordinal)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let [(call, ordinal)] = call_obligations.as_slice() else {
+        panic!("exactly one Map argument obligation");
+    };
+    assert_eq!(**ordinal, 0);
     let mut context = crate::mir::builder::CompilationContext::new();
     let installed = package
         .prepare_install_with_consumer(&mut context, None)
         .map_err(|(_, issue)| issue)
         .expect("covered handoff installs")
         .commit();
-    let undertaking = installed
-        .map_lifecycle_undertaking()
-        .expect("map lifecycle undertaking");
-    let [edge] = undertaking.call_edges() else {
-        panic!("exactly one sealed call edge");
-    };
-    assert!(matches!(
-        edge.kind(),
-        super::map_lifecycle_undertaking::MapCallEdgeKindV1::Argument { ordinal: 0 }
-    ));
     let ledger = installed.ordinary_new_claim_ledger();
     let (completion, terminal) = ledger
-        .call_source_completion_for_owner(edge.call_site().owner())
+        .call_source_completion_for_owner(call.owner())
         .expect("caller terminal call");
-    assert_eq!(terminal.call_site(), edge.call_site().site());
+    assert_eq!(terminal.call_site(), call.site());
     assert_eq!(completion.explicit_site(), Some(terminal.return_site()));
     let [crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::Map(actual)] =
         terminal.arguments()
     else {
         panic!("one Map-classed actual");
     };
-    assert_eq!(actual.owner(), edge.call_site().owner());
+    assert_eq!(actual.owner(), call.owner());
 }
 
 /// A borrowed `Handle` entry on a non-terminal call argument still fails

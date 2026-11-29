@@ -141,8 +141,6 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedForm
     pub(super) object_views: BTreeMap<BindingRefV1, BorrowedFormalObjectViewV1>,
     /// Original declared constraints whose complete source domain conflicts.
     pub(super) source_declared_mismatches: BTreeSet<BindingRefV1>,
-    /// Complete original incoming agreement; never execution or payload permission.
-    pub(super) integer_agreements: BTreeSet<BindingRefV1>,
     original_formal_seeds: source_seeds::OriginalFormalSeedProductV1,
     /// `(inventory revision, verdict)` of corroborating these seeds against
     /// `source_incoming`; see `corroborated_original_v1`.
@@ -626,3 +624,26 @@ mod declared_tests;
 #[cfg(test)]
 #[path = "ordinary_new_borrowed_formal_candidate_veto_tests.rs"]
 mod candidate_veto_tests;
+
+#[cfg(test)]
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn selected_integer_agreement(
+    package: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1,
+    ingress: &PreparedBorrowedFormalIngressV1,
+    formal: BindingRefV1,
+) -> bool {
+    if !ingress.definitions.contains_key(&formal.owner()) {
+        return false;
+    }
+    let (_, integers, _) = ingress
+        .original_formal_seeds
+        .selected_views_v1(
+            &ingress.array_sources,
+            &package.batch,
+            &package.instance_constructors,
+            &package.parameter_contracts,
+            &ingress.definitions.keys().copied().collect(),
+            &ingress.source_incoming,
+        )
+        .expect("selected formal domain");
+    integers.contains(&formal)
+}

@@ -260,7 +260,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let array_sources = array_source::qualify_array_sources_v1(
         array_sources, batch, instance_constructors, selected, callable_result_classes, &calls,
     )?;
-    let (object_views, integer_agreements, source_declared_mismatches) =
+    let (object_views, _, source_declared_mismatches) =
         original_formal_seeds.selected_views_v1(
             &array_sources, batch, instance_constructors, contracts,
             &transport_owners, &inventory,
@@ -301,7 +301,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         object_views,
         array_sources,
         source_declared_mismatches,
-        integer_agreements,
         original_formal_seeds,
         checked_static_inputs,
         static_arguments,

@@ -33,20 +33,6 @@ pub(super) enum RootHomePreparationV1 {
     },
 }
 
-#[cfg(test)]
-pub(crate) struct PreparedRootHomeOrderV1 {
-    pub(super) owner: FunctionOwnerIdV1,
-    pub(super) site: SourceStmtSiteV1,
-    pub(super) order: RootHomeCleanupOrderV1,
-}
-
-#[cfg(test)]
-pub(crate) struct PreparedRootHomeGraphPlanV1 {
-    pub(crate) operations: Vec<RootHomeReleaseOriginV1>,
-    pub(crate) faults: RootHomeFaultSequencesV1,
-    pub(crate) order: PreparedRootHomeOrderV1,
-}
-
 /// Default-off (builder debug flag): why a root home exit was not selected for an owner.
 #[inline(never)]
 fn root_home_not_selected(owner: FunctionOwnerIdV1, why: &str) -> Result<RootHomePreparationV1, String> {
@@ -133,7 +119,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         owner: FunctionOwnerIdV1,
         site: &SourceStmtSiteV1,
-    ) -> Result<PreparedRootHomeGraphPlanV1, String> {
+    ) -> Result<Vec<RootHomeReleaseOriginV1>, String> {
         if self
             .root_exits
             .borrow()
@@ -155,21 +141,6 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("selected-static-root-arguments-unsupported"));
         }
-        let faults = RootHomeFaultSequencesV1 {
-            full: order.full().to_vec(),
-            acquisition: order.acquisition_fault_indices().to_vec(),
-            after_normal: (0..order.normal().len())
-                .map(|index| order.fault_indices_after_normal_step(index))
-                .collect::<Result<_, _>>()?,
-        };
-        Ok(PreparedRootHomeGraphPlanV1 {
-            operations: order.normal(),
-            faults,
-            order: PreparedRootHomeOrderV1 {
-                owner,
-                site: site.clone(),
-                order,
-            },
-        })
+        Ok(order.normal())
     }
 }

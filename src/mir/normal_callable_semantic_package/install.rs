@@ -106,10 +106,6 @@ pub(crate) struct InstalledNormalCallableSemanticPackageV1 {
     batch: crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
     direct_call_loans: Option<super::direct_call_loan::DirectCallDispositionLoansV1>,
     map_read_facts: super::map_read_fact::MapReadFactsV1,
-    /// Sealed pre-install proof that every owner's described Map
-    /// obligations are covered by the selected consumer's declared
-    /// capability. `None` when no member carries Map obligations.
-    map_lifecycle_undertaking: Option<super::MapLifecycleUndertakingV1>,
     ordinary_new_claim_ledger: Rc<OrdinaryNewClaimLedgerV1>,
     instance_constructors:
         super::instance_constructor_semantic::VerifiedInstanceConstructorSemanticBatchV1,
@@ -293,10 +289,9 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         PreparedNormalCallableSemanticPackageInstallV1<'context>,
         (Self, NormalCallableSemanticPackageInstallIssueV1),
     > {
-        let map_lifecycle_undertaking = match self.preflight_map_install(consumer) {
-            Ok(undertaking) => undertaking,
-            Err(issue) => return Err((self, issue)),
-        };
+        if let Err(issue) = self.preflight_map_install(consumer) {
+            return Err((self, issue));
+        }
         if !context.callable_declaration_catalog_vacant() {
             return Err((
                 self,
@@ -306,7 +301,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         Ok(PreparedNormalCallableSemanticPackageInstallV1 {
             context,
             package: self,
-            map_lifecycle_undertaking,
         })
     }
 }
@@ -369,7 +363,6 @@ impl PreparedNormalCallableSemanticPackageInstallV1<'_> {
             batch,
             direct_call_loans,
             map_read_facts,
-            map_lifecycle_undertaking: self.map_lifecycle_undertaking,
             ordinary_new_claim_ledger,
             instance_constructors,
             selected,
@@ -433,15 +426,6 @@ impl InstalledNormalCallableSemanticPackageV1 {
 
     pub(in crate::mir) fn map_read_facts(&self) -> &super::map_read_fact::MapReadFactsV1 {
         &self.map_read_facts
-    }
-
-    #[cfg(test)]
-    /// The undertaking sealed at pre-install: every owner's described Map
-    /// obligations covered by the selected consumer's declared capability.
-    pub(in crate::mir) fn map_lifecycle_undertaking(
-        &self,
-    ) -> Option<&super::MapLifecycleUndertakingV1> {
-        self.map_lifecycle_undertaking.as_ref()
     }
 
     pub(in crate::mir) fn finish_lowering(

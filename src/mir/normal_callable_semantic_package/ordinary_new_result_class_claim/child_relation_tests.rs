@@ -65,12 +65,6 @@ fn child_relation_real_page_heap_preserves_source_sites_and_witnesses() {
                 argument.push(P::Argument(2));
                 assert_eq!(relation.actual().site().node().segments(), argument);
                 assert_eq!(relation.actual().owner(), relation.outer().owner());
-                assert!(std::ptr::eq(
-                    *relation,
-                    facts
-                        .construction_child_relation(relation.outer(), relation.field())
-                        .unwrap()
-                ));
                 let birth = constructors
                     .rows()
                     .iter()

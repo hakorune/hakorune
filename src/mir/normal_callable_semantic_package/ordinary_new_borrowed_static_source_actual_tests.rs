@@ -585,7 +585,7 @@ fn static_entry_transports_integer_bool_null_without_promoting_integer_agreement
     assert_eq!(source.incoming.len(), 3);
     let owner = source.incoming[0].callee;
     let formal = source.incoming[0].arguments[0].2;
-    assert!(!source.formal_integer_agreement(formal));
+    assert!(!super::super::super::selected_integer_agreement(&package, source, formal));
     let mut tags = std::collections::BTreeSet::new();
     for call in &source.incoming {
         let actuals = ledger.borrowed_formal_actuals[&call.call].as_ref().unwrap();
