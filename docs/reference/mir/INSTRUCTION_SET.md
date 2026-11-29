@@ -548,11 +548,12 @@ Execution order: [Birth input ABI tasks](../../development/current/main/workstre
 ### CheckedCallOut transport lane
 
 `CheckedCallOut` is a canonical MIR terminator with explicit Normal/Fault
-successors. Its Normal result, End lease action, and Fault terminal are
-transport vocabulary owned by the canonical MIR census. The selected C1
-candidate physicalizer consumes one borrowed site/operand/landing/End view
-through AOT JSON and rejects drift before object emission; VM and live
-production cutover remain explicitly closed until the W6 activation cell.
+successors. Each site defines its `CheckedCallOutNormalResult` exactly once,
+as the first non-PHI instruction in that call's dedicated Normal landing
+block. The selected C1 candidate physicalizer checks the actual terminator,
+landing, and result against the site/operand/landing/End view in AOT JSON
+before object emission. VM and live production cutover remain closed until
+the W6 activation cell.
 
 ## Canonical Enum JSON Ops
 

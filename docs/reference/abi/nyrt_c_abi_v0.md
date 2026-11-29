@@ -496,20 +496,19 @@ entry, ABI, and wire vocabulary only:
 - both entries write semantic Normal/Fault and payload/disposition/lease data
   to `HakoDynamicV2CallOutV1`; the `uint32_t` return is transport status.
 
-The canonical MIR `CheckedCallOut` plan/census owns site identity, CFG
-successors, Normal projection, and End chronology. The C physicalizer consumes
-that site-id projection and emits direct calls plus local trap paths for
-malformed transport, wire, or lease status. It does not choose a provider,
-reconstruct a site from block coordinates, or turn a backend contract failure
-into semantic Fault/fallback. Link, artifact validation, and live publication
-remain later W6 transactions.
+The C physicalizer consumes the site-id projection and emits direct calls
+plus local trap paths for malformed transport, wire, or lease status.
+Provider choice stays outside physicalization. Backend contract failures
+reject without producing a semantic Fault or a fallback. Link, artifact
+validation, and live publication remain later W6 transactions.
 
-The AOT JSON handoff also carries the one closed census view for each selected
-site: source block, receiver/arguments, Normal/Fault landing, Normal-result
-block/index, effect, and the three End cutpoints. Boundary C1 compares those
-facts with the emitted MIR JSON topology (including exact landing incoming
-edges) before object emission; JSON is transport and does not become a second
-CFG or cleanup authority.
+The AOT JSON handoff reports each site's source block, receiver/arguments,
+Normal/Fault landing, Normal-result block/index, effect, and the three End
+cutpoints. Boundary C1 checks these facts against the actual MIR JSON
+terminators, instructions, and incoming edges before object emission.
+Each site defines its Normal result exactly once, as the first non-PHI
+instruction in the dedicated Normal landing targeted by that site's
+terminator. JSON carries the projection for this check.
 
 When C1 splits one MIR edge into validation/trap blocks, its physical CFG
 projection also issues the exact LLVM predecessor label keyed by the original
