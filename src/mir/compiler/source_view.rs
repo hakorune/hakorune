@@ -237,15 +237,6 @@ impl<'a> FunctionSourceViewV1<'a> {
     }
 
     #[cfg(test)]
-    pub(crate) fn child_body_from_expr(
-        self,
-        parent: &LocatedExprV1<'a>,
-        role: BodyChildRoleV1,
-    ) -> Result<LocatedBodyV1<'a>, SourceNavigationErrorV1> {
-        self.child_body(parent.owner(), parent.site().node(), parent.node(), role)
-    }
-
-    #[cfg(test)]
     pub(crate) fn child_function(
         self,
         lambda: &LocatedExprV1<'a>,

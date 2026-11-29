@@ -315,7 +315,6 @@ fn compatibility_origin_moves_through_request_and_prepared_root() {
                     panic!("compatibility source must not become SourceBacked")
                 }
             };
-            assert_eq!(origin.lineage().source_identity(), "compat.hako");
 
             let request = NormalCompileRequestV1::for_mir_mode_compatibility(
                 origin,

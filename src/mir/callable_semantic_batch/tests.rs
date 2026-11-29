@@ -147,7 +147,7 @@ fn lowering_loan_preserves_exact_row_shape_and_map_entry_relations() {
                                 assert_eq!(child.body_shape().unwrap().owner(), nested);
                                 assert!(matches!(child.source().root(), crate::ast::ASTNode::Lambda { .. }));
                                 assert_eq!(child.function().expression_source().constructions().count(), 1);
-                                assert!(child.callable_header().is_none() && child.callable_index().is_none());
+                                assert!(child.callable_index().is_none());
                                 assert!(input.for_owner(nested, shape).is_err());
                             }).unwrap();
                         }

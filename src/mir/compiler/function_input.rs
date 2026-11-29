@@ -2,7 +2,7 @@
 
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1,
-    VerifiedCallableHeaderV1, VerifiedCallableIndexV1, VerifiedResolvedBodyShapeInventoryV1,
+    VerifiedCallableIndexV1, VerifiedResolvedBodyShapeInventoryV1,
     VerifiedResolvedFunctionV1, VerifiedSemanticOwnerForestV1,
 };
 
@@ -18,7 +18,6 @@ pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
     forest: &'a VerifiedSemanticOwnerForestV1,
     body_shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
     callable_index: Option<&'a VerifiedCallableIndexV1>,
-    callable_header: Option<&'a VerifiedCallableHeaderV1>,
 }
 
 impl VerifiedResolvedSourceUnitV1 {
@@ -68,7 +67,6 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             forest,
             body_shape: None,
             callable_index: None,
-            callable_header: None,
         })
     }
 
@@ -79,13 +77,12 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         callable_index: &'a VerifiedCallableIndexV1,
     ) -> Result<Self, CanonicalLoweringErrorV1> {
         let mut input = Self::from_exact_parts_without_callable(syntax_root, forest, projection)?;
-        input.callable_header = callable_index.header_for_owner(input.owner);
         input.callable_index = Some(callable_index);
         Ok(input)
     }
 
     /// Project a retained semantic owner without re-resolving syntax or lending
-    /// the enclosing callable's header/index to a nested function.
+    /// the enclosing callable's index to a nested function.
     pub(in crate::mir) fn for_owner(
         self,
         owner: FunctionOwnerIdV1,
@@ -103,7 +100,6 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         Ok(Self {
             owner, source, function, forest: self.forest, body_shape: Some(shape),
             callable_index: if owner == self.owner { self.callable_index } else { None },
-            callable_header: if owner == self.owner { self.callable_header } else { None },
         })
     }
 
@@ -160,8 +156,4 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         self.callable_index
     }
 
-    #[cfg(test)]
-    pub(crate) const fn callable_header(self) -> Option<&'a VerifiedCallableHeaderV1> {
-        self.callable_header
-    }
 }

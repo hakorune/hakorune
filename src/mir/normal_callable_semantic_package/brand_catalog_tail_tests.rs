@@ -102,7 +102,7 @@ box Holder {
         assert_eq!(input.owner(), nested);
         assert_eq!(input.body_shape().unwrap().owner(), nested);
         assert!(matches!(input.source().root(), crate::ast::ASTNode::Lambda { .. }));
-        assert!(input.callable_header().is_none() && input.callable_index().is_none());
+        assert!(input.callable_index().is_none());
         assert_eq!(input.function().brand_call_relations().count(), 1);
         assert!(std::ptr::eq(input.forest(), root.forest()));
         assert!(rows[1].lowering_input_for_owner(loan.program(), nested).is_err());

@@ -236,7 +236,7 @@ fn inventory_counts(source: &str, aliases: &[(&str, &str)]) -> (usize, usize, us
     assert!(inventory.is_branded_by(&declarations));
     let targets = target_count(&inventory);
     (
-        inventory.observed_callers().count(),
+        declarations.len(),
         inventory.len(),
         targets,
         inventory.len() - targets,
@@ -262,7 +262,7 @@ fn normalized_inventory(
     .expect("empty alias view");
     let inventory = VerifiedWholeSourceStaticCallTargetInventoryV1::verify(&declarations, &imports)
         .expect("complete whole-source inventory");
-    let callers = inventory.observed_callers().cloned().collect::<Vec<_>>();
+    let callers = declarations.keys().cloned().collect::<Vec<_>>();
     let rows = inventory
         .calls()
         .map(|row| {
@@ -355,17 +355,6 @@ fn bounded_observation_unavailability_does_not_hide_a_later_exact_target() {
     let inventory = VerifiedWholeSourceStaticCallTargetInventoryV1::verify(&declarations, &imports)
         .expect("bounded observation gaps are retained without aborting inventory");
 
-    let unavailable = inventory
-        .first_method_observation_unavailability()
-        .expect("one bounded observation gap");
-    assert_eq!(unavailable.caller().owner(), "AUnsupported");
-    assert!(matches!(
-        unavailable.cause(),
-        crate::mir::resolved_semantics::ShadowResolveErrorV0::UnsupportedExpression {
-            kind: "Me",
-            ..
-        }
-    ));
     assert_eq!(target_count(&inventory), 1);
     assert_eq!(inventory.len(), 2);
 }

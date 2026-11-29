@@ -142,7 +142,7 @@ fn materialize_normal_callable_program_with_identity_and_optional_lineage_v1(
             let ast = super::super::macro_child::normalize_core_pass(&ast);
             crate::r#macro::validate_file_functions(&ast)
                 .map_err(NormalCallableMaterializationErrorV1::Parse)?;
-            let origin = NormalCallableCompatibilityOriginV1::issue(ast, reason, source_lineage)
+            let origin = NormalCallableCompatibilityOriginV1::issue(ast, reason)
                 .map_err(NormalCallableMaterializationErrorV1::CompatibilityOrigin)?;
             NormalCallableMaterializationOutcomeV1::Compatibility(origin)
         }

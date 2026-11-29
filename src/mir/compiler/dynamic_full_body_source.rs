@@ -105,7 +105,6 @@ impl DynamicFullBodyBindingRowV1 {
 #[derive(Debug)]
 pub(crate) struct VerifiedDynamicLoopFullBodySourceInventoryV1 {
     owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    loop_membership: VerifiedCallableLoopMembershipV1,
     bindings: Box<[DynamicFullBodyBindingRowV1]>,
     rows: Box<[DynamicFullBodySourceRowV1]>,
     completion: VerifiedFunctionCompletionV1,
@@ -114,11 +113,6 @@ pub(crate) struct VerifiedDynamicLoopFullBodySourceInventoryV1 {
 impl VerifiedDynamicLoopFullBodySourceInventoryV1 {
     pub(crate) const fn owner(&self) -> crate::mir::resolved_semantics::FunctionOwnerIdV1 {
         self.owner
-    }
-
-    #[cfg(test)]
-    pub(crate) const fn loop_membership(&self) -> &VerifiedCallableLoopMembershipV1 {
-        &self.loop_membership
     }
 
     pub(crate) fn bindings(&self) -> &[DynamicFullBodyBindingRowV1] {
@@ -480,7 +474,6 @@ impl DynamicFullBodySourceIssuerV1 {
 
         Ok(VerifiedDynamicLoopFullBodySourceInventoryV1 {
             owner,
-            loop_membership,
             bindings: bindings.into_boxed_slice(),
             rows: rows.into_boxed_slice(),
             completion,

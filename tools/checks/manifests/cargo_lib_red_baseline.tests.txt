@@ -2145,7 +2145,7 @@ mir::compiler::normal_default_pipeline::tests::runtime_inputs_tests::normal_ingr
 mir::compiler::normal_default_pipeline::tests::selfhost_macro_preexpand_fixes_anonymous_source_and_empty_imports
 mir::compiler::normal_default_pipeline::tests::vm_fallback_post_macro_preserves_named_source_and_empty_imports
 mir::compiler::normal_default_pipeline::tests::vm_post_macro_requests_preserve_source_and_imports
-mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_keeps_ast_reason_and_lineage_together
+mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_keeps_ast_and_reason_together
 mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_rejects_non_program_before_transport
 mir::compiler::operator_call_retirement_tests::normal_ingress_rejects_non_unicode_selector_before_candidate_open
 mir::compiler::operator_call_retirement_tests::normal_ingress_rejects_retired_selector_before_builder_effects_and_reuses
@@ -2160,7 +2160,6 @@ mir::compiler::source_view_tests::stmt_at_reopens_only_resolver_inventory_sites
 mir::compiler::static_result_target_only_emission_tests::target_only_callee_keeps_its_own_function_unchanged
 mir::compiler::static_result_target_only_emission_tests::target_only_static_row_emits_exact_global_call_without_result_publication
 mir::compiler::target_capability::tests::catalog_row_is_explicit_and_stable
-mir::compiler::target_capability::tests::exact_i64_target_row_is_projected_from_the_capability
 mir::compiler::target_capability::tests::issuer_brands_each_capability_once
 mir::compiler::tests::await_lowering::test_lowering_await_expression
 mir::compiler::tests::basic_lowering::compile_static_call_cohort_with_literal_and_computed_arguments

@@ -1,6 +1,6 @@
 # Normal source-plan compatibility origin
 
-`NormalCallableCompatibilityOriginV1` in `compatibility_origin.rs` carries one already-issued parser lineage, macro
+`NormalCallableCompatibilityOriginV1` in `compatibility_origin.rs` carries an already-issued macro
 compatibility reason, and transformed compatibility `ASTNode` through the
 existing request/root boundary.  Its sole co-seal issuer is the shared runner
 materializer; the carrier is non-`Clone` and owns no semantic meaning beyond

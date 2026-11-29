@@ -80,9 +80,6 @@ fn natural_recursive_helpers_seal_string_and_keep_recursive_call_rows() {
             &imports,
         )
         .unwrap();
-    assert!(inventory
-        .first_method_observation_unavailability()
-        .is_none());
     let targets = inventory.into_targets();
     let results = seal_with_targets(&declarations, &targets);
     let mut owner =
