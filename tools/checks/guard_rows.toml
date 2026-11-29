@@ -274,3 +274,10 @@ id = "hako-mirbuilder-no-hostbridge"
 label = "Hako MirBuilder host bridge exclusion guard"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/hako_mirbuilder_no_hostbridge.sh"]
+
+
+[[rows]]
+id = "llvm-codegen-route-identity"
+label = "LLVM codegen route identity guard"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/llvm_codegen_route_identity_guard.sh"]
