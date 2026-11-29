@@ -867,7 +867,6 @@
      "src/mir/builder/builder_emit.rs",
      "src/mir/builder/calls/lowering.rs",
      "src/mir/builder/emission/copy_emitter.rs",
-     "src/mir/builder/emission/phi_lifecycle/batch_type_publication.rs",
      "src/mir/builder/emission/phi_lifecycle.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
@@ -877,7 +876,7 @@
      "src/mir/builder/builder_emit.rs:449:value_origin_callers",
      "src/mir/builder/calls/lowering.rs:312:value_origin_callers"
     ],
-    "count": 8
+    "count": 7
    },
    "backend_consumer": {
     "role": "none",

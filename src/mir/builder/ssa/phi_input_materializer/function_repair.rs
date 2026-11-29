@@ -187,3 +187,81 @@ pub(super) fn complete_missing_self_carried_phi_inputs_with_analysis(
     }
     changed
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::test_support::test_signature;
+    use super::materialize_with_preserved_phis;
+    use crate::mir::{BasicBlock, BasicBlockId, ConstValue, MirFunction, MirInstruction, MirType};
+
+    fn phi_repair_fixture() -> (MirFunction, (BasicBlockId, MirInstruction)) {
+        let entry = BasicBlockId::new(0);
+        let merge = BasicBlockId::new(1);
+        let mut function = MirFunction::new(test_signature("source_phi_repair"), entry);
+        let seed = function.next_value_id();
+        let source_dst = function.next_value_id();
+        let synthetic_dst = function.next_value_id();
+        let entry_block = function.get_block_mut(entry).unwrap();
+        entry_block.add_instruction(MirInstruction::Const {
+            dst: seed,
+            value: ConstValue::Integer(1),
+        });
+        entry_block.set_terminator(MirInstruction::Jump {
+            target: merge,
+            edge_args: None,
+        });
+
+        let source_phi = MirInstruction::Phi {
+            dst: source_dst,
+            inputs: vec![(entry, seed)],
+            type_hint: None,
+        };
+        let mut merge_block = BasicBlock::new(merge);
+        merge_block.add_instruction(source_phi.clone());
+        merge_block.add_instruction(MirInstruction::Phi {
+            dst: synthetic_dst,
+            inputs: vec![(entry, seed)],
+            type_hint: None,
+        });
+        merge_block.set_terminator(MirInstruction::Return { value: None });
+        function.add_block(merge_block);
+        (function, (merge, source_phi))
+    }
+
+    #[test]
+    fn repair_keeps_exactly_one_unused_source_phi_and_prunes_the_synthetic_phi() {
+        let (mut function, (block, source_phi)) = phi_repair_fixture();
+        let preserved = [(block, source_phi.clone())];
+
+        let changed = materialize_with_preserved_phis(&mut function, "test", &preserved).unwrap();
+
+        assert_eq!(changed, 1);
+        assert_eq!(
+            function.get_block(block).unwrap().instructions,
+            vec![source_phi]
+        );
+    }
+
+    #[test]
+    fn repair_rejects_missing_or_changed_source_phi() {
+        let (function, (block, source_phi)) = phi_repair_fixture();
+        let preserved = [(block, source_phi)];
+
+        let mut missing = function.clone();
+        let merge = missing.get_block_mut(block).unwrap();
+        merge.instructions.remove(0);
+        merge.instruction_spans.remove(0);
+        let error = materialize_with_preserved_phis(&mut missing, "missing", &preserved).unwrap_err();
+        assert!(error.contains("[ssa/phi_input/source-phi-drift]"));
+
+        let mut changed = function;
+        let MirInstruction::Phi { type_hint, .. } =
+            &mut changed.get_block_mut(block).unwrap().instructions[0]
+        else {
+            panic!("expected the original source PHI");
+        };
+        *type_hint = Some(MirType::Integer);
+        let error = materialize_with_preserved_phis(&mut changed, "changed", &preserved).unwrap_err();
+        assert!(error.contains("[ssa/phi_input/source-phi-drift]"));
+    }
+}

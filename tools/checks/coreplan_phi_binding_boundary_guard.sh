@@ -51,14 +51,6 @@ guard_expect_fixed_in_file "$TAG" \
   "src/mir/builder/emission/phi_lifecycle/transaction.rs" \
   "PhiTxn abort must fail-fast after rollback"
 guard_expect_fixed_in_file "$TAG" \
-  "define_phi_batch_prepend" \
-  "src/mir/builder/emission/phi_lifecycle.rs" \
-  "phi_lifecycle must own ordered/batched PHI prepend"
-guard_expect_fixed_in_file "$TAG" \
-  "insert_phi_batch_prepend_spanned_with_type_hint" \
-  "src/mir/ssot/cf_common.rs" \
-  "cf_common must expose the low-level batch prepend primitive"
-guard_expect_fixed_in_file "$TAG" \
   "loop_header_finalize_direct_phi_construction=0" \
   "$PHI_BATCH_CARD" \
   "phase card must record loop-header raw PHI construction removal"
@@ -102,7 +94,6 @@ allowed_low_level_phi_call_prefixes = (
 
 low_level_patterns = (
     r"cf_common::insert_phi_at_head",
-    r"insert_phi_batch_prepend_spanned_with_type_hint",
     r"insert_phi_at_head_spanned\(",
     r"insert_phi_at_head\(",
     r"\.update_phi_instruction\(",

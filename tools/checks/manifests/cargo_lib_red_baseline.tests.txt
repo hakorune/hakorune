@@ -982,9 +982,6 @@ mir::builder::module_finalization_candidate_p0::tests::root_batch_shell_drain_an
 mir::builder::module_finalization_declaration_metadata::tests::canonical_membership_is_id_projected_and_drift_never_repairs
 mir::builder::module_finalization_declaration_metadata::tests::prepares_every_declaration_lane_before_one_metadata_commit
 mir::builder::module_finalization_function_metadata::tests::prepares_exact_type_snapshot_and_current_origin_caller_wins_on_commit
-mir::builder::module_invocation_identity_p0::foreign_source_family_is_rejected_before_token_creation
-mir::builder::module_invocation_identity_p0::invocation_ids_are_distinct_and_not_clone_authority
-mir::builder::module_invocation_identity_p0::one_factory_mints_each_existing_family_once
 mir::builder::module_invocation_session_p0::commit_readiness_rejects_function_owned_residue
 mir::builder::module_invocation_session_p0::commit_readiness_rejects_open_slot_state_before_external_commit
 mir::builder::module_invocation_session_p0::continue_live_and_fresh_seed_all_five_core_cursors
@@ -1395,9 +1392,8 @@ mir::builder::phi_completion::tests::generic_completion_rejects_duplicate_input_
 mir::builder::phi_completion::tests::provisional_draft_has_no_prepared_or_completed_type_fact
 mir::builder::phi_completion::tests::raw_final_patch_and_batch_requests_have_identical_preparation
 mir::builder::phi_type_publication::m0_tests::phi_completion_i0_duplicate_rows_reject_before_every_generic_mutation
-mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_batch_conflict_is_instruction_and_type_atomic
 mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_conflicts_precede_single_phi_mutation
-mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_connects_exactly_the_four_builder_completion_shapes
+mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_connects_exactly_the_three_builder_completion_shapes
 mir::builder::phi_type_publication::m0_tests::phi_type_publication_i0_is_visible_to_the_immediate_local_copy
 mir::builder::phi_type_publication::tests::phi_type_publication_commit_writes_only_publish
 mir::builder::phi_type_publication::tests::phi_type_publication_conflict_display_uses_stable_tag
@@ -1630,12 +1626,12 @@ mir::builder::ssa::local::post_success::tests::synthetic_failure_commits_no_type
 mir::builder::ssa::local::post_success::tests::synthetic_success_commit_preserves_the_full_type_origin_receiver_matrix
 mir::builder::ssa::phi_input_materializer::edge_rematerialization_tests::rematerializes_runtime_data_substring_for_phi_pred
 mir::builder::ssa::phi_input_materializer::edge_verifier::tests::duplicate_phi_predecessor_is_a_stable_error
-mir::builder::ssa::phi_input_materializer::edge_verifier::tests::unused_phi_plan_is_blocked_without_a_mutation_surface
-mir::builder::ssa::phi_input_materializer::edge_verifier::tests::unused_phi_plan_rejects_a_missing_aligned_span
 mir::builder::ssa::phi_input_materializer::edge_verifier::tests::valid_self_carried_phi_verifies_without_cfg_mutation
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_ignores_unreachable_phi_rows_but_keeps_reachable_order_stable
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_rejects_missing_phantom_and_undefined_phi_rows
 mir::builder::ssa::phi_input_materializer::edge_verifier_p0_tests::strict_verifier_rejects_nondominating_rows_and_cache_drift
+mir::builder::ssa::phi_input_materializer::function_repair::tests::repair_keeps_exactly_one_unused_source_phi_and_prunes_the_synthetic_phi
+mir::builder::ssa::phi_input_materializer::function_repair::tests::repair_rejects_missing_or_changed_source_phi
 mir::builder::ssa::phi_input_materializer::function_repair_tests::completes_missing_input_with_single_dominating_existing_incoming
 mir::builder::ssa::phi_input_materializer::function_repair_tests::completes_self_carried_phi_input_for_dominated_backedge
 mir::builder::ssa::phi_input_materializer::function_repair_tests::does_not_complete_missing_input_for_undominated_merge_pred
@@ -1916,6 +1912,7 @@ mir::compiler::legacy_candidate_session_tests::typed_root_return_rejection_keeps
 mir::compiler::loop_cond_break_continue_projection_tests::forest_projection_seals_nested_members_and_all_root_exits
 mir::compiler::loop_cond_break_continue_projection_tests::projection_rejects_foreign_loop_owner
 mir::compiler::lowering_input::tests::bare_constructor_does_not_fabricate_a_body_shape
+mir::compiler::module_session::tests::issue_raw_advances_ordinals_and_keeps_compiler_brands_distinct
 mir::compiler::normal_default_pipeline::lifecycle_admission::tests::lifecycle_admission_collects_call_edges_module_wide
 mir::compiler::normal_default_pipeline::lifecycle_admission::tests::lifecycle_admission_preserves_foreign_return_only_and_birth_call_rejections
 mir::compiler::normal_default_pipeline::lifecycle_admission::tests::scalar_local_then_plain_return_preserves_ordinary_call_through_publication

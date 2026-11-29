@@ -68,3 +68,28 @@ impl InvocationIdentityIssuerV1 {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::mir::compiler::MirCompiler;
+
+    #[test]
+    fn issue_raw_advances_ordinals_and_keeps_compiler_brands_distinct() {
+        let mut compiler = MirCompiler::new();
+        let first = compiler.invocation_identity.issue_raw().unwrap().brand();
+        let second = compiler.invocation_identity.issue_raw().unwrap().brand();
+        let mut other_compiler = MirCompiler::new();
+        let other = other_compiler
+            .invocation_identity
+            .issue_raw()
+            .unwrap()
+            .brand();
+
+        assert_eq!(first.compiler_domain(), second.compiler_domain());
+        assert!(first.invocation_ordinal() < second.invocation_ordinal());
+        assert!(!first.same(second));
+        assert_ne!(first.compiler_domain(), other.compiler_domain());
+        assert!(!first.same(other));
+        assert!(!second.same(other));
+    }
+}

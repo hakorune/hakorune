@@ -19,16 +19,6 @@ pub struct PinnedTextResidencePlanIdV1 {
     residence_abi_revision: &'static str,
 }
 
-impl PinnedTextResidencePlanIdV1 {
-    pub(crate) const fn owner(self) -> FunctionOwnerIdV1 {
-        self.owner
-    }
-
-    pub(crate) const fn plan_stamp(self) -> u64 {
-        self.plan_stamp
-    }
-}
-
 /// Function-local identity for the one Residence obligation created by Enter.
 /// It is deliberately not a runtime lease/token identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -36,16 +26,6 @@ pub struct TextFormalResidenceIdV1 {
     owner: FunctionOwnerIdV1,
     invocation_ordinal: u64,
     plan_stamp: u64,
-}
-
-impl TextFormalResidenceIdV1 {
-    pub(crate) const fn owner(self) -> FunctionOwnerIdV1 {
-        self.owner
-    }
-
-    pub(crate) const fn plan_stamp(self) -> u64 {
-        self.plan_stamp
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -213,9 +193,12 @@ mod tests {
         )
         .expect("same-cohort carrier");
 
-        assert_eq!(carrier.plan().owner(), owner_id);
-        assert_eq!(carrier.plan().plan_stamp(), 17);
-        assert_eq!(carrier.residence().owner(), owner_id);
+        let frame = frame_contract.borrow();
+        let plan = carrier.plan();
+        let residence = carrier.residence();
+        assert_eq!(plan.owner, frame.owner());
+        assert_eq!(plan.plan_stamp, plans.stamp());
+        assert_eq!(residence.owner, frame.owner());
         assert_eq!(carrier.normal_landing(), BasicBlockId::new(1));
         assert_eq!(carrier.trap_landing(), BasicBlockId::new(2));
     }
