@@ -160,11 +160,6 @@ fn build_root_contents(
         if canonical_transport {
             super::canonical_transport::validate_source(f)?;
         }
-        if let Some(carrier) = f.metadata.pinned_text_residence_backend_carrier.as_ref() {
-            carrier
-                .verify_projected_function(f)
-                .map_err(|error| format!("pinned Text Residence carrier drift: {error:?}"))?;
-        }
         crate::mir::type_contracts::parameter_entry::validate_parameter_entry_contracts(f)?;
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
         crate::mir::type_contracts::local_slot::validate_local_slot_contracts(f)?;
@@ -186,8 +181,6 @@ fn build_root_contents(
                 f,
                 &boxed_sum_abi_plans,
             );
-        let pinned_text_residence_transport =
-            f.metadata.pinned_text_residence_backend_carrier.is_some();
         let mut blocks = Vec::new();
         let mut export_blocks = Vec::new();
         let mut instruction_count = 0usize;
@@ -206,7 +199,6 @@ fn build_root_contents(
                     f,
                     bb,
                     local_slot_writes,
-                    pinned_text_residence_transport,
                     profile,
                     canonical_transport,
                     &boxed_sum_abi_plans,
@@ -215,11 +207,8 @@ fn build_root_contents(
                 )?;
 
                 // Phase 131-13: Terminator emitted inline (no delayed copies)
-                if let Some(term) = emitters::emit_terminator(
-                    &bb.terminator,
-                    pinned_text_residence_transport,
-                    canonical_transport,
-                )? {
+                if let Some(term) = emitters::emit_terminator(&bb.terminator, canonical_transport)?
+                {
                     insts.push(term);
                 }
                 instruction_count += insts.len();

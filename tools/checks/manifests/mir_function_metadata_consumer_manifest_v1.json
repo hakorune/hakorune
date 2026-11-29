@@ -5,7 +5,7 @@
  "source": {
   "path": "src/mir/function/metadata.rs",
   "anchor": "pub struct FunctionMetadata",
-  "field_count": 118
+  "field_count": 117
  },
  "boundary": {
   "start": "src/mir/function/metadata.rs::FunctionMetadata stored fields",
@@ -172,7 +172,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:181:pinned_text_access_plans"
+     "src/runner/mir_json_emit/root.rs:176:pinned_text_access_plans"
     ],
     "count": 1
    },
@@ -198,13 +198,12 @@
    "production_consumer": {
     "owners": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs",
-     "src/mir/builder/pinned_text_invocation_binding.rs",
-     "src/mir/compiler/pinned_text_residence_backend_projection.rs"
+     "src/mir/builder/pinned_text_invocation_binding.rs"
     ],
     "anchors": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs:46:pinned_text_backend_frame_contract"
     ],
-    "count": 3
+    "count": 2
    },
    "backend_consumer": {
     "role": "none",
@@ -238,62 +237,6 @@
    "retire_when": "retain until the owning production consumer is retired or replaced with parity and caller-zero evidence"
   },
   {
-   "field": "pinned_text_residence_backend_carrier",
-   "class": "SourceAttrs",
-   "producer": {
-    "owners": [
-     "src/mir/function/metadata.rs"
-    ],
-    "anchors": [
-     "src/mir/function/metadata.rs:108:pinned_text_residence_backend_carrier"
-    ],
-    "count": 1,
-    "kind": "default_carrier"
-   },
-   "production_consumer": {
-    "owners": [
-     "src/runner/mir_json_emit/metadata.rs",
-     "src/runner/mir_json_emit/root.rs"
-    ],
-    "anchors": [
-     "src/runner/mir_json_emit/root.rs:163:pinned_text_residence_backend_carrier"
-    ],
-    "count": 2
-   },
-   "backend_consumer": {
-    "role": "none",
-    "evidence": {
-     "owners": [],
-     "anchors": [],
-     "count": 0
-    }
-   },
-   "reference_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "non_selected_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "egress": {
-    "owners": [
-     "src/runner/mir_json_emit/metadata.rs",
-     "src/runner/mir_json_emit/root.rs"
-    ],
-    "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:516:pinned_text_residence_backend_carrier",
-     "src/runner/mir_json_emit/root.rs:163:pinned_text_residence_backend_carrier"
-    ],
-    "count": 2
-   },
-   "verification_kind": "static_owner_file",
-   "caller_state": "live",
-   "retire_when": "retain until the owning production consumer is retired or replaced with parity and caller-zero evidence"
-  },
-  {
    "field": "dynamic_v2_aot_metadata",
    "class": "SourceAttrs",
    "producer": {
@@ -301,7 +244,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:114:dynamic_v2_aot_metadata"
+     "src/mir/function/metadata.rs:107:dynamic_v2_aot_metadata"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -423,7 +366,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:120:line_number"
+     "src/mir/function/metadata.rs:113:line_number"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2221,7 +2164,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:235:fastmem_index_access_sites"
+     "src/mir/function/metadata.rs:228:fastmem_index_access_sites"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2586,7 +2529,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:280:direct_exact_hotcore_call_plans"
+     "src/mir/function/metadata.rs:273:direct_exact_hotcore_call_plans"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2708,7 +2651,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:272:runes"
+     "src/runner/mir_json_emit/root.rs:261:runes"
     ],
     "count": 1
    },
@@ -3065,7 +3008,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:313:string_corridor_relations"
+     "src/mir/function/metadata.rs:306:string_corridor_relations"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -6890,7 +6833,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:653:exact_numeric_runtime_check_contracts"
+     "src/mir/function/metadata.rs:646:exact_numeric_runtime_check_contracts"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -6933,7 +6876,7 @@
      "src/runner/mir_json_emit/emitters/mod.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/emitters/mod.rs:475:exact_numeric_runtime_check_contracts"
+     "src/runner/mir_json_emit/emitters/mod.rs:451:exact_numeric_runtime_check_contracts"
     ],
     "count": 1
    },
@@ -6949,7 +6892,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:657:exact_numeric_field_contract_proofs"
+     "src/mir/function/metadata.rs:650:exact_numeric_field_contract_proofs"
     ],
     "count": 1,
     "kind": "default_carrier"

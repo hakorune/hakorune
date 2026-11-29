@@ -22,11 +22,10 @@ Related:
 - **Current decision:** the post-Recipe path has one semantic program, one
   JoinSig-bound physical layout, one canonical SSA/CFG/PHI session, one
   DraftSeal Return owner, and one whole-candidate rollback boundary.
-- **Current implementation status:** the caller-zero S6C corridor reaches one
-  real unpublished `MirFunction`. Its exact detached projection owns one
-  source-issued Residence carrier and emits strict no-refresh MIR JSON with
-  3 `PinnedTextOp`, 1 entry-owned Enter, 1 Trap, 2 Finish, and 2 value Return
-  rows. This is not a production caller.
+- **Current implementation status:** Rust has no Residence carrier issuer.
+  The selected C compiler reads the carrier and its frame contract from
+  directly supplied MIR JSON and checks the root mapping, Enter, normal
+  Return Finish, and Trap coverage. Rust still exports the frame contract.
 - **Current evidence:** the exact ordinal-zero V3 WSL batch closed
   `Complete/development_keeper`; both sealed sessions are Complete, no
   diagnostic raw or temporary residue exists, and native promotion authority

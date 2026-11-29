@@ -1173,8 +1173,6 @@
   "src/mir/compiler/normal_source_plan/tests.rs": "compiler/04 normal_source_plan/",
   "src/mir/compiler/operator_call_retirement_tests.rs": "compiler/18 misc tests (tests/, *_d2_tests, legacy_*, ...)",
   "src/mir/compiler/pinned_text_backend_frame.rs": "compiler/16 pinned_text_* / target_capability",
-  "src/mir/compiler/pinned_text_residence_backend_carrier.rs": "compiler/16 pinned_text_* / target_capability",
-  "src/mir/compiler/pinned_text_residence_backend_projection.rs": "compiler/16 pinned_text_* / target_capability",
   "src/mir/compiler/recursive_callable_module_activation_tests.rs": "compiler/13 callable graph / recursive module",
   "src/mir/compiler/recursive_callable_module_plan.rs": "compiler/13 callable graph / recursive module",
   "src/mir/compiler/recursive_callable_module_plan/tests.rs": "compiler/13 callable graph / recursive module",
