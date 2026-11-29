@@ -18,7 +18,3 @@ pub(crate) use loop_cond_break_continue_source::{
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-pub(crate) use loop_cond_break_continue_source::{
-    VerifiedLoopCondBreakContinueSourceProjectionV1, VerifiedLoopCondBreakContinueSourceShapeV1,
-};

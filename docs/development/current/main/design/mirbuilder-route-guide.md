@@ -89,6 +89,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 - FX-1 D5: 符号付き整数の式を含む静的入力は `ordinary_new_borrowed_formal_source_seeds.rs::signed_static_expression_owners_v1` で callee に結び、既存の選択結果を呼び出しの準備・source 投影・cohort の確定が共有する。Call の発行と独立の検証は上の静的入力の道。
 - FX-1 D3: 型付き数の Local は `variable_stmt.rs` の元の Init を `CompletedLocalBindingV1` に残し、既存の local provenance が読む。再代入は同じ assignment writer の Reassign を `CompletedVariableAssignmentV1` に保持し、`binding_rebind_projection.rs` と段 5 の照合が完成した書き込みを検査する。
 - 配列の writer は install 済みの `NamedArrayEmissionCollectorV1` の recipe を借りる。手戻しと完成 MIR の照合は同じ義務を読む。Text／Dynamic の初期化と再代入は既存の式の writer を通り、物理 packet は source 順の prefix に発行する。local の Home 行は片付けのための束縛と値を保持する。
+- source の位置は resolver の site を `FunctionSourceViewV1::body_stmt` などで開き直す。旧 suffix range とその専用 coverage を退役した。
+- `source_loop_bridge.rs` は resolver の forest と exit を共通射影で照合する。旧 LoopCond の非 true・明示 else 限定の射影を退役した。
 - 旧 loop planner と拒否専用の LoopBreak package を退役した。確認済み V2 の成果物が無い site は `raw-loop-child-entry/checked-source-route-unavailable` で断る。
 - 現行の Loop Recipe は `m/loop_recipe_contract/typed_schema_v2.rs::LoopRecipeVerifierV2` で検証する。旧 V1 Recipe の検証と G0 の source window を退役した。V2 が読む source binding、read-only input、JoinSig と wire の producer ID は残す。
 - 旧 canonical の Invoke と Compare の書き手を退役した。Invoke は `b/ordinary_new_admission/selected/invoke_operation.rs::emit`、比較は `b/emission/compare.rs::emit_planned_recorded` から共通の命令発行へ進み、完成した MIR は `m/verification.rs` で照合する。

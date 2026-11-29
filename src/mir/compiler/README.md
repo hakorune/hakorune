@@ -878,18 +878,6 @@ source authority remains
 the adapter preserves forest lookup/invariant error distinctions and the policy
 observer remains separate from the Nested Recipe producer and route selector.
 
-## LoopCond S1 implementation receipt
-
-`loop_cond_break_continue_projection.rs` is the sole syntax observer for the
-bounded non-true loop with one explicit-else Break/Continue branch. It carries
-only resolver-owned sites, typed exit origin/target evidence, and the sealed
-owner/origin/kind/site/frame identity; it does not claim condition type/effect,
-carrier/update, return, nested-loop, or physical semantics. The compiler
-adapter is `#![cfg(test)]` and maps source outcomes into the neutral
-Candidate/Declined/Unresolved/Rejected transport. Nine policy tests and five
-projection tests are green. Selector, Recipe, Builder/MIR, retry/fallback, and
-production callers remain closed.
-
 ## B0-L2b source projection boundary
 
 `VerifiedSourceProjectionV1` is sealed beside the canonical syntax and owner
@@ -907,8 +895,7 @@ only a thin typed-error consumer. Recursive Lower must consume located
 carriers instead of rebuilding paths.
 
 B0-L2b landed source views as disconnected transport. SA3-B now has exactly
-one production consumer under `builder/resolved_lowering/`; Planner suffix
-transport remains disconnected.
+one production consumer under `builder/resolved_lowering/`.
 
 The callable source-facts issuer uses two exact seams only: resolver
 `CallableSemanticSourceLedgerView::only_loop_site()` proves one and only one
@@ -921,22 +908,6 @@ Recipe, Builder, physicalizer, selector, retry, or production caller edge.
 
 Forbidden identity sources are AST pointer, Span, name, traversal order,
 producer path, and ProgramV0 reconstruction.
-
-## B0-L4-S2 located suffix range boundary
-
-`FunctionSourceViewV1` is also the sole factory and navigator for typed
-`ConsumedSourceRangeV1` values. A range is owner/body/start exact, has a
-`NonZeroU32` count, and is bounded against the borrowed canonical body before
-publication. Suffix first/range/advance operations use checked `usize -> u32`
-and checked end arithmetic. Empty, foreign, out-of-bounds, and body/start
-mismatches (including a gap, overlap, or already-advanced suffix) fail with
-typed navigation errors.
-
-The compiler layer owns only exact syntax transport. It does not infer Loop
-coverage, plan membership, effects, or MIR identity. The generic structural
-coverage schema in `resolved_control_flow` verifies these sealed ranges without
-reimplementing source-path navigation. S2′ leaves that schema disconnected from
-all production control lowering.
 
 ## SA3-B first-family activation
 

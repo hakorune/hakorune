@@ -1,8 +1,5 @@
 //! Immutable function syntax views and exact parent-relative navigation.
 
-#[cfg(test)]
-use std::num::NonZeroU32;
-
 use crate::ast::ASTNode;
 pub(crate) use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
 use crate::mir::resolved_semantics::{
@@ -11,8 +8,6 @@ use crate::mir::resolved_semantics::{
     VerifiedSemanticOwnerForestV1,
 };
 
-#[cfg(test)]
-use super::located::{ConsumedSourceRangeV1, LocatedBodySuffixV1};
 use super::located::{LocatedBodyV1, LocatedExprV1, LocatedStmtV1, SourceBodySiteV1};
 use super::source_projection::{
     ProjectedSourceV1, SourceNavigationErrorV1, VerifiedSourceProjectionV1,
@@ -28,11 +23,6 @@ pub(super) struct SourceViewSealV1(());
 
 impl SourceViewSealV1 {
     const fn new() -> Self {
-        Self(())
-    }
-
-    #[cfg(test)]
-    pub(super) const fn for_test() -> Self {
         Self(())
     }
 }
@@ -256,135 +246,6 @@ impl<'a> FunctionSourceViewV1<'a> {
     }
 
     #[cfg(test)]
-    pub(crate) fn body_suffix(
-        self,
-        body: LocatedBodyV1<'a>,
-        start_index: usize,
-    ) -> Result<LocatedBodySuffixV1<'a>, SourceNavigationErrorV1> {
-        self.require_owner(body.site().owner())?;
-        let start_index =
-            self.checked_source_index(body.site(), start_index, "body_suffix_start")?;
-        let len =
-            self.checked_source_index(body.site(), body.statements().len(), "body_suffix_length")?;
-        if start_index > len {
-            return Err(SourceNavigationErrorV1::SuffixStartOutOfBounds {
-                owner: self.owner,
-                body: body.site().root(),
-                start: start_index,
-                len,
-            });
-        }
-        Ok(LocatedBodySuffixV1::new(
-            body,
-            start_index,
-            SourceViewSealV1::new(),
-        ))
-    }
-
-    #[cfg(test)]
-    pub(crate) fn suffix_first_stmt(
-        self,
-        suffix: &LocatedBodySuffixV1<'a>,
-    ) -> Result<LocatedStmtV1<'a>, SourceNavigationErrorV1> {
-        self.require_owner(suffix.body().site().owner())?;
-        let len = self.checked_source_index(
-            suffix.body().site(),
-            suffix.body().statements().len(),
-            "body_suffix_length",
-        )?;
-        if suffix.start_index() >= len {
-            return Err(SourceNavigationErrorV1::EmptyBodySuffix {
-                owner: self.owner,
-                body: suffix.body().site().root(),
-                start: suffix.start_index(),
-            });
-        }
-        self.body_stmt(suffix.body(), suffix.start_index() as usize)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn consumed_prefix(
-        self,
-        suffix: &LocatedBodySuffixV1<'a>,
-        count: NonZeroU32,
-    ) -> Result<ConsumedSourceRangeV1, SourceNavigationErrorV1> {
-        self.require_owner(suffix.body().site().owner())?;
-        let len = self.checked_source_index(
-            suffix.body().site(),
-            suffix.body().statements().len(),
-            "body_suffix_length",
-        )?;
-        if suffix.start_index() >= len {
-            return Err(SourceNavigationErrorV1::EmptyBodySuffix {
-                owner: self.owner,
-                body: suffix.body().site().root(),
-                start: suffix.start_index(),
-            });
-        }
-        let end = self.checked_range_end(suffix.body().site(), suffix.start_index(), count)?;
-        if end > len {
-            return Err(SourceNavigationErrorV1::ConsumedRangeOutOfBounds {
-                owner: self.owner,
-                body: suffix.body().site().root(),
-                start: suffix.start_index(),
-                count,
-                len,
-            });
-        }
-        Ok(ConsumedSourceRangeV1::new(
-            suffix.body().site().clone(),
-            suffix.start_index(),
-            count,
-            SourceViewSealV1::new(),
-        ))
-    }
-
-    #[cfg(test)]
-    pub(crate) fn advance_body_suffix(
-        self,
-        suffix: LocatedBodySuffixV1<'a>,
-        range: &ConsumedSourceRangeV1,
-    ) -> Result<LocatedBodySuffixV1<'a>, SourceNavigationErrorV1> {
-        self.require_owner(suffix.body().site().owner())?;
-        self.require_owner(range.body().owner())?;
-        if suffix.body().site() != range.body() {
-            return Err(SourceNavigationErrorV1::ConsumedRangeBodyMismatch {
-                owner: self.owner,
-                expected_body: suffix.body().site().root(),
-                actual_body: range.body().root(),
-            });
-        }
-        if suffix.start_index() != range.start() {
-            return Err(SourceNavigationErrorV1::ConsumedRangeStartMismatch {
-                owner: self.owner,
-                body: suffix.body().site().root(),
-                expected: suffix.start_index(),
-                actual: range.start(),
-            });
-        }
-        let end = self.checked_range_end(range.body(), range.start(), range.count())?;
-        let len = self.checked_source_index(
-            suffix.body().site(),
-            suffix.body().statements().len(),
-            "body_suffix_length",
-        )?;
-        if end > len {
-            return Err(SourceNavigationErrorV1::ConsumedRangeOutOfBounds {
-                owner: self.owner,
-                body: suffix.body().site().root(),
-                start: range.start(),
-                count: range.count(),
-                len,
-            });
-        }
-        Ok(LocatedBodySuffixV1::new(
-            suffix.body().clone(),
-            end,
-            SourceViewSealV1::new(),
-        ))
-    }
-
-    #[cfg(test)]
     pub(crate) fn child_function(
         self,
         lambda: &LocatedExprV1<'a>,
@@ -520,23 +381,6 @@ impl<'a> FunctionSourceViewV1<'a> {
             body: body.root(),
             value,
             role,
-        })
-    }
-
-    #[cfg(test)]
-    fn checked_range_end(
-        self,
-        body: &SourceBodySiteV1,
-        start: u32,
-        count: NonZeroU32,
-    ) -> Result<u32, SourceNavigationErrorV1> {
-        start.checked_add(count.get()).ok_or_else(|| {
-            SourceNavigationErrorV1::ConsumedRangeEndOverflow {
-                owner: self.owner,
-                body: body.root(),
-                start,
-                count,
-            }
         })
     }
 
