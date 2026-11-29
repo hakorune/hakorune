@@ -131,7 +131,7 @@ for rel in (
 
 static_app = static.index("if prepared_root_app_mode_v1(builder)?")
 static_take = static.index("take_runtime_box_fate_v1()", static_app)
-static_register = static.index("register_user_box", static_take)
+static_register = static.index("register_static_box", static_take)
 if not static_app < static_take < static_register:
     raise SystemExit("F fate is not consumed after App no-op and before registration")
 normal_start = static.index("pub(in crate::mir::builder) fn lower_normal_with_port_v1")
