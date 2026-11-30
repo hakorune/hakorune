@@ -279,14 +279,14 @@ impl OrdinaryNewClaimLedgerV1 {
             .as_ref()
             .map_err(Clone::clone)?;
         let owner = requested.callee_owner();
-        if !source
+        if !source.uses_checked_forward_inputs_v1(owner) && (!source
             .source_incoming
             .source_registered_owners_v1()
             .contains(&owner)
             || source
                 .source_incoming
                 .sum_vetoed_owners_v1()
-                .contains(&owner)
+                .contains(&owner))
         {
             return Err(freeze("static-input/source-cohort-veto"));
         }
@@ -305,18 +305,11 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("static-input/completion-missing"))?
             .as_ref()
             .map_err(|error| format!("{}: {error:?}", freeze("static-input/callee-completion")))?;
-        let uses = self
-            .checked_static_input_uses_v1(contract)?
+        let (uses, domains) = self.static_input_source_evidence_v1(source, contract)?
             .ok_or_else(|| freeze("static-input/source-uses-unfinished"))?;
-        let domains = self
-            .static_input_domains_v1(source, contract)
-            .ok_or_else(|| freeze("static-input/domain-unfinished"))?;
         let mut seen = std::collections::BTreeSet::new();
         let mut found = None;
-        let incoming = source
-            .source_incoming
-            .project_source_v1(&[owner].into_iter().collect())
-            .map_err(|issue| format!("{}: {issue:?}", freeze("static-input/source-cohort-veto")))?;
+        let incoming = source.static_input_rows_v1(owner)?;
         let tagged = self.uses_tagged_static_inputs_v1(source, contract);
         for call in incoming.iter().filter(|call| {
             !tagged || self.static_input_caller_owes_actuals_v1(call)
@@ -466,6 +459,33 @@ impl OrdinaryNewClaimLedgerV1 {
             &call.call,
             identity,
         )?;
+        if source.uses_checked_forward_inputs_v1(call.callee) {
+            let unavailable = "borrowed-static/selected-forwarded-actual-unavailable";
+            let [formal] = original.parameters() else { return Err(freeze(unavailable)); };
+            if let [candidate] = identity.candidates.as_ref() {
+                if let BorrowedCallActualValueV1::Scalar(binding, _) = candidate.value {
+                    let (selected, signatures) = self.original_instance_input_issuance.get()
+                        .ok_or_else(|| freeze("static-execution/issuance"))?;
+                    super::static_numeric_evidence::check_exact_usize_scalar_caller_v1(
+                        selected, &self.original_parameter_contracts, signatures, original, binding,
+                    ).map_err(|_| freeze(unavailable))?;
+                }
+            }
+            let actual = super::static_selected_actual::checked_original_static_forward_v1(
+                source, snapshot, original, formal.ordinal, unavailable,
+            )?;
+            let BorrowedFormalActualSourceV1::Forwarded { formal: root, .. } = actual.source else {
+                return Err(freeze(unavailable));
+            };
+            if !source.checked_static_input(root)
+                || !source.checked_static_input(formal.binding)
+                || !original.is_current_owner_i64_source_v1()
+                || call.arguments.as_ref() != [(actual.ordinal, actual.site.clone(), actual.formal)]
+            {
+                return Err(freeze(unavailable));
+            }
+            return Ok(vec![actual]);
+        }
         let mut actuals = Vec::new();
         for (formal, candidate) in original.parameters().iter().zip(identity.candidates.iter()) {
             if !formal.kind.is_ordinary_borrowed_handle() {
