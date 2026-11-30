@@ -338,6 +338,7 @@ impl FinalizedRootSourceHandoffV1 {
             &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
             (ValueId, ValueId),
             &(BasicBlockId, MirInstruction),
+            (BasicBlockId, usize),
         ) -> Result<(), String>,
     ) -> Result<(), String> {
         self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
@@ -354,8 +355,8 @@ impl FinalizedRootSourceHandoffV1 {
         self.ledger
             .with_borrowed_ordinary_compares_v1(owner, |loan, children, original| {
                 let (symbol, finished) = self.ledger.finished_binding_for_owner(owner, original)?;
-                find_finished_producer(&symbol, &finished, function)?;
-                visit(loan, children, &finished)
+                let coordinate = find_finished_producer(&symbol, &finished, function)?;
+                visit(loan, children, &finished, coordinate)
             })
     }
 

@@ -61,18 +61,12 @@ impl BorrowedCallUses {
         }
         let mut expected = BTreeMap::<_, BTreeSet<_>>::new();
         let mut compare_sites = BTreeMap::new();
-        source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, binding| {
-            let block = function.blocks.get(&binding.0)
-                .ok_or_else(|| fault("borrowed-use/compare-block"))?;
-            let mut rows = block.all_instructions().enumerate()
-                .filter(|(_, row)| **row == binding.1);
-            let (index, _) = rows.next().ok_or_else(|| fault("borrowed-use/compare-missing"))?;
-            if rows.next().is_some() { return Err(fault("borrowed-use/compare-duplicate")); }
-            if compare_sites.insert(loan.site().clone(), (binding.0, index)).is_some() {
+        source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, _, coordinate| {
+            if compare_sites.insert(loan.site().clone(), coordinate).is_some() {
                 return Err(fault("borrowed-use/compare-source-duplicate"));
             }
             for (formal, side) in loan.operand_formals() {
-                if !expected.entry(formal).or_default().insert(((binding.0, index), side)) {
+                if !expected.entry(formal).or_default().insert((coordinate, side)) {
                     return Err(fault("borrowed-use/compare-source-duplicate"));
                 }
             }
@@ -126,7 +120,7 @@ impl BorrowedCallUses {
         field_write::entry(state, source, owner, function, &compare_sites)?;
         array_set::entry(state, source, owner, function, &compare_sites)?;
         mul::entry(state, source, owner, function, &compare_sites)?;
-        integer_return::entry(state, source, owner, function)?;
+        integer_return::entry(state, source, owner, function, &compare_sites)?;
         for (_, formal, _) in source
             .borrowed_ordinary_add_uses_v1(owner, function)?
             .iter()
