@@ -283,7 +283,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !original.is_zeroarg_i64_v1()
             && original.qualified_scalar_result_v1().is_none()
         {
-            self.checked_current_owner_static_packet_v1(original)?.ok_or_else(&unfinished)?;
+            self.checked_static_scalar_packet_actuals_v1(original)?.ok_or_else(&unfinished)?;
         }
         self.verify_original_static_source_v1(original)
     }
@@ -441,7 +441,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         if original.is_current_owner_i64_source_v1() && original.argument_sites().len() == 1 {
-            return self.checked_current_owner_static_packet_v1(original)?
+            return self.checked_static_scalar_packet_actuals_v1(original)?
                 .map(Some)
                 .ok_or_else(|| freeze("ordinary-new/borrowed-entry/source-only-static-actuals"));
         }
@@ -455,18 +455,6 @@ impl OrdinaryNewClaimLedgerV1 {
             )
         })
         .map(Some)
-    }
-
-    /// Borrow the checked original inputs for an already selected CurrentOwner call.
-    fn checked_current_owner_static_packet_v1(
-        &self,
-        original: &Rc<StaticIncomingSourceV1>,
-    ) -> Result<Option<&[PreparedBorrowedFormalActualV1]>, String> {
-        if let Some(actuals) = self.checked_static_scalar_packet_actuals_v1(original)? {
-            return Ok(Some(actuals));
-        }
-        Ok(self.checked_completed_static_forwarded_actuals_v1(original)?
-            .map(|row| row.opaque_actuals.as_ref()))
     }
 
     fn corroborate_static_packet_arguments_v1(

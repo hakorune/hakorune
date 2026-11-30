@@ -183,15 +183,6 @@ impl PreparedBorrowedCallActualsV1 {
         }
     }
 
-    pub(super) fn forwarded_static_finish_v1(&self) -> Option<&static_input_finish::StaticInputFinishV1> {
-        match &self.phase {
-            BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish)
-                if matches!(finish.evidence, static_input_finish::StaticInputEvidenceV1::Forwarded) =>
-                Some(finish),
-            _ => None,
-        }
-    }
-
     pub(in crate::mir::normal_callable_semantic_package) fn selected_dynamic_member_v1(
         &self,
     ) -> Option<(&str, u32)> {

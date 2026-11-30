@@ -56,7 +56,7 @@ impl StaticInputFinishV1 {
     }
 }
 
-pub(super) fn check_exact_usize_scalar_caller_v1(
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn check_exact_usize_scalar_caller_v1(
     selected: &VerifiedSelectedCallableBatchMapV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     signatures: &VerifiedCallablePhysicalSignatureCohortV1,

@@ -32,6 +32,8 @@ pub(in crate::mir::normal_callable_semantic_package) use static_source::project_
 mod static_bool_entry_finish;
 #[path = "ordinary_new_borrowed_static_scalar_caller_rows.rs"]
 mod static_numeric_evidence;
+#[cfg(test)]
+pub(super) use static_numeric_evidence::check_exact_usize_scalar_caller_v1;
 #[path = "ordinary_new_borrowed_static_selected_actual.rs"]
 mod static_selected_actual;
 pub(in crate::mir::normal_callable_semantic_package) use static_selected_actual::original_tagged_forward_at_v1;

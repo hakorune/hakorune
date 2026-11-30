@@ -2,9 +2,54 @@
 use super::static_input_finish::{StaticInputEvidenceV1, StaticInputFinishV1};
 use super::*;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
+impl PreparedBorrowedFormalIngressV1 {
+    /// Enrollment is established by the original CurrentOwner transport census.
+    pub(super) fn uses_checked_forward_inputs_v1(&self, owner: FunctionOwnerIdV1) -> bool {
+        self.target_static.contains_key(&owner)
+            || (self.definitions.contains_key(&owner)
+                && self.incoming.iter().any(|row| row.callee == owner && matches!(&row.source,
+                    super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
+                        if original.is_current_owner_i64_source_v1())))
+    }
+
+    pub(super) fn static_input_rows_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<Box<[super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1]>, String> {
+        let owners = BTreeSet::from([owner]);
+        if self.uses_checked_forward_inputs_v1(owner) {
+            let rows = self.source_incoming.project(&owners)
+                .map_err(|issue| format!("{}: {issue:?}", freeze("static-cohort/incoming-veto")))?;
+            let expected = self.target_static.get(&owner).map_or(1, |target| target.incoming.len());
+            if rows.len() != expected {
+                return Err(freeze("static-one/whole-cohort"));
+            }
+            return Ok(rows);
+        }
+        self.source_incoming.project_source_v1(&owners)
+            .map_err(|issue| format!("{}: {issue:?}", freeze("static-input/source-cohort-veto")))
+    }
+}
+
 impl OrdinaryNewClaimLedgerV1 {
+    pub(super) fn static_input_source_evidence_v1(
+        &self,
+        source: &PreparedBorrowedFormalIngressV1,
+        contract: &OwnedCallableParameterContractDeclarationV1,
+    ) -> Result<Option<(Option<Rc<super::borrowed_formal_uses::OriginalFormalUseSourceV1>>,
+        Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]>)>, String> {
+        // Transport-owned formals already keep their original use proof in the entry
+        // structure. The input row only loans that structure's ordered actuals.
+        if source.uses_checked_forward_inputs_v1(contract.owner) {
+            return Ok(Some((None, Box::new([]))));
+        }
+        Ok(self.checked_static_input_uses_v1(contract)?
+            .zip(self.static_input_domains_v1(source, contract)))
+    }
+
     /// The original formal-use proof of a static input cohort: `Some(None)` only when
     /// every formal is an i64 actual (K21); any other formal needs the same proof as before;
     /// `None` while the proof is pending.
@@ -96,7 +141,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut callers = source.source_incoming.source_rows_v1().filter(|row| {
             row.callee == owner && self.static_input_caller_owes_actuals_v1(row)
         }).peekable();
-        !self.static_expression_input_owner_v1(source, owner, false)
+        !source.uses_checked_forward_inputs_v1(owner)
+            && !self.static_expression_input_owner_v1(source, owner, false)
             && callers.peek().is_some()
             && callers.all(|row| {
                 self.borrowed_formal_actuals

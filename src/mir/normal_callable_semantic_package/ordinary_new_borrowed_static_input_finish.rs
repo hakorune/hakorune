@@ -8,7 +8,8 @@ use crate::mir::normal_callable_semantic_package::{
     result_contract::VerifiedCallableResultContractCohortV1,
     selected_mapping::VerifiedSelectedCallableBatchMapV1, OrdinaryNewClaimLedgerV1,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
 use std::rc::Rc;
 
 pub(super) type StaticInputRowsV1 = Vec<(OwnedExprSiteV1, PreparedBorrowedCallActualsV1)>;
@@ -24,7 +25,6 @@ pub(super) struct StaticInputFinishV1 {
 }
 #[derive(Debug, Clone)]
 pub(super) enum StaticInputEvidenceV1 {
-    Forwarded,
     Numeric(super::static_numeric_evidence::StaticScalarActualV1),
     Qualified {
         snapshot: Box<PreparedBorrowedCallActualsV1>,
@@ -36,7 +36,6 @@ pub(super) enum StaticInputEvidenceV1 {
 impl PartialEq for StaticInputEvidenceV1 {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Forwarded, Self::Forwarded) => true,
             (Self::Numeric(a), Self::Numeric(b)) => a == b,
             (
                 Self::Qualified {
@@ -102,12 +101,6 @@ impl StaticInputFinishV1 {
             && rows.ordered_arguments == snapshot.ordered_arguments
     }
 
-    pub(super) fn corroborates_forwarded_v1(&self, original: &Rc<StaticIncomingSourceV1>) -> bool {
-        matches!(self.evidence, StaticInputEvidenceV1::Forwarded)
-            && Rc::ptr_eq(&self.source, original)
-            && self.completion.owner() == original.callee_owner()
-    }
-
     pub(super) fn source_snapshot_v1(&self) -> Option<&PreparedBorrowedCallActualsV1> {
         match &self.evidence {
             StaticInputEvidenceV1::Qualified { snapshot, .. } => Some(snapshot),
@@ -137,11 +130,6 @@ impl OrdinaryNewClaimLedgerV1 {
         results: &VerifiedCallableResultContractCohortV1,
     ) -> Result<(), String> {
         for (site, actuals) in
-            self.prepare_static_forwarded_inputs_v1(selected, contracts, signatures, results)?
-        {
-            self.borrowed_formal_actuals.insert(site, Ok(actuals));
-        }
-        for (site, actuals) in
             self.prepare_numeric_static_inputs_v1(selected, contracts, signatures, results)?
         {
             self.borrowed_formal_actuals.insert(site, Ok(actuals));
@@ -163,32 +151,30 @@ impl OrdinaryNewClaimLedgerV1 {
         let owners: BTreeSet<_> = source
             .source_incoming
             .source_rows_v1()
-            .filter(|call| self.is_static_expression_input_owner_v1(source, call.callee))
+            .filter(|call| source.uses_checked_forward_inputs_v1(call.callee)
+                || self.is_static_expression_input_owner_v1(source, call.callee))
             .map(|call| call.callee)
             .collect();
         for owner in owners {
             let contract = static_input_contract_v1(contracts, owner)?;
-            // Preserve original route membership even while Completion is
-            // pending. Demand must not retry a generic Static writer.
-            let incoming = source
-                .source_incoming
-                .project_source_v1(&[owner].into_iter().collect())
-                .map_err(|issue| {
-                    format!("{}: {issue:?}", freeze("static-input/source-cohort-veto"))
-                })?;
-            let sites: Vec<_> = incoming
-                .iter()
-                .filter(|call| {
-                    self.local_call_for_owner(call.call.owner(), call.call.site())
-                        .is_some()
-                })
-                .map(|call| call.call.clone())
-                .collect();
-            if let Some(Ok(crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceSelectionV1::Pending(selected))) = self.borrowed_static_source_sites.as_mut() {
-                selected.extend(sites);
+            let incoming = source.static_input_rows_v1(owner)?;
+            if !source.uses_checked_forward_inputs_v1(owner) {
+                // Preserve original route membership even while Completion is
+                // pending. Demand must not retry a generic Static writer.
+                let sites: Vec<_> = incoming
+                    .iter()
+                    .filter(|call| {
+                        self.local_call_for_owner(call.call.owner(), call.call.site())
+                            .is_some()
+                    })
+                    .map(|call| call.call.clone())
+                    .collect();
+                if let Some(Ok(crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceSelectionV1::Pending(selected))) = self.borrowed_static_source_sites.as_mut() {
+                    selected.extend(sites);
+                }
             }
             let prepared = self.prepare_static_expression_input_owner_v1(
-                source, selected, contract, signatures, results,
+                source, selected, contract, signatures, results, &incoming,
             )?;
             match prepared {
                 TypedInputClosureV1::Pending => {}
@@ -222,6 +208,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contract: &OwnedCallableParameterContractDeclarationV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
         results: &VerifiedCallableResultContractCohortV1,
+        incoming: &[super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1],
     ) -> Result<TypedInputClosureV1, String> {
         let owner = contract.owner;
         let debug_pending = |reason: &str| {
@@ -229,48 +216,47 @@ impl OrdinaryNewClaimLedgerV1 {
                 eprintln!("[static-input/pending] owner={owner:?} reason={reason}");
             }
         };
-        if !source
+        let checked_forward = source.uses_checked_forward_inputs_v1(owner);
+        if !checked_forward && (!source
             .source_incoming
             .source_registered_owners_v1()
             .contains(&owner)
             || source
                 .source_incoming
                 .sum_vetoed_owners_v1()
-                .contains(&owner)
+                .contains(&owner))
         {
             debug_pending("source-owner");
             return Ok(TypedInputClosureV1::Pending);
         }
-        let Some(completion) = self.completion_index.get(&owner) else {
-            debug_pending("completion-missing");
-            return Ok(TypedInputClosureV1::Pending);
-        };
-        let completion = match completion {
-            Ok(completion) => completion,
-            Err(error) => {
-                return Ok(TypedInputClosureV1::Refused(format!(
-                    "{}: {error:?}",
-                    freeze("static-input/callee-completion")
-                )))
+        let completion = if checked_forward {
+            let identity = selected
+                .identity_for_batch_slot(contract.batch_slot)
+                .ok_or_else(|| freeze("static-one/selected-identity"))?;
+            self.require_static_input_completion_v1(
+                identity, contract, signatures, results, "static-one",
+            )?
+        } else {
+            let Some(completion) = self.completion_index.get(&owner) else {
+                debug_pending("completion-missing");
+                return Ok(TypedInputClosureV1::Pending);
+            };
+            let completion = match completion {
+                Ok(completion) => completion,
+                Err(error) => return Ok(TypedInputClosureV1::Refused(format!(
+                    "{}: {error:?}", freeze("static-input/callee-completion")
+                ))),
+            };
+            if !self.verify_static_input_header_v1(
+                selected, contract, signatures, results, completion, "static-input",
+            )? {
+                debug_pending("header");
+                return Ok(TypedInputClosureV1::Pending);
             }
+            completion
         };
-        if !self.verify_static_input_header_v1(
-            selected,
-            contract,
-            signatures,
-            results,
-            completion,
-            "static-input",
-        )? {
-            debug_pending("header");
-            return Ok(TypedInputClosureV1::Pending);
-        }
-        let Some(uses) = self.checked_static_input_uses_v1(contract)? else {
-            debug_pending("uses");
-            return Ok(TypedInputClosureV1::Pending);
-        };
-        let Some(domains) = self.static_input_domains_v1(source, contract) else {
-            debug_pending("domains");
+        let Some((uses, domains)) = self.static_input_source_evidence_v1(source, contract)? else {
+            debug_pending("source-evidence");
             return Ok(TypedInputClosureV1::Pending);
         };
         let Some(SelectedNormalCallableKeyV1::Cataloged(key)) =
@@ -281,10 +267,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut seen = std::collections::BTreeSet::new();
         let mut missing = false;
         let mut replacements = Vec::new();
-        let incoming = source
-            .source_incoming
-            .project_source_v1(&[owner].into_iter().collect())
-            .map_err(|issue| format!("{}: {issue:?}", freeze("static-input/source-cohort-veto")))?;
         let tagged = self.uses_tagged_static_inputs_v1(source, contract);
         for call in incoming.iter().filter(|call| {
             !tagged || self.static_input_caller_owes_actuals_v1(call)
@@ -326,6 +308,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 continue;
             };
             let actuals = self.checked_static_expression_actuals_v1(source, call, snapshot)?;
+            if checked_forward {
+                let observation = self.local_call_for_owner(call.call.owner(), call.call.site())
+                    .ok_or_else(|| freeze("static-one/home-observation-missing"))?;
+                if observation.result() != LocalCallResultClassV1::I64
+                    || observation.arguments() != snapshot.ordered_arguments.as_ref() {
+                    return Err(freeze("static-one/home-observation-drift"));
+                }
+            }
             match &rows.phase {
                 BorrowedCallActualEvidencePhaseV1::SourceStatic(_) => {
                     replacements.push((

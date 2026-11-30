@@ -1,4 +1,3 @@
-use super::super::static_selected_actual::checked_selected_static_forwarded_actual_v1;
 use super::*;
 
 #[test]
@@ -23,32 +22,15 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
         .unwrap();
     let cohort = ingress.static_incoming_cohort_v1(original).unwrap();
     assert_eq!(cohort.len(), 2);
-    let fact = ingress
-        .static_arguments
-        .get(&(original.call_site().clone(), 0))
-        .unwrap();
-    let receipt = checked_selected_static_forwarded_actual_v1(
-        ingress,
-        &ledger.borrowed_formal_actuals,
-        original,
-        fact.formal(),
-    )
-    .unwrap();
-    assert!(matches!(&receipt.source,
-        BorrowedFormalActualSourceV1::Forwarded { binding, formal }
-            if *binding == fact.binding() && *formal == fact.formal()));
+    let rows = ingress.static_input_rows_v1(original.callee_owner()).unwrap();
     for source in &cohort {
-        let fact = ingress
-            .static_arguments
-            .get(&(source.call_site().clone(), 0))
-            .unwrap();
-        let witness = checked_selected_static_forwarded_actual_v1(
-            ingress,
-            &ledger.borrowed_formal_actuals,
-            source,
-            fact.formal(),
-        )
-        .unwrap();
+        let fact = ingress.static_arguments
+            .get(&(source.call_site().clone(), 0)).unwrap();
+        let call = rows.iter().find(|row| &row.call == source.call_site()).unwrap();
+        let staged = ledger.borrowed_formal_actuals[&call.call].as_ref().unwrap();
+        let snapshot = staged.source_static_snapshot_v1().unwrap();
+        let actuals = ledger.checked_static_expression_actuals_v1(ingress, call, snapshot).unwrap();
+        let [witness] = actuals.as_slice() else { panic!("one borrowed input"); };
         assert_eq!(witness.ordinal, 0);
         assert_eq!(witness.site, source.argument_sites()[0]);
         assert_eq!(witness.formal, source.parameters()[0].binding);
@@ -57,25 +39,13 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
                 if *binding == fact.binding() && *formal == fact.formal()));
     }
 
-    let mut changed = ledger.borrowed_formal_actuals.clone();
     let sibling = cohort.iter().find(|row| row.qualified_scalar_result_v1().is_some()).unwrap();
-    let staged = changed
-        .get_mut(sibling.call_site())
-        .unwrap()
-        .as_mut()
-        .unwrap();
-    let BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) = &mut staged.phase else {
+    let call = rows.iter().find(|row| &row.call == sibling.call_site()).unwrap();
+    let mut changed = ledger.borrowed_formal_actuals[&call.call].as_ref().unwrap()
+        .source_static_snapshot_v1().unwrap().clone();
+    let BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) = &mut changed.phase else {
         panic!("original source phase");
     };
     identity.candidates[0].value = BorrowedCallActualValueV1::Bool(true);
-    let sibling_formal = ingress
-        .static_arguments
-        .get(&(sibling.call_site().clone(), 0))
-        .unwrap()
-        .formal();
-    assert!(
-        checked_selected_static_forwarded_actual_v1(ingress, &changed, sibling, sibling_formal,)
-            .unwrap_err()
-            .contains("selected-forwarded-actual-unavailable")
-    );
+    assert!(ledger.checked_static_expression_actuals_v1(ingress, call, &changed).is_err());
 }

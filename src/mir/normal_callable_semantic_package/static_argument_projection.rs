@@ -202,71 +202,65 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
     {
         return Err(freeze("borrowed-static/source-fact-required"));
     }
-    if let Some(finish) = rows.forwarded_static_finish_v1()
-        .or_else(|| rows.numeric_static_finish_v1().map(|(finish, _)| finish))
-    {
-        use super::static_input_finish::StaticInputEvidenceV1;
-        let forwarded = matches!(finish.evidence, StaticInputEvidenceV1::Forwarded);
-        if !current_owner {
-            if forwarded {
-                return Err(freeze("borrowed-static/executable-current-owner-required"));
+    if let Some(original) = retained.filter(|row| prepared.uses_checked_forward_inputs_v1(row.callee_owner())) {
+        if let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish) = &rows.phase {
+            if let Some(snapshot) = finish.source_snapshot_v1() {
+                if !current_owner {
+                    return Err(freeze("borrowed-static/executable-current-owner-required"));
+                }
+                if required_i64_arguments != original.required_i64_arguments()
+                    || !finish.corroborates_snapshot_v1(original, &finish.completion, snapshot, rows)
+                {
+                    return Err(freeze("borrowed-static/executable-source-drift"));
+                }
+                let incoming = prepared.static_input_rows_v1(original.callee_owner())?;
+                let mut arguments = None;
+                for call in &incoming {
+                    let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source) = &call.source
+                    else { return Err(freeze("borrowed-static/executable-incoming-missing")); };
+                    let ready = pending.get(source.call_site())
+                        .ok_or_else(|| freeze("borrowed-static/executable-sibling-missing"))?
+                        .as_ref().map_err(Clone::clone)?;
+                    let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(proof) = &ready.phase
+                    else { return Err(freeze("borrowed-static/executable-sibling-unfinished")); };
+                    if !proof.source_snapshot_v1().is_some_and(|snapshot|
+                        proof.corroborates_snapshot_v1(source, &finish.completion, snapshot, ready))
+                    {
+                        return Err(freeze("borrowed-static/executable-sibling-drift"));
+                    }
+                    let ordered = ready.ordered_arguments_for_v1(call)?;
+                    if &call.call == site {
+                        arguments = Some(ordered.into());
+                    }
+                }
+                return arguments.map(Some)
+                    .ok_or_else(|| freeze("borrowed-static/executable-incoming-missing"));
             }
-            if !has_static_terminal_source && source_qualified.is_none() {
-                return Err(freeze("borrowed-static/scalar-source-required"));
-            }
+        }
+    }
+    if let Some((finish, _)) = rows.numeric_static_finish_v1() {
+        if !current_owner && !has_static_terminal_source && source_qualified.is_none() {
+            return Err(freeze("borrowed-static/scalar-source-required"));
         }
         let original =
             retained.ok_or_else(|| freeze("borrowed-static/source-observation-missing"))?;
-        let call = if forwarded {
-            if !finish.corroborates_forwarded_v1(original)
-                || required_i64_arguments != original.required_i64_arguments()
-            {
-                return Err(freeze("borrowed-static/executable-source-drift"));
-            }
-            let cohort = prepared.static_incoming_cohort_v1(original)?;
-            if !super::static_selected_actual::retains_forwarded_static_cohort_v1(prepared, original, &cohort) {
-                return Err(freeze("borrowed-static/executable-whole-cohort"));
-            }
-            if prepared.target_static.contains_key(&original.callee_owner()) {
-                for sibling in &cohort {
-                    let ready = pending
-                        .get(sibling.call_site())
-                        .ok_or_else(|| freeze("borrowed-static/executable-sibling-missing"))?
-                        .as_ref()
-                        .map_err(Clone::clone)?;
-                    let Some(proof) = ready.forwarded_static_finish_v1() else {
-                        return Err(freeze("borrowed-static/executable-sibling-unfinished"));
-                    };
-                    if !proof.corroborates_forwarded_v1(sibling) {
-                        return Err(freeze("borrowed-static/executable-sibling-drift"));
-                    }
-                }
-            }
-            super::static_selected_actual::forwarded_static_incoming_row_v1(
-                prepared,
-                original,
-                "borrowed-static/executable-incoming-missing",
-                "borrowed-static/executable-incoming-duplicate",
-            )?
-        } else {
-            if required_i64_arguments != original.required_i64_arguments()
-                || !(required_i64_arguments == [0] || required_i64_arguments.is_empty())
-            {
-                return Err(freeze("borrowed-static/scalar-required-integer-drift"));
-            }
-            let cohort = super::static_numeric_evidence::checked_ready_scalar_rows_v1(
-                prepared,
-                pending,
-                original,
-                &finish.completion,
-            )?
-            .ok_or_else(|| freeze("borrowed-static/scalar-sibling-unfinished"))?;
-            cohort
-                .iter()
-                .copied()
-                .find(|row| row.call == *site)
-                .ok_or_else(|| freeze("borrowed-static/scalar-incoming-missing"))?
-        };
+        if required_i64_arguments != original.required_i64_arguments()
+            || !(required_i64_arguments == [0] || required_i64_arguments.is_empty())
+        {
+            return Err(freeze("borrowed-static/scalar-required-integer-drift"));
+        }
+        let cohort = super::static_numeric_evidence::checked_ready_scalar_rows_v1(
+            prepared,
+            pending,
+            original,
+            &finish.completion,
+        )?
+        .ok_or_else(|| freeze("borrowed-static/scalar-sibling-unfinished"))?;
+        let call = cohort
+            .iter()
+            .copied()
+            .find(|row| row.call == *site)
+            .ok_or_else(|| freeze("borrowed-static/scalar-incoming-missing"))?;
         return rows.ordered_arguments_for_v1(call).map(|args| Some(args.into()));
     }
     let identity = validate_static_source_actuals_v1(
