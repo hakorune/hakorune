@@ -6,7 +6,7 @@
 mod cleanup;
 mod function_control;
 #[cfg(test)]
-pub(crate) use function_control::{FunctionUnitOriginV1, ReturnExitRelationV1};
+pub(crate) use function_control::FunctionUnitOriginV1;
 
 #[cfg(test)]
 mod function_control_tests;

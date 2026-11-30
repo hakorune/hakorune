@@ -129,7 +129,7 @@ fn static_source_domain_keeps_full_original_incoming_and_same_rc_with_closed_tra
     let p = formal(&package, "Layout", "pick");
     assert!(source.candidate_integer_agreement(p));
     assert!(!source.checked_static_input(p), "unused formal has no checked numeric use");
-    assert!(source.formal_integer_agreement(p));
+    assert!(super::super::super::selected_integer_agreement(&package, source, p));
     assert!(source.contains_definition_for_test(p.owner()));
     assert_eq!(
         source.candidate_input_inventory_for_test(p.owner()),

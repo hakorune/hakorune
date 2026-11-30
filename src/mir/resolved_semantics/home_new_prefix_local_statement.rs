@@ -525,7 +525,6 @@ pub(super) fn observe<'a, E>(
                 argument_observations,
                 locals,
                 homes,
-                covered_statements,
                 selected_seen,
                 unavailable,
                 scalar_field,
@@ -567,7 +566,6 @@ pub(super) fn observe<'a, E>(
             binding,
             locals,
             homes,
-            covered_statements,
             unavailable,
             borrowed_actuals,
         )? {

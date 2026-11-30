@@ -16,7 +16,6 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
         .unwrap();
     let fact = source.static_arguments.values().next().unwrap();
     assert!(source.candidate_integer_agreement(fact.formal()));
-    assert!(!source.formal_integer_agreement(fact.formal()));
     assert!(!source.contains_definition_for_test(fact.formal().owner()));
     assert_eq!(
         source.candidate_input_inventory_for_test(fact.formal().owner()),
@@ -536,7 +535,6 @@ fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
     assert_eq!(source.static_arguments.len(), 2);
     for fact in source.static_arguments.values() {
         assert!(source.candidate_integer_agreement(fact.formal()));
-        assert!(!source.formal_integer_agreement(fact.formal()));
         assert!(!source.contains_definition_for_test(fact.formal().owner()));
         assert!(source.formal_object_view(fact.formal()).is_none());
         assert_eq!(

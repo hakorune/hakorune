@@ -19,7 +19,6 @@ fn seal_source<'source>(
         VerifiedNormalCallableSemanticSourceV1::seal(
             program,
             catalog.selected_source_inventory(),
-            false,
             &mut resolver,
         )
         .unwrap()

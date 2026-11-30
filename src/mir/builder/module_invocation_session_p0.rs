@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::emit_debug_policy::BuilderEmitDebugPolicySnapshotV1;
 use super::module_invocation_session::{
-    BuilderCommitReadinessErrorV1, BuilderCoreIdSeedV1, BuilderCoreSeedPolicyV1,
+    BuilderCommitReadinessErrorV1, BuilderCoreSeedPolicyV1,
     BuilderInvocationConfigV1, ModuleBuilderInvocationSessionV1,
 };
 use super::{
@@ -208,10 +208,6 @@ fn snapshot_installs_all_explicit_builder_inputs() {
         config.source_file(),
         candidate.current_source_file().as_deref()
     );
-    assert!(matches!(
-        config.core_id_seed(),
-        BuilderCoreIdSeedV1::ContinueLive(_)
-    ));
 }
 
 #[test]

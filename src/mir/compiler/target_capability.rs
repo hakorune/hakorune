@@ -140,22 +140,6 @@ impl PinnedTextCompileTargetCapabilityV1 {
         self.invocation_ordinal
     }
 
-    #[cfg(test)]
-    /// Project the only target-layout row admitted by the selected A-prime
-    /// exact-i64 cohort.  The closed profile match is intentionally exhaustive:
-    /// no data-layout parsing or target-less default can enter the row.
-    pub(crate) const fn project_a_prime_i64_target_storage_layout(
-        &self,
-    ) -> APrimeI64TargetStorageLayoutV1 {
-        match self.profile {
-            PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1 => {
-                APrimeI64TargetStorageLayoutV1 {
-                    profile: self.profile,
-                    invocation_ordinal: self.invocation_ordinal,
-                }
-            }
-        }
-    }
 }
 
 /// Invocation-bound target row consumed by the selected A-prime close.
@@ -239,16 +223,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn exact_i64_target_row_is_projected_from_the_capability() {
-        let profile = PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1;
-        let capability = PinnedTextCompileTargetCapabilityIssuerV1::issue(profile).unwrap();
-        let row = capability.project_a_prime_i64_target_storage_layout();
-        assert_eq!(row.profile(), profile);
-        assert_eq!(row.invocation_ordinal(), capability.invocation_ordinal());
-        assert_eq!(
-            row.profile(),
-            PinnedTextCompileTargetProfileV1::NyRtTextResidencePtr64As0V1,
-        );
-    }
 }

@@ -303,11 +303,6 @@ impl FinalizedRootSourceHandoffV1 {
     }
 
     #[cfg(test)]
-    pub(crate) fn app_main_identity(&self) -> &CallableDeclarationIdentityV1 {
-        &self.app_main_identity
-    }
-
-    #[cfg(test)]
     /// The sole Call payload — `None` when zero or several exits carry Call
     /// entries. Callers that need a specific exit must index
     /// `call_entries()` by its site instead.

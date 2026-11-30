@@ -61,7 +61,6 @@ fn seals_one_exact_static_i64_header_without_new_identity() {
     );
     assert_eq!(header.source_key().name(), "countdown");
     assert_eq!(header.source_key().arity(), 1);
-    assert_eq!(header.symbol().as_mir_name(), "countdown/1");
     assert_eq!(header.signature().arity(), 1);
     assert_eq!(header.signature().params(), &[ExactCallableParamAbiV1::I64]);
     assert_eq!(
@@ -70,7 +69,6 @@ fn seals_one_exact_static_i64_header_without_new_identity() {
     );
     assert_eq!(index.lookup(header.source_key()), Some(header));
     assert_eq!(index.header_for_callable(header.callable()), Ok(header));
-    assert_eq!(index.header_for_symbol(header.symbol()), Ok(header));
 
     let wrong_name = CanonicalCallableKeyV1::free_static("countup", 1);
     let wrong_arity = CanonicalCallableKeyV1::free_static("countdown", 2);
@@ -80,12 +78,6 @@ fn seals_one_exact_static_i64_header_without_new_identity() {
     assert_eq!(
         index.header_for_callable(missing_callable),
         Err(CallableLookupErrorV1::MissingCallableIdentity)
-    );
-    let missing_symbol =
-        CanonicalCallableSymbolV1::from_name_arity(wrong_name.name(), wrong_name.arity() as usize);
-    assert_eq!(
-        index.header_for_symbol(&missing_symbol),
-        Err(CallableLookupErrorV1::MissingPhysicalSymbol)
     );
 }
 

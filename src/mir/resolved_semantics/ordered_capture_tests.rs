@@ -1,3 +1,4 @@
+use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
 use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span};
 
 use super::{
@@ -77,14 +78,13 @@ fn recursive_forest_preserves_capture_first_demand_order_not_binding_sort_order(
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let root = forest.roots()[0];
-    let child = forest
-        .child_at(&OwnedExprSiteV1::new(
-            root,
-            expr_site(vec![
-                SourcePathSegmentV1::Body(2),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        root,
+        expr_site(vec![
+            SourcePathSegmentV1::Body(2),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
     let second_site = expr_site(vec![
         SourcePathSegmentV1::LambdaBody(0),

@@ -554,15 +554,6 @@ impl EmittedLexicalCallProjectionV1 {
         Ok(packet)
     }
 
-    #[cfg(test)]
-    pub(in crate::mir) fn value_for_source(
-        &self,
-        owner: FunctionOwnerIdV1,
-        source: &[LocalCallArgumentV1],
-    ) -> Result<ValueId, String> {
-        self.value_using(owner, source, None)
-    }
-
     pub(in crate::mir) fn value_with_ledger(
         &self,
         owner: FunctionOwnerIdV1,

@@ -1,3 +1,4 @@
+use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
 use std::collections::BTreeMap;
 
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
@@ -617,18 +618,16 @@ fn lambda_children_observe_blockexpr_declaration_order_and_parent_scope() {
     assert_eq!(forest.normalized_graph(), comparison.normalized_graph());
     let root = forest.roots()[0];
     let definition = |segments| OwnedExprSiteV1::new(root, expr(segments));
-    let first = forest
-        .child_at(&definition(vec![
-            SourcePathSegmentV1::Body(0),
-            SourcePathSegmentV1::BlockExprPrelude(1),
-            SourcePathSegmentV1::Initializer(0),
-        ]))
+    let first = child_for_definition(&forest, &definition(vec![
+        SourcePathSegmentV1::Body(0),
+        SourcePathSegmentV1::BlockExprPrelude(1),
+        SourcePathSegmentV1::Initializer(0),
+    ]))
         .unwrap();
-    let tail = forest
-        .child_at(&definition(vec![
-            SourcePathSegmentV1::Body(0),
-            SourcePathSegmentV1::BlockExprTail,
-        ]))
+    let tail = child_for_definition(&forest, &definition(vec![
+        SourcePathSegmentV1::Body(0),
+        SourcePathSegmentV1::BlockExprTail,
+    ]))
         .unwrap();
     let block_scope = forest.parent(first).unwrap().parent_scope();
     assert_eq!(forest.parent(tail).unwrap().parent_scope(), block_scope);

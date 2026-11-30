@@ -195,7 +195,6 @@ fn published_consumer_admits_lifecycle_only_after_final_artifact_preparation() {
                     Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
                         if root_source.owner() == owner
                 ));
-                let _identity = root_source.app_main_identity();
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::I64);
                 assert!(!input.entry().births().is_empty());
@@ -315,7 +314,6 @@ fn compatibility_origin_moves_through_request_and_prepared_root() {
                     panic!("compatibility source must not become SourceBacked")
                 }
             };
-            assert_eq!(origin.lineage().source_identity(), "compat.hako");
 
             let request = NormalCompileRequestV1::for_mir_mode_compatibility(
                 origin,

@@ -206,6 +206,8 @@ pub(crate) use resolver_core_method_callable_contract::{
     VerifiedResolverCoreMethodCallableContractV1, VerifiedResolverOrdinaryCoreMethodSourceV1,
 };
 pub(crate) use script_view::ScriptSyntaxViewV1;
+#[cfg(test)]
+pub(crate) use selected_callable_deferred::SelectedCallableResolverSourceIdentityV1;
 pub(crate) use selected_callable_deferred::{
     SelectedCallableResolverDeferredBatchV1, SelectedCallableResolverInputV1,
 };
@@ -262,7 +264,7 @@ mod loop_region_tests;
 #[cfg(test)]
 mod ordered_capture_tests;
 #[cfg(test)]
-mod owner_forest_tests;
+pub(in crate::mir) mod owner_forest_tests;
 #[cfg(test)]
 mod resolver_tests;
 #[cfg(test)]

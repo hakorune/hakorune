@@ -1,3 +1,4 @@
+use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span, UnaryOperator};
 
 use super::{
@@ -581,7 +582,7 @@ fn ledger_keeps_lambda_capture_at_the_existing_forest_boundary() {
             SourcePathSegmentV1::Initializer(0),
         ])),
     );
-    let child = forest.child_at(&definition).unwrap();
+    let child = child_for_definition(&forest, &definition).unwrap();
     let view = forest.callable_source_ledger(child).unwrap();
 
     assert_eq!(view.capture_demands().len(), 1);

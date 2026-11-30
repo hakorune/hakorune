@@ -32,21 +32,14 @@ use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 #[derive(Debug)]
 pub(super) struct SealedDeclaredInstanceCallLocatorRowV1 {
     call_site: OwnedExprSiteV1,
-    caller_batch_slot: u32,
     target_batch_slot: u32,
     target_key: CanonicalSameModuleCallableKeyV1,
     relation_row_ordinal: u32,
-    effect_row_ordinal: u32,
 }
 
 impl SealedDeclaredInstanceCallLocatorRowV1 {
     pub(super) fn call_site(&self) -> &OwnedExprSiteV1 {
         &self.call_site
-    }
-
-    #[cfg(test)]
-    pub(super) const fn caller_batch_slot(&self) -> u32 {
-        self.caller_batch_slot
     }
 
     pub(super) const fn target_batch_slot(&self) -> u32 {
@@ -61,10 +54,6 @@ impl SealedDeclaredInstanceCallLocatorRowV1 {
         self.relation_row_ordinal
     }
 
-    #[cfg(test)]
-    pub(super) const fn effect_row_ordinal(&self) -> u32 {
-        self.effect_row_ordinal
-    }
 }
 
 #[derive(Debug)]
@@ -448,15 +437,15 @@ pub(super) fn issue_declared_instance_call_package_locator_v1(
             .ok_or(DeclaredInstanceCallPackageLocatorIssueV1::TargetSignatureMissing)?;
         validate_signature(signature, relation_row, relation_row.target_identity())?;
 
+        let relation_row_ordinal = u32::try_from(relation_row_ordinal)
+            .map_err(|_| DeclaredInstanceCallPackageLocatorIssueV1::LaneCountMismatch)?;
+        u32::try_from(*effect_row_ordinal)
+            .map_err(|_| DeclaredInstanceCallPackageLocatorIssueV1::LaneCountMismatch)?;
         rows.push(SealedDeclaredInstanceCallLocatorRowV1 {
             call_site: owned_site,
-            caller_batch_slot: caller.batch_slot(),
             target_batch_slot,
             target_key: target_key.clone(),
-            relation_row_ordinal: u32::try_from(relation_row_ordinal)
-                .map_err(|_| DeclaredInstanceCallPackageLocatorIssueV1::LaneCountMismatch)?,
-            effect_row_ordinal: u32::try_from(*effect_row_ordinal)
-                .map_err(|_| DeclaredInstanceCallPackageLocatorIssueV1::LaneCountMismatch)?,
+            relation_row_ordinal,
         });
     }
     if used_effect_rows.len() != effect.len() {

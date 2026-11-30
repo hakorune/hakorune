@@ -14,7 +14,6 @@ pub(super) fn observe_selected_new_local<E>(
     argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
-    covered_statements: &[SourceStmtSiteV1],
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
     scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
@@ -70,7 +69,7 @@ pub(super) fn observe_selected_new_local<E>(
         None => issue_new_fault_continuation_v1(input, &owned)
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
             .map(|outward_fault| {
-                CallerNewHomePrefixV1::from_transition(binding, homes, &moved_arguments, outward_fault, covered_statements)
+                CallerNewHomePrefixV1::from_transition(binding, homes, &moved_arguments, outward_fault)
             }),
     };
     results.insert(owned.clone(), result);

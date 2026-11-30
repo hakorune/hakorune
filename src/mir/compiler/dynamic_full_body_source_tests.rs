@@ -68,8 +68,17 @@ fn unchanged_skip_while_issues_complete_ast_free_source_inventory() {
         &DeclaredFunctionResultContractV1::Annotated("i64".into())
     );
     assert_eq!(product.completion().explicit_sites().len(), 2);
+    let loop_site = product
+        .rows()
+        .iter()
+        .find(|row| row.role() == DynamicFullBodySourceRoleV1::Loop)
+        .expect("loop row")
+        .site();
+    let DynamicFullBodySourceSiteV1::Statement(loop_site) = loop_site else {
+        panic!("loop row must point to a statement");
+    };
     assert_eq!(
-        product.loop_membership().source().site().node().segments(),
+        loop_site.node().segments(),
         &[crate::mir::resolved_semantics::SourcePathSegmentV1::Body(1)]
     );
     for role in [
@@ -113,6 +122,7 @@ fn iteration_local_closure_is_exactly_one_read_in_the_loop_body_scope() {
     let ledger = CallableSemanticSourceLedgerView::from_forest(input.forest(), input.owner())
         .expect("source ledger");
     let membership = ledger.only_loop_site().expect("one loop");
+    let loop_scope = membership.scope_region().scope();
     let completion = verify_function_completion_v1(input).expect("completion");
     let product = DynamicFullBodySourceIssuerV1::issue(input, membership, completion)
         .expect("full source inventory");
@@ -127,7 +137,7 @@ fn iteration_local_closure_is_exactly_one_read_in_the_loop_body_scope() {
     assert_eq!(
         verify_iteration_local_source_closure(
             input,
-            product.loop_membership().scope_region().scope(),
+            loop_scope,
             binding,
             read,
         ),
@@ -145,7 +155,7 @@ fn iteration_local_closure_is_exactly_one_read_in_the_loop_body_scope() {
     assert_eq!(
         verify_iteration_local_source_closure(
             input,
-            product.loop_membership().scope_region().scope(),
+            loop_scope,
             binding,
             profile_expr_site(
                 &product,

@@ -58,7 +58,6 @@ impl WholeSourceMethodObservationUnavailableV1 {
 #[derive(Debug)]
 pub(crate) struct VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
     declarations: &'catalog VerifiedSameModuleCallableDeclarationCatalogV1,
-    observed_callers: Box<[CanonicalSameModuleCallableKeyV1]>,
     calls: BTreeMap<
         (CanonicalSameModuleCallableKeyV1, SourceExprSiteV1),
         VerifiedWholeSourceMethodCallSiteV1<'catalog>,
@@ -84,12 +83,11 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
             return Err(WholeSourceStaticCallTargetInventoryErrorV1::ImportCatalogMismatch);
         }
 
-        let (observed_callers, calls, first_method_observation_unavailable) =
+        let (calls, first_method_observation_unavailable) =
             observe_all_calls(declarations, file_brands)?;
         let targets = seal_static_targets(declarations, imports, &calls)?;
         Ok(Self {
             declarations,
-            observed_callers,
             calls,
             first_method_observation_unavailable,
             targets,
@@ -107,13 +105,6 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
         &self,
     ) -> impl Iterator<Item = &VerifiedWholeSourceMethodCallSiteV1<'catalog>> {
         self.calls.values()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn observed_callers(
-        &self,
-    ) -> impl Iterator<Item = &CanonicalSameModuleCallableKeyV1> {
-        self.observed_callers.iter()
     }
 
     pub(crate) fn target(
@@ -134,13 +125,6 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
         self.targets
     }
 
-
-    #[cfg(test)]
-    pub(crate) const fn first_method_observation_unavailability(
-        &self,
-    ) -> Option<&WholeSourceMethodObservationUnavailableV1> {
-        self.first_method_observation_unavailable.as_ref()
-    }
 
     /// Source-complete, conservative zero-incoming static projection for one
     /// closed App executable. An exact call to a different canonical method
@@ -258,7 +242,6 @@ fn observe_all_calls<'catalog>(
     file_brands: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
 ) -> Result<
     (
-        Box<[CanonicalSameModuleCallableKeyV1]>,
         BTreeMap<
             (CanonicalSameModuleCallableKeyV1, SourceExprSiteV1),
             VerifiedWholeSourceMethodCallSiteV1<'catalog>,
@@ -267,11 +250,9 @@ fn observe_all_calls<'catalog>(
     ),
     WholeSourceStaticCallTargetInventoryErrorV1,
 > {
-    let mut observed_callers = Vec::with_capacity(declarations.len());
     let mut calls = BTreeMap::new();
     let mut first_method_observation_unavailable = None;
     for (caller, declaration) in declarations.declarations() {
-        observed_callers.push(caller.clone());
         let receiver_policy =
             SameModuleCallableSourceReceiverPolicyV1::from_namespace(caller.namespace())
                 .into_shadow_policy();
@@ -333,7 +314,6 @@ fn observe_all_calls<'catalog>(
         }
     }
     Ok((
-        observed_callers.into_boxed_slice(),
         calls,
         first_method_observation_unavailable,
     ))

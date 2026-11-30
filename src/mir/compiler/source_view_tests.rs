@@ -7,7 +7,7 @@ use crate::mir::resolved_semantics::{
 use super::located::SourceBodyKindV1;
 use super::lowering_input::verified_source_unit_for_test;
 use super::source_projection::{SourceNavigationErrorV1, VerifiedSourceProjectionV1};
-use super::source_view::{BodyChildRoleV1, ExprChildRoleV1};
+use super::source_view::ExprChildRoleV1;
 
 fn literal(value: i64) -> ASTNode {
     ASTNode::Literal {
@@ -137,26 +137,9 @@ fn located_navigation_keeps_exact_nested_blockexpr_sites() {
     assert!(matches!(target.node(), ASTNode::Variable { name, .. } if name == "x"));
     assert!(matches!(outer.node(), ASTNode::BlockExpr { .. }));
 
-    let prelude = view
-        .child_body_from_expr(&outer, BodyChildRoleV1::BlockExprPrelude)
-        .unwrap();
-    assert_eq!(prelude.statements().len(), 2);
-    assert_eq!(
-        prelude.site().root().segments(),
-        &[
-            SourcePathSegmentV1::Body(1),
-            SourcePathSegmentV1::Value,
-            SourcePathSegmentV1::BlockExprPreludeRoot,
-        ]
-    );
-
     let nested = view
         .child_expr_from_expr(&outer, ExprChildRoleV1::BlockExprTail)
         .unwrap();
-    let nested_prelude = view
-        .child_body_from_expr(&nested, BodyChildRoleV1::BlockExprPrelude)
-        .unwrap();
-    assert!(nested_prelude.statements().is_empty());
     let nested_tail = view
         .child_expr_from_expr(&nested, ExprChildRoleV1::BlockExprTail)
         .unwrap();

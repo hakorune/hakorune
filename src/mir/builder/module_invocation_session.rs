@@ -138,11 +138,6 @@ impl BuilderInvocationConfigV1 {
         }
     }
 
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn core_id_seed(&self) -> &BuilderCoreIdSeedV1 {
-        &self.core_id_seed
-    }
-
     pub(in crate::mir::builder) fn repl_mode(&self) -> bool {
         self.repl_mode
     }

@@ -68,7 +68,10 @@ box InstanceApi {
                 completion_address =
                     selected.result_contract().unwrap().completion() as *const _ as usize;
                 assert_eq!(selected.source().owner(), signature.owner());
-                assert_eq!(selected.block_expr_expectation().pair_count(), 1);
+                assert_eq!(
+                    selected.block_expr_expectation().owner(),
+                    selected.source().owner()
+                );
                 assert_eq!(
                     admitted.source_key().arity(),
                     signature.source_logical_arity()

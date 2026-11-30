@@ -22,7 +22,6 @@ pub(crate) use loop_call_fault::{issue_loop_expression_fault_continuation_v1, Lo
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NewFaultContinuationV1 {
     site: crate::mir::resolved_semantics::OwnedExprSiteV1,
-    source_scope: crate::mir::resolved_semantics::ScopeId,
     target_function: RegionId,
     crossed_scopes: Box<[crate::mir::resolved_semantics::ScopeId]>,
 }
@@ -30,10 +29,6 @@ pub(crate) struct NewFaultContinuationV1 {
 impl NewFaultContinuationV1 {
     pub(crate) fn site(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 {
         &self.site
-    }
-    #[cfg(test)]
-    pub(crate) fn source_scope(&self) -> crate::mir::resolved_semantics::ScopeId {
-        self.source_scope
     }
     pub(crate) fn target_function(&self) -> RegionId {
         self.target_function
@@ -101,7 +96,6 @@ pub(crate) fn issue_new_fault_continuation_v1(
     }
     Ok(NewFaultContinuationV1 {
         site: site.clone(),
-        source_scope: scope,
         target_function: target,
         crossed_scopes: Box::default(),
     })
@@ -219,7 +213,6 @@ fn issue_destinationless_new_fault_v1(
     let crossed_scopes = prove_outward_scope_ancestry(function, scope, roots.body_pair().scope())?;
     Ok(NewFaultContinuationV1 {
         site: site.clone(),
-        source_scope: scope,
         target_function: target,
         crossed_scopes,
     })
@@ -272,20 +265,12 @@ pub(crate) enum FunctionExitCoverageV1 {
     ExactExplicitUnitSetWithImplicitEnd { count: u32 },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ReturnExitRelationV1 {
-    NotRequired,
-    ExistingExactNumericDeferred,
-    DeclaredContractDeferred,
-}
-
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct SealedFunctionExitContractV1 {
     owner: FunctionOwnerIdV1,
     declared_result: DeclaredFunctionResultContractV1,
     disposition: SealedFunctionExitDispositionV1,
     coverage: FunctionExitCoverageV1,
-    return_contract_relation: ReturnExitRelationV1,
     _seal: SealedFunctionExitContractSealV1,
 }
 
@@ -299,25 +284,11 @@ impl SealedFunctionExitContractV1 {
         disposition: SealedFunctionExitDispositionV1,
         coverage: FunctionExitCoverageV1,
     ) -> Self {
-        let return_contract_relation = match &declared_result {
-            DeclaredFunctionResultContractV1::Unannotated
-            | DeclaredFunctionResultContractV1::Void => ReturnExitRelationV1::NotRequired,
-            DeclaredFunctionResultContractV1::Annotated(name)
-                if crate::mir::type_contracts::return_exit::
-                    exact_numeric_return_exit_relation_expected(Some(name.as_ref())) =>
-            {
-                ReturnExitRelationV1::ExistingExactNumericDeferred
-            }
-            DeclaredFunctionResultContractV1::Annotated(_) => {
-                ReturnExitRelationV1::DeclaredContractDeferred
-            }
-        };
         Self {
             owner,
             declared_result,
             disposition,
             coverage,
-            return_contract_relation,
             _seal: SealedFunctionExitContractSealV1,
         }
     }
@@ -337,11 +308,6 @@ impl SealedFunctionExitContractV1 {
     pub(crate) const fn coverage(&self) -> FunctionExitCoverageV1 {
         self.coverage
     }
-
-    #[cfg(test)]
-    pub(crate) const fn return_contract_relation(&self) -> ReturnExitRelationV1 {
-        self.return_contract_relation
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -357,7 +323,6 @@ pub(crate) struct VerifiedTerminalReturnV1 {
     target_function: RegionId,
     value: TerminalReturnValueV1,
     cleanup: ResolvedCleanupObligationsV1,
-    unreachable_suffix_count: u32,
     exit_contract: SealedFunctionExitContractV1,
 }
 
@@ -467,16 +432,6 @@ impl VerifiedFunctionCompletionV1 {
         )
     }
 
-
-    #[cfg(test)]
-    pub(crate) const fn unreachable_suffix_count(&self) -> u32 {
-        match self {
-            Self::ExplicitReturn(contract) => contract.unreachable_suffix_count,
-            Self::ExplicitReturns(_) => 0,
-            Self::ExplicitUnitSetWithImplicitEnd(_) => 0,
-            Self::ImplicitVoid(_) => 0,
-        }
-    }
 
     pub(crate) const fn implicit_body_end(&self) -> Option<(&SourceBodySiteV1, u32)> {
         match self {
@@ -679,7 +634,6 @@ pub(crate) fn verify_function_completion_v1(
                         target_function,
                         value,
                         cleanup: ResolvedCleanupObligationsV1::explicit_empty(),
-                        unreachable_suffix_count: 0,
                         exit_contract: SealedFunctionExitContractV1::new(
                             input.owner(),
                             declared_result,

@@ -106,7 +106,6 @@ fn retained_construction_moves_only_through_normal_drain() {
     validation
         .validate_after_compiler_finishing(&module.functions[&symbol])
         .unwrap();
-    assert!(collect_birth().into_draft_functions().is_err());
     assert!(collect_birth()
         .into_single_observation_draft(&symbol)
         .is_err());

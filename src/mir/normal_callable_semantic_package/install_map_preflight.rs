@@ -1,7 +1,6 @@
 //! Precommit use of existing root and Local products; no semantic issuance.
 use super::super::map_lifecycle_undertaking::{
     verify_map_lifecycle_undertaking, MapCallEdgeContractV1, MapCallEdgeKindV1,
-    MapLifecycleUndertakingV1,
 };
 use super::*;
 use crate::mir::builder::BuilderInstallConsumerV1;
@@ -12,7 +11,7 @@ use crate::mir::resolved_semantics::{BindingOriginV1, ResolvedLexicalRefV1, Sour
 impl VerifiedNormalCallableSemanticPackageV1 {
     /// Describe every sealed member's Map obligations and verify the
     /// selected lowering consumer's declared capability covers all of
-    /// them, returning the sealed undertaking for the install product.
+    /// them before admitting the install.
     /// The undertaking — never AppMain reachability — is the deep-callee
     /// coverage criterion: obligations enumerate from sealed batch
     /// membership, and every declared MapLiteral site must carry a
@@ -20,8 +19,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
     pub(super) fn preflight_map_install(
         &self,
         selected_consumer: Option<&BuilderInstallConsumerV1>,
-    ) -> Result<Option<MapLifecycleUndertakingV1>, NormalCallableSemanticPackageInstallIssueV1>
-    {
+    ) -> Result<(), NormalCallableSemanticPackageInstallIssueV1> {
         use NormalCallableSemanticPackageInstallIssueV1 as Issue;
         if selected_consumer.is_none() {
             if let Some(site) = self.map_read_facts.first_site().cloned() {
@@ -32,9 +30,9 @@ impl VerifiedNormalCallableSemanticPackageV1 {
             .describe_map_lifecycle_obligations()
             .map_err(Issue::MapObligationDescribe)?;
         if obligations.is_empty() {
-            return Ok(None);
+            return Ok(());
         }
-        let undertaking = verify_map_lifecycle_undertaking(
+        verify_map_lifecycle_undertaking(
             &obligations,
             BuilderInstallConsumerV1::map_lifecycle_capability(),
         )
@@ -115,7 +113,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
                 }
             }
         }
-        let undertaking = undertaking.with_call_edges(call_edges);
         for owner in obligations.iter().map(|row| row.owner()) {
             let declaration = self.batch.unique_declaration_for_owner(owner).ok().flatten()
                 .ok_or(Issue::MapLifecycleConsumerMissing)?;
@@ -197,6 +194,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
                 })
                 .map_err(|_| Issue::BatchLoan)??;
         }
-        Ok(Some(undertaking))
+        Ok(())
     }
 }

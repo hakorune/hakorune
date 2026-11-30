@@ -178,7 +178,7 @@ mod tests {
             for selector in ["probe", "sink"] {
                 let binding = formal(&package, selector);
                 assert!(
-                    ingress.formal_integer_agreement(binding),
+                    selected_integer_agreement(&package, ingress, binding),
                     "{selector}: {actual}"
                 );
                 assert!(ingress.formal_object_view(binding).is_none());
@@ -211,7 +211,7 @@ mod tests {
             assert_eq!(ingress.source_value_sum_v1(capacity).is_some_and(|sum|
                 sum.alternatives() == &BTreeSet::from([SourceValueAlternativeV1::SignedI64])), expected,
                 "SAME New census must retain nested, hidden and empty participants: {main}/{other}");
-            assert!(!ingress.formal_integer_agreement(capacity), "source New proof grants no selected borrowed transport");
+            assert!(!selected_integer_agreement(&package, ingress, capacity), "source New proof grants no selected borrowed transport");
         }
         for scalar in ["i64", "usize"] {
             let package = issue_with_brand_catalog(&format!(
@@ -254,7 +254,7 @@ mod tests {
                 .as_ref()
                 .unwrap();
             let binding = formal(&package, "probe");
-            assert!(!ingress.formal_integer_agreement(binding), "{tail}");
+            assert!(!selected_integer_agreement(&package, ingress, binding), "{tail}");
             assert!(ingress.formal_object_view(binding).is_none(), "{tail}");
             assert_eq!(
                 ingress
@@ -286,7 +286,6 @@ mod tests {
                     row.callee == formal.owner() && row.source.is_pending()).unwrap().call.clone();
                 match change {
                     0 => {
-                        assert!(!ingress.formal_integer_agreement(formal), "real Pending has no selected formal agreement");
                         assert_eq!(ingress.candidate_integer_agreement(formal), expected, "Pending: {actual}");
                         let (_, selected_integers, _) = ingress.original_formal_seeds.selected_views_v1(
                             &ingress.array_sources, &package.batch, &package.instance_constructors,
@@ -327,7 +326,7 @@ mod tests {
             ingress.formal_object_view(binding).unwrap().class(),
             "Token"
         );
-        assert!(!ingress.formal_integer_agreement(binding));
+        assert!(!selected_integer_agreement(&package, ingress, binding));
         // A conditional result contributes BOTH Fresh and its exact Forward
         // anchor. Even a valid Fresh class cannot erase a foreign/scalar anchor.
         let p = formal(&package, "probe");
@@ -366,7 +365,7 @@ mod tests {
         for selector in ["probe", "sink"] {
             let binding = formal(&package, selector);
             assert!(ingress.formal_object_view(binding).is_none());
-            assert!(!ingress.formal_integer_agreement(binding));
+            assert!(!selected_integer_agreement(&package, ingress, binding));
         }
     }
 
@@ -496,7 +495,7 @@ mod tests {
                 .unwrap()
                 .as_ref()
                 .unwrap();
-            assert!(ingress.formal_integer_agreement(binding));
+            assert!(selected_integer_agreement(&package, ingress, binding));
             assert!(ingress.candidate_integer_agreement(binding));
             assert_eq!(ingress.candidate_i64_source_agreement(binding), scalar == "i64",
                 "forwarded usize remains source Integer without signed result credit");

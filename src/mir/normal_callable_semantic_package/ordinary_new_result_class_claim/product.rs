@@ -140,16 +140,6 @@ impl VerifiedSourceCallableResultFactsV1 {
     ) -> Option<&BTreeSet<OwnedExprSiteV1>> {
         self.child_construction_sites_complete.then(|| self.child_construction_sites.get(&parent)).flatten()
     }
-    #[cfg(test)]
-    pub(crate) fn construction_child_relation(
-        &self,
-        outer: &OwnedExprSiteV1,
-        field: hakorune_mir_defs::CanonicalFieldRefV1,
-    ) -> Option<&super::child_relation::SourceConstructionChildRelationV1> {
-        self.child_relations
-            .get(&(outer.clone(), field))
-            .map(std::rc::Rc::as_ref)
-    }
     /// Lend the SAME relation allocation through argument materialization.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn construction_child_relation_loans(
         &self,

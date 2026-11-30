@@ -337,7 +337,11 @@ fn consuming_install_and_port_enforce_exact_selected_coverage() {
         .expect("same installed catalog");
     port.with_selected_lowering_input(&key, |input| {
         assert_eq!(input.parameter_contracts().len(), 1);
-        assert!(input.source().callable_header().is_none());
+        assert!(input
+            .source()
+            .callable_index()
+            .and_then(|index| index.header_for_owner(input.source().owner()))
+            .is_none());
         let identity = input.source_identity();
         assert_eq!(identity.owner(), input.source().owner());
         assert_eq!(

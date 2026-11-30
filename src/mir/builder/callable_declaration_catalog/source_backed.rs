@@ -371,7 +371,6 @@ pub(in crate::mir) fn issue_source_backed_same_module_callable_catalog_v1(
             let selected_source_inventory = VerifiedSelectedNormalCallableSourceInventoryV1::seal(
                 brand.clone(),
                 selected_rows,
-                Vec::new(),
             );
             Ok(VerifiedSourceBackedSameModuleCallableCatalogV1 {
                 catalog: VerifiedSameModuleCallableDeclarationCatalogV1 {

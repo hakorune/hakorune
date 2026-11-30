@@ -24,7 +24,7 @@ pub(crate) use key::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespa
 pub(crate) use selected_role::SelectedCallableConsumptionRoleV1;
 pub(crate) use selected_source_inventory::SelectedNormalCallableKeyV1;
 pub(crate) use selected_source_inventory::{
-    SelectedCallableSemanticBlockerV1, SelectedNormalCallableSourceSiteV1,
+    SelectedNormalCallableSourceSiteV1,
     SelectedTopLevelFunctionKeyV1, VerifiedSelectedNormalCallableSourceInventoryV1,
 };
 pub(in crate::mir) use source_backed::issue_source_backed_same_module_callable_catalog_v1;

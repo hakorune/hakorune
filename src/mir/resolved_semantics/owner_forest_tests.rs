@@ -4,7 +4,8 @@ use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span};
 
 use super::ids::FunctionOwnerIssuerV1;
 use super::owner_forest::{
-    OwnerParentEdgeV1, SemanticOwnerForestDraftV1, SemanticOwnerForestVerificationErrorV1,
+    assert_normalized_upvar_observations, OwnerParentEdgeV1, SemanticOwnerForestDraftV1,
+    SemanticOwnerForestVerificationErrorV1,
 };
 use super::tests::sample_verified_for_owner_forest;
 use super::{
@@ -13,6 +14,16 @@ use super::{
     ResolvedControlTransferV1, ResolvedExitSiteV1, ResolvedLexicalRefV1, SourceBindingSiteV1,
     SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1, UpvarAccessKindV1,
 };
+
+pub(crate) fn child_for_definition(
+    forest: &super::VerifiedSemanticOwnerForestV1,
+    site: &OwnedExprSiteV1,
+) -> Option<super::FunctionOwnerIdV1> {
+    forest.owners().find_map(|(owner, _)| {
+        let parent = forest.parent(owner)?;
+        (parent.definition_site() == site).then_some(owner)
+    })
+}
 
 fn function(body: Vec<ASTNode>) -> ASTNode {
     function_with_signature(body, &[], false)
@@ -124,7 +135,7 @@ fn seal_derives_roots_and_child_index_from_primary_topology() {
     let forest = draft.seal().unwrap();
 
     assert_eq!(forest.roots(), &[parent]);
-    assert_eq!(forest.child_at(&definition_site), Some(child));
+    assert_eq!(child_for_definition(&forest, &definition_site), Some(child));
     assert_eq!(forest.parent(child).unwrap().parent_owner(), parent);
     assert_eq!(forest.owner_count(), 2);
 }
@@ -188,7 +199,7 @@ fn resolver_seals_one_noncapturing_lambda_as_a_child_owner() {
             SourcePathSegmentV1::Initializer(0),
         ])),
     );
-    let child = forest.child_at(&definition_site).unwrap();
+    let child = child_for_definition(&forest, &definition_site).unwrap();
     let child_product = forest.owner(child).unwrap();
     let parameter = child_product
         .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
@@ -260,7 +271,7 @@ fn resolver_seals_read_only_ancestor_use_as_structural_upvar() {
             SourcePathSegmentV1::Initializer(0),
         ])),
     );
-    let child = forest.child_at(&definition).unwrap();
+    let child = child_for_definition(&forest, &definition).unwrap();
     let use_site = SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(vec![
         SourcePathSegmentV1::LambdaBody(0),
         SourcePathSegmentV1::Value,
@@ -292,14 +303,13 @@ fn resolver_seals_outer_parameter_read_as_structural_upvar() {
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let root = forest.roots()[0];
-    let child = forest
-        .child_at(&OwnedExprSiteV1::new(
-            root,
-            expr_site(vec![
-                SourcePathSegmentV1::Body(0),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        root,
+        expr_site(vec![
+            SourcePathSegmentV1::Body(0),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
     let use_site = expr_site(vec![
         SourcePathSegmentV1::LambdaBody(0),
@@ -343,14 +353,13 @@ fn resolver_deduplicates_multiple_reads_and_rebinds_of_the_same_structural_upvar
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let root = forest.roots()[0];
-    let child = forest
-        .child_at(&OwnedExprSiteV1::new(
-            root,
-            expr_site(vec![
-                SourcePathSegmentV1::Body(1),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        root,
+        expr_site(vec![
+            SourcePathSegmentV1::Body(1),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
     let child_product = forest.owner(child).unwrap();
     let lhs = expr_site(vec![
@@ -372,11 +381,12 @@ fn resolver_deduplicates_multiple_reads_and_rebinds_of_the_same_structural_upvar
 
     assert_eq!(lhs_upvar, rhs_upvar);
     assert_eq!(forest.upvars(), &[lhs_upvar]);
-    assert_eq!(forest.upvar_observations().len(), 3);
-    assert!(forest
-        .upvar_observations()
-        .iter()
-        .any(|row| row.access() == UpvarAccessKindV1::Rebind));
+    let rebind = expr_site(vec![SourcePathSegmentV1::LambdaBody(0), SourcePathSegmentV1::Target]);
+    assert_normalized_upvar_observations(&forest, lhs_upvar, &[
+        (rebind, UpvarAccessKindV1::Rebind),
+        (lhs, UpvarAccessKindV1::Read),
+        (rhs, UpvarAccessKindV1::Read),
+    ]);
     let demands = forest.ordered_capture_demands(child);
     assert_eq!(demands.len(), 1);
     assert_eq!(demands[0].source_binding(), lhs_upvar.source());
@@ -407,23 +417,21 @@ fn resolver_flattens_grandparent_rebind_to_the_original_binding_ref() {
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let root = forest.roots()[0];
-    let parent = forest
-        .child_at(&OwnedExprSiteV1::new(
-            root,
-            expr_site(vec![
-                SourcePathSegmentV1::Body(1),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let parent = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        root,
+        expr_site(vec![
+            SourcePathSegmentV1::Body(1),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
-    let child = forest
-        .child_at(&OwnedExprSiteV1::new(
-            parent,
-            expr_site(vec![
-                SourcePathSegmentV1::LambdaBody(0),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        parent,
+        expr_site(vec![
+            SourcePathSegmentV1::LambdaBody(0),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
     let target_site = expr_site(vec![
         SourcePathSegmentV1::LambdaBody(0),
@@ -449,10 +457,7 @@ fn resolver_flattens_grandparent_rebind_to_the_original_binding_ref() {
     assert_eq!(upvar.source(), source);
     assert_ne!(upvar.source().owner(), parent);
     assert_eq!(forest.upvars(), &[*upvar]);
-    assert_eq!(
-        forest.upvar_observations()[0].access(),
-        UpvarAccessKindV1::Rebind
-    );
+    assert_normalized_upvar_observations(&forest, *upvar, &[(target_site, UpvarAccessKindV1::Rebind)]);
 }
 
 #[test]
@@ -476,14 +481,13 @@ fn resolver_child_local_shadow_prevents_structural_upvar() {
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     let root = forest.roots()[0];
-    let child = forest
-        .child_at(&OwnedExprSiteV1::new(
-            root,
-            expr_site(vec![
-                SourcePathSegmentV1::Body(1),
-                SourcePathSegmentV1::Initializer(0),
-            ]),
-        ))
+    let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
+        root,
+        expr_site(vec![
+            SourcePathSegmentV1::Body(1),
+            SourcePathSegmentV1::Initializer(0),
+        ]),
+    ))
         .unwrap();
     let child_product = forest.owner(child).unwrap();
     let use_site = expr_site(vec![
@@ -547,17 +551,11 @@ fn resolver_seals_simple_outer_rebind_as_one_upvar_observation() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let observation = &forest.upvar_observations()[0];
-
-    assert_eq!(forest.upvars(), &[observation.upvar()]);
-    assert_eq!(observation.access(), UpvarAccessKindV1::Rebind);
-    assert_eq!(
-        observation.site().site(),
-        &expr_site(vec![
-            SourcePathSegmentV1::LambdaBody(0),
-            SourcePathSegmentV1::Target,
-        ])
-    );
+    let [upvar] = forest.upvars() else {
+        panic!("one upvar");
+    };
+    let target = expr_site(vec![SourcePathSegmentV1::LambdaBody(0), SourcePathSegmentV1::Target]);
+    assert_normalized_upvar_observations(&forest, *upvar, &[(target, UpvarAccessKindV1::Rebind)]);
 }
 
 #[test]
@@ -576,14 +574,14 @@ fn resolver_records_compound_outer_assignment_as_read_and_rebind_at_one_site() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let observations = forest.upvar_observations();
-
-    assert_eq!(forest.upvars().len(), 1);
-    assert_eq!(observations.len(), 2);
-    assert_eq!(observations[0].site(), observations[1].site());
-    assert_eq!(observations[0].upvar(), observations[1].upvar());
-    assert_eq!(observations[0].access(), UpvarAccessKindV1::Read);
-    assert_eq!(observations[1].access(), UpvarAccessKindV1::Rebind);
+    let [upvar] = forest.upvars() else {
+        panic!("one upvar");
+    };
+    let target = expr_site(vec![SourcePathSegmentV1::LambdaBody(0), SourcePathSegmentV1::Target]);
+    assert_normalized_upvar_observations(&forest, *upvar, &[
+        (target.clone(), UpvarAccessKindV1::Read),
+        (target, UpvarAccessKindV1::Rebind),
+    ]);
 }
 
 #[test]
@@ -665,10 +663,10 @@ fn normalized_forest_with_structural_upvars_is_independent_of_owner_issuer_brand
     assert_ne!(first.roots(), second.roots());
     assert_eq!(first.upvars().len(), 1);
     assert_eq!(second.upvars().len(), 1);
-    assert!(first
-        .upvar_observations()
-        .iter()
-        .any(|row| row.access() == UpvarAccessKindV1::Rebind));
+    let [demand] = first.ordered_capture_demands(first.upvars()[0].capturing_owner()) else {
+        panic!("one capture demand");
+    };
+    assert_eq!(demand.first_access(), UpvarAccessKindV1::Rebind);
     assert_ne!(first.upvars(), second.upvars());
     assert_eq!(first.normalized_graph(), second.normalized_graph());
 }

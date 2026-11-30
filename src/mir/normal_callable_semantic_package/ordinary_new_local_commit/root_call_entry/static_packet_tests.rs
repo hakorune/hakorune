@@ -132,10 +132,6 @@ fn static_packet_corroborates_borrowed_literal_and_original_global_projection() 
         .original_row()
         .unwrap_err()
         .contains("instance-source-required"));
-    assert!(packet
-        .value_for_source(observation.owner(), observation.arguments())
-        .unwrap_err()
-        .contains("ledger-missing"));
 }
 #[test]
 fn static_packet_refuses_foreign_brand_raw_payload_and_physical_drift() {

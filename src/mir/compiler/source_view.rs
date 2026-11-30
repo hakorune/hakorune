@@ -237,15 +237,6 @@ impl<'a> FunctionSourceViewV1<'a> {
     }
 
     #[cfg(test)]
-    pub(crate) fn child_body_from_expr(
-        self,
-        parent: &LocatedExprV1<'a>,
-        role: BodyChildRoleV1,
-    ) -> Result<LocatedBodyV1<'a>, SourceNavigationErrorV1> {
-        self.child_body(parent.owner(), parent.site().node(), parent.node(), role)
-    }
-
-    #[cfg(test)]
     pub(crate) fn child_function(
         self,
         lambda: &LocatedExprV1<'a>,
@@ -259,12 +250,14 @@ impl<'a> FunctionSourceViewV1<'a> {
             });
         }
         let owned_site = OwnedExprSiteV1::new(self.owner, lambda.site().clone());
-        let child = self.forest.child_at(&owned_site).ok_or_else(|| {
-            SourceNavigationErrorV1::InvalidSite {
-                owner: self.owner,
-                site: lambda.site().node().clone(),
-                reason: "lambda_child_owner_missing",
-            }
+        let child = crate::mir::resolved_semantics::owner_forest_tests::child_for_definition(
+            self.forest,
+            &owned_site,
+        )
+        .ok_or_else(|| SourceNavigationErrorV1::InvalidSite {
+            owner: self.owner,
+            site: lambda.site().node().clone(),
+            reason: "lambda_child_owner_missing",
         })?;
         let owner_root = self.projection.owner_root(self.unit_syntax_root, child)?;
         Ok(Self {

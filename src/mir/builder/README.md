@@ -1779,42 +1779,6 @@ result ID. This preparation issues no source, guard, entry or physical ABI
 permission. Guarded Mul requires its original source/ordered-child/guard proof
 and complete independent physical closure before accepted draft activation.
 
-For the selected Static I64 Loop V2, the cataloged function entry consumes
-the package's one-take source/Home product before route classification or
-function draft effects. The exact resolver Loop site, original Static loans
-and common Recipe/JoinSig remain its authority. Other methods retain their
-existing route. The selected entry prepares detached DraftSeal projection and
-preflights the exact entry-call group and body-call packet before collector
-admission.
-The raw Loop stop remains fail-closed if reached without the function-entry
-handoff, and cannot retry another route after source evidence is consumed.
-The same entry now joins the package's checked OpaqueHandle source receipt to
-its scoped physical signature loan: one Static formal, no receiver, lane 0,
-`OrdinaryScalar`, ordinal 0, and the exact resolver binding must agree.
-`OrdinaryScalar` alone is not tagged-carrier authority. The same package's
-result-catalog I64 row and complete unannotated value-return set authorize
-the physical result. The canonical owner installs a selected shell with
-one `BorrowedTaggedValue` `%0` and I64 result, preserving the original
-source declaration and absent result annotation in metadata. The same draft
-materializes the original header, body, backedge and tail, seals each canonical
-CFG/SSA block, verifies both Completion exits, and prepares the exact-two
-detached DraftSeal projection. Collector success commits the preflighted entry
-group and body packet to the existing ledger, then restores the parent;
-collector failure restores the parent without packet retention. This grants
-no finished body-call carrier, final incoming coverage or production EXE.
-Its effect mask remains a conservative upper bound until packet/effect proof.
-Before collection, the selected source cohort corroborates result-publication
-handoffs for its four original Static call sites (entry, header, body, tail).
-The detached header and tail must retain their exact zero-argument I64 Invoke
-and NormalResult. One catalog-branded batch take consumes all four rows only
-after collector admission and signature checks succeed.
-The selected detached projection now lends the original entry and body Invoke
-bindings to the existing child `PhysicalBoundary`. Only the exact body block
-may carry a leading single-predecessor PHI; normal child capture still rejects
-that shape. The retained body Invoke now projects through the child's
-`FinishingChecked` bindings to one finished coordinate; a missing or duplicate
-producer rejects. Root publication and final incoming coverage remain open.
-
 The selected root graph delegates cleanup suffix construction to its existing
 `ordinary_new_admission/selected/root_graph.rs` writer owner. The caller supplies
 the clean continuation; this physical helper preserves original operation-index

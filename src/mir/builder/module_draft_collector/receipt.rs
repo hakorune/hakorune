@@ -4,7 +4,6 @@
 //! preflighted, infallible commit. It is an ephemeral completion witness, not
 //! a second draft store or a publication/retry capability.
 
-use super::super::module_invocation_identity::ModuleInvocationBrandV1;
 use super::{DraftPublicationPolicyV1, FunctionDraftKeyV1};
 
 #[cfg(test)]
@@ -30,7 +29,6 @@ pub(in crate::mir) struct CollectedDraftAdmissionReceiptV1 {
     arity: usize,
     policy: DraftPublicationPolicyV1,
     replacement: CollectedDraftReplacementDispositionV1,
-    collector_brand: Option<ModuleInvocationBrandV1>,
     _seal: CollectedDraftAdmissionReceiptSealV1,
 }
 
@@ -46,7 +44,6 @@ impl CollectedDraftAdmissionReceiptV1 {
         arity: usize,
         policy: DraftPublicationPolicyV1,
         replacement: CollectedDraftReplacementDispositionV1,
-        collector_brand: Option<ModuleInvocationBrandV1>,
     ) -> Self {
         Self {
             key,
@@ -54,7 +51,6 @@ impl CollectedDraftAdmissionReceiptV1 {
             arity,
             policy,
             replacement,
-            collector_brand,
             _seal: CollectedDraftAdmissionReceiptSealV1,
         }
     }
@@ -81,10 +77,6 @@ impl CollectedDraftAdmissionReceiptV1 {
         &self.replacement
     }
 
-    #[cfg(test)]
-    pub(in crate::mir::builder) const fn collector_brand(&self) -> Option<ModuleInvocationBrandV1> {
-        self.collector_brand
-    }
 }
 
 /// Test-only exact view used to prove that rejected receipt paths preserve

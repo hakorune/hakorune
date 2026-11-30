@@ -43,7 +43,6 @@ pub(super) fn observe_initializer<E>(
     binding: BindingRefV1,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
-    covered: &[SourceStmtSiteV1],
     unavailable: &mut Option<HomePrefixUnavailableV1>,
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -80,7 +79,7 @@ pub(super) fn observe_initializer<E>(
         Some(issue) => Err(issue.clone()),
         None => issue_new_fault_continuation_v1(input, site)
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
-            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, homes, &[], outward_fault, covered)),
+            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, homes, &[], outward_fault)),
     };
     if let Err(issue) = &prefix {
         unavailable.get_or_insert(issue.clone());

@@ -161,15 +161,19 @@ fn non_app_main_map_owner_installs_with_covered_obligations() {
         } }",
     )
     .expect("mixed AppMain and ordinary Map source");
-    let mut context = CompilationContext::new();
-    let installed = package
-        .prepare_install_with_consumer(&mut context, None)
-        .map(|prepared| prepared.commit())
-        .expect("covered per-owner obligations admit install");
-    let undertaking = installed
-        .map_lifecycle_undertaking()
-        .expect("Map owners seal one undertaking");
+    let obligations = package.describe_map_lifecycle_obligations().unwrap();
+    let undertaking = super::map_lifecycle_undertaking::verify_map_lifecycle_undertaking(
+        &obligations,
+        crate::mir::builder::BuilderInstallConsumerV1::map_lifecycle_capability(),
+    )
+    .expect("Map owners seal one undertaking");
     assert_eq!(undertaking.owners().len(), 2);
+
+    let mut context = CompilationContext::new();
+    package
+        .prepare_install_with_consumer(&mut context, None)
+        .expect("covered per-owner obligations admit install")
+        .commit();
 }
 
 #[test]
@@ -280,7 +284,13 @@ fn map_completion_retains_transfer_replacement_and_fault_successors() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             assert_eq!(
-                map.source_scope(),
+                crate::mir::resolved_control_flow::map_source_outward(
+                    input,
+                    map.site(),
+                    map.local_binding().unwrap()
+                )
+                .unwrap()
+                .0,
                 input.function().lowering_roots().body_pair().scope()
             );
             assert_eq!(map.target_function(), input.function().function_region());

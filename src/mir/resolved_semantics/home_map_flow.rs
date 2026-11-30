@@ -4,7 +4,7 @@ use super::local_call_flow::LocalCallObservationV1;
 use super::terminal_relation::{array_literal_element_count, map_literal_keys};
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
-use crate::mir::resolved_semantics::{RegionId, ScopeId, SourcePathSegmentV1};
+use crate::mir::resolved_semantics::{RegionId, SourcePathSegmentV1};
 
 #[path = "home_lifecycle_prefix.rs"]
 mod lifecycle_prefix;
@@ -267,7 +267,6 @@ pub(crate) enum MapDestinationV1 {
 pub(crate) struct MapHomeFlow {
     site: OwnedExprSiteV1,
     destination: MapDestinationV1,
-    source_scope: ScopeId,
     target_function: RegionId,
     outer: Box<[MapOuterHome]>,
     entries: Box<[MapHomeEntry]>,
@@ -290,10 +289,6 @@ impl MapHomeFlow {
             | MapDestinationV1::CallArgument { .. }
             | MapDestinationV1::ContainedIn { .. } => None,
         }
-    }
-    #[cfg(test)]
-    pub(crate) fn source_scope(&self) -> ScopeId {
-        self.source_scope
     }
     pub(crate) fn target_function(&self) -> RegionId {
         self.target_function
@@ -643,7 +638,7 @@ pub(super) fn observe_map<E>(
             crate::mir::resolved_control_flow::map_contained_outward(input, site, parent, role)
         }
     };
-    let Ok((source_scope, target_function)) = outward else {
+    let Ok((_, target_function)) = outward else {
         return Ok(Err(HomePrefixUnavailableV1::SourceMismatch));
     };
     let mut remaining = HomesV1::snapshot(homes);
@@ -780,7 +775,6 @@ pub(super) fn observe_map<E>(
         MapHomeFlow {
             site: site.clone(),
             destination,
-            source_scope,
             target_function,
             outer: outer.into_boxed_slice(),
             entries: entries.into_boxed_slice(),

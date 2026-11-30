@@ -1,9 +1,8 @@
 //! Home demands, branded source relations, and caller lifetime anchors.
 //!
 //! The core instance target resolver uses a fresh relation brand for each
-//! issue. Root and destination references carry their issuing brand.
+//! issue.
 
-use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_HOME_RELATION_BRAND: AtomicU64 = AtomicU64::new(1);
@@ -22,38 +21,6 @@ impl HomeRelationBrandV1 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct HomeRootRefV1 {
-    brand: HomeRelationBrandV1,
-    source_ordinal: u32,
-}
-
-impl HomeRootRefV1 {
-    pub(crate) const fn brand(self) -> HomeRelationBrandV1 {
-        self.brand
-    }
-
-    pub(crate) const fn source_ordinal(self) -> u32 {
-        self.source_ordinal
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct HomeDestinationV1 {
-    brand: HomeRelationBrandV1,
-    source_ordinal: u32,
-}
-
-impl HomeDestinationV1 {
-    pub(crate) const fn brand(self) -> HomeRelationBrandV1 {
-        self.brand
-    }
-
-    pub(crate) const fn source_ordinal(self) -> u32 {
-        self.source_ordinal
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HomeDemandV1 {
     Handle,
@@ -64,67 +31,22 @@ pub(crate) enum HomeDemandV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum HomeRelationRejectV1 {
     BrandExhausted,
-    DuplicateRootSource { source_ordinal: u32 },
-    DuplicateDestinationSource { source_ordinal: u32 },
-    ForeignBrand,
 }
 
 #[derive(Debug)]
 pub(crate) struct HomeRelationBrandIssuerV1 {
     brand: HomeRelationBrandV1,
-    roots: BTreeSet<u32>,
-    destinations: BTreeSet<u32>,
 }
 
 impl HomeRelationBrandIssuerV1 {
     pub(crate) fn issue() -> Result<Self, HomeRelationRejectV1> {
         Ok(Self {
             brand: HomeRelationBrandV1::issue()?,
-            roots: BTreeSet::new(),
-            destinations: BTreeSet::new(),
         })
     }
 
     pub(crate) const fn brand(&self) -> HomeRelationBrandV1 {
         self.brand
-    }
-
-    pub(crate) fn root(
-        &mut self,
-        source_ordinal: u32,
-    ) -> Result<HomeRootRefV1, HomeRelationRejectV1> {
-        if !self.roots.insert(source_ordinal) {
-            return Err(HomeRelationRejectV1::DuplicateRootSource { source_ordinal });
-        }
-        Ok(HomeRootRefV1 {
-            brand: self.brand,
-            source_ordinal,
-        })
-    }
-
-    pub(crate) fn destination(
-        &mut self,
-        source_ordinal: u32,
-    ) -> Result<HomeDestinationV1, HomeRelationRejectV1> {
-        if !self.destinations.insert(source_ordinal) {
-            return Err(HomeRelationRejectV1::DuplicateDestinationSource { source_ordinal });
-        }
-        Ok(HomeDestinationV1 {
-            brand: self.brand,
-            source_ordinal,
-        })
-    }
-
-    #[cfg(test)]
-    pub(crate) fn require_same_brand(
-        &self,
-        root: HomeRootRefV1,
-        destination: HomeDestinationV1,
-    ) -> Result<(), HomeRelationRejectV1> {
-        if root.brand != self.brand || destination.brand != self.brand {
-            return Err(HomeRelationRejectV1::ForeignBrand);
-        }
-        Ok(())
     }
 }
 

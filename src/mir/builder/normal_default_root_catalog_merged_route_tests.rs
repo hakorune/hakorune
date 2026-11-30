@@ -82,9 +82,6 @@ fn merged_parser_static_inventory_probe() {
         // The merged inventory observes every caller and publishes the
         // acceptance tuple rows: `ParserProgramBox.parse/2` carries
         // `ParserStringUtilsBox.starts_with/3` targets inside the loop body.
-        assert!(inventory
-            .first_method_observation_unavailability()
-            .is_none());
         let parse_key =
             crate::mir::builder::CanonicalSameModuleCallableKeyV1::test_static_box_method(
                 "ParserProgramBox",

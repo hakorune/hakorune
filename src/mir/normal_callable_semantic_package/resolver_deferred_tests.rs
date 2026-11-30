@@ -54,12 +54,12 @@ fn constructor_resolver_deferred_keeps_the_exact_parser_source_id() {
     };
 
     assert_eq!(deferred.len(), 1);
-    assert!(deferred
-        .first()
-        .source()
-        .constructor_source_id()
-        .expect("constructor source id")
-        .same_as(&source_id));
+    assert!(matches!(
+        deferred.first().source(),
+        crate::mir::resolved_semantics::SelectedCallableResolverSourceIdentityV1::Constructor {
+            source_id: actual, ..
+        } if actual.same_as(&source_id)
+    ));
     match deferred.first().observation() {
         SourceResolverDeferredV1::Located {
             cause: ScriptResolverDeferredCauseV1::UnresolvedName { name },
@@ -106,11 +106,12 @@ fn constructor_construction_reject_keeps_the_exact_parser_source_id() {
         other => panic!("expected constructor construction reject, got {other:?}"),
     };
 
-    assert!(reject
-        .source()
-        .constructor_source_id()
-        .expect("constructor source id")
-        .same_as(&source_id));
+    assert!(matches!(
+        reject.source(),
+        crate::mir::resolved_semantics::SelectedCallableResolverSourceIdentityV1::Constructor {
+            source_id: actual, ..
+        } if actual.same_as(&source_id)
+    ));
     assert!(matches!(
         reject.error(),
         ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::Syntax(
