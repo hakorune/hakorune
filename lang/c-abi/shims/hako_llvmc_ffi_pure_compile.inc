@@ -514,8 +514,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #undef types_n
       #undef copy_alias
       #undef copy_alias_n
-      #undef receiver_forward_alias
-      #undef receiver_forward_alias_n
       #undef scan_origin
       #undef scan_origin_n
       #undef origin

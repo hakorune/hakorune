@@ -56,16 +56,14 @@
           long long bid,
           size_t ii) {
         char recv_ref_text[96];
-        long long recv_ref = recv;
         long long payload_offset =
             SAME_MODULE_DIRECT_SLOT_OBJECT_HEADER_BYTES +
             slot * SAME_MODULE_DIRECT_SLOT_CELL_BYTES +
             SAME_MODULE_DIRECT_SLOT_CELL_PAYLOAD_OFFSET_BYTES;
-        get_receiver_forward_alias_src(recv, &recv_ref);
         same_module_function_format_i64_ref(
             recv_ref_text,
             sizeof(recv_ref_text),
-            recv_ref);
+            recv);
         EMIT("  %%direct_state_%s_base_%lld_%zu = and i64 %s, -2\n",
              tag,
              bid,
