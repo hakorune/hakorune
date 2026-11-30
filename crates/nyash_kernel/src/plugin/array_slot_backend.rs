@@ -167,22 +167,6 @@ pub(super) fn load_encoded_i64(handle: i64, idx: i64) -> i64 {
     }
 }
 
-/// Fused ArrayBox direct-slot helper for selected exact-EXE hot paths.
-///
-/// This stays as a narrow ABI helper. Storage remains delegated to the slot
-/// backend seam so the backend modes keep one owner.
-#[export_name = "nyash.array.slot_load_store_i64_hihi"]
-pub extern "C" fn nyash_array_slot_load_store_i64_hihi(
-    src_handle: i64,
-    src_idx: i64,
-    dst_handle: i64,
-    value_i64: i64,
-) -> i64 {
-    let loaded_idx = load_encoded_i64(src_handle, src_idx);
-    let _stored = store_i64(dst_handle, loaded_idx, value_i64);
-    loaded_idx
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -410,7 +410,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #include "hako_llvmc_ffi_compiler_state.inc"
       #include "hako_llvmc_ffi_typed_object_plan.inc"
       #include "hako_llvmc_ffi_value_representation_metadata.inc"
-      #include "hako_llvmc_ffi_object_storage_plan.inc"
       auto struct BlockPhi* ensure_phi_block(long long bid){ for (int i=0;i<phi_n;i++){ if (phis[i].bid==bid) return &phis[i]; } if (phi_n<ARR_LEN(phis)){ phis[phi_n].bid=bid; phis[phi_n].rec_n=0; return &phis[phi_n++]; } note_generic_capacity_overflow("generic_phi_block_inventory_full"); return NULL; }
       auto long long read_int(yyjson_val* obj, const char* key){ yyjson_val* v= yyjson_obj_get(obj,key); return v? (long long)yyjson_get_sint(v) : 0; }
       auto const char* read_str(yyjson_val* obj, const char* key){ yyjson_val* v= yyjson_obj_get(obj,key); return v? yyjson_get_str(v) : NULL; }
@@ -522,8 +521,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #undef typed_object_bindings_n
       #undef boxed_sum_bindings
       #undef boxed_sum_bindings_n
-      #undef flattened_nested_bindings
-      #undef flattened_nested_bindings_n
       #undef phis
       #undef phi_n
       #undef generic_walk_trace_budget

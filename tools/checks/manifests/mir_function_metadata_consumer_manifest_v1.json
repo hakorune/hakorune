@@ -4019,7 +4019,7 @@
      ],
      "anchors": [
       "lang/c-abi/shims/hako_llvmc_ffi_lowering_plan_extern_call_metadata.inc:10:extern_call_routes",
-      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:504:extern_call_routes"
+      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:486:extern_call_routes"
      ],
      "count": 5
     }
