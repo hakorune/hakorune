@@ -56,7 +56,7 @@ fn borrowed_literal_original_source_records_exact_compare_child_only() {
                     }
                 }
                 let mut comparisons = 0;
-                source.with_borrowed_ordinary_compares_v1(owner, function, |loan, children, original| {
+                source.with_borrowed_ordinary_compares_v1(owner, function, |loan, children, original, _| {
                     assert_eq!(loan.owner(), owner);
                     assert_eq!(loan.operator(), crate::mir::CompareOp::Gt);
                     assert_eq!(loan.operand_sites().0.owner(), owner);
@@ -81,7 +81,7 @@ fn borrowed_literal_original_source_records_exact_compare_child_only() {
                         }
                     }
                     assert!(source.with_borrowed_ordinary_compares_v1(owner, &drifted,
-                        |_, _, _| panic!("final execution/consumer drift must refuse before source loan")).is_err());
+                        |_, _, _, _| panic!("final execution/consumer drift must refuse before source loan")).is_err());
                 }
 
                 let mut missing_literal = function.clone();
@@ -89,7 +89,7 @@ fn borrowed_literal_original_source_records_exact_compare_child_only() {
                     block.instructions.retain(|row| !matches!(row, crate::mir::MirInstruction::Const { dst, .. } if values.contains(dst)));
                 }
                 assert!(source.with_borrowed_ordinary_compares_v1(owner, &missing_literal,
-                    |_, _, _| panic!("deleted original literal must refuse before source loan")).is_err());
+                    |_, _, _, _| panic!("deleted original literal must refuse before source loan")).is_err());
                 let mut foreign = function.clone();
                 foreign.signature.name = "foreign/0".into();
                 assert!(source.with_borrowed_ordinary_compare_integer_literals_v1(owner, &foreign,
@@ -115,7 +115,7 @@ fn borrowed_compare_two_formals_share_one_original_append_in_both_orders() {
                 let function=&view.module().functions["Counter.check/2"];
                 let source=handoff.root_source().unwrap();
                 let mut count=0;
-                source.with_borrowed_ordinary_compares_v1(owner,function,|loan,children,original| {
+                source.with_borrowed_ordinary_compares_v1(owner,function,|loan,children,original, _| {
                     assert_eq!(loan.owner(),owner);
                     assert_eq!(loan.operator(),crate::mir::CompareOp::Gt);
                     assert_ne!(loan.operand_sites().0,loan.operand_sites().1);
@@ -128,7 +128,7 @@ fn borrowed_compare_two_formals_share_one_original_append_in_both_orders() {
                 view.issue_lifecycle_physical_abi_input()?;
                 let mut foreign=function.clone();
                 foreign.signature.name="foreign/0".into();
-                assert!(source.with_borrowed_ordinary_compares_v1(owner,&foreign,|_,_,_| panic!("foreign function")).is_err());
+                assert!(source.with_borrowed_ordinary_compares_v1(owner,&foreign,|_,_,_, _| panic!("foreign function")).is_err());
                 Ok(())
             }).unwrap();
         }
@@ -153,7 +153,7 @@ fn borrowed_compare_shared_carriers_keep_each_source_operand_use() {
                 let owner = handoff.callables().unwrap().completed_result(&key).unwrap().owner();
                 let function = &view.module().functions["Counter.check/1"];
                 let mut count = 0;
-                handoff.root_source().unwrap().with_borrowed_ordinary_compares_v1(owner, function, |loan, _, _| {
+                handoff.root_source().unwrap().with_borrowed_ordinary_compares_v1(owner, function, |loan, _, _, _| {
                     assert_ne!(loan.operand_sites().0, loan.operand_sites().1);
                     count += 1;
                     Ok(())

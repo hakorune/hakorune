@@ -1,6 +1,7 @@
 //! Exact source-issued Return occurrence and its original checked Compare.
 //! Shared by independent module and published scans; never count-only admission.
 use super::*;
+use crate::mir::resolved_semantics::OwnedExprSiteV1;
 
 pub(super) struct IntegerReturnUse {
     formal: BindingRefV1,
@@ -17,10 +18,22 @@ pub(super) fn entry(
     source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1,
     function: &MirFunction,
+    compare_sites: &BTreeMap<OwnedExprSiteV1, Coordinate>,
 ) -> Result<(), String> {
+    let operands = state.compare_coordinates.as_ref();
+    let missing = "[freeze:contract][ordinary-new/borrowed-return/compare-missing]";
     source.with_borrowed_ordinary_integer_returns_v1(
         owner,
         function,
+        |site, formal| {
+            let &guard = compare_sites.get(site).ok_or_else(|| missing.to_owned())?;
+            if !operands.and_then(|rows| rows.get(&formal)).is_some_and(|uses| uses.contains(&(guard, 0)) || uses.contains(&(guard, 1))) {
+                return Err("[freeze:contract][ordinary-new/borrowed-return/compare-correspondence]".into());
+            }
+            let compare = function.blocks[&guard.0].all_instructions().nth(guard.1)
+                .ok_or_else(|| missing.to_owned())?;
+            Ok((guard, (guard.0, compare.clone())))
+        },
         |_, formal, _, binding, coordinate, guard, compare| {
             let MirInstruction::Return { value: Some(value) } = binding.1 else {
                 return Err(fault("borrowed-return/return-kind"));

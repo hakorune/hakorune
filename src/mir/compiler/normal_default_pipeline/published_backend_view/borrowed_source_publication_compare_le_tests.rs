@@ -75,7 +75,7 @@ fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() 
                 let function = &view.module().functions["Counter.check/1"];
                 let source = handoff.root_source().unwrap();
                 let mut count = 0;
-                source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, original| {
+                source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, original, _| {
                     assert_eq!(loan.operator(), crate::mir::CompareOp::Le);
                     assert!(matches!(original.1, MirInstruction::Compare { op: crate::mir::CompareOp::Le, .. }));
                     count += 1;
@@ -88,7 +88,7 @@ fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() 
                     if let MirInstruction::Compare { op, .. } = row { *op = crate::mir::CompareOp::Gt; }
                 } }
                 assert!(source.with_borrowed_ordinary_compares_v1(owner, &drifted,
-                    |_, _, _| panic!("original Le cannot become Gt")).is_err());
+                    |_, _, _, _| panic!("original Le cannot become Gt")).is_err());
                 Ok(())
             }).unwrap_or_else(|error| panic!("{condition}: {error}"));
         }
@@ -182,8 +182,18 @@ fn borrowed_checked_integer_return_publishes_original_exit_and_compare() {
                     let owner = handoff.callables().unwrap().completed_result(&key).unwrap().owner();
                     let function = &view.module().functions[&format!("Counter.check/{arity}")];
                     let source = handoff.root_source().unwrap();
+                    let mut indexed = std::collections::BTreeMap::new();
+                    source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, compare, at| {
+                        for (formal, _) in loan.operand_formals() {
+                            indexed.insert((loan.site().clone(), formal), (at, compare.clone()));
+                        }
+                        Ok(())
+                    })?;
+                    let guard_at = |site: &crate::mir::resolved_semantics::OwnedExprSiteV1, formal| {
+                        indexed.get(&(site.clone(), formal)).cloned().ok_or_else(|| "test guard missing".into())
+                    };
                     let mut count = 0;
-                    source.with_borrowed_ordinary_integer_returns_v1(owner, function,
+                    source.with_borrowed_ordinary_integer_returns_v1(owner, function, guard_at,
                         |binding, formal, value_site, returned, coordinate, guard, compare| {
                             assert_eq!(binding.owner(), owner);
                             assert_eq!(formal.owner(), owner);
@@ -208,7 +218,7 @@ fn borrowed_checked_integer_return_publishes_original_exit_and_compare() {
                                 else { *value = Some(crate::mir::ValueId(u32::MAX)); }
                             }
                         }
-                        assert!(source.with_borrowed_ordinary_integer_returns_v1(owner, &drift,
+                        assert!(source.with_borrowed_ordinary_integer_returns_v1(owner, &drift, guard_at,
                             |_, _, _, _, _, _, _| panic!("drift cannot borrow the source Return")).is_err());
                     }
                     Ok(())

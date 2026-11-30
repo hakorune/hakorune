@@ -2,11 +2,16 @@
 use super::super::root_home::{RootHomeExitEntry, RootHomeExitProgress};
 use super::*;
 
+type Binding = (BasicBlockId, MirInstruction);
+
 impl FinalizedRootSourceHandoffV1 {
     pub(in crate::mir) fn with_borrowed_ordinary_integer_returns_v1(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
+        mut compare_at: impl FnMut(
+            &OwnedExprSiteV1, BindingRefV1,
+        ) -> Result<((BasicBlockId, usize), Binding), String>,
         mut visit: impl FnMut(
             BindingRefV1,
             BindingRefV1,
@@ -19,46 +24,9 @@ impl FinalizedRootSourceHandoffV1 {
     ) -> Result<(), String> {
         let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
         for (binding, formal, exit, value, binary) in source.integer_return_uses()? {
-            let mut guard_compare = None;
-            self.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, finished| {
-                if loan.site() == &binary {
-                    if !loan.operand_formals().any(|(operand, _)| operand == formal)
-                        || guard_compare.is_some()
-                    {
-                        return Err(freeze("borrowed-return/compare-correspondence"));
-                    }
-                    guard_compare = Some((
-                        find_finished_producer(&function.signature.name, finished, function)?,
-                        finished.clone(),
-                    ));
-                }
-                Ok(())
-            })?;
-            let guard_compare =
-                guard_compare.ok_or_else(|| freeze("borrowed-return/compare-missing"))?;
+            let (guard, compare) = compare_at(&binary, formal)?;
             // Independent expected operand from the original source binding, not Return itself.
-            let expected_value = if binding == formal {
-                self.borrowed_ordinary_entry_values_v1(owner)?
-                    .iter()
-                    .find(|(_, root, _)| *root == formal)
-                    .map(|(_, _, value)| *value)
-                    .ok_or_else(|| freeze("borrowed-return/entry-formal-missing"))?
-            } else {
-                let mut value = None;
-                self.with_borrowed_ordinary_alias_copies_v1(
-                    owner,
-                    function,
-                    |_, _, alias, root, original_value, _| {
-                        if alias == binding {
-                            if root != formal || value.replace(original_value).is_some() {
-                                return Err(freeze("borrowed-return/alias-correspondence"));
-                            }
-                        }
-                        Ok(())
-                    },
-                )?;
-                value.ok_or_else(|| freeze("borrowed-return/alias-missing"))?
-            };
+            let expected_value = self.integer_return_source_value(owner, function, binding, formal, None)?;
             let (finished, coordinate) =
                 self.integer_return_projection_v1(owner, &exit, expected_value, function)?;
             visit(
@@ -67,8 +35,8 @@ impl FinalizedRootSourceHandoffV1 {
                 &value,
                 &finished,
                 coordinate,
-                guard_compare.0,
-                &guard_compare.1,
+                guard,
+                &compare,
             )?;
         }
         Ok(())
@@ -125,28 +93,9 @@ impl FinalizedRootSourceHandoffV1 {
                     read.signed_only(), domain.signed_only(), domain.corroborates_finite_read_v1(read),
                     entry.origins().get(&required.binding())));
             }
-            let expected = if required.binding() == formal {
-                self.borrowed_ordinary_entry_values_v1(owner)?
-                    .iter()
-                    .find(|(index, root, _)| *index == ordinal && *root == formal)
-                    .map(|(_, _, value)| *value)
-                    .ok_or_else(|| freeze("borrowed-return/entry-formal-missing"))?
-            } else {
-                let mut value = None;
-                self.with_borrowed_ordinary_alias_copies_v1(
-                    owner,
-                    function,
-                    |_, _, binding, root, original, _| {
-                        if binding == required.binding() {
-                            if root != formal || value.replace(original).is_some() {
-                                return Err(freeze("borrowed-return/alias-correspondence"));
-                            }
-                        }
-                        Ok(())
-                    },
-                )?;
-                value.ok_or_else(|| freeze("borrowed-return/alias-missing"))?
-            };
+            let expected = self.integer_return_source_value(
+                owner, function, required.binding(), formal, Some(ordinal),
+            )?;
             let (finished, coordinate) = self.integer_return_projection_v1(
                 owner,
                 terminal.return_site(),
@@ -156,6 +105,26 @@ impl FinalizedRootSourceHandoffV1 {
             visit(formal, &finished, coordinate)?;
         }
         Ok(())
+    }
+
+    fn integer_return_source_value(
+        &self, owner: FunctionOwnerIdV1, function: &MirFunction,
+        binding: BindingRefV1, formal: BindingRefV1, ordinal: Option<u32>,
+    ) -> Result<ValueId, String> {
+        if binding == formal {
+            return self.borrowed_ordinary_entry_values_v1(owner)?.iter()
+                .find(|(index, root, _)| *root == formal && ordinal.is_none_or(|n| n == *index))
+                .map(|(_, _, value)| *value)
+                .ok_or_else(|| freeze("borrowed-return/entry-formal-missing"));
+        }
+        let mut value = None;
+        self.with_borrowed_ordinary_alias_copies_v1(owner, function, |_, _, alias, root, original, _| {
+            if alias == binding && (root != formal || value.replace(original).is_some()) {
+                return Err(freeze("borrowed-return/alias-correspondence"));
+            }
+            Ok(())
+        })?;
+        value.ok_or_else(|| freeze("borrowed-return/alias-missing"))
     }
 
     fn integer_return_projection_v1(
