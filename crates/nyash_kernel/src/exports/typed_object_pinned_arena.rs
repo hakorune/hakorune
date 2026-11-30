@@ -171,6 +171,7 @@ impl DirectSlotObjectV0Box {
             && self.set_exact_signed_i64(start_slot + 3, value3)
     }
 
+    #[cfg(test)]
     pub(crate) fn exact_slot_record_alloc_success(&mut self, selected_kind: i64) -> bool {
         const LAST_REASON: usize = 2;
         const LAST_OK: usize = 3;
@@ -203,6 +204,7 @@ impl DirectSlotObjectV0Box {
         true
     }
 
+    #[cfg(test)]
     pub(crate) fn exact_slot_record_release_success(
         &mut self,
         page_id: i64,

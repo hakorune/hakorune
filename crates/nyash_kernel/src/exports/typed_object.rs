@@ -14,9 +14,8 @@ pub(crate) use types::{
 use super::typed_object_pinned_arena::read_direct_slot_compat_i64;
 use super::typed_object_pinned_arena::{read_direct_slot_i64, write_direct_slot_i64};
 use super::typed_object_store_backend::{
-    exact_slot_record_alloc_success, exact_slot_record_release_success, exact_slot_rmw_add_u64,
-    exact_slot_set4_i64, new_typed_object as backend_new_typed_object, typed_object_type_id,
-    with_field, with_field_mut,
+    exact_slot_rmw_add_u64, exact_slot_set4_i64, new_typed_object as backend_new_typed_object,
+    typed_object_type_id, with_field, with_field_mut,
 };
 
 #[export_name = "nyash.object.register_typed_layout_hi"]
@@ -312,36 +311,6 @@ typed_object_exact_slot_export!(
     body = |handle, start_slot, value0, value1, value2, value3| {
         i64::from(exact_slot_set4_i64(
             handle, start_slot, value0, value1, value2, value3,
-        ))
-    }
-);
-
-typed_object_exact_slot_export!(
-    nyash_object_exact_slot_record_alloc_success_hii,
-    "nyash.object.exact_slot_record_alloc_success_hii",
-    slot: i64,
-    selected_kind: i64;
-    -> i64;
-    fallback = 0;
-    body = |handle, _slot, selected_kind| {
-        i64::from(exact_slot_record_alloc_success(
-            handle,
-            selected_kind,
-        ))
-    }
-);
-
-typed_object_exact_slot_export!(
-    nyash_object_exact_slot_record_release_success_hiii,
-    "nyash.object.exact_slot_record_release_success_hiii",
-    slot: i64,
-    page_id: i64,
-    block_id: i64;
-    -> i64;
-    fallback = 0;
-    body = |handle, _slot, page_id, block_id| {
-        i64::from(exact_slot_record_release_success(
-            handle, page_id, block_id,
         ))
     }
 );

@@ -220,6 +220,7 @@ fn apply_exact_success_header(
     true
 }
 
+#[cfg(test)]
 fn apply_exact_alloc_success_record(
     fields: &mut [TypedSlot],
     reason_idx: usize,
@@ -248,6 +249,7 @@ fn apply_exact_alloc_success_record(
     true
 }
 
+#[cfg(test)]
 fn apply_exact_release_success_record(
     fields: &mut [TypedSlot],
     reason_idx: usize,
@@ -523,6 +525,7 @@ pub(super) fn exact_slot_set4_i64(
     .unwrap_or(false)
 }
 
+#[cfg(test)]
 pub(super) fn exact_slot_record_alloc_success(handle: i64, selected_kind: i64) -> bool {
     if let Some(result) = with_direct_slot_object_mut(handle, |object| {
         object.exact_slot_record_alloc_success(selected_kind)
@@ -549,6 +552,7 @@ pub(super) fn exact_slot_record_alloc_success(handle: i64, selected_kind: i64) -
     .unwrap_or(false)
 }
 
+#[cfg(test)]
 pub(super) fn exact_slot_record_release_success(handle: i64, page_id: i64, block_id: i64) -> bool {
     if let Some(result) = with_direct_slot_object_mut(handle, |object| {
         object.exact_slot_record_release_success(page_id, block_id)
