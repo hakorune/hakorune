@@ -15,10 +15,6 @@ struct GenericPureCopyAlias { long long reg; long long src; };
 struct GenericPureOriginBinding { long long reg; int kind; };
 struct GenericPureTypedObjectBinding { long long reg; int plan_index; };
 struct GenericPureBoxedSumBinding { long long reg; int plan_index; };
-struct GenericPureFlattenedNestedBinding {
-  long long reg;
-  long long owner_reg;
-};
 struct GenericPureVariantBinding {
   long long reg;
   long long tag_const;
@@ -47,7 +43,6 @@ enum {
   GENERIC_PURE_ORIGIN_BINDING_CAP = 2048,
   GENERIC_PURE_TYPED_OBJECT_BINDING_CAP = 2048,
   GENERIC_PURE_BOXED_SUM_BINDING_CAP = 2048,
-  GENERIC_PURE_FLATTENED_NESTED_BINDING_CAP = 512,
   GENERIC_PURE_VARIANT_BINDING_CAP = 2048,
   GENERIC_PURE_BLOCK_TAIL_LABEL_CAP = 1024,
   GENERIC_PURE_BLOCK_PHI_CAP = 512
@@ -80,8 +75,6 @@ struct GenericPureFunctionLoweringState {
   size_t typed_object_bindings_n;
   struct GenericPureBoxedSumBinding boxed_sum_bindings[GENERIC_PURE_BOXED_SUM_BINDING_CAP];
   size_t boxed_sum_bindings_n;
-  struct GenericPureFlattenedNestedBinding flattened_nested_bindings[GENERIC_PURE_FLATTENED_NESTED_BINDING_CAP];
-  size_t flattened_nested_bindings_n;
   struct GenericPureVariantBinding variant_bindings[GENERIC_PURE_VARIANT_BINDING_CAP];
   size_t variant_bindings_n;
   struct GenericPureBlockTailLabel block_tail_labels[GENERIC_PURE_BLOCK_TAIL_LABEL_CAP];
@@ -132,8 +125,6 @@ reset_generic_pure_function_lowering_state(&lowering_state);
 #define typed_object_bindings_n lowering_state.typed_object_bindings_n
 #define boxed_sum_bindings lowering_state.boxed_sum_bindings
 #define boxed_sum_bindings_n lowering_state.boxed_sum_bindings_n
-#define flattened_nested_bindings lowering_state.flattened_nested_bindings
-#define flattened_nested_bindings_n lowering_state.flattened_nested_bindings_n
 #define variant_bindings lowering_state.variant_bindings
 #define variant_bindings_n lowering_state.variant_bindings_n
 #define block_tail_labels lowering_state.block_tail_labels

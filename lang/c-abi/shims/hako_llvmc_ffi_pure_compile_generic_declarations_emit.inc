@@ -7,8 +7,7 @@
         hako_llvmc_emit_llvm_trap_declaration_once(f, &llvm_trap_decl_emitted);
       }
       if (needs.string_const_box ||
-          (definition_plan->same_module_count > 0) ||
-          object_storage_plan_selected_alignment_result_ready())
+          (definition_plan->same_module_count > 0))
         fprintf(f, "declare i64 @\"nyash.box.from_i8_string_const\"(ptr)\n");
       if (needs.string_len || (definition_plan->same_module_count > 0))
         fprintf(f, "declare i64 @\"nyash.string.len_fast_h\"(i64)\n");
@@ -132,9 +131,6 @@
       fprintf(f, "@.hako_type_MapBox = private unnamed_addr constant [7 x i8] c\"MapBox\\00\", align 1\n");
       fprintf(f, "@.hako_type_ArrayBox = private unnamed_addr constant [9 x i8] c\"ArrayBox\\00\", align 1\n");
       fprintf(f, "@.hako_type_StringBox = private unnamed_addr constant [10 x i8] c\"StringBox\\00\", align 1\n");
-      if (object_storage_plan_selected_alignment_result_ready()) {
-        if (emit_object_storage_plan_key_globals(f) < 0) return -1;
-      }
       fprintf(f, "declare i64 @\"nyash.integer.get_h\"(i64)\n");
       fprintf(f, "declare i64 @\"nyash.env.box.new\"(ptr)\n");
       fprintf(f, "declare i64 @\"nyash.file.open_hhh\"(i64, i64, i64)\n");
