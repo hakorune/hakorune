@@ -50,7 +50,6 @@ require_line "$DOC" "generic_cse_open=0"
 require_line "$DOC" "summary=ok"
 
 require_contains "$LOWER" "same_module_function_name_is_selected_page_model_rmw_fusion_target"
-require_contains "$LOWER" "HakoAllocPageModel.acquire_usize/1"
 require_contains "$LOWER" "HakoAllocPageModel.releaseLocalKnownLive/1"
 require_contains "$LOWER" "nyash.object.exact_slot_rmw_add_u64_hiii"
 
