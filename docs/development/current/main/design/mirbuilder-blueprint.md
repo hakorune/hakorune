@@ -689,6 +689,8 @@ ChatGPT Pro に相談した。目的は、行を減らす事ではなく、構�
 
 今の全部の道が、もうこの形になっている、という意味ではない。片付けの回は、この表の持ち主へ使い手を移して、古い道を消す。新しい持ち主は作らない。
 
+寿命の規則は Resolve が決め、最適化はその観測(別名からの読み書き、weak、終了順、Normal・Fault の結果)を保つ。普通の Box は共有が既定で、所有の証明は参照カウント操作と置き場所を省くためだけに使う([ADR-003](../../../adr/adr-003-counted-box-default.md) の「決めた事」6、2026-11-30)。
+
 | 責任 | 持ち主に育てる、今ある所 | 1 度だけ決める事 |
 |---|---|---|
 | 式の意味 | Resolve の `VerifiedResolvedFunctionV1`。Lower は `ResolvedFunctionLoweringInputV1`(`src/mir/compiler/function_input.rs`)から読む。式は `CheckedExpressionEvaluationV1`(`src/mir/resolved_semantics/home_expression_evaluation.rs`) | 元の束縛・演算・呼び先・評価の順・要る実行時の検査。初期化用・引数用に、同じ式を読み直さない |
