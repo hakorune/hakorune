@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the recordSuccess helper-fusion exact lane."""
+"""Measure the object lifecycle workload with exact storage."""
 
 from __future__ import annotations
 
@@ -50,10 +50,6 @@ def median(values: list[int]) -> int:
     return ordered[len(ordered) // 2]
 
 
-def ratio_pct(numerator: int, denominator: int) -> int:
-    return int(round((numerator * 100) / denominator)) if denominator else 0
-
-
 def run_one(tmp_dir: Path, sample_idx: int) -> dict[str, str]:
     report = tmp_dir / f"record-success-helper-fusion-{sample_idx}.out"
     env = os.environ.copy()
@@ -81,7 +77,7 @@ def run_one(tmp_dir: Path, sample_idx: int) -> dict[str, str]:
         check=True,
     )
     values = read_kv(report)
-    label = f"record_success_helper_fusion sample {sample_idx}"
+    label = f"exact object lifecycle sample {sample_idx}"
     require(values, "output_contract", "hako-exe-memory-evidence-v0", label)
     require(values, "summary", "ok", label)
     require(values, "workload", WORKLOAD, label)
@@ -102,13 +98,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sample-count", type=int, default=1)
-    parser.add_argument("--baseline-body-ns", type=int, default=110_000_000)
     args = parser.parse_args()
 
     if args.sample_count < 1:
         raise SystemExit("--sample-count must be positive")
-    if args.baseline_body_ns <= 0:
-        raise SystemExit("--baseline-body-ns must be positive")
 
     subprocess.run(["bash", str(ROOT / "tools/build_hako_llvmc_ffi.sh")], cwd=ROOT, check=True)
     subprocess.run(["cargo", "build", "--release", "-p", "nyash_kernel"], cwd=ROOT, check=True)
@@ -127,28 +120,15 @@ def main() -> int:
     ]
     body_median = median(body_values)
     external_median = median(external_values)
-    delta = args.baseline_body_ns - body_median
-    ratio = ratio_pct(body_median, args.baseline_body_ns)
-    accepted = delta > 0 and ratio <= 97
 
     lines = [
-        "output_contract=record-success-helper-fusion-measurement-v0",
-        "input_contract=record-success-helper-fusion-implementation-v0",
         f"workload_id={WORKLOAD}",
-        "measurement_scope=object_lifecycle_exact_exe_record_success_helper_fusion",
+        "measurement_scope=object_lifecycle_exact_exe",
         f"sample_count={args.sample_count}",
         "typed_object_backend=single_thread_exact",
         "array_slot_backend=single_thread_exact",
-        "baseline_row=296x-259",
-        f"single_thread_exact_floor_body_elapsed_ns={args.baseline_body_ns}",
-        f"record_success_helper_fusion_body_elapsed_ns={body_median}",
-        f"body_elapsed_delta_ns={delta}",
-        f"record_success_helper_fusion_body_ratio_pct={ratio}",
-        "keeper_acceptance_min_improvement_pct=3",
-        f"record_success_helper_fusion_external_elapsed_ms={external_median}",
-        f"keeper_effect={'accepted' if accepted else 'no_effect'}",
-        f"record_success_helper_fusion_keeper={1 if accepted else 0}",
-        "next_diagnostic=post_record_success_helper_fusion_owner_refresh",
+        f"body_elapsed_ns={body_median}",
+        f"external_elapsed_ms={external_median}",
         "winner_claim=0",
         "replacement_active=0",
         "hook_installed=0",
