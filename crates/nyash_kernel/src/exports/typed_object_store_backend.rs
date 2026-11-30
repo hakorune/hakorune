@@ -164,6 +164,7 @@ pub(super) fn typed_object_type_id(handle: i64) -> Option<i64> {
     }
 }
 
+#[cfg(test)]
 pub(super) fn with_exact_fields_mut<R>(
     handle: i64,
     f: impl FnOnce(&mut [TypedSlot]) -> R,
@@ -186,6 +187,7 @@ pub(super) fn with_exact_fields_mut<R>(
     }
 }
 
+#[cfg(test)]
 fn with_exact_fields_mut_len_at_least<R>(
     handle: i64,
     required_len: usize,
@@ -199,6 +201,7 @@ fn with_exact_fields_mut_len_at_least<R>(
     })?
 }
 
+#[cfg(test)]
 fn apply_exact_success_header(
     fields: &mut [TypedSlot],
     reason_idx: usize,
@@ -494,6 +497,7 @@ pub(crate) fn reclaim_typed_object_storage(handle: i64, expected_type: i64) -> b
     reclaimed
 }
 
+#[cfg(test)]
 pub(super) fn exact_slot_set4_i64(
     handle: i64,
     start_slot: usize,

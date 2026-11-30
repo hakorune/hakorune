@@ -14,7 +14,7 @@ pub(crate) use types::{
 use super::typed_object_pinned_arena::read_direct_slot_compat_i64;
 use super::typed_object_pinned_arena::{read_direct_slot_i64, write_direct_slot_i64};
 use super::typed_object_store_backend::{
-    exact_slot_rmw_add_u64, exact_slot_set4_i64, new_typed_object as backend_new_typed_object,
+    exact_slot_rmw_add_u64, new_typed_object as backend_new_typed_object,
     typed_object_type_id, with_field, with_field_mut,
 };
 
@@ -295,23 +295,6 @@ typed_object_exact_slot_export!(
     fallback = 0;
     body = |handle, slot, value| {
         i64::from(set_exact_signed_i64(handle, slot, value))
-    }
-);
-
-typed_object_exact_slot_export!(
-    nyash_object_exact_slot_set4_i64_hiiiii,
-    "nyash.object.exact_slot_set4_i64_hiiiii",
-    start_slot: i64,
-    value0: i64,
-    value1: i64,
-    value2: i64,
-    value3: i64;
-    -> i64;
-    fallback = 0;
-    body = |handle, start_slot, value0, value1, value2, value3| {
-        i64::from(exact_slot_set4_i64(
-            handle, start_slot, value0, value1, value2, value3,
-        ))
     }
 );
 

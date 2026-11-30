@@ -163,6 +163,7 @@ impl TypedSlot {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn set_i64_exact(&mut self, value: i64) -> bool {
         if self.residence.is_some() || self.storage != TypedSlotStorage::I64 {
             return false;
