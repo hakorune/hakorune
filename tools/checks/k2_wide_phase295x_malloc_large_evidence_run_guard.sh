@@ -12,7 +12,6 @@ NEXT_CARD="docs/development/current/main/phases/phase-295x/295x-189-MIMALLOC-COM
 TASKBOARD="docs/development/current/main/phases/phase-295x/295x-90-mimalloc-comparison-execution-taskboard.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_phase295x_malloc_large_evidence_run_guard.sh"
-NEXT_GUARD="tools/checks/k2_wide_phase295x_malloc_large_closeout_guard.sh"
 EXTERNAL_BENCH="tools/allocator/hakmem_external_bench.py"
 EXTERNAL_ADAPTER="tools/allocator/hakmem_benchres_adapter.py"
 HAKO_RUNNER="tools/allocator/hako_exe_memory_runner.sh"
@@ -30,7 +29,6 @@ guard_require_files \
   "$TASKBOARD" \
   "$INDEX" \
   "$SELF_SCRIPT" \
-  "$NEXT_GUARD" \
   "$EXTERNAL_BENCH" \
   "$EXTERNAL_ADAPTER" \
   "$HAKO_RUNNER" \
@@ -41,7 +39,6 @@ guard_require_files \
 guard_require_exec_files \
   "$TAG" \
   "$SELF_SCRIPT" \
-  "$NEXT_GUARD" \
   "$EXTERNAL_BENCH" \
   "$EXTERNAL_ADAPTER" \
   "$HAKO_RUNNER" \
@@ -54,7 +51,6 @@ guard_expect_in_file "$TAG" 'MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-EVI
 guard_expect_in_file "$TAG" '| 188 | `MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-EVIDENCE-295X-RUN-001` | Landed |' "$TASKBOARD" "taskboard must keep the evidence row landed"
 guard_expect_in_file "$TAG" '| 189 | `MIMALLOC-COMPARISON-MALLOC-LARGE-CLOSEOUT-295X-001` | Current |' "$TASKBOARD" "taskboard must expose the closeout row"
 guard_expect_in_file "$TAG" "$SELF_SCRIPT" "$INDEX" "check script index must list this guard"
-guard_expect_in_file "$TAG" "$NEXT_GUARD" "$INDEX" "check script index must list the closeout guard"
 guard_expect_in_file "$TAG" 'workload=representative-huge-ish-v0' "$CARD" "card must keep the selected .hako workload"
 guard_expect_in_file "$TAG" 'requested_bytes=4194321' "$CARD" "card must keep the selected requested bytes"
 guard_expect_in_file "$TAG" 'large_request_count=1' "$CARD" "card must keep the selected large request count"

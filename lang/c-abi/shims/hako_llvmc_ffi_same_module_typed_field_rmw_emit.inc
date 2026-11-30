@@ -250,12 +250,9 @@
           long long bid,
           size_t ii) {
         char ab[256];
-        long long box_ref_reg = 0;
         if (!(plan && plan->active)) return 0;
-        box_ref_reg = plan->box_reg;
-        get_receiver_forward_alias_src(plan->box_reg, &box_ref_reg);
         ab[0] = '\0';
-        append_i64_arg_ref(ab, sizeof(ab), box_ref_reg, 1);
+        append_i64_arg_ref(ab, sizeof(ab), plan->box_reg, 1);
         {
           size_t used = strlen(ab);
           if (used >= sizeof(ab)) return 0;
@@ -290,12 +287,9 @@
           size_t ii) {
         char ab[256];
         char status_name[96];
-        long long box_ref_reg = 0;
         if (!(plan && plan->active)) return 0;
-        box_ref_reg = plan->box_reg;
-        get_receiver_forward_alias_src(plan->box_reg, &box_ref_reg);
         ab[0] = '\0';
-        append_i64_arg_ref(ab, sizeof(ab), box_ref_reg, 1);
+        append_i64_arg_ref(ab, sizeof(ab), plan->box_reg, 1);
         {
           size_t used = strlen(ab);
           if (used >= sizeof(ab)) return 0;
@@ -342,9 +336,7 @@
           size_t fn_index,
           long long bid,
           size_t ii,
-          yyjson_val* ins,
-          yyjson_val* insts,
-          size_t ilen) {
+          yyjson_val* ins) {
         int v2 = emit_static_v2_instruction(fn_index, bid, ii, ins);
         if (v2 != 0) return v2 > 0;
         const char* op = read_str(ins, "op");
@@ -359,9 +351,7 @@
               ins);
         }
         if (!strcmp(op, "copy")) {
-          int result = same_module_function_should_forward_selected_receiver_copy(ins, ii, insts, ilen)
-              ? same_module_function_emit_selected_receiver_forwarding_copy(read_int(ins, "dst"), read_int(ins, "src"))
-              : same_module_function_emit_copy(read_int(ins, "dst"), read_int(ins, "src"));
+          int result = same_module_function_emit_copy(read_int(ins, "dst"), read_int(ins, "src"));
           return result > 0 && static_v2_consume_original(ins);
         }
         if (!strcmp(op, "variant_make")) {

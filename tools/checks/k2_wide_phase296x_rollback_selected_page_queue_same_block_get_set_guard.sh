@@ -45,14 +45,12 @@ require_line "$PREV" "Status: Landed"
 require_line "$DOC" "output_contract=rollback-selected-page-queue-same-block-get-set-v0"
 require_line "$DOC" "rollback_reason=selected_page_queue_get_set_keeper_no_effect"
 require_line "$DOC" "facade_fusion_preserved=1"
-require_line "$DOC" "page_model_acquire_fusion_preserved=1"
 require_line "$DOC" "page_queue_fusion_target_removed=1"
 require_line "$DOC" "rmw_plan_capacity=16"
 require_line "$DOC" "semantic_proof_summary=ok"
 require_line "$DOC" "summary=ok"
 
 require_contains "$LOWER" "same_module_function_name_is_selected_facade_get_set_fusion_target"
-require_contains "$LOWER" "HakoAllocPageModel.acquire_usize/1"
 require_contains "$LOWER" "HakoAllocObjectLifecycleFacade.objectLifecycleSmallAlloc/1"
 require_contains "$LOWER" "struct SameModuleTypedFieldRmwFusionPlan typed_field_rmw_plans\\[16\\]"
 reject_contains "$LOWER" "same_module_function_name_is_selected_page_queue_get_set_fusion_target"
@@ -84,7 +82,6 @@ output_contract=rollback-selected-page-queue-same-block-get-set-v0
 input_contract=selected-page-queue-same-block-get-set-measurement-v0
 rollback_reason=selected_page_queue_get_set_keeper_no_effect
 facade_fusion_preserved=1
-page_model_acquire_fusion_preserved=1
 page_queue_fusion_target_removed=1
 rmw_plan_capacity=16
 semantic_proof_summary=ok

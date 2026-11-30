@@ -104,85 +104,6 @@
         return 1;
       }
 
-      auto int same_module_function_is_selected_receiver_block_entry_copy_forwarding_target(void) {
-        const char* name = fn0 ? read_str(fn0, "name") : NULL;
-        return name && !strcmp(name, "HakoAllocPageModel.acquire_usize/1");
-      }
-
-      auto int same_module_function_copy_dst_has_same_block_receiver_sink(
-          long long dst,
-          size_t ii,
-          yyjson_val* insts,
-          size_t ilen) {
-        if (!(dst && insts)) return 0;
-        for (size_t si = ii + 1; si < ilen; si++) {
-          yyjson_val* use = yyjson_arr_get(insts, si);
-          const char* op = read_str(use, "op");
-          if (!op) continue;
-          if ((!strcmp(op, "field_get") || !strcmp(op, "field_set")) &&
-              read_int(use, "box") == dst) {
-            return 1;
-          }
-          if (!strcmp(op, "mir_call")) {
-            yyjson_val* cal = yyjson_obj_get(use, "mir_call");
-            yyjson_val* callee = cal ? yyjson_obj_get(cal, "callee") : NULL;
-            yyjson_val* args = cal ? yyjson_obj_get(cal, "args") : NULL;
-            if (callee && read_int(callee, "receiver") == dst) return 0;
-            if (args && yyjson_is_arr(args)) {
-              for (size_t ai = 0; ai < yyjson_arr_size(args); ai++) {
-                yyjson_val* arg = yyjson_arr_get(args, ai);
-                if (arg && yyjson_is_int(arg) && (long long)yyjson_get_sint(arg) == dst) {
-                  return 0;
-                }
-              }
-            }
-          }
-        }
-        return 0;
-      }
-
-      auto int same_module_function_should_forward_selected_receiver_copy(
-          yyjson_val* ins,
-          size_t ii,
-          yyjson_val* insts,
-          size_t ilen) {
-        long long dst = read_int(ins, "dst");
-        long long src = read_int(ins, "src");
-        if (!same_module_function_is_selected_receiver_block_entry_copy_forwarding_target()) {
-          return 0;
-        }
-        if (!(dst && src == 0)) return 0;
-        if (ii > 2) return 0;
-        return same_module_function_copy_dst_has_same_block_receiver_sink(
-            dst,
-            ii,
-            insts,
-            ilen);
-      }
-
-      auto int same_module_function_emit_selected_receiver_forwarding_copy(
-          long long dst,
-          long long src) {
-        int src_ty = get_type(src);
-        int src_org = get_origin(src);
-        int src_scan = get_scan_origin(src);
-        int typed_plan_index = -1;
-        set_receiver_forward_alias(dst, src);
-        if (src_ty != T_NONE) set_type(dst, src_ty);
-        if (src_org != ORG_NONE) set_origin(dst, src_org);
-        if (src_scan != ORG_NONE) set_scan_origin(dst, src_scan);
-        if (get_typed_object_binding(src, &typed_plan_index)) {
-          set_typed_object_binding(dst, typed_plan_index);
-        }
-        {
-          int boxed_sum_plan_index = -1;
-          if (get_boxed_sum_binding(src, &boxed_sum_plan_index)) {
-            set_boxed_sum_binding(dst, boxed_sum_plan_index);
-          }
-        }
-        return 1;
-      }
-
       auto int same_module_function_emit_unop(yyjson_val* ins) {
         const char* kind = read_str(ins, "op_kind");
         long long dst = read_int(ins, "dst");
@@ -607,8 +528,6 @@
         }
         return 0;
       }
-      #include "hako_llvmc_ffi_same_module_array_direct_op_emit.inc"
-
       #include "hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc"
       auto int same_module_function_emit_active_body(FILE* f, size_t fn_index) {
         same_module_function_body_failed_bid = -1;
@@ -634,19 +553,12 @@
           }
           if (!emit_static_v2_phi_originals(block.id)) return 0;
           unsigned char skip_inst[block.instruction_count ? block.instruction_count : 1];
-          struct SameModuleArraySlotDirectOpPlan array_direct_plan;
           struct SameModuleResultCapsuleResetBatchPlan result_capsule_reset_batch_plan;
           struct SameModuleTypedFieldRmwFusionPlan typed_field_rmw_plans[16];
           size_t typed_field_rmw_plans_n = 0;
           memset(skip_inst, 0, sizeof(skip_inst));
           memset(&result_capsule_reset_batch_plan, 0, sizeof(result_capsule_reset_batch_plan));
           memset(typed_field_rmw_plans, 0, sizeof(typed_field_rmw_plans));
-          same_module_function_match_array_slot_direct_op_plan(
-              block.id,
-              block.instructions,
-              block.instruction_count,
-              skip_inst,
-              &array_direct_plan);
           same_module_function_read_result_capsule_reset_batch_plan(
               block.id,
               block.instruction_count,
@@ -667,13 +579,6 @@
                     typed_field_rmw_plans_n,
                     ii);
             if (skip_inst[ii]) continue;
-            if (array_direct_plan.active && ii == array_direct_plan.set_index) {
-              if (!same_module_function_emit_array_slot_direct_op(&array_direct_plan)) {
-                same_module_function_record_body_failure(block.id, ii, ins);
-                return 0;
-              }
-              continue;
-            }
             if (result_capsule_reset_batch_plan.active &&
                 ii == result_capsule_reset_batch_plan.first_set_index) {
               if (!same_module_function_emit_result_capsule_reset_batch(
@@ -700,9 +605,7 @@
                     fn_index,
                     block.id,
                     ii,
-                    ins,
-                    block.instructions,
-                    block.instruction_count)) {
+                    ins)) {
               same_module_function_record_body_failure(block.id, ii, ins);
               return 0;
             }

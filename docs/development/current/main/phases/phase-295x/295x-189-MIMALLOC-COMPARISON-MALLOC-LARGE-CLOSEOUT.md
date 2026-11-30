@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-295x/295x-190-MIMALLOC-COMPARISON-MALLOC-LARGE-MEMORY-GAP-ATTRIBUTION-SELECTION.md
   - docs/development/current/main/phases/phase-295x/295x-90-mimalloc-comparison-execution-taskboard.md
   - tools/checks/k2_wide_phase295x_malloc_large_evidence_run_guard.sh
-  - tools/checks/k2_wide_phase295x_malloc_large_closeout_guard.sh
 ---
 
 # 295x-189 Mimalloc Comparison Malloc-Large Closeout
@@ -56,7 +55,7 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_closeout_guard.sh
+bash tools/checks/k2_wide_phase295x_malloc_large_evidence_run_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

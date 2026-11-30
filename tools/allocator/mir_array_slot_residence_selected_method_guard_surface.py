@@ -116,24 +116,16 @@ def main() -> int:
                     set_uses_get_dst += 1
 
     same_block_pair = int(len(get_blocks) == 1 and len(set_blocks) == 1 and get_blocks == set_blocks)
-    supported = int(same_block_pair == 1 and set_uses_get_dst == 1)
 
     lines = [
         "output_contract=mir-array-slot-residence-selected-method-guard-surface-v0",
         "input_contract=mir-array-slot-residence-inventory-v0",
         f"selected_method={METHOD}",
-        "selected_reason=explicit_hot_context",
         f"selected_block={selected_block if selected_block is not None else 0}",
         f"array_get_call_count={len(get_blocks)}",
         f"array_set_call_count={len(set_blocks)}",
         f"same_block_get_set_pair={same_block_pair}",
         f"set_uses_get_result={set_uses_get_dst}",
-        "planned_transform_kind=selected_method_same_block_array_get_set_direct_slot_op",
-        "planned_erased_get_set_helper_calls=2",
-        "planned_added_guard_helper_calls=1",
-        "planned_added_writeback_helper_calls=0",
-        "planned_net_helper_call_delta=1",
-        f"implementation_surface_supported={supported}",
         "generic_array_residence_open=0",
         "by_name_hako_alloc_special_case=0",
         "winner_claim=0",
