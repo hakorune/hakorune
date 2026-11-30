@@ -494,13 +494,6 @@
         long long delta_reg;
       };
 
-      struct SameModuleResultCapsuleResetBatchPlan {
-        int active;
-        size_t first_set_index;
-        size_t set_indices[4];
-        long long box_reg;
-      };
-
       #include "hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc"
       auto int same_module_function_emit_active_body(FILE* f, size_t fn_index) {
         same_module_function_body_failed_bid = -1;
@@ -522,17 +515,10 @@
           }
           if (!emit_static_v2_phi_originals(block.id)) return 0;
           unsigned char skip_inst[block.instruction_count ? block.instruction_count : 1];
-          struct SameModuleResultCapsuleResetBatchPlan result_capsule_reset_batch_plan;
           struct SameModuleTypedFieldRmwFusionPlan typed_field_rmw_plans[16];
           size_t typed_field_rmw_plans_n = 0;
           memset(skip_inst, 0, sizeof(skip_inst));
-          memset(&result_capsule_reset_batch_plan, 0, sizeof(result_capsule_reset_batch_plan));
           memset(typed_field_rmw_plans, 0, sizeof(typed_field_rmw_plans));
-          same_module_function_read_result_capsule_reset_batch_plan(
-              block.id,
-              block.instruction_count,
-              skip_inst,
-              &result_capsule_reset_batch_plan);
           typed_field_rmw_plans_n =
               same_module_function_read_typed_field_rmw_fusion_plans(
                   block.id,
@@ -548,17 +534,6 @@
                     typed_field_rmw_plans_n,
                     ii);
             if (skip_inst[ii]) continue;
-            if (result_capsule_reset_batch_plan.active &&
-                ii == result_capsule_reset_batch_plan.first_set_index) {
-              if (!same_module_function_emit_result_capsule_reset_batch(
-                      &result_capsule_reset_batch_plan,
-                      block.id,
-                      ii)) {
-                same_module_function_record_body_failure(block.id, ii, ins);
-                return 0;
-              }
-              continue;
-            }
             if (typed_field_rmw_plan) {
               if (!same_module_function_emit_typed_field_rmw_fusion(
                       typed_field_rmw_plan,

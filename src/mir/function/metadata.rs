@@ -57,7 +57,7 @@ use crate::mir::{
     receiver_snapshot_publication_plan::ReceiverSnapshotPublicationPlan,
     route_decision::RouteDecision,
     same_module_definition_plan::SameModuleDefinitionPlan,
-    same_module_fusion_plan::SameModuleFusionPlan,
+    same_module_fusion_plan::TypedFieldRmwFusionPlan,
     storage_class::StorageClass,
     string_corridor::StringCorridorFact,
     string_corridor_placement::StringCorridorCandidate,
@@ -416,7 +416,7 @@ pub struct FunctionMetadata {
     ///
     /// These rows own selected instruction windows so same-module C shims can
     /// emit helpers without rediscovering neighboring MIR JSON instructions.
-    pub same_module_fusion_plans: Vec<SameModuleFusionPlan>,
+    pub same_module_fusion_plans: Vec<TypedFieldRmwFusionPlan>,
 
     /// Metadata-only MapBox representation plans.
     ///

@@ -4330,7 +4330,7 @@
      "src/mir/same_module_fusion_plan.rs"
     ],
     "anchors": [
-     "src/mir/same_module_fusion_plan.rs:66:same_module_fusion_plans"
+     "src/mir/same_module_fusion_plan.rs:40:same_module_fusion_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4340,7 +4340,7 @@
      "src/mir/same_module_fusion_plan.rs"
     ],
     "anchors": [
-     "src/mir/same_module_fusion_plan.rs:66:same_module_fusion_plans"
+     "src/mir/same_module_fusion_plan.rs:40:same_module_fusion_plans"
     ],
     "count": 1
    },
@@ -4351,7 +4351,7 @@
       "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc:125:same_module_fusion_plans"
+      "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc:133:same_module_fusion_plans"
      ],
      "count": 1
     }

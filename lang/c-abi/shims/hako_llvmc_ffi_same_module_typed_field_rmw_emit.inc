@@ -52,91 +52,6 @@
         return 1;
       }
 
-      auto int same_module_function_read_result_capsule_reset_batch_plan_row(
-          yyjson_val* row,
-          long long bid,
-          size_t ilen,
-          unsigned char* skip_inst,
-          struct SameModuleResultCapsuleResetBatchPlan* plan) {
-        const char* kind = row ? read_str(row, "kind") : NULL;
-        const char* helper = row ? read_str(row, "helper_symbol") : NULL;
-        const char* storage = row ? read_str(row, "storage") : NULL;
-        yyjson_val* set_indices = row ? yyjson_obj_get(row, "set_instruction_indices") : NULL;
-        yyjson_val* skip_vals = row ? yyjson_obj_get(row, "skip_instruction_indices") : NULL;
-        yyjson_val* slots = row ? yyjson_obj_get(row, "slots") : NULL;
-        yyjson_val* values = row ? yyjson_obj_get(row, "values") : NULL;
-        long long block = 0;
-        long long first_set_index = -1;
-        long long box_reg = 0;
-        static const long long expected_slots[4] = {0, 1, 2, 3};
-        static const long long expected_values[4] = {-1, -1, 0, 0};
-        if (!(row && skip_inst && plan)) return 0;
-        memset(plan, 0, sizeof(*plan));
-        if (!(kind && !strcmp(kind, "same_module_result_capsule_reset_batch_i64") &&
-              helper && !strcmp(helper, "nyash.object.exact_slot_set4_i64_hiiiii") &&
-              storage && !strcmp(storage, "exact_slot_i64") &&
-              set_indices && yyjson_is_arr(set_indices) && yyjson_arr_size(set_indices) == 4 &&
-              skip_vals && yyjson_is_arr(skip_vals) &&
-              slots && yyjson_is_arr(slots) && yyjson_arr_size(slots) == 4 &&
-              values && yyjson_is_arr(values) && yyjson_arr_size(values) == 4)) {
-          return 0;
-        }
-        if (!hako_llvmc_json_read_i64_field(row, "block", &block) ||
-            !hako_llvmc_json_read_i64_field(row, "first_set_instruction_index", &first_set_index) ||
-            !hako_llvmc_json_read_i64_field(row, "box_reg", &box_reg)) {
-          return 0;
-        }
-        if (block != bid || first_set_index < 0 || (size_t)first_set_index >= ilen) return 0;
-        for (size_t k = 0; k < 4; k++) {
-          yyjson_val* set_index_val = yyjson_arr_get(set_indices, k);
-          yyjson_val* slot_val = yyjson_arr_get(slots, k);
-          yyjson_val* value_val = yyjson_arr_get(values, k);
-          long long set_index = -1;
-          if (!(set_index_val && yyjson_is_num(set_index_val) &&
-                slot_val && yyjson_is_num(slot_val) &&
-                value_val && yyjson_is_num(value_val))) return 0;
-          set_index = (long long)yyjson_get_sint(set_index_val);
-          if (set_index < 0 || (size_t)set_index >= ilen) return 0;
-          if ((long long)yyjson_get_sint(slot_val) != expected_slots[k]) return 0;
-          if ((long long)yyjson_get_sint(value_val) != expected_values[k]) return 0;
-          plan->set_indices[k] = (size_t)set_index;
-        }
-        for (size_t si = 0; si < yyjson_arr_size(skip_vals); si++) {
-          yyjson_val* skip_val = yyjson_arr_get(skip_vals, si);
-          long long skip_index = -1;
-          if (!(skip_val && yyjson_is_num(skip_val))) return 0;
-          skip_index = (long long)yyjson_get_sint(skip_val);
-          if (skip_index < 0 || (size_t)skip_index >= ilen) return 0;
-          skip_inst[skip_index] = 1;
-        }
-        plan->active = 1;
-        plan->first_set_index = (size_t)first_set_index;
-        plan->box_reg = box_reg;
-        return 1;
-      }
-
-      auto int same_module_function_read_result_capsule_reset_batch_plan(
-          long long bid,
-          size_t ilen,
-          unsigned char* skip_inst,
-          struct SameModuleResultCapsuleResetBatchPlan* plan) {
-        yyjson_val* rows = NULL;
-        if (!(fn_metadata && skip_inst && plan)) return 0;
-        rows = yyjson_obj_get(fn_metadata, "same_module_fusion_plans");
-        if (!(rows && yyjson_is_arr(rows))) return 0;
-        for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
-          if (same_module_function_read_result_capsule_reset_batch_plan_row(
-                  yyjson_arr_get(rows, ri),
-                  bid,
-                  ilen,
-                  skip_inst,
-                  plan)) {
-            return 1;
-          }
-        }
-        return 0;
-      }
-
       auto int same_module_function_read_typed_field_rmw_plan_row(
           yyjson_val* row,
           long long bid,
@@ -278,28 +193,6 @@
         EMIT("  unreachable\n");
         EMIT("exact_status_continue_%lld_%zu:\n", bid, ii);
         set_type(plan->binop_dst, T_I64);
-        return 1;
-      }
-
-      auto int same_module_function_emit_result_capsule_reset_batch(
-          const struct SameModuleResultCapsuleResetBatchPlan* plan,
-          long long bid,
-          size_t ii) {
-        char ab[256];
-        char status_name[96];
-        if (!(plan && plan->active)) return 0;
-        ab[0] = '\0';
-        append_i64_arg_ref(ab, sizeof(ab), plan->box_reg, 1);
-        {
-          size_t used = strlen(ab);
-          if (used >= sizeof(ab)) return 0;
-          snprintf(ab + used, sizeof(ab) - used, ", i64 0, i64 -1, i64 -1, i64 0, i64 0");
-        }
-        snprintf(status_name, sizeof(status_name), "result_capsule_reset_batch_%lld_%zu", bid, ii);
-        EMIT("  %%%s = call i64 @\"nyash.object.exact_slot_set4_i64_hiiiii\"(%s)\n",
-             status_name,
-             ab);
-        same_module_function_emit_exact_status_trap(status_name, bid, ii);
         return 1;
       }
 
