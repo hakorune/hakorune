@@ -324,7 +324,6 @@
 
       #include "hako_llvmc_ffi_same_module_typed_object_emit.inc"
       #include "hako_llvmc_ffi_same_module_generic_method_emit.inc"
-      #include "hako_llvmc_ffi_same_module_direct_state_emit.inc"
 
       auto int same_module_function_emit_global_call_mir_call(
           FILE* f,
@@ -372,21 +371,6 @@
         yyjson_val* entry = find_lowering_plan_entry_for_site(bid, ii);
         struct LoweringPlanGenericMethodView method_view;
         const struct LoweringPlanGenericMethodView* method_view_ptr = NULL;
-        {
-          int direct_state_rc =
-              same_module_function_emit_direct_state_record_alloc_success_mir_call(
-                  f,
-                  bid,
-                  ii,
-                  dst,
-                  recv,
-                  args,
-                  bname,
-                  mname);
-          if (direct_state_rc != 0) {
-            return direct_state_rc;
-          }
-        }
         {
           int user_box_method_rc =
               emit_user_box_method_lowering_plan_mir_call(f, bid, ii, dst, recv, args);
@@ -517,26 +501,11 @@
         long long box_reg;
       };
 
-      auto int same_module_function_selected_record_success_helper_kind(void) {
-        const char* name = fn0 ? read_str(fn0, "name") : NULL;
-        if (!typed_object_exact_slot_helper_enabled()) return 0;
-        if (name && !strcmp(name, "HakoAllocObjectLifecycleAllocResult.recordSuccess/1")) {
-          return 1;
-        }
-        if (name && !strcmp(name, "HakoAllocObjectLifecycleReleaseResult.recordSuccess/2")) {
-          return 2;
-        }
-        return 0;
-      }
       #include "hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc"
       auto int same_module_function_emit_active_body(FILE* f, size_t fn_index) {
         same_module_function_body_failed_bid = -1;
         same_module_function_body_failed_ii = 0;
         same_module_function_body_failed_op = NULL;
-        {
-          int record_success_rc = same_module_function_emit_record_success_helper_body();
-          if (record_success_rc != 0) return record_success_rc == 1;
-        }
         for (size_t bi = 0; bi < generic_pure_block_count; bi++) {
           struct GenericPureBlockView block;
           if (!read_generic_pure_block_view(bi, &block)) return 0;
