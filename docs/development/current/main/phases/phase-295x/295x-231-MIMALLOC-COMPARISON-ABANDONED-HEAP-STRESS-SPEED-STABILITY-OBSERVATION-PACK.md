@@ -5,7 +5,6 @@ Scope: phase-295x speed/stability observation pack on the abandoned-heap stress 
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-SPEED-STABILITY-OBSERVATION-PACK-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-230-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-SMALLER-DEFAULT-SET-CLOSEOUT.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_speed_stability_observation_pack_guard.sh
 ---
 
 # 295x-231 Abandoned Heap Stress Speed / Stability Observation Pack

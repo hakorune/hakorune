@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PACK-RUN-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-29-MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-RUNNER.md
   - tools/allocator/mimalloc_repeated_measurement_runner.py
-  - tools/checks/k2_wide_phase295x_repeated_measurement_pack_run_guard.sh
 ---
 
 # 295x-30 Mimalloc Comparison Repeated Measurement Pack Run
@@ -63,7 +62,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_measurement_pack_run_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

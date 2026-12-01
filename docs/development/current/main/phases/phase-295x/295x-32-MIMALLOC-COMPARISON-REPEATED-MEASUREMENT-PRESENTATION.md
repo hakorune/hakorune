@@ -6,8 +6,6 @@ Blocker: MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PRESENTATION-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-31-MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-CLOSEOUT.md
   - tools/allocator/mimalloc_repeated_measurement_runner.py
-  - tools/allocator/mimalloc_repeated_measurement_presentation.py
-  - tools/checks/k2_wide_phase295x_repeated_measurement_presentation_guard.sh
 ---
 
 # 295x-32 Mimalloc Comparison Repeated Measurement Presentation
@@ -20,7 +18,7 @@ Close:
 MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PRESENTATION-295X-001
 ```
 
-`tools/allocator/mimalloc_repeated_measurement_presentation.py` now formats the
+A presentation-only formatter (since retired) formatted the
 repeated measurement report into compact presentation-only evidence:
 
 ```text
@@ -55,7 +53,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_measurement_presentation_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

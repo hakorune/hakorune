@@ -90,15 +90,13 @@ bash tools/checks/k2_wide_mimalloc_facade_aligned_alloc_exe_guard.sh
 [mimap016b-mir-json] ok
 [k2-wide-mimalloc-facade-aligned-alloc-exe] ok
 
-for s in tools/checks/k2_wide_mimalloc_facade_alignment_metadata_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_small_alloc_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_small_alloc_fallback_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_small_alloc_stats_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_release_one_block_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_release_failfast_exe_guard.sh; do bash "$s"; done
+for s in tools/checks/k2_wide_mimalloc_facade_alignment_metadata_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_small_alloc_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_small_alloc_fallback_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_release_one_block_exe_guard.sh tools/checks/k2_wide_mimalloc_facade_release_failfast_exe_guard.sh; do bash "$s"; done
 [mimap016a-mir-json] ok
 [k2-wide-mimalloc-facade-alignment-metadata-exe] ok
 [mimap014a-mir-json] ok
 [k2-wide-mimalloc-facade-small-alloc-exe] ok
 [mimap014b-mir-json] ok
 [k2-wide-mimalloc-facade-small-alloc-fallback-exe] ok
-[mimap014c-mir-json] ok
-[k2-wide-mimalloc-facade-small-alloc-stats-exe] ok
 [mimap015a-mir-json] ok
 [k2-wide-mimalloc-facade-release-one-block-exe] ok
 [mimap015b-mir-json] ok

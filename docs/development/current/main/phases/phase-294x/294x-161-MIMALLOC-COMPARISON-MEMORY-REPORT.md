@@ -7,7 +7,6 @@ Related:
   - tools/allocator/hako_exe_memory_runner.sh
   - tools/allocator/c_mimalloc_explicit_runner.sh
   - tools/allocator/mimalloc_comparison_memory_report.py
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_memory_report_guard.sh
 ---
 
 # 294x-161 Mimalloc Comparison Memory Report
@@ -71,7 +70,6 @@ MIMALLOC-COMPARISON-MEMORY-REPORT-CLOSEOUT-001:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_memory_report_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

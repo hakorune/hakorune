@@ -85,10 +85,6 @@ bash tools/checks/k2_wide_mimalloc_facade_release_one_block_exe_guard.sh
 [mimap015a-mir-json] ok
 [k2-wide-mimalloc-facade-release-one-block-exe] ok
 
-bash tools/checks/k2_wide_mimalloc_facade_small_alloc_stats_exe_guard.sh
-[mimap014c-mir-json] ok
-[k2-wide-mimalloc-facade-small-alloc-stats-exe] ok
-
 bash tools/checks/dev_gate.sh quick
 [dev-gate] profile=quick ok
 ```

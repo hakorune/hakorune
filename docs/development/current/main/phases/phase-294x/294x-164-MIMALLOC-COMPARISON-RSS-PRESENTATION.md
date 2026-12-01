@@ -6,8 +6,6 @@ Blocker: MIMALLOC-COMPARISON-RSS-PRESENTATION-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-163-MIMALLOC-COMPARISON-SAME-WORKLOAD-PACK-CLOSEOUT.md
   - tools/allocator/mimalloc_comparison_memory_report.py
-  - tools/allocator/mimalloc_comparison_rss_presentation.py
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_rss_presentation_guard.sh
 ---
 
 # 294x-164 Mimalloc Comparison RSS Presentation
@@ -53,7 +51,6 @@ MIMALLOC-COMPARISON-RSS-PRESENTATION-CLOSEOUT-001:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_rss_presentation_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

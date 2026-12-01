@@ -28,7 +28,6 @@ facade after allocation/release observer counters were stabilized by
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_facade_stats_snapshot_exe_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

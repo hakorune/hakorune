@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-REPEATED-RUN-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-10-MIMALLOC-COMPARISON-REPEATED-RUN-REFRESH.md
   - tools/checks/k2_wide_phase295x_repeated_run_closeout_guard.sh
-  - tools/checks/k2_wide_phase295x_repeated_run_refresh_guard.sh
 ---
 
 # 295x-11 Mimalloc Comparison Repeated-Run Closeout
