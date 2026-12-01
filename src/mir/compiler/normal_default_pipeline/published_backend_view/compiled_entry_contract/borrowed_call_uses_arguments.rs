@@ -1,5 +1,19 @@
 //! Original call actuals joined to the caller's sealed entry, not metadata.
 use super::*;
+use crate::mir::resolved_semantics::OwnedExprSiteV1;
+
+pub(super) type CompareSites = BTreeMap<OwnedExprSiteV1, (Coordinate, [Option<BindingRefV1>; 2])>;
+
+pub(super) fn integer_guard(
+    compares: &CompareSites, site: &OwnedExprSiteV1, formal: BindingRefV1,
+    missing: &str, wrong_formal: &str,
+) -> Result<Coordinate, String> {
+    let (coordinate, operands) = compares.get(site).ok_or_else(|| fault(missing))?;
+    if !operands.contains(&Some(formal)) {
+        return Err(fault(wrong_formal));
+    }
+    Ok(*coordinate)
+}
 
 impl BorrowedCallUses {
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract) fn local_field_writes_entry(&mut self, source: &FinalizedRootSourceHandoffV1,
@@ -53,22 +67,22 @@ impl BorrowedCallUses {
             }
             Ok(())
         })?;
-        for (_, formal, _) in source
-            .borrowed_ordinary_compare_uses_v1(owner, function)?
-            .iter()
-        {
-            *state.compare_admissions.entry(*formal).or_default() += 1;
+        for (_, formal, _) in entry.compare_uses() {
+            *state.compare_admissions.entry(formal).or_default() += 1;
         }
         let mut expected = BTreeMap::<_, BTreeSet<_>>::new();
         let mut compare_sites = BTreeMap::new();
         source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, _, coordinate| {
-            if compare_sites.insert(loan.site().clone(), coordinate).is_some() {
-                return Err(fault("borrowed-use/compare-source-duplicate"));
-            }
+            let mut operands = [None; 2];
             for (formal, side) in loan.operand_formals() {
-                if !expected.entry(formal).or_default().insert((coordinate, side)) {
+                if operands[side].replace(formal).is_some()
+                    || !expected.entry(formal).or_default().insert((coordinate, side))
+                {
                     return Err(fault("borrowed-use/compare-source-duplicate"));
                 }
+            }
+            if compare_sites.insert(loan.site().clone(), (coordinate, operands)).is_some() {
+                return Err(fault("borrowed-use/compare-source-duplicate"));
             }
             Ok(())
         })?;
@@ -86,7 +100,7 @@ impl BorrowedCallUses {
             state.retain_rooted_copies_v1(state.roots.keys().copied().collect(), &rooted)?;
             Ok(())
         })?;
-        for (coordinate, comparison) in crate::mir::verification::borrowed_integer_comparison
+        for (invoke, normal_compare, comparison) in crate::mir::verification::borrowed_integer_comparison
             ::verified_sites(function).map_err(|_| fault("borrowed-use/checked-integer-comparison"))?
         {
             let proof = &comparison.source;
@@ -96,10 +110,15 @@ impl BorrowedCallUses {
                 return Err(fault("borrowed-use/checked-integer-comparison"));
             }
             let side = usize::from(!proof.tagged_on_left());
-            let occurrence = compare_sites.get(proof.site()).map(|at| (*at, side));
-            if occurrence.is_some_and(|row| !expected.get(&proof.formal()).is_some_and(|rows| rows.contains(&row)))
-                || state.borrowed_integer_reads.insert(coordinate, (comparison.tagged, occurrence)).is_some()
-            {
+            let occurrence = if let Some((coordinate, operands)) = compare_sites.get(proof.site()) {
+                if *coordinate != normal_compare || operands[side] != Some(proof.formal()) {
+                    return Err(fault("borrowed-use/checked-integer-comparison"));
+                }
+                Some((normal_compare, side))
+            } else {
+                None
+            };
+            if state.borrowed_integer_reads.insert(invoke, (comparison.tagged, occurrence)).is_some() {
                 return Err(fault("borrowed-use/checked-integer-comparison"));
             }
         }

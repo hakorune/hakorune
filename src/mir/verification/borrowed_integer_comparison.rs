@@ -40,9 +40,11 @@ pub(in crate::mir) fn check(function: &MirFunction) -> Result<(), Vec<Verificati
     verified_sites(function).map(|_| ())
 }
 
+type Coordinate = (BasicBlockId, usize);
+
 pub(in crate::mir) fn verified_sites(
     function: &MirFunction,
-) -> Result<Vec<((BasicBlockId, usize), &ComparisonBinding)>, Vec<VerificationError>> {
+) -> Result<Vec<(Coordinate, Coordinate, &ComparisonBinding)>, Vec<VerificationError>> {
     let mut sites = Vec::new();
     let mut seen = BTreeSet::new();
     for (&block, body) in &function.blocks {
@@ -90,18 +92,19 @@ pub(in crate::mir) fn verified_sites(
             } else {
                 (source.other, *dst)
             };
-            normal.instructions.iter().find(|row| {
+            let mut comparisons = normal.instructions.iter().enumerate().filter(|(_, row)| {
                 matches!(row,
-                MirInstruction::Compare { dst, op, lhs: actual_lhs, rhs: actual_rhs }
+                    MirInstruction::Compare { dst, op, lhs: actual_lhs, rhs: actual_rhs }
                     if *dst == source.result && *op == source.source.operator()
                     && (*actual_lhs, *actual_rhs) == (lhs, rhs))
-            })?;
-            Some(source)
+            });
+            let (index, _) = comparisons.next()?;
+            comparisons.next().is_none().then_some(((*normal_landing, index), source))
         })();
-        let Some(source) = check else {
+        let Some((normal_compare, source)) = check else {
             return Err(vec![failure(block)]);
         };
-        sites.push(((block, body.instructions.len()), source));
+        sites.push(((block, body.instructions.len()), normal_compare, source));
     }
     if seen.len() != function.metadata.borrowed_integer_comparisons.len() {
         return Err(vec![failure(function.entry_block)]);

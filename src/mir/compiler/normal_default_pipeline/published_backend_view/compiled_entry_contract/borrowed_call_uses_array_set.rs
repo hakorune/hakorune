@@ -16,15 +16,11 @@ pub(super) struct ArraySetUse {
 }
 pub(super) fn entry(state: &mut FunctionUses, source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1, function: &MirFunction,
-    compares: &BTreeMap<crate::mir::resolved_semantics::OwnedExprSiteV1, Coordinate>,
+    compares: &CompareSites,
 ) -> Result<(), String> {
     source.with_finished_borrowed_array_sets_v1(owner, function, |loan, write, reads, dependencies, guard| {
-        let integer_compare = *compares.get(loan.integer_guard())
-            .ok_or_else(|| fault("borrowed-set/integer-guard-missing"))?;
-        if !state.compare_coordinates.as_ref().is_some_and(|rows| rows.get(&loan.value_formal())
-            .is_some_and(|uses| uses.iter().any(|(coordinate, _)| *coordinate == integer_compare))) {
-            return Err(fault("borrowed-set/integer-guard-formal"));
-        }
+        let integer_compare = integer_guard(compares, loan.integer_guard(), loan.value_formal(),
+            "borrowed-set/integer-guard-missing", "borrowed-set/integer-guard-formal")?;
         let MirInstruction::ArrayElementWrite { value, .. } = write.0.1 else {
             return Err(fault("borrowed-set/write-kind"));
         };

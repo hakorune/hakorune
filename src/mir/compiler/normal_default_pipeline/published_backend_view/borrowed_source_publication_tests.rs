@@ -358,7 +358,7 @@ fn original_signed_ordering_keeps_its_checked_entry_view() {
                 let checks = crate::mir::verification::borrowed_integer_comparison::verified_sites(function)
                     .expect("the independent verifier matches the signed source comparison");
                 assert_eq!(checks.len(), 1);
-                assert_eq!(checks[0].1.source.operator(), crate::mir::CompareOp::Ge);
+                assert_eq!(checks[0].2.source.operator(), crate::mir::CompareOp::Ge);
                 Ok(())
             })
             .expect("the signed entry remains executable");
@@ -388,7 +388,7 @@ static box Main {
             let function = &view.module().functions["Counter.check/1"];
             let checks = crate::mir::verification::borrowed_integer_comparison::verified_sites(function)
                 .expect("the independent verifier matches the source comparison");
-            let [((block, _), proof)] = checks.as_slice() else {
+            let [((block, _), _, proof)] = checks.as_slice() else {
                 panic!("expected exactly one borrowed integer check");
             };
             assert_eq!(proof.source.span().line, 5);

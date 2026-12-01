@@ -93,7 +93,7 @@ pub(super) fn issue_diagnostic_sites(
             ::verified_sites(physical_function.function())
             .map_err(|_| fault("site-borrowed-comparison-source"))?
             .into_iter()
-            .map(|(coordinate, _)| coordinate)
+            .map(|(invoke, _, _)| invoke)
             .collect::<BTreeSet<_>>();
         for block in physical_function.blocks() {
             for row in block

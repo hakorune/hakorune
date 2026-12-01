@@ -17,16 +17,13 @@ pub(super) struct FieldWriteUse {
 
 pub(super) fn entry(state: &mut FunctionUses, source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1, function: &MirFunction,
-    compares: &BTreeMap<crate::mir::resolved_semantics::OwnedExprSiteV1, Coordinate>,
+    compares: &CompareSites,
 ) -> Result<(), String> {
     source.with_finished_borrowed_field_writes_v1(owner, function, |loan, invoke, pins, guard| {
-        let integer_compare = *compares.get(loan.integer_guard_site_v1())
-            .ok_or_else(|| fault("borrowed-write/integer-guard-missing"))?;
         let receiver = loan.receiver().1;
         let value = loan.value().1;
-        if !state.compare_coordinates.as_ref().is_some_and(|rows| rows.get(&value)
-            .is_some_and(|uses| uses.iter().any(|(coordinate, _)| *coordinate == integer_compare)))
-        { return Err(fault("borrowed-write/integer-guard-formal")); }
+        let integer_compare = integer_guard(compares, loan.integer_guard_site_v1(), value,
+            "borrowed-write/integer-guard-missing", "borrowed-write/integer-guard-formal")?;
         let MirInstruction::Invoke { operation: InvokeOperation::FieldSet { field, .. }, .. } = &invoke.0.1
             else { return Err(fault("borrowed-write/invoke-kind")) };
         if *field != loan.field_source().field() { return Err(fault("borrowed-write/field")); }
