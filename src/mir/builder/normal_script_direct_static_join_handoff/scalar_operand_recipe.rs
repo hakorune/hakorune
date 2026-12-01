@@ -60,16 +60,6 @@ impl ScalarOperandRecipeNodeV1 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum VerifiedScriptDirectStaticScalarOperandRecipeIssueV1 {
-    SourceIdentityMismatch,
-    SourceOwnerMismatch,
-    ScriptRootMissing,
-    ScriptRootNotScript,
-    ReceiverSiteMismatch(SourceExprSiteV1),
-    ArgumentSiteMismatch {
-        site: SourceExprSiteV1,
-        ordinal: u32,
-    },
-    DuplicateArgumentSite(SourceExprSiteV1),
     DuplicateExpressionFact(SourceExprSiteV1),
     MissingExpressionFact(SourceExprSiteV1),
     UnsupportedLiteral(SourceExprSiteV1),

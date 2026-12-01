@@ -10,7 +10,7 @@ use super::callable_source_ledger::{
 };
 use super::core_method_instance_target::{
     CoreMethodHomeAbiProfileV1, CoreMethodHomeExecutionPolicyV1, CoreMethodHomeReceiverRelationV1,
-    CoreMethodHomeResultRelationV1, CoreMethodHomeSchemaV1, CoreMethodInstanceTargetRejectV1,
+    CoreMethodHomeResultRelationV1, CoreMethodHomeSchemaV1,
     VerifiedCoreMethodInstanceTargetV1,
 };
 use super::ids::FunctionOwnerIdV1;
@@ -50,7 +50,6 @@ pub(crate) enum ResolverCoreMethodCallableContractRejectV1 {
         expected: u32,
         actual: u32,
     },
-    Target(CoreMethodInstanceTargetRejectV1),
     TargetManifestBrandMismatch,
     TargetSchemaMismatch,
     TargetReceiverMismatch,
@@ -103,10 +102,6 @@ impl VerifiedResolverCoreMethodCallableContractV1 {
 
     pub(crate) fn receiver_site(&self) -> &SourceExprSiteV1 {
         self.source.receiver_site()
-    }
-
-    pub(crate) fn receiver(&self) -> ResolvedMethodCallReceiverSourceV1 {
-        self.source.receiver()
     }
 
     pub(crate) fn arguments(&self) -> &[ResolvedMethodCallArgumentSourceV1] {

@@ -120,8 +120,6 @@ pub(crate) enum BodyEffectKindV1 {
     Allocation,
     Call,
     Await,
-    QMark,
-    Throw,
     NonLocalControl,
 }
 

@@ -152,9 +152,6 @@ impl SelectedNewArgumentObservationV1 {
             arguments,
         }
     }
-    pub(crate) fn new_site(&self) -> &OwnedExprSiteV1 {
-        &self.new_site
-    }
     pub(crate) fn into_parts(
         self,
     ) -> (OwnedExprSiteV1, Result<Box<[SelectedNewArgumentV1]>, SelectedNewArgumentUnavailableV1>) {

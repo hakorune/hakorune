@@ -72,14 +72,11 @@ pub(crate) enum ResolveFunctionErrorV1 {
 /// mismatched relation without collapsing the cause into `()` or a string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AppMainFreeStaticResolverIssueV1 {
-    RootOwnerMismatch,
     NestedOwnerObservation,
     TargetMissing,
     HeaderMissing,
     IndexSeal,
-    OwnerMismatch,
     ArityMismatch,
-    ArgumentSiteMismatch,
 }
 
 /// One resolver session per compilation input.

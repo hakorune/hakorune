@@ -8,30 +8,6 @@ use crate::ast::ASTNode;
 
 use super::{SourcePathSegmentV1, SourcePathV1};
 
-pub(crate) fn is_statement_expression_surface_v1(node: &ASTNode) -> bool {
-    matches!(
-        node,
-        ASTNode::Literal { .. }
-            | ASTNode::Variable { .. }
-            | ASTNode::BinaryOp { .. }
-            | ASTNode::QMarkPropagate { .. }
-            | ASTNode::UnaryOp { .. }
-            | ASTNode::MethodCall { .. }
-            | ASTNode::FunctionCall { .. }
-            | ASTNode::ExplicitExternCall { .. }
-            | ASTNode::Call { .. }
-            | ASTNode::New { .. }
-            | ASTNode::ArrayLiteral { .. }
-            | ASTNode::MapLiteral { .. }
-            | ASTNode::RecordLiteral { .. }
-            | ASTNode::RecordUpdate { .. }
-            | ASTNode::FieldAccess { .. }
-            | ASTNode::Index { .. }
-            | ASTNode::BlockExpr { .. }
-            | ASTNode::Lambda { .. }
-    )
-}
-
 /// Returns the canonical Assignment value sibling for an exact target site.
 ///
 /// Consumers must not reconstruct this relation with string paths or AST

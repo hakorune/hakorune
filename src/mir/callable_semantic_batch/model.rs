@@ -497,10 +497,6 @@ impl<'batch> VerifiedResolvedCallableParameterSourceRefV1<'batch> {
         self.transfer
     }
 
-    pub(crate) const fn is_ordinary(self) -> bool {
-        self.transfer.is_ordinary()
-    }
-
     pub(crate) const fn declared_type_name(&self) -> Option<&str> {
         self.declared_type_name
     }

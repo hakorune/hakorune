@@ -297,19 +297,6 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.resolved_exits()
     }
 
-    pub(crate) fn with_if_region_for_condition<R>(
-        &self,
-        condition: &SourceExprSiteV1,
-        callback: impl for<'condition> FnOnce(ResolvedIfConditionRegionRefV1<'condition>) -> R,
-    ) -> Result<R, ResolvedIfRegionLookupErrorV1> {
-        self.function
-            .with_if_region_for_condition(condition, callback)
-    }
-
-    pub(crate) fn function_region(&self) -> RegionId {
-        self.function.lowering_roots().function_pair().region()
-    }
-
     /// Returns the resolver's existing capture boundary for this owner.
     pub(crate) fn capture_demands(&self) -> &[OrderedCaptureDemandV1] {
         self.forest.ordered_capture_demands(self.owner)

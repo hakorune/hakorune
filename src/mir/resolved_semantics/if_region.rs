@@ -80,10 +80,6 @@ impl ResolvedIfRegionIndexV1 {
     fn get(&self, site: &SourceStmtSiteV1) -> Option<&ResolvedIfRegionBundleV1> {
         self.by_site.get(site)
     }
-
-    fn len(&self) -> usize {
-        self.by_site.len()
-    }
 }
 
 impl VerifiedResolvedFunctionV1 {

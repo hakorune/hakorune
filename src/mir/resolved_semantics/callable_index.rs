@@ -170,14 +170,6 @@ impl VerifiedOwnerFreeCallableHeaderV1 {
         })
     }
 
-    pub(crate) const fn source_key(&self) -> &CanonicalCallableKeyV1 {
-        &self.source_key
-    }
-
-    pub(crate) const fn symbol(&self) -> &CanonicalCallableSymbolV1 {
-        &self.symbol
-    }
-
     pub(super) fn attach_owner(self, owner: FunctionOwnerIdV1) -> VerifiedCallableHeaderV1 {
         VerifiedCallableHeaderV1 {
             callable: ResolvedCallableRefV1::new(owner),
