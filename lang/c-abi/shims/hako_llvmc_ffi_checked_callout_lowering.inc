@@ -183,16 +183,10 @@ static int hako_llvmc_c1_validate_call_row(yyjson_val* call, long long site) {
   long long entry;
   long long outcome;
   long long normal_dst;
-  long long source_block;
-  long long receiver;
   long long normal_landing;
   long long fault_landing;
-  long long normal_result_block;
-  long long normal_result_index;
   yyjson_val* args;
   const char* symbol;
-  const char* shape;
-  const char* lease;
   const char* expected_symbol;
   if (!call || !yyjson_is_obj(call)) return 0;
   entry = hako_llvmc_c1_int(call, "entry_id", &ok);
@@ -202,8 +196,7 @@ static int hako_llvmc_c1_validate_call_row(yyjson_val* call, long long site) {
                               : HAKO_TEXT_SCAN_SYMBOL_INDEX_OF;
   symbol = hako_llvmc_c1_text(call, "symbol");
   if (!symbol || strcmp(symbol, expected_symbol) != 0) return 0;
-  if (!hako_llvmc_c1_int(call, "abi_revision", &ok) || !ok) return 0;
-  if (hako_llvmc_c1_int(call, "abi_revision", &ok) != HAKO_TEXT_SCAN_CALL_ABI_REVISION) return 0;
+  if (hako_llvmc_c1_int(call, "abi_revision", &ok) != HAKO_TEXT_SCAN_CALL_ABI_REVISION || !ok) return 0;
   if (hako_llvmc_c1_int(call, "wire_revision", &ok) != HAKO_TEXT_SCAN_CALL_OUT_WIRE_REVISION) return 0;
   args = yyjson_obj_get(call, "argument_lanes");
   if (!(args && yyjson_is_arr(args) && yyjson_arr_size(args) == (site == 0 ? 2 : 1))) return 0;
@@ -220,37 +213,32 @@ static int hako_llvmc_c1_validate_call_row(yyjson_val* call, long long site) {
             strcmp(yyjson_get_str(arg1), expected_args1) == 0)) return 0;
     }
   }
-  if (site == 0 && !hako_llvmc_c1_text_eq(call, "receiver_lane", "opaque_handle")) return 0;
-  if (site == 1 && !hako_llvmc_c1_text_eq(call, "receiver_lane", "opaque_handle")) return 0;
+  if ((site == 0 || site == 1) &&
+      !hako_llvmc_c1_text_eq(call, "receiver_lane", "opaque_handle")) return 0;
   if (site == 0 && !hako_llvmc_c1_text_eq(call, "result_lane", "opaque_handle")) return 0;
   if (site == 1 && !hako_llvmc_c1_text_eq(call, "result_lane", "immediate_i64")) return 0;
-  shape = hako_llvmc_c1_text(call, "normal_shape");
-  lease = hako_llvmc_c1_text(call, "lease");
-  if (site == 0 && (!shape || strcmp(shape, "end_authorized_handle") != 0 ||
-                    !lease || strcmp(lease, "end_authorized") != 0)) return 0;
-  if (site == 1 && (!shape || strcmp(shape, "immediate_i64") != 0 ||
-                    !lease || strcmp(lease, "none") != 0)) return 0;
+  if (site == 0 && (!hako_llvmc_c1_text_eq(call, "normal_shape", "end_authorized_handle") ||
+                    !hako_llvmc_c1_text_eq(call, "lease", "end_authorized"))) return 0;
+  if (site == 1 && (!hako_llvmc_c1_text_eq(call, "normal_shape", "immediate_i64") ||
+                    !hako_llvmc_c1_text_eq(call, "lease", "none"))) return 0;
   outcome = hako_llvmc_c1_int(call, "outcome_slot", &ok);
   if (!ok || outcome != site) return 0;
   normal_dst = hako_llvmc_c1_int(call, "normal_result_dst", &ok);
   if (!ok || normal_dst <= 0) return 0;
   if (!hako_llvmc_c1_int(call, "effects", &ok) || !ok ||
       hako_llvmc_c1_int(call, "effects", &ok) > 0xffff) return 0;
-  source_block = hako_llvmc_c1_int(call, "source_block", &ok);
+  (void)hako_llvmc_c1_int(call, "source_block", &ok);
   if (!ok) return 0;
-  receiver = hako_llvmc_c1_int(call, "receiver", &ok);
-  if (!ok || receiver < 0) return 0;
+  (void)hako_llvmc_c1_int(call, "receiver", &ok);
+  if (!ok) return 0;
   normal_landing = hako_llvmc_c1_int(call, "normal_landing", &ok);
   if (!ok) return 0;
   fault_landing = hako_llvmc_c1_int(call, "fault_landing", &ok);
   if (!ok || normal_landing == fault_landing) return 0;
-  normal_result_block = hako_llvmc_c1_int(call, "normal_result_block", &ok);
+  (void)hako_llvmc_c1_int(call, "normal_result_block", &ok);
   if (!ok) return 0;
-  normal_result_index = hako_llvmc_c1_int(call, "normal_result_index", &ok);
+  (void)hako_llvmc_c1_int(call, "normal_result_index", &ok);
   if (!ok) return 0;
-  (void)source_block;
-  (void)normal_result_block;
-  (void)normal_result_index;
   return 1;
 }
 
