@@ -5,6 +5,7 @@ use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, VerifiedSameModuleCallableDeclarationV1,
 };
 use crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1;
+use crate::mir::resolved_control_flow::DeclaredFunctionResultContractV1;
 use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourcePathV1};
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 
@@ -121,24 +122,29 @@ pub(super) fn prove_function<'targets, 'catalog>(
     } else {
         summarize_returns(returns)
     };
-    let outcome = match (outcome, declared_nominal.as_ref()) {
-        (FunctionProofOutcomeV1::ExactNominalBox(class, _, requirements), Some((name, true))) if &class == name =>
-            FunctionProofOutcomeV1::ExactNominalBox(class, true, requirements),
-        (FunctionProofOutcomeV1::Unavailable(CallableResultUnavailableReasonV1::KnownNonI64Return), Some((name, true)))
-            if source_value_class == Some(super::CallableSourceValueClassV1::Null) =>
-                FunctionProofOutcomeV1::ExactNominalBox(name.clone(), true, BTreeSet::new()),
-        (outcome, _) => outcome,
+    use super::CallableSourceValueClassV1 as SourceClass;
+    use CallableResultUnavailableReasonV1::{DeclaredResultDisagrees, KnownNonI64Return};
+    use FunctionProofOutcomeV1::*;
+    let exits = match &outcome {
+        ExactNominalBox(class, nullable, _) => Some(Some((class.as_str(), *nullable))),
+        Unavailable(KnownNonI64Return) if source_value_class == Some(SourceClass::Null) => Some(None),
+        _ => None,
     };
-    if let (FunctionProofOutcomeV1::ExactNominalBox(class, true, _), Some((name, true))) = (&outcome, &declared_nominal) {
-        if class == name { source_value_class = Some(super::CallableSourceValueClassV1::NullableNominalBox(class.clone())); }
+    let published = declared_nominal.as_ref().zip(exits).and_then(|((name, allows_null), exits)| {
+        DeclaredFunctionResultContractV1::match_object_result((name, *allows_null), exits)
+    });
+    if let Some((class, true)) = published {
+        source_value_class = Some(SourceClass::NullableNominalBox(class.into()));
     }
-    let outcome = match (&outcome, declared) {
-        (FunctionProofOutcomeV1::Unavailable(_) | FunctionProofOutcomeV1::PendingDependency, _) | (_, None) => outcome,
-        (FunctionProofOutcomeV1::ExactBool(_), Some(Declared::Scalar(ExactTrivialScalarAbiV1::Bool)))
-        | (FunctionProofOutcomeV1::ExactString, Some(Declared::OwnedText)) => outcome,
-        (FunctionProofOutcomeV1::ExactNominalBox(box_name, nullable, _), Some(Declared::OwnedObject))
-            if declared_nominal.as_ref().is_some_and(|(name, allows_null)| name == box_name && (*allows_null || !nullable)) => outcome,
-        _ => FunctionProofOutcomeV1::Unavailable(CallableResultUnavailableReasonV1::DeclaredResultDisagrees),
+    let outcome = match (outcome, declared, published) {
+        (ExactNominalBox(class, _, requirements), Some(Declared::OwnedObject), Some((_, nullable))) =>
+            ExactNominalBox(class, nullable, requirements),
+        (Unavailable(KnownNonI64Return), _, Some((name, true))) =>
+            ExactNominalBox(name.into(), true, BTreeSet::new()),
+        (outcome @ (Unavailable(_) | PendingDependency), _, _) | (outcome, None, _) => outcome,
+        (outcome @ ExactBool(_), Some(Declared::Scalar(ExactTrivialScalarAbiV1::Bool)), _)
+        | (outcome @ ExactString, Some(Declared::OwnedText), _) => outcome,
+        _ => Unavailable(DeclaredResultDisagrees),
     };
     Ok(FunctionProofProductV1 {
         outcome,

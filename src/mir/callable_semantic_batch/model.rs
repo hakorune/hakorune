@@ -63,7 +63,7 @@ pub(super) struct VerifiedResolvedCallableSemanticRowV1 {
     pub(super) receiver_transfer: crate::parser::callable_parameter_source::ParserTransferKindV1,
     pub(super) declared_result_type: Option<crate::ast::TypeReferenceV1>,
     /// The declared result names exactly one box of the source (name resolution, never spelling).
-    pub(super) declared_result_box: Option<Box<str>>,
+    pub(super) declared_result_box: Option<(Box<str>, bool)>,
 }
 
 #[derive(Debug)]
@@ -511,11 +511,13 @@ impl<'batch> VerifiedResolvedCallableParameterSourceRefV1<'batch> {
 }
 
 impl VerifiedResolvedCallableSemanticDeclarationRefV1<'_> {
-    pub(crate) fn declared_result_type(&self) -> Option<&crate::ast::TypeReferenceV1> { self.row.declared_result_type.as_ref() }
-
     /// O1: the box a declared result `: P` resolves to, when `P` names one declared box.
     pub(crate) fn declared_result_box(&self) -> Option<&str> {
-        self.row.declared_result_box.as_deref()
+        self.declared_object_result().map(|(class, _)| class.as_ref())
+    }
+
+    pub(crate) fn declared_object_result(&self) -> Option<&(Box<str>, bool)> {
+        self.row.declared_result_box.as_ref()
     }
 
     pub(crate) fn borrowed_result(&self) -> Option<&Arc<ResolvedCallableBorrowedResultDeclarationV1>> {
