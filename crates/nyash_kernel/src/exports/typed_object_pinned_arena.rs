@@ -112,6 +112,7 @@ impl DirectSlotObjectV0Box {
         unsafe { self.ptr.as_ref().type_id }
     }
 
+    #[cfg(test)]
     pub(crate) fn cell_ptr(&self, slot: usize) -> Option<*const DirectSlotCellV0> {
         if slot >= self.field_count {
             return None;
@@ -119,6 +120,7 @@ impl DirectSlotObjectV0Box {
         Some(unsafe { direct_slot_object_cells_ptr(self.ptr.as_ptr()).add(slot) })
     }
 
+    #[cfg(test)]
     pub(crate) fn cell(&self, slot: usize) -> Option<&DirectSlotCellV0> {
         let ptr = self.cell_ptr(slot)?;
         Some(unsafe { &*ptr })
@@ -136,12 +138,14 @@ impl DirectSlotObjectV0Box {
         self.cell_mut(slot)?.rmw_add_exact_unsigned_u64(delta)
     }
 
+    #[cfg(test)]
     pub(crate) fn set_exact_signed_i64(&mut self, slot: usize, value: i64) -> bool {
         self.cell_mut(slot)
             .map(|cell| cell.write_i64(value))
             .unwrap_or(false)
     }
 
+    #[cfg(test)]
     pub(crate) fn exact_slot_set4_i64(
         &mut self,
         start_slot: usize,
@@ -312,6 +316,7 @@ impl PinnedTypedObjectArena {
             .get_mut(slot)
     }
 
+    #[cfg(test)]
     pub(crate) fn get_fields_mut(&mut self, handle: i64) -> Option<&mut [TypedSlot]> {
         let object_ref = self.validate(handle)?;
         self.objects

@@ -63,7 +63,7 @@ fusion_window_discovery:
   result_capsule_reset_batch:
     file=lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc
     current_discovery=ordered four-field reset batch
-    current_emit=nyash.object.exact_slot_set4_i64_hiiiii
+    former_emit=nyash.object.exact_slot_set4_i64_hiiiii (retired in CU-4)
     selected_first=0
 
 verification_or_registry_only:
