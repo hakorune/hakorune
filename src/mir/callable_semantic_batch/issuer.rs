@@ -391,12 +391,13 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
                 // owned result names the box it returns.
                 row.declared_result_box = match (&row.declared_result_type, &row.borrowed_result) {
                     (Some(reference), None) => {
-                        let name = match reference {
-                            crate::ast::TypeReferenceV1::Nullable(inner) => inner.name(),
-                            reference => reference.name(),
+                        let (reference, allows_null) = match reference {
+                            crate::ast::TypeReferenceV1::Nullable(inner) => (inner.as_ref(), true),
+                            reference => (reference, false),
                         };
-                        name.filter(|name| matches!(source.ordinary_box_coverage().row_for(name), Ok(Some(_))))
-                            .map(Into::into)
+                        reference.name()
+                            .filter(|name| matches!(source.ordinary_box_coverage().row_for(name), Ok(Some(_))))
+                            .map(|name| (name.into(), allows_null))
                     },
                     _ => None,
                 };

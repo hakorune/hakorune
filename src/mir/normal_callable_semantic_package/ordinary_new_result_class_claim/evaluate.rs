@@ -6,6 +6,7 @@ use super::{
     ResultExitOriginV1, ResultOriginWitnessV1, ResultValueOriginV1, ResultWitnessStepV1,
 };
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
+use crate::mir::resolved_control_flow::DeclaredFunctionResultContractV1;
 use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 use std::collections::BTreeSet;
@@ -233,7 +234,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
         use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
         let mut pending: BTreeMap<
             CanonicalSameModuleCallableKeyV1,
-            (u32, Vec<PendingResultExitV1>, Option<Arc<ResolvedCallableBorrowedResultDeclarationV1>>, Option<Box<str>>),
+            (u32, Vec<PendingResultExitV1>, Option<Arc<ResolvedCallableBorrowedResultDeclarationV1>>, Option<(Box<str>, bool)>),
         > = BTreeMap::new();
         for row in self.rows {
             let main = app_main.filter(|main| main.batch_slot() == row.batch_slot);
@@ -353,28 +354,34 @@ impl OrdinaryNewResultClassClaimDraftV1 {
                     borrowed_result.as_deref(),
                     borrowed_result.as_ref().map(|_| &context),
                 ) {
-                    ExitVerdictV1::Resolvable(mut claim) if declared_box.is_some() => {
-                        let declared = declared_box.as_deref().expect("checked declaration");
-                        let allows_null = batch.declarations().find(|row| row.batch_slot() == *batch_slot)
-                            .is_some_and(|row| row.declared_result_type()
-                                .is_some_and(|reference| matches!(reference, crate::ast::TypeReferenceV1::Nullable(_))));
-                        let matching = match &claim.projection {
-                            Some(OrdinaryNewResultClassV1::Object(class)) => class.as_ref() == declared,
-                            Some(OrdinaryNewResultClassV1::NullableObject(class)) => allows_null && class.as_ref() == declared,
-                            None => allows_null && !claim.exits.is_empty() && claim.exits.iter().all(|exit|
-                                !exit.witnesses().is_empty() && exit.witnesses().iter().all(|w| matches!(w.origin(), ResultValueOriginV1::Null))),
-                            _ => false,
-                        };
-                        if matching {
-                            if allows_null { claim.projection = Some(OrdinaryNewResultClassV1::NullableObject(declared.into())); }
-                            claim.borrowed_result = borrowed_result.clone();
-                            inserts.push((key.clone(), claim));
-                        } else { deads.push(key.clone()); }
-                    }
                     ExitVerdictV1::Resolvable(mut claim) => {
+                        if let Some((declared, allows_null)) = declared_box {
+                            let exits = match &claim.projection {
+                                Some(OrdinaryNewResultClassV1::Object(class)) => {
+                                    Some(Some((class.as_ref(), false)))
+                                }
+                                Some(OrdinaryNewResultClassV1::NullableObject(class)) => {
+                                    Some(Some((class.as_ref(), true)))
+                                }
+                                None if !claim.exits.is_empty() && claim.exits.iter().all(|exit|
+                                    !exit.witnesses().is_empty() && exit.witnesses().iter().all(|w| matches!(w.origin(), ResultValueOriginV1::Null))) => Some(None),
+                                _ => None,
+                            };
+                            let Some((class, nullable)) = exits.and_then(|exits| {
+                                DeclaredFunctionResultContractV1::match_object_result(
+                                    (declared.as_ref(), *allows_null), exits,
+                                )
+                            }) else {
+                                deads.push(key.clone());
+                                continue;
+                            };
+                            if nullable {
+                                claim.projection = Some(OrdinaryNewResultClassV1::NullableObject(class.into()));
+                            }
+                        }
                         claim.borrowed_result = borrowed_result.clone();
                         inserts.push((key.clone(), claim));
-                    },
+                    }
                     ExitVerdictV1::Dead => deads.push(key.clone()),
                     ExitVerdictV1::Waiting => {}
                 }
