@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-HAKO-MEMORY-EVIDENCE-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-60-MIMALLOC-COMPARISON-POST-CLOSEOUT-FOLLOW-ON-SELECTION.md
   - tools/allocator/hako_exe_memory_runner.sh
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_hako_memory_evidence_runner_guard.sh
 ---
 
 # 294x-61 Mimalloc Comparison Hako Memory Evidence Runner
@@ -62,7 +61,6 @@ MIMALLOC-COMPARISON-HAKO-MEMORY-EVIDENCE-002:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_hako_memory_evidence_runner_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

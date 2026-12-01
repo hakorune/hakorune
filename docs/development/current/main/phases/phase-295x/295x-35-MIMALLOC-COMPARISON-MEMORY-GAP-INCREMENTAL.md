@@ -5,8 +5,6 @@ Scope: compute baseline-subtracted RSS gap evidence.
 Blocker: MIMALLOC-COMPARISON-MEMORY-GAP-INCREMENTAL-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-34-MIMALLOC-COMPARISON-MEMORY-GAP-BASELINE.md
-  - tools/allocator/mimalloc_memory_gap_incremental.py
-  - tools/checks/k2_wide_phase295x_memory_gap_incremental_guard.sh
 ---
 
 # 295x-35 Mimalloc Comparison Memory Gap Incremental
@@ -63,7 +61,6 @@ stress, OSVM page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_memory_gap_incremental_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

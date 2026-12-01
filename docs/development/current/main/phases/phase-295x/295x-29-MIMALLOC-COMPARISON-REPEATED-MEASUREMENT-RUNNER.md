@@ -8,7 +8,6 @@ Related:
   - tools/allocator/mimalloc_repeated_measurement_runner.py
   - tools/allocator/c_mimalloc_explicit_runner.sh
   - tools/allocator/hako_exe_memory_runner.sh
-  - tools/checks/k2_wide_phase295x_repeated_measurement_runner_guard.sh
 ---
 
 # 295x-29 Mimalloc Comparison Repeated Measurement Runner
@@ -62,7 +61,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_measurement_runner_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

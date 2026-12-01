@@ -48,9 +48,3 @@ hook_installed=0
 global_allocator=0
 summary=ok
 ```
-
-Guard:
-
-```bash
-bash tools/checks/k2_wide_phase296x_receiver_pin_chain_narrowing_keeper_guard.sh
-```
