@@ -37,58 +37,6 @@ pub struct ArrayTextObserverStoreRegionMapping {
 }
 
 impl ArrayTextObserverStoreRegionMapping {
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn new(
-        array_root_value: ValueId,
-        loop_index_phi_value: ValueId,
-        loop_index_initial_value: ValueId,
-        loop_index_initial_const: i64,
-        loop_index_next_value: ValueId,
-        loop_bound_value: ValueId,
-        loop_bound_const: i64,
-        begin_block: BasicBlockId,
-        begin_to_header_block: BasicBlockId,
-        header_block: BasicBlockId,
-        observer_block: BasicBlockId,
-        observer_instruction_index: usize,
-        predicate_value: ValueId,
-        then_store_block: BasicBlockId,
-        store_instruction_index: usize,
-        suffix_value: ValueId,
-        suffix_text: String,
-        suffix_byte_len: usize,
-        latch_block: BasicBlockId,
-        exit_block: BasicBlockId,
-    ) -> Self {
-        Self {
-            array_root_value,
-            loop_index_phi_value,
-            loop_index_initial_value,
-            loop_index_initial_const,
-            loop_index_next_value,
-            loop_bound_value,
-            loop_bound_const,
-            begin_block,
-            begin_to_header_block,
-            header_block,
-            observer_block,
-            observer_instruction_index,
-            predicate_value,
-            then_store_block,
-            store_instruction_index,
-            suffix_value,
-            suffix_text,
-            suffix_byte_len,
-            row_index_value: None,
-            row_modulus_value: None,
-            row_modulus_const: None,
-            length_result_value: None,
-            accumulator_phi_value: None,
-            accumulator_next_value: None,
-            latch_block,
-            exit_block,
-        }
-    }
 
 
     pub fn array_root_value(&self) -> ValueId {

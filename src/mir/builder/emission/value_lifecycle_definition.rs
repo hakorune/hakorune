@@ -264,10 +264,6 @@ impl PreparedTransientStaleValueFactsV1 {
     fn values(&self) -> &[ValueId] {
         &self.values
     }
-
-    pub(in crate::mir::builder) fn len(&self) -> usize {
-        self.values.len()
-    }
 }
 
 #[cfg(test)]

@@ -155,13 +155,6 @@ pub(crate) struct APrimeI64TargetStorageLayoutV1 {
 }
 
 impl APrimeI64TargetStorageLayoutV1 {
-    pub(crate) const fn profile(self) -> PinnedTextCompileTargetProfileV1 {
-        self.profile
-    }
-
-    pub(crate) const fn invocation_ordinal(self) -> NonZeroU64 {
-        self.invocation_ordinal
-    }
 
     #[cfg(test)]
     pub(crate) const fn for_test() -> Self {

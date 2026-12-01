@@ -17,15 +17,12 @@ use crate::mir::builder::normal_script_semantic_lowering_input::{
 };
 use crate::mir::builder::normal_script_semantic_source::VerifiedScriptSemanticSourceV1;
 use crate::mir::resolved_semantics::VerifiedSemanticOwnerProductV1;
-use crate::parser::{ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1};
+use crate::parser::ParserNormalProgramSourceLoanV1;
 
 use super::model::{CanonicalScriptCDispositionV1, CanonicalScriptCPostWindowTransportV1};
 
 #[derive(Debug)]
 pub(in crate::mir::builder) enum CanonicalScriptCBindIssueV1 {
-    Loan {
-        _error: ParserNormalProgramSourceLoanRejectV1,
-    },
     InvocationMismatch,
 }
 

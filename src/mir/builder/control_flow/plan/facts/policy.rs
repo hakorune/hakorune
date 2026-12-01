@@ -50,12 +50,4 @@ impl LoopFactsPolicyFrameV1 {
         }
     }
 
-    pub(in crate::mir) const fn strict(self) -> bool {
-        self.strict
-    }
-
-    pub(in crate::mir) const fn debug_enabled(self) -> bool {
-        self.debug_enabled
-    }
-
 }

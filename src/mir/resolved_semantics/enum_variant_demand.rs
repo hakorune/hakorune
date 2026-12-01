@@ -26,10 +26,6 @@ impl EnumVariantAdmissionV1 {
         }
     }
 
-    pub(crate) const fn tag(&self) -> u32 {
-        self.tag
-    }
-
     pub(crate) const fn argument_count(&self) -> u32 {
         self.argument_count
     }

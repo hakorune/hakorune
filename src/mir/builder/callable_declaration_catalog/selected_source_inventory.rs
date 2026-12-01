@@ -28,10 +28,6 @@ impl SelectedTopLevelFunctionKeyV1 {
         }
     }
 
-    pub(in crate::mir::builder) const fn statement_index(&self) -> usize {
-        self.statement_index
-    }
-
     pub(in crate::mir) fn declared_name(&self) -> &str {
         &self.declared_name
     }

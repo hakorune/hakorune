@@ -20,7 +20,6 @@ use crate::mir::callable_result_representation::VerifiedCallableResultRepresenta
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ScriptDirectStaticResultPublicationOwnerIssueV1 {
-    SourceOwnerMismatch,
     BundleOwnerMismatch,
     BundleSourceMismatch,
     ContinuationOwnerMismatch,

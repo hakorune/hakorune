@@ -109,31 +109,6 @@ impl VerifiedCallableResultContractRowV1 {
         self.terminal_invoke_result
     }
 
-    /// Exclusive handoff for the S6C child: the row is consumed, its
-    /// `Rc<Completion>` unwrapped by the receiver. Ordinary consumers borrow
-    /// instead.
-    pub(super) fn into_parts(
-        self,
-    ) -> (
-        u32,
-        FunctionOwnerIdV1,
-        CallableDeclarationIdentityV1,
-        SelectedCallableConsumptionRoleV1,
-        Option<ExactTrivialScalarAbiV1>,
-        Rc<VerifiedFunctionCompletionV1>,
-        Rc<BTreeMap<SourceStmtSiteV1, TerminalRelationV1>>,
-    ) {
-        (
-            self.batch_slot,
-            self.owner,
-            self.identity,
-            self.role,
-            self.result,
-            self.completion,
-            self.terminal_relations,
-        )
-    }
-
     pub(super) fn borrow(&self) -> CallableResultContractRefV1<'_> {
         CallableResultContractRefV1::from_completion(
             self.owner,

@@ -9,7 +9,7 @@ predecessor_calls	5
 analysis_function_references	0
 raw_binop_constructors	29
 raw_compare_constructors	33
-raw_unaryop_constructors	10
+raw_unaryop_constructors	9
 qualified_alias_constructor_candidates	2
 opaque_operator_forms	19
 opaque_owner_forms	0

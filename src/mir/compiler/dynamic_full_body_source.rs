@@ -93,10 +93,6 @@ impl DynamicFullBodyBindingRowV1 {
         self.role
     }
 
-    pub(crate) const fn declaration(&self) -> &SourceBindingSiteV1 {
-        &self.declaration
-    }
-
     pub(crate) const fn binding(&self) -> BindingRefV1 {
         self.binding
     }

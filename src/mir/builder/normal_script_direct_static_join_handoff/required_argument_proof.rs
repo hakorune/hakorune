@@ -29,8 +29,6 @@ use super::{scalar_operand_recipe::issue_node, VerifiedScriptDirectStaticJoinRow
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum ScriptDirectStaticRequiredArgumentProofIssueV1 {
     SourceIdentityMismatch,
-    ScriptRootMissing,
-    ScriptRootNotScript,
     SourceOwnerMismatch,
     DuplicateJoinKey(ScriptDirectStaticRecipeKeyV1),
     RequiredOrdinalOutOfBounds {

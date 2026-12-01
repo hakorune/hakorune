@@ -106,12 +106,6 @@ impl<A> LoopJoinLogicalTransferViewV2<'_, A> {
     }
 }
 
-impl LoopJoinLogicalTransferViewV2<'_> {
-    pub(crate) fn after(&self) -> LoopJoinAfterRefV2<'_> {
-        self.after
-    }
-}
-
 impl<'program> LoopJoinLogicalTransferCollectionViewV2<'program> {
     pub(crate) fn afters(&self) -> &[LoopJoinAfterRefV2<'program>] {
         &self.after
@@ -123,17 +117,6 @@ pub(crate) enum LoopJoinLogicalTransferRejectV2 {
     AfterCollectionCoverage,
     InvalidExitItem,
     SummaryDoesNotMatchBranch,
-}
-
-pub(super) fn issue<'program>(
-    closure: &'program VerifiedLoopJoinClosureV2,
-) -> Result<LoopJoinLogicalTransferViewV2<'program>, LoopJoinLogicalTransferRejectV2> {
-    issue_view(
-        LoopJoinAfterRefV2 {
-            row: &closure.after,
-        },
-        &closure.join_sig,
-    )
 }
 
 pub(super) fn issue_collection<'program>(

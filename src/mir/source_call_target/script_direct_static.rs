@@ -27,7 +27,7 @@ use crate::mir::resolved_semantics::{
     ShadowResolveErrorV0, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1,
     VerifiedScriptRootDemandWindowV1,
 };
-use crate::parser::{ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1};
+use crate::parser::ParserNormalProgramSourceLoanV1;
 
 use super::{
     ScriptDirectStaticCallCoverageIssueV1, VerifiedScriptCallCoverageDispositionV1,
@@ -127,7 +127,6 @@ pub(crate) enum ScriptDirectStaticCallLookupErrorV1 {
     ResultUnavailable {
         site: SourceExprSiteV1,
     },
-    SourceLoan(ParserNormalProgramSourceLoanRejectV1),
 }
 
 impl VerifiedScriptDirectStaticCallLookupV1 {

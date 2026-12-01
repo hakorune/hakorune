@@ -227,7 +227,7 @@ pub(crate) use shadow::{
     SourceResolverDeferredV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
 pub(crate) use source_path_policy::{
-    assignment_value_sibling_v1, is_statement_expression_surface_v1, BodyChildRoleV1,
+    assignment_value_sibling_v1, BodyChildRoleV1,
     ExprChildRoleV1, ExprChildSyntaxV1, SourceBodyKindV1,
 };
 pub(in crate::mir) use source_projection::{

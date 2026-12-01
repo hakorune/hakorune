@@ -70,11 +70,6 @@ impl OrdinaryNewTrivialArgumentV1 {
         }
     }
 
-    pub(crate) fn with_explicit_move(mut self, explicit_move: bool) -> Self {
-        self.source = self.source.with_explicit_move(explicit_move);
-        self
-    }
-
     pub(crate) const fn explicit_move(&self) -> bool {
         self.source.explicit_move()
     }

@@ -54,10 +54,6 @@ impl VerifiedTrivialDirectCallTargetV1 {
         self.callable
     }
 
-    pub(crate) const fn symbol(&self) -> &CanonicalCallableSymbolV1 {
-        &self.symbol
-    }
-
     pub(crate) const fn source_key(&self) -> &CanonicalCallableKeyV1 {
         &self.source_key
     }
