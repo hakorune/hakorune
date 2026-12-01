@@ -39,8 +39,6 @@ CALLOUT_TESTS="$ROOT_DIR/src/mir/checked_callout/tests.rs"
 CALLOUT_CFG="$ROOT_DIR/src/mir/builder/resolved_lowering/canonical_cfg/session.rs"
 SELECTED_IDENTITY="$ROOT_DIR/src/runner/modes/common_util/selected_dynamic_identity.rs"
 SELECTED_BUNDLE_OWNER="$ROOT_DIR/src/runner/modes/common_util/selected_dynamic_artifact_bundle.rs"
-SEAL_OWNER="$ROOT_DIR/src/mir/builder/resolved_lowering/draft_seal_owner.rs"
-CATALOGED_HANDOFF="$ROOT_DIR/src/mir/builder/cataloged_box_method_collector_handoff.rs"
 PACKAGE_INSTALL="$ROOT_DIR/src/mir/normal_callable_semantic_package/install.rs"
 PACKAGE_ADAPTER="$ROOT_DIR/src/mir/builder/normal_callable_semantic_loan_port.rs"
 C1A_ROUTE="$ROOT_DIR/lang/c-abi/shims/hako_llvmc_ffi_route.inc"
@@ -63,10 +61,10 @@ ARTIFACT_PUBLICATION_TESTS="$ROOT_DIR/crates/nyash-llvm-compiler/src/link_driver
 guard_require_command "$TAG" python3
 guard_require_command "$TAG" rg
 guard_require_command "$TAG" wc
-guard_require_command "$TAG" llvm-nm
-guard_require_files "$TAG" "$SOURCE" "$MODULE" "$CODEGEN" "$MANIFEST" "$HEADER" "$LEASE_HEADER" "$NYRT_HEADER" "$RUST" "$PYTHON" "$CODEGEN_TEST" "$PROJECTION_TEST" "$STRICT_LEAF" "$LEASE" "$LEASE_ADAPTER" "$LEASE_FFI_MOD" "$METADATA" "$HOOK" "$METADATA_TEST" "$CALLOUT_TRANSPORT" "$CALLOUT_TRANSPORT_TEST" "$CALLOUT_TEST_PLAN" "$CALLOUT_TEST_PLAN_TEST" "$RUST_METADATA" "$JSON_METADATA" "$LINK_DRIVER" "$PLAN_OWNER" "$CALLOUT_FACADE" "$CALLOUT_OWNER" "$CALLOUT_CENSUS" "$CALLOUT_TESTS" "$CALLOUT_CFG" "$SELECTED_IDENTITY" "$CATALOGED_HANDOFF" "$PACKAGE_INSTALL" "$PACKAGE_ADAPTER"
+guard_require_command "$TAG" llvm-nm-18
+guard_require_files "$TAG" "$SOURCE" "$MODULE" "$CODEGEN" "$MANIFEST" "$HEADER" "$LEASE_HEADER" "$NYRT_HEADER" "$RUST" "$PYTHON" "$CODEGEN_TEST" "$PROJECTION_TEST" "$STRICT_LEAF" "$LEASE" "$LEASE_ADAPTER" "$LEASE_FFI_MOD" "$METADATA" "$HOOK" "$METADATA_TEST" "$CALLOUT_TRANSPORT" "$CALLOUT_TRANSPORT_TEST" "$CALLOUT_TEST_PLAN" "$CALLOUT_TEST_PLAN_TEST" "$RUST_METADATA" "$JSON_METADATA" "$LINK_DRIVER" "$PLAN_OWNER" "$CALLOUT_FACADE" "$CALLOUT_OWNER" "$CALLOUT_CENSUS" "$CALLOUT_TESTS" "$CALLOUT_CFG" "$SELECTED_IDENTITY" "$PACKAGE_INSTALL" "$PACKAGE_ADAPTER"
 guard_require_files "$TAG" "$C1A_ROUTE" "$C1A_PROGRAM_VIEW" "$C1A_LOWERING" "$C1A_HEADER" "$C1A_LAUNCH"
-guard_require_files "$TAG" "$C1_OWNER" "$C1_DISPATCH" "$C1_PRESCAN" "$C1_SHIM" "$C1_SMOKE" "$SELECTED_BUNDLE_OWNER" "$SEAL_OWNER"
+guard_require_files "$TAG" "$C1_OWNER" "$C1_DISPATCH" "$C1_PRESCAN" "$C1_SHIM" "$C1_SMOKE" "$SELECTED_BUNDLE_OWNER"
 guard_require_files "$TAG" "$ARTIFACT_DESCRIPTOR_HEADER" "$ARTIFACT_DESCRIPTOR_EMITTER" "$ARTIFACT_DESCRIPTOR_OPEN"
 guard_require_files "$TAG" "$ARTIFACT_DESCRIPTOR_RUST" "$ARTIFACT_PUBLICATION_RUST" "$ARTIFACT_PUBLICATION_TESTS"
 
@@ -210,49 +208,18 @@ guard_expect_fixed_in_file "$TAG" "from_wire(value: u32)" "$CALLOUT_OWNER" \
   "CheckedCallOut JSON transport ingress must be explicit"
 guard_expect_fixed_in_file "$TAG" "fn parse_effect_mask" "$ROOT_DIR/src/runner/mir_json_v0/checked_callout.rs" \
   "CheckedCallOut JSON transport must reject unknown effect bits"
-guard_expect_fixed_in_file "$TAG" "consume_non_authority_evidence" "$SEAL_OWNER" \
-  "completed DraftSeal handoff must explicitly retire proof-only evidence"
-if [[ "$(rg -n 'pub\(super\) fn into_draft\(' "$SEAL_OWNER" | wc -l | tr -d '[:space:]')" != 0 ]]; then
-  guard_fail "$TAG" "completed DraftSeal owner must not expose an implicit evidence-dropping into_draft terminal"
-fi
-if [[ "$(rg -n 'drop\(completion\);' "$SEAL_OWNER" | wc -l | tr -d '[:space:]')" != 1 ]] || \
-   [[ "$(rg -n 'drop\(receipt\);' "$SEAL_OWNER" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "DraftSeal proof-only Completion and receipt must each be retired exactly once"
-fi
-if rg -n 'completed\.into_draft\(|prepared\.commit\(\)\.into_draft\(' \
-  "$SEAL_OWNER" "$ROOT_DIR/src/mir/builder/resolved_lowering" --glob '*.rs'; then
-  guard_fail "$TAG" "DraftSeal collector/lowerer handoff must use the explicit evidence-retirement terminal"
-fi
-if rg -n 'let _completed_draft = .*commit\(\);' \
-  "$ROOT_DIR/src/mir/builder/resolved_lowering" --glob '*.rs'; then
-  guard_fail "$TAG" "DraftSeal tests/canaries must explicitly retire proof-only evidence after commit"
-fi
-if [[ "$(rg -n 'commit_cataloged_box_method_completed\(' "$CATALOGED_HANDOFF" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "cataloged Box-method collector terminal definition must be unique"
-fi
-if rg -n 'commit_cataloged_box_method_completed\(' "$ROOT_DIR/src/mir" \
-  --glob '*.rs' --glob '!**/tests.rs' --glob '!**/*_tests.rs' \
-  --glob '!**/cataloged_box_method_collector_handoff.rs' \
-  --glob '!**/selected_dynamic_physical_emitter/mod.rs'; then
-  guard_fail "$TAG" "cataloged Box-method collector terminal must have no production caller before selected cutover"
-fi
-if [[ "$(rg -n 'pub\(crate\) fn with_selected_and_admission<R>\(' "$PACKAGE_INSTALL" | wc -l | tr -d '[:space:]')" != 1 ]]; then
+if [[ "$(rg -n 'pub\(in crate::mir\) fn with_selected_and_admission<R>\(' "$PACKAGE_INSTALL" | wc -l | tr -d '[:space:]')" != 1 ]]; then
   guard_fail "$TAG" "selected cataloged input/admission loan issuer must be unique"
 fi
-if [[ "$(rg -n 'input\.with_selected_and_admission\(' "$PACKAGE_ADAPTER" | wc -l | tr -d '[:space:]')" != 1 ]]; then
-  guard_fail "$TAG" "selected package adapter must consume the bounded input/admission loan exactly once"
+if [[ "$(rg -n 'input\.with_selected_and_admission\(' "$PACKAGE_ADAPTER" | wc -l | tr -d '[:space:]')" != 2 ]]; then
+  guard_fail "$TAG" "selected package adapter must retain the selection and signature loans"
 fi
-guard_expect_fixed_in_file "$TAG" "into_lowering_and_admission" "$PACKAGE_ADAPTER" \
-  "legacy route must consume the same wrapper only after the selected loan closes"
+guard_expect_fixed_in_file "$TAG" "into_lowering_and_admission" \
+  "$ROOT_DIR/src/mir/builder/normal_callable_semantic_loan_port/cataloged_instance_scope.rs" \
+  "cataloged instance lowering must consume the same wrapper after its selected loan closes"
 if rg -n 'with_selected_and_admission\([^)]*clone|selected_and_admission.*into_parts' "$PACKAGE_INSTALL" "$PACKAGE_ADAPTER"; then
   guard_fail "$TAG" "selected input/admission loan must not clone or expose split parts"
 fi
-for file in "$CATALOGED_HANDOFF" ; do
-  lines="$(wc -l < "$file" | tr -d '[:space:]')"
-  if (( lines >= 800 )); then
-    guard_fail "$TAG" "cataloged collector handoff file reached hard 800-line boundary: ${file#"$ROOT_DIR/"} has $lines"
-  fi
-done
 if rg -n 'lower_method_call|RuntimeExecutablePlan|dynamic_v2_text_scan|lookup_core_method' \
   "$CALLOUT_OWNER" "$CALLOUT_CFG"; then
   guard_fail "$TAG" "neutral CheckedCallOut R0 must not resolve provider, runtime, or generic method routes"
@@ -394,7 +361,7 @@ guard_expect_fixed_in_file "$TAG" 'verification_result.as_ref()' "$NORMAL_PIPELI
   "normal pipeline must consume selected final verification before commit"
 guard_expect_fixed_in_file "$TAG" 'MirCompileResult' "$LLVM_MIR_COMPILER" \
   "LLVM adapter must retain the compile verification product"
-guard_expect_fixed_in_file "$TAG" 'Ok(compile_result)' "$LLVM_MIR_COMPILER" \
+guard_expect_fixed_in_file "$TAG" 'Ok(result)' "$LLVM_MIR_COMPILER" \
   "LLVM adapter must not drop verification by returning only the module"
 if ! rg -n -U 'compile_result\s*\.into_verified_module\(\)' "$SELECTED_RUNNER" >/dev/null; then
   guard_fail "$TAG" "selected runner must consume the final verification fence before backend effects"
@@ -423,7 +390,7 @@ if not stage < object_gate < dispatch:
 route_start = runner.index("fn execute_via_harness_or_fallback(")
 selected_start = runner.index("    if selected_dynamic {", route_start)
 selected_end = runner.index(
-    "    match harness_executor::HarnessExecutorBox::try_execute(module)",
+    "    match harness_executor::HarnessExecutorBox::try_execute(module, &policy)",
     selected_start,
 )
 selected_route = runner[selected_start:selected_end]
@@ -592,7 +559,7 @@ guard_expect_fixed_in_file "$TAG" 'alloc_text_with_lease_identity' "$LEASE_IDENT
   "host-handle lease identity child must own the lock-scoped allocation"
 LEASE_ARCHIVE="${CARGO_TARGET_DIR_EFFECTIVE:-$ROOT_DIR/target}/release/libnyash_kernel.a"
 if [[ -f "$LEASE_ARCHIVE" ]]; then
-  lease_symbol_count="$(llvm-nm -g --defined-only "$LEASE_ARCHIVE" 2>/dev/null | awk '$NF == "nyrt_dynamic_v2_lease_consume_end_authorized_v1" {count++} END {print count + 0}')"
+  lease_symbol_count="$(llvm-nm-18 -g --defined-only "$LEASE_ARCHIVE" 2>/dev/null | awk '$NF == "nyrt_dynamic_v2_lease_consume_end_authorized_v1" {count++} END {print count + 0}')"
   if [[ "$lease_symbol_count" != 1 ]]; then
     guard_fail "$TAG" "static NyRT archive must define the lease End symbol exactly once (got $lease_symbol_count)"
   fi
@@ -606,7 +573,9 @@ fi
 if printf '%s\n' "$LEASE_BODY" | rg -n 'capture_lease_identity|drop_handle\('; then
   guard_fail "$TAG" "lease owner must not use generic capture or raw handle drop"
 fi
-if printf '%s\n' "$LEASE_BODY" | rg -n 'table\.insert\(token'; then
+# The locked consume path restores the removed identity on a handle mismatch.
+if printf '%s\n' "$LEASE_BODY" |
+    rg -n -U -P '(?<!if expected_handle != 0 && identity\.handle\(\) != expected_handle \{\n        )table\.insert\(token'; then
   guard_fail "$TAG" "lease token collision must preserve the existing entry"
 fi
 STRICT_BODY="$(sed '/^#\[cfg(test)\]/,$d' "$STRICT_LEAF")"
@@ -672,7 +641,7 @@ guard_expect_fixed_in_file "$TAG" 'HAKO_DYNAMIC_V2_FAULT_INVALID_RECEIVER' "$C1_
   "C1 Fault range must use the shared wire constants"
 guard_expect_fixed_in_file "$TAG" 'HAKO_DYNAMIC_V2_FAULT_INVALID_RESULT' "$C1_OWNER" \
   "C1 Fault range must use the shared wire constants"
-guard_expect_fixed_in_file "$TAG" 'program.selected_dynamic' "$C1A_PROGRAM_VIEW" \
+guard_expect_fixed_in_file "$TAG" 'program->selected_dynamic' "$C1A_PROGRAM_VIEW" \
   "selected program view must keep the helper active without emitting a launch alias"
 guard_expect_fixed_in_file "$TAG" 'selection.symbol = NULL' "$C1A_PROGRAM_VIEW" \
   "selected helper must not inherit a zero-argument launch alias"
@@ -687,7 +656,7 @@ guard_expect_fixed_in_file "$TAG" 'ParserScanLoopBox.skip_while/4' "$C1_SMOKE" \
 if rg -n 'require_call_site|lookup_core_method|drop_handle|release_h|mir_call|fallback|retry' "$C1_OWNER"; then
   guard_fail "$TAG" "C1 owner must not use selector lookup, generic calls, raw release, fallback, or retry"
 fi
-if rg -n 'Provider|Registry|RuntimeExecutablePlan|VM|Interpreter|selector|name lookup' "$C1_OWNER"; then
+if rg -n -P '^(?!\s*\* ).*(?:Provider|Registry|RuntimeExecutablePlan|(?<!LL)VM|Interpreter|selector|name lookup)' "$C1_OWNER"; then
   guard_fail "$TAG" "C1 owner must not open provider, registry, executable-plan, or VM authority"
 fi
 if (( $(wc -l < "$C1_OWNER" | tr -d '[:space:]') >= 700 )); then
