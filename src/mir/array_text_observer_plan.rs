@@ -296,29 +296,6 @@ pub struct ArrayTextObserverProducerShapeDiagnostic {
 }
 
 impl ArrayTextObserverProducerShapeDiagnostic {
-    pub(crate) fn new(
-        const_suffix_concat_seen: bool,
-        same_slot_set_seen: bool,
-        concat_length_use_seen: bool,
-        concat_length_use_count: usize,
-        non_length_concat_use_count: usize,
-        row_index_mod_const_seen: bool,
-        row_modulus_const: Option<i64>,
-        length_result_feeds_accumulator_add: bool,
-        failure_reason: &'static str,
-    ) -> Self {
-        Self {
-            const_suffix_concat_seen,
-            same_slot_set_seen,
-            concat_length_use_seen,
-            concat_length_use_count,
-            non_length_concat_use_count,
-            row_index_mod_const_seen,
-            row_modulus_const,
-            length_result_feeds_accumulator_add,
-            failure_reason,
-        }
-    }
 
     pub fn const_suffix_concat_seen(&self) -> bool {
         self.const_suffix_concat_seen

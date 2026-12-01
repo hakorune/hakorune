@@ -32,22 +32,6 @@ pub(crate) struct VerifiedLoopJoinClosureV2<A = VerifiedLoopAfterBinding<LoopVal
     pub(super) join_sig: VerifiedLoopJoinSigV2,
     pub(super) after: A,
 }
-
-impl VerifiedLoopJoinClosureV2 {
-    /// Lend the JoinSig-owned logical transfer rows without exposing raw
-    /// JoinSig or After parts to downstream physical code.
-    pub(crate) fn logical_transfer_view(
-        &self,
-    ) -> Result<
-        super::transfer_view_v2::LoopJoinLogicalTransferViewV2<'_>,
-        super::transfer_view_v2::LoopJoinLogicalTransferRejectV2,
-    > {
-        super::transfer_view_v2::issue(self)
-    }
-
-
-}
-
 impl VerifiedLoopJoinClosureV2<Box<[VerifiedLoopAfterBinding<LoopValueClassV2>]>> {
     /// Borrow every co-sealed After row through the same logical transfer owner.
     /// Source/Home and physical correspondence remain separate obligations.

@@ -84,14 +84,6 @@ impl PinnedTextBackendFrameContractV1 {
         PinnedTextBackendFrameBorrowV1 { contract: self }
     }
 
-    pub(crate) const fn plan_stamp(self) -> u64 {
-        self.plan_stamp
-    }
-
-    pub(crate) const fn plan_count(self) -> u32 {
-        self.plan_count
-    }
-
     pub(crate) fn to_transport_json(self) -> serde_json::Value {
         let profile = self.target_profile_id;
         serde_json::json!({

@@ -25,10 +25,6 @@ struct APrimeI64FormalPhysicalRepresentationRowV1 {
 
 impl APrimeI64FormalPhysicalRepresentationProjectionV1 {
 
-    pub(in crate::mir) const fn owner(self) -> FunctionOwnerIdV1 {
-        self.owner
-    }
-
     #[cfg(test)]
     pub(crate) fn for_test() -> Self {
         let mut issuer =
