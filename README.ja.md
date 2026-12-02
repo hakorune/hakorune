@@ -134,12 +134,7 @@ Phase‑15（2025‑09）アップデート
 
 **2025年8月29日** - 誕生からわずか20日で、Nyashがネイティブ実行ファイルへのコンパイルを実現！
 
-```bash
-# 歴史的 Cranelift 経路（現在の primary ではない）
-cargo build --release --features cranelift-jit
-./tools/build_aot.sh program.hako -o app         # ネイティブEXE
-./app                                             # スタンドアロン実行！
-```
+当時の Cranelift 経路は退役しました。
 
 **20日間で達成したこと：**
 - ✅ インタープリター付き完全プログラミング言語
@@ -272,17 +267,16 @@ tools/smokes/v2/run.sh --profile integration --suite vm-hako-caps --skip-preflig
 - 参照・検証用に維持
 - product mainline や default product runtime ではない
 
-### 4. **ネイティブバイナリ（Cranelift AOT）** （historical / 非 primary native path）
-```bash
-# 事前ビルド（Cranelift）
-cargo build --release --features cranelift-jit
+### 4. **ネイティブバイナリ（LLVM AOT）**
 
-./tools/build_aot.sh program.hako -o myapp
-./myapp  # スタンドアロン実行！
+```bash
+make build-release
+bash tools/build_hako_llvmc_ffi.sh
+cargo build --release -p nyash_kernel
+cargo build --release -p nyash_lifecycle_kernel
+target/release/hakorune --backend mir --emit-exe myapp --emit-exe-nyrt target/release program.hako
+./myapp
 ```
-- 依存関係ゼロ
-- 最高性能
-- 簡単配布
 
 ### 5. **WebAssembly（ブラウザ）** — 現状: Experimental / monitor-only
 WASM/ブラウザ経路は experimental で、product mainline や default CI の対象ではありません。local/demo 用の独立 lane として、別の smoke / promotion gate を持っています。
@@ -345,27 +339,25 @@ $NYASH_BIN --run-task smoke_obj_array
 
 ## 🧰 一発ビルド（MVP）: `hakorune --build`
 
-`hako.toml`（互換: `nyash.toml`）を読み、プラグイン → コア → AOT → リンクまでを一発実行する最小ビルド機能です。
+`hako.toml`（互換: `nyash.toml`）のプラグインとコアをビルドし、LLVM 境界から実行ファイルを生成します。
 
-基本（Cranelift AOT）
+LLVM ビルドの例
 ```bash
 $NYASH_BIN --build hako.toml \
-  --app apps/egui-hello-plugin/main.hako \
-  --out app_egui
+  --app apps/tests/hello_simple_llvm.hako \
+  --out app_hello
 ```
 
 主なオプション（最小）
 - `--build <path>`: `hako.toml` の場所（互換: `nyash.toml`）
 - `--app <file>`: エントリ `.hako`
 - `--out <name>`: 出力EXE名（既定: `app`/`app.exe`）
-- `--build-aot cranelift|llvm`（既定: cranelift）
+- `--build-aot llvm`（既定: llvm）。`cranelift` を指定すると `build/aot-backend-retired` で終了します。
 - `--profile release|debug`（既定: release）
 - `--target <triple>`（必要時のみ）
 
 注意
-- LLVM AOT は Python の llvmlite ハーネスを使用します。Python3 + llvmlite と `ny-llvmc` のビルド（`cargo build -p nyash-llvm-compiler`）が必要です。`LLVM_SYS_180_PREFIX` は不要です。
-- GUIを含む場合、AOTのオブジェクト出力時にウィンドウが一度開きます（閉じて続行）。
-- WSL で表示されない場合は `docs/guides/cranelift_aot_egui_hello.md` のWSL Tips（Wayland→X11切替）を参照。
+- C ABI shim と静的ランタイムは上の LLVM AOT の手順で準備します。`--build` は `target/release` からアーカイブを選びます。`--emit-exe-nyrt <directory>` で別のランタイムを指定できます。
 
 
 ## 📊 **パフォーマンスベンチマーク**
@@ -462,7 +454,7 @@ C/Rustで独自のBox型を作成してシームレスに統合！
 # クローンとビルド
 git clone https://github.com/hakorune/hakorune.git
 cd hakorune
-cargo build --release --features cranelift-jit
+cargo build --release --features llvm
 
 # 最初のプログラムを実行
 echo 'print("Hello Hakorune!")' > hello.hako
@@ -476,10 +468,6 @@ cargo install cargo-xwin
 cargo xwin build --target x86_64-pc-windows-msvc --release
 # target/x86_64-pc-windows-msvc/release/hakorune.exe を使用
 
-# WindowsでのネイティブEXE（AOT）ビルド（Cranelift と MSYS2/WSL が必要）
-cargo build --release --features cranelift-jit
-powershell -ExecutionPolicy Bypass -File tools\build_aot.ps1 -Input examples\aot_min_string_len.hako -Out app.exe
-./app.exe
 ```
 
 ---

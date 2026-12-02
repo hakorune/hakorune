@@ -119,7 +119,7 @@ Related:
 ### 3.2 backend-zero
 
 - 定義:
-  - LLVM / Cranelift / object emit / exe link / backend runner glue を含む Rust-owned backend surface を棚卸しし、`.hako` ownership へ移せる面と explicit keep 面を分離する。
+  - LLVM / object emit / exe link / backend runner glue を含む Rust-owned backend surface を棚卸しし、`.hako` ownership へ移せる面と explicit keep 面を分離する。
 - status:
   - accepted pointer / phase-cut queued
 - primary SSOT:

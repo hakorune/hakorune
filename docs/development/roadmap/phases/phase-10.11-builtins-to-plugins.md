@@ -38,7 +38,9 @@
 - No direct builtins in interpreter constructors (registry only).
 - JIT/AOT compile from MIR uses only plugin invoke shims for Box methods.
 
-## How to Test
+## Historical test procedure
+
+This phase's recipe used the Cranelift Cargo feature, which BF-1 retired.
 ```bash
 # Strict plugin preference + disable builtins
 export NYASH_USE_PLUGIN_BUILTINS=1

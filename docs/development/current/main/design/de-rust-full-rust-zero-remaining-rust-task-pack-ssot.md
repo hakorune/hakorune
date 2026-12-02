@@ -408,5 +408,5 @@ rule:
 
 1. turning runtime-zero or backend-zero into immediate blocker while compiler stop-line is still active
 2. calling `native_driver.rs` the final backend owner
-3. counting `Cranelift keep` as a de-Rust migration task
+3. reopening the retired Cranelift product lane
 4. reopening bridge/surrogate/helper waves that are already frozen

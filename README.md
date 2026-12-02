@@ -102,8 +102,8 @@ Current Backend Roles
   - `--backend raw-vm-reference` (supported opt-in; build with `--features vm-reference`; default-off)
 - Experimental / monitor-only
   - `wasm` / browser lane
-- Historical / sealed
-  - `--backend cranelift`, `--jit-direct`, and the AST interpreter legacy path
+- Retired native route: Cranelift. The historical `--jit-direct` option reports that the route is archived.
+- Historical / sealed: the AST interpreter legacy path
 
 Quick pointers
 - Emit object/EXE with crate backend:
@@ -235,12 +235,7 @@ These milestones explain how the project got here. They are not the current back
 **September 1, 2025** - Revolutionary TypeBox ABI unification achieved! C ABI + Nyash ABI seamlessly integrated.
 **August 29, 2025** - Just 20 days after inception, Nyash can now compile to native executables!
 
-```bash
-# Historical Cranelift-native route (non-primary today)
-cargo build --release --features cranelift-jit
-./tools/build_aot.sh program.hako -o app         # Native EXE
-./app                                             # Standalone execution!
-```
+The original Cranelift route is retired.
 
 **What we achieved in 24 days:**
 - ✅ Full programming language with interpreter
@@ -377,17 +372,16 @@ tools/smokes/v2/run.sh --profile integration --suite vm-hako-caps --skip-preflig
 - Kept for reference/debug capability checks
 - Not a product mainline or default product runtime
 
-### 4. **Native Binary (Cranelift AOT)** (historical non-primary native path)
-```bash
-# Build once (Cranelift)
-cargo build --release --features cranelift-jit
+### 4. **Native Binary (LLVM AOT)**
 
-./tools/build_aot.sh program.hako -o myapp
-./myapp  # Standalone executable!
+```bash
+make build-release
+bash tools/build_hako_llvmc_ffi.sh
+cargo build --release -p nyash_kernel
+cargo build --release -p nyash_lifecycle_kernel
+target/release/hakorune --backend mir --emit-exe myapp --emit-exe-nyrt target/release program.hako
+./myapp
 ```
-- Zero dependencies
-- Maximum performance
-- Easy distribution
 
 ### 5. **WebAssembly (Browser)** — Status: Experimental / monitor-only
 The WASM/browser path is experimental and not part of the product mainline or default CI. It remains a separate local/demo lane with its own smoke and promotion gates.
@@ -400,28 +394,25 @@ The WASM/browser path is experimental and not part of the product mainline or de
 
 ## 🧰 One‑Command Build (MVP): `hakorune --build`
 
-Reads `hako.toml` (compat: `nyash.toml`), builds plugins → core → emits AOT object → links an executable in one shot.
+Reads `hako.toml` (compat: `nyash.toml`), builds the configured plugins and core, then emits an executable through the LLVM boundary.
 
-Basic (Cranelift AOT)
+Basic LLVM build
 ```bash
 target/release/hakorune --build hako.toml \
-  --app apps/egui-hello-plugin/main.hako \
-  --out app_egui
+  --app apps/tests/hello_simple_llvm.hako \
+  --out app_hello
 ```
 
 Key options (minimal)
 - `--build <path>`: path to `hako.toml` (compat: `nyash.toml`)
 - `--app <file>`: entry `.hako`
 - `--out <name>`: output executable (default: `app`/`app.exe`)
-- `--build-aot cranelift|llvm` (default: cranelift)
+- `--build-aot llvm` (default: llvm). `cranelift` reports `build/aot-backend-retired`.
 - `--profile release|debug` (default: release)
 - `--target <triple>` (only when needed)
 
 Notes
-- LLVM AOT main line is the ny-llvmc crate backend and the product main. The default caller route stays on ny-llvmc's boundary route; llvmlite is only reached through explicit keep/replay lanes (for example `--driver harness` or `NYASH_LLVM_USE_HARNESS=1`). End users should invoke ny-llvmc (or tools/ny_mir_builder.sh) rather than calling the Python harness directly.
-- Ensure `ny-llvmc` is built (`cargo build -p nyash-llvm-compiler`) and Python3 is available for the internal harness. No `LLVM_SYS_180_PREFIX` required.
-- Apps that open a GUI may show a window during AOT emission; close it to continue.
-- On WSL if the window doesn’t show, see `docs/guides/cranelift_aot_egui_hello.md` (Wayland→X11).
+- Prepare the C ABI shim and runtime archives with the commands in the LLVM AOT section above. `--build` looks in `target/release` for the archives. Use `--emit-exe-nyrt <directory>` to select another runtime.
 
 
 ## 📊 **Performance Benchmarks**
@@ -603,7 +594,7 @@ abi = "unified"        # Both ABIs supported!
 # Clone and build
 git clone https://github.com/hakorune/hakorune.git
 cd hakorune
-cargo build --release --features cranelift-jit
+cargo build --release --features llvm
 
 # Run your first program
 echo 'print("Hello Hakorune!")' > hello.hako
@@ -617,10 +608,6 @@ cargo install cargo-xwin
 cargo xwin build --target x86_64-pc-windows-msvc --release
 # Use target/x86_64-pc-windows-msvc/release/hakorune.exe
 
-# Native EXE (AOT) on Windows (requires Cranelift and MSYS2/WSL toolchain for linking)
-cargo build --release --features cranelift-jit
-powershell -ExecutionPolicy Bypass -File tools\build_aot.ps1 -Input examples\aot_min_string_len.hako -Out app.exe
-./app.exe
 ```
 
 ---

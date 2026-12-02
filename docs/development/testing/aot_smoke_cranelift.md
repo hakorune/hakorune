@@ -1,5 +1,7 @@
 # Cranelift AOT Smoke (Windows‑first)
 
+Status: Historical. BF-1 retired the Cargo feature and the Cranelift product lane. The current native smoke is `real-apps-exe-boundary`.
+
 Purpose
 - Validate the Cranelift‑based AOT pipeline end‑to‑end:
   1) Build `nyash` with `cranelift-jit` feature.
