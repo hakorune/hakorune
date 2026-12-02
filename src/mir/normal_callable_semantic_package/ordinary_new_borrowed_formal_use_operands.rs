@@ -288,28 +288,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     }))
 }
 
-/// Whether `site` serves any method-call argument position. The main use
-/// loop re-validates ordinal identity for admitted arguments; this loan
-/// only keeps argument sites out of the compare-guard pre-pass.
-pub(super) fn is_call_argument(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    site: &SourceExprSiteV1,
-) -> Result<bool, BorrowedFormalUseDraftErrorV1> {
-    for (_, call) in input.function().method_calls() {
-        if call.owner() != input.owner() || call.arguments().len() != call.arity() as usize {
-            return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
-        }
-        if call
-            .arguments()
-            .iter()
-            .any(|argument| argument.site() == site)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 /// Source-order dominance evidence: `use_node` sits strictly after the
 /// guarding `if` statement in the same enclosing sequence — the bounded
 /// dominated region of this slice. A use inside the guard's own arms (the

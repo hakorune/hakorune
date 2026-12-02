@@ -203,6 +203,12 @@ impl SourceExprSiteV1 {
     }
 }
 
+impl std::borrow::Borrow<[SourcePathSegmentV1]> for SourceExprSiteV1 {
+    fn borrow(&self) -> &[SourcePathSegmentV1] {
+        self.0.segments()
+    }
+}
+
 /// Exact source origin for a control transfer.
 ///
 /// Statement and expression exits share one index without fabricating one

@@ -53,7 +53,7 @@ pub(in crate::mir) use mul_source::{BorrowedMulSideV1, BorrowedMulSourceV1};
 
 use operands::{
     loop_condition_operand_kind_v1,
-    add_operand_kind, is_call_argument, normal_integer_operand,
+    add_operand_kind, normal_integer_operand,
     use_dominated_by_if,
 };
 
@@ -427,18 +427,11 @@ fn instance_method_receiver_kind_v1(
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     use crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1 as Receiver;
-    let mut calls = input
-        .function()
-        .method_calls()
-        .filter(|(_, call)| call.receiver_site() == site);
-    let Some((call_site, call)) = calls.next() else {
+    let Some(call) = input.function().method_receiver_at(site).map_err(|()| {
+        BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(input.owner(), site.clone()))
+    })? else {
         return Ok(None);
     };
-    if calls.next().is_some() || call.owner() != input.owner() {
-        return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
-            input.owner(), site.clone(),
-        )));
-    }
     let Receiver::Lexical(ResolvedLexicalRefV1::Local(binding)) = call.receiver() else {
         return Ok(None);
     };
@@ -446,7 +439,7 @@ fn instance_method_receiver_kind_v1(
         return Ok(None);
     }
     Ok(Some(BorrowedFormalUseDraftKindV1::InstanceMethodReceiver {
-        call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
+        call: OwnedExprSiteV1::new(input.owner(), call.site().clone()),
     }))
 }
 
@@ -547,6 +540,7 @@ fn classify_borrowed_formal_source_product_v1(
     let mut checked_compares = BTreeMap::new();
     let mut integer_guards: BTreeMap<BindingRefV1, Vec<Rc<guarded_actual::CheckedIntegerGuardV1>>> =
         BTreeMap::new();
+    let mut source_reads = Vec::new();
     for (site, reference) in original.reads() {
         let ResolvedLexicalRefV1::Local(binding) = reference else {
             continue;
@@ -554,7 +548,14 @@ fn classify_borrowed_formal_source_product_v1(
         let Some(formal) = origins.get(binding).copied() else {
             continue;
         };
-        if copies.contains_key(site) || is_call_argument(input, site)? {
+        let copy = copies.get(site).copied();
+        let argument = if copy.is_none() {
+            function.method_argument_at(site).map_err(|()| BorrowedFormalUseDraftErrorV1::SourceIdentity)?
+        } else {
+            None
+        };
+        source_reads.push((site, binding, formal, copy, argument));
+        if copy.is_some() || argument.is_some() {
             continue;
         }
         if let Some(kind @ BorrowedFormalUseDraftKindV1::CompareOperand { .. }) =
@@ -599,73 +600,60 @@ fn classify_borrowed_formal_source_product_v1(
     let mut uses = Vec::new();
     let mut unsupported = None;
     let mut guarded_actuals = BTreeMap::new();
-    for (site, reference) in original.reads() {
-        let ResolvedLexicalRefV1::Local(binding) = reference else {
-            continue;
-        };
-        let Some(formal) = origins.get(binding).copied() else {
-            continue;
-        };
+    for (site, binding, formal, copy, argument) in source_reads {
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
-        let mut kind = copies
-            .get(site)
-            .map(|destination| BorrowedFormalUseDraftKindV1::Copy {
-                destination: *destination,
-            });
-        for (call_site, call) in function.method_calls() {
-            if call.owner() != input.owner() || call.arguments().len() != call.arity() as usize {
-                return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
+        let mut kind = copy.map(|destination| BorrowedFormalUseDraftKindV1::Copy { destination });
+        // Copies used to skip the guard pass. Check any conflicting actual
+        // here at the same point in the order of use diagnostics.
+        let argument = if copy.is_some() {
+            function.method_argument_at(site).map_err(|()| BorrowedFormalUseDraftErrorV1::SourceIdentity)?
+        } else {
+            argument
+        };
+        if let Some((call, argument)) = argument {
+            let call_site = call.site();
+            if kind.is_some() {
+                return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(owned));
             }
-            for (ordinal, argument) in call.arguments().iter().enumerate() {
-                if argument.ordinal() as usize != ordinal {
-                    return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
-                }
-                if argument.site() != site {
-                    continue;
-                }
-                if kind.is_some() {
+            if let Some(fact) = integer_guards.get(&formal).and_then(|guards| {
+                guards.iter().find_map(|guard| {
+                    BorrowedGuardedActualV1::from_call(
+                        input,
+                        guard.clone(),
+                        call_site,
+                        argument.ordinal(),
+                        *binding,
+                        site,
+                    )
+                })
+            }) {
+                if guarded_actuals
+                    .insert((fact.call().clone(), argument.ordinal()), fact)
+                    .is_some()
+                {
                     return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(owned));
                 }
-                if let Some(fact) = integer_guards.get(&formal).and_then(|guards| {
-                    guards.iter().find_map(|guard| {
-                        BorrowedGuardedActualV1::from_call(
-                            input,
-                            guard.clone(),
-                            call_site,
-                            argument.ordinal(),
-                            *binding,
-                            site,
-                        )
-                    })
-                }) {
-                    if guarded_actuals
-                        .insert((fact.call().clone(), argument.ordinal()), fact)
-                        .is_some()
-                    {
-                        return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(owned));
-                    }
-                }
-                kind = if argument.ordinal() == 1 && numeric_origins.contains_key(binding) {
-                    array_element::array_element_value_kind(
-                        input,
-                        &numeric_origins,
-                        constructors,
-                        receiver,
-                        formal,
-                        &compare_guards,
-                        call,
-                        site,
-                        &origins, &null_guards, &integer_guards, *binding, source_uses,
-                    )?
-                } else {
-                    None
-                };
-                if kind.is_none() {
-                    kind = Some(BorrowedFormalUseDraftKindV1::UnresolvedArgument {
-                        call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
-                        ordinal: argument.ordinal(),
-                    });
-                }
+            }
+            kind = if argument.ordinal() == 1 && numeric_origins.contains_key(binding) {
+                array_element::array_element_value_kind(
+                    input,
+                    &numeric_origins,
+                    constructors,
+                    receiver,
+                    formal,
+                    &compare_guards,
+                    call,
+                    site,
+                    &origins, &null_guards, &integer_guards, *binding, source_uses,
+                )?
+            } else {
+                None
+            };
+            if kind.is_none() {
+                kind = Some(BorrowedFormalUseDraftKindV1::UnresolvedArgument {
+                    call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
+                    ordinal: argument.ordinal(),
+                });
             }
         }
         if kind.is_none() {

@@ -53,6 +53,34 @@ fn guarded_declaration_binds_complete_empty_incoming_and_exact_original_ordinals
     );
     assert_eq!(declaration.incoming_targets().count(), 0);
     assert_eq!(declaration.guarded_argument_uses().unwrap().len(), 1);
+    use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1};
+    let ((call, ordinal), original) = source
+        .guarded_actuals
+        .iter()
+        .find(|((call, _), _)| call.owner() == owner)
+        .unwrap();
+    let actual = SourcePathV1::from_node(call.site().node())
+        .child(SourcePathSegmentV1::Argument(*ordinal))
+        .expr();
+    let missing_actual = SourcePathV1::from_node(call.site().node())
+        .child(SourcePathSegmentV1::Argument(*ordinal + 1))
+        .expr();
+    let slot = package
+        .parameter_contracts
+        .iter()
+        .find(|row| row.owner == owner)
+        .unwrap()
+        .batch_slot;
+    package.batch.with_owner_lowering_input(slot, owner, |input| {
+        let function = input.function();
+        let (method, argument) = function.method_argument_at(&actual).unwrap().unwrap();
+        assert_eq!(method.site(), call.site());
+        assert_eq!((argument.ordinal(), argument.site()), (*ordinal, &actual));
+        assert!(function.method_argument_at(call.site()).unwrap().is_none());
+        assert!(function.method_argument_at(&missing_actual).is_err());
+        assert!(original.corroborates(input, call, *ordinal, &actual));
+        assert!(!original.corroborates(input, call, *ordinal + 1, &missing_actual));
+    }).unwrap();
     let mixed = package.parameter_contracts.iter()
         .find(|row| row.parameters.len() == 2).unwrap();
     let values: Box<[_]> = mixed.parameters.iter().enumerate()

@@ -106,6 +106,17 @@ fn source_issues_one_fact_for_each_bounded_nested_read() {
     assert_eq!(name.operation(), MapReadOperationV1::MapLookup);
     assert_eq!(name.result(), MapReadResultClassV1::TextView);
     assert!(rows.iter().all(|row| !row.containment().is_empty()));
+    let owner = name.owner();
+    let contract = package
+        .parameter_contracts
+        .iter()
+        .find(|row| row.owner == owner)
+        .unwrap();
+    let formal = contract.parameters.first().unwrap().binding;
+    let facts = package.map_read_facts();
+    assert!(facts.has_edge_read(owner, name.call_site(), 0, formal));
+    assert!(!facts.has_edge_read(owner, name.call_site(), 1, formal));
+    assert!(!facts.has_edge_read(name.call_site().owner(), name.call_site(), 0, formal));
 }
 
 #[test]

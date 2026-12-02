@@ -466,6 +466,12 @@ fn normal_home_completion_observes_suffix_and_does_not_reuse_last_new_prefix() {
                 .cleanup()
                 .terminal_homes()
                 .expect("terminal analysis is explicit");
+            let exit = completion.explicit_sites().first().unwrap();
+            let flow = completion.cleanup().root_flow().unwrap();
+            match homes {
+                Ok(original) => assert_eq!(flow.exit_row(exit).unwrap().unwrap().homes(), original),
+                Err(original) => assert_eq!(flow.exit_row(exit).unwrap().unwrap_err(), original),
+            }
             if available {
                 let expected: Vec<_> = claims
                     .iter()
