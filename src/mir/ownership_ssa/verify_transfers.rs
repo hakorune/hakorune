@@ -5,6 +5,7 @@ pub(super) fn verify_instruction_kinds(
     function: &MirFunction,
     kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
     abi: &OwnershipFunctionAbiV1,
+    counted_slots: Option<&LiveSet>,
 ) -> Result<(), OwnershipSsaErrorV1> {
     for block in function.blocks.values() {
         for instruction in &block.instructions {
@@ -27,7 +28,8 @@ pub(super) fn verify_instruction_kinds(
                 }
                 MirInstruction::Copy { src, .. }
                     if kinds.get(src) == Some(&MirOwnershipKindV1::Owned)
-                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.aliases().get(dst) == Some(src)) =>
+                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.aliases().get(dst) == Some(src)
+                            || counted_slots.is_some_and(|slots| slots.contains(dst))) =>
                 {
                     return Err(OwnershipSsaErrorV1::CopyOnOwned {
                         block: block.id,
@@ -312,10 +314,11 @@ pub(super) fn transfer_phi_edge(
     kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
     abi: &OwnershipFunctionAbiV1,
     input: &LiveSet,
+    objects: Option<&mut ObjectStates>,
 ) -> Result<LiveSet, OwnershipSsaErrorV1> {
     let mut output = input.clone();
     let mut sources = BTreeSet::new();
-    let mut destinations = Vec::new();
+    let mut transfers = Vec::new();
     for instruction in &function.blocks[&target].instructions {
         let MirInstruction::Phi { dst, inputs, .. } = instruction else {
             continue;
@@ -342,7 +345,7 @@ pub(super) fn transfer_phi_edge(
                 value,
             });
         }
-        destinations.push(*dst);
+        transfers.push((value, *dst));
     }
     for value in sources {
         if !output.remove(&value) {
@@ -352,12 +355,28 @@ pub(super) fn transfer_phi_edge(
             });
         }
     }
-    for value in destinations {
+    for &(_, value) in &transfers {
         if !output.insert(value) {
             return Err(OwnershipSsaErrorV1::OwnedDestinationAlreadyLive {
                 block: target,
                 value,
             });
+        }
+    }
+    if let Some(objects) = objects {
+        // Use the same incoming values and aliases that the live-set check consumed.
+        let mut renamed = Vec::new();
+        for (value, dst) in transfers {
+            let row = objects
+                .remove(&value)
+                .filter(|(_, stage)| matches!(stage, ObjectStage::Published | ObjectStage::Retained))
+                .ok_or(OwnershipSsaErrorV1::InvalidCountedSlot { block: source, value })?;
+            renamed.push((dst, row));
+        }
+        for (value, row) in renamed {
+            if objects.insert(value, row).is_some() {
+                return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: target, value });
+            }
         }
     }
     Ok(output)

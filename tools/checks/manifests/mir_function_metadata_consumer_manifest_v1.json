@@ -5328,7 +5328,7 @@
      "src/mir/verification/invoke_call_edge.rs"
     ],
     "anchors": [
-     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:601:physical_param_carriers",
+     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:602:physical_param_carriers",
      "src/mir/parameter_entry_backend_capability.rs:127:physical_param_carriers",
      "src/mir/verification/invoke_call_edge.rs:25:physical_param_carriers",
      "src/mir/verification/invoke_map.rs:25:physical_param_carriers"

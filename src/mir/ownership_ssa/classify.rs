@@ -1,12 +1,13 @@
 use super::error::OwnershipSsaErrorV1;
 use super::model::{MirOwnershipKindV1, OwnershipFunctionAbiV1};
 use crate::mir::{MirFunction, MirInstruction, ValueId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn classify(
     function: &MirFunction,
     abi: &OwnershipFunctionAbiV1,
     managed_string_checked_in_module: bool,
+    counted_slots: Option<&BTreeSet<ValueId>>,
 ) -> Result<BTreeMap<ValueId, MirOwnershipKindV1>, OwnershipSsaErrorV1> {
     if function.params.len() != abi.parameter_kinds().len() {
         return Err(OwnershipSsaErrorV1::ParameterArity {
@@ -109,7 +110,9 @@ pub(super) fn classify(
                         }
                     }
                 }
-                MirInstruction::Copy { dst, src } if abi.aliases().get(dst) == Some(src) => {
+                MirInstruction::Copy { dst, src }
+                    if abi.aliases().get(dst) == Some(src)
+                        || counted_slots.is_some_and(|slots| slots.contains(dst)) => {
                     insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                 }
                 MirInstruction::CopyOwned { dst, .. } => {

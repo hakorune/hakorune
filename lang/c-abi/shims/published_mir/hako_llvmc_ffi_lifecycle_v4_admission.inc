@@ -21,7 +21,7 @@ static unsigned lv4_typed_store_tag(const hako_lv4_input* in) {
 
 enum {
   LV4_BAD, LV4_I64, LV4_HANDLE, LV4_FRAME, LV4_UNIT, LV4_TEXT, LV4_BOOL,
-  LV4_F64, LV4_TAGGED, LV4_MAP, LV4_KEY, LV4_OUTCOME, LV4_MAP_VIEW, LV4_TEXT_VIEW, LV4_OWNED_STRING, LV4_SLOT_BORROW, LV4_BORROWED_OBJECT, LV4_MIXED_OBJECT, LV4_DYNAMIC_CARRIER, LV4_TEXT_OPERAND, LV4_SHARED_HANDLE, LV4_SHARED_BORROW
+  LV4_F64, LV4_TAGGED, LV4_MAP, LV4_KEY, LV4_OUTCOME, LV4_MAP_VIEW, LV4_TEXT_VIEW, LV4_OWNED_STRING, LV4_SLOT_BORROW, LV4_BORROWED_OBJECT, LV4_MIXED_OBJECT, LV4_DYNAMIC_CARRIER, LV4_TEXT_OPERAND, LV4_SHARED_HANDLE, LV4_SHARED_BORROW, LV4_COUNTED
 };
 
 static uint32_t lv4_u(yyjson_val* object, const char* key) {
@@ -183,6 +183,8 @@ static int lv4_null_lane_present(hako_lv4_function_index* fn) {
       if (lv4_is(ins, "op", "borrowed_null_compare")) return 1;
     }
     op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
+    if (lv4_is(op, "kind", "counted_box_retain") &&
+        yyjson_is_true(yyjson_obj_get(op, "nullable"))) return 1;
     if (op && lv4_is(op, "kind", "array_owned_append") &&
         yyjson_get_bool(yyjson_obj_get(op, "nullable"))) return 1;
     if (op && (lv4_is(op, "kind", "ordinary_call") ||
@@ -266,6 +268,7 @@ static int lv4_direct_scalar_boundaries(const hako_lv4_input* in) {
           lv4_is(op, "kind", "ordinary_call") || lv4_is(op, "kind", "field_get") ||
           lv4_is(op, "kind", "field_set") || lv4_is(op, "kind", "home_release") ||
           lv4_is(op, "kind", "home_release_if_live") || lv4_is(op, "kind", "reclaim_unpublished") ||
+          hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) ||
           lv4_is(op, "kind", "object_end_if_owned") || lv4_is(op, "kind", "object_field_set") ||
           lv4_is(op, "kind", "object_field_borrow") || lv4_is(op, "kind", "object_field_release") ||
           lv4_is(op, "kind", "string_add") || lv4_is(op, "kind", "string_print") ||
@@ -350,7 +353,11 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
     }
   }
   for (size_t fi = 0; fi < in->index_count; fi++)
-    if (!lv4_index_kinds(in, &in->index[fi])) return 0;
+    if (!lv4_index_kinds(in, &in->index[fi])) {
+      if (in->index[fi].has_counted)
+        set_err_owned(error, "[freeze:contract][published-lifecycle-v4/counted-slot-class]");
+      return 0;
+    }
   if (!lv4_index_owned_results(in) || !lv4_direct_scalar_boundaries(in)) return 0;
   lv4_close_readonly_graph(in);
   for (size_t fi = 0; fi < in->index_count; fi++) {
@@ -409,6 +416,7 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
     for (size_t bi = 0; valid && bi < count; bi++) if (work.faults[bi] < 0) {
       failed_block = bi; failed_phase = "unreachable"; valid = 0;
     }
+    if (work.counted_error) failed_phase = work.counted_error;
     lv4_work_close(&work);
     if (!valid) {
       char message[320];

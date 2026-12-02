@@ -384,6 +384,8 @@ plain/takeはRetainの存在から決めず、元契約とcallee全出口/caller
 C1だけで製品完了を宣言せず、C2が成立せずseriesを閉じるなら、C1専用の操作・dispatch・
 schema受理・flow/emit・専用test・未接続glueを同じseriesで退役する。既存B/C0と既存安全性testは保持する。
 
+RC-wire A では既存の公開検証テストを広げ、direct の Pair で通常の公開経路と、独立した持ち分・Normal/Fault・PHI を既存のテストで扱えなかった 7 種類の不正 MIR を検証する。
+
 ### 11.4 一つの計画で証拠を運ぶ
 
 格納側の結合点は既存`ConstructionPlanV1.execution`（`instance_construction.rs:175-219`）。

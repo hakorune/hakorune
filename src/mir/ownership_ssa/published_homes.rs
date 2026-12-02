@@ -36,12 +36,26 @@ pub(crate) fn verify_published_object_homes_v1(
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
+    use crate::mir::instruction::CountedBoxInvokeOperation as Counted;
+    let mut operations = super::verify::counted::counted_operations(function).peekable();
+    let strict = operations.peek().is_some();
+    let retained: BTreeSet<_> = operations.filter_map(|operation| match operation {
+        Counted::Retain { value, .. } => Some(*value),
+        Counted::Release { .. } => None,
+    }).collect();
+    let outside = |verdict| {
+        if strict {
+            Err(Error::UnsupportedManagedInstruction { block: function.entry_block })
+        } else {
+            Ok(verdict)
+        }
+    };
     let mut homes = BTreeSet::new();
     let mut shared = false;
     for (id, block) in &function.blocks {
         match &block.terminator {
             Some(MirInstruction::Invoke { operation: InvokeOperation::NewBox { .. }, normal_landing, .. }) => {
-                let Some(landing) = function.blocks.get(normal_landing) else { return Ok(PublishedHomeVerdictV1::OutsideModel); };
+                let Some(landing) = function.blocks.get(normal_landing) else { return outside(PublishedHomeVerdictV1::OutsideModel); };
                 homes.extend(landing.instructions.iter().filter_map(|row| match row {
                     MirInstruction::InvokeNormalResult { invoke_block, dst } if invoke_block == id => Some(*dst),
                     _ => None,
@@ -51,15 +65,15 @@ pub(crate) fn verify_published_object_homes_v1(
             _ => {}
         }
     }
-    if homes.is_empty() { return Ok(PublishedHomeVerdictV1::NoHomes); }
-    if shared { return Ok(PublishedHomeVerdictV1::OutsideModel); }
+    if homes.is_empty() { return outside(PublishedHomeVerdictV1::NoHomes); }
+    if shared { return outside(PublishedHomeVerdictV1::OutsideModel); }
     let Some(parameters) = function.signature.params.iter().map(|ty| match ty {
         MirType::Integer | MirType::Bool => Some(MirOwnershipKindV1::None),
         MirType::Box(_) => Some(MirOwnershipKindV1::Borrowed),
         _ => None,
-    }).collect::<Option<Vec<_>>>() else { return Ok(PublishedHomeVerdictV1::OutsideModel); };
+    }).collect::<Option<Vec<_>>>() else { return outside(PublishedHomeVerdictV1::OutsideModel); };
     if !matches!(function.signature.return_type, MirType::Integer | MirType::Bool | MirType::Void) {
-        return Ok(PublishedHomeVerdictV1::OutsideModel);
+        return outside(PublishedHomeVerdictV1::OutsideModel);
     }
     let birth_receivers: BTreeSet<ValueId> = function.blocks.values().filter_map(|block| match &block.terminator {
         Some(MirInstruction::Invoke { operation: InvokeOperation::Birth(row), .. }) => Some(row.receiver),
@@ -68,16 +82,16 @@ pub(crate) fn verify_published_object_homes_v1(
     let mut aliases = BTreeMap::new();
     for home in &homes {
         let mut copies = function.blocks.values().flat_map(|block| &block.instructions)
-            .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home => Some(*dst), _ => None });
+            .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home && !retained.contains(dst) => Some(*dst), _ => None });
         match (copies.next(), copies.next()) {
             (Some(dst), None) => { aliases.insert(dst, *home); }
             // Several copies (a Home plus LocalSSA read temporaries) cannot be
             // told apart from the MIR alone: make no claim.
-            (Some(_), Some(_)) => return Ok(PublishedHomeVerdictV1::OutsideModel),
+            (Some(_), Some(_)) => return outside(PublishedHomeVerdictV1::OutsideModel),
             _ => {}
         }
     }
-    let initially_published = homes.iter().copied().filter(|home| !birth_receivers.contains(home)).collect();
+    let initially_published = homes.iter().copied().filter(|home| !strict && !birth_receivers.contains(home)).collect();
     let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), parameters, FunctionResultOwnershipV1::None)
         .with_source_aliases(aliases)
         .with_initially_published(initially_published)
@@ -87,7 +101,7 @@ pub(crate) fn verify_published_object_homes_v1(
         Ok(_) => Ok(PublishedHomeVerdictV1::Verified),
         Err(Error::UnsupportedManagedInstruction { .. } | Error::InvalidAcquisition { .. }
             | Error::ManagedCallOwnershipUnsupported { .. } | Error::InvalidSourceAlias { .. }
-            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) => Ok(PublishedHomeVerdictV1::OutsideModel),
+            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) if !strict => Ok(PublishedHomeVerdictV1::OutsideModel),
         Err(error) => Err(error),
     }
 }

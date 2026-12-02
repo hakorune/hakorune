@@ -22,6 +22,7 @@ mod awaits;
 mod barrier;
 pub(in crate::mir) mod borrowed_integer_comparison;
 mod cfg;
+pub(in crate::mir) use cfg::check_complete_control_flow;
 mod contract_carriers;
 pub(crate) mod local_slot_writes;
 mod fastmem;
@@ -31,7 +32,7 @@ mod hako_alloc_page_lifecycle;
 mod inline_required;
 mod invoke;
 pub(in crate::mir) use invoke::{
-    check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
+    check_object_end, check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
     requires_dynamic_field_source_uses,
 };
 mod legacy;

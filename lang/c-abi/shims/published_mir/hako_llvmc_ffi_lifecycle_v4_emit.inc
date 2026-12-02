@@ -91,6 +91,7 @@ static int lv4_edge_label(char label[64], const hako_lv4_input* in, size_t fi,
 #include "hako_llvmc_ffi_lifecycle_v4_object_result_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_object_residence_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_teardown_emit.inc"
+#include "hako_llvmc_ffi_lifecycle_v4_counted_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_array_emit.inc"
 
 
@@ -481,6 +482,10 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
     } else {
       yyjson_val* op = yyjson_obj_get(term, "operation");
       unsigned long long site = yyjson_get_uint(yyjson_obj_get(op, "site"));
+      if (hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
+        if (!lv4_counted_emit(f, op, b, normal_label, fault_label)) return 0;
+        continue;
+      }
       if (lv4_string_operation(op)) {
         lv4_string_emit(f, in, op, fi, b, normal_label, fault_label);
         continue;

@@ -1,13 +1,46 @@
 use crate::mir::function::MirFunction;
 use crate::mir::verification_types::VerificationError;
-use crate::mir::BasicBlockId;
+use crate::mir::{BasicBlock, BasicBlockId, MirInstruction};
 use std::collections::{HashMap, HashSet};
 
 /// Verify CFG references and reachability
 pub fn check_control_flow(function: &MirFunction) -> Result<(), Vec<VerificationError>> {
+    check_edges(function, false)
+}
+
+pub(in crate::mir) fn check_complete_control_flow(
+    function: &MirFunction,
+) -> Result<(), Vec<VerificationError>> {
+    check_edges(function, true)
+}
+
+pub(super) fn terminators_in_place(body: &BasicBlock) -> bool {
+    body.terminator
+        .as_ref()
+        .is_none_or(|row| body.is_terminator(row))
+        && !body.instructions.iter().any(|row| body.is_terminator(row))
+}
+
+fn check_edges(function: &MirFunction, complete: bool) -> Result<(), Vec<VerificationError>> {
     let mut errors = Vec::new();
     for (block_id, block) in &function.blocks {
+        if complete && (block.terminator.is_none() || !terminators_in_place(block)) {
+            errors.push(VerificationError::ControlFlowError {
+                block: *block_id,
+                reason: "Missing or misplaced terminator".into(),
+            });
+            continue;
+        }
         let expected_successors = block.successors_from_terminator();
+        if complete
+            && matches!(block.terminator, Some(MirInstruction::Invoke { .. }))
+            && expected_successors.len() != 2
+        {
+            errors.push(VerificationError::ControlFlowError {
+                block: *block_id,
+                reason: "Invoke has identical Normal and Fault landings".into(),
+            });
+        }
         if expected_successors != block.successors {
             errors.push(VerificationError::ControlFlowError {
                 block: *block_id,
@@ -49,7 +82,6 @@ pub(super) fn check_phi_predecessors_with(
     preds: &HashMap<BasicBlockId, Vec<BasicBlockId>>,
     reachable: &HashSet<BasicBlockId>,
 ) -> Result<(), Vec<VerificationError>> {
-    use crate::mir::MirInstruction;
     let mut errors = Vec::new();
     for (block_id, block) in &function.blocks {
         // Skip unreachable blocks

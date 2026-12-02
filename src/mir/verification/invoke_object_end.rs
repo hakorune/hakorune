@@ -13,7 +13,7 @@ pub(super) fn check_placements(module: &MirModule) -> Result<(), String> {
     module.validate_direct_object_placements()
 }
 
-pub(super) fn check(module: &MirModule, object: CanonicalObjectIdV1, end: &[Step]) -> bool {
+pub(in crate::mir) fn check(module: &MirModule, object: CanonicalObjectIdV1, end: &[Step]) -> bool {
     if !releasable(module, object) { return false; }
     let definition = module.canonical_object_definition(object).expect("checked above");
     let mut required = Vec::new();

@@ -1,5 +1,8 @@
 use crate::mir::{MirCompiler, NormalCompileRequestV1};
 
+#[path = "physical_abi_counted_tests.rs"]
+mod counted;
+
 #[test]
 fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
     use crate::mir::ownership_ssa::{verify_ownership_ssa_v1, FunctionResultOwnershipV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1};
@@ -34,6 +37,7 @@ fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
                 Ok(())
             }).unwrap();
     });
+    counted::direct_counted_publication_and_mutations();
 }
 
 #[test]

@@ -281,6 +281,7 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                             | InvokeOperation::DynamicCarrierEnd { .. }
                             | InvokeOperation::OwnedArray(_)
                             | InvokeOperation::Shared(_)
+                            | InvokeOperation::CountedBox(_)
                             | InvokeOperation::DynamicCarrierArray(_)
                             | InvokeOperation::ArrayStateContractClaim { .. }
                             | InvokeOperation::ArrayElementWrite { .. }
@@ -673,6 +674,7 @@ fn validate_instruction_with_context(
                         | InvokeOperation::FieldSet { .. }
                         | InvokeOperation::ObjectFieldSet { .. }
                         | InvokeOperation::ObjectFieldBorrow { .. }
+                        | InvokeOperation::CountedBox(_)
                         | InvokeOperation::HomeRelease { .. }
                         | InvokeOperation::HomeReleaseIfLive { .. }
                         | InvokeOperation::OwnedFieldResidenceRelease { .. }

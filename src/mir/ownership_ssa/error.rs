@@ -3,6 +3,8 @@ use crate::mir::{BasicBlockId, ValueId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum OwnershipSsaErrorV1 {
+    InvalidCountedCfg { block: BasicBlockId },
+    InvalidCountedSlot { block: BasicBlockId, value: ValueId },
     InvalidAcquisition { block: BasicBlockId },
     InvalidSourceAlias { value: ValueId },
     UnsupportedManagedInstruction { block: BasicBlockId },
