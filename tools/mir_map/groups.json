@@ -481,7 +481,6 @@
   "src/mir/builder/normal_callable_semantic_loan_port/exact_usize_entry_scope_tests.rs": "builder/normal_callable_semantic_loan_port/",
   "src/mir/builder/normal_callable_semantic_loan_port/main_root.rs": "builder/normal_callable_semantic_loan_port/",
   "src/mir/builder/normal_callable_semantic_loan_port/map_dependency_tests.rs": "builder/normal_callable_semantic_loan_port/",
-  "src/mir/builder/normal_callable_semantic_loan_port/ordinary_new.rs": "builder/normal_callable_semantic_loan_port/",
   "src/mir/builder/normal_callable_semantic_loan_port/root_capture.rs": "builder/normal_callable_semantic_loan_port/",
   "src/mir/builder/normal_callable_semantic_loan_port/source_scope.rs": "builder/normal_callable_semantic_loan_port/",
   "src/mir/builder/normal_callable_semantic_lowering_state.rs": "builder/normal_callable_semantic_lowering_state/",

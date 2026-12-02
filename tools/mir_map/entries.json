@@ -595,17 +595,6 @@
   },
   {
     "category": "call",
-    "file": "src/mir/builder/normal_callable_semantic_loan_port/ordinary_new.rs",
-    "fn": "emit_terminal_i64_call_exit",
-    "owner": "impl RawOrdinaryNewClaimPortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_>",
-    "line": 26,
-    "definition_justification": "既存入口へ転送/付帯contextを準備するwrapper。独立lowerer数には算入しない。",
-    "role": "adapter",
-    "old_group": "9",
-    "has_body": true
-  },
-  {
-    "category": "call",
     "file": "src/mir/builder/map_read_physical_consumer.rs",
     "fn": "try_lower_map_read_method_call_v1",
     "owner": "impl RawInvocationChildPortV1<'_, '_>",

@@ -8,9 +8,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use crate::ast::{ASTNode, BoxMethodInventoryV1, DeclarationAttrs, ParamDecl};
-use crate::mir::resolved_semantics::{
-    BodyChildRoleV1, ExprChildRoleV1, OwnedExprSiteV1, SourceExprSiteV1, SourcePathSegmentV1,
-};
+use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
 use crate::mir::{MirBuilder, ValueId};
 
 use super::callable_declaration_catalog::{
@@ -28,7 +26,7 @@ use super::raw_invocation_source_transport::RawSourceTransportPortV1;
 use super::raw_structured_child_scope::PreparedRawChildSourceV1;
 use super::recursive_child_lowering::{
     RawBoxMethodChildPortV1, RawFunctionHeaderLookupPortV1, RawInvocationChildPortV1,
-    RawOrdinaryNewClaimPortV1, RecursiveChildLoweringPortV1,
+    RecursiveChildLoweringPortV1,
 };
 use crate::mir::normal_callable_semantic_package::{
     NormalCallableSemanticPackageInstallIssueV1, NormalCallableSemanticPackagePortV1,
@@ -39,8 +37,6 @@ use crate::mir::normal_callable_semantic_package::{
 mod cataloged_instance_scope;
 #[path = "normal_callable_semantic_loan_port/main_root.rs"]
 mod main_root;
-#[path = "normal_callable_semantic_loan_port/ordinary_new.rs"]
-mod ordinary_new;
 #[path = "normal_callable_semantic_loan_port/source_scope.rs"]
 mod source_scope;
 use source_scope::with_selected_source_scope;
