@@ -4348,7 +4348,6 @@ mir::resolved_semantics::shadow::scope_container_tests::fastmem_region_is_inline
 mir::resolved_semantics::shadow::scope_container_tests::program_block_inside_loop_keeps_the_enclosing_break_target
 mir::resolved_semantics::shadow::scope_container_tests::standalone_program_has_exact_lexical_lifetime_and_source_coverage
 mir::resolved_semantics::shadow::scope_container_tests::task_scope_is_inline_execution_with_real_lexical_lifetime
-mir::resolved_semantics::shadow::tests::accepted_vocabulary_is_closed_and_reviewable
 mir::resolved_semantics::shadow::tests::all_initializers_precede_all_bindings_in_multi_local
 mir::resolved_semantics::shadow::tests::assignment_to_undefined_binding_rejects_before_rhs
 mir::resolved_semantics::shadow::tests::body_local_may_shadow_parameter_but_not_a_body_sibling
