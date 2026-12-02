@@ -1,6 +1,7 @@
 /* One function owns all indexed flow storage. No semantic ledger or cache. */
 typedef struct {
   hako_lv4_state *states, *scratch;
+  const char* counted_error;
   signed char* faults;
   unsigned char* queued;
   size_t *queue, head, tail, count, stride, pending, entry;
@@ -37,12 +38,39 @@ static int lv4_work_enqueue(hako_lv4_worklist* work, size_t target) {
   return 1;
 }
 
-static hako_lv4_value* lv4_text_phi_input(hako_lv4_function_index* fn,
+static hako_lv4_value* lv4_indexed_phi_input(hako_lv4_function_index* fn,
     yyjson_val* phi, uint32_t predecessor) {
   yyjson_val* inputs = yyjson_obj_get(phi, "inputs");
   for (size_t i = 0; i < yyjson_arr_size(inputs); i++) {
     yyjson_val* row = yyjson_arr_get(inputs, i);
     if (lv4_u(row, "block") == predecessor) return lv4_index_value(fn, lv4_u(row, "value"));
+  }
+  return NULL;
+}
+
+/* Consume each source once against the edge snapshot, then install the
+ * destinations in parallel. A back edge can move a slot to itself. */
+static const char* lv4_counted_edge(hako_lv4_function_index* fn, uint32_t predecessor,
+    yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
+  yyjson_val* rows = yyjson_obj_get(target, "instructions");
+  size_t phi_count = 0;
+  for (; phi_count < yyjson_arr_size(rows); phi_count++) {
+    yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, phi_count), "instruction");
+    if (!lv4_is(ins, "op", "phi")) break;
+    hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
+    if (!dest || dest->kind != LV4_COUNTED) continue;
+    hako_lv4_value* from = lv4_indexed_phi_input(fn, ins, predecessor);
+    if (!lv4_counted_class(from, dest->object_id, dest->counted_nullable) ||
+        before[from->origin] != LV4_LIVE) return "counted-slot-not-live";
+    if (after[from->origin] != LV4_LIVE) return "counted-duplicate-phi-consume";
+    after[from->origin] = 0;
+  }
+  for (size_t i = 0; i < phi_count; i++) {
+    yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
+    hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
+    if (!dest || dest->kind != LV4_COUNTED) continue;
+    if (after[dest->origin]) return "counted-phi-overwrites-live-slot";
+    after[dest->origin] = LV4_LIVE;
   }
   return NULL;
 }
@@ -59,7 +87,7 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     if (!lv4_is(ins, "op", "phi")) break;
     hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
     if (!dest || dest->kind != LV4_TEXT_OPERAND) continue;
-    hako_lv4_value* input = lv4_text_phi_input(fn, ins, predecessor);
+    hako_lv4_value* input = lv4_indexed_phi_input(fn, ins, predecessor);
     if (!lv4_text_readable(fn, input, before)) return 0;
     int source = lv4_text_origin(fn, input), overwritten = !before[dest->origin];
     if (source >= 0 && ((size_t)source >= count || (before[source] & LV4_STRING_REPLACEMENT))) return 0;
@@ -68,7 +96,7 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
       if (!lv4_is(other, "op", "phi")) break;
       hako_lv4_value* other_dest = lv4_index_value(fn, lv4_u(other, "dst"));
       if (!other_dest || other_dest->kind != LV4_TEXT_OPERAND) continue;
-      int from = lv4_text_origin(fn, lv4_text_phi_input(fn, other, predecessor));
+      int from = lv4_text_origin(fn, lv4_indexed_phi_input(fn, other, predecessor));
       if (j < i && source >= 0 && from == source) return 0;
       if (from == dest->origin) overwritten = 1;
     }
@@ -79,7 +107,7 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     if (!lv4_is(ins, "op", "phi")) break;
     hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
     if (!dest || dest->kind != LV4_TEXT_OPERAND) continue;
-    int source = lv4_text_origin(fn, lv4_text_phi_input(fn, ins, predecessor));
+    int source = lv4_text_origin(fn, lv4_indexed_phi_input(fn, ins, predecessor));
     if (source >= 0) after[source] = 0;
   }
   for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
@@ -87,7 +115,7 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     if (!lv4_is(ins, "op", "phi")) break;
     hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
     if (!dest || dest->kind != LV4_TEXT_OPERAND) continue;
-    int source = lv4_text_origin(fn, lv4_text_phi_input(fn, ins, predecessor));
+    int source = lv4_text_origin(fn, lv4_indexed_phi_input(fn, ins, predecessor));
     hako_lv4_state state;
     if (source < 0) {
       state = ++reserved_top;

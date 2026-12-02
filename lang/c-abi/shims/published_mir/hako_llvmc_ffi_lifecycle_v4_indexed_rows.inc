@@ -41,7 +41,9 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
     if (lv4_is(ins, "op", "phi")) {
       hako_lv4_value* value = lv4_index_value(fn, lv4_u(ins, "dst"));
       if (after_phi || !value) return 0;
-      if (value->kind == LV4_TEXT_OPERAND) {
+      if (value->kind == LV4_COUNTED) {
+        if (state[value->origin] != LV4_LIVE) return 0;
+      } else if (value->kind == LV4_TEXT_OPERAND) {
         if (!lv4_text_readable(fn, value, state)) return 0;
       } else if (value->kind == LV4_HANDLE) {
         if (!lv4_value_alias_root(fn, value) ||
@@ -103,6 +105,10 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
     } else if (lv4_is(ins, "op", "copy")) {
       hako_lv4_value* source = lv4_index_value(fn, lv4_u(ins, "src"));
       hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
+      if (dest && dest->kind == LV4_COUNTED) {
+        if (faulted || !lv4_counted_support(in, fn, source, dest, state, lv4_u(block, "id"))) return 0;
+        continue;
+      }
       if (dest && dest->kind == LV4_TEXT_OPERAND) {
         if (faulted || !lv4_text_readable(fn, source, state)) return 0;
         continue;

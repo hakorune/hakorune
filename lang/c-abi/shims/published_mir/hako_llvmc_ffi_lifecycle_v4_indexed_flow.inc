@@ -51,6 +51,7 @@ static hako_lv4_value* lv4_array_result_root(hako_lv4_function_index* fn, uint32
 
 #include "hako_llvmc_ffi_lifecycle_v4_received_field_read.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_field_array_flow.inc"
+#include "hako_llvmc_ffi_lifecycle_v4_counted_flow.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_indexed_rows.inc"
 
 #include "hako_llvmc_ffi_lifecycle_v4_flow_workspace.inc"
@@ -72,8 +73,18 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
   int birth = lv4_is(fn->function, "role", "birth_unit");
   int ordinary = lv4_is_ordinary(fn->function);
   if (!lv4_indexed_rows(in, fn, block, state, faulted, birth)) return 0;
-  if (lv4_is(term, "op", "return") || lv4_is(term, "op", "return_fault"))
+  if (lv4_is(term, "op", "return") || lv4_is(term, "op", "return_fault")) {
+    if (fn->has_counted) {
+      for (size_t i = 0; i < fn->value_count; i++) {
+        const hako_lv4_value* value = &fn->values[i];
+        if (value->kind == LV4_COUNTED && state[value->origin]) {
+          work->counted_error = "counted-live-at-return";
+          return 0;
+        }
+      }
+    }
     return lv4_indexed_return(in, fn, term, state, faulted);
+  }
   memcpy(normal, state, stride * sizeof(*state));
   int failed = faulted;
   if (lv4_is(term, "op", "invoke")) {
@@ -82,7 +93,12 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     if (lv4_string_pending(state, count) && !(lv4_is(op, "kind", "string_end") || lv4_is(op, "kind", "string_end_if_owned"))) return 0;
     if ((lv4_string_held(state, count) || lv4_string_call_pending(state, count)) && (lv4_is(op, "kind", "ordinary_call") ||
         hako_physical_array_text_append(op) || hako_physical_map_field_text_access(op) || (hako_physical_string_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) && !(lv4_is(op, "kind", "string_end") || lv4_is(op, "kind", "string_end_if_owned"))))) return 0;
-    if (lv4_shared_kind(op)) {
+    if (hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
+      if (!lv4_counted_step(in, fn, op, lv4_u(block, "id"), faulted, state, normal)) {
+        work->counted_error = "counted-invalid-slot";
+        return 0;
+      }
+    } else if (lv4_shared_kind(op)) {
       if (!lv4_shared_step(in, fn, op, block, birth, faulted, state, normal, bi)) return 0;
     } else if (lv4_owned_array_kind(op)) {
       if (birth || !lv4_owned_array_step(in, fn, op, faulted, state, normal, bi)) return 0;
@@ -753,16 +769,23 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     int edge_faulted = ei ? failed : faulted;
     const hako_lv4_state* outgoing = ei ? state : normal;
     hako_lv4_state* projected = normal + stride;
-    if (fn->has_text_carriers || (birth && edge_faulted)) {
+    if (fn->has_text_carriers || fn->has_counted || (birth && edge_faulted)) {
       memcpy(projected, outgoing, stride * sizeof(*projected));
       if (fn->has_text_carriers && !lv4_text_edge(fn, lv4_u(block, "id"), next->block, outgoing, projected)) return 0;
+      if (fn->has_counted) {
+        work->counted_error = lv4_counted_edge(fn, lv4_u(block, "id"), next->block, outgoing, projected);
+        if (work->counted_error) return 0;
+      }
       outgoing = projected;
     }
     if (birth && edge_faulted) {
       if (!lv4_birth_drop_provided(in, fn, projected)) return 0;
       outgoing = projected;
     }
-    if (!lv4_indexed_deliver(work, next->ordinal, outgoing, count, edge_faulted)) return 0;
+    if (!lv4_indexed_deliver(work, next->ordinal, outgoing, count, edge_faulted)) {
+      if (fn->has_counted) work->counted_error = "counted-join-disagrees";
+      return 0;
+    }
   }
   return 1;
 }

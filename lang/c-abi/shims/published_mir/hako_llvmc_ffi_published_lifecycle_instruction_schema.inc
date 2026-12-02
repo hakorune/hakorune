@@ -1,3 +1,7 @@
+static int hako_physical_counted_kind(const char* kind) {
+  return kind && (!strcmp(kind, "counted_box_retain") || !strcmp(kind, "counted_box_release"));
+}
+
 /* Normal Text read arity is an ISA query, never source-law permission. */
 static size_t hako_physical_text_read_arity(yyjson_val* row) {
   yyjson_val* op = row ? yyjson_obj_get(row, "op") : NULL;
@@ -534,6 +538,20 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         hako_physical_field_storage(layouts, object_id, ordinal) == HAKO_LLVMC_LIFECYCLE_STORAGE_I64 &&
         hako_physical_u32(yyjson_obj_get(operation, "child_object_id"), &child_id) &&
         hako_physical_layout_has_object(layouts, child_id);
+  }
+  if (hako_physical_counted_kind(kind)) {
+    static const char* const retain_keys[] = {"kind", "object_id", "value", "nullable", "site"};
+    static const char* const release_keys[] = {"kind", "object_id", "value", "nullable", "site", "end"};
+    int release = !strcmp(kind, "counted_box_release");
+    return !native &&
+        hako_physical_exact_keys(operation, release ? release_keys : retain_keys, release ? 6 : 5) &&
+        hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&
+        hako_physical_layout_has_object(layouts, object_id) &&
+        hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
+        hako_physical_value_available_at(function, value, block, index) &&
+        yyjson_is_bool(yyjson_obj_get(operation, "nullable")) &&
+        hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
+        (!release || yyjson_is_arr(yyjson_obj_get(operation, "end")));
   }
   if (!strcmp(kind, "object_end_if_owned")) {
     static const char* const end_keys[] = {"kind", "object_id", "value", "end", "site"};

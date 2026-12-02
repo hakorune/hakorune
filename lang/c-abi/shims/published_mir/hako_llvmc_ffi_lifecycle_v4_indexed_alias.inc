@@ -3,6 +3,7 @@
 static hako_lv4_value* lv4_index_alias_root(hako_lv4_function_index* fn,
     hako_lv4_value* value, size_t remaining) {
   if (!value || !remaining || value->alias_state == 1 || value->alias_state == 3) return NULL;
+  if (value->kind == LV4_COUNTED) return value;
   if (value->alias_state == 2) return &fn->values[value->alias_root];
   value->alias_state = 1;
   hako_lv4_value* root = value;
