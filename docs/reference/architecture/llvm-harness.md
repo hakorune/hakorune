@@ -21,7 +21,7 @@ Tracing
 
 Protocol
 - Input: MIR14 JSON（Rust 前段で Resolver/LoopForm 規約を満たした形）。
-- Output: `.o` オブジェクト（既定: `NYASH_AOT_OBJECT_OUT` または `NYASH_LLVM_OBJ_OUT`）。
+- Output: `.o` オブジェクト（既定: `NYASH_LLVM_OBJ_OUT`）。
 - Current compatibility entry: `ny_main() -> i64`. Existing handle
   normalization is migration behavior, not the permanent source-result or
   process-status contract.

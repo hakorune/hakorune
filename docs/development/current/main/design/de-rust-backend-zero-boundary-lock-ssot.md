@@ -162,7 +162,7 @@ backend-zero の final target は次の形に固定する。
 1. `native_driver.rs` を final native emitter owner にすること
 2. backend-zero のために第 3 canonical ABI を増やすこと
 3. `.hako` 側へ libLLVM API の広い surface を露出すること
-4. `Cranelift keep` を reopen すること
+4. 退役した Cranelift/JIT の製品経路を再開すること
 5. archived `llvm_ir` script-builder route を silently daily route へ戻すこと
 6. backend-zero 完了を理由に Rust / llvmlite source を即 delete すること
 7. `native_driver.rs` の current i64-only subset を architecture target として扱うこと

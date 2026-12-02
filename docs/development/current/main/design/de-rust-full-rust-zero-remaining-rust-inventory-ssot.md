@@ -31,8 +31,7 @@ Related:
 3. `0 Rust` は repository から Rust source を一掃する意味ではない。
    - runtime-zero done でも portability / build scaffolding / ABI glue は残り得る。
    - backend-zero done でも C ABI / plugin boundary / archived compat keep は残り得る。
-4. `Cranelift` は explicit keep とする。
-   - full Rust 0 inventory に載せても、backend-zero の primary replace target にはしない。
+4. Cranelift/JIT の製品経路は BF-1 で退役し、full Rust 0 inventory の置換対象から外れる。
 
 ## 2. Current Snapshot (2026-03-15)
 
@@ -208,11 +207,7 @@ Related:
 
 #### explicit keep
 
-1. `src/backend/cranelift/**`
-2. `src/jit/**`
-   - explicit keep
-   - not part of backend-zero replace work
-3. direct `.hako` CodegenBridge callers outside the official boundary
+1. direct `.hako` CodegenBridge callers outside the official boundary
   - `lang/src/runner/launcher.hako`
     - moved to `LlvmBackendBox`; no longer a direct CodegenBridge daily caller
   - `lang/src/runner/stage1_cli.hako`
@@ -281,5 +276,5 @@ Related:
 
 1. declaring backend-zero or runtime-zero as current blocker right now
 2. treating `native_driver.rs` as final owner
-3. treating `Cranelift keep` as de-Rust replacement work
+3. reopening the retired Cranelift product lane
 4. reopening frozen bridge / surrogate / `.hako` helper waves just because they still exist

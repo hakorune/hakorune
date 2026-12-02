@@ -339,7 +339,7 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 | `NYASH_BIN` | `./target/release/hakorune` | `HAKO_BIN` の互換 alias。`HAKO_BIN` が非空ならそちらが優先 |
 | `NYASH_LLVM_COMPILER` | `crate` | `tools/build_llvm.sh` のローカル mode selector。`harness` または `crate`。mainline backend boundary の ny-llvmc path truth には使わない |
 | `NYASH_NY_LLVM_COMPILER` | `target/release/ny-llvmc` | ny-llvmc バイナリのパス。backend-zero thin boundary / selfhost / phase-1 compatibility helper で使う path truth |
-| `NYASH_LLVM_FEATURE` | `llvm` | LLVM feature flag (`llvm` または `llvm-inkwell-legacy`) |
+| `NYASH_LLVM_FEATURE` | `llvm` | Cargo LLVM feature used by the build tools. `llvm` selects the Boundary backend. |
 | `NYASH_LLVM_OBJ_OUT` | `target/aot_objects/<stem>.o` | オブジェクトファイル出力パス |
 | `NYASH_CLI_VERBOSE` | `0` | 詳細ビルド出力を有効化 |
 

@@ -5,7 +5,6 @@ pub mod aot_plan_import;
 pub mod box_tests;
 #[cfg(feature = "vm-reference")]
 pub mod core13_smoke_array;
-pub mod exec_parity;
 pub mod host_reverse_slot;
 #[cfg(feature = "vm-reference")]
 pub mod if_return_exec;
@@ -20,7 +19,6 @@ pub mod namingbox_static_method_id; // Phase 21.7++ Phase 1: StaticMethodId stru
 pub mod nyash_abi_basic;
 pub mod parser;
 pub mod plugin_hygiene;
-pub mod policy_mutdeny;
 pub mod sugar;
 pub mod typebox_tlv_diff;
 #[cfg(feature = "vm-reference")]

@@ -100,15 +100,7 @@ echo "[1/4] Building hakorune (feature selectable) ..."
 LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm}
 
 # Use 24 threads for parallel build
-if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-  # Legacy inkwell需要LLVM_SYS_180_PREFIX
-  _LLVMPREFIX=$(llvm-config-18 --prefix)
-  LLVM_SYS_181_PREFIX="${_LLVMPREFIX}" LLVM_SYS_180_PREFIX="${_LLVMPREFIX}" \
-    CARGO_INCREMENTAL=0 cargo build --release -j 24 -p nyash-rust --features "$LLVM_FEATURE" >/dev/null
-else
-  # default llvm feature set does not need LLVM_SYS_180_PREFIX
-  CARGO_INCREMENTAL=0 cargo build --release -j 24 -p nyash-rust --features "$LLVM_FEATURE" >/dev/null
-fi
+CARGO_INCREMENTAL=0 cargo build --release -j 24 -p nyash-rust --features "$LLVM_FEATURE" >/dev/null
 
 if [[ ! -x "$BIN" ]]; then
   # Backward compatible fallback for older layouts.

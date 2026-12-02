@@ -18,9 +18,8 @@ Recommended Flows
 - Emit‑only: `NYASH_USE_NY_COMPILER=1 NYASH_NY_COMPILER_EMIT_ONLY=1 ...`
 - Compat/proof bootstrap with parser EXE (legacy VM keep): `tools/build_compiler_exe.sh && NYASH_USE_NY_COMPILER=1 NYASH_USE_NY_COMPILER_EXE=1 ./target/release/hakorune --backend vm apps/examples/string_p0.hako`
 
-CI Workflows
-- Selfhost Bootstrap (always): `.github/workflows/selfhost-bootstrap.yml`
-  - Builds hakorune (`cranelift-jit`) and runs `tools/selfhost/bootstrap_selfhost_smoke.sh`.
+Local proof checks
+- Selfhost bootstrap proof: `bash tools/selfhost/proof/bootstrap_selfhost_smoke.sh` (uses the `llvm` feature when building the CLI).
 - Selfhost EXE‑first（optional）
   - crate 直結（ny-llvmc）で JSON→EXE→実行までを最短経路で確認できるよ。
   - 手順（ローカル）:

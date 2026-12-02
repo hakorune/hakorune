@@ -43,8 +43,3 @@ pub use vm_types::{VMError, VMValue};
 pub use aot::{AotBackend, AotConfig, AotError, AotStats};
 #[cfg(feature = "wasm-backend")]
 pub use wasm::{WasmBackend, WasmError};
-
-#[cfg(feature = "llvm-inkwell-legacy")]
-pub use llvm_legacy::{
-    compile_and_execute as llvm_compile_and_execute, compile_to_object as llvm_compile_to_object,
-};

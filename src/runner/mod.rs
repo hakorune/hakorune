@@ -10,8 +10,6 @@ use nyash_rust::cli::CliConfig;
 // prune heavy unused imports here; modules import what they need locally
 // pruned unused runtime imports in this module
 
-#[cfg(feature = "llvm-inkwell-legacy")]
-use nyash_rust::backend::llvm_compile_and_execute;
 use std::{fs, process};
 mod box_index;
 mod build;
@@ -65,7 +63,6 @@ pub struct NyashRunner {
 /// Minimal task runner: read hako.toml (preferred) or nyash.toml [env]/[tasks], run the named task via shell
 use tasks::run_named_task;
 
-#[cfg(not(feature = "jit-direct-only"))]
 impl NyashRunner {
     /// Create a new runner with the given configuration
     pub fn new(config: CliConfig) -> Self {
@@ -112,7 +109,6 @@ impl NyashRunner {
     }
 }
 
-#[cfg(not(feature = "jit-direct-only"))]
 impl NyashRunner {
     /// New behavior-preserving refactor of run(): structured into smaller helpers
     fn run_refactored(&self) {

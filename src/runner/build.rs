@@ -1,8 +1,6 @@
 use super::NyashRunner;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-#[path = "build_engineering.rs"]
-mod build_engineering;
 #[path = "build_product.rs"]
 mod build_product;
 #[path = "build_shared.rs"]
@@ -12,121 +10,36 @@ use build_shared::{
 };
 
 pub(super) fn run_build_mvp_impl(runner: &NyashRunner, cfg_path: &str) -> Result<(), String> {
-    let cwd = std::env::current_dir().unwrap_or(PathBuf::from("."));
+    match runner.config.build_aot.as_deref().unwrap_or("llvm") {
+        "llvm" => {}
+        "cranelift" => {
+            return Err("[build/aot-backend-retired] cranelift has been retired. Use llvm.".into());
+        }
+        other => {
+            return Err(format!(
+                "[build/aot-backend-unsupported] unknown backend {other:?}. Use llvm."
+            ));
+        }
+    }
+
+    let cwd = std::env::current_dir().map_err(|e| format!("read build directory: {e}"))?;
     let doc = load_build_doc(&cwd, cfg_path)?;
     apply_env_overrides(&doc);
-
-    let profile = runner
-        .config
-        .build_profile
-        .clone()
-        .unwrap_or_else(|| "release".into());
-    let aot = runner
-        .config
-        .build_aot
-        .clone()
-        .unwrap_or_else(|| "cranelift".into());
-    let out = runner.config.build_out.clone();
-    let target = runner.config.build_target.clone();
-    build_plugins(&cwd, &doc, &profile, target.as_deref())?;
-    build_core(&profile, &aot, target.as_deref())?;
-
+    let profile = runner.config.build_profile.as_deref().unwrap_or("release");
+    let target = runner.config.build_target.as_deref();
     let app = resolve_app_entry(&cwd, &doc, runner.config.build_app.clone())?;
+    let out = runner.config.build_out.as_deref().map_or_else(
+        || cwd.join(if cfg!(windows) { "app.exe" } else { "app" }),
+        PathBuf::from,
+    );
+    let runtime = runner.config.emit_exe_nyrt.as_deref().map_or_else(
+        || cwd.join("target").join("release"),
+        PathBuf::from,
+    );
+    build_plugins(&cwd, &doc, profile, target)?;
+    build_core(profile, target)?;
+    build_product::build_product_artifact(&cwd, profile, &app, &out, &runtime)?;
 
-    let obj_dir = cwd.join("target").join("aot_objects");
-    let _ = std::fs::create_dir_all(&obj_dir);
-    let obj_path = obj_dir.join("main.o");
-    if aot == "llvm" {
-        build_product::build_product_artifact(&cwd, &profile, &app, &obj_path)?;
-    } else {
-        build_engineering::build_engineering_artifact(&cwd, &profile, &app, &obj_dir)?;
-    }
-    ensure_object_exists(&obj_dir, &obj_path)?;
-
-    let out_path = if let Some(o) = out {
-        PathBuf::from(o)
-    } else {
-        if cfg!(windows) {
-            cwd.join("app.exe")
-        } else {
-            cwd.join("app")
-        }
-    };
-    // 7) Link
-    println!("[link] → {}", out_path.display());
-    #[cfg(windows)]
-    {
-        // Prefer MSVC link.exe, then clang fallback
-        if let Ok(link) = which::which("link") {
-            let status = std::process::Command::new(&link)
-                .args([
-                    "/NOLOGO",
-                    &format!("/OUT:{}", out_path.display().to_string()),
-                ])
-                .arg(&obj_path)
-                .arg(cwd.join("target").join("release").join("nyrt.lib"))
-                .status()
-                .map_err(|e| format!("spawn link.exe: {}", e))?;
-            if status.success() {
-                println!("OK");
-                return Ok(());
-            }
-        }
-        if let Ok(clang) = which::which("clang") {
-            let status = std::process::Command::new(&clang)
-                .args([
-                    "-o",
-                    &out_path.display().to_string(),
-                    &obj_path.display().to_string(),
-                ])
-                .arg(
-                    cwd.join("target")
-                        .join("release")
-                        .join("nyrt.lib")
-                        .display()
-                        .to_string(),
-                )
-                .arg("-lntdll")
-                .status()
-                .map_err(|e| format!("spawn clang: {}", e))?;
-            if status.success() {
-                println!("OK");
-                return Ok(());
-            }
-            return Err("link failed on Windows (tried link.exe and clang)".into());
-        }
-        return Err("no linker found (need Visual Studio link.exe or LLVM clang)".into());
-    }
-    #[cfg(not(windows))]
-    {
-        let status = std::process::Command::new("cc")
-            .arg(&obj_path)
-            .args([
-                "-L",
-                &cwd.join("target").join("release").display().to_string(),
-            ])
-            .args([
-                "-Wl,--whole-archive",
-                "-lnyrt",
-                "-Wl,--no-whole-archive",
-                "-lpthread",
-                "-ldl",
-                "-lm",
-            ])
-            .args(["-o", &out_path.display().to_string()])
-            .status()
-            .map_err(|e| format!("spawn cc: {}", e))?;
-        if !status.success() {
-            return Err("link failed (cc)".into());
-        }
-    }
-    println!("✅ Success: {}", out_path.display());
-    Ok(())
-}
-
-fn ensure_object_exists(obj_dir: &Path, obj_path: &Path) -> Result<(), String> {
-    if !obj_path.exists() && !obj_dir.join("main.o").exists() {
-        return Err(format!("object not generated under {}", obj_dir.display()));
-    }
+    println!("✅ Success: {}", out.display());
     Ok(())
 }

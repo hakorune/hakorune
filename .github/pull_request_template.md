@@ -13,4 +13,4 @@
 - [ ] `bash tools/selfhost/proof/selfhost_vm_smoke.sh` が PASS（plugins 無効, explicit proof/debug gate）
 - [ ] `docs/development/engineering/merge-strategy.md` の境界方針を満たす（Cranelift実装差分は専用ブランチ）
 - 影響範囲: runner / interpreter / vm / tools / docs
-- Feature gates（該当時）: `cranelift-jit`, その他（記述）
+- Feature gates（該当時）: `llvm-boundary`, その他（記述）

@@ -17,15 +17,10 @@ How to verify
   - Run representative examples or unit snippets via `--backend vm`.
   - Enable VM stats for visibility: `NYASH_VM_STATS=1`
 
-- JIT (compiler-only, exe emission where applicable)
-  - Enable JIT compile path and hostcall: `NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_HOSTCALL=1`
-  - For PHI minimal path tests: `NYASH_JIT_PHI_MIN=1`
-  - Optional DOT/trace: `NYASH_JIT_DUMP=1` and/or `NYASH_JIT_EVENTS_COMPILE=1`
-
-Quick smoke
-- Build: `cargo build --release --features cranelift-jit`
-- Run: `tools/mir15_smoke.sh release`
-- Policy: Core-1 is required green; hostcall-based cases are optional (fallback allowed).
+- LLVM EXE
+  - Build: `make build-release`.
+  - Run: `tools/smokes/v2/run.sh --profile integration --owner-profile integration --suite real-apps-exe-boundary`.
+  - Phase 15's JIT and Cranelift checks are historical.
 
 Suggested minimal scenarios
 - Const/Return: function returns 0/1/42.

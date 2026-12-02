@@ -15,7 +15,7 @@ if [ ! -x "$BIN" ]; then
 fi
 if [ ! -x "$BIN" ]; then
   echo "Building hakorune (release)..." >&2
-  cargo build --release --features cranelift-jit >/dev/null
+  cargo build --release --features llvm >/dev/null
 fi
 if [ -x "$HAKORUNE_BIN" ]; then
   BIN="$HAKORUNE_BIN"

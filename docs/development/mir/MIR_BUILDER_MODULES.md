@@ -23,7 +23,7 @@ Notes:
 - Debug logs remain gated by `NYASH_BUILDER_DEBUG=1`.
 
 Run checks:
-- Build (JIT): `cargo build --release --features cranelift-jit`
+- Build (LLVM EXE): `make build-release`
 - jit‑direct smokes:
   - `NYASH_JIT_THRESHOLD=1 ./target/release/nyash --jit-direct apps/tests/mir-branch-ret/main.hako`
   - `NYASH_JIT_THRESHOLD=1 ./target/release/nyash --jit-direct apps/tests/mir-phi-min/main.hako`

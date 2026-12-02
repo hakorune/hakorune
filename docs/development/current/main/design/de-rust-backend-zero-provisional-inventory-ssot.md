@@ -48,7 +48,7 @@ Related:
 - TypeBox ABI v2 は plugin Box method dispatch 用であり、LLVM backend 本体の置換先にはしない。
 - backend helper boundary が必要でも、それを第 3 canonical ABI にはしない。
 - `.hako` 側の final caller target は `lang/src/shared/backend/llvm_backend_box.hako` / `lang/c-abi/**` の thin boundary であり、`native_driver.rs` ではない。
-- `Cranelift` は keep とする。backend-zero の primary replace target ではない。
+- Cranelift/JIT の製品経路は BF-1 で退役。backend-zero に移す実装はない。
 
 ## 2. Current Snapshot (2026-03-14)
 
@@ -62,9 +62,8 @@ Related:
    - `hakorune -> ny-llvmc -> llvmlite -> object/exe`
    - app-seed native parity is now green only through direct `hakorune --emit-mir-json ...` + `ny-llvmc --driver native` canary replay
    - final caller target is still future: `.hako -> LlvmBackendBox / hako_aot -> backend helper -> object/exe`
-4. `Cranelift`:
-   - keep
-   - backend-zero の blocker に含めない
+4. Cranelift/JIT（2026-12-02 追記）:
+   - 退役済み。製品の EXE は LLVM 境界を使う
 5. legacy `.hako` script-builder route:
    - `lang/src/llvm_ir/archive/legacy_script_builder/**`
    - archive keep
@@ -81,7 +80,7 @@ Related:
 | EXE link (`.o + libnyash_kernel.a`) | `crates/nyash-llvm-compiler/src/main.rs`, `src/runner/modes/common_util/exec.rs` | keep | static-first boundary を維持 |
 | LLVM route orchestration | `src/runner/modes/llvm/**`, `src/runner/modes/common_util/exec.rs` | thin keep | child process / route selection / diagnostics。native opt-in selector forwarding is now owner-local in `exec.rs` |
 | Runtime ABI surface | Core C ABI / TypeBox ABI v2 | keep | backend 専用の第3 ABI は作らない |
-| Cranelift backend | `src/backend/cranelift/`, `src/jit/**` | explicit keep | この lane では置換しない |
+| Cranelift/JIT backend | — | retired | BF-1 で Cargo feature と専用 Rust 経路を退役 |
 | `llvmlite` harness route | `tools/llvmlite_harness.py`, `src/llvm_py/**` | future compat/canary keep | thin boundary cutover 後に降格候補 |
 
 ## 4. Main Task Shape
@@ -106,7 +105,7 @@ Related:
 
 - linker を作り直すこと
 - TypeBox ABI に LLVM backend を載せること
-- Cranelift を de-Rust 対象へ広げること
+- 退役した Cranelift 製品経路を再開すること
 
 ## 5. Fixed Order (high level)
 
@@ -137,10 +136,8 @@ Related:
 - `native_driver.rs` が final owner ではなく canary-only か retired になっている
 - `llvmlite` が mainline owner ではなく compat/canary owner に降格している
 - static-first link boundary と Core C ABI / TypeBox ABI v2 の 2 面契約が維持されている
-- `Cranelift keep` が docs 間で矛盾していない
 
 ## 8. Not in this doc
 
 - current blocker を backend-zero に切り替えること
 - `phase-29y` の runtime daily policy を変えること
-- Cranelift の置換計画を作ること

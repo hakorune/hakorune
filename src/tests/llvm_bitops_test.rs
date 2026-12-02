@@ -165,17 +165,4 @@ fn llvm_bitops_compile_and_exec() {
     let mut vm = VM::new();
     let out = vm.execute_module(&m).expect("vm exec");
     assert_eq!(out.to_string_box().value, "48");
-
-    // LLVM: ensure lowering/emit succeeds; compile_and_execute should also return 48 (via MIR interpreter fallback)
-    #[cfg(feature = "llvm-inkwell-legacy")]
-    {
-        use crate::backend::llvm;
-        let tmp = format!(
-            "{}/target/aot_objects/test_bitops",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        llvm::compile_to_object(&m, &format!("{}.o", tmp)).expect("llvm emit");
-        let out2 = llvm::compile_and_execute(&m, &tmp).expect("llvm compile&exec");
-        assert_eq!(out2.to_string_box().value, "48");
-    }
 }

@@ -4,10 +4,10 @@
 	smoke-quick smoke-quick-filter smoke-integration stage0-release stage1-selfhost
 
 build:
-	cargo build --features cranelift-jit
+	cargo build --features llvm
 
 build-release:
-	cargo build --release --features cranelift-jit
+	cargo build --release --features llvm
 
 # Stage0: Rust bootstrap binary (hakorune)
 stage0-release:

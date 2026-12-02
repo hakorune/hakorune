@@ -62,22 +62,17 @@ pub(super) fn build_plugins(
     Ok(())
 }
 
-pub(super) fn build_core(profile: &str, aot: &str, target: Option<&str>) -> Result<(), String> {
-    let features = if aot == "llvm" {
-        "llvm"
-    } else {
-        "cranelift-jit"
-    };
+pub(super) fn build_core(profile: &str, target: Option<&str>) -> Result<(), String> {
     let mut cmd = std::process::Command::new("cargo");
     cmd.arg("build");
     if profile == "release" {
         cmd.arg("--release");
     }
-    cmd.args(["--features", features]);
+    cmd.args(["--features", "llvm"]);
     if let Some(triple) = target {
         cmd.args(["--target", triple]);
     }
-    println!("[build] nyash core ({}, features={})", profile, features);
+    println!("[build] hakorune core ({profile}, features=llvm)");
     let status = cmd
         .status()
         .map_err(|e| format!("spawn cargo (core): {}", e))?;

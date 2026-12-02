@@ -10,7 +10,7 @@
 
 方針（設計）
 - 境界の明確化: Cranelift 固有コード（例: `src/jit/*`, `src/jit/rt.rs` など）は専用ブランチで集中的に変更。selfhosting‑dev は Runner/Interpreter/VM の公共 API に限定。
-- Feature gate: 共有面に変更が必要な場合は `#[cfg(feature = "cranelift-jit")]` 等で分岐し、ABI/シグネチャ互換を保つ。
+- Feature gate: 共有面に変更が必要な場合は `#[cfg(feature = "llvm-boundary")]` 等で分岐し、ABI/シグネチャ互換を保つ。
 - ドキュメント分離: `CURRENT_TASK.md` はインデックス化し、詳細は `docs/phase-15/*` へトピックごとに分離（本運用により md の大規模衝突を回避）。
 
 方針（運用）

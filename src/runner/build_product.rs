@@ -5,20 +5,23 @@ pub(super) fn build_product_artifact(
     cwd: &Path,
     profile: &str,
     app: &str,
-    obj_path: &Path,
+    out: &Path,
+    runtime: &Path,
 ) -> Result<(), String> {
-    emit_llvm_object(cwd, profile, app, obj_path)
-}
-
-fn emit_llvm_object(cwd: &Path, profile: &str, app: &str, obj_path: &Path) -> Result<(), String> {
-    std::env::set_var("NYASH_LLVM_OBJ_OUT", obj_path);
-    println!("[emit] LLVM object → {}", obj_path.display());
+    println!("[emit] LLVM executable → {}", out.display());
     let status = std::process::Command::new(hakorune_cli_bin_path(cwd, profile))
-        .args(["--backend", "llvm", app])
+        .args(["--backend", "mir", "--verify", "--emit-exe"])
+        .arg(out)
+        .arg("--emit-exe-nyrt")
+        .arg(runtime)
+        .arg(app)
         .status()
-        .map_err(|e| format!("spawn hakorune llvm: {}", e))?;
+        .map_err(|e| format!("spawn hakorune LLVM EXE emit: {e}"))?;
     if !status.success() {
-        return Err("LLVM emit failed".into());
+        return Err(format!("LLVM EXE emit failed: {status}"));
+    }
+    if !out.is_file() {
+        return Err(format!("LLVM EXE output missing: {}", out.display()));
     }
     Ok(())
 }

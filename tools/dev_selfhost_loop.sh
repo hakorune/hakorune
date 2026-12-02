@@ -59,7 +59,7 @@ done
 
 if [[ ! -f "$BIN" ]]; then
   echo "[dev] hakorune binary not found; building release (one-time)..."
-  (cd "$ROOT_DIR" && cargo build --release --features cranelift-jit)
+  (cd "$ROOT_DIR" && cargo build --release --features llvm)
   BIN="$HAKORUNE_BIN"
 fi
 

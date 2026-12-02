@@ -5,8 +5,8 @@ ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 BIN="$ROOT_DIR/target/release/hakorune"
 
 if [[ ! -x "$BIN" ]]; then
-  echo "[smoke] building hakorune (release, cranelift-jit)..." >&2
-  (cd "$ROOT_DIR" && cargo build --release --features cranelift-jit >/dev/null)
+  echo "[smoke] building hakorune (release, llvm)..." >&2
+  (cd "$ROOT_DIR" && cargo build --release --features llvm >/dev/null)
 fi
 
 # Build required plugins (release)
