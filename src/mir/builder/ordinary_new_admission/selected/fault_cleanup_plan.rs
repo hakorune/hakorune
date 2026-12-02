@@ -4,24 +4,23 @@
 //! the writers in `root_graph.rs` only turn a plan into blocks.
 use super::*;
 use crate::mir::instruction::StringInvokeOperation as Operation;
-use crate::mir::normal_callable_semantic_package::RootCleanupActionV1;
 
 /// `normal` ends on the Normal edge in order; `fault` is the full list a Fault may
 /// close; `after_normal[i]` names the `fault` entries still owed after Normal step `i`;
 /// `acquisition` names the entries a Fault of the guarded operation itself closes.
 #[derive(Debug, Clone, Default)]
 pub(in crate::mir::builder) struct FaultCleanupPlanV1 {
-    normal: Vec<RootCleanupActionV1>,
-    fault: Vec<RootCleanupActionV1>,
+    normal: Vec<InvokeOperation>,
+    fault: Vec<InvokeOperation>,
     after_normal: Vec<Vec<usize>>,
     acquisition: Vec<usize>,
 }
 
 impl FaultCleanupPlanV1 {
-    pub(in crate::mir::builder) fn normal(&self) -> &[RootCleanupActionV1] {
+    pub(in crate::mir::builder) fn normal(&self) -> &[InvokeOperation] {
         &self.normal
     }
-    pub(in crate::mir::builder) fn fault(&self) -> &[RootCleanupActionV1] {
+    pub(in crate::mir::builder) fn fault(&self) -> &[InvokeOperation] {
         &self.fault
     }
     pub(in crate::mir::builder) fn after_normal(&self) -> &[Vec<usize>] {
@@ -91,9 +90,8 @@ impl FaultCleanupPlanV1 {
         let mut seen = std::collections::BTreeSet::new();
         for action in &self.fault {
             let value = match action {
-                RootCleanupActionV1::Invoke(InvokeOperation::String(Operation::End { value })
-                    | InvokeOperation::DynamicCarrierEnd { carrier: value })
-                | RootCleanupActionV1::ArrayRelease { value } => value,
+                InvokeOperation::String(Operation::End { value })
+                | InvokeOperation::DynamicCarrierEnd { carrier: value } => value,
                 _ => continue,
             };
             if !seen.insert(*value) {
@@ -111,30 +109,15 @@ impl FaultCleanupPlanV1 {
         displaced: Option<InvokeOperation>,
     ) -> Result<Self, String> {
         let mut normal_indices: Vec<_> = (0..normal.len()).collect();
-        let mut displaced_after = None;
-        if let Some(old) = displaced {
-            let index = fault.iter().position(|operation| *operation == old)
-                .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
-            if fault.iter().filter(|operation| **operation == old).count() != 1 || normal_indices.contains(&index) {
-                return Err(freeze("rebind-expression/old-home-duplicate"));
-            }
-            if normal.is_empty() {
-                normal_indices.push(index);
-                normal.push(old);
-            } else {
-                // The installed replacement owes the displaced End before any
-                // temporary's End, on Normal and on Fault alike.
-                let installed = normal.len();
-                fault.remove(index);
-                fault.insert(0, old.clone());
-                normal.insert(0, old);
-                normal_indices = (0..normal.len()).collect();
-                let position = (index + 1).checked_sub(installed + 2)
-                    .ok_or_else(|| freeze("rebind-expression/old-home-order"))?;
-                displaced_after = Some(crate::mir::normal_callable_semantic_package::displaced_replacement_fault_sequences_v2(
-                    &mut fault, normal.len(), position)?);
-            }
-        }
+        let displaced_after = if let Some(old) = displaced {
+            let residuals = crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
+                &mut fault, &mut normal_indices, &old, true,
+            )?;
+            normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();
+            residuals
+        } else {
+            None
+        };
         let after_normal = match displaced_after {
             Some(after) => after,
             None => (0..normal.len()).map(|step|
@@ -166,21 +149,6 @@ impl FaultCleanupPlanV1 {
     pub(in crate::mir::builder) fn from_residuals(
         normal: Vec<InvokeOperation>,
         fault: Vec<InvokeOperation>,
-        after_normal: Vec<Vec<usize>>,
-        acquisition: Vec<usize>,
-    ) -> Self {
-        Self::from_action_residuals(
-            normal.into_iter().map(RootCleanupActionV1::Invoke).collect(),
-            fault.into_iter().map(RootCleanupActionV1::Invoke).collect(),
-            after_normal,
-            acquisition,
-        )
-    }
-
-    /// The same suffix graph consumes fallible Ends and infallible residence releases.
-    pub(in crate::mir::builder) fn from_action_residuals(
-        normal: Vec<RootCleanupActionV1>,
-        fault: Vec<RootCleanupActionV1>,
         after_normal: Vec<Vec<usize>>,
         acquisition: Vec<usize>,
     ) -> Self {

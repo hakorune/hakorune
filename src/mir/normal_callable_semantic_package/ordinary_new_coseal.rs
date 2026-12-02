@@ -155,7 +155,7 @@ pub(crate) use local_commit::{
     NewEmissionSelectionV1, NewEmissionUnavailableV1, PendingChildPhysicalValidationV1,
 };
 pub(crate) use local_commit::{
-    RootCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
+    RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;
@@ -681,7 +681,7 @@ pub(crate) use lexical_instance_call::{
 pub(crate) use lexical_instance_call::BorrowedFormalEntryReadRequirementV1;
 
 pub(crate) use local_commit::{
-    displaced_replacement_fault_sequences_v2, fault_indices_after_normal_step_v2,
+    order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
 
 pub(in crate::mir) use lexical_instance_call::SourceValueSumV1;

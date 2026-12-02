@@ -424,38 +424,14 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier });
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
-        let mut displaced_after = None;
-        if let Some(old) = displaced {
-            let index = full
-                .iter()
-                .position(|operation| operation == old)
-                .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
-            if residence.is_none()
-                || full.iter().filter(|operation| *operation == old).count() != 1
-                || normal_indices.contains(&index)
-            {
-                return Err(freeze("rebind-expression/old-home-duplicate"));
-            }
-            if normal_indices.is_empty() {
-                normal_indices.push(index);
-            } else {
-                // The installed replacement owes the displaced End before any
-                // temporary's End, on Normal and on Fault alike.
-                full.remove(index);
-                full.insert(0, old.clone());
-                normal_indices = (0..=live.len()).collect();
-                let position = (index + 1)
-                    .checked_sub(live.len() + 2)
-                    .ok_or_else(|| freeze("rebind-expression/old-home-order"))?;
-                displaced_after = Some(
-                    super::super::super::displaced_replacement_fault_sequences_v2(
-                        &mut full,
-                        live.len() + 1,
-                        position,
-                    )?,
-                );
-            }
-        }
+        let displaced_after = displaced
+            .map(|old| {
+                super::super::super::order_displaced_home_v2(
+                    &mut full, &mut normal_indices, old, residence.is_some(),
+                )
+            })
+            .transpose()?
+            .flatten();
         let stop = match finishing {
             Some(projection) => projection
                 .destination(continuation.0)

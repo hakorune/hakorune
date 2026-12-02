@@ -35,7 +35,7 @@ pub(crate) use self::root_home::PreparedStaticTerminalPacketV1;
 use self::root_home::RootHomeExitEntry;
 pub(crate) use self::root_home::TerminalNullReturnSourceLoanV1;
 pub(crate) use self::root_home::{
-    RootCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
+    RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
 pub(super) use physical_validation_scope::PhysicalValidationState;
 
@@ -772,5 +772,5 @@ pub(in crate::mir) use root_home::{
 };
 
 pub(crate) use self::root_home::{
-    displaced_replacement_fault_sequences_v2, fault_indices_after_normal_step_v2,
+    order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };

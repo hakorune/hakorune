@@ -55,28 +55,6 @@ impl OrdinaryNewClaimLedgerV1 {
                     entry,
                     bindings,
                 )?;
-                // Call-argument maps precede the binding origins: they are
-                // emitted inside the terminal expression (youngest), in
-                // descending argument order. Their expected sequence comes
-                // from the sealed terminal Call, never from the MIR.
-                let expected_argument_maps = self
-                    .call_source_completion_for_owner_at(owner, expected_exit)
-                    .filter(|(completion, _)| completion.owner() == owner)
-                    .map(|(_, terminal)| {
-                        terminal
-                            .arguments()
-                            .iter()
-                            .enumerate()
-                            .filter_map(|(ordinal, argument)| {
-                                argument
-                                    .map_site()
-                                    .map(|site| (ordinal as u32, site.clone()))
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let mut expected_argument_maps = expected_argument_maps;
-                expected_argument_maps.sort_by_key(|(ordinal, _)| std::cmp::Reverse(*ordinal));
                 if projection
                     .is_some_and(|p| bindings.iter().any(|(id, _)| p.destination(*id).is_none()))
                 {
@@ -110,50 +88,33 @@ impl OrdinaryNewClaimLedgerV1 {
                         )?;
                     }
                 }
-                let rows = self.local_commits.borrow();
-                let mut expected_subjects: Vec<RootHomeReleaseSubjectV1> = expected_argument_maps
-                    .iter()
-                    .map(|(ordinal, site)| RootHomeReleaseSubjectV1::ArgumentMap {
-                        site: site.clone(),
-                        ordinal: *ordinal,
-                    })
-                    .collect();
-                // Each installed Home expands to its sealed teardown
-                // plan's subjects: owned `ArrayBox` residences precede
-                // the Home's own Binding release.
-                let expected_plans = source_home_end_plans_v1(self, &rows, expected_homes)?
-                    .ok_or_else(|| freeze("root-home-end-unavailable"))?;
-                expected_subjects
-                    .extend(expected_plans.iter().map(|(_, subject, _)| subject.clone()));
-                if let Some((prior, ends)) = self
-                    .loop_return_text_ends
-                    .borrow()
-                    .get(&(owner, expected_exit.clone().into()))
-                {
-                    let at = expected_subjects.len() - expected_plans.len()
-                        + expected_plans
-                            .iter()
-                            .position(|(home, _, _)| prior.contains(&home.binding()))
-                            .unwrap_or(expected_plans.len());
-                    expected_subjects
-                        .splice(at..at, ends.iter().map(|origin| origin.subject().clone()));
-                }
-                if origins.len() != expected_subjects.len() {
+                // Read the original Normal Home slice. Its anchors must
+                // also be present on this edge, independently of Fault Homes.
+                let mut expected = RootHomeCleanupOrderV1::from_home_end_plans(
+                    self,
+                    &self.local_commits.borrow(),
+                    expected_exit,
+                    expected_homes,
+                    expected_homes,
+                )?
+                .ok_or_else(|| freeze("root-home-end-unavailable"))?;
+                self.complete_root_home_ends_v1(owner, &expected_exit.clone().into(), &mut expected)?;
+                let expected = expected.normal();
+                if origins.len() != expected.len() {
                     if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[root-home] origin-count exit={expected_exit:?} emitted={:?} expected={expected_subjects:?}",
+                        eprintln!("[root-home] origin-count exit={expected_exit:?} emitted={:?} expected={expected:?}",
                                 origins.iter().map(|emitted| emitted.origin.subject()).collect::<Vec<_>>());
                     }
                     return Err(freeze("root-exit-origin-count"));
                 }
-                let expected_subjects = expected_subjects.into_iter();
-                for (emitted, expected_subject) in origins.iter().zip(expected_subjects) {
-                    if emitted.origin.subject() != &expected_subject
-                        || expected_plans
-                            .iter()
-                            .find(|(_, subject, _)| subject == &expected_subject)
-                            .is_some_and(|(_, _, operation)| {
-                                emitted.origin.operation() != operation
-                            })
+                for (emitted, expected) in origins.iter().zip(expected) {
+                    let check_home_operation = !matches!(
+                        expected.subject(),
+                        RootHomeReleaseSubjectV1::ArgumentMap { .. }
+                            | RootHomeReleaseSubjectV1::LoopTextCarrier(_)
+                    );
+                    if emitted.origin.subject() != expected.subject()
+                        || (check_home_operation && emitted.origin.operation() != expected.operation())
                         || emitted.origin.exit() != expected_exit
                     {
                         return Err(freeze("root-exit-origin-drift"));

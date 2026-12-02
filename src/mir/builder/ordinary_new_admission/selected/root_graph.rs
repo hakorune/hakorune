@@ -1,7 +1,6 @@
 //! Physical write boundary for the root exit graph.
 //! The raw implementation preserves the current block and binding order.
 use super::*;
-use crate::mir::normal_callable_semantic_package::RootCleanupActionV1;
 
 /// An incoming Home can be ended by the first source statement. Keep the
 /// function prologue outside the cleanup DAG, whose ingress has a real caller.
@@ -18,11 +17,6 @@ pub(super) fn separate_plain_entry_v1(builder: &mut MirBuilder, frame: &mut impl
 
 pub(in crate::mir::builder) trait RootGraphWriterPortV1 {
     fn reserve_block(&mut self, builder: &mut MirBuilder) -> Result<BasicBlockId, String>;
-    /// Write this one nonfallible cleanup and its sole continuation together.
-    fn append_array_release(
-        &mut self, builder: &mut MirBuilder, id: BasicBlockId, value: ValueId,
-        next: BasicBlockId, bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-    ) -> Result<(), String>;
     fn append_terminated(
         &mut self,
         builder: &mut MirBuilder,
@@ -48,19 +42,6 @@ pub(in crate::mir::builder) struct RawRootGraphWriterV1;
 impl RootGraphWriterPortV1 for RawRootGraphWriterV1 {
     fn reserve_block(&mut self, builder: &mut MirBuilder) -> Result<BasicBlockId, String> {
         Ok(builder.next_block_id())
-    }
-
-    fn append_array_release(
-        &mut self, builder: &mut MirBuilder, id: BasicBlockId, value: ValueId,
-        next: BasicBlockId, bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-    ) -> Result<(), String> {
-        let function = new_block_function(builder.function_state.current_function.as_mut(), id)?;
-        if !function.blocks.contains_key(&next) { return Err(freeze("no-normal-landing")); }
-        let release = MirInstruction::ArrayResidenceRelease { value };
-        let jump = MirInstruction::Jump { target: next, edge_args: None };
-        builder.append_packet_block_v1(id, &[release.clone(), jump.clone()])?;
-        bindings.extend([(id, release), (id, jump)]);
-        Ok(())
     }
 
     fn append_terminated(
@@ -180,7 +161,7 @@ pub(super) fn emit_cleanup_suffixes_with_parent_v1(
 pub(super) fn emit_cleanup_actions_with_writer(
     writer: &mut impl RootGraphWriterPortV1, builder: &mut MirBuilder,
     frame: ValueId, clean: BasicBlockId,
-    normal_operations: &[RootCleanupActionV1], fault_operations: &[RootCleanupActionV1],
+    normal_operations: &[InvokeOperation], fault_operations: &[InvokeOperation],
     after_normal: &[Vec<usize>], acquisition: &[usize],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<CleanupSuffixGraphV1, String> {
@@ -224,7 +205,7 @@ pub(super) fn emit_cleanup_suffixes_to_fault_with_writer(
 pub(super) fn emit_cleanup_actions_to_fault_with_writer(
     writer: &mut impl RootGraphWriterPortV1, builder: &mut MirBuilder,
     frame: ValueId, mut clean: BasicBlockId,
-    normal_operations: &[RootCleanupActionV1], fault_operations: &[RootCleanupActionV1],
+    normal_operations: &[InvokeOperation], fault_operations: &[InvokeOperation],
     after_normal: &[Vec<usize>], acquisition: &[usize], fault_terminal: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<CleanupSuffixGraphV1, String> {
@@ -237,7 +218,7 @@ pub(super) fn emit_cleanup_actions_to_fault_with_writer(
     fault_nodes.insert(Vec::<usize>::new(), fault_terminal);
     let mut normal_origins = Vec::with_capacity(normal_operations.len());
     for (index, operation) in normal_operations.iter().enumerate().rev() {
-        let fault = if matches!(operation, RootCleanupActionV1::Invoke(_)) { emit_pending_root_fault_sequence(
+        let fault = emit_pending_root_fault_sequence(
             writer,
             builder,
             frame,
@@ -245,7 +226,7 @@ pub(super) fn emit_cleanup_actions_to_fault_with_writer(
             &after_normal[index],
             &mut fault_nodes,
             bindings,
-        )? } else { clean };
+        )?;
         let (entry, binding) = cleanup_action_step_with_writer(
             writer,
             builder,
@@ -281,7 +262,7 @@ fn emit_pending_root_fault_sequence(
     writer: &mut impl RootGraphWriterPortV1,
     builder: &mut MirBuilder,
     frame: ValueId,
-    full: &[RootCleanupActionV1],
+    full: &[InvokeOperation],
     sequence: &[usize],
     nodes: &mut std::collections::BTreeMap<Vec<usize>, crate::mir::BasicBlockId>,
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
@@ -307,21 +288,12 @@ fn emit_pending_root_fault_sequence(
 
 pub(super) fn cleanup_action_step_with_writer(
     writer: &mut impl RootGraphWriterPortV1, builder: &mut MirBuilder,
-    frame: ValueId, action: RootCleanupActionV1, normal_next: BasicBlockId, fault_next: BasicBlockId,
+    frame: ValueId, operation: InvokeOperation, normal_next: BasicBlockId, fault_next: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<(BasicBlockId, (BasicBlockId, MirInstruction)), String> {
-    match action {
-        RootCleanupActionV1::Invoke(operation) => {
-            let entry = cleanup_step_with_writer(writer, builder, frame, operation, normal_next, fault_next, bindings)?;
-            let binding = bindings.last().cloned().ok_or_else(|| freeze("root-home-release-binding-missing"))?;
-            Ok((entry, binding))
-        }
-        RootCleanupActionV1::ArrayRelease { value } => {
-            let entry = writer.reserve_block(builder)?;
-            writer.append_array_release(builder, entry, value, normal_next, bindings)?;
-            Ok((entry, (entry, MirInstruction::ArrayResidenceRelease { value })))
-        }
-    }
+    let entry = cleanup_step_with_writer(writer, builder, frame, operation, normal_next, fault_next, bindings)?;
+    let binding = bindings.last().cloned().ok_or_else(|| freeze("root-home-release-binding-missing"))?;
+    Ok((entry, binding))
 }
 
 pub(super) fn cleanup_step_with_writer(
