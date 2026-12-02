@@ -772,5 +772,5 @@ pub(in crate::mir) use root_home::{
 };
 
 pub(crate) use self::root_home::{
-    displaced_replacement_fault_sequences_v2, fault_indices_after_normal_step_v2,
+    order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };

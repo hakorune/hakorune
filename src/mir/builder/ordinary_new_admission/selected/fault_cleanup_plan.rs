@@ -111,30 +111,15 @@ impl FaultCleanupPlanV1 {
         displaced: Option<InvokeOperation>,
     ) -> Result<Self, String> {
         let mut normal_indices: Vec<_> = (0..normal.len()).collect();
-        let mut displaced_after = None;
-        if let Some(old) = displaced {
-            let index = fault.iter().position(|operation| *operation == old)
-                .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
-            if fault.iter().filter(|operation| **operation == old).count() != 1 || normal_indices.contains(&index) {
-                return Err(freeze("rebind-expression/old-home-duplicate"));
-            }
-            if normal.is_empty() {
-                normal_indices.push(index);
-                normal.push(old);
-            } else {
-                // The installed replacement owes the displaced End before any
-                // temporary's End, on Normal and on Fault alike.
-                let installed = normal.len();
-                fault.remove(index);
-                fault.insert(0, old.clone());
-                normal.insert(0, old);
-                normal_indices = (0..normal.len()).collect();
-                let position = (index + 1).checked_sub(installed + 2)
-                    .ok_or_else(|| freeze("rebind-expression/old-home-order"))?;
-                displaced_after = Some(crate::mir::normal_callable_semantic_package::displaced_replacement_fault_sequences_v2(
-                    &mut fault, normal.len(), position)?);
-            }
-        }
+        let displaced_after = if let Some(old) = displaced {
+            let residuals = crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
+                &mut fault, &mut normal_indices, &old, true,
+            )?;
+            normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();
+            residuals
+        } else {
+            None
+        };
         let after_normal = match displaced_after {
             Some(after) => after,
             None => (0..normal.len()).map(|step|

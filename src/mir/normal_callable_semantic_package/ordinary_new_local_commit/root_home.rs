@@ -22,7 +22,7 @@ mod record;
 mod recorded_order_tests;
 pub(crate) use cleanup_order::RootCleanupActionV1;
 pub(crate) use cleanup_order::{
-    displaced_replacement_fault_sequences_v2, fault_indices_after_normal_step_v2,
+    order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
 pub(in crate::mir::normal_callable_semantic_package) use cleanup_order::{
     source_home_end_plans_v1, source_home_end_selection_v2, RootHomeCleanupOrderV1,

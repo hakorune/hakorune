@@ -309,7 +309,7 @@ pub(crate) use ordinary_new_coseal::{
 pub(crate) use ordinary_new_coseal::BorrowedFormalEntryReadRequirementV1;
 
 pub(crate) use ordinary_new_coseal::{
-    displaced_replacement_fault_sequences_v2, fault_indices_after_normal_step_v2,
+    order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
 
 use crate::mir::resolved_semantics::source_value_class::{SourceValueAlternativeV1, SourceValueSumV1};
