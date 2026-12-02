@@ -58,7 +58,6 @@ fn original_return_field_requests_keep_nested_expression_plans_before_qualificat
 
 #[test]
 fn canonical_field_return_rejects_lost_or_substituted_original_source() {
-    use crate::mir::resolved_semantics::OwnedExprSiteV1;
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
         "box Counter { n: i64 m: i64 birth() { me.n = 0 me.m = 1 } }
          static box Main { main() { local c = new Counter() if true { return c.n } return c.m } }").unwrap();
@@ -66,25 +65,15 @@ fn canonical_field_return_rejects_lost_or_substituted_original_source() {
     let (owner, canonical) = ledger.terminal_relation_index.iter()
         .find(|(_, relations)| relations.len() == 2).map(|(owner, relations)| (*owner, Rc::clone(relations))).unwrap();
     let exits: Vec<_> = canonical.keys().cloned().collect();
-    let slot = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot;
-    package.with_function_source_facts(slot, owner, |facts| {
-        for exit in &exits {
-            let original = ledger.borrow_return_expression_evaluation_v1(owner, exit).unwrap().unwrap();
-            let root = OwnedExprSiteV1::new(owner, original.source().nodes()[0].site().clone());
-            let evaluation = facts.evaluation(&root).unwrap();
-            assert!(std::ptr::eq(evaluation, original.as_ref()));
-            assert_eq!(evaluation.ordered_nodes(), original.ordered_nodes());
-            for (node, source) in original.source().nodes().iter().enumerate() {
-                let read = OwnedExprSiteV1::new(owner, source.site().clone());
-                let queried = facts.borrow_support(&root, &read);
-                match original.references().get(&node) {
-                    Some(reference) => assert!(std::ptr::eq(queried.unwrap(), reference)),
-                    None => assert!(matches!(queried, Err(crate::mir::normal_callable_semantic_package::
-                        function_facts::SourceFactMissV1::Absent))),
-                }
-            }
-        }
-    }).unwrap();
+    for exit in &exits {
+        let original = ledger
+            .borrow_return_expression_evaluation_v1(owner, exit)
+            .unwrap()
+            .unwrap();
+        assert!(Rc::ptr_eq(original, canonical[exit].evaluation_v1().unwrap()));
+        assert_eq!(original.source().root().statement(), exit);
+        assert_eq!(original.ordered_nodes().last(), Some(&0));
+    }
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     Rc::make_mut(ledger.terminal_relation_index.get_mut(&owner).unwrap()).remove(&exits[0]);
     assert!(ledger.return_expression_evaluation_v1(owner, &exits[0]).unwrap().is_none(),

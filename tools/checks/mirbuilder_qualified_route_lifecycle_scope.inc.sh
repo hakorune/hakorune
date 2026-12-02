@@ -213,7 +213,7 @@ OPERANDS_DRAFT="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_
 rg -q 'fn compare_operand_kind' "$OPERANDS_DRAFT"
 rg -q 'fn normal_integer_operand' "$OPERANDS_DRAFT"
 rg -q 'fn add_operand_kind' "$OPERANDS_DRAFT"
-rg -q 'fn is_call_argument' "$OPERANDS_DRAFT"
+rg -q 'fn method_argument_at' "$ROOT_DIR/src/mir/resolved_semantics/product.rs"
 rg -q 'fn use_dominated_by_if' "$OPERANDS_DRAFT"
 rg -q 'guard\.precedes_in_sequence\(use_node\)' "$OPERANDS_DRAFT"
 rg -q 'mod operands' "$BORROWED_FORMAL_USE_SRC"

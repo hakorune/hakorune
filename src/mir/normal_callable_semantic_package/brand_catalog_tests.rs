@@ -466,28 +466,12 @@ fn normal_home_completion_observes_suffix_and_does_not_reuse_last_new_prefix() {
                 .cleanup()
                 .terminal_homes()
                 .expect("terminal analysis is explicit");
-            use super::function_facts::{SourceFactMissV1, SourceFactUnavailableV1};
-            use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
-            let slot = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot;
             let exit = completion.explicit_sites().first().unwrap();
-            package.with_function_source_facts(slot, owner, |facts| {
-                let queried = facts.root_home_exit(&RootHomeExitKeyV1::Explicit(exit.clone()));
-                match homes {
-                    Ok(original) => assert!(std::ptr::eq(queried.unwrap().homes(), original)),
-                    Err(original) => assert!(matches!(queried,
-                        Err(SourceFactMissV1::Unavailable(SourceFactUnavailableV1::Home(reason)))
-                            if std::ptr::eq(reason, original))),
-                }
-                if suffix == "local answer = 7 return answer" {
-                    use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourcePathSegmentV1, SourcePathV1};
-                    use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
-                    let read = OwnedExprSiteV1::new(owner, SourcePathV1::from_node(exit.node())
-                        .child(SourcePathSegmentV1::Value).expr());
-                    let (binding, _, origin) = facts.read_origin(&read).unwrap();
-                    assert_eq!(binding.owner(), owner);
-                    assert!(matches!(origin, SourceValueOriginV1::Expression(source) if source != read.site()));
-                }
-            }).unwrap();
+            let flow = completion.cleanup().root_flow().unwrap();
+            match homes {
+                Ok(original) => assert_eq!(flow.exit_row(exit).unwrap().unwrap().homes(), original),
+                Err(original) => assert_eq!(flow.exit_row(exit).unwrap().unwrap_err(), original),
+            }
             if available {
                 let expected: Vec<_> = claims
                     .iter()

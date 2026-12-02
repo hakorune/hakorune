@@ -53,22 +53,33 @@ fn guarded_declaration_binds_complete_empty_incoming_and_exact_original_ordinals
     );
     assert_eq!(declaration.incoming_targets().count(), 0);
     assert_eq!(declaration.guarded_argument_uses().unwrap().len(), 1);
-    use crate::mir::normal_callable_semantic_package::function_facts::SourceFactMissV1;
-    use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourcePathSegmentV1, SourcePathV1};
-    let ((call, ordinal), original) = source.guarded_actuals.iter()
-        .find(|((call, _), _)| call.owner() == owner).unwrap();
-    let actual = OwnedExprSiteV1::new(owner, SourcePathV1::from_node(call.site().node())
-        .child(SourcePathSegmentV1::Argument(*ordinal)).expr());
-    let slot = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot;
-    package.with_function_source_facts(slot, owner, |facts| {
-        let (method, argument) = facts.method_actual(&actual).unwrap();
+    use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1};
+    let ((call, ordinal), original) = source
+        .guarded_actuals
+        .iter()
+        .find(|((call, _), _)| call.owner() == owner)
+        .unwrap();
+    let actual = SourcePathV1::from_node(call.site().node())
+        .child(SourcePathSegmentV1::Argument(*ordinal))
+        .expr();
+    let missing_actual = SourcePathV1::from_node(call.site().node())
+        .child(SourcePathSegmentV1::Argument(*ordinal + 1))
+        .expr();
+    let slot = package
+        .parameter_contracts
+        .iter()
+        .find(|row| row.owner == owner)
+        .unwrap()
+        .batch_slot;
+    package.batch.with_owner_lowering_input(slot, owner, |input| {
+        let function = input.function();
+        let (method, argument) = function.method_argument_at(&actual).unwrap().unwrap();
         assert_eq!(method.site(), call.site());
-        assert_eq!((argument.ordinal(), argument.site()), (*ordinal, actual.site()));
-        assert!(matches!(facts.method_actual(call), Err(SourceFactMissV1::NotApplicable)));
-        let foreign_ordinal = OwnedExprSiteV1::new(owner, SourcePathV1::from_node(call.site().node())
-            .child(SourcePathSegmentV1::Argument(*ordinal + 1)).expr());
-        assert!(matches!(facts.method_actual(&foreign_ordinal), Err(SourceFactMissV1::Absent)));
-        assert!(std::ptr::eq(facts.checked_integer_guard(&actual).unwrap(), original.guard()));
+        assert_eq!((argument.ordinal(), argument.site()), (*ordinal, &actual));
+        assert!(function.method_argument_at(call.site()).unwrap().is_none());
+        assert!(function.method_argument_at(&missing_actual).is_err());
+        assert!(original.corroborates(input, call, *ordinal, &actual));
+        assert!(!original.corroborates(input, call, *ordinal + 1, &missing_actual));
     }).unwrap();
     let mixed = package.parameter_contracts.iter()
         .find(|row| row.parameters.len() == 2).unwrap();

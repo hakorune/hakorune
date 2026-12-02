@@ -560,7 +560,6 @@ fn scalar_source_retention_keeps_both_branch_inventories() {
     let ledger = &joined.ordinary_new_claim_ledger;
     let owner = ledger.root_owner().unwrap();
     let foreign = issue(text).unwrap();
-    let slot = joined.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot;
     let mut joins = 0;
     for terminal in ledger.terminal_relations_for_owner(owner) {
         let crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1::Scalar(terminal) =
@@ -571,13 +570,7 @@ fn scalar_source_retention_keeps_both_branch_inventories() {
         let Some(evaluation) = terminal.evaluation() else {
             continue;
         };
-        for (&node, reference) in evaluation.references() {
-            use crate::mir::resolved_semantics::OwnedExprSiteV1;
-            let root = OwnedExprSiteV1::new(owner, evaluation.source().nodes()[0].site().clone());
-            let read_site = OwnedExprSiteV1::new(owner, evaluation.source().nodes()[node].site().clone());
-            joined.with_function_source_facts(slot, owner, |facts| {
-                assert!(std::ptr::eq(facts.borrow_support(&root, &read_site).unwrap(), reference));
-            }).unwrap();
+        for reference in evaluation.references().values() {
             let crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Scalar(read) = reference else { continue; };
             let Some(read) = read.original_read() else {
                 continue;

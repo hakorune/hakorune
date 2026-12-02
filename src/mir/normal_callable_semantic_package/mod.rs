@@ -63,7 +63,6 @@ mod map_lifecycle_undertaking_tests;
 mod map_read_fact;
 #[cfg(test)]
 mod map_read_fact_tests;
-pub(crate) mod function_facts;
 mod model;
 mod ordinary_new_coseal;
 pub(in crate::mir) use ordinary_new_coseal::CheckedIntegerGuardV1;
