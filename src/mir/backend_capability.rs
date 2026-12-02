@@ -21,11 +21,6 @@ pub(crate) fn enforce_published_lifecycle_backend_supported(
 ) -> Result<(), String> {
     validate_published_ingress(view)?;
     view.validate_lifecycle_input_handoff(input)?;
-    if input.program().functions().iter()
-        .any(|row| crate::mir::ownership_ssa::contains_counted_box_v1(row.function()))
-    {
-        return Err("[ownership/counted-box-c-backend-pending]".into());
-    }
     verify_source_moves_on_published_mir(view.module(), input)?;
     crate::mir::ownership_backend_capability::enforce(view.module(), "ny-llvmc-obj")?;
     crate::mir::exact_numeric_backend_capability::enforce_lifecycle_input(view.module(), input)?;

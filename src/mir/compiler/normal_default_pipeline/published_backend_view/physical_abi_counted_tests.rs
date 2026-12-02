@@ -298,9 +298,8 @@ pub(super) fn direct_counted_publication_and_mutations() {
                         let admitted = admit_lifecycle(bound, profile).map_err(|error| format!("admission: {error}"))?;
                         let input = admitted.issue_lifecycle_physical_abi_input().map_err(|error| format!("ABI: {error}"))?;
                         if check_backend {
-                            let error = crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(&admitted, &input)
-                                .expect_err("the existing C backend has no Counted execution");
-                            assert_eq!(error, "[ownership/counted-box-c-backend-pending]");
+                            crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(&admitted, &input)
+                                .map_err(|error| format!("C backend ingress: {error}"))?;
                         }
                         super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)
                             .map_err(|error| format!("serializer: {error}"))
