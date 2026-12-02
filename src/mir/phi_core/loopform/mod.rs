@@ -31,9 +31,8 @@
 //!
 //! # Module Structure
 //!
-//! - `context`: ValueId management and counter operations
-//! - `variable_models`: CarrierVariable, PinnedVariable, LoopBypassFlags types
-//! - `utils`: Debug and bypass utilities
+//! - `variable_models`: CarrierVariable, PinnedVariable types
+//! - `utils`: Debug logging
 //! - `exit_phi`: Exit PHI builder for loop exits
 //! - `builder_core`: Core LoopFormBuilder implementation
 //! - `passes`: 4-pass architecture implementation
@@ -62,18 +61,13 @@
 
 // Core modules
 pub mod builder_core;
-pub mod context;
 pub mod passes;
 pub mod utils;
 pub mod variable_models;
 
 // Re-export main types for backward compatibility
 pub use builder_core::{LoopFormBuilder, LoopFormOps};
-pub use context::LoopFormContext;
-pub use variable_models::{CarrierVariable, LoopBypassFlags, PinnedVariable};
+pub use variable_models::{CarrierVariable, PinnedVariable};
 
 // Re-export utility functions
-pub use utils::{
-    get_loop_bypass_flags, is_joinir_exit_bypass_target, is_loopform_debug_enabled,
-    joinir_exit_bypass_enabled,
-};
+pub use utils::is_loopform_debug_enabled;
