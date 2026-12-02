@@ -284,7 +284,7 @@ pub fn build_command() -> Command {
         .arg(Arg::new("build").long("build").value_name("PATH").help("Build AOT executable using hako.toml at PATH (MVP; compat: nyash.toml)"))
         .arg(Arg::new("build-app").long("app").value_name("FILE").help("Entry .hako script for --build"))
         .arg(Arg::new("build-out").long("out").value_name("FILE").help("Output executable name for --build"))
-        .arg(Arg::new("build-aot").long("build-aot").value_name("{cranelift|llvm}").help("AOT backend for --build"))
+        .arg(Arg::new("build-aot").long("build-aot").value_name("BACKEND").help("AOT backend for --build (default: llvm)"))
         .arg(Arg::new("build-profile").long("profile").value_name("{release|debug}").help("Cargo profile for --build"))
         .arg(Arg::new("build-target").long("target").value_name("TRIPLE").help("Target triple for --build"))
         // Phase 288 P1: REPL mode

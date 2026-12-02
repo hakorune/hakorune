@@ -3,17 +3,7 @@
 
 echo "Setting up Windows cross-compilation with LLVM..."
 
-# Windows cross-compilation: Use legacy inkwell approach for cross-platform builds
-LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm-inkwell-legacy}
-if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-  # Set environment variables for WSL cross-compilation (legacy inkwell)
-  export LLVM_SYS_180_PREFIX="C:\\LLVM-18"
-  export LLVM_SYS_180_FFI_WORKAROUND="1"
-  export LLVM_SYS_NO_LIBFFI="1"  # This is the key!
-else
-  echo "Warning: Cross-compilation typically requires llvm-inkwell-legacy feature"
-  echo "Consider setting NYASH_LLVM_FEATURE=llvm-inkwell-legacy for Windows builds"
-fi
+LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm}
 
 # Use cargo-xwin for cross compilation
 echo "Building nyash.exe for Windows with LLVM support (feature: $LLVM_FEATURE)..."

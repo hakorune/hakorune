@@ -96,14 +96,7 @@ LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm}
 SKIP_BUILD=${NYASH_LLVM_SKIP_BUILD:-0}
 BUILD_TIMEOUT=${NYASH_LLVM_BUILD_TIMEOUT:-180}
 if [[ "$SKIP_BUILD" != "1" ]]; then
-  if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-    _LLVMPREFIX=$(llvm-config-18 --prefix)
-    timeout "$BUILD_TIMEOUT" \
-      LLVM_SYS_181_PREFIX="${_LLVMPREFIX}" LLVM_SYS_180_PREFIX="${_LLVMPREFIX}" \
-      cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
-  else
-    timeout "$BUILD_TIMEOUT" cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
-  fi
+  timeout "$BUILD_TIMEOUT" cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
   # Prebuild ny-llvmc when using the mainline backend
   if [[ "$BACKEND" == "crate" ]]; then
     (cd "$(dirname "$0")/.." && timeout "$BUILD_TIMEOUT" cargo build --release -j 24 -p nyash-llvm-compiler >/dev/null) || true
@@ -147,13 +140,8 @@ case "$EMIT" in
     LEGACY_NYASH_BIN="./target/release/nyash"
     BIN="$HAKORUNE_BIN"
     [[ -x "$BIN" ]] || BIN="$LEGACY_NYASH_BIN"
-    if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-      cat "$IN_FILE" | NYASH_LLVM_USE_HARNESS=1 LLVM_SYS_181_PREFIX="${_LLVMPREFIX}" LLVM_SYS_180_PREFIX="${_LLVMPREFIX}" \
+    cat "$IN_FILE" | NYASH_LLVM_USE_HARNESS=1 \
         "$BIN" --backend llvm --ny-parser-pipe >/dev/null || true
-    else
-      cat "$IN_FILE" | NYASH_LLVM_USE_HARNESS=1 \
-        "$BIN" --backend llvm --ny-parser-pipe >/dev/null || true
-    fi
     if [[ ! -f "$OUT" ]]; then echo "error: failed to produce $OUT" >&2; exit 4; fi
     [[ "$QUIET" == "0" ]] && echo "OK ll:$OUT"
     ;;

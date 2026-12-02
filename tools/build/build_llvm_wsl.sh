@@ -3,18 +3,8 @@ set -e
 
 echo "Building Nyash with LLVM for Windows from WSL..."
 
-# Windows cross-compilation: Use legacy inkwell approach for cross-platform builds
-LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm-inkwell-legacy}
-if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-  # Windows側のLLVMを使う (legacy inkwell for cross-compilation)
-  export LLVM_SYS_180_PREFIX="/mnt/c/Program Files/LLVM"
-else
-  echo "Warning: Cross-compilation typically requires llvm-inkwell-legacy feature"
-  echo "Consider setting NYASH_LLVM_FEATURE=llvm-inkwell-legacy for Windows builds"
-fi
+LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm}
 
-# 追加の環境変数（Qt6ビルドで使っていたかもしれない技）
-export LLVM_SYS_180_FFI_WORKAROUND=1
 export CC=x86_64-w64-mingw32-gcc
 export CXX=x86_64-w64-mingw32-g++
 export AR=x86_64-w64-mingw32-ar

@@ -12,7 +12,7 @@ else
 fi
 
 if [ ! -x "$BIN" ]; then
-  cargo build --release --features cranelift-jit >/dev/null
+  cargo build --release --features llvm >/dev/null
   BIN="$HAKORUNE_BIN"
 fi
 

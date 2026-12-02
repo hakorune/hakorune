@@ -41,15 +41,7 @@ fi
 # 1) Build nyash with LLVM backend
 LLVM_FEATURE=${NYASH_LLVM_FEATURE:-llvm}
 echo "[1/4] Building nyash (${LLVM_FEATURE}) ..."
-if [[ "$LLVM_FEATURE" == "llvm-inkwell-legacy" ]]; then
-  # Legacy inkwell needs LLVM_SYS_180_PREFIX
-  _LLVMPREFIX=$(llvm-config-18 --prefix)
-  LLVM_SYS_181_PREFIX="${_LLVMPREFIX}" LLVM_SYS_180_PREFIX="${_LLVMPREFIX}" \
-    cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
-else
-  # ny-llvmc mainline route doesn't need LLVM_SYS_180_PREFIX
-  cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
-fi
+cargo build --release -j 24 --features "${LLVM_FEATURE}" >/dev/null
 
 # 2) Emit + link compiler.hako → EXE
 echo "[2/4] Emitting + linking selfhost compiler ..."

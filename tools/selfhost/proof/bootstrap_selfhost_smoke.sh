@@ -7,7 +7,7 @@ BIN="$ROOT_DIR/target/release/hakorune"
 
 if [ ! -x "$BIN" ]; then
   echo "[bootstrap] building hakorune (release, JIT)..." >&2
-  cargo build --release --features cranelift-jit >/dev/null
+  cargo build --release --features llvm >/dev/null
 fi
 
 echo "[bootstrap] c0 baseline -> c1 -> c1' parity (proof-only bootstrap keep)" >&2
