@@ -427,18 +427,11 @@ fn instance_method_receiver_kind_v1(
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     use crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1 as Receiver;
-    let mut calls = input
-        .function()
-        .method_calls()
-        .filter(|(_, call)| call.receiver_site() == site);
-    let Some((call_site, call)) = calls.next() else {
+    let Some(call) = input.function().method_receiver_at(site).map_err(|()| {
+        BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(input.owner(), site.clone()))
+    })? else {
         return Ok(None);
     };
-    if calls.next().is_some() || call.owner() != input.owner() {
-        return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(
-            input.owner(), site.clone(),
-        )));
-    }
     let Receiver::Lexical(ResolvedLexicalRefV1::Local(binding)) = call.receiver() else {
         return Ok(None);
     };
@@ -446,7 +439,7 @@ fn instance_method_receiver_kind_v1(
         return Ok(None);
     }
     Ok(Some(BorrowedFormalUseDraftKindV1::InstanceMethodReceiver {
-        call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
+        call: OwnedExprSiteV1::new(input.owner(), call.site().clone()),
     }))
 }
 

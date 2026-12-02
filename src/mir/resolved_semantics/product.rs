@@ -333,19 +333,44 @@ impl VerifiedResolvedFunctionV1 {
         else {
             return Ok(None);
         };
-        let Some(call) = self.core.data.method_calls.get(parent).map(std::sync::Arc::as_ref) else {
+        let Some(call) = self.method_parent_at(parent)? else {
             return Ok(None);
         };
         let argument = call.arguments().get(*ordinal as usize).ok_or(())?;
-        if call.owner() != self.owner()
-            || call.site().node().segments() != parent
-            || call.arguments().len() != call.arity() as usize
+        if call.arguments().len() != call.arity() as usize
             || argument.ordinal() != *ordinal
             || argument.site() != site
         {
             return Err(());
         }
         Ok(Some((call, argument)))
+    }
+
+    pub(crate) fn method_receiver_at(
+        &self,
+        site: &SourceExprSiteV1,
+    ) -> Result<Option<&VerifiedResolvedMethodCallSourceV1>, ()> {
+        let Some((SourcePathSegmentV1::Receiver, parent)) =
+            site.node().segments().split_last()
+        else {
+            return Ok(None);
+        };
+        let Some(call) = self.method_parent_at(parent)? else {
+            return Ok(None);
+        };
+        (call.receiver_site() == site).then_some(Some(call)).ok_or(())
+    }
+
+    fn method_parent_at(
+        &self,
+        parent: &[SourcePathSegmentV1],
+    ) -> Result<Option<&VerifiedResolvedMethodCallSourceV1>, ()> {
+        let Some(call) = self.core.data.method_calls.get(parent).map(std::sync::Arc::as_ref) else {
+            return Ok(None);
+        };
+        (call.owner() == self.owner() && call.site().node().segments() == parent)
+            .then_some(Some(call))
+            .ok_or(())
     }
 
     /// Retain the resolver's SAME immutable source row, not a reconstructed call.

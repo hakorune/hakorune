@@ -47,14 +47,10 @@ pub(super) fn integer_call_operand_source_v1(
     let Some(context) = context else {
         return Ok(None);
     };
-    let mut calls = input
-        .function()
-        .method_calls()
-        .filter(|(observed, _)| *observed == site);
-    let Some((_, source)) = calls.next() else {
+    let Some(source) = input.function().method_call(site) else {
         return Ok(None);
     };
-    if calls.next().is_some() || source.owner() != input.owner() {
+    if source.owner() != input.owner() {
         return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
     }
     if source.receiver() != ResolvedMethodCallReceiverSourceV1::CurrentOwner
