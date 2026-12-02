@@ -14,48 +14,46 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
         observations: impl Iterator<Item = (&'a Rc<Literal>, Vec<Binding>)>,
     ) -> Result<(), String> {
-        self.with_function_geometry_v1(function, |geometry| {
-            let observations: Vec<_> = observations.collect();
-            let mut entries = self.borrowed_entry_values.borrow_mut();
-            let Some(entry) = entries.get_mut(&owner) else {
-                return if observations.is_empty() {
-                    Ok(())
-                } else {
-                    Err(freeze("borrowed-literal/entry-missing"))
-                };
+        let observations: Vec<_> = observations.collect();
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let Some(entry) = entries.get_mut(&owner) else {
+            return if observations.is_empty() {
+                Ok(())
+            } else {
+                Err(freeze("borrowed-literal/entry-missing"))
             };
-            if observations.len() != entry.integer_literals.len() {
-                return Err(freeze("borrowed-literal/reuse-coverage"));
+        };
+        if observations.len() != entry.integer_literals.len() {
+            return Err(freeze("borrowed-literal/reuse-coverage"));
+        }
+        let mut consumers = BTreeMap::new();
+        for (record, copies) in observations {
+            if record.owner() != owner
+                || entry
+                    .integer_literals
+                    .get(&record.value())
+                    .is_none_or(|r| !Rc::ptr_eq(r, record))
+                || consumers.insert(record.value(), copies).is_some()
+            {
+                return Err(freeze("borrowed-literal/reuse-identity"));
             }
-            let mut consumers = BTreeMap::new();
-            for (record, copies) in observations {
-                if record.owner() != owner
-                    || entry
-                        .integer_literals
-                        .get(&record.value())
-                        .is_none_or(|r| !Rc::ptr_eq(r, record))
-                    || consumers.insert(record.value(), copies).is_some()
-                {
-                    return Err(freeze("borrowed-literal/reuse-identity"));
-                }
-            }
-            if entry.literal_consumers.is_some() {
-                return Err(freeze("borrowed-literal/duplicate-handoff"));
-            }
-            drop(entries);
-            self.verify_literal_consumers(owner, function, Some(&consumers), |binding| {
-                Ok(binding.clone())
-            })?;
-            let mut entries = self.borrowed_entry_values.borrow_mut();
-            let entry = entries
-                .get_mut(&owner)
-                .ok_or_else(|| freeze("borrowed-literal/entry-missing"))?;
-            if entry.literal_consumers.is_some() {
-                return Err(freeze("borrowed-literal/duplicate-handoff"));
-            }
-            entry.literal_consumers = Some(consumers);
-            Ok(())
-        })
+        }
+        if entry.literal_consumers.is_some() {
+            return Err(freeze("borrowed-literal/duplicate-handoff"));
+        }
+        drop(entries);
+        self.verify_literal_consumers(owner, function, Some(&consumers), |binding| {
+            Ok(binding.clone())
+        })?;
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let entry = entries
+            .get_mut(&owner)
+            .ok_or_else(|| freeze("borrowed-literal/entry-missing"))?;
+        if entry.literal_consumers.is_some() {
+            return Err(freeze("borrowed-literal/duplicate-handoff"));
+        }
+        entry.literal_consumers = Some(consumers);
+        Ok(())
     }
     pub(super) fn borrowed_compare_literal_bindings_v1(
         &self,

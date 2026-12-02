@@ -244,7 +244,7 @@ where
         builder: &mut MirBuilder,
         source: crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1,
         children: (ValueId, ValueId),
-    ) -> Result<super::ops::CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<std::sync::Arc<super::ops::CompletedOrdinaryComparisonV1>, String> {
         self.child.emit_borrowed_integer_comparison(builder, source, children)
     }
 
@@ -291,14 +291,13 @@ where
     fn complete_borrowed_compare_source_v1(
         &mut self,
         loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        children: (ValueId, ValueId),
         completed: &super::ops::CompletedOrdinaryBinaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
         String,
     > {
         self.child
-            .complete_borrowed_compare_source_v1(loan, children, completed)
+            .complete_borrowed_compare_source_v1(loan, completed)
     }
 
     fn prepare_borrowed_mul_source_v1(

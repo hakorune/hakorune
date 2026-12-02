@@ -61,11 +61,11 @@ impl BorrowedMulSourceV1 {
             .map(CheckedIntegerOperandReachV1::operand)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package) fn guard_binary(
+    pub(in crate::mir::normal_callable_semantic_package) fn integer_guard(
         &self,
         side: BorrowedMulSideV1,
-    ) -> Option<&OwnedExprSiteV1> {
-        self.view_at(side).map(|reach| reach.guard().binary())
+    ) -> Option<&CheckedIntegerGuardV1> {
+        self.view_at(side).map(|reach| reach.guard().as_ref())
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn integer_literal(

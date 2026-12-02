@@ -86,7 +86,6 @@ pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
     fn complete_binary_source_v1(
         &mut self,
         _loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        _children: (ValueId, ValueId),
         _completed: &super::CompletedOrdinaryBinaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
@@ -153,13 +152,12 @@ where
     fn complete_binary_source_v1(
         &mut self,
         loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        children: (ValueId, ValueId),
         completed: &super::CompletedOrdinaryBinaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
         String,
     > {
-        self.complete_borrowed_compare_source_v1(loan, children, completed)
+        self.complete_borrowed_compare_source_v1(loan, completed)
     }
 
     fn prepare_binary_mul_source_v1(
@@ -283,7 +281,7 @@ where
     if let Some(source) = source {
         match source {
             SelectedBinarySourceV1::Compare(source) => {
-                let record = port.complete_binary_source_v1(source, (left, right), &completed)?;
+                let record = port.complete_binary_source_v1(source, &completed)?;
                 super::super::ssa::local::checked_compare::install(builder, record)?;
             }
             SelectedBinarySourceV1::Scalar(source) => {

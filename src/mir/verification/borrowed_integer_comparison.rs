@@ -1,19 +1,31 @@
 //! Match the Resolve-owned comparison proof against the final CFG and reads.
 use super::VerificationError;
-use hakorune_mir_defs::PhysicalCallableLaneCarrierV1;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
+use hakorune_mir_defs::PhysicalCallableLaneCarrierV1;
 use std::collections::BTreeSet;
+use std::sync::Arc;
+
+/// The original operands and exact append, before final MIR verification.
+#[derive(Debug, Clone)]
+pub(in crate::mir) struct CompletedOrdinaryComparisonV1 {
+    pub(in crate::mir) value: ValueId,
+    pub(in crate::mir) children: (ValueId, ValueId),
+    pub(in crate::mir) original: (BasicBlockId, MirInstruction),
+}
+impl CompletedOrdinaryComparisonV1 {
+    pub(in crate::mir) fn original(&self) -> &(BasicBlockId, MirInstruction) {
+        &self.original
+    }
+}
 
 #[derive(Debug, Clone)]
 pub(crate) struct ComparisonBinding {
     pub(crate) source: BorrowedIntegerComparisonSourceV1,
     pub(crate) tagged: ValueId,
-    pub(crate) observed: ValueId,
     pub(crate) extracted: ValueId,
-    pub(crate) other: ValueId,
-    pub(crate) result: ValueId,
+    pub(in crate::mir) append: Arc<CompletedOrdinaryComparisonV1>,
     pub(crate) support: Vec<(BasicBlockId, MirInstruction)>,
     pub(crate) unwind: Vec<InvokeOperation>,
 }
@@ -24,15 +36,20 @@ impl ComparisonBinding {
             .metadata
             .borrowed_integer_comparisons
             .iter()
-            .find(|proof| proof.result == result)
+            .find(|proof| proof.append.value == result)
+    }
+
+    pub(crate) fn observed(&self) -> ValueId {
+        let (lhs, rhs) = self.original_operands();
+        if self.source.tagged_on_left() {
+            lhs
+        } else {
+            rhs
+        }
     }
 
     pub(crate) fn original_operands(&self) -> (ValueId, ValueId) {
-        if self.source.tagged_on_left() {
-            (self.observed, self.other)
-        } else {
-            (self.other, self.observed)
-        }
+        self.append.children
     }
 }
 
@@ -40,9 +57,11 @@ pub(in crate::mir) fn check(function: &MirFunction) -> Result<(), Vec<Verificati
     verified_sites(function).map(|_| ())
 }
 
+type Coordinate = (BasicBlockId, usize);
+
 pub(in crate::mir) fn verified_sites(
     function: &MirFunction,
-) -> Result<Vec<((BasicBlockId, usize), &ComparisonBinding)>, Vec<VerificationError>> {
+) -> Result<Vec<(Coordinate, Coordinate, &ComparisonBinding)>, Vec<VerificationError>> {
     let mut sites = Vec::new();
     let mut seen = BTreeSet::new();
     for (&block, body) in &function.blocks {
@@ -78,30 +97,35 @@ pub(in crate::mir) fn verified_sites(
             if sources.next().is_some()
                 || source.source.span() != span
                 || source.tagged != *tagged
-                || !seen.insert(source.result)
+                || !seen.insert(source.append.value)
                 || !is_original_parameter(function, source, *tagged)
-                || !is_original_read(function, *tagged, source.observed)
+                || !is_original_read(function, *tagged, source.observed())
                 || !check_unwind(function, *fault_frame, *fault_landing, &source.unwind)
             {
                 return None;
             }
+            let (left, right) = source.original_operands();
             let (lhs, rhs) = if source.source.tagged_on_left() {
-                (*dst, source.other)
+                (*dst, right)
             } else {
-                (source.other, *dst)
+                (left, *dst)
             };
-            normal.instructions.iter().find(|row| {
+            let mut comparisons = normal.instructions.iter().enumerate().filter(|(_, row)| {
                 matches!(row,
-                MirInstruction::Compare { dst, op, lhs: actual_lhs, rhs: actual_rhs }
-                    if *dst == source.result && *op == source.source.operator()
+                    MirInstruction::Compare { dst, op, lhs: actual_lhs, rhs: actual_rhs }
+                    if *dst == source.append.value && *op == source.source.operator()
                     && (*actual_lhs, *actual_rhs) == (lhs, rhs))
-            })?;
-            Some(source)
+            });
+            let (index, _) = comparisons.next()?;
+            comparisons
+                .next()
+                .is_none()
+                .then_some(((*normal_landing, index), source))
         })();
-        let Some(source) = check else {
+        let Some((normal_compare, source)) = check else {
             return Err(vec![failure(block)]);
         };
-        sites.push(((block, body.instructions.len()), source));
+        sites.push(((block, body.instructions.len()), normal_compare, source));
     }
     if seen.len() != function.metadata.borrowed_integer_comparisons.len() {
         return Err(vec![failure(function.entry_block)]);

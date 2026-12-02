@@ -1,6 +1,7 @@
 //! Original field-index Set requirements lent by the already qualified entry.
 //! Physical emission and both finished operand scans remain separate checks.
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
 use super::super::borrowed_formal_uses::{BorrowedFormalUseDraftKindV1 as Use,
     GuardedFormalFieldIndexV1, CheckedIntegerOperandReachV1};
 use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathV1, SourcePathSegmentV1};
@@ -26,7 +27,7 @@ impl BorrowedArraySetSourceLoanV1 {
     pub(in crate::mir) fn value_formal(&self) -> BindingRefV1 { self.value.1 }
     pub(in crate::mir::normal_callable_semantic_package) fn value_binding(&self) -> BindingRefV1 { self.value.0 }
     pub(in crate::mir) fn index_formal(&self) -> BindingRefV1 { self.index.parts_v1().3 }
-    pub(in crate::mir) fn integer_guard(&self) -> &OwnedExprSiteV1 { self.reach.guard().binary_site_v1() }
+    pub(in crate::mir) fn integer_guard(&self) -> &CheckedIntegerGuardV1 { self.reach.guard() }
     pub(in crate::mir::normal_callable_semantic_package) fn null_guard(&self) -> &SourceNodeSiteV1 {
         self.index.parts_v1().4
     }

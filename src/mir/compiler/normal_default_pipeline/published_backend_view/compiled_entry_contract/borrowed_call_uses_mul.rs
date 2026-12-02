@@ -1,6 +1,5 @@
 //! Exact borrowed Mul operand closure, selected by the original source loan.
 use super::*;
-use crate::mir::resolved_semantics::OwnedExprSiteV1;
 
 pub(super) struct MulOperandUse {
     pub(super) formal: BindingRefV1,
@@ -14,7 +13,7 @@ pub(super) fn entry(
     source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1,
     function: &MirFunction,
-    compare_sites: &BTreeMap<OwnedExprSiteV1, Coordinate>,
+    compare_sites: &CompareSites,
 ) -> Result<(), String> {
     source.with_borrowed_ordinary_muls_v1(owner, function, |loan, binding, copies| {
         let coordinate = exact_coordinate(function, binding)?;
@@ -28,25 +27,16 @@ pub(super) fn entry(
             return Err(fault("borrowed-use/mul-binding"));
         };
         let operands = [*lhs, *rhs];
-        let views = loan.checked_views();
         // The finalized source visitor has closed literal/call sides against
         // their original producers. Only checked views consume formal guards.
-        for (side, formal, guard_site) in views {
-            let guard = *compare_sites
-                .get(&guard_site)
-                .ok_or_else(|| {
-                    if crate::config::env::builder_mir_compile_trace() {
-                        eprintln!("[borrowed-mul/guard-trace] owner={owner:?} mul={:?} guard={guard_site:?} available={:?}", loan.site(), compare_sites.keys().collect::<Vec<_>>());
-                    }
-                    fault("borrowed-use/mul-guard-missing")
-                })?;
-            if !state.compare_coordinates.as_ref().is_some_and(|expected| {
-                expected
-                    .get(&formal)
-                    .is_some_and(|uses| uses.iter().any(|(site, _)| *site == guard))
-            }) {
-                return Err(fault("borrowed-use/mul-guard-formal"));
-            }
+        for (side, source_guard) in loan.checked_views() {
+            let (_, formal) = source_guard.site_and_formal();
+            let guard = integer_guard(
+                compare_sites,
+                source_guard,
+                "borrowed-use/mul-guard-missing",
+                "borrowed-use/mul-guard-formal",
+            )?;
             let copy = copies[side]
                 .as_ref()
                 .map(|binding| exact_coordinate(function, binding))
@@ -92,8 +82,7 @@ pub(super) fn observe(
                         .or_else(|| expected.copy.and_then(|_| {
                             state.copies.get(&operand).and_then(|(_, coordinate)| *coordinate)
                         }))
-                    && dominates(expected.guard.0, coordinate.0)
-                    && (expected.guard.0 != coordinate.0 || expected.guard.1 < coordinate.1) =>
+                    && precedes(expected.guard, coordinate, dominates) =>
             {
                 scan.mul_uses.insert((coordinate, side));
             }

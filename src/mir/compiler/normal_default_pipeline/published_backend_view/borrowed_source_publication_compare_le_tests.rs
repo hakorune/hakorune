@@ -75,20 +75,20 @@ fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() 
                 let function = &view.module().functions["Counter.check/1"];
                 let source = handoff.root_source().unwrap();
                 let mut count = 0;
-                source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, original, _| {
+                source.with_borrowed_compare_uses_v1(owner, function, |loan, _, original, _, _| {
                     assert_eq!(loan.operator(), crate::mir::CompareOp::Le);
                     assert!(matches!(original.1, MirInstruction::Compare { op: crate::mir::CompareOp::Le, .. }));
                     count += 1;
                     Ok(())
-                })?;
+                }, |_, _| Ok(()))?;
                 assert_eq!(count, 1);
                 view.issue_lifecycle_physical_abi_input()?;
                 let mut drifted = function.clone();
                 for block in drifted.blocks.values_mut() { for row in &mut block.instructions {
                     if let MirInstruction::Compare { op, .. } = row { *op = crate::mir::CompareOp::Gt; }
                 } }
-                assert!(source.with_borrowed_ordinary_compares_v1(owner, &drifted,
-                    |_, _, _, _| panic!("original Le cannot become Gt")).is_err());
+                assert!(source.with_borrowed_compare_uses_v1(owner, &drifted,
+                    |_, _, _, _, _| panic!("original Le cannot become Gt"), |_, _| Ok(())).is_err());
                 Ok(())
             }).unwrap_or_else(|error| panic!("{condition}: {error}"));
         }
@@ -183,13 +183,14 @@ fn borrowed_checked_integer_return_publishes_original_exit_and_compare() {
                     let function = &view.module().functions[&format!("Counter.check/{arity}")];
                     let source = handoff.root_source().unwrap();
                     let mut indexed = std::collections::BTreeMap::new();
-                    source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, compare, at| {
+                    source.with_borrowed_compare_uses_v1(owner, function, |loan, _, compare, at, _| {
                         for (formal, _) in loan.operand_formals() {
                             indexed.insert((loan.site().clone(), formal), (at, compare.clone()));
                         }
                         Ok(())
-                    })?;
-                    let guard_at = |site: &crate::mir::resolved_semantics::OwnedExprSiteV1, formal| {
+                    }, |_, _| Ok(()))?;
+                    let guard_at = |source: &crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1| {
+                        let (site, formal) = source.site_and_formal();
                         indexed.get(&(site.clone(), formal)).cloned().ok_or_else(|| "test guard missing".into())
                     };
                     let mut count = 0;

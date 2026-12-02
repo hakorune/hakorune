@@ -16,15 +16,11 @@ pub(super) struct ArraySetUse {
 }
 pub(super) fn entry(state: &mut FunctionUses, source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1, function: &MirFunction,
-    compares: &BTreeMap<crate::mir::resolved_semantics::OwnedExprSiteV1, Coordinate>,
+    compares: &CompareSites,
 ) -> Result<(), String> {
     source.with_finished_borrowed_array_sets_v1(owner, function, |loan, write, reads, dependencies, guard| {
-        let integer_compare = *compares.get(loan.integer_guard())
-            .ok_or_else(|| fault("borrowed-set/integer-guard-missing"))?;
-        if !state.compare_coordinates.as_ref().is_some_and(|rows| rows.get(&loan.value_formal())
-            .is_some_and(|uses| uses.iter().any(|(coordinate, _)| *coordinate == integer_compare))) {
-            return Err(fault("borrowed-set/integer-guard-formal"));
-        }
+        let integer_compare = integer_guard(compares, loan.integer_guard(),
+            "borrowed-set/integer-guard-missing", "borrowed-set/integer-guard-formal")?;
         let MirInstruction::ArrayElementWrite { value, .. } = write.0.1 else {
             return Err(fault("borrowed-set/write-kind"));
         };
@@ -87,12 +83,14 @@ pub(super) fn observe(state: &FunctionUses, tracked: &BTreeMap<ValueId, BindingR
         || state.object_views.get(&expected.index_formal) != Some(&field.object()) {
         return Err(fault("borrowed-set/operand-roles"));
     }
-    let precedes = |from: Coordinate, to: Coordinate| dominates(from.0, to.0)
-        && (from.0 != to.0 || from.1 < to.1);
-    if !precedes(expected.null_compare.1, expected.branch.1)
+    if !precedes(expected.null_compare.1, expected.branch.1, dominates)
         || !dominates(expected.nonnull, expected.reads[1].1.0)
-        || !precedes(expected.integer_compare, coordinate)
-        || expected.reads.iter().any(|(_, read)| !precedes(*read, coordinate)) {
+        || !precedes(expected.integer_compare, coordinate, dominates)
+        || expected
+            .reads
+            .iter()
+            .any(|(_, read)| !precedes(*read, coordinate, dominates))
+    {
         return Err(fault("borrowed-set/guard-dominance"));
     }
     if !scan.array_sets.insert(coordinate) { return Err(fault("borrowed-set/duplicate-use")); }

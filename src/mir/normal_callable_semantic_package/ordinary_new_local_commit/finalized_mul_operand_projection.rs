@@ -16,14 +16,13 @@ impl FinalizedRootSourceHandoffV1 {
     ) -> Result<(), String> {
         let loan = record.source();
         let children = [record.children().0, record.children().1];
-        let views = loan.checked_views();
         self.ledger
             .with_finished_projection(owner, |symbol, projection| {
                 if function.signature.name != symbol || loan.owner() != owner {
                     return Err(freeze("borrowed-mul/nonview-owner"));
                 }
                 for side in 0..2 {
-                    if views.iter().any(|(index, _, _)| *index == side) {
+                    if loan.checked_views().any(|(index, _)| index == side) {
                         continue;
                     }
                     let consumer = copies[side].as_ref().unwrap_or(finished);

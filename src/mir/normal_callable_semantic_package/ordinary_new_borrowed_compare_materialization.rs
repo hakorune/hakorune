@@ -1,12 +1,15 @@
 //! Original checked comparison source and append; final SSA proof remains owed.
 use super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
 use super::*;
+use crate::mir::builder::ops::CompletedOrdinaryBinaryV1;
+use crate::mir::verification::borrowed_integer_comparison::CompletedOrdinaryComparisonV1;
 use crate::mir::dynamic_operator_contract::{
     DynamicOperatorNormalResultV1 as Normal,
     DynamicOperatorValueClassV1 as Class, VerifiedDynamicOperatorExecutionEnvelopeV1,
 };
 use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1 as Operator;
 use crate::mir::{BasicBlockId, CompareOp, MirInstruction};
+use std::sync::Arc;
 
 #[derive(Debug, PartialEq, Eq)]
 struct SourceWitness {
@@ -48,11 +51,11 @@ impl BorrowedCompareSourceLoanV1 {
     }
 }
 
+/// Original Compare use and its shared append, retained for literal, Copy and Bool checks.
 #[derive(Debug)]
 pub(in crate::mir) struct BorrowedCompareMaterializationV1 {
     source: BorrowedCompareSourceLoanV1,
-    children: (ValueId, ValueId),
-    original: (BasicBlockId, MirInstruction),
+    append: Arc<CompletedOrdinaryComparisonV1>,
 }
 
 impl BorrowedCompareMaterializationV1 {
@@ -60,20 +63,17 @@ impl BorrowedCompareMaterializationV1 {
         &self.source
     }
     pub(super) fn children(&self) -> (ValueId, ValueId) {
-        self.children
+        self.append.children
     }
 
     pub(in crate::mir) fn owner(&self) -> FunctionOwnerIdV1 {
         self.source.owner()
     }
     pub(in crate::mir) fn value(&self) -> ValueId {
-        self.original
-            .1
-            .dst_value()
-            .expect("sealed Compare destination")
+        self.append.value
     }
     pub(in crate::mir) fn original(&self) -> &(BasicBlockId, MirInstruction) {
-        &self.original
+        self.append.original()
     }
 }
 
@@ -288,15 +288,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn record_borrowed_compare_v1(
         &self,
         loan: BorrowedCompareSourceLoanV1,
-        children: (ValueId, ValueId),
-        completed: &crate::mir::builder::ops::CompletedOrdinaryBinaryV1,
+        completed: &CompletedOrdinaryBinaryV1,
     ) -> Result<std::rc::Rc<BorrowedCompareMaterializationV1>, String> {
         self.check_borrowed_compare_source_loan(&loan)?;
-        let value = completed.value();
-        let original = completed
-            .comparison_original()
-            .ok_or_else(|| freeze("borrowed-compare/completion-not-compare"))?;
-        if !matches!(&original.1, MirInstruction::Compare { dst, op, .. }
+        let CompletedOrdinaryBinaryV1::Comparison(append) = completed else {
+            return Err(freeze("borrowed-compare/completion-not-compare"));
+        };
+        let value = append.value;
+        if !matches!(&append.original.1, MirInstruction::Compare { dst, op, .. }
             if *dst == value && *op == loan.operator)
         {
             return Err(freeze("borrowed-compare/physical-identity"));
@@ -310,8 +309,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let record = std::rc::Rc::new(BorrowedCompareMaterializationV1 {
             source: loan,
-            children,
-            original: original.clone(),
+            append: Arc::clone(append),
         });
         entry.comparisons.insert(value, std::rc::Rc::clone(&record));
         Ok(record)
@@ -370,6 +368,11 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut values = std::collections::BTreeSet::new();
         for record in installed {
             self.check_borrowed_compare_source_loan(&record.source)?;
+            if !matches!(&record.original().1, MirInstruction::Compare { dst, op, .. }
+                if *dst == record.value() && *op == record.source.operator)
+            {
+                return Err(freeze("borrowed-compare/physical-identity"));
+            }
             if record.owner() != owner
                 || !values.insert(record.value())
                 || !entry
@@ -383,8 +386,8 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
-    /// Source + original append observations only. Callback child values are
-    /// pre-finalization outcomes, not a proof of the final SSA operand lineage.
+    /// Read observations after verifying reuse. Children still need their
+    /// final SSA correspondence from the finished consumer checks.
     pub(in crate::mir) fn with_borrowed_ordinary_compares_v1(
         &self,
         owner: FunctionOwnerIdV1,
@@ -392,21 +395,20 @@ impl OrdinaryNewClaimLedgerV1 {
             &BorrowedCompareSourceLoanV1,
             (ValueId, ValueId),
             &(BasicBlockId, MirInstruction),
+            bool,
         ) -> Result<(), String>,
     ) -> Result<(), String> {
         let entries = self.borrowed_entry_values.borrow();
         let entry = entries
             .get(&owner)
             .ok_or_else(|| freeze("borrowed-compare/entry-missing"))?;
-        self.check_borrowed_ordinary_entry_values_v1(owner, &entry.values)?;
-        for (value, record) in &entry.comparisons {
-            self.check_borrowed_compare_source_loan(&record.source)?;
-            if !matches!(&record.original.1, MirInstruction::Compare { dst, op, .. }
-                if dst == value && *op == record.source.operator)
-            {
-                return Err(freeze("borrowed-compare/physical-identity"));
-            }
-            visit(&record.source, record.children, &record.original)?;
+        for record in entry.comparisons.values() {
+            visit(
+                &record.source,
+                record.children(),
+                record.original(),
+                entry.integer_checks.contains_key(record.source.site()),
+            )?;
         }
         Ok(())
     }
@@ -435,7 +437,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("borrowed-integer/effect-origin"));
         }
         let mut bindings = check.support.clone();
-        bindings.push(frame);
+        bindings.extend([check.append.original.clone(), frame]);
         entry.integer_checks.insert(source.site().clone(), bindings);
         Ok(())
     }

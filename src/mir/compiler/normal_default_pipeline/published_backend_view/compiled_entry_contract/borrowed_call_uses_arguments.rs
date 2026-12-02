@@ -1,5 +1,32 @@
 //! Original call actuals joined to the caller's sealed entry, not metadata.
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
+use crate::mir::resolved_semantics::OwnedExprSiteV1;
+
+// One completed Compare position and the originating formal on each borrowed side.
+pub(super) type CompareSites = BTreeMap<OwnedExprSiteV1, (Coordinate, [Option<BindingRefV1>; 2])>;
+
+pub(super) fn integer_guard(
+    compares: &CompareSites,
+    guard: &CheckedIntegerGuardV1,
+    missing: &str,
+    wrong_formal: &str,
+) -> Result<Coordinate, String> {
+    let (site, formal) = guard.site_and_formal();
+    let (coordinate, operands) = compares.get(site).ok_or_else(|| fault(missing))?;
+    if !operands.contains(&Some(formal)) {
+        return Err(fault(wrong_formal));
+    }
+    Ok(*coordinate)
+}
+
+pub(super) fn precedes(
+    from: Coordinate,
+    to: Coordinate,
+    dominates: &dyn Fn(BasicBlockId, BasicBlockId) -> bool,
+) -> bool {
+    dominates(from.0, to.0) && (from.0 != to.0 || from.1 < to.1)
+}
 
 impl BorrowedCallUses {
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract) fn local_field_writes_entry(&mut self, source: &FinalizedRootSourceHandoffV1,
@@ -53,25 +80,44 @@ impl BorrowedCallUses {
             }
             Ok(())
         })?;
-        for (_, formal, _) in source
-            .borrowed_ordinary_compare_uses_v1(owner, function)?
-            .iter()
-        {
-            *state.compare_admissions.entry(*formal).or_default() += 1;
+        for (formal, _, _) in entry.compare_uses() {
+            *state.compare_admissions.entry(formal).or_default() += 1;
         }
         let mut expected = BTreeMap::<_, BTreeSet<_>>::new();
         let mut compare_sites = BTreeMap::new();
-        source.with_borrowed_ordinary_compares_v1(owner, function, |loan, _, _, coordinate| {
-            if compare_sites.insert(loan.site().clone(), coordinate).is_some() {
-                return Err(fault("borrowed-use/compare-source-duplicate"));
-            }
-            for (formal, side) in loan.operand_formals() {
-                if !expected.entry(formal).or_default().insert((coordinate, side)) {
+        let mut carrier_copies = Vec::new();
+        source.with_borrowed_compare_uses_v1(
+            owner,
+            function,
+            |loan, _, _, coordinate, checked_integer| {
+                if checked_integer {
+                    // The checked Integer verifier supplies this site's Normal position below.
+                    return Ok(());
+                }
+                let mut operands = [None; 2];
+                for (formal, side) in loan.operand_formals() {
+                    if operands[side].replace(formal).is_some()
+                        || !expected
+                            .entry(formal)
+                            .or_default()
+                            .insert((coordinate, side))
+                    {
+                        return Err(fault("borrowed-use/compare-source-duplicate"));
+                    }
+                }
+                if compare_sites
+                    .insert(loan.site().clone(), (coordinate, operands))
+                    .is_some()
+                {
                     return Err(fault("borrowed-use/compare-source-duplicate"));
                 }
-            }
-            Ok(())
-        })?;
+                Ok(())
+            },
+            |copy, coordinate| {
+                carrier_copies.push((copy.clone(), coordinate));
+                Ok(())
+            },
+        )?;
         source.with_finished_loop_compare_uses_v1(owner, function, |formal, coordinate, compare, side, copies| {
             if !expected.entry(formal).or_default().insert((coordinate, side)) {
                 return Err(fault("borrowed-use/compare-source-duplicate"));
@@ -86,8 +132,9 @@ impl BorrowedCallUses {
             state.retain_rooted_copies_v1(state.roots.keys().copied().collect(), &rooted)?;
             Ok(())
         })?;
-        for (coordinate, comparison) in crate::mir::verification::borrowed_integer_comparison
-            ::verified_sites(function).map_err(|_| fault("borrowed-use/checked-integer-comparison"))?
+        for (invoke, normal_compare, comparison) in
+            crate::mir::verification::borrowed_integer_comparison::verified_sites(function)
+                .map_err(|_| fault("borrowed-use/checked-integer-comparison"))?
         {
             let proof = &comparison.source;
             if proof.site().owner() != owner
@@ -96,17 +143,37 @@ impl BorrowedCallUses {
                 return Err(fault("borrowed-use/checked-integer-comparison"));
             }
             let side = usize::from(!proof.tagged_on_left());
-            let occurrence = compare_sites.get(proof.site()).map(|at| (*at, side));
-            if occurrence.is_some_and(|row| !expected.get(&proof.formal()).is_some_and(|rows| rows.contains(&row)))
-                || state.borrowed_integer_reads.insert(coordinate, (comparison.tagged, occurrence)).is_some()
+            let occurrence = if entry.compare_uses().any(|(formal, site, operand)| {
+                formal == proof.formal() && site == proof.site() && operand.site() == proof.read()
+            }) {
+                let mut operands = [None; 2];
+                operands[side] = Some(proof.formal());
+                if compare_sites
+                    .insert(proof.site().clone(), (normal_compare, operands))
+                    .is_some()
+                    || !expected
+                        .entry(proof.formal())
+                        .or_default()
+                        .insert((normal_compare, side))
+                {
+                    return Err(fault("borrowed-use/checked-integer-comparison"));
+                }
+                Some((normal_compare, side))
+            } else {
+                None
+            };
+            if state
+                .borrowed_integer_reads
+                .insert(invoke, (comparison.tagged, occurrence))
+                .is_some()
             {
                 return Err(fault("borrowed-use/checked-integer-comparison"));
             }
         }
         state.compare_coordinates = Some(expected);
-        source.with_borrowed_ordinary_compare_carrier_copies_v1(owner, function, |copy, coordinate| {
-            state.copy(copy, Some(coordinate))
-        })?;
+        for (copy, coordinate) in carrier_copies {
+            state.copy(&copy, Some(coordinate))?;
+        }
         source.with_finished_dynamic_receiver_uses_v1(owner, function, |formal, formals, coordinate, instruction, copies, _| {
             if !entry_values.iter().any(|(_, binding, _)| *binding == formal)
                 || formals.iter().flatten().any(|formal| !entry_values.iter().any(|(_, binding, _)| binding == formal))

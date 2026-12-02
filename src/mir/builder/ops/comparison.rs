@@ -15,7 +15,9 @@
 /// - Phase 196: TypeFacts SSOT - comparison result is always Bool
 /// - Phase 29bq+: Cleanliness campaign - extraction from ops/mod.rs
 use super::super::{MirInstruction, MirType, ValueId};
+use super::CompletedOrdinaryComparisonV1;
 use crate::mir::CompareOp;
+use std::sync::Arc;
 
 impl super::super::MirBuilder {
     /// Build a comparison operation with IntegerBox cast handling.
@@ -39,7 +41,7 @@ impl super::super::MirBuilder {
         lhs: ValueId,
         rhs: ValueId,
         plan: Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>,
-    ) -> Result<CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<Arc<CompletedOrdinaryComparisonV1>, String> {
         if plan.is_some_and(|plan| plan.operator() != op) {
             return Err("[freeze:contract][bool-condition/operator-kind]".into());
         }
@@ -93,21 +95,21 @@ impl super::super::MirBuilder {
             }
         };
 
-        Ok(CompletedOrdinaryComparisonV1 {
+        Ok(Arc::new(CompletedOrdinaryComparisonV1 {
             value: dst,
+            children: (lhs, rhs),
             original,
-        })
+        }))
     }
 
     pub(in crate::mir::builder) fn build_borrowed_integer_comparison(
         &mut self,
         source: crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1,
         tagged: ValueId,
-        observed: ValueId,
-        other: ValueId,
+        children: (ValueId, ValueId),
         frame: ValueId,
         unwind: Vec<crate::mir::instruction::InvokeOperation>,
-    ) -> Result<CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<Arc<CompletedOrdinaryComparisonV1>, String> {
         use crate::mir::builder::ordinary_new_admission::selected::{
             emit_scalar_operation_to_landing_v1,
             root_graph::{prepare_operation_cleanup_v1, RawRootGraphWriterV1},
@@ -136,9 +138,9 @@ impl super::super::MirBuilder {
         )?;
         let dst = self.next_value_id();
         let (lhs, rhs) = if source.tagged_on_left() {
-            (integer, other)
+            (integer, children.1)
         } else {
-            (other, integer)
+            (children.0, integer)
         };
         let original = crate::mir::builder::emission::compare::emit_to_recorded(
             self,
@@ -147,7 +149,11 @@ impl super::super::MirBuilder {
             lhs,
             rhs,
         )?;
-        bindings.push(original.clone());
+        let append = Arc::new(CompletedOrdinaryComparisonV1 {
+            value: dst,
+            children,
+            original,
+        });
         let function = self
             .function_state
             .current_function
@@ -157,29 +163,12 @@ impl super::super::MirBuilder {
             crate::mir::verification::borrowed_integer_comparison::ComparisonBinding {
                 source,
                 tagged,
-                observed,
                 extracted: integer,
-                other,
-                result: dst,
+                append: Arc::clone(&append),
                 support: bindings,
                 unwind,
             },
         );
-        Ok(CompletedOrdinaryComparisonV1 {
-            value: dst,
-            original,
-        })
-    }
-}
-
-/// Immutable physical append observation; not a semantic or source receipt.
-#[derive(Debug)]
-pub(in crate::mir) struct CompletedOrdinaryComparisonV1 {
-    pub(in crate::mir::builder) value: ValueId,
-    pub(in crate::mir::builder) original: (crate::mir::BasicBlockId, MirInstruction),
-}
-impl CompletedOrdinaryComparisonV1 {
-    pub(in crate::mir::builder) fn original(&self) -> &(crate::mir::BasicBlockId, MirInstruction) {
-        &self.original
+        Ok(append)
     }
 }

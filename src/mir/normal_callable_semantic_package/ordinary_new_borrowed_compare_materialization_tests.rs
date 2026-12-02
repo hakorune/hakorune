@@ -107,12 +107,10 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
                 assert!(std::ptr::eq(original, witness.envelope));
             }
             let (completed, children) = completed(ast.clone());
-            ledger
-                .record_borrowed_compare_v1(loan, children, &completed)
-                .unwrap();
+            ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
             let mut count = 0;
             ledger
-                .with_borrowed_ordinary_compares_v1(owner, |loan, raw, original| {
+                .with_borrowed_ordinary_compares_v1(owner, |loan, raw, original, _| {
                     assert_eq!(loan.site(), &site);
                     assert_eq!(raw, children);
                     assert_eq!(original, completed.comparison_original().unwrap());
@@ -126,7 +124,7 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
                 .unwrap()
                 .unwrap();
             assert!(ledger
-                .record_borrowed_compare_v1(duplicate, children, &completed)
+                .record_borrowed_compare_v1(duplicate, &completed)
                 .unwrap_err()
                 .contains("duplicate-materialization"));
         }
@@ -185,10 +183,8 @@ fn borrowed_compare_rejects_arithmetic_wrong_operator_and_missing_entry_completi
             .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
             .unwrap()
             .unwrap();
-        let (completed, children) = completed(operator);
-        assert!(ledger
-            .record_borrowed_compare_v1(loan, children, &completed)
-            .is_err());
+        let (completed, _) = completed(operator);
+        assert!(ledger.record_borrowed_compare_v1(loan, &completed).is_err());
         assert!(ledger.borrowed_entry_values.borrow()[&owner]
             .comparisons
             .is_empty());
@@ -199,10 +195,8 @@ fn borrowed_compare_rejects_arithmetic_wrong_operator_and_missing_entry_completi
         .unwrap()
         .unwrap();
     ledger.borrowed_entry_values.borrow_mut().remove(&owner);
-    let (completed, children) = completed(crate::ast::BinaryOperator::Greater);
-    assert!(ledger
-        .record_borrowed_compare_v1(loan, children, &completed)
-        .is_err());
+    let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
+    assert!(ledger.record_borrowed_compare_v1(loan, &completed).is_err());
 }
 
 #[test]
@@ -213,10 +207,8 @@ fn borrowed_compare_changed_source_receipt_and_physical_operator_refuse_before_v
             .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
             .unwrap()
             .unwrap();
-        let (completed, children) = completed(crate::ast::BinaryOperator::Greater);
-        ledger
-            .record_borrowed_compare_v1(loan, children, &completed)
-            .unwrap();
+        let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
+        ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
         let mut entries = ledger.borrowed_entry_values.borrow_mut();
         let record = entries
             .get_mut(&owner)
@@ -229,14 +221,15 @@ fn borrowed_compare_changed_source_receipt_and_physical_operator_refuse_before_v
         if change_source {
             record.source.witnesses[0].envelope = crate::mir::dynamic_operator_contract::issue_dynamic_operator_execution_envelope_v1(
                 crate::mir::dynamic_operator_contract::DynamicOperatorDomainV1::new(Family::LessEqual,Class::NormalInteger,Class::NormalInteger)).unwrap();
-        } else if let MirInstruction::Compare { op, .. } = &mut record.original.1 {
+        } else if let MirInstruction::Compare { op, .. } =
+            &mut Arc::make_mut(&mut record.append).original.1
+        {
             *op = CompareOp::Le;
         }
+        let record = Rc::clone(&entries[&owner].comparisons[&completed.value()]);
         drop(entries);
         assert!(ledger
-            .with_borrowed_ordinary_compares_v1(owner, |_, _, _| panic!(
-                "drift must refuse before visit"
-            ))
+            .verify_borrowed_compare_reuse_v1(owner, std::iter::once(&record))
             .is_err());
     }
 }
@@ -253,10 +246,8 @@ fn borrowed_compare_reuse_coverage_requires_original_source_and_same_records() {
         .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
         .unwrap()
         .unwrap();
-    let (completed, children) = completed(crate::ast::BinaryOperator::Greater);
-    let record = ledger
-        .record_borrowed_compare_v1(loan, children, &completed)
-        .unwrap();
+    let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
+    let record = ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
     ledger
         .verify_borrowed_compare_reuse_v1(owner, std::iter::once(&record))
         .unwrap();
@@ -300,9 +291,7 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
             children.1,
         )
         .unwrap();
-    let record = ledger
-        .record_borrowed_compare_v1(loan, children, &completed)
-        .unwrap();
+    let record = ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
     let mut function = MirFunction::new(
         FunctionSignature {
             name: "consumer_groups/0".into(),

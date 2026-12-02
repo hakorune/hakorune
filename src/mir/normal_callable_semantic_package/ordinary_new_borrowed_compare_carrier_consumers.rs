@@ -15,36 +15,34 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
         observations: impl Iterator<Item = (&'a Rc<Loan>, Vec<Binding>)>,
     ) -> Result<(), String> {
-        self.with_function_geometry_v1(function, |geometry| {
-            let mut staged = Consumers::new();
-            for (loan, copies) in observations {
-                if loan.owner() != owner
-                    || staged
-                        .insert(
-                            (loan.binary().clone(), loan.site().clone()),
-                            (Rc::clone(loan), copies),
-                        )
-                        .is_some()
-                {
-                    return Err(freeze("borrowed-carrier/duplicate-loan"));
-                }
+        let mut staged = Consumers::new();
+        for (loan, copies) in observations {
+            if loan.owner() != owner
+                || staged
+                    .insert(
+                        (loan.binary().clone(), loan.site().clone()),
+                        (Rc::clone(loan), copies),
+                    )
+                    .is_some()
+            {
+                return Err(freeze("borrowed-carrier/duplicate-loan"));
             }
-            self.verify_carrier_consumers(owner, function, Some(&staged), |binding| {
-                Ok(binding.clone())
-            })?;
-            if staged.is_empty() {
-                return Ok(());
-            }
-            let mut entries = self.borrowed_entry_values.borrow_mut();
-            let entry = entries
-                .get_mut(&owner)
-                .ok_or_else(|| freeze("borrowed-carrier/entry-missing"))?;
-            if entry.carrier_consumers.is_some() {
-                return Err(freeze("borrowed-carrier/duplicate-handoff"));
-            }
-            entry.carrier_consumers = Some(staged);
-            Ok(())
-        })
+        }
+        self.verify_carrier_consumers(owner, function, Some(&staged), |binding| {
+            Ok(binding.clone())
+        })?;
+        if staged.is_empty() {
+            return Ok(());
+        }
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let entry = entries
+            .get_mut(&owner)
+            .ok_or_else(|| freeze("borrowed-carrier/entry-missing"))?;
+        if entry.carrier_consumers.is_some() {
+            return Err(freeze("borrowed-carrier/duplicate-handoff"));
+        }
+        entry.carrier_consumers = Some(staged);
+        Ok(())
     }
     pub(in crate::mir::normal_callable_semantic_package) fn borrowed_compare_carrier_bindings_v1(
         &self,
@@ -203,10 +201,15 @@ fn check_group(
     };
     compare_consumers::exact(function, compare)?;
     let operand = if side == 0 { lhs } else { rhs };
-    let operand = match crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(function, dst) {
-        Some(comparison) if operand == comparison.extracted && comparison.tagged == entry => comparison.observed,
-        _ => operand,
-    };
+    let operand =
+        match crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+            function, dst,
+        ) {
+            Some(comparison) if operand == comparison.extracted && comparison.tagged == entry => {
+                comparison.observed()
+            }
+            _ => operand,
+        };
     let definition = definitions
         .get(&operand)
         .ok_or_else(|| freeze("borrowed-carrier/operand"))?;

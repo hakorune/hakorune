@@ -328,72 +328,54 @@ impl FinalizedRootSourceHandoffV1 {
             .with_borrowed_ordinary_alias_copies_v1(owner, visit)
     }
 
-    /// SAME original source capability at its mandatory finished Compare.
-    /// Children remain original descent observations, not final operand lineage.
-    pub(in crate::mir) fn with_borrowed_ordinary_compares_v1(
+    /// Project the original sources and their mandatory carrier Copies under
+    /// one verification of the finished Compare and Bool consumers.
+    pub(in crate::mir) fn with_borrowed_compare_uses_v1(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         mut visit: impl FnMut(
             &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
             (ValueId, ValueId),
-            &(BasicBlockId, MirInstruction),
+            &Binding,
             (BasicBlockId, usize),
+            bool,
         ) -> Result<(), String>,
+        mut visit_copy: impl FnMut(&Binding, (BasicBlockId, usize)) -> Result<(), String>,
     ) -> Result<(), String> {
         self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        self.ledger
-            .with_finished_projection(owner, |symbol, projection| {
+        self.ledger.with_function_geometry_v1(function, |geometry| {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
                 if function.signature.name != symbol {
                     return Err(freeze("borrowed-compare/finished-function"));
                 }
-                self.ledger
-                    .verify_finished_borrowed_compares_v1(owner, function, |original| {
-                        project_recorded(symbol, projection, original).map(|(_, binding)| binding)
-                    })
-            })?;
-        self.ledger
-            .with_borrowed_ordinary_compares_v1(owner, |loan, children, original| {
-                let (symbol, finished) = self.ledger.finished_binding_for_owner(owner, original)?;
-                let coordinate = find_finished_producer(&symbol, &finished, function)?;
-                visit(loan, children, &finished, coordinate)
-            })
-    }
-
-    /// Lend only the Compare carrier owner's mandatory original/consumer Copies.
-    pub(in crate::mir) fn with_borrowed_ordinary_compare_carrier_copies_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-        mut visit: impl FnMut(&Binding, (BasicBlockId, usize)) -> Result<(), String>,
-    ) -> Result<(), String> {
-        self.ledger.with_function_geometry_v1(function, |geometry| {
-        self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        self.ledger.with_finished_projection(owner, |symbol, projection| {
-            if function.signature.name != symbol {
-                return Err(freeze("borrowed-carrier/finished-function"));
-            }
-            self.ledger.verify_finished_borrowed_compares_v1(owner, function, |original| {
-                project_recorded(symbol, projection, original).map(|(_, binding)| binding)
-            })?;
-            for original in self.ledger.borrowed_compare_carrier_bindings_v1(owner)? {
-                let (_, finished) = project_recorded(symbol, projection, &original)?;
-                let MirInstruction::Copy { dst, .. } = finished.1 else {
-                    return Err(freeze("borrowed-carrier/finished-copy-kind"));
+                let project = |original: &Binding| {
+                    project_recorded(symbol, projection, original).map(|(_, binding)| binding)
                 };
-                let coordinate = find_finished_producer(symbol, &finished, function)?;
-                if function.params.contains(&dst)
-                    || geometry.instruction_definition_count(dst) != 1
-                {
-                    return Err(freeze("borrowed-carrier/finished-copy-definition"));
+                self.ledger.verify_finished_borrowed_compares_v1(owner, function, project)?;
+                self.ledger.with_borrowed_ordinary_compares_v1(
+                    owner, |loan, children, original, checked_integer| {
+                        let finished = project(original)?;
+                        let coordinate = find_finished_producer(symbol, &finished, function)?;
+                        visit(loan, children, &finished, coordinate, checked_integer)
+                    },
+                )?;
+                for original in self.ledger.borrowed_compare_carrier_bindings_v1(owner)? {
+                    let finished = project(&original)?;
+                    let MirInstruction::Copy { dst, .. } = finished.1 else {
+                        return Err(freeze("borrowed-carrier/finished-copy-kind"));
+                    };
+                    let coordinate = find_finished_producer(symbol, &finished, function)?;
+                    if function.params.contains(&dst) || geometry.instruction_definition_count(dst) != 1 {
+                        return Err(freeze("borrowed-carrier/finished-copy-definition"));
+                    }
+                    if crate::config::env::builder_mir_compile_trace() {
+                        eprintln!("[borrowed-carrier/copy-loan-trace] owner={owner:?} coordinate={coordinate:?} binding={finished:?}");
+                    }
+                    visit_copy(&finished, coordinate)?;
                 }
-                if crate::config::env::builder_mir_compile_trace() {
-                    eprintln!("[borrowed-carrier/copy-loan-trace] owner={owner:?} coordinate={coordinate:?} binding={finished:?}");
-                }
-                visit(&finished, coordinate)?;
-            }
-            Ok(())
-        })
+                Ok(())
+            })
         })
     }
 
@@ -496,22 +478,6 @@ impl FinalizedRootSourceHandoffV1 {
     /// here before demanding the per-owner projections.
     pub(in crate::mir) fn has_borrowed_ordinary_entry_v1(&self, owner: FunctionOwnerIdV1) -> bool {
         self.ledger.has_borrowed_ordinary_entry_v1(owner)
-    }
-
-    /// Same finalized entry proof, projecting only the admitted checked-
-    /// compare operand uses: `(binding, formal, binary site)` triples.
-    /// The finished-function check runs through the same owner/function
-    /// binding as the alias copy projection.
-    pub(in crate::mir) fn borrowed_ordinary_compare_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<Box<[(BindingRefV1, BindingRefV1, OwnedExprSiteV1)]>, String> {
-        let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        Ok(source
-            .compare_uses()
-            .map(|(binding, formal, binary)| (binding, formal, binary.clone()))
-            .collect())
     }
 
     /// Same finalized entry proof, projecting only the admitted dominated

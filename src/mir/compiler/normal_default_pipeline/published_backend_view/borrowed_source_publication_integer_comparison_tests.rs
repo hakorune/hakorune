@@ -40,7 +40,7 @@ fn borrowed_integer_comparison_rejects_forged_final_mir() {
                         let function = &view.module().functions["Probe.run/1"];
                         let sites = verified_sites(function).expect("matched source and comparison");
                         assert_eq!(sites.len(), 1);
-                        let ((site_block, site_row), proof) = sites[0];
+                        let ((site_block, site_row), _, proof) = sites[0];
                         assert_eq!(proof.source.span().line, 4);
                         let normal = match function.blocks[&site_block].terminator.as_ref().unwrap() {
                             MirInstruction::Invoke { normal_landing, .. } => *normal_landing,
@@ -84,7 +84,7 @@ fn borrowed_integer_comparison_rejects_forged_final_mir() {
                                     landing.instruction_spans.remove(index);
                                 }
                                 let operand = forged.blocks.get_mut(&normal).unwrap().instructions.iter_mut()
-                                    .find(|row| matches!(row, MirInstruction::Compare { dst, .. } if *dst == proof.result))
+                                    .find(|row| matches!(row, MirInstruction::Compare { dst, .. } if *dst == proof.append.value))
                                     .expect("ordered compare");
                                 let MirInstruction::Compare { op, lhs, rhs, .. } = operand else { unreachable!() };
                                 match mutation {

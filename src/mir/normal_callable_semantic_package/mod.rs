@@ -65,6 +65,7 @@ mod map_read_fact;
 mod map_read_fact_tests;
 mod model;
 mod ordinary_new_coseal;
+pub(in crate::mir) use ordinary_new_coseal::CheckedIntegerGuardV1;
 pub(crate) use ordinary_new_coseal::OrdinaryResultSourceLoanV1;
 pub(crate) use ordinary_new_coseal::{
     EntryFieldWriteSourceV1, OriginalFieldWriteSourceLoanV1, OwnedLocalFieldWriteSourceV1,

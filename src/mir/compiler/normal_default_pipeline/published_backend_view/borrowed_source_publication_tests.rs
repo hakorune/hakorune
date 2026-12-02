@@ -358,7 +358,7 @@ fn original_signed_ordering_keeps_its_checked_entry_view() {
                 let checks = crate::mir::verification::borrowed_integer_comparison::verified_sites(function)
                     .expect("the independent verifier matches the signed source comparison");
                 assert_eq!(checks.len(), 1);
-                assert_eq!(checks[0].1.source.operator(), crate::mir::CompareOp::Ge);
+                assert_eq!(checks[0].2.source.operator(), crate::mir::CompareOp::Ge);
                 Ok(())
             })
             .expect("the signed entry remains executable");
@@ -388,13 +388,15 @@ static box Main {
             let function = &view.module().functions["Counter.check/1"];
             let checks = crate::mir::verification::borrowed_integer_comparison::verified_sites(function)
                 .expect("the independent verifier matches the source comparison");
-            let [((block, _), proof)] = checks.as_slice() else {
+            let [((block, _), _, proof)] = checks.as_slice() else {
                 panic!("expected exactly one borrowed integer check");
             };
             assert_eq!(proof.source.span().line, 5);
             assert_eq!(proof.source.operator(), crate::mir::CompareOp::Gt);
+            let (lhs, rhs) = proof.original_operands();
+            let other = if proof.source.tagged_on_left() { rhs } else { lhs };
             assert!(function.blocks[block].instructions.iter().any(|instruction| {
-                instruction.dst_value() == Some(proof.other)
+                instruction.dst_value() == Some(other)
             }), "the receiver field is read before the potentially faulting check");
             let payload = view.issue_lifecycle_physical_abi_input()?;
             let wire = super::super::physical_program_json::emit_lifecycle_physical_abi_json(&payload)?;

@@ -95,9 +95,6 @@ impl CheckedCompareReuseV1 {
     > {
         self.carriers.observations()
     }
-    pub(in crate::mir::builder) fn records(&self) -> impl Iterator<Item = &Rc<Record>> {
-        self.records.values()
-    }
     pub(in crate::mir::builder) fn literal_observations(&self) -> impl Iterator<Item = (&Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareIntegerLiteralMaterializationV1>, Vec<Binding>)>{
         self.literals.observations()
     }

@@ -1,7 +1,6 @@
 //! Exact source-issued Return occurrence and its original checked Compare.
 //! Shared by independent module and published scans; never count-only admission.
 use super::*;
-use crate::mir::resolved_semantics::OwnedExprSiteV1;
 
 pub(super) struct IntegerReturnUse {
     formal: BindingRefV1,
@@ -18,19 +17,22 @@ pub(super) fn entry(
     source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1,
     function: &MirFunction,
-    compare_sites: &BTreeMap<OwnedExprSiteV1, Coordinate>,
+    compare_sites: &CompareSites,
 ) -> Result<(), String> {
-    let operands = state.compare_coordinates.as_ref();
     let missing = "[freeze:contract][ordinary-new/borrowed-return/compare-missing]";
     source.with_borrowed_ordinary_integer_returns_v1(
         owner,
         function,
-        |site, formal| {
-            let &guard = compare_sites.get(site).ok_or_else(|| missing.to_owned())?;
-            if !operands.and_then(|rows| rows.get(&formal)).is_some_and(|uses| uses.contains(&(guard, 0)) || uses.contains(&(guard, 1))) {
-                return Err("[freeze:contract][ordinary-new/borrowed-return/compare-correspondence]".into());
-            }
-            let compare = function.blocks[&guard.0].all_instructions().nth(guard.1)
+        |source_guard| {
+            let guard = integer_guard(
+                compare_sites,
+                source_guard,
+                "ordinary-new/borrowed-return/compare-missing",
+                "ordinary-new/borrowed-return/compare-correspondence",
+            )?;
+            let compare = function.blocks[&guard.0]
+                .all_instructions()
+                .nth(guard.1)
                 .ok_or_else(|| missing.to_owned())?;
             Ok((guard, (guard.0, compare.clone())))
         },
@@ -45,10 +47,7 @@ pub(super) fn entry(
                     IntegerReturnUse {
                         formal,
                         value,
-                        evidence: IntegerReturnEvidence::Compare {
-                            guard,
-                            compare: compare.clone(),
-                        },
+                        evidence: IntegerReturnEvidence::Compare { guard, compare: compare.clone() },
                     },
                 )
                 .is_some()
@@ -118,8 +117,7 @@ pub(super) fn observe(
     }
     match &expected.evidence {
         IntegerReturnEvidence::Compare { guard, .. }
-            if !dominates(guard.0, coordinate.0)
-                || guard.0 == coordinate.0 && guard.1 >= coordinate.1 =>
+            if !precedes(*guard, coordinate, dominates) =>
         {
             return Err(fault("borrowed-return/undominated-return"))
         }

@@ -14,19 +14,16 @@ pub(super) fn entry(
     source: &FinalizedRootSourceHandoffV1,
     owner: FunctionOwnerIdV1,
     function: &MirFunction,
-    compares: &BTreeMap<OwnedExprSiteV1, Coordinate>,
+    compares: &CompareSites,
 ) -> Result<(), String> {
     let entry = source.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-    for (call, ordinal, binding, formal, binary) in entry.guarded_argument_uses()? {
-        let guard = *compares
-            .get(&binary)
-            .ok_or_else(|| fault("borrowed-use/argument-guard-missing"))?;
-        if !state.compare_coordinates.as_ref().is_some_and(|rows| {
-            rows.get(&formal)
-                .is_some_and(|uses| uses.iter().any(|(coordinate, _)| *coordinate == guard))
-        }) {
-            return Err(fault("borrowed-use/argument-guard-formal"));
-        }
+    for (call, ordinal, binding, formal, source_guard) in entry.guarded_argument_uses()? {
+        let guard = integer_guard(
+            compares,
+            source_guard,
+            "borrowed-use/argument-guard-missing",
+            "borrowed-use/argument-guard-formal",
+        )?;
         if state
             .guarded_arguments
             .sources
@@ -99,10 +96,7 @@ pub(super) fn observe(
             .expected
             .get(&(coordinate.0, coordinate.1, ordinal))
     {
-        if *expected != formal
-            || !dominates(guard.0, coordinate.0)
-            || (guard.0 == coordinate.0 && guard.1 >= coordinate.1)
-        {
+        if *expected != formal || !precedes(*guard, coordinate, dominates) {
             return Err(fault("borrowed-use/guarded-call-dominance"));
         }
     }
