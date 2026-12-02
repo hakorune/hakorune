@@ -38,7 +38,7 @@
      "src/mir/builder/ops/comparison.rs"
     ],
     "anchors": [
-     "src/mir/builder/ops/comparison.rs:156:borrowed_integer_comparisons"
+     "src/mir/builder/ops/comparison.rs:162:borrowed_integer_comparisons"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -49,7 +49,7 @@
      "src/mir/builder/normal_default_root_final_validation.rs"
     ],
     "anchors": [
-     "src/mir/verification/borrowed_integer_comparison.rs:25:borrowed_integer_comparisons",
+     "src/mir/verification/borrowed_integer_comparison.rs:37:borrowed_integer_comparisons",
      "src/mir/builder/normal_default_root_final_validation.rs:110:borrowed_integer_comparisons"
     ],
     "count": 2
