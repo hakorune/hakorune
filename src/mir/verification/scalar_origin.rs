@@ -81,12 +81,7 @@ impl<'geometry, 'module> FinishedI64OriginsV1<'geometry, 'module> {
         }
         // Guard the existing CFG helper's invariant before it reads terminators.
         for (block, body) in &function.blocks {
-            if body
-                .terminator
-                .as_ref()
-                .is_some_and(|row| !body.is_terminator(row))
-                || body.instructions.iter().any(|row| body.is_terminator(row))
-            {
+            if !cfg::terminators_in_place(body) {
                 return Err(vec![VerificationError::ControlFlowError {
                     block: *block,
                     reason: "Invalid terminator placement".into(),

@@ -52,7 +52,10 @@ pub(super) fn verify(
             _ => None,
         })
         .collect();
-    if !shared_blocks.is_empty() {
+    if let Some((block, ..)) = shared_blocks.first() {
+        if counted_slots.is_some() {
+            return Err(OwnershipSsaErrorV1::InvalidCountedCfg { block: *block });
+        }
         // These structural checks are independent of ambient verifier flags.
         if !geometry.ssa_errors().is_empty() || !geometry.dominance_errors().is_empty() {
             return Err(OwnershipSsaErrorV1::InvalidSharedCfg {
@@ -576,11 +579,10 @@ pub(super) fn verify(
                     return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: normal, value });
                 }
             }
-            let edge_live =
-                transfer_phi_edge(function, block_id, successor, &kinds, abi, &before_phi)?;
-            if counted_slots.is_some() {
-                counted::transfer_object_phi_edge(function, block_id, successor, &kinds, abi, &mut edge_objects)?;
-            }
+            let edge_live = transfer_phi_edge(
+                function, block_id, successor, &kinds, abi, &before_phi,
+                counted_slots.as_ref().map(|_| &mut edge_objects),
+            )?;
             let edge_state = (edge_live, edge_objects, edge_shared);
             match entries.get(&successor) {
                 Some(existing) if existing != &edge_state => {

@@ -22,6 +22,7 @@ mod awaits;
 mod barrier;
 pub(in crate::mir) mod borrowed_integer_comparison;
 mod cfg;
+pub(in crate::mir) use cfg::check_complete_control_flow;
 mod contract_carriers;
 pub(crate) mod local_slot_writes;
 mod fastmem;

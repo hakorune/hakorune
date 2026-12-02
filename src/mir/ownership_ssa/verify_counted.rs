@@ -69,30 +69,14 @@ pub(super) fn slots(
     {
         return Err(OwnershipSsaErrorV1::InvalidCountedCfg { block: entry });
     }
-    for block in function.blocks.values() {
-        let successors = block.successors_from_terminator();
-        if block.terminator.is_none()
-            || block.successors != successors
-            || successors
-                .iter()
-                .any(|target| !function.blocks.contains_key(target))
-            || block
-                .instructions
-                .iter()
-                .any(|instruction| block.is_terminator(instruction))
-            || matches!(
-                &block.terminator,
-                Some(MirInstruction::Invoke {
-                    operation: InvokeOperation::Shared(_),
-                    ..
-                })
-            )
-            || matches!(&block.terminator, Some(MirInstruction::Invoke {
-                normal_landing, fault_landing, ..
-            }) if normal_landing == fault_landing)
-        {
-            return Err(OwnershipSsaErrorV1::InvalidCountedCfg { block: block.id });
-        }
+    if let Err(errors) = crate::mir::verification::check_complete_control_flow(function) {
+        let block = match errors.first() {
+            Some(crate::mir::verification_types::VerificationError::ControlFlowError {
+                block, ..
+            }) => *block,
+            _ => entry,
+        };
+        return Err(OwnershipSsaErrorV1::InvalidCountedCfg { block });
     }
     let mut result = LiveSet::new();
     for operation in operations {
@@ -180,50 +164,4 @@ pub(super) fn invoke(
             Ok(None)
         }
     }
-}
-
-/// The normal owned PHI transfer has checked simultaneous consumes/produces.
-pub(super) fn transfer_object_phi_edge(
-    function: &MirFunction,
-    source: BasicBlockId,
-    target: BasicBlockId,
-    kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
-    abi: &OwnershipFunctionAbiV1,
-    objects: &mut ObjectStates,
-) -> Result<(), OwnershipSsaErrorV1> {
-    let mut transferred = Vec::new();
-    for instruction in &function.blocks[&target].instructions {
-        let MirInstruction::Phi { dst, inputs, .. } = instruction else {
-            continue;
-        };
-        if kinds.get(dst) != Some(&MirOwnershipKindV1::Owned) {
-            continue;
-        }
-        let value = inputs
-            .iter()
-            .find(|(pred, _)| *pred == source)
-            .map(|(_, value)| *abi.aliases().get(value).unwrap_or(value))
-            .ok_or(OwnershipSsaErrorV1::PhiInputMissing {
-                source,
-                target,
-                dst: *dst,
-            })?;
-        let row = objects
-            .remove(&value)
-            .filter(|(_, stage)| matches!(stage, ObjectStage::Published | ObjectStage::Retained))
-            .ok_or(OwnershipSsaErrorV1::InvalidCountedSlot {
-                block: source,
-                value,
-            })?;
-        transferred.push((*dst, row));
-    }
-    for (value, row) in transferred {
-        if objects.insert(value, row).is_some() {
-            return Err(OwnershipSsaErrorV1::InvalidCountedSlot {
-                block: target,
-                value,
-            });
-        }
-    }
-    Ok(())
 }
