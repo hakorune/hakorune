@@ -426,7 +426,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if assignments.len() != uses.assignments().len()
             || uses.assignments().iter().any(|(site, _)| !assignments.contains(site)) {
             if crate::config::env::builder_debug_enabled() {
-                let missing: Vec<_> = uses.assignments().iter().filter(|(site, _)| !assignments.contains(site)).collect();
+                let missing: Vec<_> = uses.assignments().iter().filter(|(site, _)| !assignments.contains(*site)).collect();
                 eprintln!("[input-use] owner={:?} missing-assignments={missing:?}", contract.owner);
             }
             input_use_pending!("assignments")

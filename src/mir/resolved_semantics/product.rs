@@ -3,7 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use hakorune_mir_core::BindingId;
 
-use super::body_shape::{VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedMethodCallSourceV1};
+use super::body_shape::{
+    ResolvedMethodCallArgumentSourceV1, VerifiedResolvedBodyShapeInventoryV1,
+    VerifiedResolvedMethodCallSourceV1,
+};
 use super::brand_source_relation::VerifiedBrandCallSourceRelationV1;
 use super::direct_call::{ResolvedDirectCallObservationV1, ResolvedDirectCallTargetV1};
 use super::enum_variant_demand::EnumVariantAdmissionV1;
@@ -317,6 +320,32 @@ impl VerifiedResolvedFunctionV1 {
         site: &SourceExprSiteV1,
     ) -> Option<&VerifiedResolvedMethodCallSourceV1> {
         self.core.data.method_calls.get(site).map(std::sync::Arc::as_ref)
+    }
+
+    /// Read the immediate parent method and its checked actual by source site.
+    /// Method rows already have unique sites and dense, exact argument order.
+    pub(crate) fn method_argument_at(
+        &self,
+        site: &SourceExprSiteV1,
+    ) -> Result<Option<(&VerifiedResolvedMethodCallSourceV1, &ResolvedMethodCallArgumentSourceV1)>, ()> {
+        let Some((SourcePathSegmentV1::Argument(ordinal), parent)) =
+            site.node().segments().split_last()
+        else {
+            return Ok(None);
+        };
+        let Some(call) = self.core.data.method_calls.get(parent).map(std::sync::Arc::as_ref) else {
+            return Ok(None);
+        };
+        let argument = call.arguments().get(*ordinal as usize).ok_or(())?;
+        if call.owner() != self.owner()
+            || call.site().node().segments() != parent
+            || call.arguments().len() != call.arity() as usize
+            || argument.ordinal() != *ordinal
+            || argument.site() != site
+        {
+            return Err(());
+        }
+        Ok(Some((call, argument)))
     }
 
     /// Retain the resolver's SAME immutable source row, not a reconstructed call.
