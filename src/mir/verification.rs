@@ -31,7 +31,7 @@ mod hako_alloc_page_lifecycle;
 mod inline_required;
 mod invoke;
 pub(in crate::mir) use invoke::{
-    check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
+    check_object_end, check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
     requires_dynamic_field_source_uses,
 };
 mod legacy;

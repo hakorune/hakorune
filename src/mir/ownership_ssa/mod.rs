@@ -14,9 +14,13 @@ pub(crate) use model::{
     FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1,
     OwnershipFunctionOwnerV1, OwnershipOperationKindV1, VerifiedOwnershipSsaV1,
 };
-pub(crate) use published_homes::verify_published_object_homes_v1;
+pub(crate) use published_homes::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
 
 use crate::mir::MirFunction;
+
+pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
+    verify::counted::counted_operations(function).next().is_some()
+}
 
 pub(crate) fn verify_ownership_ssa_v1(
     function: &MirFunction,

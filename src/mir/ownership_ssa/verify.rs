@@ -1,5 +1,7 @@
 #[path = "verify_transfers.rs"]
 mod transfers;
+#[path = "verify_counted.rs"]
+pub(super) mod counted;
 use super::classify::classify;
 use super::error::OwnershipSsaErrorV1;
 use super::model::{
@@ -15,6 +17,7 @@ type LiveSet = BTreeSet<ValueId>;
 enum ObjectStage {
     Unpublished,
     Published,
+    Retained,
     BirthFaulted,
 }
 type ObjectStates = BTreeMap<ValueId, (hakorune_mir_defs::CanonicalObjectIdV1, ObjectStage)>;
@@ -30,6 +33,7 @@ pub(super) fn verify(
     module: Option<&crate::mir::MirModule>,
 ) -> Result<VerifiedOwnershipSsaV1, OwnershipSsaErrorV1> {
     let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
+    let counted_slots = counted::slots(function, &geometry, abi, module)?;
     let shared_blocks: Vec<_> = function
         .blocks
         .iter()
@@ -80,7 +84,7 @@ pub(super) fn verify(
     let managed_string_checked_in_module = module
         .and_then(|module| module.functions.get(&function.signature.name))
         .is_some_and(|same| std::ptr::eq(same, function));
-    let mut kinds = classify(function, abi, managed_string_checked_in_module)?;
+    let mut kinds = classify(function, abi, managed_string_checked_in_module, counted_slots.as_ref())?;
     let reachable = geometry.reachable();
     for block in function.blocks.keys().copied() {
         // Catch setup contributes reachability, not a managed ownership entry
@@ -92,7 +96,7 @@ pub(super) fn verify(
     }
     reject_edge_arguments(function)?;
     verify_phi_predecessors(function, geometry.predecessors())?;
-    verify_instruction_kinds(function, &kinds, abi)?;
+    verify_instruction_kinds(function, &kinds, abi, counted_slots.as_ref())?;
 
     let initial = function
         .params
@@ -134,6 +138,12 @@ pub(super) fn verify(
         let (mut live, mut objects, mut shared) = entries[&block_id].clone();
         let block = &function.blocks[&block_id];
         for instruction in &block.instructions {
+            if let MirInstruction::Copy { dst, src } = instruction {
+                if counted_slots.as_ref().is_some_and(|slots| slots.contains(dst)) {
+                    counted::copy_support(block_id, *src, abi, &live, &objects)?;
+                    continue;
+                }
+            }
             if abi.owner().is_source()
                 && matches!(
                     instruction,
@@ -210,6 +220,7 @@ pub(super) fn verify(
             }
         }
         let mut birth = None;
+        let mut retained = None;
         if let Some(terminator) = &block.terminator {
             if let MirInstruction::Return { value: Some(value) } = terminator {
                 let token = *abi.aliases().get(value).unwrap_or(value);
@@ -231,6 +242,11 @@ pub(super) fn verify(
                     use crate::mir::instruction::InvokeOperation;
                     let token = |value: &ValueId| *abi.aliases().get(value).unwrap_or(value);
                     match operation {
+                        InvokeOperation::CountedBox(operation) => {
+                            retained = counted::invoke(block_id, operation, &geometry, abi,
+                                &mut live, &mut objects)?
+                                .map(|value| (value, operation.object(), *normal_landing));
+                        }
                         InvokeOperation::Birth(row) => {
                             if normal_landing == fault_landing
                                 || !function.blocks.contains_key(normal_landing)
@@ -442,7 +458,11 @@ pub(super) fn verify(
                     }
                 }
             }
-            process_terminator(block_id, terminator, abi, &kinds, &mut live)?;
+            if !matches!(terminator, MirInstruction::Invoke {
+                operation: crate::mir::instruction::InvokeOperation::CountedBox(_), ..
+            }) {
+                process_terminator(block_id, terminator, abi, &kinds, &mut live)?;
+            }
         }
 
         if block.successors.is_empty() {
@@ -521,7 +541,7 @@ pub(super) fn verify(
                     }
                 }
             }
-            if abi.owner().is_source() {
+            if abi.owner().is_source() && counted_slots.is_none() {
                 transfer_shared_phi_edge(
                     function,
                     block_id,
@@ -549,8 +569,18 @@ pub(super) fn verify(
                         ObjectStage::BirthFaulted
                     };
             }
+            if let Some((value, object, normal)) = retained.filter(|(_, _, normal)| *normal == successor) {
+                if !before_phi.insert(value)
+                    || edge_objects.insert(value, (object, ObjectStage::Retained)).is_some()
+                {
+                    return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: normal, value });
+                }
+            }
             let edge_live =
                 transfer_phi_edge(function, block_id, successor, &kinds, abi, &before_phi)?;
+            if counted_slots.is_some() {
+                counted::transfer_object_phi_edge(function, block_id, successor, &kinds, abi, &mut edge_objects)?;
+            }
             let edge_state = (edge_live, edge_objects, edge_shared);
             match entries.get(&successor) {
                 Some(existing) if existing != &edge_state => {

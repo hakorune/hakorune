@@ -5,6 +5,7 @@ pub(super) fn verify_instruction_kinds(
     function: &MirFunction,
     kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
     abi: &OwnershipFunctionAbiV1,
+    counted_slots: Option<&LiveSet>,
 ) -> Result<(), OwnershipSsaErrorV1> {
     for block in function.blocks.values() {
         for instruction in &block.instructions {
@@ -27,7 +28,8 @@ pub(super) fn verify_instruction_kinds(
                 }
                 MirInstruction::Copy { src, .. }
                     if kinds.get(src) == Some(&MirOwnershipKindV1::Owned)
-                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.aliases().get(dst) == Some(src)) =>
+                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.aliases().get(dst) == Some(src)
+                            || counted_slots.is_some_and(|slots| slots.contains(dst))) =>
                 {
                     return Err(OwnershipSsaErrorV1::CopyOnOwned {
                         block: block.id,

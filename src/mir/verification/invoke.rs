@@ -19,6 +19,7 @@ mod map;
 mod null_compare;
 #[path = "invoke_object_end.rs"]
 mod object_end;
+pub(in crate::mir) use object_end::check as check_object_end;
 #[path = "invoke_owned_array.rs"]
 mod owned_array;
 #[path = "invoke_string.rs"]

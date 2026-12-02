@@ -20,6 +20,7 @@ pub use construction_target::ConstructionTarget;
 
 mod invoke;
 pub use invoke::{
+    CountedBoxInvokeOperation,
     BirthArgumentV1, BirthInvokeV1, ArrayElementWriteValueV1, FieldSetModeV1, DynamicFieldSetContractV1,
     DynamicFieldValueTagV1, DynamicFieldResidenceV1, DynamicFieldWriteIntentV1,
     FieldResidenceEndModeV1, ObjectEndStepV1, FaultFrameMode, BorrowedResultSupportV1, BorrowedResultAccessV1,

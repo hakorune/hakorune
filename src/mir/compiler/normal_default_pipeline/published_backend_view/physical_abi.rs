@@ -3,7 +3,11 @@
 //! This is a physical join of already-issued products.  It neither allocates a
 //! layout nor interprets source meaning.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+
+#[path = "physical_abi_object_refs.rs"]
+mod object_refs;
+use object_refs::referenced_objects;
 #[path = "physical_abi_birth_actuals.rs"]
 mod birth_actuals;
 use birth_actuals::{BorrowedBirthActualTransportV1, ObjectBirthActualTransportV1};
@@ -71,6 +75,8 @@ pub(crate) enum PublishedLifecycleCheckedOperationKindV1 {
     SharedClone,
     SharedBorrow,
     SharedRelease,
+    CountedRetain,
+    CountedRelease,
     OwnedArrayClaim,
     OwnedArrayAppend,
     OwnedArrayGet,
@@ -171,6 +177,10 @@ impl PublishedLifecycleCheckedOperationKindV1 {
             InvokeOperation::HomeRelease { .. } => Some(Self::HomeRelease),
             InvokeOperation::HomeReleaseIfLive { .. } => Some(Self::HomeReleaseIfLive),
             InvokeOperation::ObjectEndIfOwned { .. } => Some(Self::ObjectEndIfOwned),
+            InvokeOperation::CountedBox(operation) => Some(match operation {
+                crate::mir::instruction::CountedBoxInvokeOperation::Retain { .. } => Self::CountedRetain,
+                crate::mir::instruction::CountedBoxInvokeOperation::Release { .. } => Self::CountedRelease,
+            }),
             InvokeOperation::OwnedFieldResidenceRelease { .. } => {
                 Some(Self::FieldResidenceRelease)
             }
@@ -639,107 +649,6 @@ impl<'module> PublishedMirBackendView<'module> {
             },
         })
     }
-
-
-}
-
-fn referenced_objects(
-    program: &PublishedLifecyclePhysicalProgramV1<'_>,
-) -> Result<BTreeSet<u32>, String> {
-    let mut ids = program.dynamic_dispatch_layout_ids_v1().collect::<BTreeSet<_>>();
-    for function in program.functions() {
-        for block in function.blocks() {
-            for row in block
-                .instructions()
-                .iter()
-                .copied()
-                .chain(std::iter::once(block.terminator()))
-            {
-                match row.instruction() {
-                    MirInstruction::ObjectFieldGet { field, .. } => {
-                        ids.insert(field.object().declaration_index());
-                    }
-                    MirInstruction::FieldGet { .. } => {
-                        let field = row
-                            .field_ref()
-                            .ok_or_else(|| fault("field-get-route-missing"))?;
-                        ids.insert(field.object().declaration_index());
-                    }
-                    MirInstruction::Invoke { operation, .. } => match operation {
-                        InvokeOperation::Map(MapInvokeOperation::InstallIndexed {
-                            object, ..
-                        })
-                        | InvokeOperation::NewBox { object }
-                        | InvokeOperation::HomeRelease { object, .. }
-                        | InvokeOperation::HomeReleaseIfLive { object, .. }
-                        | InvokeOperation::ReclaimUnpublished { object, .. } => {
-                            ids.insert(object.declaration_index());
-                        }
-                        InvokeOperation::Map(MapInvokeOperation::FieldInstallIndexed { field, object, .. } | MapInvokeOperation::FieldDeleteIndexed { field, object, .. }) => {
-                            ids.insert(field.object().declaration_index());
-                            ids.insert(object.declaration_index());
-                        }
-                        InvokeOperation::ObjectEndIfOwned { object, end, .. } => {
-                            ids.insert(object.declaration_index());
-                            for step in end.iter() {
-                                match step {
-                                    crate::mir::instruction::ObjectEndStepV1::FieldResidence { field, .. } => { ids.insert(field.object().declaration_index()); }
-                                    crate::mir::instruction::ObjectEndStepV1::ObjectField { field, child } => {
-                                        ids.insert(field.object().declaration_index());
-                                        ids.insert(child.declaration_index());
-                                    }
-                                    crate::mir::instruction::ObjectEndStepV1::ReleaseOuter => {},
-                                }
-                            }
-                        }
-                        InvokeOperation::FieldGet { field, .. }
-                        | InvokeOperation::FieldSet { field, .. }
-                        | InvokeOperation::OwnedFieldResidenceRelease { field, .. } => {
-                            ids.insert(field.object().declaration_index());
-                        }
-                        InvokeOperation::OwnedObjectFieldRelease { field, child, .. }
-                        | InvokeOperation::ObjectFieldBorrow { field, child, .. }
-                        | InvokeOperation::ObjectFieldSet { field, child, .. } => {
-                            ids.insert(field.object().declaration_index());
-                            ids.insert(child.declaration_index());
-                        }
-                        InvokeOperation::Shared(operation) => {
-                            let descriptor = operation.descriptor();
-                            ids.insert(descriptor.payload.declaration_index());
-                            for step in descriptor.end.iter() {
-                                match step {
-                                    crate::mir::instruction::ObjectEndStepV1::FieldResidence { field, .. } => { ids.insert(field.object().declaration_index()); }
-                                    crate::mir::instruction::ObjectEndStepV1::ObjectField { field, child } => { ids.insert(field.object().declaration_index()); ids.insert(child.declaration_index()); }
-                                    crate::mir::instruction::ObjectEndStepV1::ReleaseOuter => {}
-                                }
-                            }
-                        }
-                        InvokeOperation::OwnedArray(operation) => {
-                            ids.insert(operation.descriptor().object().declaration_index());
-                        }
-                        InvokeOperation::Birth(_)
-                        | InvokeOperation::Call { .. }
-                        | InvokeOperation::Map(_)
-                        | InvokeOperation::String(_)
-                        | InvokeOperation::DynamicInvocation(_)
-                        | InvokeOperation::DynamicArrayGet { .. }
-                        | InvokeOperation::DynamicCarrierInteger { .. }
-                        | InvokeOperation::DynamicBorrowedInteger { .. }
-                        | InvokeOperation::DynamicMaterializeBorrowed { .. }
-                        | InvokeOperation::DynamicCarrierSubI64 { .. }
-                        | InvokeOperation::DynamicCarrierEnd { .. }
-                        | InvokeOperation::DynamicCarrierArray(_) => {}
-                        InvokeOperation::IntrinsicArrayNew
-                        | InvokeOperation::ScriptArgumentsNew { .. }
-                        | InvokeOperation::ArrayStateContractClaim { .. }
-                        | InvokeOperation::ArrayElementWrite { .. } => {}
-                    },
-                    _ => {}
-                }
-            }
-        }
-    }
-    Ok(ids)
 }
 
 fn fault(reason: &str) -> String {

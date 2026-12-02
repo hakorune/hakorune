@@ -21,33 +21,15 @@ pub(super) fn encode_invoke(
 ) -> Result<Value, String> {
     Ok(match operation {
         InvokeOperation::ObjectEndIfOwned { object, value: ended, end } => {
-            use crate::mir::instruction::ObjectEndStepV1 as Step;
-            let steps = end.iter().map(|step| match step {
-                Step::FieldResidence { mode, field } => json!({ "kind": match mode {
-                    crate::mir::instruction::FieldResidenceEndModeV1::ArrayResidence => "array_field",
-                    crate::mir::instruction::FieldResidenceEndModeV1::DynamicResidence => "dynamic_field",
-                },
-                    "field_ordinal": field.declaration_ordinal() }),
-                Step::ObjectField { field, child } => json!({ "kind": "object_field",
-                    "field_ordinal": field.declaration_ordinal(),
-                    "child_object_id": child.declaration_index() }),
-                Step::ReleaseOuter => json!({ "kind": "release_outer" }),
-            }).collect::<Vec<_>>();
+            let steps = encode_end(end);
             with_site(json!({ "kind": "object_end_if_owned",
                 "object_id": object.declaration_index(), "value": value(ended), "end": steps }),
                 required_site(diagnostic_site, true)?)?
         }
         InvokeOperation::Shared(operation) => {
-            use crate::mir::instruction::{ObjectEndStepV1 as Step, SharedInvokeOperation as Op};
+            use crate::mir::instruction::SharedInvokeOperation as Op;
             let descriptor = operation.descriptor();
-            let steps = descriptor.end.iter().map(|step| match step {
-                Step::FieldResidence { mode, field } => json!({"kind": match mode {
-                    crate::mir::instruction::FieldResidenceEndModeV1::ArrayResidence => "array_field",
-                    crate::mir::instruction::FieldResidenceEndModeV1::DynamicResidence => "dynamic_field",
-                }, "field_ordinal": field.declaration_ordinal()}),
-                Step::ObjectField { field, child } => json!({"kind":"object_field", "field_ordinal":field.declaration_ordinal(), "child_object_id":child.declaration_index()}),
-                Step::ReleaseOuter => json!({"kind":"release_outer"}),
-            }).collect::<Vec<_>>();
+            let steps = encode_end(&descriptor.end);
             let (kind, operand) = match operation {
                 Op::New { payload, .. } => ("shared_new", payload),
                 Op::Clone { handle, .. } => ("shared_clone", handle),
@@ -55,6 +37,22 @@ pub(super) fn encode_invoke(
                 Op::Release { handle, .. } => ("shared_release", handle),
             };
             with_site(json!({"kind":kind, "value":value(operand), "object_id":descriptor.payload.declaration_index(), "profile":"thread_local_v1", "abi":1, "end":steps}), required_site(diagnostic_site, true)?)?
+        }
+        InvokeOperation::CountedBox(operation) => {
+            use crate::mir::instruction::CountedBoxInvokeOperation as Op;
+            let mut wire = json!({
+                "kind": match operation {
+                    Op::Retain { .. } => "counted_box_retain",
+                    Op::Release { .. } => "counted_box_release",
+                },
+                "object_id": operation.object().declaration_index(),
+                "value": operation.value().0,
+                "nullable": operation.nullable(),
+            });
+            if let Op::Release { end, .. } = operation {
+                wire["end"] = json!(encode_end(end));
+            }
+            with_site(wire, required_site(diagnostic_site, true)?)?
         }
         InvokeOperation::OwnedArray(operation) => {
             use crate::mir::instruction::OwnedArrayInvokeOperation as Op;
@@ -472,4 +470,20 @@ fn with_site(mut operation: Value, site: Option<u64>) -> Result<Value, String> {
 /// Shared descriptor spelling; only the Call/source owners issue an operand.
 pub(super) fn encode_string_operand_v1(operand: &crate::mir::instruction::StringInvokeOperand) -> Value {
     json!(operand)
+}
+
+/// One wire owner for complete End plans, shared by all typed operations.
+fn encode_end(end: &[crate::mir::instruction::ObjectEndStepV1]) -> Vec<Value> {
+    use crate::mir::instruction::{FieldResidenceEndModeV1 as Mode, ObjectEndStepV1 as Step};
+    end.iter().map(|step| match step {
+        Step::FieldResidence { mode, field } => json!({
+            "kind": match mode { Mode::ArrayResidence => "array_field", Mode::DynamicResidence => "dynamic_field" },
+            "field_ordinal": field.declaration_ordinal(),
+        }),
+        Step::ObjectField { field, child } => json!({
+            "kind":"object_field", "field_ordinal":field.declaration_ordinal(),
+            "child_object_id":child.declaration_index(),
+        }),
+        Step::ReleaseOuter => json!({"kind":"release_outer"}),
+    }).collect()
 }
