@@ -3,7 +3,6 @@
 //! Responsibility: Type definitions for LoopForm variable representations
 //! - CarrierVariable: Loop-carried dependencies (modified in loop)
 //! - PinnedVariable: Loop-invariant parameters
-//! - LoopBypassFlags: Bypass control flags
 
 use crate::mir::ValueId;
 
@@ -32,40 +31,9 @@ pub struct PinnedVariable {
     pub header_phi: ValueId,  // PHI node allocated in header block
 }
 
-/// Phase 27.4-C Refactor: JoinIR Loop φ bypass flags
-///
-/// Controls bypass behavior for Header and Exit PHI nodes.
-/// Future: Will be integrated with JoinIR Exit φ bypass (Phase 27.6-2).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct LoopBypassFlags {
-    /// Header φ bypass enabled
-    pub header: bool,
-    // Phase 30: exit field removed (completely unused, will be replaced by JoinIR)
-}
-
-impl LoopBypassFlags {
-    /// Create new bypass flags with all disabled
-    pub fn new() -> Self {
-        Self::default()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_bypass_flags_default() {
-        let flags = LoopBypassFlags::new();
-        assert!(!flags.header);
-    }
-
-    #[test]
-    fn test_bypass_flags_all_enabled() {
-        let mut flags = LoopBypassFlags::new();
-        flags.header = true;
-        assert!(flags.header);
-    }
 
     #[test]
     fn test_carrier_variable_creation() {

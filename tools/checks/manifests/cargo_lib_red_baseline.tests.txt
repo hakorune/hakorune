@@ -2708,8 +2708,6 @@ mir::instruction::tests::test_weakref_load_instruction
 mir::instruction::tests::test_weakref_new_instruction
 mir::instruction::tests::typed_call_used_values_project_callee_operands_before_args
 mir::instruction_introspection::tests::mir14_instruction_count_is_14
-mir::join_ir::tests::test_join_function_creation
-mir::join_ir::tests::test_join_module
 mir::join_ir_ops::tests::test_eval_compare_bool_eq
 mir::join_ir_ops::tests::test_eval_compare_bool_lt_error
 mir::join_ir_ops::tests::test_eval_compare_int_eq
@@ -4061,19 +4059,7 @@ mir::phi_core::copy_type_propagator::tests::test_no_propagation_when_src_unknown
 mir::phi_core::copy_type_propagator::tests::test_single_copy_propagation
 mir::phi_core::loop_snapshot_merge::tests::loop_exit_merge_keeps_only_actual_predecessors
 mir::phi_core::loop_snapshot_merge::tests::test_merge_exit_with_classification_skips_body_local_internal
-mir::phi_core::loopform::context::tests::test_context_alloc_multiple
-mir::phi_core::loopform::context::tests::test_context_current_counter
-mir::phi_core::loopform::context::tests::test_context_ensure_after
-mir::phi_core::loopform::context::tests::test_context_new_empty
-mir::phi_core::loopform::context::tests::test_context_new_with_existing_vars
-mir::phi_core::loopform::context::tests::test_context_new_with_params
-mir::phi_core::loopform::context::tests::test_context_next_value
-mir::phi_core::loopform::utils::tests::test_get_loop_bypass_flags
-mir::phi_core::loopform::utils::tests::test_is_joinir_exit_bypass_target
 mir::phi_core::loopform::utils::tests::test_is_loopform_debug_enabled
-mir::phi_core::loopform::utils::tests::test_joinir_exit_bypass_enabled
-mir::phi_core::loopform::variable_models::tests::test_bypass_flags_all_enabled
-mir::phi_core::loopform::variable_models::tests::test_bypass_flags_default
 mir::phi_core::loopform::variable_models::tests::test_carrier_variable_creation
 mir::phi_core::loopform::variable_models::tests::test_pinned_variable_creation
 mir::phi_core::phi_type_resolver::tests::resolver_filters_unknown_and_void_types
@@ -4362,7 +4348,6 @@ mir::resolved_semantics::shadow::scope_container_tests::fastmem_region_is_inline
 mir::resolved_semantics::shadow::scope_container_tests::program_block_inside_loop_keeps_the_enclosing_break_target
 mir::resolved_semantics::shadow::scope_container_tests::standalone_program_has_exact_lexical_lifetime_and_source_coverage
 mir::resolved_semantics::shadow::scope_container_tests::task_scope_is_inline_execution_with_real_lexical_lifetime
-mir::resolved_semantics::shadow::tests::accepted_vocabulary_is_closed_and_reviewable
 mir::resolved_semantics::shadow::tests::all_initializers_precede_all_bindings_in_multi_local
 mir::resolved_semantics::shadow::tests::assignment_to_undefined_binding_rejects_before_rhs
 mir::resolved_semantics::shadow::tests::body_local_may_shadow_parameter_but_not_a_body_sibling
