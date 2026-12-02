@@ -4,6 +4,7 @@ use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use super::borrowed_formal_actuals::PreparedBorrowedFormalActualV1;
 use super::borrowed_formal_source::PreparedBorrowedFormalIngressV1;
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
 use crate::mir::normal_callable_semantic_package::{
     SelectedCallableLoweringInputRefV1, SelectedCallableSemanticRefV1,
@@ -116,12 +117,12 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
         }
     }
     /// Checked-compare operand admissions this owner's draft proved:
-    /// `(binding, formal, binary site)` rows under the operation owner's
+    /// `(formal, binary site, operand site)` rows under the operation owner's
     /// `Greater(NormalInteger, NormalInteger)` envelope. Admission evidence
     /// only; publication still counts the exact physical operand uses.
     pub(crate) fn compare_uses(
         &self,
-    ) -> impl Iterator<Item = (BindingRefV1, BindingRefV1, &OwnedExprSiteV1)> {
+    ) -> impl Iterator<Item = (BindingRefV1, &OwnedExprSiteV1, &OwnedExprSiteV1)> {
         let definition = match &self.evidence {
             EntryStructureEvidenceV1::OriginalInputs { tagged: true, .. } =>
                 self.source.source_definition_for(self.owner),
@@ -132,21 +133,21 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
                 super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand {
                     binary,
                     ..
-                } => Some((row.binding, row.formal, binary)),
+                } => Some((row.formal, binary, &row.site)),
                 _ => None,
             })
     }
     /// Exact Return source rows, tied to the SAME original Compare receipt.
     /// This lends source correspondence only; final dominance is checked independently.
-    pub(crate) fn integer_return_uses(
+    pub(in crate::mir) fn integer_return_uses(
         &self,
     ) -> Result<
         Vec<(
             BindingRefV1,
             BindingRefV1,
             crate::mir::resolved_semantics::SourceStmtSiteV1,
-            OwnedExprSiteV1,
-            OwnedExprSiteV1,
+            &OwnedExprSiteV1,
+            &CheckedIntegerGuardV1,
         )>,
         String,
     > {
@@ -172,8 +173,8 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
                 row.binding,
                 row.formal,
                 exit.clone(),
-                row.site.clone(),
-                guard.binary().clone(),
+                &row.site,
+                guard.as_ref(),
             ));
         }
         Ok(returns)
@@ -258,7 +259,7 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
     }
     /// Exact guarded outgoing uses tied to their original Compare source.
     /// This is source correspondence; final consumers prove physical dominance.
-    pub(crate) fn guarded_argument_uses(
+    pub(in crate::mir) fn guarded_argument_uses(
         &self,
     ) -> Result<
         Vec<(
@@ -266,7 +267,7 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
             u32,
             BindingRefV1,
             BindingRefV1,
-            OwnedExprSiteV1,
+            &CheckedIntegerGuardV1,
         )>,
         String,
     > {
@@ -288,7 +289,7 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
                 *ordinal,
                 row.binding,
                 row.formal,
-                fact.guard_binary().clone(),
+                fact.guard(),
             ));
         }
         Ok(uses)

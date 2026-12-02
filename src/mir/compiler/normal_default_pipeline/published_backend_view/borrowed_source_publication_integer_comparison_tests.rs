@@ -84,7 +84,7 @@ fn borrowed_integer_comparison_rejects_forged_final_mir() {
                                     landing.instruction_spans.remove(index);
                                 }
                                 let operand = forged.blocks.get_mut(&normal).unwrap().instructions.iter_mut()
-                                    .find(|row| matches!(row, MirInstruction::Compare { dst, .. } if *dst == proof.result))
+                                    .find(|row| matches!(row, MirInstruction::Compare { dst, .. } if *dst == proof.append.value))
                                     .expect("ordered compare");
                                 let MirInstruction::Compare { op, lhs, rhs, .. } = operand else { unreachable!() };
                                 match mutation {

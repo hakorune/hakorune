@@ -27,12 +27,16 @@ pub(super) fn entry(
             return Err(fault("borrowed-use/mul-binding"));
         };
         let operands = [*lhs, *rhs];
-        let views = loan.checked_views();
         // The finalized source visitor has closed literal/call sides against
         // their original producers. Only checked views consume formal guards.
-        for (side, formal, guard_site) in views {
-            let guard = integer_guard(compare_sites, &guard_site, formal,
-                "borrowed-use/mul-guard-missing", "borrowed-use/mul-guard-formal")?;
+        for (side, source_guard) in loan.checked_views() {
+            let (_, formal) = source_guard.site_and_formal();
+            let guard = integer_guard(
+                compare_sites,
+                source_guard,
+                "borrowed-use/mul-guard-missing",
+                "borrowed-use/mul-guard-formal",
+            )?;
             let copy = copies[side]
                 .as_ref()
                 .map(|binding| exact_coordinate(function, binding))
@@ -78,8 +82,7 @@ pub(super) fn observe(
                         .or_else(|| expected.copy.and_then(|_| {
                             state.copies.get(&operand).and_then(|(_, coordinate)| *coordinate)
                         }))
-                    && dominates(expected.guard.0, coordinate.0)
-                    && (expected.guard.0 != coordinate.0 || expected.guard.1 < coordinate.1) =>
+                    && precedes(expected.guard, coordinate, dominates) =>
             {
                 scan.mul_uses.insert((coordinate, side));
             }

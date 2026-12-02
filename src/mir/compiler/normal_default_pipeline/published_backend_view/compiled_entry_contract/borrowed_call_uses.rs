@@ -22,7 +22,7 @@ mod arguments;
 mod field_write;
 #[path = "borrowed_call_uses_array_set.rs"]
 mod array_set;
-use arguments::{integer_guard, CompareSites};
+use arguments::{integer_guard, precedes, CompareSites};
 use object_field::path_dominates;
 use super::*;
 use crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program::PublishedLifecyclePhysicalFunctionV1;

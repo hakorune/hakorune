@@ -1,6 +1,7 @@
 //! Exact original Integer Return and SAME Compare through the existing finishing owner.
 use super::super::root_home::{RootHomeExitEntry, RootHomeExitProgress};
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
 
 type Binding = (BasicBlockId, MirInstruction);
 
@@ -10,7 +11,7 @@ impl FinalizedRootSourceHandoffV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         mut compare_at: impl FnMut(
-            &OwnedExprSiteV1, BindingRefV1,
+            &CheckedIntegerGuardV1,
         ) -> Result<((BasicBlockId, usize), Binding), String>,
         mut visit: impl FnMut(
             BindingRefV1,
@@ -23,8 +24,8 @@ impl FinalizedRootSourceHandoffV1 {
         ) -> Result<(), String>,
     ) -> Result<(), String> {
         let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        for (binding, formal, exit, value, binary) in source.integer_return_uses()? {
-            let (guard, compare) = compare_at(&binary, formal)?;
+        for (binding, formal, exit, value, source_guard) in source.integer_return_uses()? {
+            let (guard, compare) = compare_at(source_guard)?;
             // Independent expected operand from the original source binding, not Return itself.
             let expected_value = self.integer_return_source_value(owner, function, binding, formal, None)?;
             let (finished, coordinate) =
@@ -32,7 +33,7 @@ impl FinalizedRootSourceHandoffV1 {
             visit(
                 binding,
                 formal,
-                &value,
+                value,
                 &finished,
                 coordinate,
                 guard,

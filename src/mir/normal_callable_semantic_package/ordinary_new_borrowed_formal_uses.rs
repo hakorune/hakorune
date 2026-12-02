@@ -44,6 +44,7 @@ pub(super) use operands::{compare_operand_kind, null_compare_operand_kind};
 
 #[path = "ordinary_new_borrowed_guarded_actual.rs"]
 mod guarded_actual;
+pub(in crate::mir) use guarded_actual::CheckedIntegerGuardV1;
 pub(super) use guarded_actual::{BorrowedGuardedActualV1, CheckedIntegerOperandReachV1};
 
 #[path = "ordinary_new_borrowed_mul_source.rs"]

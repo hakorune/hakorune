@@ -169,7 +169,7 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         _builder: &mut MirBuilder,
         _source: crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1,
         _children: (ValueId, ValueId),
-    ) -> Result<super::ops::CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<std::sync::Arc<super::ops::CompletedOrdinaryComparisonV1>, String> {
         Err("[freeze:contract][borrowed-integer/lowering-port]".into())
     }
 
@@ -211,7 +211,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
     fn complete_borrowed_compare_source_v1(
         &mut self,
         _loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        _children: (ValueId, ValueId),
         _completed: &super::ops::CompletedOrdinaryBinaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,

@@ -1,6 +1,7 @@
 //! Borrow the original guarded receiver/value pair of one retained write frame.
 //! Source correspondence only; physical pins, cleanup and use counts remain owed.
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
 use super::super::borrowed_formal_uses::{BorrowedFormalUsesDraftV1, BorrowedFormalUseDraftKindV1 as Use};
 use super::super::borrowed_formal_uses::CheckedIntegerOperandReachV1;
 use super::super::super::field_write_claim::OriginalFieldWriteSourceLoanV1;
@@ -109,7 +110,7 @@ pub(crate) struct BorrowedFieldWriteSourceLoanV1 {
 }
 impl BorrowedFieldWriteSourceLoanV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn null_guard_v1(&self) -> &SourceNodeSiteV1 { &self.receiver.3 }
-    pub(in crate::mir) fn integer_guard_site_v1(&self) -> &OwnedExprSiteV1 { self.value.3.guard().binary_site_v1() }
+    pub(in crate::mir) fn integer_guard(&self) -> &CheckedIntegerGuardV1 { self.value.3.guard() }
     pub(crate) fn field_name(&self) -> &str { self.original.write().field() }
     pub(crate) fn frame(&self) -> &Rc<CheckedFieldWriteFrameV1> { &self.frame }
     pub(crate) fn field_source(&self) -> &Rc<crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1> { &self.field }

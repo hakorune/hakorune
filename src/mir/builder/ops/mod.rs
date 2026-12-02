@@ -121,7 +121,7 @@ mod binary_expression_descent_tests;
 #[cfg(test)]
 mod binary_expression_raw_tests;
 pub(super) mod comparison;
-pub(in crate::mir::builder) use comparison::CompletedOrdinaryComparisonV1;
+pub(in crate::mir) use crate::mir::verification::borrowed_integer_comparison::CompletedOrdinaryComparisonV1;
 pub(super) mod converters;
 pub(super) mod logical_shortcircuit;
 pub(in crate::mir) use logical_shortcircuit::CompletedLogicalShortCircuitV1;
@@ -213,7 +213,7 @@ impl super::MirBuilder {
 #[derive(Debug)]
 pub(in crate::mir) enum CompletedOrdinaryBinaryV1 {
     Arithmetic(arithmetic::CompletedOrdinaryArithmeticV1),
-    Comparison(comparison::CompletedOrdinaryComparisonV1),
+    Comparison(std::sync::Arc<CompletedOrdinaryComparisonV1>),
 }
 impl CompletedOrdinaryBinaryV1 {
     pub(in crate::mir) fn value(&self) -> ValueId {

@@ -33,7 +33,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         source: BorrowedIntegerComparisonSourceV1,
         children: (ValueId, ValueId),
-    ) -> Result<CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<std::sync::Arc<CompletedOrdinaryComparisonV1>, String> {
         let ledger = self
             .ordinary_new_claim_ledger
             .as_ref()
@@ -45,10 +45,10 @@ impl RawInvocationChildPortV1<'_, '_> {
                 (*ordinal == source.ordinal() && *formal == source.formal()).then_some(*value)
             })
             .ok_or_else(missing)?;
-        let (observed, other) = if source.tagged_on_left() {
-            children
+        let observed = if source.tagged_on_left() {
+            children.0
         } else {
-            (children.1, children.0)
+            children.1
         };
         let function = builder
             .function_state
@@ -73,8 +73,8 @@ impl RawInvocationChildPortV1<'_, '_> {
         let state = self.source_ledger.callable().ok_or_else(missing)?;
         let frame = state.borrow_mut().borrow_fault_frame(builder)?;
         let owner = source.site().owner();
-        let completed = builder
-            .build_borrowed_integer_comparison(source, tagged, observed, other, frame, unwind)?;
+        let completed =
+            builder.build_borrowed_integer_comparison(source, tagged, children, frame, unwind)?;
         let function = builder
             .function_state
             .current_function

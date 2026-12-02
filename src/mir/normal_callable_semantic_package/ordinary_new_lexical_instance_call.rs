@@ -236,6 +236,7 @@ mod borrowed_static_argument;
 
 #[path = "ordinary_new_borrowed_formal_uses.rs"]
 mod borrowed_formal_uses;
+pub(in crate::mir) use borrowed_formal_uses::CheckedIntegerGuardV1;
 
 #[path = "ordinary_new_borrowed_formal_source.rs"]
 mod borrowed_formal_source;

@@ -73,7 +73,9 @@ impl CheckedIntegerOperandReachV1 {
 }
 
 impl CheckedIntegerGuardV1 {
-    pub(in crate::mir::normal_callable_semantic_package) fn binary_site_v1(&self) -> &OwnedExprSiteV1 { &self.binary }
+    pub(in crate::mir) fn site_and_formal(&self) -> (&OwnedExprSiteV1, BindingRefV1) {
+        (self.binary(), self.formal)
+    }
 
     /// Lend the SAME checked comparison for an exact stable source operand.
     /// The caller's origin/rebind closure remains mandatory. This does not
@@ -338,10 +340,10 @@ impl BorrowedGuardedActualV1 {
             })
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn guard_binary(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn guard(
         &self,
-    ) -> &OwnedExprSiteV1 {
-        self.guard.binary()
+    ) -> &CheckedIntegerGuardV1 {
+        &self.guard
     }
 
     pub(crate) fn call(&self) -> &OwnedExprSiteV1 {

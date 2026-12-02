@@ -393,8 +393,10 @@ static box Main {
             };
             assert_eq!(proof.source.span().line, 5);
             assert_eq!(proof.source.operator(), crate::mir::CompareOp::Gt);
+            let (lhs, rhs) = proof.original_operands();
+            let other = if proof.source.tagged_on_left() { rhs } else { lhs };
             assert!(function.blocks[block].instructions.iter().any(|instruction| {
-                instruction.dst_value() == Some(proof.other)
+                instruction.dst_value() == Some(other)
             }), "the receiver field is read before the potentially faulting check");
             let payload = view.issue_lifecycle_physical_abi_input()?;
             let wire = super::super::physical_program_json::emit_lifecycle_physical_abi_json(&payload)?;

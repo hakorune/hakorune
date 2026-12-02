@@ -4,6 +4,7 @@ use super::super::super::borrowed_formal_uses::{
     BorrowedFormalUseDraftKindV1 as Use, BorrowedMulSideV1, BorrowedMulSourceV1,
 };
 use super::*;
+use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
 use crate::mir::{BasicBlockId, BinaryOp as BinOp, MirInstruction};
 use std::rc::Rc;
 
@@ -50,19 +51,11 @@ impl BorrowedMulSourceLoanV1 {
         self.original.view_binding(side)
     }
 
-    pub(in crate::mir) fn checked_views(&self) -> Vec<(usize, BindingRefV1, OwnedExprSiteV1)> {
+    pub(in crate::mir) fn checked_views(&self) -> impl Iterator<Item = (usize, &CheckedIntegerGuardV1)> {
         [BorrowedMulSideV1::Left, BorrowedMulSideV1::Right]
             .into_iter()
-            .filter_map(|side| {
-                let (_, formal, _) = self.original.view_binding(side)?;
-                let guard = self.original.guard_binary(side)?;
-                let index = match side {
-                    BorrowedMulSideV1::Left => 0,
-                    BorrowedMulSideV1::Right => 1,
-                };
-                Some((index, formal, guard.clone()))
-            })
-            .collect()
+            .enumerate()
+            .filter_map(|(index, side)| self.original.integer_guard(side).map(|guard| (index, guard)))
     }
 }
 

@@ -23,11 +23,16 @@ pub(super) fn entry(
     source.with_borrowed_ordinary_integer_returns_v1(
         owner,
         function,
-        |site, formal| {
-            let guard = integer_guard(compare_sites, site, formal,
+        |source_guard| {
+            let guard = integer_guard(
+                compare_sites,
+                source_guard,
                 "ordinary-new/borrowed-return/compare-missing",
-                "ordinary-new/borrowed-return/compare-correspondence")?;
-            let compare = function.blocks[&guard.0].all_instructions().nth(guard.1)
+                "ordinary-new/borrowed-return/compare-correspondence",
+            )?;
+            let compare = function.blocks[&guard.0]
+                .all_instructions()
+                .nth(guard.1)
                 .ok_or_else(|| missing.to_owned())?;
             Ok((guard, (guard.0, compare.clone())))
         },
@@ -42,10 +47,7 @@ pub(super) fn entry(
                     IntegerReturnUse {
                         formal,
                         value,
-                        evidence: IntegerReturnEvidence::Compare {
-                            guard,
-                            compare: compare.clone(),
-                        },
+                        evidence: IntegerReturnEvidence::Compare { guard, compare: compare.clone() },
                     },
                 )
                 .is_some()
@@ -115,8 +117,7 @@ pub(super) fn observe(
     }
     match &expected.evidence {
         IntegerReturnEvidence::Compare { guard, .. }
-            if !dominates(guard.0, coordinate.0)
-                || guard.0 == coordinate.0 && guard.1 >= coordinate.1 =>
+            if !precedes(*guard, coordinate, dominates) =>
         {
             return Err(fault("borrowed-return/undominated-return"))
         }

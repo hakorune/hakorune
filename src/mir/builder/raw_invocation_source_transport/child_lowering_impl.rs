@@ -117,7 +117,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         source: crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1,
         children: (ValueId, ValueId),
-    ) -> Result<super::super::ops::CompletedOrdinaryComparisonV1, String> {
+    ) -> Result<std::sync::Arc<super::super::ops::CompletedOrdinaryComparisonV1>, String> {
         self.lower_borrowed_integer_comparison(builder, source, children)
     }
 
@@ -212,7 +212,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     fn complete_borrowed_compare_source_v1(
         &mut self,
         loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        children: (ValueId, ValueId),
         completed: &super::super::ops::CompletedOrdinaryBinaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
@@ -232,7 +231,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         {
             return Err("[freeze:contract][borrowed-compare/source-site-drift]".into());
         }
-        ledger.record_borrowed_compare_v1(loan, children, completed)
+        ledger.record_borrowed_compare_v1(loan, completed)
     }
 
     fn prepare_borrowed_mul_source_v1(
@@ -506,10 +505,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         let mut state = ledger.borrow_mut();
         state.complete_construction_stores(function)?;
         if let Some(news) = &self.ordinary_new_claim_ledger {
-            news.verify_borrowed_compare_reuse_v1(
-                state.owner(),
-                builder.function_state.checked_compare_reuse.records(),
-            )?;
             news.verify_borrowed_mul_reuse_v1(
                 state.owner(),
                 builder.function_state.checked_mul_reuse.records(),
