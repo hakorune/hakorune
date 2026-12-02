@@ -92,6 +92,14 @@ impl MapReadFactV1 {
     pub(crate) fn containment(&self) -> &[OwnedExprSiteV1] {
         &self.containment
     }
+
+    pub(crate) fn incoming_edge(&self) -> (&OwnedExprSiteV1, u32, BindingRefV1) {
+        (&self.call_site, self.argument_ordinal, self.receiver_binding)
+    }
+
+    pub(crate) fn borrow_roots(&self) -> &[BindingRefV1] {
+        &self.borrow_roots
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -120,10 +128,7 @@ impl MapReadFactsV1 {
         binding: BindingRefV1,
     ) -> bool {
         self.rows.iter().any(|row| {
-            row.owner == owner
-                && row.call_site == *call_site
-                && row.argument_ordinal == ordinal
-                && row.receiver_binding == binding
+            row.owner == owner && row.incoming_edge() == (call_site, ordinal, binding)
         })
     }
 }

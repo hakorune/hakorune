@@ -106,6 +106,20 @@ fn source_issues_one_fact_for_each_bounded_nested_read() {
     assert_eq!(name.operation(), MapReadOperationV1::MapLookup);
     assert_eq!(name.result(), MapReadResultClassV1::TextView);
     assert!(rows.iter().all(|row| !row.containment().is_empty()));
+    use super::function_facts::{SourceFactMissV1, SourceFactUnavailableV1};
+    let owner = name.owner();
+    let slot = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot;
+    package.with_function_source_facts(slot, owner, |facts| {
+        for row in rows {
+            let original = facts.map_borrow_support(row.site()).unwrap();
+            assert!(std::ptr::eq(original, row));
+            assert_eq!(original.incoming_edge().0, row.call_site());
+            assert!(std::ptr::eq(original.borrow_roots(), row.borrow_roots()));
+        }
+        assert!(matches!(facts.map_borrow_support(name.call_site()),
+            Err(SourceFactMissV1::Unavailable(SourceFactUnavailableV1::ForeignOwner))));
+    }).unwrap();
+    assert!(package.with_function_source_facts(slot, name.call_site().owner(), |_| ()).is_err());
 }
 
 #[test]

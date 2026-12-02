@@ -479,6 +479,15 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
         if expected_control {
             let product = retained.unwrap().expect("production selected row keeps its source Recipe");
             assert_eq!(product.source.source.site(), &site);
+            let slot = package.parameter_contracts[0].batch_slot;
+            package.with_function_source_facts(slot, input.owner(), |facts| {
+                for port in &product.source.ports {
+                    if port.unavailable.is_none() {
+                        let queried = facts.loop_normal_ends(&site, &port.kind).unwrap();
+                        assert!(std::ptr::eq(queried, port.normal_ends()));
+                    }
+                }
+            }).unwrap();
             let flow = ledger.completion_for_owner(input.owner()).unwrap().cleanup().root_flow().unwrap();
             let slot = flow.expression_plans().iter().find(|plan| Rc::ptr_eq(plan.source(), product.source.condition.source())).unwrap();
             assert!(Rc::ptr_eq(slot.loop_recipe_v2().unwrap(), product), "same product in the original condition slot");

@@ -157,6 +157,21 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedForm
 }
 
 impl PreparedBorrowedFormalIngressV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn original_guarded_actual(
+        &self,
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        call: &OwnedExprSiteV1,
+        ordinal: u32,
+        site: &SourceExprSiteV1,
+    ) -> super::super::super::function_facts::SourceFactV1<'_, &super::CheckedIntegerGuardV1> {
+        use super::super::super::function_facts::{SourceFactMissV1, SourceFactUnavailableV1};
+        match self.guarded_actuals.get(&(call.clone(), ordinal)) {
+            Some(row) if row.corroborates(input, call, ordinal, site) => Ok(row.guard()),
+            Some(_) => Err(SourceFactMissV1::Unavailable(SourceFactUnavailableV1::SourceIdentity)),
+            None => Err(SourceFactMissV1::Absent),
+        }
+    }
+
     pub(super) fn signed_static_expression_owners_v1(
         &self,
     ) -> impl Iterator<Item = FunctionOwnerIdV1> + '_ {

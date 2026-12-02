@@ -13,6 +13,62 @@ use crate::mir::resolved_semantics::{FunctionOwnerIdV1, SourceExprSiteV1};
 use std::rc::Rc;
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn original_function_completion(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<
+        &VerifiedFunctionCompletionV1,
+        super::super::function_facts::SourceFactUnavailableV1<'_>,
+    > {
+        use super::super::function_facts::SourceFactUnavailableV1;
+        match self.completion_index.get(&owner) {
+            Some(Ok(row)) if row.owner() == owner => Ok(row),
+            Some(Ok(_)) => Err(SourceFactUnavailableV1::SourceIdentity),
+            Some(Err(issue)) => Err(SourceFactUnavailableV1::Completion(issue)),
+            None => Err(SourceFactUnavailableV1::IncompleteSource),
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn original_function_loop(
+        &self,
+        owner: FunctionOwnerIdV1,
+        site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
+    ) -> Result<
+        &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        super::super::function_facts::SourceFactUnavailableV1<'_>,
+    > {
+        use super::super::function_facts::SourceFactUnavailableV1;
+        match self.selected_loop_products.get(&(owner, site.clone())) {
+            Some(Ok(row)) => match row.source_recipe() {
+                Some(Ok(product))
+                    if product.source.source.owner() == owner && product.source.source.site() == site =>
+                {
+                    Ok(product)
+                }
+                Some(Ok(_)) => Err(SourceFactUnavailableV1::SourceIdentity),
+                Some(Err(issue)) => Err(SourceFactUnavailableV1::Loop(issue)),
+                None => Err(SourceFactUnavailableV1::IncompleteSource),
+            },
+            Some(Err(_)) => Err(SourceFactUnavailableV1::SourceIdentity),
+            None => Err(SourceFactUnavailableV1::IncompleteSource),
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn original_integer_guard_for_actual(
+        &self,
+        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        call: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+        ordinal: u32,
+        site: &SourceExprSiteV1,
+    ) -> super::super::function_facts::SourceFactV1<'_, &super::CheckedIntegerGuardV1> {
+        use super::super::function_facts::{SourceFactMissV1, SourceFactUnavailableV1};
+        match self.borrowed_formal_source.as_ref() {
+            Some(Ok(source)) => source.original_guarded_actual(input, call, ordinal, site),
+            Some(Err(issue)) => Err(SourceFactMissV1::Unavailable(SourceFactUnavailableV1::FormalClosure(issue))),
+            None => Err(SourceFactMissV1::Unavailable(SourceFactUnavailableV1::IncompleteSource)),
+        }
+    }
+
     /// Borrow canonical bodies from all retained owners. `false` is a consumer's
     /// incomplete source-use closure, never permission to skip an invalid body.
     pub(in crate::mir) fn visit_expression_evaluations_v1(
