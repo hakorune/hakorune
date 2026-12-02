@@ -3,6 +3,7 @@
 //! This module owns only the legacy raw construction route. It does not issue
 //! semantic plans or alter the canonical Dynamic production path.
 
+use super::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use super::{MirBuilder, ValueId};
 use crate::ast::{ASTNode, LiteralValue};
 use crate::mir::builder::recursive_child_lowering::{
@@ -228,7 +229,7 @@ impl MirBuilder {
     /// Lower one prepared ordinary `new` route with the caller's child port.
     pub(in crate::mir::builder) fn lower_prepared_raw_new_expression_with_port_v1<Port>(
         &mut self,
-        port: &mut Port,
+        port: &mut RawStructuredChildScopePortV1<'_, Port>,
         prepared: PreparedRawNewExpressionV1,
     ) -> Result<ValueId, String>
     where
@@ -249,14 +250,14 @@ impl MirBuilder {
             }
             PreparedRawNewExpressionRouteV1::Ordinary { arguments } => match plan {
                 PreparedNewPlanV1::Selected(SelectedNewPlanV1::OwnedArray(array)) => {
-                    port.emit_owned_array_construction(self, array)?
+                    port.child_mut().emit_owned_array_construction(self, array)?
                 }
                 PreparedNewPlanV1::Selected(SelectedNewPlanV1::Claim(
                     OrdinaryNewClaimTakeV1::Local(claim),
-                )) => port.emit_ordinary_new_claim(self, claim)?,
+                )) => port.child_mut().emit_ordinary_new_claim(self, claim)?,
                 PreparedNewPlanV1::Selected(SelectedNewPlanV1::Claim(
                     OrdinaryNewClaimTakeV1::Result(claim),
-                )) => port.emit_result_new_claim(self, claim)?,
+                )) => port.child_mut().emit_result_new_claim(self, claim)?,
                 PreparedNewPlanV1::Untargeted(constructor) => {
                     super::ordinary_new_admission::lower_ordinary_raw_new_with_port_v1(
                         self,
@@ -271,8 +272,8 @@ impl MirBuilder {
 
         self.build_box_field_initializers_with_port_v1(port, dst, &class, field_initializers)?;
         if ordinary {
-            port.complete_ordinary_new_expression(&class, dst)?;
-            if let Some((site, _field)) = port.named_array_field_provider_recording()? {
+            port.child_mut().complete_ordinary_new_expression(&class, dst)?;
+            if let Some((site, _field)) = port.child_mut().named_array_field_provider_recording()? {
                 let function = self
                     .function_state
                     .current_function
