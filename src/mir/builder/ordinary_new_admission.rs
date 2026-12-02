@@ -8,7 +8,6 @@ use super::{Effect, EffectMask, MirBuilder, MirInstruction, ValueId};
 use crate::ast::ASTNode;
 use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RawAstChildLoweringPortV1, RawFunctionHeaderLookupPortV1,
-    RawOrdinaryNewClaimPortV1,
 };
 use crate::mir::definitions::call_unified::Callee;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewConstructorDispositionV1;
@@ -24,7 +23,7 @@ pub(in crate::mir::builder) fn lower_ordinary_raw_new_with_port_v1<Port>(
     constructor: Option<OrdinaryNewConstructorDispositionV1>,
 ) -> Result<ValueId, String>
 where
-    Port: RawAstChildLoweringPortV1 + RawFunctionHeaderLookupPortV1 + RawOrdinaryNewClaimPortV1,
+    Port: RawAstChildLoweringPortV1 + RawFunctionHeaderLookupPortV1,
 {
     // Unavailable source profiles retain their existing pre-artifact fence;
     // this is not a retry after selected emission failure.

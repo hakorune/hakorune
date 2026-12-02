@@ -9,7 +9,6 @@ use crate::mir::normal_callable_semantic_package::SelectedSourceCoreMethodCallV1
 use crate::parser::CallableDeclarationIdentityV1;
 
 use super::super::declared_instance_locator::DeclaredInstanceCallLocatorScopeV1;
-use super::super::ordinary_new_coseal::OrdinaryNewAdmissionClaimV1;
 use super::{
     MainStaticChildLoweringInputV1, NormalCallableSemanticPackageInstallIssueV1,
     NormalCallableSemanticPackagePortV1, ResolvedCallablePhysicalSignatureLoanV1,
@@ -59,23 +58,10 @@ impl NormalCallableSemanticPackagePortV1<'_> {
             .map_err(|_| NormalCallableSemanticPackageInstallIssueV1::BatchLoan)
     }
 
-    pub(crate) fn ordinary_box_is_covered(&self, class: &str) -> bool {
-        self.installed.ordinary_box_is_covered(class)
-    }
-
     pub(crate) fn ordinary_new_claim_ledger(
         &self,
     ) -> Rc<super::super::ordinary_new_coseal::OrdinaryNewClaimLedgerV1> {
         self.installed.ordinary_new_claim_ledger()
-    }
-
-    pub(crate) fn take_ordinary_new_claim(
-        &mut self,
-        site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-        class: &str,
-        arity: usize,
-    ) -> Result<OrdinaryNewAdmissionClaimV1, NormalCallableSemanticPackageInstallIssueV1> {
-        self.installed.take_ordinary_new_claim(site, class, arity)
     }
 
     pub(crate) fn with_selected_lowering_input<R>(

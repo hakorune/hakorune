@@ -30,7 +30,7 @@ use super::declared_instance_locator::{
     DeclaredInstanceCallLocatorScopeV1, DeclaredInstanceCallLocatorViewV1,
 };
 use super::ordinary_new_coseal::{
-    OrdinaryNewAdmissionClaimV1, OrdinaryNewClaimLedgerV1, OrdinaryNewClaimTakeErrorV1,
+    OrdinaryNewClaimLedgerV1,
 };
 use super::physical_signature::{
     VerifiedCallablePhysicalSignatureCohortV1,
@@ -71,8 +71,6 @@ pub(crate) enum NormalCallableSemanticPackageInstallIssueV1 {
     DuplicateSelectedKey,
     IncompleteSelectedCoverage,
     IncompleteOrdinaryNewCoverage,
-    OrdinaryNewClaimUnavailable,
-    OrdinaryNewClaimMismatch,
     BatchLoan,
     CatalogedAdmissionMismatch,
     MissingParameterContract,
@@ -459,32 +457,6 @@ impl InstalledNormalCallableSemanticPackageV1 {
             &self.declared_instance_call_locators,
             source,
         ))
-    }
-
-    pub(crate) fn take_ordinary_new_claim(
-        &self,
-        site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-        class: &str,
-        arity: usize,
-    ) -> Result<OrdinaryNewAdmissionClaimV1, NormalCallableSemanticPackageInstallIssueV1> {
-        match self
-            .ordinary_new_claim_ledger
-            .try_take(site, class, arity)
-            .map_err(|error| match error {
-                OrdinaryNewClaimTakeErrorV1::Unavailable => {
-                    NormalCallableSemanticPackageInstallIssueV1::OrdinaryNewClaimUnavailable
-                }
-                OrdinaryNewClaimTakeErrorV1::Mismatch => {
-                    NormalCallableSemanticPackageInstallIssueV1::OrdinaryNewClaimMismatch
-                }
-            })? {
-            Some(claim) => Ok(claim),
-            None => Err(NormalCallableSemanticPackageInstallIssueV1::OrdinaryNewClaimUnavailable),
-        }
-    }
-
-    pub(crate) fn ordinary_box_is_covered(&self, class: &str) -> bool {
-        self.batch.ordinary_box_coverage().contains_box(class)
     }
 
     pub(crate) fn ordinary_new_claim_ledger(&self) -> Rc<OrdinaryNewClaimLedgerV1> {

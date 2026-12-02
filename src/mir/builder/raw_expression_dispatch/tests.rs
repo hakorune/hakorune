@@ -6,6 +6,7 @@ use hakorune_mir_builder::BoxCompilationContext;
 
 use crate::mir::builder::builder_build::PreparedRawNewExpressionV1;
 use crate::mir::builder::module_compat_policy::CallableMainCompatibilityPolicyV1;
+use crate::mir::builder::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use crate::mir::builder::recursive_child_lowering::{
     RawBoxMethodChildPortV1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
@@ -242,7 +243,11 @@ fn prepared_integer_new_consumes_one_const_route() {
                     },
                 )
             } else {
-                builder.lower_prepared_raw_new_expression_with_port_v1(&mut port, prepared)
+                let mut scoped =
+                    RawStructuredChildScopePortV1::new(&mut port, Vec::new(), Vec::new());
+                let result =
+                    builder.lower_prepared_raw_new_expression_with_port_v1(&mut scoped, prepared);
+                scoped.complete_after_result_v1(result)
             }
             .unwrap();
             let instructions = instructions(&builder);
