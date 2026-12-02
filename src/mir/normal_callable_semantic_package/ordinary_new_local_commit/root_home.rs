@@ -188,6 +188,18 @@ pub(crate) struct RootHomeFaultSequencesV1 {
     pub(crate) after_normal: Vec<Vec<usize>>,
 }
 
+impl RootHomeCleanupOrderV1 {
+    fn fault_sequences(&self) -> Result<RootHomeFaultSequencesV1, String> {
+        Ok(RootHomeFaultSequencesV1 {
+            full: self.full().to_vec(),
+            acquisition: self.acquisition_fault_indices().to_vec(),
+            after_normal: (0..self.normal().len())
+                .map(|index| self.fault_indices_after_normal_step(index))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn root_home_exit_is_complete(
         &self,
@@ -336,13 +348,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if order.normal().is_empty() || order.text_return_hold.is_some() {
             return Ok(None);
         }
-        let faults = RootHomeFaultSequencesV1 {
-            full: order.full().to_vec(),
-            acquisition: order.acquisition_fault_indices().to_vec(),
-            after_normal: (0..order.normal().len())
-                .map(|index| order.fault_indices_after_normal_step(index))
-                .collect::<Result<_, _>>()?,
-        };
+        let faults = order.fault_sequences()?;
         let older: Vec<_> = faults
             .acquisition
             .iter()
@@ -385,13 +391,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(RootHomeExitProgress::Emitting(order)) = exits.get(&(owner, exit.clone())) else {
             return Err(freeze("root-exit-not-emitting"));
         };
-        Ok(RootHomeFaultSequencesV1 {
-            full: order.full().to_vec(),
-            acquisition: order.acquisition_fault_indices().to_vec(),
-            after_normal: (0..order.normal().len())
-                .map(|index| order.fault_indices_after_normal_step(index))
-                .collect::<Result<_, _>>()?,
-        })
+        order.fault_sequences()
     }
 
     /// Record the Header/Residence Text carriers an in-loop `return` still owes
@@ -579,70 +579,13 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         *progress = RootHomeExitProgress::Emitting(order);
         drop(exits);
-        // Call-argument maps are the youngest caller-owned resources: they
-        // are constructed inside the terminal expression, the callee borrows
-        // their storage for the call's duration, and the caller Ends them on
-        // both exit paths before any older Home. Their leases exist only
-        // after argument emission, so the origins attach here — never at
-        // prepare time and never re-derived from MIR.
-        let mut operations = Vec::new();
-        if let Some((completion, terminal)) = exit
-            .explicit_site()
-            .and_then(|site| self.call_source_completion_for_owner_at(owner, site))
-        {
-            if completion.owner() == owner && terminal.owner() == owner {
-                let rows = self.local_commits.borrow();
-                let mut argument_maps: Vec<(u32, &OwnedExprSiteV1)> = terminal
-                    .arguments()
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(ordinal, argument)| {
-                        argument.map_site().map(|site| (ordinal as u32, site))
-                    })
-                    .collect();
-                argument_maps.sort_by_key(|(ordinal, _)| std::cmp::Reverse(*ordinal));
-                for (ordinal, map_site) in argument_maps {
-                    let Some(LocalCommitV1::Map(row)) = rows.get(map_site) else {
-                        return Err(freeze("root-exit-argument-map-missing"));
-                    };
-                    if map_site.owner() != owner || row.binding.is_some() {
-                        return Err(freeze("root-exit-argument-map-drift"));
-                    }
-                    let flow = self.map_flow(map_site)?;
-                    if !matches!(
-                        flow.destination(),
-                        crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
-                            call,
-                            ordinal: expected,
-                        } if call.site() == terminal.call_site() && *expected == ordinal
-                    ) {
-                        return Err(freeze("root-exit-argument-map-drift"));
-                    }
-                    let map = row
-                        .emitted_value()
-                        .ok_or_else(|| freeze("root-exit-argument-map-missing"))?;
-                    operations.push(RootHomeReleaseOriginV1 {
-                        subject: RootHomeReleaseSubjectV1::ArgumentMap {
-                            site: map_site.clone(),
-                            ordinal,
-                        },
-                        exit: exit.clone(),
-                        operation: InvokeOperation::Map(
-                            crate::mir::instruction::MapInvokeOperation::End { map },
-                        ),
-                    });
-                }
-            }
-        }
         let mut exits = self.root_exits.borrow_mut();
         let Some(RootHomeExitProgress::Emitting(order)) = exits.get_mut(&(owner, exit.clone()))
         else {
             return Err(freeze("root-exit-not-emitting"));
         };
-        order.prepend_argument_maps(operations)?;
-        self.adopt_loop_return_text_ends_v1(owner, exit, order)?;
-        let operations = order.normal();
-        Ok(operations)
+        self.complete_root_home_ends_v1(owner, exit, order)?;
+        Ok(order.normal())
     }
 
     /// Borrow the same Plain FunctionExit graph; its normal/fault cleanup is

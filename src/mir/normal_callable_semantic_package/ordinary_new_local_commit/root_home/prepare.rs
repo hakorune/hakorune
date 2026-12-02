@@ -144,3 +144,63 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(order.normal())
     }
 }
+
+impl OrdinaryNewClaimLedgerV1 {
+    pub(super) fn complete_root_home_ends_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        exit: &RootHomeExitKeyV1,
+        order: &mut RootHomeCleanupOrderV1,
+    ) -> Result<(), String> {
+        // Call-argument maps are the youngest caller-owned resources: they
+        // are constructed inside the terminal expression, the callee borrows
+        // their storage for the call's duration, and the caller Ends them on
+        // both exit paths before any older Home. Their leases exist only
+        // after argument emission. Read their installed rows and the sealed
+        // terminal Call when projecting the exit order.
+        let mut operations = Vec::new();
+        if let Some((completion, terminal)) = exit
+            .explicit_site()
+            .and_then(|site| self.call_source_completion_for_owner_at(owner, site))
+        {
+            if completion.owner() == owner && terminal.owner() == owner {
+                let rows = self.local_commits.borrow();
+                for (ordinal, argument) in terminal.arguments().iter().enumerate().rev() {
+                    let Some(map_site) = argument.map_site() else { continue; };
+                    let ordinal = ordinal as u32;
+                    let Some(LocalCommitV1::Map(row)) = rows.get(map_site) else {
+                        return Err(freeze("root-exit-argument-map-missing"));
+                    };
+                    if map_site.owner() != owner || row.binding.is_some() {
+                        return Err(freeze("root-exit-argument-map-drift"));
+                    }
+                    let flow = self.map_flow(map_site)?;
+                    if !matches!(
+                        flow.destination(),
+                        crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
+                            call,
+                            ordinal: expected,
+                        } if call.site() == terminal.call_site() && *expected == ordinal
+                    ) {
+                        return Err(freeze("root-exit-argument-map-drift"));
+                    }
+                    let map = row
+                        .emitted_value()
+                        .ok_or_else(|| freeze("root-exit-argument-map-missing"))?;
+                    operations.push(RootHomeReleaseOriginV1 {
+                        subject: RootHomeReleaseSubjectV1::ArgumentMap {
+                            site: map_site.clone(),
+                            ordinal,
+                        },
+                        exit: exit.clone(),
+                        operation: InvokeOperation::Map(
+                            crate::mir::instruction::MapInvokeOperation::End { map },
+                        ),
+                    });
+                }
+            }
+        }
+        order.prepend_argument_maps(operations)?;
+        self.adopt_loop_return_text_ends_v1(owner, exit, order)
+    }
+}
