@@ -127,16 +127,8 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
         }
     }
     if groups.compile_native {
-        #[cfg(feature = "cranelift-jit")]
-        {
-            runner.execute_aot_mode(filename);
-            return;
-        }
-        #[cfg(not(feature = "cranelift-jit"))]
-        {
-            eprintln!("❌ Native AOT compilation requires Cranelift. Please rebuild: cargo build --features cranelift-jit");
-            process::exit(1);
-        }
+        eprintln!("❌ Native AOT compilation requires Cranelift. Please rebuild: cargo build --features cranelift-jit");
+        process::exit(1);
     }
 
     // Backend selection
@@ -172,23 +164,6 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
             if !super::route_orchestrator::execute_vm_family_route(runner, "vm-hako", filename) {
                 eprintln!("❌ VM route orchestration error: backend=vm-hako");
                 std::process::exit(2);
-            }
-        }
-        #[cfg(feature = "cranelift-jit")]
-        "jit-direct" => {
-            crate::cli_v!(
-                "⚡ Hakorune JIT-Direct Backend - Executing file: {} ⚡",
-                filename
-            );
-            #[cfg(feature = "cranelift-jit")]
-            {
-                // Use independent JIT-direct runner method (no VM execute loop)
-                runner.run_file_jit_direct(filename);
-            }
-            #[cfg(not(feature = "cranelift-jit"))]
-            {
-                eprintln!("❌ Cranelift backend not available. Please rebuild with: cargo build --features cranelift-jit");
-                process::exit(1);
             }
         }
         "llvm" => {

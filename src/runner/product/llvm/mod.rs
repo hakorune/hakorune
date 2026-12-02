@@ -279,34 +279,6 @@ impl NyashRunner {
             }
             Err(e) => report::emit_error_and_exit(e),
         }
-
-        // Execute via LLVM backend (mock or real)
-        #[cfg(feature = "llvm-inkwell-legacy")]
-        {
-            use nyash_rust::backend::llvm_compile_and_execute;
-            let temp_path = "nyash_llvm_temp";
-            match llvm_compile_and_execute(&module, temp_path) {
-                Ok(result) => {
-                    if let Some(int_result) = result.as_any().downcast_ref::<IntegerBox>() {
-                        let exit_code = int_result.value;
-                        crate::console_println!("✅ LLVM execution completed!");
-                        crate::console_println!("📊 Exit code: {}", exit_code);
-                        exit_reporter::ExitReporterBox::emit_and_exit(exit_code as i32);
-                    } else {
-                        crate::console_println!(
-                            "✅ LLVM execution completed (non-integer result)!"
-                        );
-                        crate::console_println!("📊 Result: {}", result.to_string_box().value);
-                    }
-                }
-                Err(e) => {
-                    report::emit_error_and_exit(LlvmRunError::fatal(format!(
-                        "LLVM execution error: {}",
-                        e
-                    )));
-                }
-            }
-        }
     }
 }
 
@@ -427,12 +399,7 @@ fn emit_requested_object_or_exit(
         }
         return;
     }
-    #[cfg(all(not(feature = "llvm-boundary"), feature = "llvm-inkwell-legacy"))]
-    {
-        emit_requested_legacy_object_or_exit(_module, _out_path);
-        return;
-    }
-    #[cfg(all(not(feature = "llvm-boundary"), not(feature = "llvm-inkwell-legacy")))]
+    #[cfg(not(feature = "llvm-boundary"))]
     {
         report::emit_error_and_exit(LlvmRunError::fatal(
             "LLVM backend not available (object emit)",
@@ -649,43 +616,6 @@ mod tests {
             crate::mir::EffectMask::IO,
         ));
         assert!(reject_selected_dynamic_legacy_callsites(&module).is_ok());
-    }
-}
-
-#[cfg(all(not(feature = "llvm-boundary"), feature = "llvm-inkwell-legacy"))]
-fn emit_requested_legacy_object_or_exit(module: &nyash_rust::mir::MirModule, out_path: &str) {
-    use nyash_rust::backend::llvm_compile_to_object;
-    if let Err(e) =
-        crate::mir::backend_capability::enforce_mir_backend_supported(module, "llvm-legacy-obj")
-    {
-        report::emit_error_and_exit(LlvmRunError::fatal(format!("{}", e)));
-    }
-    if let Some(parent) = std::path::Path::new(out_path).parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    crate::cli_v!(
-        "[Runner/LLVM] emitting object to {} (cwd={})",
-        out_path,
-        std::env::current_dir()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default()
-    );
-    if let Err(e) = llvm_compile_to_object(module, out_path) {
-        report::emit_error_and_exit(LlvmRunError::fatal(format!(
-            "LLVM object emit error: {}",
-            e
-        )));
-    }
-    match std::fs::metadata(out_path) {
-        Ok(meta) if meta.len() > 0 => {
-            crate::cli_v!("[LLVM] object emitted: {} ({} bytes)", out_path, meta.len());
-        }
-        _ => {
-            report::emit_error_and_exit(LlvmRunError::fatal(format!(
-                "LLVM object not found or empty: {}",
-                out_path
-            )));
-        }
     }
 }
 
