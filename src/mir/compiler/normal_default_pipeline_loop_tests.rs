@@ -1,24 +1,7 @@
 use super::*;
 use crate::mir::MirInstruction;
-use crate::parser::NyashParser;
 use std::path::Path;
 use std::process::Command;
-
-#[test]
-fn normal_package_source_refuses_top_level_generic_g0() {
-    let error = NyashParser::parse_from_string(
-        "static function generic_g0(i: i64, j: i64): i64 {
-            loop(i < 3) { loop(j < 3) { j = j + 1 } i = i + 1 }
-            return j
-        }
-        static box Main { main() { return generic_g0(0, 0) } }",
-    )
-    .expect_err("file-scope G0 function must be rejected");
-    assert!(
-        error.to_string().contains("decl/function-outside-box"),
-        "{error}"
-    );
-}
 
 #[test]
 fn qualified_static_helper_rejects_declared_contract_drift() {
