@@ -77,6 +77,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 
 - 段 2 の共通事実（FT-1、設計図 §3・§4・§26）。関数の元行は `VerifiedResolvedFunctionV1`、関数間の契約は `VerifiedNormalCallableSemanticPackageV1` が持つ。既存 batch の `with_owner_lowering_input` で同じ owner の関数を借りる。構築中の借用 formal は `m/resolved_semantics/product.rs::method_argument_at` で親の method と ordinal を照合し、`ordinary_new_borrowed_formal_uses.rs::classify_borrowed_formal_source_product_v1` は read を 1 回採って比較・null の guard を確定してから use を分類する。発行は既存の `b/ordinary_new_admission/selected/expression_value.rs`、条件と実 operand の独立照合は `compiled_entry_contract/borrowed_call_uses_arguments.rs` が担当する。
 
+- 出口の終了順（EX-1、設計図 §8・§9・§26）。元の出口は `m/resolved_semantics/home_map_flow.rs::RootHomeFlow::exit_row`。Home の展開と順は `root_home_cleanup_order.rs`、引数 Map と loop Text は `root_home/prepare.rs::complete_root_home_ends_v1` で合成する。置き換えられた Home の End と Fault の残りは同じ order module の `order_displaced_home_v2` が決める。検証は元の出口と取得済みの責任から期待を読み、実 MIR の命令・辺・順を照合する。
+
 - 式の続き（NR-1、設計図 §5・§26）。解決済みの評価目的と Home は Resolve の元の行を使う。命令を書く共通の入口は `b/ordinary_new_admission/selected/expression_value.rs`。完成 MIR の続きは `m/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_terminal_cleanup.rs::validate_continuation_v1` が共通の検査を行う。利用側は同じ policy に必要な境界と片付けの差を渡し、位置ごとの転送関数を廃止した。
 
 - 呼び出しの結果（CL-1、設計図 §26）｜意味を決める `m/normal_callable_semantic_package/result_contract_callable_keys.rs::issue_terminal_invoke_result_v1` ｜ MIR を書く `b/ordinary_new_admission/selected/terminal_call.rs::emit_call_normal` ｜ 独立に照らす `m/verification/invoke.rs::check_module_with_source` ｜ 退役 `direct_call_result.rs::uniform_call_result_kind` と仮の I64 を上書きする分岐。

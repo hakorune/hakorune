@@ -155,7 +155,7 @@ pub(crate) use local_commit::{
     NewEmissionSelectionV1, NewEmissionUnavailableV1, PendingChildPhysicalValidationV1,
 };
 pub(crate) use local_commit::{
-    RootCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
+    RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;

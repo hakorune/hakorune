@@ -35,7 +35,7 @@ pub(crate) use self::root_home::PreparedStaticTerminalPacketV1;
 use self::root_home::RootHomeExitEntry;
 pub(crate) use self::root_home::TerminalNullReturnSourceLoanV1;
 pub(crate) use self::root_home::{
-    RootCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
+    RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
 pub(super) use physical_validation_scope::PhysicalValidationState;
 

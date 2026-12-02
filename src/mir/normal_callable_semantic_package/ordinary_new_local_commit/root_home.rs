@@ -20,7 +20,6 @@ mod record;
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;
-pub(crate) use cleanup_order::RootCleanupActionV1;
 pub(crate) use cleanup_order::{
     order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
