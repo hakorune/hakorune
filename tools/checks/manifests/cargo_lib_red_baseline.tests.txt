@@ -2118,7 +2118,6 @@ mir::compiler::normal_default_pipeline::tests::callable_loop_tests::accepted_var
 mir::compiler::normal_default_pipeline::tests::callable_loop_tests::callable_source_loop_exit_read_binds_after_phi_dst
 mir::compiler::normal_default_pipeline::tests::callable_loop_tests::callable_source_return_in_body_loop_reads_bind_header_phi_dst
 mir::compiler::normal_default_pipeline::tests::callable_loop_tests::file_ingress_rejects_bare_static_loop_prefix
-mir::compiler::normal_default_pipeline::tests::callable_loop_tests::normal_package_source_refuses_top_level_generic_g0
 mir::compiler::normal_default_pipeline::tests::callable_loop_tests::optimized_pair_root_with_callable_loop_child_reaches_physical_abi
 mir::compiler::normal_default_pipeline::tests::callable_loop_tests::qualified_static_helper_rejects_declared_contract_drift
 mir::compiler::normal_default_pipeline::tests::callable_source_request_carries_parser_composite_ready_token
@@ -2129,7 +2128,6 @@ mir::compiler::normal_default_pipeline::tests::direct_i64_field_return_reaches_c
 mir::compiler::normal_default_pipeline::tests::exact_i64_return_selects_verified_publication
 mir::compiler::normal_default_pipeline::tests::exact_parameter_profile_selects_verified_publication
 mir::compiler::normal_default_pipeline::tests::explicit_bare_return_retains_unit_source_before_physical_stop
-mir::compiler::normal_default_pipeline::tests::lexical_receiver_method_call_main_stays_off_qualified_route
 mir::compiler::normal_default_pipeline::tests::llvm_request_transports_one_invocation_target_capability_without_reissuing_it
 mir::compiler::normal_default_pipeline::tests::normal_ingress_materializes_required_callable_main_without_changing_script
 mir::compiler::normal_default_pipeline::tests::post_macro_whole_file_seal_accepts_program_and_rejects_non_program
