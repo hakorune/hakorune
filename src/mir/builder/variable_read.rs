@@ -22,7 +22,7 @@ impl MirBuilder {
             // Debug-only observation: check if variable_map value is defined.
             if crate::config::env::joinir_dev::debug_enabled() {
                 if let Some(func) = self.function_state.current_function.as_ref() {
-                    let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+                    let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
 
                     if !def_blocks.contains_key(&value_id) {
                         let ring0 = crate::runtime::get_global_ring0();

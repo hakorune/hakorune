@@ -295,7 +295,7 @@ fn provider_construction_store_reaches_artifact_lane() {
                         operation: crate::mir::instruction::InvokeOperation::ArrayElementWrite { receiver, .. },
                         ..
                     } = &append_bindings[1].1 else { panic!("independent field append") };
-                    let dominators = crate::mir::verification::utils::compute_dominators(seed_function);
+                    let dominators = crate::mir::function::cfg::compute_dominators(seed_function);
                     let mut other_receiver = *receiver;
                     loop {
                         let (block, definition) = seed_function.blocks.iter().find_map(|(block, body)| {

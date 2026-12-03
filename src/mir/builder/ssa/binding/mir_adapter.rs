@@ -7,7 +7,7 @@
 use super::BindingSsaIrV1;
 use crate::mir::builder::emission::phi_lifecycle::{PhiToken, PhiTxn};
 use crate::mir::builder::MirBuilder;
-use crate::mir::verification::utils::{compute_def_blocks, compute_dominators};
+use crate::mir::function::cfg::{compute_def_blocks, compute_dominators};
 use crate::mir::{BasicBlockId, MirType, ValueId};
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
@@ -24,7 +24,7 @@ pub(in crate::mir::builder) struct MirBindingSsaAdapterV1<'a> {
 
 struct PhiInputAnalysisV1 {
     definitions: HashMap<ValueId, BasicBlockId>,
-    dominators: crate::mir::verification::utils::DominatorTree,
+    dominators: crate::mir::function::cfg::DominatorTree,
     reachable: BTreeSet<BasicBlockId>,
     deferred: BTreeSet<BasicBlockId>,
 }

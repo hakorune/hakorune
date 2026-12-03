@@ -1,6 +1,7 @@
 //! Analysis borrowed only while this exact immutable function is verified.
 //! This is not a proof of domain/ownership validity, nor a cross-epoch cache.
-use super::{uses, utils};
+use super::uses;
+use crate::mir::function::cfg;
 use crate::mir::value_origin::ValueDefMap;
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
@@ -15,7 +16,7 @@ pub(in crate::mir) struct FunctionVerificationFacts {
     definitions: OnceCell<Definitions>,
     predecessors: OnceCell<HashMap<BasicBlockId, Vec<BasicBlockId>>>,
     actual_predecessors: OnceCell<BTreeMap<BasicBlockId, Vec<BasicBlockId>>>,
-    dominators: OnceCell<utils::DominatorTree>,
+    dominators: OnceCell<cfg::DominatorTree>,
     reachable: OnceCell<HashSet<BasicBlockId>>,
     use_errors: OnceCell<uses::FunctionUseErrors>,
 }
@@ -119,7 +120,7 @@ impl<'a> FunctionVerificationGeometry<'a> {
     pub(in crate::mir) fn predecessors(&self) -> &HashMap<BasicBlockId, Vec<BasicBlockId>> {
         self.facts
             .predecessors
-            .get_or_init(|| utils::compute_predecessors(self.function))
+            .get_or_init(|| cfg::compute_predecessors(self.function))
     }
     pub(in crate::mir) fn actual_predecessors(&self) -> &BTreeMap<BasicBlockId, Vec<BasicBlockId>> {
         self.facts.actual_predecessors.get_or_init(|| {
@@ -132,15 +133,15 @@ impl<'a> FunctionVerificationGeometry<'a> {
             result
         })
     }
-    pub(in crate::mir) fn dominators(&self) -> &utils::DominatorTree {
+    pub(in crate::mir) fn dominators(&self) -> &cfg::DominatorTree {
         self.facts.dominators.get_or_init(|| {
-            utils::compute_dominators_with_predecessors(self.function, self.predecessors())
+            cfg::compute_dominators_with_predecessors(self.function, self.predecessors())
         })
     }
     pub(in crate::mir) fn reachable(&self) -> &HashSet<BasicBlockId> {
         self.facts
             .reachable
-            .get_or_init(|| utils::compute_reachable_blocks(self.function))
+            .get_or_init(|| cfg::compute_reachable_blocks(self.function))
     }
     pub(in crate::mir) fn definition_errors(&self) -> Vec<VerificationError> {
         self.conflicts()

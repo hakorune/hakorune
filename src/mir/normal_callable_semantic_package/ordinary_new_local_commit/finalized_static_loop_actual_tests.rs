@@ -94,7 +94,7 @@ fn finalized_mul_nonviews_keep_original_producers_and_reject_mutations() {
                                         *else_bb = target;
                                         let block = changed.blocks.get_mut(id).unwrap();
                                         block.set_terminator(block.terminator.clone().unwrap());
-                                        if !crate::mir::verification::utils::compute_dominators(&changed).is_reachable(original.0) {
+                                        if !crate::mir::function::cfg::compute_dominators(&changed).is_reachable(original.0) {
                                             unreachable = Some(changed);
                                             break;
                                         }

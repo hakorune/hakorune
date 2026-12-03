@@ -271,7 +271,7 @@ fn observe_undefined_argument_value<Port>(
     let Some(function) = builder.function_state.current_function.as_ref() else {
         return;
     };
-    let def_blocks = crate::mir::verification::utils::compute_def_blocks(function);
+    let def_blocks = crate::mir::function::cfg::compute_def_blocks(function);
     if def_blocks.contains_key(&value) {
         return;
     }

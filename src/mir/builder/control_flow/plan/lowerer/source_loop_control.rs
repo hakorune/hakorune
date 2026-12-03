@@ -37,8 +37,8 @@ impl EmittedSourceLoopGraphV2 {
                             Some(MirInstruction::Branch { condition: value, then_bb, else_bb,
                                 then_edge_args: Some(a), else_edge_args: Some(b) })
                             if *value == condition.values().1 && (*then_bb, *else_bb) == (yes, no)
-                                && a.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly && a.values.is_empty()
-                                && b.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly && b.values.is_empty()) {
+                                && a.is_empty_carriers()
+                                && b.is_empty_carriers()) {
                         return Err(reject("condition-branch"));
                     }
                 }
@@ -136,9 +136,9 @@ impl EmittedSourceLoopGraphV2 {
                 if rows.next().is_some() || row.result.is_some() || row.entry != cursor
                     || !matches!(&continuation.1, MirInstruction::Jump { target, edge_args: None } if *target == row.end)
                     || function.blocks.get(&continuation.0).and_then(|block| block.terminator.as_ref()) != Some(&continuation.1)
-                    || !crate::mir::verification::utils::compute_dominators(function)
+                    || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, invoke.0)
-                    || !crate::mir::verification::utils::compute_dominators(function)
+                    || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, argument_entry.0) {
                     return Err(reject("array-append-sequence"));
                 }

@@ -683,7 +683,7 @@ fn selected_scalar_rejects_reachable_nondominating_and_duplicate_producers_befor
         }
         builder.start_new_block(target).unwrap();
         let function = builder.function_state.current_function.as_ref().unwrap();
-        let dominators = crate::mir::verification::utils::compute_dominators(function);
+        let dominators = crate::mir::function::cfg::compute_dominators(function);
         assert!(dominators.is_reachable(source) && dominators.is_reachable(target));
         assert!(!dominators.dominates(source, target));
         let error = super::super::checked_scalar_arg(&mut builder, value).unwrap_err();

@@ -200,8 +200,8 @@ impl MirBuilder {
             // Fail-fast: non-dominating Copy should not be emitted (strict/dev+planner_required only).
             if emit_debug_policy.strict_planner_required_debug_enabled() {
                 if let MirInstruction::Copy { src, .. } = &instruction {
-                    let def_blocks = crate::mir::verification::utils::compute_def_blocks(function);
-                    let dominators = crate::mir::verification::utils::compute_dominators(function);
+                    let def_blocks = crate::mir::function::cfg::compute_def_blocks(function);
+                    let dominators = crate::mir::function::cfg::compute_dominators(function);
                     let def_block = def_blocks.get(src).copied();
                     let dominates = def_block
                         .map(|def| dominators.dominates(def, block_id))
@@ -219,7 +219,7 @@ impl MirBuilder {
             // Fail-fast: BinOp operands must be defined (strict/dev+planner_required only)
             if emit_debug_policy.strict_planner_required_debug_enabled() {
                 if let MirInstruction::BinOp { op, lhs, rhs, .. } = &instruction {
-                    let def_blocks = crate::mir::verification::utils::compute_def_blocks(function);
+                    let def_blocks = crate::mir::function::cfg::compute_def_blocks(function);
 
                     let check_operand = |name: &str, v: ValueId| -> Result<(), String> {
                         // Treat function params as defined (false positive prevention)

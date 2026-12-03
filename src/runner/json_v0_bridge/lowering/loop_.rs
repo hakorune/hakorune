@@ -127,8 +127,8 @@ impl LoopFormOps for LoopFormJsonOps<'_> {
 
     fn emit_copy(&mut self, dst: ValueId, src: ValueId) -> Result<(), String> {
         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-            let def_blocks = crate::mir::verification::utils::compute_def_blocks(self.f);
-            let dominators = crate::mir::verification::utils::compute_dominators(self.f);
+            let def_blocks = crate::mir::function::cfg::compute_def_blocks(self.f);
+            let dominators = crate::mir::function::cfg::compute_dominators(self.f);
             let def_block = def_blocks.get(&src).copied();
             let dominates = def_block
                 .map(|db| dominators.dominates(db, self.current_block))

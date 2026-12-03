@@ -6,7 +6,7 @@
 
 use crate::mir::builder::mir_value_id_inventory::MirValueIdInventory;
 use crate::mir::builder::type_context::TypeContext;
-use crate::mir::verification::utils::compute_def_blocks;
+use crate::mir::function::cfg::compute_def_blocks;
 use crate::mir::{MirFunction, MirType, ValueId};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -125,7 +125,7 @@ pub(in crate::mir::builder) fn collect_referenced_typed_values_v1(
     function: &MirFunction,
 ) -> BTreeSet<ValueId> {
     let inventory = MirValueIdInventory::new();
-    let reachable = crate::mir::verification::utils::compute_reachable_blocks(function);
+    let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
     let mut values = BTreeSet::new();
     for (block_id, block) in &function.blocks {
         if reachable.contains(block_id) {

@@ -463,7 +463,7 @@ impl InstalledMapReturnEmissionV1 {
         let MirInstruction::Invoke { normal_landing, .. } = end.1 else {
             return Err(freeze("map-get-shape"));
         };
-        if !crate::mir::verification::utils::compute_dominators(function)
+        if !crate::mir::function::cfg::compute_dominators(function)
             .dominates(normal_landing, alias.0)
         {
             return Err(freeze("borrowed-return/original-contract"));

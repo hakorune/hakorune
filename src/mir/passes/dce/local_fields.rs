@@ -210,7 +210,7 @@ pub(super) fn collect_overwritten_local_field_sets(
         return removable;
     }
 
-    let dominators = crate::mir::verification::utils::compute_dominators(function);
+    let dominators = crate::mir::function::cfg::compute_dominators(function);
     let mut propagation_successors: HashMap<crate::mir::BasicBlockId, crate::mir::BasicBlockId> =
         HashMap::new();
 
@@ -409,7 +409,7 @@ fn collect_loop_roundtrip_overwritten_local_field_sets(
     function: &MirFunction,
     reachable_blocks: &HashSet<crate::mir::BasicBlockId>,
     local_reads: &LocalReadInfo,
-    dominators: &crate::mir::verification::utils::DominatorTree,
+    dominators: &crate::mir::function::cfg::DominatorTree,
 ) -> HashSet<(crate::mir::BasicBlockId, usize)> {
     let mut removable = HashSet::new();
 

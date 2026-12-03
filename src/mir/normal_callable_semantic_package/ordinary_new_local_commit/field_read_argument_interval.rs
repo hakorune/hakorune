@@ -2,7 +2,7 @@
 use super::*;
 use crate::mir::instruction::OwnedArrayInvokeOperation;
 use crate::mir::value_origin::AcyclicUnanimousValueOrigins;
-use crate::mir::verification::utils::{compute_dominators, DominatorTree};
+use crate::mir::function::cfg::{compute_dominators, DominatorTree};
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
 

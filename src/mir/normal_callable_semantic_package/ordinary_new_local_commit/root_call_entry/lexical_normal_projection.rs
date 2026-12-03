@@ -260,7 +260,7 @@ impl EmittedLexicalCallProjectionV1 {
             return Err(freeze("source-loop/call-continuation"));
         }
         if check_coordinates {
-            let dominators = crate::mir::verification::utils::compute_dominators(function);
+            let dominators = crate::mir::function::cfg::compute_dominators(function);
             let mut writes = self.ordered_call_bindings_in_context_v1(
                 source.owner(),
                 arguments,

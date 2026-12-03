@@ -9,7 +9,7 @@
 
 use crate::mir::builder::mir_value_id_inventory::MirValueIdInventory;
 use crate::mir::builder::MirBuilder;
-use crate::mir::verification::utils::compute_def_blocks;
+use crate::mir::function::cfg::compute_def_blocks;
 use crate::mir::{MirFunction, MirType, ValueId};
 use std::collections::HashSet;
 
@@ -174,7 +174,7 @@ pub(in crate::mir::builder) fn verify_typed_values_are_defined(
 fn collect_referenced_values(func: &MirFunction) -> HashSet<ValueId> {
     let inventory = MirValueIdInventory::new();
     let mut out: HashSet<ValueId> = HashSet::new();
-    let reachable = crate::mir::verification::utils::compute_reachable_blocks(func);
+    let reachable = crate::mir::function::cfg::compute_reachable_blocks(func);
     for (block_id, block) in &func.blocks {
         if !reachable.contains(block_id) {
             continue;

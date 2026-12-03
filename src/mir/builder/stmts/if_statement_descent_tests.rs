@@ -408,9 +408,7 @@ fn if_driver_demands_condition_then_and_else_in_exact_order() {
             assert!(matches!(branch.1, MirInstruction::Branch { condition, then_bb, else_bb,
                 then_edge_args: Some(ref then_args), else_edge_args: Some(ref else_args) }
                 if condition == pending.values().1 && (then_bb, else_bb) == pending.arms()
-                    && then_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                    && else_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                    && then_args.values.is_empty() && else_args.values.is_empty()));
+                    && then_args.is_empty_carriers() && else_args.is_empty_carriers()));
             self.phase.set(2);
             Ok(())
         }

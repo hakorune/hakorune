@@ -59,8 +59,8 @@ impl MirBuilder {
         let (def_blocks, dominators, reusable_values) =
             if let Some(func) = self.function_state.current_function.as_mut() {
                 func.update_cfg();
-                let defs = crate::mir::verification::utils::compute_def_blocks(func);
-                let dominance = crate::mir::verification::utils::compute_dominators(func);
+                let defs = crate::mir::function::cfg::compute_def_blocks(func);
+                let dominance = crate::mir::function::cfg::compute_dominators(func);
                 let predecessors: Vec<_> = exits.keys().copied().collect();
                 let reusable = super::phi_merge::reusable_join_values(
                     func, self.function_state.current_block, &predecessors, &defs, &dominance);

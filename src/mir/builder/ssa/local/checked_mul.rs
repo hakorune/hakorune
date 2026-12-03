@@ -201,7 +201,7 @@ pub(super) fn reuse_same_block_operand(
     if body.terminator.is_some() {
         return Err(freeze("operand-block-closed"));
     }
-    let dominators = crate::mir::verification::utils::compute_dominators(function);
+    let dominators = crate::mir::function::cfg::compute_dominators(function);
     let mut current = rows[0];
     let mut visited = std::collections::BTreeSet::new();
     while let MirInstruction::Copy { dst, src } = current.2 {

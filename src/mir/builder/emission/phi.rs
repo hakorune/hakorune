@@ -28,8 +28,8 @@ pub(in crate::mir::builder) fn materialize_vars_single_pred_at_entry(
     _context: &str,
 ) -> Result<(), String> {
     let sanitized_map = if let Some(func) = builder.function_state.current_function.as_ref() {
-        let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
-        let dominators = crate::mir::verification::utils::compute_dominators(func);
+        let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
+        let dominators = crate::mir::function::cfg::compute_dominators(func);
         pre_if_var_map
             .iter()
             .filter_map(|(name, &pre_v)| {

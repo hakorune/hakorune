@@ -114,7 +114,7 @@ impl MirBuilder {
             && crate::config::env::joinir_dev::planner_required_enabled()
         {
             if let Some(func) = self.function_state.current_function.as_ref() {
-                let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+                let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
                 if let Some(def_block) = def_blocks.get(&condition_val) {
                     if *def_block != pre_branch_bb {
                         let rhs_const = match &cond_ast_for_debug {
@@ -260,9 +260,7 @@ impl MirBuilder {
                 condition, then_bb, else_bb,
                 then_edge_args: Some(then_args), else_edge_args: Some(else_args),
             } if *condition == condition_val && (*then_bb, *else_bb) == (then_block, else_block)
-                && then_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                && else_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                && then_args.values.is_empty() && else_args.values.is_empty()) {
+                && then_args.is_empty_carriers() && else_args.is_empty_carriers()) {
                 return Err("[freeze:contract][if-form/outer-branch-drift]".into());
             }
             observer.as_deref_mut().expect("same armed condition observer")
