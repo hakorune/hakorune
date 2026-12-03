@@ -17,7 +17,7 @@ pub(super) fn check(
     function: &MirFunction,
     definitions: &ValueDefMap,
     initial_ssa: Vec<Error>,
-    dominators: &super::utils::DominatorTree,
+    dominators: &crate::mir::function::cfg::DominatorTree,
     predecessors: &HashMap<BasicBlockId, Vec<BasicBlockId>>,
     actual_predecessors: &BTreeMap<BasicBlockId, Vec<BasicBlockId>>,
 ) -> FunctionUseErrors {
@@ -187,7 +187,7 @@ fn strict_edge(
     errors: &mut Vec<Error>,
     function: &MirFunction,
     definitions: &ValueDefMap,
-    dominators: &super::utils::DominatorTree,
+    dominators: &crate::mir::function::cfg::DominatorTree,
     value: crate::mir::ValueId,
     use_block: BasicBlockId,
     before: usize,

@@ -3,7 +3,7 @@
 //! 直接 Copy を作る箇所を “許可された窓口” に寄せるための最小入口。
 //! strict/dev+planner_required のときだけ dominance を検査して fail-fast する。
 
-use crate::mir::verification::utils::{compute_def_blocks, compute_dominators};
+use crate::mir::function::cfg::{compute_def_blocks, compute_dominators};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]

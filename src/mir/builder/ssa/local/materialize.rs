@@ -259,7 +259,7 @@ fn materialize_local_inner_v1(
                         "[freeze:contract][local_ssa/scalar-function-missing]".into(),
                     )
                 })?;
-            let dominators = crate::mir::verification::utils::compute_dominators(function);
+            let dominators = crate::mir::function::cfg::compute_dominators(function);
             let unique = function
                 .blocks
                 .values()
@@ -412,7 +412,7 @@ fn materialize_local_inner_v1(
             let dominates = if let (Some(func), Some(def_block)) =
                 (builder.function_state.current_function.as_ref(), def_block)
             {
-                let dominators = crate::mir::verification::utils::compute_dominators(func);
+                let dominators = crate::mir::function::cfg::compute_dominators(func);
                 dominators.dominates(def_block, bb)
             } else {
                 false
@@ -471,7 +471,7 @@ fn materialize_local_inner_v1(
                     let (def_blocks_has, def_blocks_bb) = if let Some(func) =
                         builder.function_state.current_function.as_ref()
                     {
-                        let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+                        let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
                         let bb = def_blocks.get(&v).copied();
                         (bb.is_some(), bb)
                     } else {
@@ -626,7 +626,7 @@ fn materialize_local_inner_v1(
                         let dominates =
                             if let Some(func) = builder.function_state.current_function.as_ref() {
                                 let dominators =
-                                    crate::mir::verification::utils::compute_dominators(func);
+                                    crate::mir::function::cfg::compute_dominators(func);
                                 dominators.dominates(def_b, bb)
                             } else {
                                 false

@@ -189,7 +189,7 @@ impl EmittedOwnedArrayReadV1 {
         {
             return Err(freeze("owned-array-read-finished-normal-link"));
         }
-        let dominators = crate::mir::verification::utils::compute_dominators(function);
+        let dominators = crate::mir::function::cfg::compute_dominators(function);
         for pair in positions.windows(2) {
             let (before, after) = (pair[0], pair[1]);
             if !dominators.is_reachable(before.0)

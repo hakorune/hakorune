@@ -14533,11 +14533,11 @@
       "token": "local_default"
     },
     {
-      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:543:uninitialized_local",
+      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:539:uninitialized_local",
       "evidence": "builder.enter_function_for_test(\"typed_local_uninitialized\".to_string());",
       "evidence_kind": "uninitialized_local",
       "family": "local_default",
-      "line": 543,
+      "line": 539,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -14545,11 +14545,11 @@
       "token": "uninitialized_local"
     },
     {
-      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:555:uninitialized_local",
+      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:551:uninitialized_local",
       "evidence": "assert!(error.contains(\"[type/local_contract_uninitialized_forbidden]\"));",
       "evidence_kind": "uninitialized_local",
       "family": "local_default",
-      "line": 555,
+      "line": 551,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16837,11 +16837,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:349:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:335:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 349,
+      "line": 335,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16849,11 +16849,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:363:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:349:mir_return",
       "evidence": ".any(|block| matches!(block.terminator, Some(MirInstruction::Return { .. }))));",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 363,
+      "line": 349,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18253,11 +18253,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:178:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:176:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 178,
+      "line": 176,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18265,11 +18265,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:330:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:328:mir_return",
       "evidence": "matches!(block.terminator, Some(MirInstruction::Return { .. })),",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 330,
+      "line": 328,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18277,11 +18277,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:692:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:679:mir_return",
       "evidence": ".filter(|term| matches!(term, MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 692,
+      "line": 679,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18289,11 +18289,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:131:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:129:mir_return",
       "evidence": "matches!(block.terminator, Some(MirInstruction::Return { .. })),",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 131,
+      "line": 129,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18301,11 +18301,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:357:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:333:mir_return",
       "evidence": "MirInstruction::Return { value: None }",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 357,
+      "line": 333,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18733,35 +18733,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:139:mir_return",
-      "evidence": "null_receiver_block.set_terminator(MirInstruction::Return {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 139,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:169:mir_return",
-      "evidence": "null_index_block.set_terminator(MirInstruction::Return {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 169,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:201:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:111:mir_return",
       "evidence": "negative_index_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 201,
+      "line": 111,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18769,11 +18745,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:242:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:143:mir_return",
       "evidence": "out_of_bounds_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 242,
+      "line": 143,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18781,11 +18757,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:272:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:176:mir_return",
       "evidence": "slice_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 272,
+      "line": 176,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18793,11 +18769,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:349:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:247:mir_return",
       "evidence": "block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 349,
+      "line": 247,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18805,11 +18781,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:399:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:304:mir_return",
       "evidence": "block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 399,
+      "line": 304,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18817,11 +18793,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:463:mir_return",
-      "evidence": "block.set_terminator(MirInstruction::Return {",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:49:mir_return",
+      "evidence": "null_receiver_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 463,
+      "line": 49,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18829,11 +18805,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:573:mir_return",
-      "evidence": "merge_block.set_terminator(MirInstruction::Return {",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:79:mir_return",
+      "evidence": "null_index_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 573,
+      "line": 79,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18841,23 +18817,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs:60:mir_return",
-      "evidence": "block.set_terminator(MirInstruction::Return {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 60,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/global_call_route_plan/tests/runtime_methods/collection_builders.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/void_sentinel/guards_and_loops/unknown_return_void_sentinel_body.rs:46:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/void_sentinel/guards_and_loops/unknown_return_void_sentinel_body.rs:40:mir_return",
       "evidence": "void_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 46,
+      "line": 40,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18865,11 +18829,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/void_sentinel/guards_and_loops/unknown_return_void_sentinel_body.rs:83:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/global_call_route_plan/tests/void_sentinel/guards_and_loops/unknown_return_void_sentinel_body.rs:77:mir_return",
       "evidence": "text_block.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 83,
+      "line": 77,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19633,11 +19597,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/verification/return_outcome.rs:104:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/verification/return_outcome.rs:142:mir_return",
       "evidence": ".set_terminator(MirInstruction::Return { value: None });",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 104,
+      "line": 142,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19669,11 +19633,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/verification/return_outcome.rs:90:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/verification/return_outcome.rs:93:mir_return",
       "evidence": "entry.set_terminator(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 90,
+      "line": 93,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,

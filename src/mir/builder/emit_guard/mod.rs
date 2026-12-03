@@ -81,7 +81,7 @@ fn check_call_arg_scope(
         Some(f) => f,
         None => return Ok(()),
     };
-    let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+    let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
     let args_list = format_value_ids(args);
     let params_list = format_value_ids(&func.params);
     let fn_name = func.signature.name.as_str();

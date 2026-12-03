@@ -121,7 +121,7 @@ impl PhysicalBoundary {
     ) -> Result<Self, String> {
         let borrowed_copies = OriginalBorrowedCopies::capture(function, bindings, borrowed_copies, read_cones)?;
         let used = used_values(function);
-        let reachable = crate::mir::verification::utils::compute_reachable_blocks(function);
+        let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
         let mut definitions = BTreeMap::<ValueId, usize>::new();
         for instruction in function
             .blocks
@@ -701,7 +701,7 @@ fn fault(reason: &str) -> String {
 }
 
 fn used_values(function: &MirFunction) -> BTreeSet<ValueId> {
-    let reachable = crate::mir::verification::utils::compute_reachable_blocks(function);
+    let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
     function
         .blocks
         .values()

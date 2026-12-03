@@ -233,7 +233,7 @@ fn require_dominance(
     definition: BasicBlockId,
     consumer: BasicBlockId,
 ) -> Result<(), String> {
-    let dominators = crate::mir::verification::utils::compute_dominators(function);
+    let dominators = crate::mir::function::cfg::compute_dominators(function);
     if !dominators.is_reachable(definition)
         || !dominators.is_reachable(consumer)
         || !dominators.dominates(definition, consumer)

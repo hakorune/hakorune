@@ -188,7 +188,7 @@ pub(crate) fn dominated_call_result_root(
                     return Some(current);
                 }
                 let func = builder.function_state.current_function.as_ref()?;
-                let dominators = crate::mir::verification::utils::compute_dominators(func);
+                let dominators = crate::mir::function::cfg::compute_dominators(func);
                 return dominators
                     .dominates(block, current_block)
                     .then_some(current);
@@ -236,7 +236,7 @@ pub(crate) fn has_dominated_same_field_set_after_root(
     let Some(func) = builder.function_state.current_function.as_ref() else {
         return true;
     };
-    let dominators = crate::mir::verification::utils::compute_dominators(func);
+    let dominators = crate::mir::function::cfg::compute_dominators(func);
     if !dominators.dominates(root_block, current_block) {
         return true;
     }

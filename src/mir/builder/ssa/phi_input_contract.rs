@@ -1,4 +1,4 @@
-use crate::mir::verification::utils::{
+use crate::mir::function::cfg::{
     compute_def_blocks, compute_dominators, compute_predecessors,
 };
 use crate::mir::{BasicBlockId, MirFunction, ValueId};

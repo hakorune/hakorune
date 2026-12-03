@@ -13,7 +13,7 @@ pub(crate) fn check_return_outcomes(function: &MirFunction) -> Result<(), String
         return Ok(());
     }
 
-    let reachable = crate::mir::verification::utils::compute_reachable_blocks(function);
+    let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
     let mut reachable_blocks: Vec<_> = reachable.into_iter().collect();
     reachable_blocks.sort();
     for block_id in reachable_blocks {
@@ -59,6 +59,9 @@ pub(crate) fn check_return_outcomes(function: &MirFunction) -> Result<(), String
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mir::function::cfg::{
+        compute_dominators, compute_predecessors, compute_reachable_blocks,
+    };
     use crate::mir::type_contracts::return_exit::refresh_function_return_exit_contract;
     use crate::mir::{
         BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType, ValueId,
@@ -90,7 +93,42 @@ mod tests {
         entry.set_terminator(MirInstruction::Return {
             value: Some(ValueId::new(1)),
         });
-        function.add_block(BasicBlock::new(BasicBlockId::new(9)));
+        let entry_id = BasicBlockId::new(0);
+        let handler_id = BasicBlockId::new(8);
+        let detached_id = BasicBlockId::new(9);
+        let mut handler = BasicBlock::new(handler_id);
+        handler.set_terminator(entry.terminator.clone().unwrap());
+        entry.add_instruction(MirInstruction::Catch {
+            exception_type: None,
+            exception_value: ValueId::new(2),
+            handler_bb: handler_id,
+        });
+        function.add_block(handler);
+        function.add_block(BasicBlock::new(detached_id));
+        assert!(check_return_outcomes(&function).is_ok());
+
+        let reachable = compute_reachable_blocks(&function);
+        let dominators = compute_dominators(&function);
+        assert!(reachable.contains(&handler_id));
+        assert!(!reachable.contains(&detached_id));
+        assert!(!dominators.is_reachable(handler_id));
+        assert!(dominators.dominates(detached_id, handler_id));
+        assert!(!dominators.dominates(handler_id, entry_id));
+        assert!(!compute_predecessors(&function).contains_key(&handler_id));
+
+        function
+            .blocks
+            .get_mut(&entry_id)
+            .unwrap()
+            .set_terminator(MirInstruction::Jump {
+                target: handler_id,
+                edge_args: None,
+            });
+        let updated = compute_dominators(&function);
+        assert!(updated.is_reachable(handler_id));
+        assert!(updated.dominates(entry_id, handler_id));
+        assert!(!updated.dominates(detached_id, handler_id));
+        assert_eq!(compute_predecessors(&function)[&handler_id], vec![entry_id]);
         assert!(check_return_outcomes(&function).is_ok());
     }
 

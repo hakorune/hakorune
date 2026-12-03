@@ -130,7 +130,7 @@ fn require_before(
 ) -> Result<(), String> {
     let producer_position = find_finished_producer(&function.signature.name, producer, function)?;
     let consumer_position = find_finished_producer(&function.signature.name, consumer, function)?;
-    let dominators = crate::mir::verification::utils::compute_dominators(function);
+    let dominators = crate::mir::function::cfg::compute_dominators(function);
     if !dominators.is_reachable(producer.0)
         || !dominators.is_reachable(consumer.0)
         || !dominators.dominates(producer.0, consumer.0)

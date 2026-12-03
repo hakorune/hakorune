@@ -114,7 +114,7 @@ impl MirBuilder {
             && crate::config::env::joinir_dev::planner_required_enabled()
         {
             if let Some(func) = self.function_state.current_function.as_ref() {
-                let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+                let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
                 if let Some(def_block) = def_blocks.get(&condition_val) {
                     if *def_block != pre_branch_bb {
                         let rhs_const = match &cond_ast_for_debug {

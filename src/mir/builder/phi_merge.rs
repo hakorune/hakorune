@@ -16,7 +16,7 @@ pub(super) fn reusable_join_values(
     merge: Option<BasicBlockId>,
     exits: &[BasicBlockId],
     defs: &HashMap<ValueId, BasicBlockId>,
-    dominance: &crate::mir::verification::utils::DominatorTree,
+    dominance: &crate::mir::function::cfg::DominatorTree,
 ) -> BTreeSet<ValueId> {
     let Some(merge) = merge else { return BTreeSet::new() };
     let expected: BTreeSet<_> = exits.iter().copied().collect();
@@ -52,8 +52,8 @@ pub(in crate::mir) fn reusable_branch_value_v1(
     value: ValueId,
 ) -> bool {
     reusable_join_values(function, Some(merge), exits,
-        &crate::mir::verification::utils::compute_def_blocks(function),
-        &crate::mir::verification::utils::compute_dominators(function)).contains(&value)
+        &crate::mir::function::cfg::compute_def_blocks(function),
+        &crate::mir::function::cfg::compute_dominators(function)).contains(&value)
 }
 
 /// PHI Merge Helper - 統一PHI挿入ロジック（Conservative戦略）
@@ -182,8 +182,8 @@ impl<'a> PhiMergeHelper<'a> {
         let (def_blocks, dominators, reusable_values) =
             if let Some(func) = self.builder.function_state.current_function.as_mut() {
                 func.update_cfg();
-                let defs = crate::mir::verification::utils::compute_def_blocks(func);
-                let dominance = crate::mir::verification::utils::compute_dominators(func);
+                let defs = crate::mir::function::cfg::compute_def_blocks(func);
+                let dominance = crate::mir::function::cfg::compute_dominators(func);
                 let exits: Vec<_> = self.then_exit.into_iter().chain(self.else_exit).collect();
                 let reusable = reusable_join_values(func, merge, &exits, &defs, &dominance);
                 (Some(defs), Some(dominance), reusable)

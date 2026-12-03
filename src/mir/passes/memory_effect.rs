@@ -44,7 +44,7 @@ fn eliminate_memory_effect_in_function(
     function: &mut MirFunction,
     roots: impl IntoIterator<Item = ValueId>,
 ) -> usize {
-    let reachable_blocks = crate::mir::verification::utils::compute_reachable_blocks(function);
+    let reachable_blocks = crate::mir::function::cfg::compute_reachable_blocks(function);
     let local_reads = analyze_local_reads(function, &reachable_blocks);
     let private_carriers = analyze_private_carriers(function, &reachable_blocks, &local_reads);
     let overwritten_private_stores =

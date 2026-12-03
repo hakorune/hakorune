@@ -131,9 +131,9 @@ pub(super) fn validate(
 // Return environment is block metadata, not an ordinary Return operand. Reuse
 // the same CFG dominator/definition utilities without fabricating MIR uses.
 pub(super) fn validate_return_env(contract: &Value, function: &MirFunction) -> Result<(), String> {
-    use crate::mir::verification::utils;
-    let definitions = utils::compute_def_blocks(function);
-    let dominators = utils::compute_dominators(function);
+    use crate::mir::function::cfg;
+    let definitions = cfg::compute_def_blocks(function);
+    let dominators = cfg::compute_dominators(function);
     let frames = function
         .blocks
         .values()

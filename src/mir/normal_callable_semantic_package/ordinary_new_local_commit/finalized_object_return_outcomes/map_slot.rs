@@ -186,7 +186,7 @@ impl FinalizedMapSlotReturnV1 {
             };
             if ended != outcome
                 || end_frame != fault_frame
-                || !crate::mir::verification::utils::compute_dominators(function)
+                || !crate::mir::function::cfg::compute_dominators(function)
                     .dominates(normal_landing, self.producer.0)
             {
                 return Err(freeze("borrowed-return/original-contract"));
@@ -214,7 +214,7 @@ impl FinalizedMapSlotReturnV1 {
             let MirInstruction::Branch { condition, then_bb, .. } = &branch.1 else {
                 return Err(freeze("borrowed-return/original-contract"));
             };
-            let dominators = crate::mir::verification::utils::compute_dominators(function);
+            let dominators = crate::mir::function::cfg::compute_dominators(function);
             if (get_field, get_base, get_key) != (has_field, has_base, has_key)
                 || *normal_landing != normal.0
                 || !matches!(&normal.1, MirInstruction::InvokeNormalResult { invoke_block, dst, .. }

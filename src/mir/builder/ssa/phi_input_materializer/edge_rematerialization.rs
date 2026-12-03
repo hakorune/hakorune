@@ -13,7 +13,7 @@ pub(super) struct PhiInputMaterializationAnalysis {
     pub(super) predecessors: HashMap<BasicBlockId, Vec<BasicBlockId>>,
     pub(super) reachable: HashSet<BasicBlockId>,
     pub(super) def_blocks: HashMap<ValueId, BasicBlockId>,
-    pub(super) dominators: crate::mir::verification::utils::DominatorTree,
+    pub(super) dominators: crate::mir::function::cfg::DominatorTree,
 }
 
 pub(super) struct PhiInputRematContext {
@@ -41,10 +41,10 @@ impl PhiInputMaterializationAnalysis {
     pub(super) fn new(func: &mut MirFunction) -> Self {
         func.update_cfg();
         Self {
-            predecessors: crate::mir::verification::utils::compute_predecessors(func),
-            reachable: crate::mir::verification::utils::compute_reachable_blocks(func),
-            def_blocks: crate::mir::verification::utils::compute_def_blocks(func),
-            dominators: crate::mir::verification::utils::compute_dominators(func),
+            predecessors: crate::mir::function::cfg::compute_predecessors(func),
+            reachable: crate::mir::function::cfg::compute_reachable_blocks(func),
+            def_blocks: crate::mir::function::cfg::compute_def_blocks(func),
+            dominators: crate::mir::function::cfg::compute_dominators(func),
         }
     }
 }

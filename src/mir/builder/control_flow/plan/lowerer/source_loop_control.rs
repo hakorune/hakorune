@@ -136,9 +136,9 @@ impl EmittedSourceLoopGraphV2 {
                 if rows.next().is_some() || row.result.is_some() || row.entry != cursor
                     || !matches!(&continuation.1, MirInstruction::Jump { target, edge_args: None } if *target == row.end)
                     || function.blocks.get(&continuation.0).and_then(|block| block.terminator.as_ref()) != Some(&continuation.1)
-                    || !crate::mir::verification::utils::compute_dominators(function)
+                    || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, invoke.0)
-                    || !crate::mir::verification::utils::compute_dominators(function)
+                    || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, argument_entry.0) {
                     return Err(reject("array-append-sequence"));
                 }

@@ -112,7 +112,7 @@ impl MirFunction {
 
     /// Compute reachable blocks from entry
     fn compute_reachable_blocks(&self) -> std::collections::HashSet<BasicBlockId> {
-        crate::mir::verification::utils::compute_reachable_blocks(self)
+        crate::mir::function::cfg::compute_reachable_blocks(self)
     }
 
     /// Update predecessor/successor relationships

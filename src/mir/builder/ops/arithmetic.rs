@@ -106,7 +106,7 @@ pub(in crate::mir::builder) fn build_arithmetic_op_recorded(
         // Check only for Add operation (our target: %229's Add generation point)
         if matches!(op, crate::mir::BinaryOp::Add) {
             if let Some(func) = builder.function_state.current_function.as_ref() {
-                let def_blocks = crate::mir::verification::utils::compute_def_blocks(func);
+                let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
 
                 // Check both lhs and rhs operands are defined
                 let check_operand = |name: &str, v: ValueId| -> Result<(), String> {

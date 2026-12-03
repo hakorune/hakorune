@@ -2,7 +2,7 @@
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use crate::mir::instruction::InvokeOperation;
-use crate::mir::verification::utils::compute_dominators;
+use crate::mir::function::cfg::compute_dominators;
 type Binding = (BasicBlockId, MirInstruction);
 
 impl OrdinaryNewClaimLedgerV1 {

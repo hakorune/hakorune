@@ -1,10 +1,11 @@
-use crate::mir::verification::utils::{compute_dominators, compute_predecessors, DominatorTree};
+use crate::mir::function::cfg::{
+    compute_dominators_with_predecessors, compute_predecessors, DominatorTree,
+};
 use crate::mir::{BasicBlockId, MirFunction};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub(super) struct EphemeralReceiverCfgV1 {
     predecessors: HashMap<BasicBlockId, Vec<BasicBlockId>>,
-    reachable: HashSet<BasicBlockId>,
     dominators: DominatorTree,
     block_count: usize,
     edge_count: usize,
@@ -28,10 +29,11 @@ impl EphemeralReceiverCfgV1 {
             }
             edge_count = edge_count.saturating_add(derived.len());
         }
+        let predecessors = compute_predecessors(function);
+        let dominators = compute_dominators_with_predecessors(function, &predecessors);
         let result = Self {
-            predecessors: compute_predecessors(function),
-            reachable: compute_normal_reachable(function),
-            dominators: compute_dominators(function),
+            predecessors,
+            dominators,
             block_count: function.blocks.len(),
             edge_count,
         };
@@ -39,7 +41,7 @@ impl EphemeralReceiverCfgV1 {
     }
 
     pub(super) fn is_reachable(&self, block: BasicBlockId) -> bool {
-        self.reachable.contains(&block)
+        self.dominators.is_reachable(block)
     }
 
     pub(super) fn reachable_predecessors(&self, block: BasicBlockId) -> BTreeSet<BasicBlockId> {
@@ -48,7 +50,7 @@ impl EphemeralReceiverCfgV1 {
             .into_iter()
             .flatten()
             .copied()
-            .filter(|predecessor| self.reachable.contains(predecessor))
+            .filter(|predecessor| self.is_reachable(*predecessor))
             .collect()
     }
 
@@ -93,23 +95,4 @@ impl EphemeralReceiverCfgV1 {
         }
         Ok(false)
     }
-}
-
-fn compute_normal_reachable(function: &MirFunction) -> HashSet<BasicBlockId> {
-    let mut reachable = HashSet::new();
-    let mut worklist = vec![function.entry_block];
-    while let Some(block_id) = worklist.pop() {
-        if !reachable.insert(block_id) {
-            continue;
-        }
-        let Some(block) = function.blocks.get(&block_id) else {
-            continue;
-        };
-        for successor in block.successors.iter().rev().copied() {
-            if !reachable.contains(&successor) {
-                worklist.push(successor);
-            }
-        }
-    }
-    reachable
 }

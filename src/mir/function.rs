@@ -6,6 +6,7 @@
  * modules own data definitions, behavior, display helpers, and tests.
  */
 
+pub(crate) mod cfg;
 mod display;
 mod dynamic_metadata_observation;
 mod dynamic_v2_aot_metadata_slot;

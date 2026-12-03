@@ -53,7 +53,7 @@ impl EmittedBoolConditionProjectionV1 {
         // During nested If emission the enclosing edge has not been written.
         // Keep the existing local checks here; committed groups repeat this
         // check with FinishedBindings before lifecycle publication.
-        let dom = crate::mir::verification::utils::compute_dominators(function);
+        let dom = crate::mir::function::cfg::compute_dominators(function);
         if !dom.dominates(branch.0, consumer.0)
             || !dom.dominates(nonnull, consumer.0)
             || producer.is_some_and(|producer| !dom.dominates(producer, branch.0))
@@ -88,7 +88,7 @@ fn nonnull_geometry_v1(
     {
         return false;
     }
-    let dom = crate::mir::verification::utils::compute_dominators(function);
+    let dom = crate::mir::function::cfg::compute_dominators(function);
     if !dom.is_reachable(branch)
         || !dom.is_reachable(nonnull)
         || !dom.is_reachable(consumer)

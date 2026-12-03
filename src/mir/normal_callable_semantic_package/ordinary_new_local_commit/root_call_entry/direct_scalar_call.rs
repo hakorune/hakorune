@@ -257,7 +257,7 @@ impl DirectScalarCallProjectionV1 {
         };
         if end != normal
             || (check_coordinates
-                && !crate::mir::verification::utils::compute_dominators(function)
+                && !crate::mir::function::cfg::compute_dominators(function)
                     .dominates(entry, call))
         {
             return Err(freeze("source-loop/call-continuation"));

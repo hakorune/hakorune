@@ -352,7 +352,7 @@ fn require_before(
         Ok(position)
     };
     let (before, after) = (locate(producer)?, locate(consumer)?);
-    let dom = crate::mir::verification::utils::compute_dominators(function);
+    let dom = crate::mir::function::cfg::compute_dominators(function);
     let producer_reachable = dom.is_reachable(producer.0);
     let consumer_reachable = dom.is_reachable(consumer.0);
     if producer_reachable && consumer_reachable {

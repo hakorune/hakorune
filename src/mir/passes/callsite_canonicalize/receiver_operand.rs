@@ -1,6 +1,6 @@
 use crate::mir::definitions::call_unified::Callee;
 use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
-use crate::mir::verification::utils::compute_dominators;
+use crate::mir::function::cfg::compute_dominators;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 /// Rewrite Method receiver operands from Copy carriers to their dominating root.

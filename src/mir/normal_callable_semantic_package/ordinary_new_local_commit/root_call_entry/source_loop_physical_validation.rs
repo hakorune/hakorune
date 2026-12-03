@@ -326,7 +326,7 @@ impl SourceLoopPhysicalProofV2 {
                     )? == returned.value
                 }
                 (None, None) if returned.source.is_null_literal_v1() => {
-                    let dominators = crate::mir::verification::utils::compute_dominators(function);
+                    let dominators = crate::mir::function::cfg::compute_dominators(function);
                     let mut constants = function.blocks.iter().flat_map(|(block_id, block)| {
                         block
                             .instructions
@@ -349,7 +349,7 @@ impl SourceLoopPhysicalProofV2 {
                         .source
                         .integer_literal_value_v1()
                         .ok_or_else(|| freeze("source-loop/frame-source"))?;
-                    let dominators = crate::mir::verification::utils::compute_dominators(function);
+                    let dominators = crate::mir::function::cfg::compute_dominators(function);
                     let mut constants = function.blocks.iter().flat_map(|(block_id, block)| {
                         block
                             .instructions
