@@ -42,7 +42,6 @@ static box StageBBuildOptionsBox {
 
   _append_alias_entry(entry) {
     local current = env.get("HAKO_BUNDLE_ALIAS_TABLE")
-    if current == null || current == "" { current = env.get("NYASH_BUNDLE_ALIAS_TABLE") }
     if current == null || current == "" {
       env.set("HAKO_BUNDLE_ALIAS_TABLE", "" + entry)
       return 0
@@ -53,7 +52,6 @@ static box StageBBuildOptionsBox {
 
   _append_require_entry(name) {
     local current = env.get("HAKO_REQUIRE_MODS")
-    if current == null || current == "" { current = env.get("NYASH_REQUIRE_MODS") }
     if current == null || current == "" {
       env.set("HAKO_REQUIRE_MODS", "" + name)
       return 0

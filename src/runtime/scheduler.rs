@@ -38,7 +38,6 @@ pub struct SingleThreadScheduler {
     queue: Arc<Mutex<VecDeque<Box<dyn FnOnce() + Send + 'static>>>>,
     delayed: Arc<Mutex<Vec<(Instant, Box<dyn FnOnce() + Send + 'static>)>>>,
     pending_hint: AtomicUsize,
-    poll_budget: usize,
     trace_enabled: bool,
 }
 
@@ -48,8 +47,7 @@ impl SingleThreadScheduler {
             queue: Arc::new(Mutex::new(VecDeque::new())),
             delayed: Arc::new(Mutex::new(Vec::new())),
             pending_hint: AtomicUsize::new(0),
-            // Capture env-derived knobs once to keep hot poll path getenv-free.
-            poll_budget: crate::config::env::sched_poll_budget(),
+            // Capture the trace setting once to keep hot poll path getenv-free.
             trace_enabled: crate::config::env::sched_trace_enabled(),
         }
     }
@@ -98,33 +96,22 @@ impl Scheduler for SingleThreadScheduler {
                 }
             }
         }
-        // Run up to budget queued tasks
-        let budget: usize = self.poll_budget;
-        let mut ran = 0usize;
-        while ran < budget {
-            let task_opt = {
-                if let Ok(mut q) = self.queue.lock() {
-                    q.pop_front()
-                } else {
-                    None
-                }
-            };
-            if let Some(task) = task_opt {
-                task();
-                let _ = self
-                    .pending_hint
-                    .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-                        Some(n.saturating_sub(1))
-                    });
-                ran += 1;
-            } else {
-                break;
-            }
-        }
+        // Run one queued task, with the queue unlocked during the callback.
+        let task = self.queue.lock().ok().and_then(|mut queue| queue.pop_front());
+        let ran = if let Some(task) = task {
+            task();
+            let _ = self.pending_hint.fetch_update(
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                |n| Some(n.saturating_sub(1)),
+            );
+            1
+        } else {
+            0
+        };
         if self.trace_enabled {
             get_global_ring0().log.debug(&format!(
-                "[SCHED] poll moved={} ran={} budget={}",
-                moved, ran, budget
+                "[SCHED] poll moved={moved} ran={ran} budget=1"
             ));
         }
     }

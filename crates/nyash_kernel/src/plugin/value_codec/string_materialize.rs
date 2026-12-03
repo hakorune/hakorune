@@ -225,12 +225,8 @@ fn issue_fresh_text_handle(text: String) -> i64 {
 pub(crate) fn freeze_owned_bytes(value: String) -> OwnedText {
     crate::observe::record_birth_backend_materialize_owned(value.len());
     crate::observe::record_birth_backend_carrier_kind_owned_bytes();
-    if crate::observe::bypass_gc_alloc_enabled() {
-        crate::observe::record_birth_backend_gc_alloc_skipped();
-    } else {
-        crate::observe::record_birth_backend_gc_alloc(value.len());
-        nyash_rust::runtime::global_hooks::gc_alloc(value.len() as u64);
-    }
+    crate::observe::record_birth_backend_gc_alloc(value.len());
+    nyash_rust::runtime::global_hooks::gc_alloc(value.len() as u64);
     OwnedText::from_string(value)
 }
 

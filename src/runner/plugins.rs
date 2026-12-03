@@ -81,15 +81,8 @@ impl NyashRunner {
                             }
                         }
                         if !list.is_empty() {
-                            let list_only =
-                                std::env::var("NYASH_NY_PLUGINS_LIST_ONLY").ok().as_deref()
-                                    == Some("1");
                             println!("🧩 Ny script plugins ({}):", list.len());
                             for p in list {
-                                if list_only {
-                                    println!("  • {}", p);
-                                    continue;
-                                }
                                 match std::fs::read_to_string(&p) {
                                     Ok(_code) => {
                                         // Legacy interpreter removed - ny_plugins execution disabled

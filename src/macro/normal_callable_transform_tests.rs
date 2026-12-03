@@ -73,7 +73,6 @@ fn enabled_macro_with_no_actual_test_tail_stays_source_backed() {
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
             ("NYASH_TEST_RUN", Some("0")),
-            ("NYASH_TEST_ARGS_JSON", None),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {
@@ -95,7 +94,6 @@ fn source_backed_test_harness_tail_rejects_root_authority_loss() {
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
             ("NYASH_TEST_RUN", Some("0")),
-            ("NYASH_TEST_ARGS_JSON", None),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {
@@ -118,7 +116,6 @@ fn composite_ready_test_tail_rejects_compatibility_loss() {
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
             ("NYASH_TEST_RUN", Some("0")),
-            ("NYASH_TEST_ARGS_JSON", None),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {

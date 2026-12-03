@@ -1,4 +1,4 @@
-// jit-direct: f64 return demo
+// Historical Cranelift example: jit-direct: f64 return demo
 // Build: cargo build --release --features cranelift-jit
 // Run:   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1 \
 //        ./target/release/hakorune --jit-direct examples/jit_direct_f64_ret.hako

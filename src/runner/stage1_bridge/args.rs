@@ -162,7 +162,7 @@ mod tests {
         build_stage1_args, Stage1Args, Stage1ArgsMode, Stage1StubEmitMode, Stage1StubExecPlan,
     };
     use crate::cli::{
-        BackendConfig, BuildConfig, CliGroups, DebugConfig, EmitConfig, InputConfig, JitConfig,
+        BackendConfig, BuildConfig, CliGroups, DebugConfig, EmitConfig, InputConfig,
         ParserPipeConfig,
     };
     use crate::runner::stage1_bridge::test_support;
@@ -222,24 +222,6 @@ mod tests {
                 backend: "vm".to_string(),
                 vm_stats: false,
                 vm_stats_json: false,
-                jit: JitConfig {
-                    exec: false,
-                    stats: false,
-                    stats_json: false,
-                    dump: false,
-                    events: false,
-                    events_compile: false,
-                    events_runtime: false,
-                    events_path: None,
-                    threshold: None,
-                    phi_min: false,
-                    hostcall: false,
-                    handle_debug: false,
-                    native_f64: false,
-                    native_bool: false,
-                    only: false,
-                    direct: false,
-                },
             },
             build: BuildConfig {
                 path: None,
@@ -271,7 +253,6 @@ mod tests {
             },
             gc_mode: None,
             compile_wasm: false,
-            compile_native: false,
             output_file: None,
             benchmark: false,
             iterations: 1,

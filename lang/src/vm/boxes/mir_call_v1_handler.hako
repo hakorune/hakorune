@@ -591,7 +591,7 @@ static box MirCallV1HandlerBox {
         return
       }
       // No callee found
-      if (env.get("HAKO_DEV_SILENCE_MISSING_CALLEE") != "1") { print("[ERROR] mir_call: missing callee") }
+      print("[ERROR] mir_call: missing callee")
       return
     }
     // Minimal externs

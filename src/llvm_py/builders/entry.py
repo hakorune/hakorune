@@ -53,7 +53,7 @@ def ensure_ny_main(builder) -> None:
         i64 = builder.i64
         i8 = builder.i8
         i8p = builder.i8p
-        use_argv = os.environ.get('NYASH_EXE_ARGV') == '1' or os.environ.get('HAKO_EXE_ARGV') == '1'
+        use_argv = os.environ.get('NYASH_EXE_ARGV') == '1'
         if use_argv:
             # Prefer runtime provider: nyash.env.argv_get() -> i64 handle
             callee = None

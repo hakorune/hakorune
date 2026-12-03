@@ -58,9 +58,8 @@ impl MirOptimizer {
             crate::config::env::joinir_dev::strict_planner_required_enabled();
 
         // Dev/diagnostic: allow disabling optimizer entirely via env gate.
-        // Accepted keys: NYASH_MIR_DISABLE_OPT=1 or HAKO_MIR_DISABLE_OPT=1.
+        // NYASH_MIR_DISABLE_OPT=1 disables these passes.
         let disable_opt = std::env::var("NYASH_MIR_DISABLE_OPT").ok().as_deref() == Some("1")
-            || std::env::var("HAKO_MIR_DISABLE_OPT").ok().as_deref() == Some("1")
             || planner_required_lane;
         if disable_opt {
             if self.debug {

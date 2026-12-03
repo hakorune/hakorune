@@ -95,16 +95,10 @@ pub(super) fn maybe_trace_tlv_shim(box_type: &str, method_name: &str, argc: usiz
 }
 
 fn should_trace_tlv_shim(box_type: &str, method: &str) -> bool {
-    if let Ok(flt) = env::var("HAKO_TLV_SHIM_FILTER") {
-        return matches_filter_or_key(&flt, box_type, method);
-    }
     box_type == "MapBox" && method == "set"
 }
 
 fn should_trace_cwrap(box_type: &str, method: &str) -> bool {
-    if let Ok(flt) = env::var("HAKO_PLUGIN_LOADER_C_WRAP_FILTER") {
-        return matches_filter_or_key(&flt, box_type, method);
-    }
     box_type == "MapBox" && method == "set"
 }
 

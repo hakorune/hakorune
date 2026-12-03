@@ -85,12 +85,7 @@ pub(super) fn parse_method(
     while p.match_token(&TokenType::NEWLINE) {
         p.advance();
     }
-    // Parse method body; optionally use strict method-body guard when enabled
-    let body = if crate::parser::env::parser_method_body_strict_enabled() {
-        p.parse_method_body_statements()?
-    } else {
-        p.parse_block_statements()?
-    };
+    let body = p.parse_block_statements()?;
     // Construct method node
     let method = ASTNode::FunctionDeclaration {
         name: name.clone(),

@@ -40,10 +40,6 @@ pub fn rewrite_debug() -> bool {
     std::env::var("NYASH_REWRITE_DEBUG").ok().as_deref() == Some("1")
 }
 
-pub fn rewrite_safepoint() -> bool {
-    std::env::var("NYASH_REWRITE_SAFEPOINT").ok().as_deref() == Some("1")
-}
-
 pub fn rewrite_future() -> bool {
     std::env::var("NYASH_REWRITE_FUTURE").ok().as_deref() == Some("1")
 }

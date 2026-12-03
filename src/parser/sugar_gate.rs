@@ -5,9 +5,6 @@ thread_local! {
 }
 
 pub fn is_enabled_env() -> bool {
-    if crate::parser::env::force_sugar_enabled() {
-        return true;
-    }
     match crate::parser::env::syntax_sugar_level_raw() {
         Some(v) => {
             let v = v.to_ascii_lowercase();

@@ -82,12 +82,11 @@ fn emit_executable_via_ny_llvmc(
     exe_out: &str,
     policy: &super::LlvmHarnessInvocationPolicyV1,
 ) -> Result<(), LlvmRunError> {
-    let libs = env::llvm_exe_libs();
     crate::runner::modes::common_util::exec::ny_llvmc_emit_exe_lib_with_harness_policy(
         module,
         exe_out,
         None,
-        libs.as_deref(),
+        None,
         policy.child_nyrt_precheck_bypass,
     )
     .map_err(|e| {

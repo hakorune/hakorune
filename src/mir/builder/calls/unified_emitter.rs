@@ -340,7 +340,6 @@ impl UnifiedCallEmitterBox {
         let resolver = super::resolver::CalleeResolverBox::new(
             &builder.function_state.type_ctx.value_origin_newbox,
             &builder.function_state.type_ctx.value_types,
-            Some(&builder.comp_ctx.type_registry), // 🎯 TypeRegistry を渡す
         );
         let mut callee = resolver.resolve(target.clone())?;
 
@@ -397,7 +396,6 @@ impl UnifiedCallEmitterBox {
         let resolver = super::resolver::CalleeResolverBox::new(
             &builder.function_state.type_ctx.value_origin_newbox,
             &builder.function_state.type_ctx.value_types,
-            Some(&builder.comp_ctx.type_registry),
         );
         resolver.validate_args(&callee, &args)?;
 

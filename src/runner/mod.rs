@@ -203,7 +203,6 @@ impl NyashRunner {
         self.init_runtime_and_plugins(&groups);
         // Backend config + policy
         self.configure_backend(&groups);
-        self.enforce_runtime_jit_policy(&groups);
         // Benchmark
         if self.maybe_run_benchmark(&groups) {
             return;
@@ -291,15 +290,7 @@ impl NyashRunner {
                     eprintln!("❌ Lint/Directive error: {}", e);
                     std::process::exit(1);
                 }
-                // Late env overrides (paths/modules)
-                if let Some(paths) = crate::config::env::using_path_env() {
-                    for p in paths.split(':') {
-                        let p = p.trim();
-                        if !p.is_empty() {
-                            using_ctx.using_paths.push(p.to_string());
-                        }
-                    }
-                }
+                // Late environment module overrides
                 if let Some(mods) = crate::config::env::modules_env() {
                     for ent in mods.split(',') {
                         if let Some((k, v)) = ent.split_once('=') {
@@ -379,11 +370,6 @@ impl NyashRunner {
         // JIT configuration removed - archived to archive/jit-cranelift/
     }
 
-    /// JIT runtime policy enforcement removed with JIT/Cranelift archival.
-    fn enforce_runtime_jit_policy(&self, _groups: &crate::cli::CliGroups) {
-        // JIT policy enforcement removed - archived to archive/jit-cranelift/
-    }
-
     /// Optionally run the benchmark suite and exit, depending on CLI flags.
     /// Returns true when a benchmark run occurred.
     fn maybe_run_benchmark(&self, groups: &crate::cli::CliGroups) -> bool {
@@ -401,13 +387,9 @@ impl NyashRunner {
         false
     }
 
-    /// Final dispatch to selected execution mode (file/JIT-direct or demos).
+    /// Final dispatch to selected execution mode (file or demos).
     fn dispatch_entry(&self, groups: &crate::cli::CliGroups) {
         if let Some(ref filename) = groups.input.file {
-            if groups.backend.jit.direct {
-                self.run_file_jit_direct(filename);
-                return;
-            }
             // Optional route trace before delegating to backend dispatcher
             crate::runner::route_orchestrator::emit_vm_route_pre_dispatch(
                 &groups.backend.backend,
@@ -420,16 +402,6 @@ impl NyashRunner {
     }
 }
 
-impl NyashRunner {
-    /// Run a file through independent JIT engine (no VM execute loop)
-    /// ARCHIVED: JIT/Cranelift functionality disabled for Phase 15
-    fn run_file_jit_direct(&self, filename: &str) {
-        eprintln!("❌ JIT-direct mode is archived for Phase 15. JIT/Cranelift moved to archive/jit-cranelift/");
-        eprintln!("   Use VM backend instead: nyash {}", filename);
-        eprintln!("   Or use LLVM backend: nyash --backend llvm {}", filename);
-        std::process::exit(1);
-    }
-}
 // moved to demos.rs
 
 // moved to demos.rs

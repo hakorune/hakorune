@@ -18,13 +18,13 @@ class RuntimeProviderInventoryTest(unittest.TestCase):
         self.assertEqual(validate(manifest), [])
         self.assertEqual({row["family"] for row in manifest["runtime_provider_evidence"]}, set(FAMILIES))
 
-    def test_provider_missing_is_pending(self) -> None:
+    def test_env_value_missing_is_pending(self) -> None:
         rows = [
             row
             for row in build_manifest()["runtime_provider_evidence"]
             if row["family"] == "provider_status"
         ]
-        self.assertTrue(rows)
+        self.assertEqual([row["token"] for row in rows], ["env_value_missing_to_void"])
         self.assertTrue(all(row["resolution"] == "Pending" for row in rows))
         self.assertTrue(all(row["pending_reason"] == "ProviderContractMissing" for row in rows))
 

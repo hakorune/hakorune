@@ -62,14 +62,12 @@ static box BuildBundleInputBox {
 
   method _apply_env_bundle_inputs(bundle_ctx) {
     local table = env.get("HAKO_BUNDLE_ALIAS_TABLE")
-    if table == null || table == "" { table = env.get("NYASH_BUNDLE_ALIAS_TABLE") }
     if table != null && table != "" {
       me._ensure_bundle_alias_arrays(bundle_ctx)
       me._append_alias_pairs(bundle_ctx.get("bundle_names"), bundle_ctx.get("bundle_srcs"), table)
     }
 
     local requires = env.get("HAKO_REQUIRE_MODS")
-    if requires == null || requires == "" { requires = env.get("NYASH_REQUIRE_MODS") }
     if requires != null && requires != "" {
       me._ensure_require_mods_array(bundle_ctx)
       me._append_require_mods_csv(bundle_ctx.get("require_mods"), requires)

@@ -109,7 +109,7 @@ static box LLVMPhiInstructionBox {
   }
 
   // Stage 4 プレースホルダー: Strict Mode（将来実装）
-  // Python: phi.py 118-121行の NYASH_LLVM_PHI_STRICT チェック
+  // PHI wiring uses the compatibility lane's default-zero policy.
   // 注: C++バックエンドで実装予定
   lower_phi_strict(self, dst, incoming_list, strict_mode) {
     // 現時点では基本版と同じ動作

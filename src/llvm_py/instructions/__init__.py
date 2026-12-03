@@ -21,7 +21,6 @@ from .barrier import lower_barrier
 from .newbox import lower_newbox
 
 # LoopForm support
-from .loopform import LoopFormContext, lower_while_loopform
 
 # Phase 287: Lifecycle management
 from .lifecycle import lower_keepalive, lower_release_strong
@@ -33,7 +32,6 @@ __all__ = [
     'lower_phi', 'lower_call', 'lower_boxcall',
     'lower_externcall', 'lower_typeop', 'lower_safepoint',
     'lower_barrier', 'lower_newbox',
-    'LoopFormContext', 'lower_while_loopform',
     'lower_keepalive', 'lower_release_strong',
     'lower_copy_owned', 'lower_destroy_owned'
 ]

@@ -19,10 +19,9 @@ static box BundleResolver {
       }
       env.set("HAKO_STAGEB_BUNDLE_DEPTH", "1")
     }
-    // Alias table via env: HAKO_BUNDLE_ALIAS_TABLE / NYASH_BUNDLE_ALIAS_TABLE
+    // Alias table via env: HAKO_BUNDLE_ALIAS_TABLE
     // Format: entries separated by '|||', each entry as 'Name:code'
     local table = env.get("HAKO_BUNDLE_ALIAS_TABLE")
-    if table == null || table == "" { table = env.get("NYASH_BUNDLE_ALIAS_TABLE") }
     if table != null && table != "" {
       if bundle_names == null { bundle_names = new ArrayBox() }
       if bundle_mod_srcs == null { bundle_mod_srcs = new ArrayBox() }

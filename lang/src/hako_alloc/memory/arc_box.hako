@@ -1,9 +1,9 @@
 // arc_box.hako — ArcBox (hako_alloc policy plane)
 // Responsibility: simple reference counting semantics in Hako Alloc space.
 // Storage: uses env.local.get/set with key prefix "arc:" to keep per-pointer counts.
-// Data plane: when available, host-side env.arc.* can replace these, but this MVP
-// remains pure to avoid native coupling. Optional free-on-zero via env.mem.free/1
-// guarded by HAKO_ARC_FREE_ON_ZERO=1 (NYASH_ alias honored via runner env mirroring).
+// The arc externs own counter updates.
+// Memory release is managed separately from the counter.
+// Reaching zero returns the new count to the caller.
 
 using selfhost.shared.common.string_helpers as StringHelpers
 
@@ -38,19 +38,11 @@ static box ArcBox {
     return c
   }
 
-  // Decrement; Fail on unknown or underflow. When reaches 0, optionally free via env.mem.free/1
+  // Decrement; fail on unknown or underflow.
   arc_release(ptr) {
     local n = arc.release(ptr)
     if n < 0 { return -1 }
     me._log("release ptr=" + ("" + ptr) + " -> " + StringHelpers.int_to_str(n))
-    if n == 0 {
-      local fz = env.get("HAKO_ARC_FREE_ON_ZERO")
-      if fz == null || fz == "" { fz = env.get("NYASH_ARC_FREE_ON_ZERO") }
-      if fz == "1" {
-        // Best-effort free; ignore missing handler
-        mem.free(ptr)
-      }
-    }
     return n
   }
 

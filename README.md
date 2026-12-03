@@ -102,7 +102,7 @@ Current Backend Roles
   - `--backend raw-vm-reference` (supported opt-in; build with `--features vm-reference`; default-off)
 - Experimental / monitor-only
   - `wasm` / browser lane
-- Retired native route: Cranelift. The historical `--jit-direct` option reports that the route is archived.
+- Cranelift is archived. The current CLI rejects `--jit-direct`, `--compile-native`, and `--aot`. Use `--emit-exe` for native executables.
 - Historical / sealed: the AST interpreter legacy path
 
 Quick pointers

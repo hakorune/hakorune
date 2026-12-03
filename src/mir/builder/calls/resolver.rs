@@ -12,7 +12,6 @@
  * - Call引数検証
  */
 
-use crate::mir::builder::type_registry::TypeRegistry;
 use crate::mir::builder::CallTarget;
 use crate::mir::definitions::call_unified::TypeCertainty;
 use crate::mir::policies::callee_box_kind::{
@@ -33,8 +32,6 @@ pub struct CalleeResolverBox<'a> {
     value_origin_newbox: &'a BTreeMap<ValueId, String>,
     /// 型情報マップ（ValueId → MirType）
     value_types: &'a BTreeMap<ValueId, MirType>,
-    /// 型レジストリ（オプショナル）
-    type_registry: Option<&'a TypeRegistry>,
 }
 
 impl<'a> CalleeResolverBox<'a> {
@@ -42,12 +39,10 @@ impl<'a> CalleeResolverBox<'a> {
     pub fn new(
         value_origin_newbox: &'a BTreeMap<ValueId, String>,
         value_types: &'a BTreeMap<ValueId, MirType>,
-        type_registry: Option<&'a TypeRegistry>,
     ) -> Self {
         CalleeResolverBox {
             value_origin_newbox,
             value_types,
-            type_registry,
         }
     }
 
@@ -56,11 +51,7 @@ impl<'a> CalleeResolverBox<'a> {
     /// 箱理論の「境界を作る」原則:
     /// - Global/Method/Constructor/Extern/Value/Closureを明確に分類
     /// - 型情報を活用してbox_nameとbox_kindを決定
-    ///
-    /// 🎯 TypeRegistry対応: NYASH_USE_TYPE_REGISTRY=1 で registry 優先
     pub fn resolve(&self, target: CallTarget) -> Result<Callee, String> {
-        let use_registry = crate::config::env::builder_use_type_registry();
-
         match target {
             CallTarget::Global(target) => Ok(Callee::Global(target)),
 
@@ -81,14 +72,10 @@ impl<'a> CalleeResolverBox<'a> {
                         "[callee-resolve]   explicit box_type: {:?}",
                         box_type
                     ));
-                    ring0.log.debug(&format!(
-                        "[callee-resolve]   use_registry: {}",
-                        use_registry
-                    ));
                 }
 
                 let inferred_box_type =
-                    self.infer_box_type(receiver, box_type, trace_enabled, use_registry);
+                    self.infer_box_type(receiver, box_type, trace_enabled);
 
                 // Certainty is Known when we have explicit origin or Box型の型情報を持つ場合
                 let has_runtime_receiver_type = self
@@ -189,40 +176,14 @@ impl<'a> CalleeResolverBox<'a> {
 
     /// Box型の推論（内部ヘルパー）
     ///
-    /// 優先順位:
-    /// 1. TypeRegistry（NYASH_USE_TYPE_REGISTRY=1の場合）
-    /// 2. value_types（MirType::Box）
-    /// 3. value_origin_newbox（起源情報）
-    /// 4. "UnknownBox"（フォールバック）
+    /// 型、生成元、UnknownBox の順に選ぶ。
     fn infer_box_type(
         &self,
         receiver: ValueId,
         explicit_box_type: Option<String>,
         trace_enabled: bool,
-        use_registry: bool,
     ) -> String {
         explicit_box_type.unwrap_or_else(|| {
-            // 🎯 TypeRegistry 対応: 優先して registry から推論
-            if use_registry {
-                if let Some(reg) = self.type_registry {
-                    let inferred = reg.infer_class(receiver, None);
-                    if trace_enabled {
-                        let ring0 = crate::runtime::get_global_ring0();
-                        ring0
-                            .log
-                            .debug(&format!("[callee-resolve]   from_registry: {}", inferred));
-                        // トレースチェーン表示
-                        let chain = reg.trace_origin(receiver);
-                        if !chain.is_empty() {
-                            ring0
-                                .log
-                                .debug(&format!("[callee-resolve]   trace_chain: {:?}", chain));
-                        }
-                    }
-                    return inferred;
-                }
-            }
-
             // 従来: BTreeMap から推論（型情報を優先し、origin は補助とする）
             let from_type = self.value_types.get(&receiver).and_then(|t| match t {
                 MirType::Box(box_name) => Some(box_name.clone()),
@@ -264,7 +225,7 @@ mod tests {
     fn resolve_method_uses_extended_analyzer_box_kind_context() {
         let value_origin = BTreeMap::new();
         let value_types = BTreeMap::new();
-        let resolver = CalleeResolverBox::new(&value_origin, &value_types, None);
+        let resolver = CalleeResolverBox::new(&value_origin, &value_types);
 
         for box_name in ["BreakFinderBox", "PhiInjectorBox", "LoopSSA"] {
             let callee = resolver
@@ -288,7 +249,7 @@ mod tests {
     fn test_resolve_global() {
         let value_origin = BTreeMap::new();
         let value_types = BTreeMap::new();
-        let resolver = CalleeResolverBox::new(&value_origin, &value_types, None);
+        let resolver = CalleeResolverBox::new(&value_origin, &value_types);
 
         for name in ["print", "isType", "gc_collect", "ordinary"] {
             let target = if name == "print" {
@@ -316,7 +277,7 @@ mod tests {
     fn test_resolve_constructor() {
         let value_origin = BTreeMap::new();
         let value_types = BTreeMap::new();
-        let resolver = CalleeResolverBox::new(&value_origin, &value_types, None);
+        let resolver = CalleeResolverBox::new(&value_origin, &value_types);
 
         let target = CallTarget::Constructor("StringBox".to_string());
         let result = resolver.resolve(target).unwrap();
@@ -331,7 +292,7 @@ mod tests {
     fn resolve_all_call_target_variants_without_alternate_recovery() {
         let value_origin = BTreeMap::new();
         let value_types = BTreeMap::new();
-        let resolver = CalleeResolverBox::new(&value_origin, &value_types, None);
+        let resolver = CalleeResolverBox::new(&value_origin, &value_types);
         let targets = [
             CallTarget::Global(
                 CanonicalGlobalTargetV1::new_free_function("ordinary".into(), 0).unwrap(),
@@ -364,7 +325,7 @@ mod tests {
         let value_origin = BTreeMap::new();
         let mut value_types = BTreeMap::new();
         value_types.insert(ValueId(1), MirType::String);
-        let resolver = CalleeResolverBox::new(&value_origin, &value_types, None);
+        let resolver = CalleeResolverBox::new(&value_origin, &value_types);
 
         let target = CallTarget::Method {
             box_type: None,

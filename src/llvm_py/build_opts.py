@@ -4,7 +4,6 @@ import llvmlite.binding as llvm
 from builders.ipo_build_policy import apply_ipo_build_policy, resolve_ipo_build_policy
 
 _OPT_ENV_KEYS = ("HAKO_LLVM_OPT_LEVEL", "NYASH_LLVM_OPT_LEVEL")
-_FAST_NATIVE_ENV_KEYS = ("NYASH_LLVM_FAST_NATIVE", "HAKO_LLVM_FAST_NATIVE")
 _SAFE_BUILD_OPT_EXC = (AttributeError, RuntimeError, TypeError, ValueError)
 
 
@@ -94,11 +93,8 @@ def fast_native_enabled() -> bool:
     # Fast-native target tuning is perf-lane only; default behavior stays unchanged.
     if os.environ.get("NYASH_LLVM_FAST") != "1":
         return False
-    for key in _FAST_NATIVE_ENV_KEYS:
-        value = _bool_env(key)
-        if value is not None:
-            return value
-    return True
+    value = _bool_env("NYASH_LLVM_FAST_NATIVE")
+    return True if value is None else value
 
 
 def resolve_target_machine_kwargs(opt_level: int | None = None):

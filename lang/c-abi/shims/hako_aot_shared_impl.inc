@@ -429,12 +429,6 @@ static int hako_aot_append_linker_option_keeps(
   if (hako_aot_append_flag_string(cmd, cmd_len, extra_ldflags) != 0) {
     return -1;
   }
-  {
-    const char* env_ld = getenv("HAKO_AOT_LDFLAGS");
-    if (hako_aot_append_flag_string(cmd, cmd_len, env_ld) != 0) {
-      return -1;
-    }
-  }
   return 0;
 }
 

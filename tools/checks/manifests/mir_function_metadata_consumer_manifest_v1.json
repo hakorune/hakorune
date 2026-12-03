@@ -226,7 +226,7 @@
      "src/mir/printer.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:49:source_file"
+     "src/mir/builder/builder_metadata.rs:47:source_file"
     ],
     "count": 8
    },
@@ -1846,7 +1846,7 @@
      "src/runner/json_v0_bridge/lowering.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:58:runes"
+     "src/mir/builder/builder_metadata.rs:56:runes"
     ],
     "count": 10,
     "kind": "observed_mutation"
@@ -1920,7 +1920,7 @@
      "src/mir/builder/builder_metadata.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:68:declared_capability_uses"
+     "src/mir/builder/builder_metadata.rs:66:declared_capability_uses"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -1931,7 +1931,7 @@
      "src/mir/effect_capability_plan.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:68:declared_capability_uses"
+     "src/mir/builder/builder_metadata.rs:66:declared_capability_uses"
     ],
     "count": 2
    },
@@ -4341,7 +4341,7 @@
      "src/mir/typed_array_backend_capability.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:75:declared_param_decls",
+     "src/mir/builder/builder_metadata.rs:73:declared_param_decls",
      "src/mir/builder/field_receiver_provenance/mod.rs:40:declared_param_decls"
     ],
     "count": 7
@@ -4387,7 +4387,7 @@
      "src/mir/builder/builder_metadata.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:101:physical_param_carriers"
+     "src/mir/builder/builder_metadata.rs:99:physical_param_carriers"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4591,7 +4591,7 @@
      "src/mir/verification.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_metadata.rs:76:declared_return_type_name",
+     "src/mir/builder/builder_metadata.rs:74:declared_return_type_name",
      "src/mir/type_contracts/return_exit.rs:42:declared_return_type_name"
     ],
     "count": 10

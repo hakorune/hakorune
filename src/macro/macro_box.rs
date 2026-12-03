@@ -193,26 +193,3 @@ impl MacroBox for UppercasePrintMacro {
         go(ast)
     }
 }
-
-static INIT_FLAG: OnceLock<()> = OnceLock::new();
-
-/// Initialize built-in demo MacroBoxes when enabled by env flags.
-pub fn init_builtin() {
-    INIT_FLAG.get_or_init(|| {
-        // Explicit example toggle
-        if crate::config::env::macro_box_example() {
-            register(&UppercasePrintMacro);
-        }
-        // Comma-separated names: NYASH_MACRO_BOX_ENABLE="UppercasePrintMacro,Other"
-        if let Some(list) = crate::config::env::macro_box_enable() {
-            for name in list.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
-                match name {
-                    "UppercasePrintMacro" => register(&UppercasePrintMacro),
-                    _ => {
-                        crate::macro_log!("[macro][box] unknown MacroBox '{}', ignoring", name);
-                    }
-                }
-            }
-        }
-    });
-}

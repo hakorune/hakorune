@@ -7,8 +7,3 @@
 pub(crate) fn debug(message: &str) {
     crate::frontend_log::debug(message);
 }
-
-#[inline]
-pub(crate) fn warn(message: &str) {
-    crate::frontend_log::warn(message);
-}

@@ -107,7 +107,6 @@ pub fn build_command() -> Command {
                     "repl",
                     "benchmark",
                     "emit-exe",
-                    "compile-native",
                     "compile-wasm",
                     "dump-expanded-ast-json",
                     "dump-ast",
@@ -251,33 +250,14 @@ pub fn build_command() -> Command {
                 .long("emit-wat")
                 .value_name("FILE")
                 .help("Emit WebAssembly Text (WAT) to FILE and exit")
-                .conflicts_with("compile-wasm")
-                .conflicts_with("compile-native")
-                .conflicts_with("aot"),
+                .conflicts_with("compile-wasm"),
         )
-        .arg(Arg::new("compile-native").long("compile-native").help("Compile to native executable (AOT)").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("aot").long("aot").help("Short form of --compile-native").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("output").long("output").short('o').value_name("FILE").help("Output file for compilation"))
         .arg(Arg::new("benchmark").long("benchmark").help("Run performance benchmarks").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("iterations").long("iterations").value_name("COUNT").help("Iterations for benchmarks").default_value("10"))
         .arg(Arg::new("vm-stats").long("vm-stats").help("Enable VM instruction statistics").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("vm-stats-json").long("vm-stats-json").help("Output VM statistics in JSON").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-exec").long("jit-exec").help("Enable JIT execution").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-stats").long("jit-stats").help("Print JIT statistics").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-stats-json").long("jit-stats-json").help("Output JIT stats in JSON").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-dump").long("jit-dump").help("Dump JIT lowering summary").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-events").long("jit-events").help("Emit JIT events JSONL").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-events-compile").long("jit-events-compile").help("Emit compile-time JIT events").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-events-runtime").long("jit-events-runtime").help("Emit runtime JIT events").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-events-path").long("jit-events-path").value_name("FILE").help("Write JIT events JSONL to file"))
-        .arg(Arg::new("jit-threshold").long("jit-threshold").value_name("N").help("Hotness threshold for JIT compilation"))
-        .arg(Arg::new("jit-phi-min").long("jit-phi-min").help("Minimal PHI path for branches").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-hostcall").long("jit-hostcall").help("Enable JIT hostcall bridge").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-handle-debug").long("jit-handle-debug").help("Print JIT handle allocation debug logs").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-native-f64").long("jit-native-f64").help("Enable native f64 ABI path").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-native-bool").long("jit-native-bool").help("Enable native bool ABI path").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-only").long("jit-only").help("Run JIT only (no VM fallback)").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-direct").long("jit-direct").help("Independent JIT engine mode").action(clap::ArgAction::SetTrue))
+        .arg(Arg::new("jit-native-f64").long("jit-native-f64").help("Decode native f64 results from plugins").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("emit-cfg").long("emit-cfg").value_name("DOT_FILE").help("Emit JIT CFG as DOT"))
         .arg(Arg::new("run-task").long("run-task").value_name("NAME").help("Run a named task from hako.toml (compat: nyash.toml)"))
         .arg(Arg::new("load-ny-plugins").long("load-ny-plugins").help("Load scripts from hako.toml [ny_plugins] (compat: nyash.toml)").action(clap::ArgAction::SetTrue))
@@ -329,7 +309,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
         no_optimize: matches.get_flag("no-optimize"),
         backend: matches.get_one::<String>("backend").unwrap().clone(),
         compile_wasm: matches.get_flag("compile-wasm"),
-        compile_native: matches.get_flag("compile-native") || matches.get_flag("aot"),
         output_file: matches.get_one::<String>("output").cloned(),
         benchmark: matches.get_flag("benchmark"),
         iterations: matches
@@ -339,26 +318,9 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
             .unwrap_or(10),
         vm_stats: matches.get_flag("vm-stats"),
         vm_stats_json: matches.get_flag("vm-stats-json"),
-        jit_exec: matches.get_flag("jit-exec"),
-        jit_stats: matches.get_flag("jit-stats"),
-        jit_stats_json: matches.get_flag("jit-stats-json"),
-        jit_dump: matches.get_flag("jit-dump"),
-        jit_events: matches.get_flag("jit-events"),
-        jit_events_compile: matches.get_flag("jit-events-compile"),
-        jit_events_runtime: matches.get_flag("jit-events-runtime"),
-        jit_events_path: matches.get_one::<String>("jit-events-path").cloned(),
-        jit_threshold: matches
-            .get_one::<String>("jit-threshold")
-            .and_then(|s| s.parse::<u32>().ok()),
-        jit_phi_min: matches.get_flag("jit-phi-min"),
-        jit_hostcall: matches.get_flag("jit-hostcall"),
-        jit_handle_debug: matches.get_flag("jit-handle-debug"),
         jit_native_f64: matches.get_flag("jit-native-f64"),
-        jit_native_bool: matches.get_flag("jit-native-bool"),
         emit_cfg: matches.get_one::<String>("emit-cfg").cloned(),
         emit_wat: matches.get_one::<String>("emit-wat").cloned(),
-        jit_only: matches.get_flag("jit-only"),
-        jit_direct: matches.get_flag("jit-direct"),
         cli_verbose: matches.get_flag("verbose"),
         run_task: matches.get_one::<String>("run-task").cloned(),
         load_ny_plugins: matches.get_flag("load-ny-plugins"),
@@ -492,56 +454,11 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
             std::env::set_var("NYASH_STAGE1_INPUT", f);
         }
     }
-    if cfg.jit_exec {
-        std::env::set_var("NYASH_JIT_EXEC", "1");
-    }
     if cfg.emit_program_json_v0.is_some() {
         crate::runtime::deprecations::warn_emit_program_json_v0_cli_once();
     }
-    if cfg.jit_stats {
-        std::env::set_var("NYASH_JIT_STATS", "1");
-    }
-    if cfg.jit_stats_json {
-        std::env::set_var("NYASH_JIT_STATS_JSON", "1");
-    }
-    if cfg.jit_dump {
-        std::env::set_var("NYASH_JIT_DUMP", "1");
-    }
-    if cfg.jit_events {
-        std::env::set_var("NYASH_JIT_EVENTS", "1");
-    }
-    if cfg.jit_events_compile {
-        std::env::set_var("NYASH_JIT_EVENTS_COMPILE", "1");
-    }
-    if cfg.jit_events_runtime {
-        std::env::set_var("NYASH_JIT_EVENTS_RUNTIME", "1");
-    }
-    if let Some(p) = &cfg.jit_events_path {
-        std::env::set_var("NYASH_JIT_EVENTS_PATH", p);
-    }
-    if let Some(t) = cfg.jit_threshold {
-        std::env::set_var("NYASH_JIT_THRESHOLD", t.to_string());
-    }
-    if cfg.jit_phi_min {
-        std::env::set_var("NYASH_JIT_PHI_MIN", "1");
-    }
-    if cfg.jit_hostcall {
-        std::env::set_var("NYASH_JIT_HOSTCALL", "1");
-    }
-    if cfg.jit_handle_debug {
-        std::env::set_var("NYASH_JIT_HANDLE_DEBUG", "1");
-    }
     if cfg.jit_native_f64 {
         std::env::set_var("NYASH_JIT_NATIVE_F64", "1");
-    }
-    if cfg.jit_native_bool {
-        std::env::set_var("NYASH_JIT_NATIVE_BOOL", "1");
-    }
-    if cfg.jit_only {
-        std::env::set_var("NYASH_JIT_ONLY", "1");
-    }
-    if cfg.jit_direct {
-        std::env::set_var("NYASH_JIT_DIRECT", "1");
     }
     if let Some(gc) = &cfg.gc_mode {
         std::env::set_var("NYASH_GC_MODE", gc);

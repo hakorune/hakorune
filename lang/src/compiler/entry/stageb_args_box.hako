@@ -15,23 +15,17 @@ static box StageBArgsBox {
     tracer.log("StageBArgsBox.resolve_src:enter")
     // 1) Collect source from args or env
     local src = null
-    local src_file = null
     if args != null {
       local i = 0
       local n = args.length()
       loop(i < n) {
         local t = "" + args.get(i)
         if t == "--source" && i + 1 < n { src = "" + args.get(i + 1)  break }
-        if t == "--source-file" && i + 1 < n { src_file = "" + args.get(i + 1)  i = i + 1 }
+        if t == "--source-file" && i + 1 < n { i = i + 1 }
         i = i + 1
       }
     }
     // Prefer explicit source string when provided
-    // If --source-file is used, prefer env-provided content (wrapper supplies HAKO_SOURCE_FILE_CONTENT)
-    if src == null && src_file != null {
-      local inline = env.get("HAKO_SOURCE_FILE_CONTENT")
-      if inline != null { src = "" + inline }
-    }
     // Phase 73: Fallback to HAKO_SRC env variable (unified I/O path)
     // This eliminates the need for large argv strings (solves "Argument list too long")
     if src == null {

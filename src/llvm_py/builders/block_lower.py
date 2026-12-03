@@ -211,45 +211,25 @@ def _install_owner_lower_instruction(builder) -> None:
 
 
 def _lower_loop_prepass(builder, ib, func, cond_vid, body_insts, loop_simd_contract) -> None:
-    from instructions.loopform import lower_while_loopform
-
-    ok = False
     try:
         _set_current_vmap(builder, dict(builder.vmap))
-        ok = lower_while_loopform(
-            ib,
-            func,
-            cond_vid,
-            body_insts,
-            builder.loop_count,
-            builder.vmap,
-            builder.bb_map,
-            builder.resolver,
-            builder.preds,
-            builder.block_end_values,
-            getattr(builder, 'ctx', None),
-            loop_simd_contract,
-        )
     except _SAFE_BLOCK_LOWER_EXC as exc:
         trace_debug(f"[block-lower/loopform-fallback] loop={builder.loop_count}: {exc}")
-        ok = False
-
-    if not ok:
-        _install_owner_lower_instruction(builder)
-        from instructions.controlflow.while_ import lower_while_regular
-        lower_while_regular(
-            ib,
-            func,
-            cond_vid,
-            body_insts,
-            builder.loop_count,
-            builder.vmap,
-            builder.bb_map,
-            builder.resolver,
-            builder.preds,
-            builder.block_end_values,
-            loop_simd_contract,
-        )
+    _install_owner_lower_instruction(builder)
+    from instructions.controlflow.while_ import lower_while_regular
+    lower_while_regular(
+        ib,
+        func,
+        cond_vid,
+        body_insts,
+        builder.loop_count,
+        builder.vmap,
+        builder.bb_map,
+        builder.resolver,
+        builder.preds,
+        builder.block_end_values,
+        loop_simd_contract,
+    )
 
 
 def _materialize_trivial_phi_aliases(context, builder, vmap_cur, created_ids, block_id: int, bb) -> None:

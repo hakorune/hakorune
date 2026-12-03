@@ -178,7 +178,7 @@ mod tests {
     use super::super::args::{Stage1Args, Stage1ArgsMode};
     use super::{prepare_with, resolve_stage1_entry_path};
     use crate::cli::{
-        BackendConfig, CliGroups, DebugConfig, EmitConfig, InputConfig, JitConfig, ParserPipeConfig,
+        BackendConfig, CliGroups, DebugConfig, EmitConfig, InputConfig, ParserPipeConfig,
     };
     use crate::runner::stage1_bridge::test_support;
     use std::ffi::OsStr;
@@ -237,24 +237,6 @@ mod tests {
                 backend: "vm".to_string(),
                 vm_stats: false,
                 vm_stats_json: false,
-                jit: JitConfig {
-                    exec: false,
-                    stats: false,
-                    stats_json: false,
-                    dump: false,
-                    events: false,
-                    events_compile: false,
-                    events_runtime: false,
-                    events_path: None,
-                    threshold: None,
-                    phi_min: false,
-                    hostcall: false,
-                    handle_debug: false,
-                    native_f64: false,
-                    native_bool: false,
-                    only: false,
-                    direct: false,
-                },
             },
             build: crate::cli::BuildConfig {
                 path: None,
@@ -286,7 +268,6 @@ mod tests {
             },
             gc_mode: None,
             compile_wasm: false,
-            compile_native: false,
             output_file: None,
             benchmark: false,
             iterations: 1,

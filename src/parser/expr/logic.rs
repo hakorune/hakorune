@@ -10,14 +10,6 @@ impl NyashParser {
             let operator = BinaryOperator::Or;
             self.advance();
             let right = self.expr_parse_and()?;
-            if crate::parser::env::grammar_diff() {
-                let ok = hakorune_frontend_grammar::engine::get().syntax_is_allowed_binop("or");
-                if !ok {
-                    crate::parser::log::warn(
-                        "[GRAMMAR-DIFF][Parser] binop 'or' not allowed by syntax rules",
-                    );
-                }
-            }
             expr = ASTNode::BinaryOp {
                 operator,
                 left: Box::new(expr),
@@ -34,14 +26,6 @@ impl NyashParser {
             let operator = BinaryOperator::And;
             self.advance();
             let right = self.expr_parse_equality()?;
-            if crate::parser::env::grammar_diff() {
-                let ok = hakorune_frontend_grammar::engine::get().syntax_is_allowed_binop("and");
-                if !ok {
-                    crate::parser::log::warn(
-                        "[GRAMMAR-DIFF][Parser] binop 'and' not allowed by syntax rules",
-                    );
-                }
-            }
             expr = ASTNode::BinaryOp {
                 operator,
                 left: Box::new(expr),

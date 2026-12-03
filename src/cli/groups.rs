@@ -16,31 +16,10 @@ pub struct DebugConfig {
 }
 
 #[derive(Debug, Clone)]
-pub struct JitConfig {
-    pub exec: bool,
-    pub stats: bool,
-    pub stats_json: bool,
-    pub dump: bool,
-    pub events: bool,
-    pub events_compile: bool,
-    pub events_runtime: bool,
-    pub events_path: Option<String>,
-    pub threshold: Option<u32>,
-    pub phi_min: bool,
-    pub hostcall: bool,
-    pub handle_debug: bool,
-    pub native_f64: bool,
-    pub native_bool: bool,
-    pub only: bool,
-    pub direct: bool,
-}
-
-#[derive(Debug, Clone)]
 pub struct BackendConfig {
     pub backend: String,
     pub vm_stats: bool,
     pub vm_stats_json: bool,
-    pub jit: JitConfig,
 }
 
 #[derive(Debug, Clone)]
@@ -87,7 +66,6 @@ pub struct CliGroups {
     pub parser: ParserPipeConfig,
     pub gc_mode: Option<String>,
     pub compile_wasm: bool,
-    pub compile_native: bool,
     pub output_file: Option<String>,
     pub benchmark: bool,
     pub iterations: u32,

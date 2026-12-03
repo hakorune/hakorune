@@ -31,7 +31,7 @@ macro_rules! noop_bool_fns1 {
     };
 }
 
-noop_bool_fns0!(enabled, bypass_gc_alloc_enabled);
+noop_bool_fns0!(enabled);
 noop_unit_fns1!(record_store_array_str_cache_probe: CacheProbeKind);
 
 noop_unit_fns0!(

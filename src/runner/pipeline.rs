@@ -80,7 +80,7 @@ impl NyashRunner {
             }
         }
 
-        // Env overrides: modules and using paths
+        // Environment module overrides
         if let Some(ms) = crate::config::env::modules_env() {
             for ent in ms.split(',') {
                 if let Some((k, v)) = ent.split_once('=') {
@@ -88,26 +88,6 @@ impl NyashRunner {
                     let v = v.trim();
                     if !k.is_empty() && !v.is_empty() {
                         pending_modules.push((k.to_string(), v.to_string()));
-                    }
-                }
-            }
-        }
-        if let Some(p) = crate::config::env::using_path_env() {
-            for s in p.split(':') {
-                let s = s.trim();
-                if !s.is_empty() {
-                    using_paths.push(s.to_string());
-                }
-            }
-        }
-        // Env aliases: comma-separated k=v pairs
-        if let Some(raw) = crate::config::env::aliases_env() {
-            for ent in raw.split(',') {
-                if let Some((k, v)) = ent.split_once('=') {
-                    let k = k.trim();
-                    let v = v.trim();
-                    if !k.is_empty() && !v.is_empty() {
-                        aliases.insert(k.to_string(), v.to_string());
                     }
                 }
             }
@@ -171,17 +151,14 @@ pub(super) fn resolve_using_target(
             return Ok(ssot_res);
         }
     }
-    // Invalidate and rebuild index/cache if env or nyash.toml changed
-    super::box_index::rebuild_if_env_changed();
+    // Invalidate and rebuild index/cache if nyash.toml changed
+    super::box_index::rebuild_if_config_changed();
     if is_path {
         return Ok(tgt.to_string());
     }
     let trace = verbose || crate::config::env::resolve_trace();
     let idx = super::box_index::get_box_index();
-    let mut strict_effective = strict || idx.plugins_require_prefix_global;
-    if crate::config::env::env_bool("NYASH_PLUGIN_REQUIRE_PREFIX") {
-        strict_effective = true;
-    }
+    let strict_effective = strict || idx.plugins_require_prefix_global;
     let meta_for_target = idx.plugin_meta_by_box.get(tgt).cloned();
     let mut require_prefix_target = meta_for_target
         .as_ref()
@@ -321,24 +298,6 @@ pub(super) fn resolve_using_target(
             }
         }
     }
-    // Also consult env aliases
-    if let Some(raw) = crate::config::env::aliases_env() {
-        for ent in raw.split(',') {
-            if let Some((k, v)) = ent.split_once('=') {
-                if k.trim() == tgt {
-                    let out = v.trim().to_string();
-                    if trace {
-                        crate::runner::trace::log(format!(
-                            "[using/resolve] env-alias '{}' -> '{}'",
-                            tgt, out
-                        ));
-                    }
-                    crate::runner::box_index::cache_put(&key, out.clone());
-                    return Ok(out);
-                }
-            }
-        }
-    }
     // 2) Special handling for built-in namespaces
     if tgt == "nyashstd" {
         let out = "builtin:nyashstd".to_string();
@@ -444,11 +403,7 @@ fn try_resolve_using_target_ssot(
             if found.len() > 1 && strict {
                 if trace {
                     let total = found.len();
-                    // Allow customizing the number of shown candidates via env (bounded 1..=10)
-                    let n_show: usize = crate::config::env::using_ssot_relative_ambig_first_n()
-                        .map(|n| n.clamp(1, 10))
-                        .unwrap_or(3);
-                    let shown: Vec<String> = found.iter().take(n_show).cloned().collect();
+                    let shown: Vec<String> = found.iter().take(3).cloned().collect();
                     // Standardized message: count + first N + explicit delegation policy
                     crate::runner::trace::log(format!(
                         "[using/ssot:relative ambiguous] name='{}' count={} first=[{}] -> delegate=legacy(strict)",

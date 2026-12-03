@@ -197,12 +197,6 @@ impl NyashParser {
             TokenType::THIS => {
                 let line = self.current_token().line;
                 let column = self.current_token().column;
-                if crate::parser::env::deprecate_this_enabled() {
-                    crate::parser::log::warn(&format!(
-                        "[deprecate:this] 'this' is deprecated; use 'me' instead (line {})",
-                        self.current_token().line
-                    ));
-                }
                 self.advance();
                 Ok(ASTNode::Me {
                     span: Span::new(0, 0, line, column),

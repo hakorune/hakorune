@@ -1,4 +1,4 @@
-// AOT Python minimal chain: import -> getattr -> call
+// Historical Cranelift example: AOT Python minimal chain: import -> getattr -> call
 // Build AOT (example):
 //   cargo build --release --features cranelift-jit
 //   ./target/release/nyash --compile-native examples/aot_py_min_chain.hako -o app && ./app

@@ -126,10 +126,6 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
             process::exit(1);
         }
     }
-    if groups.compile_native {
-        eprintln!("❌ Native AOT compilation requires Cranelift. Please rebuild: cargo build --features cranelift-jit");
-        process::exit(1);
-    }
 
     // Backend selection
     if crate::config::env::emit_mir_trace() {

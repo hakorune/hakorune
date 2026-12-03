@@ -930,7 +930,6 @@ fn finishing_rejects_optimizer_diagnostics_without_committing() {
             ("NYASH_OPT_DIAG_FAIL", Some("1")),
             ("NYASH_OPT_DIAG_FORBID_LEGACY", None),
             ("NYASH_MIR_DISABLE_OPT", None),
-            ("HAKO_MIR_DISABLE_OPT", None),
             ("HAKO_JOINIR_STRICT", None),
             ("NYASH_JOINIR_STRICT", None),
             ("HAKO_JOINIR_PLANNER_REQUIRED", None),

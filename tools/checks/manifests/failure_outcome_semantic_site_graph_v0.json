@@ -1361,79 +1361,15 @@
       "token": "env.now_ms"
     },
     {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:220:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 220,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:227:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 227,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:234:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 234,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:241:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 241,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:248:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 248,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:309:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 309,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
       "evidence": "if let Some(provider_res) = self.extern_provider_dispatch(\"env.get\", args) {",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:34:env.get",
+      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:43:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 34,
+      "line": 43,
       "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
       "token": "env.get"
     },
     {
       "evidence": "VMValue::Void",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:46:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 46,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".extern_provider_dispatch(\"env.file.read\", args)",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:54:env.file.read",
-      "evidence_kind": "provider_failure_surface",
-      "line": 54,
-      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
-      "token": "env.file.read"
-    },
-    {
-      "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
       "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:55:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
       "line": 55,
@@ -1441,10 +1377,18 @@
       "token": "VMValue::Void"
     },
     {
+      "evidence": "let ret = self.require_extern_provider(\"env.file.read\", args)?;",
+      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:62:env.file.read",
+      "evidence_kind": "provider_failure_surface",
+      "line": 62,
+      "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
+      "token": "env.file.read"
+    },
+    {
       "evidence": "VMValue::Void => {",
-      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:78:VMValue::Void",
+      "evidence_id": "src/backend/mir_interpreter/handlers/externals.rs:85:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 78,
+      "line": 85,
       "source_path": "src/backend/mir_interpreter/handlers/externals.rs",
       "token": "VMValue::Void"
     },
@@ -1730,17 +1674,17 @@
     },
     {
       "evidence": "let result = self.take_reg(dst_id).unwrap_or(VMValue::Void);",
-      "evidence_id": "src/backend/mir_interpreter/mod.rs:313:VMValue::Void",
+      "evidence_id": "src/backend/mir_interpreter/mod.rs:311:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 313,
+      "line": 311,
       "source_path": "src/backend/mir_interpreter/mod.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "vm_args.push(super::vm_types::VMValue::Void);",
-      "evidence_id": "src/backend/mir_interpreter/mod.rs:488:VMValue::Void",
+      "evidence_id": "src/backend/mir_interpreter/mod.rs:481:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 488,
+      "line": 481,
       "source_path": "src/backend/mir_interpreter/mod.rs",
       "token": "VMValue::Void"
     },
@@ -2058,9 +2002,9 @@
     },
     {
       "evidence": "/// Enable NullBox/MissingBox observation path (no behavior change by default).",
-      "evidence_id": "src/config/env/mir_flags.rs:78:MissingBox",
+      "evidence_id": "src/config/env/mir_flags.rs:74:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 78,
+      "line": 74,
       "source_path": "src/config/env/mir_flags.rs",
       "token": "MissingBox"
     },
@@ -3890,17 +3834,17 @@
     },
     {
       "evidence": "pub(crate) fn expr_postfix_catch() -> bool {",
-      "evidence_id": "src/parser/env.rs:31:postfix_catch",
+      "evidence_id": "src/parser/env.rs:19:postfix_catch",
       "evidence_kind": "catch_profile_surface",
-      "line": 31,
+      "line": 19,
       "source_path": "src/parser/env.rs",
       "token": "postfix_catch"
     },
     {
       "evidence": "crate::frontend_env::expr_postfix_catch()",
-      "evidence_id": "src/parser/env.rs:32:postfix_catch",
+      "evidence_id": "src/parser/env.rs:20:postfix_catch",
       "evidence_kind": "catch_profile_surface",
-      "line": 32,
+      "line": 20,
       "source_path": "src/parser/env.rs",
       "token": "postfix_catch"
     },
@@ -3986,9 +3930,9 @@
     },
     {
       "evidence": "TokenType::CATCH | TokenType::CLEANUP => self.parse_postfix_catch_cleanup_error(),",
-      "evidence_id": "src/parser/statements/mod.rs:345:postfix_catch",
+      "evidence_id": "src/parser/statements/mod.rs:254:postfix_catch",
       "evidence_kind": "catch_profile_surface",
-      "line": 345,
+      "line": 254,
       "source_path": "src/parser/statements/mod.rs",
       "token": "postfix_catch"
     },
@@ -4688,7 +4632,7 @@
         "src/boxes/missing_box.rs:63:MissingBox",
         "src/boxes/missing_box.rs:67:MissingBox",
         "src/boxes/mod.rs:162:MissingBox",
-        "src/config/env/mir_flags.rs:78:MissingBox",
+        "src/config/env/mir_flags.rs:74:MissingBox",
         "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
         "src/runtime/core_box_ids/box_id.rs:85:MissingBox"
       ],
@@ -5231,13 +5175,13 @@
       "backend_policy": "",
       "current_carrier": "postfix_catch",
       "evidence_refs": [
-        "src/parser/env.rs:31:postfix_catch",
-        "src/parser/env.rs:32:postfix_catch",
+        "src/parser/env.rs:19:postfix_catch",
+        "src/parser/env.rs:20:postfix_catch",
         "src/parser/env.rs:7:postfix_catch",
         "src/parser/env.rs:8:postfix_catch",
         "src/parser/expr/call.rs:22:postfix_catch",
         "src/parser/statements/exceptions.rs:216:postfix_catch",
-        "src/parser/statements/mod.rs:345:postfix_catch",
+        "src/parser/statements/mod.rs:254:postfix_catch",
         "src/parser/statements/mod.rs:87:postfix_catch"
       ],
       "layer": "parser",
@@ -5636,8 +5580,8 @@
         "src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:119:VMValue::Void",
         "src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:133:VMValue::Void",
         "src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:196:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:46:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:78:VMValue::Void",
+        "src/backend/mir_interpreter/handlers/externals.rs:55:VMValue::Void",
+        "src/backend/mir_interpreter/handlers/externals.rs:85:VMValue::Void",
         "src/backend/mir_interpreter/handlers/sum_ops.rs:212:VMValue::Void",
         "src/backend/mir_interpreter/handlers/weak.rs:124:VMValue::Void",
         "src/backend/mir_interpreter/handlers/weak.rs:150:VMValue::Void",
@@ -5665,7 +5609,7 @@
         "src/backend/mir_interpreter/helpers.rs:450:VMValue::Void",
         "src/backend/mir_interpreter/helpers.rs:451:VMValue::Void",
         "src/backend/mir_interpreter/helpers.rs:452:VMValue::Void",
-        "src/backend/mir_interpreter/mod.rs:488:VMValue::Void",
+        "src/backend/mir_interpreter/mod.rs:481:VMValue::Void",
         "src/backend/mir_interpreter/trace.rs:92:VMValue::Void",
         "src/backend/mir_interpreter/utils/conversion_helpers.rs:55:VMValue::Void",
         "src/backend/mir_interpreter/utils/conversion_helpers.rs:92:VMValue::Void",
@@ -5858,7 +5802,7 @@
         "src/backend/mir_interpreter/handlers/extern_provider/lane.rs:23:env.file.read",
         "src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:122:env.file.read",
         "src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:125:env.file.read",
-        "src/backend/mir_interpreter/handlers/externals.rs:54:env.file.read"
+        "src/backend/mir_interpreter/handlers/externals.rs:62:env.file.read"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -5877,7 +5821,7 @@
       "backend_policy": "",
       "current_carrier": "env.get",
       "evidence_refs": [
-        "src/backend/mir_interpreter/handlers/externals.rs:34:env.get"
+        "src/backend/mir_interpreter/handlers/externals.rs:43:env.get"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -5960,16 +5904,9 @@
         "src/backend/mir_interpreter/handlers/boxes_object_fields.rs:476:VMValue::Void",
         "src/backend/mir_interpreter/handlers/boxes_path.rs:226:VMValue::Void",
         "src/backend/mir_interpreter/handlers/boxes_path.rs:257:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:220:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:227:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:234:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:241:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:248:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:309:VMValue::Void",
-        "src/backend/mir_interpreter/handlers/externals.rs:55:VMValue::Void",
         "src/backend/mir_interpreter/handlers/memory.rs:5:VMValue::Void",
         "src/backend/mir_interpreter/handlers/temp_dispatch.rs:56:VMValue::Void",
-        "src/backend/mir_interpreter/mod.rs:313:VMValue::Void"
+        "src/backend/mir_interpreter/mod.rs:311:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",

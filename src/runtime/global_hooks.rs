@@ -313,12 +313,8 @@ pub fn pop_task_scope() -> Result<(), Box<dyn crate::box_trait::NyashBox>> {
         // Pop explicit group for this scope
         popped = st.group_stack.pop();
     }
-    let ms: u64 = std::env::var("NYASH_TASK_SCOPE_JOIN_MS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1000);
     if let Some(inner) = popped {
-        return inner.scope_exit_shutdown(ms);
+        return inner.scope_exit_shutdown(1000);
     }
     Ok(())
 }

@@ -126,14 +126,6 @@ pub fn backend_recipe_requests_pure_first() -> bool {
     matches!(backend_compile_recipe().as_deref(), Some("pure-first"))
 }
 
-/// AOT ldflags override (HAKO_AOT_LDFLAGS).
-pub fn aot_ldflags() -> Option<String> {
-    std::env::var("HAKO_AOT_LDFLAGS")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-}
-
 fn backend_compile_recipe_os_env() -> Option<std::ffi::OsString> {
     std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE")
 }
@@ -240,10 +232,6 @@ pub(crate) fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
 
 pub(crate) fn call_trace_enabled() -> bool {
     std::env::var("HAKO_CALL_TRACE").as_deref() == Ok("1")
-}
-
-pub(crate) fn llvm_exe_libs() -> Option<String> {
-    super::env_string("NYASH_LLVM_EXE_LIBS")
 }
 
 pub(crate) fn compat_capi_link_enabled() -> bool {

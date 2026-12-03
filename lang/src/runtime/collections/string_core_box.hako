@@ -155,9 +155,6 @@ static box StringCoreBox {
   }
 
   len_i64(handle) {
-    if env.get("HAKO_VM_STRING_LEN_EXTERN") == "1" {
-      return externcall "nyash.string.len_h"(handle)
-    }
     if handle == null { return 0 }
     local raw = "" + handle
     if raw == "" { return 0 }

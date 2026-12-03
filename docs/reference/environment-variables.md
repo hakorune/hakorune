@@ -26,7 +26,6 @@ compat を直接読む実装を増やさないこと。
 | `NYASH_VM_TRACE=1` | OFF | VM | VM のブロック進入/命令実行トレースを stderr に出す。 |
 | `NYASH_VM_TRACE_EXEC=1` | OFF | VM | `NYASH_VM_TRACE` の alias（互換）。 |
 | `NYASH_VM_TRACE_LOG=1` | OFF | VM | VM トレースをファイルへ追記。`1` の場合は `__mir__.log`、それ以外は指定パス。 |
-| `HAKO_VM_ERROR_LOC=1` | OFF | VM | VM エラー時に簡易位置を 1行で出す（`[vm/error/loc] ...`）。 |
 | `NYASH_DUMP_JSON_IR=1` | OFF | Any | JSON IR をダンプ |
 | `HAKO_MIR_JSON_CACHE={0\|1}` | `1` | tools/bin/hako | `tools/bin/hako --emit-mir-json` の入力ハッシュキャッシュ。`0` で無効化。キャッシュ先は `target/hako-mir-json-cache/v1`。 |
 | `HAKO_MIR_JSON_CACHE_DIR=/path` | `target/hako-mir-json-cache/v1` | tools/bin/hako | `tools/bin/hako --emit-mir-json` キャッシュの保存先を上書きする。CI/一時検証では tmpdir 指定を推奨。 |
@@ -174,11 +173,8 @@ Note:
 | `NYASH_RESOLVE_DUMP_MERGED=/path/to/out.hako` | unset | Any | using/prelude の text-merge 後ソースを指定パスにダンプ（診断用） |
 | `NYASH_VM_DUMP_MERGED_HAKO=1` | OFF | Rust AST | using/prelude マージ後の Hako ソースをダンプ |
 | `NYASH_PARSER_TRACE_STATIC=1` | OFF | Rust AST | static box parser の1行診断ログを有効化 |
-| `NYASH_PARSER_SEAM_BREAK_ON_STATIC=1` | OFF | Rust AST | static box 内で継ぎ目由来の `static` を見た時に箱を閉じる compat shim |
 | `NYASH_PARSER_SEAM_TOLERANT=1` | OFF | Rust AST | static box member level の bare `=` を text-merge seam として扱う compat shim |
-| `NYASH_PARSER_STATIC_INIT_STRICT=1` | OFF | Rust AST | static initializer の `static` 判定を strict gate に通す |
 | `NYASH_PARSER_METHOD_PARAM_STRICT=1` | OFF | Rust AST | static box method parameter list の unexpected token を fail-fast する |
-| `NYASH_PARSER_METHOD_BODY_STRICT=1` | OFF | Rust AST | static box method body を strict method-body parser で読む |
 
 Throw surface policy:
 - parser は `throw` を常時拒否する（`[freeze:contract][parser/throw_reserved]`）。
@@ -203,10 +199,9 @@ Throw surface policy:
 | `NYASH_LLVM_ROUTE_TRACE=1` | OFF | LLVM / backend-zero | backend route trace を stderr に 1 行で出す。`[llvm-route/select] owner=boundary recipe=<...> compat_replay=<...> symbol=<...>` と `[llvm-route/replay] lane=<none\|harness> reason=<...>` に加え、dev/optimization wave では `[llvm-route/trace] stage=<...> result=<...> reason=<...> extra=<...>` を emit する。perf/mainline の owner proof と route/window debug bundle の両方に使う。 |
 | `HAKO_BACKEND_COMPILE_RECIPE=pure-first` | OFF | LLVM / backend-zero | backend-zero の transport hint。`.hako` daily compile は explicit recipe payload を渡し、Rust/C transport が boundary handoff でこの値を mirror する。recipe-aware caller は explicit `pure-first` FFI export を選び、generic C export には route 意味論を増やさない。 |
 | `HAKO_BACKEND_COMPAT_REPLAY={none\|harness}` | OFF | LLVM / backend-zero | pure-first route で unsupported shape をどの compat keep へ流すかを示す transport hint。mainline/perf judge は `none` を正本にし、`harness` は explicit bootstrap keep lane だけで使う。Stage1 buildでは環境変数だけでは受理せず、`build_stage1.sh --compat-replay harness` が唯一の admission。 |
-| `HAKO_AOT_LDFLAGS` | OFF | LLVM / backend-zero | AOT link の compat append ldflags。daily caller の main route は `LlvmBackendBox.link_exe(..., libs)` の 3rd arg。 |
 | `NYASH_LLVM_LINK_WHOLE_ARCHIVE=1` | `1` | LLVM / backend-zero | AOT executable link 時に `libnyash_kernel.a` を `--whole-archive` で固定する。`0` にすると archive を通常リンクして、perf/startup probe で小さい実行体を測りやすくする。 |
 | `NYASH_LLVM_LINK_GC_SECTIONS=1` | `0` | LLVM / backend-zero | AOT executable link 時に `--gc-sections` を有効化する。`1` にすると未使用 section を落として、perf/startup probe でさらに小さい実行体を測りやすくする。 |
-| `NYASH_LLVM_LINK_SYSTEM_LIBS={full\|minimal}` | `full` | LLVM / backend-zero | AOT executable link 時の system libs probe mode。`full` は既存互換で `-ldl -lpthread -lm` を渡す。`minimal` は perf/startup 診断専用で `-lm` を外し、必要なら caller が `HAKO_AOT_LDFLAGS=-lm` 等で明示する。通常 default は変更しない。 |
+| `NYASH_LLVM_LINK_SYSTEM_LIBS={full\|minimal}` | `full` | LLVM / backend-zero | AOT executable link 時の system libs probe mode。`full` は既存互換で `-ldl -lpthread -lm` を渡す。`minimal` は perf/startup 診断専用で `-lm` を外し、必要なら caller が明示のリンク引数で `-lm` を渡す。通常 default は変更しない。 |
 | `HAKO_CAPI_PURE=1` | OFF | LLVM / compat-only pure-lowering | retired legacy alias。historical pure C-API/FFI lowering route の旧 spelling。daily backend-zero route と active pure-keep helper は `HAKO_BACKEND_COMPILE_RECIPE=pure-first` を正本にする。P99 以降は使用時に warn-once `[deprecate/env]` を出す。P100 以降、C generic FFI / `ny-llvmc` boundary driver では `[freeze:contract][env/hako_capi_pure_retired]` で fail-fast し、Rust env helper では pure-first 判定に使わない。 |
 
 PyVM position:
@@ -225,7 +220,6 @@ direct-v0 bridge policy:
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
 | `NYASH_SCHED_TRACE=1` | OFF | Any | Scheduler poll の移動/実行数をトレース |
-| `NYASH_SCHED_POLL_BUDGET=1` | `1` | Any | 1回の poll で実行するタスク数の上限 |
 | `NYASH_SCHED_POLL_IN_SAFEPOINT=1` | `1` | Any | `safepoint_and_poll()` で `sched.poll()` を呼ぶかを制御（`0` で無効、許容値以外は fail-fast） |
 | `NYASH_HOST_HANDLE_ALLOC_POLICY=lifo\|none\|off\|no-reuse` | `lifo` | Any | host handle 再利用 policy。`lifo` は現行挙動、`none/off/no-reuse` は drop 後の handle 再利用を無効化（fresh 発番のみ）。 |
 | `HAKO_TYPED_OBJECT_STORE={safe_mutex\|single_thread_exact\|direct_v0:Type[,Type...]}` | `safe_mutex` | canonical EXE placement / diagnostic | `safe_mutex` は既定store、`single_thread_exact` は明示診断用store。`direct_v0:` は宣言名をcanonical IDへ一度解決し、検証済みlayoutの対象だけを直接配置するコンパイルprofile。現在はLinux x86_64のi64 field・NoHook型に限定し、生成・read/write・move・Endを接続。未対応の型・引数境界・所有結果返却は名前付き拒否。非選択型は既定store、未指定時は従来どおり。 |
@@ -250,7 +244,6 @@ direct-v0 bridge policy:
 | `NYASH_STR_CP=1` | OFF | Any | 文字列の `length` / `indexOf` / `lastIndexOf` / `substring` をコードポイント基準にする（既定はバイト基準） |
 | `NYASH_STRING_SPAN_CACHE_POLICY=on\|off\|enabled\|disabled\|1\|0` | `on` | Any | TLS string span cache の policy。`on` は現行挙動、`off` は span cache を bypass（lookup/put しない）。 |
 | `NYASH_PERF_COUNTERS=1` | OFF | Any | `perf-observe` build でだけ canonical perf front の opt-in counter summary を process exit 時に stderr へ出す。default build では compile-out。current observe backend は TLS exact counter + current-thread flush で、route tags は `store.array.str` と `const_suffix`。 |
-| `NYASH_PERF_BYPASS_GC_ALLOC=1` | OFF | Any | `perf-observe` build でだけ `MaterializeOwned` hot path の `global_hooks::gc_alloc(...)` を診断用に bypass する narrow debug knob。daily/mainline の owner や baseline を切り替える用途には使わない。 |
 | `NYASH_PERF_TRACE=1` | OFF | Any | `perf-trace` build でだけ heavy trace / sampled probe lane を有効化する。現状は trace lane の placeholder sink を stderr に出すだけで、exact counter lane とは分離されている。 |
 
 ---
@@ -263,7 +256,6 @@ direct-v0 bridge policy:
 | --- | --- | --- | --- |
 | `NYASH_LLVM_DEBUG_PHI=1` | OFF | LLVM | PHI生成・型推論・順序チェックのデバッグ出力 |
 | `NYASH_LLVM_DEBUG_PHI_TRACE=1` | OFF | LLVM | PHI wiring詳細トレース、vmap変化の追跡 |
-| `NYASH_LLVM_PHI_STRICT=1` | OFF | LLVM | PHI値解決時のゼロフォールバックを禁止（厳格モード） |
 
 ### 旧環境変数（Phase 278で削除完了）
 
@@ -294,9 +286,6 @@ NYASH_LLVM_DEBUG_PHI=1 ./target/release/hakorune --backend llvm program.hako
 
 # PHI詳細トレース
 NYASH_LLVM_DEBUG_PHI_TRACE=1 ./target/release/hakorune --backend llvm program.hako
-
-# 厳格モード（fail-fast）
-NYASH_LLVM_PHI_STRICT=1 ./target/release/hakorune --backend llvm program.hako
 
 # 組み合わせ
 NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
@@ -364,7 +353,6 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 | `NYASH_LLVM_TRACE_VALUES=1` | OFF | value 解決トレース（Python backend） |
 | `NYASH_LLVM_TRACE_OUT=/tmp/llvm_trace.log` | unset | LLVM トレースの出力先（未指定なら stdout） |
 | `NYASH_LLVM_STRICT=1` | OFF | Python LLVM backend を Fail-Fast モードにする（snapshot miss / use-before-def / PHI不整合 を即エラー化） |
-| `NYASH_LLVM_PHI_STRICT=1` | OFF | PHI の default-zero フォールバックを禁止し、incoming miss を即エラー化 |
 | `NYASH_LLVM_FAST=1/on/true/yes` | OFF | C LLVM compile invocation がFASTの文字列定数処理を選ぶ。値はcompile開始時に一度だけ取得し、空文字・大文字・接尾辞付き値はOFF。 |
 | `NYASH_LLVM_FAST_NATIVE=1` | ON (`NYASH_LLVM_FAST=1` 時) | FAST lane の target machine を host CPU/features 向けに調整する（perf 向け）。`0` で generic target を強制。 |
 | `NYASH_LLVM_OPT_LEVEL=0..3` | `2` | llvmlite codegen の最適化レベル。`HAKO_LLVM_OPT_LEVEL` は互換 alias（未指定時のみ参照）。 |
@@ -607,7 +595,6 @@ env NYASH_FEATURES=stage3 ./target/release/hakorune program.hako
 | `NYASH_MACRO_STRICT={0\|1\|true\|false}` | `true` | Any | Strict モード。エラー時に即失敗（未設定時は ON）。 |
 | `NYASH_MACRO_TRACE={0\|1}` | `0` | Any | Macro トレース出力。 |
 | `NYASH_MACRO_BOX={0\|1}` | `0` | Any | MacroBox システムの有効化。 |
-| `NYASH_MACRO_BOX_ENABLE=list` | unset | Any | 有効化する MacroBox 名（カンマ区切り）。 |
 
 ### Legacy / Backward compat
 
@@ -618,7 +605,6 @@ env NYASH_FEATURES=stage3 ./target/release/hakorune program.hako
 | `NYASH_MACRO_TOPLEVEL_ALLOW={0\|1\|true\|false}` | `false` | Any | Legacy: トップレベル `static function MacroBoxSpec.expand(json)` を許可。非推奨：BoxDeclaration を使用してね。退役する([ADR-006](../development/adr/adr-006-static-box-holds-only-static-methods.md)、2026-11-26。CLI の `--macro-top-level-allow` も同じ)。`static box MacroBoxSpec { expand(json, ctx) { ... } }` に書く。実装は ADR-006 の (3) の回。 |
 | `NYASH_MACRO_BOX_CHILD={0\|1\|true\|false}` | `true` | Any | 子プロセス MacroBox を使用。 |
 | `NYASH_MACRO_BOX_CHILD_RUNNER={0\|1\|true\|false}` | `false` | Any | Legacy: Runner モードを強制。非推奨：自動管理されるから手動設定不要だよ。 |
-| `NYASH_MACRO_BOX_NY_IDENTITY_ROUNDTRIP={0\|1}` | `0` | Any | Identity MacroBox の JSON ラウンドトリップ検証。 |
 
 ### Deprecated 警告動作 (Phase 286A)
 
@@ -653,13 +639,10 @@ NYASH_MACRO_TOPLEVEL_ALLOW=1 ./target/release/hakorune program.hako
 
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
-| `NYASH_MACRO_MAX_PASSES=N` | unset | Any | Macro パス最大回数。 |
-| `NYASH_MACRO_CYCLE_WINDOW=N` | unset | Any | Macro 検出ウィンドウ。 |
 | `NYASH_MACRO_DERIVE_ALL={0\|1}` | `0` | Any | すべての MacroBox で派生マクロを有効化。 |
 | `NYASH_MACRO_DERIVE=target` | unset | Any | 派生マクロのターゲット。 |
 | `NYASH_MACRO_TRACE_JSONL=path` | unset | Any | Macro トレースを JSONL 形式で出力。 |
 | `NYASH_MACRO_DISABLE={0\|1\|true\|false}` | `false` | Any | Macro システム全体の無効化（`NYASH_MACRO_ENABLE=0` と同等）。 |
-| `NYASH_MACRO_BOX_EXAMPLE={0\|1}` | `0` | Any | Example MacroBox を有効化。 |
 
 ### Syntax Sugar
 
@@ -680,10 +663,6 @@ NYASH_MACRO_STRICT=1 \
 
 # Trace 出力
 NYASH_MACRO_TRACE=1 \
-./target/release/hakorune --backend vm program.hako
-
-# MacroBox 有効化
-NYASH_MACRO_BOX=1 NYASH_MACRO_BOX_ENABLE=MyMacroBox,AnotherBox \
 ./target/release/hakorune --backend vm program.hako
 
 # Capability ガード

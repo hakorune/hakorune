@@ -63,7 +63,7 @@ def evidence_refs() -> dict[str, list[str]]:
         "null_vs_void": [direct_ref("docs/reference/language/failure-outcome-relations.md", "neither is an alias", "relation_contract")],
         "local_default_null": [first_ref(control, "control_flow_evidence", "uninitialized")],
         "weak_upgrade_to_void": [first_ref(runtime, "runtime_provider_evidence", "weak_to_strong")],
-        "env_missing_or_error_to_void": [first_ref(runtime, "runtime_provider_evidence", "provider_missing_fallback")],
+        "env_missing_or_error_to_void": [first_ref(runtime, "runtime_provider_evidence", "env_value_missing_to_void")],
         "clock_failure_to_zero": [first_ref(graph, "evidence_occurrences", "env.now_ms")],
         "missing_box_void_compatibility": [first_ref(graph, "evidence_occurrences", "MissingBox")],
         "canonical_literal_null": [direct_ref("docs/development/current/main/workstreams/language-v1-convergence-current.md", "literal_null", "language_profile")],

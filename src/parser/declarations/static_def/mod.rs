@@ -108,17 +108,8 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
                 if matches!(p.peek_nth_token(offset), TokenType::LBRACE) {
                     return Err(static_box_state(p.current_token().line));
                 }
-                if !crate::parser::env::parser_static_init_strict_enabled()
-                    || !matches!(p.peek_token(), TokenType::BOX | TokenType::FUNCTION)
-                {
-                    p.advance();
-                    p.consume(TokenType::LBRACE)?;
-                } else if crate::parser::env::parser_static_seam_break_on_static_enabled() {
-                    if crate::parser::env::cli_verbose_enabled() {
-                        crate::parser::log::debug("[parser][static-box][seam] encountered 'static' inside static box; breaking (compat shim)");
-                    }
-                    break;
-                }
+                p.advance();
+                p.consume(TokenType::LBRACE)?;
             }
             _ => {}
         }

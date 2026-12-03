@@ -10,7 +10,6 @@ fn enabled<R>(run: impl FnOnce() -> R) -> R {
             ("NYASH_MACRO_DERIVE_ALL", None),
             ("NYASH_MACRO_PATHS", None),
             ("NYASH_TEST_RUN", Some("0")),
-            ("NYASH_TEST_ARGS_JSON", None),
         ],
         run,
     )
