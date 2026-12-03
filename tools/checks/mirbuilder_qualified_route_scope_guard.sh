@@ -3,7 +3,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="mirbuilder-qualified-route-scope"
 MAIN_ROOT="$ROOT_DIR/src/mir/builder/normal_callable_semantic_loan_port/main_root.rs"
-PIN_TEST="$ROOT_DIR/src/mir/compiler/normal_default_pipeline_tests.rs"
+PIN_TEST="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/terminal_field_projection_tests.rs"
+PIN_EXE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/canonical_app_exe_cases.sh"
 CALLABLE_ROUTE="$ROOT_DIR/src/mir/builder/normal_callable_loop_source_route.rs"
 REJECT_REASON="$ROOT_DIR/src/mir/builder/control_flow/plan/facts/reject_reason.rs"
 command -v rg >/dev/null
@@ -29,8 +30,12 @@ rg -q 'StaticInjectedLocals' "$ENTRY_PORT"
 rg -q 'callable-entry/injected-local-missing' "$ENTRY_PORT"
 rg -q 'let arity0 = declared_parameter_names\.is_empty\(\)' "$MAIN_ROOT"
 rg -q 'if arity0' "$MAIN_ROOT"
-# Pin lexical-receiver routing and the current injected-local arity checks.
-rg -q 'lexical_receiver_method_call_main_stays_off_qualified_route' "$PIN_TEST"
+# Keep the same Pair receiver on the unoptimized publication and fixed EXE paths.
+rg -Fq 'fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits()' "$PIN_TEST"
+rg -Fq '/apps/typed-object-method-min/main.hako")), "Pair.sum/0", false)' "$PIN_TEST"
+rg -Fq 'MirCompiler::with_options(false).compile_normal_with_published(' "$PIN_TEST"
+rg -Fq '"typed_object_method_min|typed-object-method-min|30||"' "$PIN_EXE"
+# Pin the current injected-local arity checks.
 rg -q 'injected_locals_snapshot_follows_declared_name_order' "$ENTRY_PORT"
 rg -q 'injected_locals_missing_name_fails_named_boundary' "$ENTRY_PORT"
 # MIRBUILDER-EXE-ACCEPTANCE-ORDINARY-NEW-BIRTH-SITE-INDEX-S0: the
