@@ -289,6 +289,8 @@ Closeout evidence:
 - stable guard:
   `tools/checks/rust_lifecycle_mirbuilder_program_v0_wire_contract_inventory_guard.sh`.
 
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_program_v0_wire_contract_inventory_guard.sh`(`89ab0e5a73`) は退役済み。
+
 ### S1 — SnapshotSchemaV0 (closed)
 
 - immutable kinds, child roles, scalar encodings, operator sets;
@@ -311,6 +313,8 @@ Closeout evidence:
 - stable guard:
   `tools/checks/rust_lifecycle_mirbuilder_bounded_body_snapshot_schema_v0_guard.sh`;
 - all new Rust/Hako source files remain below 800 lines.
+
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_bounded_body_snapshot_schema_v0_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ### S2 — Strict structured ProgramV0 body view (closed)
 
@@ -339,6 +343,8 @@ Closeout evidence:
 - ten focused analysis tests and
   `tools/checks/rust_lifecycle_mirbuilder_strict_program_v0_body_view_guard.sh`
   are green; all source files remain below 800 lines.
+
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_strict_program_v0_body_view_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ### S2.5 — SnapshotAlgebraV0 Rust authority closure (complete)
 
@@ -452,6 +458,8 @@ A5 closeout evidence:
 - twenty-two focused tests are green; builder is 324 lines and the existing
   test module is 660 lines, so A6 fixtures must use a separate test file.
 
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_bounded_body_snapshot_builder_v0_guard.sh`(`89ab0e5a73`) は退役済み。
+
 A6 closeout evidence:
 
 - crate-private verification entry accepts only `ValidatedProgramV0BodyView`;
@@ -464,6 +472,8 @@ A6 closeout evidence:
   `tools/checks/rust_lifecycle_mirbuilder_bounded_body_snapshot_rust_witness_v0_guard.sh`;
 - twenty-six focused tests are green and both witness source files remain
   below 800 lines.
+
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_bounded_body_snapshot_rust_witness_v0_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ### S3 — Hako ProgramV0 snapshot reader (active)
 
@@ -492,6 +502,8 @@ Landed foundation:
   runtime authority and every Hako source is below 40 lines;
 - stable guard:
   `tools/checks/rust_lifecycle_mirbuilder_hako_bounded_body_snapshot_model_v0_guard.sh`.
+
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_hako_bounded_body_snapshot_model_v0_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Remaining in S3: private atomic builder plus split statement/expression
 structured traversal and failure-discard fixtures.
@@ -821,6 +833,8 @@ report `fast_shape_matrix=green`, `reader_execution_reached=0`, and
 crosses 10 seconds, preserve that exact source as the new minimal reproducer
 and reopen U4-P1 before adding another accepted-kind family.
 
+注記(CD-1): `tools/checks/hako_reader_compile_shape_diagnostic_guard.sh`(`e75dffb406`) は退役済み。
+
 The first tracked root reader later supplied the missing phase-local evidence.
 Paired compilation of the same merged Hako source gives:
 
@@ -888,6 +902,8 @@ completes below the ten-second boundary. Stable gate:
 `tools/checks/hako_root_envelope_reader_v0_guard.sh`. At this boundary no
 statement/expr accepted-kind completion or full direct parity was claimed.
 
+注記(CD-1): `tools/checks/hako_root_envelope_reader_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A3.2 closed on 2026-07-12. `reader_expr_leaf_v0.hako` independently owns
 field closure and one-atom observations for `Int`, `Str`, `Bool`, `Null`, and
 `Var`. It consumes only generic strict-tree accessors, uses schema
@@ -916,6 +932,8 @@ The tracked leaf fixture is also below the U4-P1 ten-second compile boundary.
 At that closure point, statement integration and complete snapshot publication
 remained pending.
 
+注記(CD-1): `tools/checks/hako_leaf_expr_reader_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A3.3 closed on 2026-07-12. `reader_expr_child_v0.hako` is a separate
 recursive coordinator for `Binary`, `Compare`, and `Logical`; the leaf reader
 remains the only leaf scalar owner. The coordinator observes node/depth budget
@@ -933,6 +951,8 @@ outcome path/reason parity, two `NYASH_STR_CP` modes, and cleanup after every
 outcome. Stable gate: `tools/checks/hako_child_expr_reader_v0_guard.sh`.
 At the A3.3 closure point, Call/Method/Field, statement integration, and
 complete snapshot publication remained pending.
+
+注記(CD-1): `tools/checks/hako_child_expr_reader_v0_guard.sh`(`e75dffb406`) は退役済み。
 
 U4-A3.4 closed on 2026-07-12. The existing expression coordinator is now the
 single recursive entry for every accepted ExprV0 kind, avoiding a cyclic
@@ -962,6 +982,8 @@ source under 800 lines. Stable gate: `tools/checks/hako_call_expr_reader_v0_guar
 At that closure point, statement families and complete snapshot parity
 remained pending.
 
+注記(CD-1): `tools/checks/hako_call_expr_reader_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A3.5 closed on 2026-07-12. `reader_stmt_v0.hako` independently owns all
 eight accepted statement kinds, field closure, Local/LoopRange Atom text,
 known-but-unobserved `Local.declared_type` validation, required expression
@@ -987,6 +1009,8 @@ source stays below 800 lines. Stable gate: `tools/checks/hako_stmt_reader_v0_gua
 At the A3.5 closure point, final sealing and complete direct parity remained
 pending. No Fact or planner connection was active.
 
+注記(CD-1): `tools/checks/hako_stmt_reader_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A3.6 closed on 2026-07-12. `reader_v0.hako` is now the single direct entry
 from an invocation-scoped generic strict tree to root validation, complete body
 observation, mixed flat publication, and final seal. `snapshot_sealer_v0.hako`
@@ -1010,6 +1034,8 @@ and failure signatures are proven unable to begin with a snapshot signature.
 Both `NYASH_STR_CP` modes are identical. Stable gate:
 `tools/checks/hako_direct_snapshot_parity_v0_guard.sh`.
 
+注記(CD-1): `tools/checks/hako_direct_snapshot_parity_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A4 closed on 2026-07-12. The direct corpus now propagates Unsupported from
 `cond`, `then`, nested `body`, `rhs`, `args`, and `recv`, and matches nested
 InvalidInput paths/reasons without partial publication. Strict duplicate-key
@@ -1026,6 +1052,8 @@ owners from the direct path. Stable gate:
 read-only Fact consumer is next. Planner, route, backend, and runtime remain
 disconnected.
 
+注記(CD-1): `tools/checks/hako_direct_snapshot_negative_isolation_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 U4-A5 closed on 2026-07-12. `loop_feature_summary_v0.hako` consumes only a
 sealed `BoundedBodyAnalysisSnapshotV0` outcome and derives break, continue,
 return, nested-loop, and ordered exit-map observations. It traverses `If`
@@ -1040,6 +1068,8 @@ planner-side Rust Fact are not removed or rewired. Stable gate:
 complete; S4 Rust AST wire-observation oracle is the next implementation
 slice. Planner, route, backend, runtime, MIR mutation, and ID allocation remain
 disconnected.
+
+注記(CD-1): `tools/checks/hako_bounded_body_loop_feature_summary_v0_guard.sh`(`e75dffb406`) は退役済み。
 
 S4 closed on 2026-07-12. The Rust AST wire-observation oracle is physically
 test-only under `bounded_body_snapshot_v0/ast_wire_oracle_v0/` and projects
@@ -1062,6 +1092,8 @@ JSON text. Stable gate:
 `tools/checks/rust_lifecycle_mirbuilder_ast_wire_observation_oracle_v0_guard.sh`.
 S5 fixture/corpus closure is next.
 
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_ast_wire_observation_oracle_v0_guard.sh`(`89ab0e5a73`) は退役済み。
+
 S5 and S6 closed on 2026-07-12. The source-owned corpus manifest contains
 seven authoritative serializer cases and permits only `ReadyExactParity` or
 `ExplicitUnsupported`. Three Ready cases cover accepted core/control and
@@ -1080,6 +1112,8 @@ The bounded snapshot implementation card is therefore green through S7. S8
 token-only facade retirement remains a separate follow-up slice; planner,
 route, backend, runtime, MIR mutation, and ID allocation remain unchanged.
 
+注記(CD-1): `tools/checks/hako_bounded_body_snapshot_program_v0_corpus_v0_guard.sh`(`e75dffb406`) は退役済み。
+
 S8 closed on 2026-07-12. The obsolete token owner family
 `loop_feature_facts.hako` plus its token parity and scoped-adoption guards was
 removed. Historical Rust-oracle/decision fixtures and archived cards remain
@@ -1094,6 +1128,8 @@ snapshot-backed read-only Fact family is a separate authority decision; this
 card does not silently choose bool-predicate, string-is-integer, skeleton, or
 planner adoption. Stable retirement gate:
 `tools/checks/hako_bounded_body_loop_feature_summary_v0_guard.sh`.
+
+注記(CD-1): `tools/checks/hako_bounded_body_loop_feature_summary_v0_guard.sh`(`e75dffb406`) は退役済み。
 
 Each slice must compile/run in isolation before the next reader family is
 added. A reader that again crosses the diagnostic boundary returns to the

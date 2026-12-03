@@ -32,9 +32,9 @@ Scope: self-host 後に "脱Rustランタイム（NyRT/.hako）" を進める前
   - app README: `apps/tools/mir_shape_guard/README.md`
   - app smoke: `tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
   - stale-guard pin（non-gating）: `tools/smokes/v2/profiles/integration/apps/phase29y_continue_assignment_in_continue_stale_guard_vm.sh`
-  - lane B blocked pin（non-gating）: `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
-  - lane B monitor pin（non-gating）: `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
-  - lane B monitor pin（non-gating）: `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
+  - lane B blocked pin（non-gating）: `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
+  - lane B monitor pin（non-gating）: `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
+  - lane B monitor pin（non-gating）: `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
 
 ## Doc Roles (One-sheet)
 
@@ -66,7 +66,6 @@ Scope: self-host 後に "脱Rustランタイム（NyRT/.hako）" を進める前
 - `CURRENT_TASK.md` には要約のみを残し、Next の重複転記はしない。
 - この文書に current blocker / next task を重複記載しない（pointer only）。
 - docs sync guard:
-  - `tools/checks/phase29y_derust_blocker_sync_guard.sh`（`CURRENT_TASK.md` / `60-NEXT-TASK-PLAN.md` / `de-rust-lane-map-ssot.md` の blocker整合）
 - debug procedure lock:
   - `docs/development/current/main/phases/phase-29y/60-NEXT-TASK-PLAN.md` の `0.5 Debug Procedure Lock`
 

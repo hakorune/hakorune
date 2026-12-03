@@ -244,7 +244,6 @@ RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q source_bound_package --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_physical_completion_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_identity --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_bridge_guard.py
 ```
 
 The active fixture row and its acceptance evidence now live in

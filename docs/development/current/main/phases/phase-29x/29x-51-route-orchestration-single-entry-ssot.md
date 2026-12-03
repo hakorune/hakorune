@@ -45,8 +45,8 @@ Related:
 
 1. `cargo check -q --bin hakorune`
 2. `cargo test -q route_orchestrator -- --nocapture`
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+3. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`
+4. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 5. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`
 
 ## 4. Next Step

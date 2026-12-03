@@ -522,7 +522,6 @@ Focused gates:
 ```bash
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_script_result_p0 -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_root_body -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_body0_s0_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

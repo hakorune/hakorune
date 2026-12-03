@@ -5,7 +5,6 @@ Scope: active routed loop_*_v0 inventory guard.
 Related:
   - docs/development/current/main/workstreams/compiler-foundation-current.md
   - docs/development/current/main/phases/phase-293x/293x-1006-COREPLAN-FOUND-002-REMAINING-FAMILY-INVENTORY.md
-  - tools/checks/coreplan_active_v0_inventory_guard.sh
   - src/mir/builder/control_flow/plan/REGISTRY.md
   - src/mir/builder/control_flow/plan/LEGACY_V0_BOUNDARY.md
 ---
@@ -41,9 +40,7 @@ summary=ok
 
 ## Guard
 
-```bash
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
-```
+注記(CD-1): `tools/checks/coreplan_active_v0_inventory_guard.sh`(`e75dffb406`) は退役済み。
 
 The guard tracks the current active set:
 

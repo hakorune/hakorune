@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: close the hakmem benchres adapter and select the hakozuna_compare log adapter.
 Related:
   - docs/development/current/main/phases/phase-295x/295x-84-MIMALLOC-COMPARISON-HAKMEM-BENCHRES-ADAPTER.md
-  - tools/allocator/hakmem_hakozuna_compare_log_adapter.py
 ---
 
 # 295x-85 Hakmem Benchres Adapter Closeout

@@ -5,7 +5,6 @@ Scope: run the NyRT self-RSS checkpoint diagnostic on the external `malloc-large
 Blocker: MIMALLOC-COMPARISON-NYRT-RSS-CHECKPOINT-RUN-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-197-MIMALLOC-COMPARISON-NYRT-RSS-CHECKPOINT-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_malloc_large_nyrt_rss_checkpoint_run_guard.sh
 ---
 
 # 295x-198 Mimalloc Comparison NyRT RSS Checkpoint Run
@@ -70,7 +69,6 @@ native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_nyrt_rss_checkpoint_run_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

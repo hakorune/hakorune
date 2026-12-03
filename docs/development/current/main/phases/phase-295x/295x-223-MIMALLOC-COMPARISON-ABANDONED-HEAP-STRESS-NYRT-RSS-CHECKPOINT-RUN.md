@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-RSS-CHECKPOINT-RUN-295X-
 Related:
   - docs/development/current/main/phases/phase-295x/295x-222-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-RSS-CHECKPOINT-DIAGNOSTIC.md
   - docs/development/current/main/phases/phase-295x/295x-224-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-HOST-BASELINE-SELECTION.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_rss_checkpoint_run_guard.sh
 ---
 
 # 295x-223 Abandoned Heap Stress NyRT RSS Checkpoint Run
@@ -70,7 +69,6 @@ native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_rss_checkpoint_run_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

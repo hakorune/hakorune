@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-59-MIMALLOC-COMPARISON-VERTICAL-SLICE-CLOSEOUT.md
   - docs/development/current/main/phases/phase-293x/293x-1075-MIMAP-453A-ALLOCATOR-COMPARISON-C-MIMALLOC-EXPLICIT-RUNNER-CLOSEOUT.md
   - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_vertical_slice_closeout_guard.sh
-  - tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_explicit_runner_closeout_guard.sh
 ---
 
 # 294x-228 Mimalloc Comparison Vertical-Slice Refresh
@@ -49,7 +48,6 @@ This row does not:
 
 ```bash
 bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_vertical_slice_closeout_guard.sh
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_explicit_runner_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

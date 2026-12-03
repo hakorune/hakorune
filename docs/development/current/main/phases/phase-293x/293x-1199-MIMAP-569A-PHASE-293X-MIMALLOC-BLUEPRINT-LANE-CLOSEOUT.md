@@ -11,19 +11,8 @@ inventory/carryover boundary.
 ## Required Evidence
 
 ```text
-✅ bash tools/checks/k2_wide_record_ergonomics_surface_guard.sh
-   → 127 unit tests all PASS
-   → record default fill + shorthand + same-name namespace + `with` update syntax
-   → Rust + .hako parser parity achieved
-
 ✅ bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_explicit_runner_planning_pilot_guard.sh
    → MIMAP-566A terminal planning pilot green
-
-✅ bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_phase293x_close_criteria_guard.sh
-   → MIMAP-567A close criteria green
-
-✅ bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_phase293x_inventory_carryover_guard.sh
-   → MIMAP-568A inventory/carryover green
 ```
 
 ## Closeout Conditions

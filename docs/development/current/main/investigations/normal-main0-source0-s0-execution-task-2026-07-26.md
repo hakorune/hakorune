@@ -229,7 +229,6 @@ Do not create a new row-specific shell or manifest row.
 cargo check --lib
 cargo test -q --lib mir::compiler::normal_source_plan
 tools/checks/run_row_guard.sh --only normal-source-plan0
-python3 tools/checks/lib/normal_file_vm0_frontdoor_forge_guard.py
 bash tools/checks/mir_root_facade_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

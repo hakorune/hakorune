@@ -38,7 +38,6 @@ changing probe, plan, or metadata-store semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_012_inline_record_probe_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -52,6 +51,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_012_inline_record_probe_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

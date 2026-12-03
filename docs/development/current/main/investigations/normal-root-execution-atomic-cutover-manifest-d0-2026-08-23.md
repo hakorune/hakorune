@@ -364,9 +364,7 @@ or compatibility fallback.
 
 One reusable lane guard is added:
 
-```text
-tools/checks/normal_root_execution_reference_route_guard.sh
-```
+注記(CD-1): `tools/checks/normal_root_execution_reference_route_guard.sh`(`e75dffb406`) は退役済み。
 
 It checks:
 

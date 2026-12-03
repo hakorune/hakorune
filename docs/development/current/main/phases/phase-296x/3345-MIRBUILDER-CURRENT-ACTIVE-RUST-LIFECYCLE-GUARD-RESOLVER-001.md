@@ -16,9 +16,7 @@ set by default.
 
 ## Entry
 
-```text
-tools/checks/current_active_rust_lifecycle_guard_resolver.sh
-```
+注記(CD-1): `tools/checks/current_active_rust_lifecycle_guard_resolver.sh`(`89ab0e5a73`) は退役済み。
 
 ## Result
 

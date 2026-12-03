@@ -268,7 +268,7 @@ Implementation:
   - `docs/development/current/main/design/auto-specialize-box-ssot.md` (AS-03c)
   - `docs/reference/runtime/runtime-data-dispatch.md`
   - smoke route acceptance update:
-    - `tools/smokes/v2/profiles/integration/apps/archive/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`
+    - `tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`
     - `tools/smokes/v2/profiles/integration/phase21_5/perf/kilo/phase21_5_perf_kilo_text_concat_contract_vm.sh`
 
 Validation snapshot:
@@ -276,7 +276,7 @@ Validation snapshot:
 - `PYTHONPATH=src/llvm_py:. python3 -m unittest src/llvm_py/tests/test_mir_call_auto_specialize.py src/llvm_py/tests/test_strlen_fast.py` PASS
 - `cargo test -p nyash_kernel array_runtime_data_route_ -- --nocapture` PASS
 - `cargo check --bin hakorune` PASS
-- `bash tools/smokes/v2/profiles/integration/apps/archive/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh` PASS
+- `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh` PASS
 - `NYASH_LLVM_SKIP_BUILD=1 bash tools/smokes/v2/profiles/integration/phase21_5/perf/kilo/phase21_5_perf_kilo_text_concat_contract_vm.sh` PASS
 - `tools/checks/dev_gate.sh quick` PASS
 

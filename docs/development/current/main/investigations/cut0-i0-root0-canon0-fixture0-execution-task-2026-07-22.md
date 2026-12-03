@@ -73,11 +73,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_root_completion_canon_fixture0 --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_fixture0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_lower0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_receipt0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_recursive0_guard.py
 ```
 
 ## Historical stop line

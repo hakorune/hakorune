@@ -9,7 +9,6 @@ Related:
   - lang/src/hako_alloc/memory/aligned_small_meta_store_box.hako
   - lang/src/hako_alloc/memory/page_map_aligned_small_path_box.hako
   - tools/checks/k2_wide_mimalloc_aligned_small_path_guard.sh
-  - tools/checks/k2_wide_aligned_small_metadata_record_store_guard.sh
 ---
 
 # 294x-32 Hako Alloc Usize Aligned-Small Meta Count
@@ -38,7 +37,6 @@ allocation, provider activation, host allocator replacement, hooks, or
 
 ```bash
 bash tools/checks/k2_wide_mimalloc_aligned_small_path_guard.sh
-bash tools/checks/k2_wide_aligned_small_metadata_record_store_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

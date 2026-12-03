@@ -110,6 +110,8 @@ Stop:
   partial publication, GEP/load, lifecycle/session work, or production callers.
 ```
 
+注記(CD-1): `tools/checks/pinned_text_backend_frame_transport_smoke.sh`(`e75dffb406`) は退役済み。
+
 ## I0 closeout evidence (2026-08-16)
 
 The module census, LLVM-18 C API session, and success-only object publication
@@ -123,7 +125,6 @@ Focused evidence:
 
 ```text
 bash tools/build_hako_llvmc_ffi.sh                         green
-bash tools/checks/pinned_text_backend_frame_transport_smoke.sh green
 cargo check -q                                              green (baseline warnings only)
 cargo test --lib mir::compiler::pinned_text_backend_frame -- --nocapture green
 git diff --check                                            green

@@ -38,7 +38,6 @@ make mimalloc the default process allocator.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_parallel_substrate_stress_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -59,11 +58,12 @@ tools/checks/dev_gate.sh quick
   keep the row narrow and prevent source-level concurrency or allocator-provider
   activation from leaking into the fixture.
 
+注記(CD-1): `tools/checks/k2_wide_mimalloc_parallel_substrate_stress_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Evidence
 
 ```text
 cargo test -q -p nyash_kernel mimalloc_parallel_substrate_stress
-bash tools/checks/k2_wide_mimalloc_parallel_substrate_stress_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

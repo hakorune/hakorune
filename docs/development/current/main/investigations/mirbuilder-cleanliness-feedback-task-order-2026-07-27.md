@@ -137,7 +137,6 @@ Acceptance:
 ```bash
 cargo check --lib
 RUSTFLAGS=-Awarnings cargo test -q --lib method_call_descent
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_arg0.py
 ```
 
 If removing the attributes reveals a real warning under a supported feature

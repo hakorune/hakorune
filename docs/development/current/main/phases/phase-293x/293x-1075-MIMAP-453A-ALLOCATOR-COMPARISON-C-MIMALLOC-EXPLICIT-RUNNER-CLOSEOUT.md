@@ -43,9 +43,7 @@ Planned validation profile: closeout over MIMAP-451A / MIMAP-452A L2 guards.
 
 Required guard:
 
-```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_explicit_runner_closeout_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_explicit_runner_closeout_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Completed
 

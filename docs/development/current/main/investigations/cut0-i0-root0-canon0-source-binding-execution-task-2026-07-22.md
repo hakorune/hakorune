@@ -134,7 +134,6 @@ focused fixtureは別ファイルへ置き、既存の大きいcollector／shell
 
 ```text
 src/mir/builder/tests/canonical_source_binding_p0.rs
-tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
 ```
 
 実装前にfixtureを追加してsemantic failure boundaryを固定するが、production ingress
@@ -194,7 +193,6 @@ git status -sb
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 RUSTFLAGS='-Awarnings' cargo check -q --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
 ```
 
 focused fixture commandは実装時にカードへ確定し、成功結果をcloseoutへ記録する。

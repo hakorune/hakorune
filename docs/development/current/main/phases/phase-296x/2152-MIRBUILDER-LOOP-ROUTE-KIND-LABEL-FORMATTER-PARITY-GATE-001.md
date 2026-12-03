@@ -13,15 +13,11 @@ Add the Rust-oracle parity gate for the
 
 ## Gate
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_loop_route_kind_label_formatter_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_loop_route_kind_label_formatter_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 ## Acceptance
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_loop_route_kind_label_formatter_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_loop_route_kind_label_formatter_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected output contract:
 

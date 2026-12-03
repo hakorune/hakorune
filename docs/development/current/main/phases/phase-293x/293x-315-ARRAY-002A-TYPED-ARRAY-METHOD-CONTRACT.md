@@ -31,8 +31,8 @@ Diagnostics are fail-fast and tagged with `[array/method-contract]`.
 
 ## Guard
 
-- `tools/checks/k2_wide_array_typed_method_contract_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_array_typed_method_contract_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Local guard
 
-- `bash tools/checks/k2_wide_array_typed_method_contract_guard.sh` passed locally.
+注記(CD-1): `tools/checks/k2_wide_array_typed_method_contract_guard.sh`(`628ea6be17`) は退役済み。

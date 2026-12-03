@@ -90,7 +90,6 @@ bash tools/smokes/v2/profiles/integration/apps/archive/phase114_if_only_return_t
 bash tools/smokes/v2/profiles/integration/apps/archive/phase114_if_only_return_then_post_llvm_exe.sh
 
 # Regression verification
-bash tools/smokes/v2/profiles/integration/apps/phase103_if_only_early_return_vm.sh
 bash tools/smokes/v2/profiles/integration/apps/archive/phase113_if_only_partial_assign_vm.sh
 bash tools/smokes/v2/profiles/integration/apps/archive/phase113_if_only_partial_assign_llvm_exe.sh
 ```

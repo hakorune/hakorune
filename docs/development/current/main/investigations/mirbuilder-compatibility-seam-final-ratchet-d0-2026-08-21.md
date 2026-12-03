@@ -88,6 +88,8 @@ terminal states, with one authority, a pre-effect boundary, and a fallback
 policy for each. `None`, wildcard, `unwrap_or(default)`, and a generic
 Compatibility label cannot be used as the missing row.
 
+注記(CD-1): `tools/checks/routing_classification_completeness_guard.sh`(`e75dffb406`) は退役済み。
+
 This reconciliation is documentation-only. It does not reopen canonical
 Script, source-only A, Compatibility admission, raw retirement, Call
 representation, ABI, optimizer, or performance work.

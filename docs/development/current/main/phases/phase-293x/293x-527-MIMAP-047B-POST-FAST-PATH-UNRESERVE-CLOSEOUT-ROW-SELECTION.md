@@ -62,7 +62,6 @@ why now:
 owner:
   docs/development/current/main/design/mimalloc-osvm-release-capability-inventory-ssot.md
 guard:
-  tools/checks/k2_wide_mimalloc_osvm_release_inventory_guard.sh
 stop lines:
   no hako_osvm_release* extern route
   no release_bytes / releasePage source surface

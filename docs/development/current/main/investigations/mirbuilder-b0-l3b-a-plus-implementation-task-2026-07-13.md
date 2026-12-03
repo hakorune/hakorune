@@ -361,7 +361,6 @@ Acceptance:
 
 ```bash
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/resolved_region_flow_authority_guard.sh
 git diff --check
 ```
 
@@ -373,7 +372,6 @@ Files:
 src/mir/resolved_semantics/if_region.rs
 src/mir/resolved_semantics/if_region_tests.rs
 src/mir/resolved_semantics/{mod.rs,product.rs,verifier.rs,README.md}
-tools/checks/lib/resolved_if_lowering_contract.sh
 ```
 
 Required behavior:
@@ -410,7 +408,6 @@ Gates:
 
 ```bash
 cargo test -q --lib mir::resolved_semantics::if_region_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
 ```
@@ -489,7 +486,6 @@ Gates:
 
 ```bash
 cargo test -q --lib mir::resolved_region_flow
-bash tools/checks/resolved_region_flow_authority_guard.sh
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
 ```
@@ -626,7 +622,6 @@ Gates:
 cargo test -q --lib mir::builder::resolved_lowering
 cargo test -q --features vm-reference --lib \
   mir::builder::resolved_lowering::block_expr_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
 ```
@@ -750,7 +745,6 @@ cargo test -q --lib mir::resolved_region_flow
 cargo test -q --lib mir::builder::resolved_lowering
 cargo test -q --features vm-reference --lib \
   mir::builder::resolved_lowering::if_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
@@ -761,9 +755,9 @@ git diff --check
 `tools/checks/resolved_region_flow_authority_guard.sh` is already 791 lines.
 Do not add contract logic inline. Source and call one new helper only:
 
-```text
-tools/checks/lib/resolved_if_lowering_contract.sh
-```
+注記(CD-1): `tools/checks/lib/resolved_if_lowering_contract.sh`(`e75dffb406`) は退役済み。
+
+注記(CD-1): `tools/checks/resolved_region_flow_authority_guard.sh`(`e75dffb406`) は退役済み。
 
 The helper owns required files, focused test invocation, positive anchors,
 forbidden imports/calls, and phase counters. The top-level guard must remain

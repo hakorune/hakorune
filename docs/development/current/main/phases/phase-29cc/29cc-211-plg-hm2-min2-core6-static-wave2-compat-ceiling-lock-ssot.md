@@ -25,7 +25,7 @@ Core6 と Wave2 の責務境界を fail-fast で固定する。
 
 ## Acceptance
 - `bash tools/checks/phase29cc_plg_hm2_min2_core6_wave2_ceiling_guard.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_contract_tests_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_contract_tests_vm.sh`
 - `tools/checks/dev_gate.sh plugin-module-core8`
 
 ## Next (fixed order)

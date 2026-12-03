@@ -28,8 +28,8 @@ field/method access, so transition metadata and examples must not keep
 
 ## Guard
 
-- `tools/checks/k2_wide_enum_variant_canonical_surface_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_enum_variant_canonical_surface_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Local guard
 
-- `bash tools/checks/k2_wide_enum_variant_canonical_surface_guard.sh` passed locally.
+注記(CD-1): `tools/checks/k2_wide_enum_variant_canonical_surface_guard.sh`(`628ea6be17`) は退役済み。

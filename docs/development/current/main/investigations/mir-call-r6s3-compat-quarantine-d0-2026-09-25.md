@@ -86,6 +86,8 @@ the only confirmed open re-entry into canonical production.
 - Smallest next slice:
   `MIR-CALL-R6S3-SELECTED-DYNAMIC-LEGACY-STOP-S3`.
 
+注記(CD-1): `tools/checks/mir_call_canonical_corridor_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Worker census record (read-only)
 
 - v1 emit laundering exists (`emitters/mod.rs:347-355` +

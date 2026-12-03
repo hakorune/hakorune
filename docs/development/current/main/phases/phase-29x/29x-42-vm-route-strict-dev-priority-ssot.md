@@ -8,7 +8,7 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-41-vm-route-observability-ssot.md
   - src/config/env/vm_backend_flags.rs
   - src/runner/dispatch.rs
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh
 ---
 
 # Phase 29x X20: VM Route Strict/Dev Priority SSOT
@@ -43,7 +43,7 @@ compat は明示 opt-in (`NYASH_VM_USE_FALLBACK=1`) のみに固定する。
 ## 3. Acceptance (X20)
 
 - smoke:
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 - 判定:
   - strict/dev (`NYASH_JOINIR_STRICT=1`) で `backend=vm` は `lane=vm-hako`
   - strict/dev + `NYASH_VM_USE_FALLBACK=1` は `lane=compat-fallback`

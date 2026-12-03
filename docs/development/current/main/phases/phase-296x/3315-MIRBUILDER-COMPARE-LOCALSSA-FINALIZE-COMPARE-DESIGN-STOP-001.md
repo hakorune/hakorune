@@ -37,6 +37,4 @@ scoped bridge, but must not emit MIR Compare / Branch or publish the Bool result
 type.
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_compare_localssa_finalize_compare_design_stop_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_localssa_finalize_compare_design_stop_guard.sh`(`89ab0e5a73`) は退役済み。

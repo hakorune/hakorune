@@ -219,9 +219,7 @@ RUSTFLAGS='-Awarnings' \
 RUSTFLAGS='-Awarnings' \
   cargo test -q raw_root_package --lib -- --test-threads=1
 python3 \
-  tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_plan0_guard.py
 python3 \
-  tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_owner0_package0_guard.py
 ```
 
 This row requires a real code/artifact delta. A docs-only closeout is

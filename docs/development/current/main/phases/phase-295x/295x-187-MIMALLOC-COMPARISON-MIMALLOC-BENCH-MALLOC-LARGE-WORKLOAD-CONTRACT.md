@@ -10,7 +10,6 @@ Related:
   - apps/hako-alloc-mimalloc-comparison-huge-ish-exe-proof/main.hako
   - tools/allocator/hakmem_external_bench.py
   - tools/allocator/mimalloc_comparison_memory_report.py
-  - tools/checks/k2_wide_phase295x_malloc_large_workload_contract_guard.sh
 ---
 
 # 295x-187 Mimalloc Comparison Malloc-Large Workload Contract
@@ -74,7 +73,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_workload_contract_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -34,7 +34,6 @@ changed.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_host_replacement_backend_matcher_no_growth_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

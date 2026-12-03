@@ -56,7 +56,6 @@ Focused gates:
 RUSTFLAGS='-Awarnings' cargo test --lib loop_recipe_physicalizer -- --nocapture --test-threads=1
 RUSTFLAGS='-Awarnings' cargo check --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 git diff --check
 ```
 

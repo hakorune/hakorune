@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-EMPTY-EXE-FOOTPRINT-DIAGNOSTI
 Related:
   - docs/development/current/main/phases/phase-295x/295x-219-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-BASELINE-BREAKDOWN-SELECTION.md
   - tools/allocator/mimalloc_hako_empty_exe_footprint.py
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_empty_exe_footprint_diagnostic_guard.sh
 ---
 
 # 295x-220 Abandoned Heap Stress Empty EXE Footprint Diagnostic
@@ -78,7 +77,6 @@ page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_empty_exe_footprint_diagnostic_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

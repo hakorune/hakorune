@@ -27,10 +27,7 @@ C206b does not:
 
 Run:
 
-```bash
-bash tools/checks/k2_wide_arraybox_inline_record_probe_guard.sh
-bash tools/checks/k2_wide_arraybox_inline_record_storage_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_arraybox_inline_record_probe_guard.sh`(`628ea6be17`)・`tools/checks/k2_wide_arraybox_inline_record_storage_guard.sh`(`628ea6be17`) は退役済み。
 
 The probe must stay `#[cfg(test)]` and must not be referenced outside
 `src/boxes/array` tests.

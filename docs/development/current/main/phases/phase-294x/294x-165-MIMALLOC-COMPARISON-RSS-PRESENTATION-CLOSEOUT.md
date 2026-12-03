@@ -5,7 +5,6 @@ Scope: close out the presentation-only RSS report over same-workload evidence.
 Blocker: MIMALLOC-COMPARISON-RSS-PRESENTATION-CLOSEOUT-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-164-MIMALLOC-COMPARISON-RSS-PRESENTATION.md
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_rss_presentation_closeout_guard.sh
 ---
 
 # 294x-165 Mimalloc Comparison RSS Presentation Closeout
@@ -60,7 +59,6 @@ This closeout does not open:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_rss_presentation_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

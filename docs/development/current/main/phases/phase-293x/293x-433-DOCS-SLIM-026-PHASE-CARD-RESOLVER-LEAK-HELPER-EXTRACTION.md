@@ -37,7 +37,6 @@ card / taskboard / history-pin guard bands.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_026_phase_card_resolver_leak_helper_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -52,6 +51,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_026_phase_card_resolver_leak_helper_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

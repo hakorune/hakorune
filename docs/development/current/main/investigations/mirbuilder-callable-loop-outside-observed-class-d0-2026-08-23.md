@@ -201,9 +201,6 @@ Observed evidence:
 cargo test --profile quick --lib normal_callable_loop_handoff: 6 passed
 cargo test --profile quick --lib normal_callable_loop_source_facts::tests: 7 passed
 cargo test --profile quick --lib selected_dynamic_physical_emitter: 10 passed
-bash tools/checks/rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh: PASS
-bash tools/checks/rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh: PASS
-bash tools/checks/rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh: PASS
 bash tools/checks/current_state_pointer_guard.sh: PASS
 git diff --check: PASS
 ```

@@ -62,7 +62,6 @@ normal/JSON route delta = 0
 
 ```bash
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_public_ingress_p0 -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_post0_public_ingress0_guard.py
 cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check

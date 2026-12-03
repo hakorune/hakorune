@@ -487,5 +487,4 @@ RUSTFLAGS='-Awarnings' cargo test -q canonical_physical_completion_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q module_draft_collector::drain::tests --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_physical_drain::tests --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_drain_manifest_p0 --lib
-python3 tools/checks/lib/cut0_i0_root0_drain0_physical0_guard.py
 ```

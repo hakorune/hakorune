@@ -45,6 +45,8 @@ Conclusion:
 - `--emit-program-json-v0` は mirbuilder fixture producer と stage0/stageB
   compat producer がまだ live なので、CLI 本体削除はまだしない。
 
+注記(CD-1): `tools/dev/phase29ch_selfhost_program_json_helper_probe.sh`(`735913cbcc` で archive へ) は退役済み。
+
 ## Remaining `--program-json-to-mir`
 
 | Owner | Caller | Next action |
@@ -69,6 +71,8 @@ Guardrail:
 | hako mirbuilder fixture producer | `tools/smokes/v2/lib/stageb_helpers.sh` via `phase29bq_hako_mirbuilder_*` smokes | keep as Program(JSON) fixture evidence until each family is rewritten |
 | Program(JSON) contract pin | `tools/smokes/v2/lib/stageb_helpers.sh` via `phase29bq_hako_program_json_contract_pin_vm.sh` | keep as explicit compat contract evidence |
 | deprecation warning text | `src/runtime/deprecations.rs` | keep while raw compat flag exists |
+
+注記(CD-1): `tools/selfhost/lib/selfhost_build_stageb.sh`(`34ef65be78`) は退役済み。
 
 Notes:
 - `tools/selfhost/lib/identity_routes.sh` and `tools/selfhost_identity_check.sh`

@@ -16,7 +16,6 @@ Related:
   - docs/development/current/main/design/fixtures/rust-lifecycle/artifact-selfhost-checkpoint-v0.json
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/mirbuilder-rust-to-hako-converter-task-order-ssot.md
-  - tools/checks/rust_lifecycle_artifact_selfhost_checkpoint_guard.sh
 ---
 
 # ARTIFACT-SELFHOST-CHECKPOINT-001
@@ -47,15 +46,7 @@ docs/development/current/main/design/fixtures/rust-lifecycle/next-hako-adoption-
 docs/development/current/main/design/fixtures/rust-lifecycle/artifact-selfhost-checkpoint-v0.json
 docs/development/current/main/CURRENT_STATE.toml
 docs/development/current/main/design/mirbuilder-rust-to-hako-converter-task-order-ssot.md
-tools/rust_lifecycle/mirbuilder_minimal_execution_path_semantic_closure_report.py
-tools/rust_lifecycle/mirbuilder_minimal_path_composed_execution.py
-tools/rust_lifecycle/mirbuilder_minimal_path_composed_prefix_advance.py
-tools/rust_lifecycle/mirbuilder_minimal_path_composed_execution_continuation.py
-tools/rust_lifecycle/mirbuilder_minimal_execution_path_frontier_resolution.py
-tools/rust_lifecycle/mirbuilder_minimal_path_mainline_readiness_resolver.py
-tools/rust_lifecycle/mirbuilder_next_hako_adoption_candidate_selection.py
 tools/checks/current_state_pointer_guard.sh
-tools/checks/rust_lifecycle_artifact_selfhost_checkpoint_guard.sh
 ```
 
 ## Required Delta

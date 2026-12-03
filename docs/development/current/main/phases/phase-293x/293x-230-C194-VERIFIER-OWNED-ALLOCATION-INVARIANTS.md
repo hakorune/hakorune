@@ -68,6 +68,5 @@ huge-page metadata:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_metadata_verifier_invariants_guard.sh
 cargo test -q hako_alloc_metadata
 ```

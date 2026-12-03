@@ -58,9 +58,7 @@ publication allowance and not planner integration.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_execution_boundary_minimal_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_execution_boundary_minimal_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

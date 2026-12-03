@@ -85,15 +85,12 @@ implementation_deferred = 0
 Implementation fixture:
 
 ```text
-tools/rust_lifecycle/mirbuilder_scalar_known_fastpath_mapstore_i64_caller_orientation_authority_pilot.py
 docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-scalar-known-fastpath-mapstore-i64-caller-orientation-authority-pilot-v0.json
 ```
 
 Guard:
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_mapstore_i64_caller_orientation_authority_pilot_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_mapstore_i64_caller_orientation_authority_pilot_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Non-Claims
 

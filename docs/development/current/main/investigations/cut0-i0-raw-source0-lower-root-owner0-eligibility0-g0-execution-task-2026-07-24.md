@@ -42,7 +42,6 @@ tracker, root lowering, finalization, postprocess, or commit is allowed.
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_ --lib -- --test-threads=1
 bash tools/checks/current_state_pointer_guard.sh
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_owner0_eligibility0_s0_guard.py
 git diff --check
 ```
 

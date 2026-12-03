@@ -610,6 +610,8 @@ P0 is complete in the working tree. The source projection now issues
 consumer for each disposition, and the reusable structural guard is
 `tools/checks/rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh`.
 
+注記(CD-1): `tools/checks/rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh`(`89ab0e5a73`) は退役済み。
+
 Evidence:
 
 ```text
@@ -1535,7 +1537,6 @@ RUSTFLAGS='-Awarnings' cargo test --profile quick --lib \
   generic_loop_v1_explicit_policy_is_retained_over_ambient_gate                PASS
 RUSTFLAGS='-Awarnings' cargo test --profile quick --lib generic_loop_v1_policy_ PASS (2)
 RUSTFLAGS='-Awarnings' cargo test --profile quick --lib loopfacts_ctx_         PASS (3)
-bash tools/checks/rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh PASS
 bash tools/checks/current_state_pointer_guard.sh                               PASS
 rustfmt --check / git diff --check                                             PASS
 ```
@@ -1592,9 +1593,6 @@ normal_callable_loop_handoff focused: 6 passed
 raw_loop_child_entry focused: 7 passed
 RUSTFLAGS='-Awarnings' cargo check --profile quick --lib: PASS
 RUSTFLAGS='-Awarnings' cargo build --profile quick --bin hakorune: PASS
-bash tools/checks/rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh: PASS
-bash tools/checks/rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh: PASS
-bash tools/checks/loop_precutover_authority_guard.sh: PASS
 bash tools/checks/current_state_pointer_guard.sh: PASS
 rustfmt / git diff --check: PASS
 source sizes: handoff 573, raw entry 491, recursive child 679 lines

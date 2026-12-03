@@ -5,7 +5,6 @@ Scope: phase-295x thread-safe hako_mem ABI seam selection on the comparison lane
 Blocker: MIMALLOC-COMPARISON-THREADSAFE-ABI-SELECTION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-208-MIMALLOC-COMPARISON-REMOTE-FREE-POLICY-SELECTION.md
-  - tools/checks/k2_wide_hako_mem_threadsafe_abi_guard.sh
 ---
 
 # 295x-209 Threadsafe ABI Selection
@@ -37,7 +36,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_mem_threadsafe_abi_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -33,7 +33,6 @@ M37 still has:
 
 ## Owned
 
-- `tools/checks/k2_wide_mimalloc_allocator_closeout_guard.sh`
 - docs/taskboard status for M38.
 - quick-gate coverage assertion for the existing mimalloc app guards.
 
@@ -56,7 +55,6 @@ app proof from quick, docs index, or the app directory, the closeout guard fails
 ## Gate
 
 ```bash
-bash tools/checks/k2_wide_mimalloc_allocator_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

@@ -1360,7 +1360,6 @@ opaque identity + sibling catalog/batch + exact map
 cargo check -q --lib
 cargo test -q normal_callable_semantic_package --lib  # 10 passed
 cargo test -q callable_source_anchor --lib             # 9 passed
-bash tools/checks/normal_callable_complete_batch_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

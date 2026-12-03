@@ -624,7 +624,6 @@ Final evidence:
 
 ```text
 tools/checks/run_row_guard.sh --only mirbuilder-type-fact-partition
-python3 tools/checks/lib/mirbuilder_type_fact_partition_guard_tests.py
 bash tools/checks/current_state_pointer_guard.sh
 cargo test -q --lib temporal_witness
 cargo test -q --lib post_success

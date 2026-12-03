@@ -21,16 +21,11 @@ the `.hako` handler publish a clear total result-map contract.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_if_handler_result_map_contract_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_if_handler_result_map_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Companion probes for wider regression checks:
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_if_handler_then_local_no_else_capability_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_if_branch_multi_body_arena_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_if_handler_then_local_no_else_capability_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_if_branch_multi_body_arena_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 ## Non-Claims
 

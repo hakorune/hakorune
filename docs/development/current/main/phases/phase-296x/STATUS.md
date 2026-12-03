@@ -1,6 +1,8 @@
 <!-- @generated — do not edit. Regenerate: bash tools/checks/generate_phase_status.sh -->
 # phase-296x Status (generated)
 
+注記(CD-1): `tools/checks/generate_phase_status.sh`(`e75dffb406`) は退役済み。
+
 ## counts
 - archived (done): 1425  (in archive/)
 - visible: 262

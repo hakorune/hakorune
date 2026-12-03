@@ -209,6 +209,8 @@ S0 guard is `tools/checks/lib/me_call_header_observation_guard.py`.
 `ACCESS0-MEHEADER-P0` is now closed as a disconnected proof; I0 must still
 prove the same laws while connecting only the shared `MeCallPolicyBox`.
 
+注記(CD-1): `tools/checks/lib/me_call_header_observation_guard.py`(`0d265158ba`) は退役済み。
+
 ## ACCESS0-MEHEADER-P0 closeout
 
 The P0 matrix keeps the three route families on their selected header source:
@@ -298,6 +300,8 @@ they own no Builder, module cache, or publication. The broad access-port guard
 also reports zero production access-port consumers, so this P0 closes only the
 disconnected rewrite seam. The broader `HEADERPORT0-...-ACCESS0-P0` census is
 the next row; MODULEDRAFT/FACTSESSION capture and CUT0 remain forbidden.
+
+注記(CD-1): `tools/checks/lib/rewrite_header_p0_guard.py`(`0d265158ba`) は退役済み。
 
 ## ACCESS0-MEHEADER-G0 closeout
 

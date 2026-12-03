@@ -7,7 +7,6 @@ Scope: Re-run the VariableContext route matrix after the owned read snapshot
 Related:
   - docs/development/current/main/phases/phase-296x/1786-MIRBUILDER-VARIABLE-CONTEXT-OWNED-READ-SNAPSHOT-PROJECTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-route-matrix-rerun-v0.json
-  - tools/checks/rust_lifecycle_variable_context_route_matrix_rerun_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-RERUN-001

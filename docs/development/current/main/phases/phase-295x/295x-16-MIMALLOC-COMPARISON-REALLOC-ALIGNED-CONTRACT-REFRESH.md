@@ -9,7 +9,6 @@ Related:
   - tools/allocator/c_mimalloc_explicit_runner.sh
   - tools/allocator/hako_exe_memory_runner.sh
   - tools/allocator/mimalloc_comparison_memory_report.py
-  - tools/checks/k2_wide_phase295x_realloc_aligned_contract_refresh_guard.sh
 ---
 
 # 295x-16 Mimalloc Comparison Realloc/Aligned Contract Refresh
@@ -77,7 +76,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_realloc_aligned_contract_refresh_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

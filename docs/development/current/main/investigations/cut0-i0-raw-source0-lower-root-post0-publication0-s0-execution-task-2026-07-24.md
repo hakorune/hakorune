@@ -362,8 +362,6 @@ RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_root_publication_p0 --lib -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q external_commit_p0 --lib -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_session_p0 --lib -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_post0_publication0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_post0_commit0_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

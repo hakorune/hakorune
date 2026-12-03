@@ -381,8 +381,6 @@ Evidence recorded for the route-neutral planner I0:
 CARGO_BUILD_JOBS=4 cargo check --profile quick --lib                         PASS
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib \\
   normal_callable_loop_source_facts                                      4 passed
-bash tools/checks/rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh PASS
-bash tools/checks/rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh PASS
 bash tools/checks/current_state_pointer_guard.sh                             PASS
 rustfmt --edition 2021 --check (changed Rust files)                          PASS
 git diff --check                                                             PASS
@@ -418,9 +416,6 @@ Evidence recorded for this slice:
 CARGO_BUILD_JOBS=4 cargo check --profile quick --lib                 PASS
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib \\
   normal_callable_loop_source_facts -- --nocapture                  4 passed
-bash tools/checks/rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh PASS
-bash tools/checks/rust_mirbuilder_callable_loop_generic_facts_policy_p0_guard.sh PASS
-bash tools/checks/rust_mirbuilder_callable_loop_outside_disposition_p0_guard.sh PASS
 bash tools/checks/current_state_pointer_guard.sh                     PASS
 git diff --check                                                     PASS
 ```
@@ -647,7 +642,6 @@ Evidence recorded for this I0:
 
 ```text
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib normal_callable_loop_source_facts  PASS (5 passed, 0 failed)
-bash tools/checks/rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh  PASS
 bash tools/checks/current_state_pointer_guard.sh                              PASS
 python3 TOML parse check                                                     PASS
 rustfmt --edition 2021 on touched Rust files                                  PASS

@@ -111,6 +111,4 @@ STOP if ProgramJSON is accepted before Rust authority is updated.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_loop_condition_numeric_compare_canon_selection_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_loop_condition_numeric_compare_canon_selection_guard.sh`(`89ab0e5a73`) は退役済み。

@@ -14,11 +14,7 @@ the same ProgramJSON rows that have green MIR route proof currently return
 
 ## Prerequisites
 
-```bash
-bash tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh
-```
+注記(CD-1): `tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Required state:
 
@@ -88,7 +84,6 @@ RecipeVerifierBox.verify(Local recipe item) = err=0
 The public heavy guard remains bounded and non-claiming:
 
 ```text
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh
 heavy_emit_exe_probe=green
 runtime_parity_green=0
 exact_first_blocker=phase_state_parse_runtime_parse_error

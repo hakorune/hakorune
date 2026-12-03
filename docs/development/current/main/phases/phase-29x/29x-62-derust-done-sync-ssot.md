@@ -62,11 +62,11 @@ X32-X35 で導入した `.hako` route/verifier/safety 契約を
 ## 3. Evidence Commands
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh`
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh`
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh`
-5. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh`
-6. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_done_matrix_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`
+3. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`
+4. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`
+5. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh`
+6. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_done_matrix_vm.sh`
 
 ### 3.1 Wiring Targets (docs-first)
 
@@ -90,7 +90,7 @@ Decision: accepted
 
 ## 5. Latest Replay Evidence (2026-02-25)
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_done_matrix_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_done_matrix_vm.sh`
    - PASS（X32/X33/X34/X35 replay）
 2. `tools/selfhost/check_phase29x_x23_readiness.sh --strict`
    - `status=READY`

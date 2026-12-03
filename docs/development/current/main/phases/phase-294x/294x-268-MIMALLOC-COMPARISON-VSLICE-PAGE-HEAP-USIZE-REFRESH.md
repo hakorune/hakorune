@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-267-HAKO-ALLOC-USIZE-NEXT-FIELD-GROUP-SELECTION.md
   - docs/development/current/main/phases/phase-294x/294x-266-HAKO-ALLOC-USIZE-PAGE-HEAP-NON-ID-CLOSEOUT.md
   - docs/development/current/main/phases/phase-294x/294x-228-MIMALLOC-COMPARISON-VSLICE-REFRESH.md
-  - tools/checks/k2_wide_hako_alloc_usize_page_heap_non_id_closeout_guard.sh
   - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_vertical_slice_closeout_guard.sh
 ---
 
@@ -72,7 +71,6 @@ to a comparison evidence/presentation row.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_page_heap_usize_refresh_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

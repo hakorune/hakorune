@@ -5,6 +5,8 @@
 - Target: `tools/smokes/v2/profiles/integration/apps`
 - Source report: `tools/checks/smoke_inventory_report.sh`
 
+注記(CD-1): `tools/checks/smoke_inventory_report.sh`(`e75dffb406`) は退役済み。
+
 ## Current Snapshot
 
 - total: `155` (`Include archive: 0` default)

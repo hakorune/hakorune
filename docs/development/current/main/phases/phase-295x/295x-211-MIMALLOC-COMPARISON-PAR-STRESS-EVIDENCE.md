@@ -5,8 +5,6 @@ Scope: phase-295x native multi-worker substrate stress evidence on the compariso
 Blocker: MIMALLOC-COMPARISON-PAR-STRESS-EVIDENCE-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-210-MIMALLOC-COMPARISON-PAR-STRESS-SELECTION.md
-  - tools/checks/k2_wide_phase295x_mimalloc_parallel_substrate_stress_evidence_guard.sh
-  - tools/allocator/mimalloc_parallel_substrate_stress_runner.py
 ---
 
 # 295x-211 PAR Stress Evidence
@@ -61,7 +59,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_parallel_substrate_stress_evidence_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

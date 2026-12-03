@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1782-VARIABLE-CONTEXT-NATIVE-SURFACE-ADOPTION-SELECTION-001.md
   - docs/development/current/main/phases/phase-296x/1781-SOURCE-SELFHOST-BLOCKED-RECOVERY-DIAGNOSTIC-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-post-variable-context-surface-resolution-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_post_variable_context_surface_resolution_guard.sh
 ---
 
 # SOURCE-SELFHOST-POST-VARIABLE-CONTEXT-SURFACE-RESOLUTION-001

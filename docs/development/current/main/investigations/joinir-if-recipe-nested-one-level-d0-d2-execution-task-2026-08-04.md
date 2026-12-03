@@ -174,7 +174,6 @@ candidate-abort suites plus:
 ```text
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 The production-shaped interpreter fixture must run with the existing

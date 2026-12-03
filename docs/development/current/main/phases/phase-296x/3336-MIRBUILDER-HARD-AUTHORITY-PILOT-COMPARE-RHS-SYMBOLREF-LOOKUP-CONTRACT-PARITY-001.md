@@ -47,6 +47,4 @@ MIRBUILDER-COMPARE-RHS-SYMBOLREF-LOOKUP-BRIDGE-001
 ```
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_hard_authority_pilot_compare_rhs_symbolref_lookup_contract_parity_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_hard_authority_pilot_compare_rhs_symbolref_lookup_contract_parity_guard.sh`(`89ab0e5a73`) は退役済み。

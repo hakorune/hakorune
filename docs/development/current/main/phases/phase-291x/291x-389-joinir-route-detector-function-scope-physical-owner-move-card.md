@@ -64,6 +64,5 @@ Keep one support family per commit and keep the no-regrowth guard green.
 ## Validation
 
 ```bash
-bash tools/checks/route_detector_legacy_surface_guard.sh
 cargo check --bin hakorune
 ```

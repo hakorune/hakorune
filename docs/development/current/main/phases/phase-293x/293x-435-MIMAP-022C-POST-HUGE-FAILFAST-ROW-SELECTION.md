@@ -89,7 +89,6 @@ Selected scope:
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimap022c_next_row_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

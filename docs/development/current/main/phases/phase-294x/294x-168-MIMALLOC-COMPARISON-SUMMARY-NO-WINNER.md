@@ -5,8 +5,6 @@ Scope: summarize repeated-run mimalloc comparison evidence without winner claims
 Blocker: MIMALLOC-COMPARISON-SUMMARY-NO-WINNER-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-167-MIMALLOC-COMPARISON-REPEATED-RUN-EVIDENCE-CLOSEOUT.md
-  - tools/allocator/mimalloc_comparison_summary_no_winner.py
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_summary_no_winner_guard.sh
 ---
 
 # 294x-168 Mimalloc Comparison Summary No Winner
@@ -53,7 +51,6 @@ MIMALLOC-COMPARISON-SUMMARY-NO-WINNER-CLOSEOUT-001:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_summary_no_winner_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

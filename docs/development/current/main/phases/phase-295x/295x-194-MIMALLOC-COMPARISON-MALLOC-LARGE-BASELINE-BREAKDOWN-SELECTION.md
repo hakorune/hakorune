@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-MALLOC-LARGE-BASELINE-BREAKDOWN-SELECTION-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-193-MIMALLOC-COMPARISON-MALLOC-LARGE-MEMORY-GAP-CLOSEOUT.md
   - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - tools/checks/k2_wide_phase295x_malloc_large_baseline_breakdown_selection_guard.sh
 ---
 
 # 295x-194 Malloc-Large Baseline Breakdown Selection
@@ -60,7 +59,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_baseline_breakdown_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

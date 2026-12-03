@@ -57,6 +57,8 @@ Stop, two deletes — all within the tuple accepted by the D0.
    applying the delete-set; if one is found, record it and return to
    `design_stop` rather than widening the row.
 
+注記(CD-1): `tools/checks/lib/mir_call_d1b_active_surface_rows.py`(`0d265158ba`) は退役済み。
+
 ### Named casualty
 
 Raw-lane `new Foo()` programs where a lowered `<Class>.birth/N`
@@ -123,6 +125,8 @@ that turns red records path/owner/reason/successor/first-red/expiry.
 - Pointer/facade (129 exports, 215 modules)/hygiene/lifecycle guards
   and `git diff --check` green; lifecycle inventory re-pinned for the
   deleted `name_const.rs`.
+
+注記(CD-1): `tools/checks/lib/mir_call_d1b_active_surface_dispatch_helpers.py`(`0d265158ba`) は退役済み。
 
 ### Wire-shape note
 

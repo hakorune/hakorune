@@ -17,7 +17,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1771-MIRBUILDER-CONTEXT-HAKO-ADOPTION-DECISION-001.md
   - docs/development/current/main/phases/phase-296x/1775-MIRBUILDER-NEXT-HAKO-ADOPTION-CANDIDATE-SELECTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-adoption-plan-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_adoption_plan_guard.sh
 ---
 
 # SOURCE-SELFHOST-ADOPTION-PLAN-001
@@ -48,7 +47,6 @@ docs/development/current/main/phases/phase-296x/296x-1764-MIRBUILDER-MINIMAL-PAT
 docs/development/current/main/phases/phase-296x/1770-MIRBUILDER-CONTEXT-HAKO-NATIVE-SOURCE-OWNER-001.md
 docs/development/current/main/phases/phase-296x/1771-MIRBUILDER-CONTEXT-HAKO-ADOPTION-DECISION-001.md
 docs/development/current/main/phases/phase-296x/1775-MIRBUILDER-NEXT-HAKO-ADOPTION-CANDIDATE-SELECTION-001.md
-tools/checks/rust_lifecycle_source_selfhost_adoption_plan_guard.sh
 tools/checks/current_state_pointer_guard.sh
 ```
 

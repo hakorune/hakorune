@@ -204,7 +204,6 @@ Focused evidence:
 cargo test --profile quick -p nyash-rust static_result_publication_ingress --lib  = 3 passed
 cargo test --profile quick -p nyash-rust member_route --lib                         = 13 passed
 cargo check --profile quick -p nyash-rust                                               = PASS
-tools/checks/script_static_result_publication_ingress_guard.sh                         = PASS
 ```
 
 The guard also pins the finite outcome vocabulary, source-loss error, no

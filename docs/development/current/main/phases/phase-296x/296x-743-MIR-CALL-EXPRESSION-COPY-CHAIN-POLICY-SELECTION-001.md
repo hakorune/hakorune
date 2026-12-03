@@ -7,7 +7,6 @@ Scope: Select the policy owner for MIR-call-origin expression copy chains
 Related:
   - docs/development/current/main/phases/phase-296x/296x-742-MIMALLOC-BODY-TIMING-FRESH-OWNER-SELECTION-002.md
   - tools/allocator/hako_mimalloc_expression_materialization_copy_origin_probe.py
-  - tools/allocator/hako_mimalloc_mir_call_expression_copy_chain_policy_selection.py
 ---
 
 # MIR-CALL-EXPRESSION-COPY-CHAIN-POLICY-SELECTION-001

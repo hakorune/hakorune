@@ -5,7 +5,6 @@ Scope: close repeated same-workload RSS evidence refresh for phase-295x.
 Blocker: MIMALLOC-COMPARISON-REPEATED-RUN-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-10-MIMALLOC-COMPARISON-REPEATED-RUN-REFRESH.md
-  - tools/checks/k2_wide_phase295x_repeated_run_closeout_guard.sh
 ---
 
 # 295x-11 Mimalloc Comparison Repeated-Run Closeout
@@ -48,7 +47,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_run_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

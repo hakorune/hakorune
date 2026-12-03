@@ -37,7 +37,6 @@ allocator-provider or production allocator-port guard bands.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_025_docs_slim_card_metadata_helper_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -50,6 +49,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_025_docs_slim_card_metadata_helper_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

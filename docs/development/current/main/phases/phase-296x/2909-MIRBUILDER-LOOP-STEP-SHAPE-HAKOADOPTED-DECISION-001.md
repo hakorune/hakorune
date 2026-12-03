@@ -26,8 +26,6 @@ lowering, MIR mutation, or ID allocation.
 ```text
 rust_oracle_fixture=docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-loop-step-shape-rust-oracle-v0.json
 hako_source=lang/src/compiler/lib/loop_step_shape.hako
-parity_gate=tools/checks/rust_lifecycle_mirbuilder_loop_step_shape_parity_gate.sh
-adoption_guard=tools/checks/rust_lifecycle_mirbuilder_loop_step_shape_hako_adoption_decision_guard.sh
 oracle_rows=11
 parity_status=green
 ```

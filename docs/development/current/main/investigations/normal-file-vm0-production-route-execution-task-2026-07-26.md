@@ -230,9 +230,6 @@ cargo check --lib
 cargo check --lib --features vm-reference
 cargo test -q --lib runner::reference
 cargo test -q --lib source_entry_vm_execution --features vm-reference
-python3 tools/checks/lib/normal_file_vm0_frontdoor_forge_guard.py
-python3 tools/checks/lib/entry_result_projection0_s3_owner_guard.py
-python3 tools/checks/lib/entry_result_projection0_s3_execution_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

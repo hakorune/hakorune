@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: close process-repeat timing presentation and select allocator-body timing contract.
 Related:
   - docs/development/current/main/phases/phase-295x/295x-73-MIMALLOC-COMPARISON-PROCESS-TIMING-PRESENTATION-PACK.md
-  - tools/allocator/mimalloc_process_timing_presentation.py
 ---
 
 # 295x-74 Process Timing Presentation Closeout
@@ -55,7 +54,6 @@ provider/DLL/replacement/hook/global allocator seams.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_process_timing_presentation_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

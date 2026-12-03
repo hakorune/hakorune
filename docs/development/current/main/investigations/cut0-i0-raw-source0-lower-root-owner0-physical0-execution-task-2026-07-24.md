@@ -118,7 +118,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_owner0 --lib -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_owner0_physical0_guard.py
 ```
 
 The next row after PHYSICAL0 is child/root lowering only after this owner

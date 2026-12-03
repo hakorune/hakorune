@@ -75,7 +75,6 @@ Related:
 ## Acceptance
 
 1. `bash tools/checks/phase29cl_by_name_mainline_guard.sh`
-2. `bash tools/checks/phase29cl_by_name_surrogate_archive_guard.sh`
 3. `bash tools/smokes/v2/profiles/integration/apps/phase29cl_by_name_lock_vm.sh`
 4. `bash tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh`
 5. `cargo test -p nyash_kernel build_surrogate_route_contract_is_stable -- --nocapture`

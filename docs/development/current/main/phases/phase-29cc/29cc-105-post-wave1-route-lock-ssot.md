@@ -54,7 +54,6 @@ Daily quick (plugin mainline):
 3. `bash tools/smokes/v2/profiles/integration/apps/archive/phase134_plugin_best_effort_init.sh`
 
 Milestone:
-1. `bash tools/plugin_v2_smoke.sh`
 2. `bash tools/smoke_plugins.sh`
 3. `bash tools/checks/windows_wsl_cmd_smoke.sh --build --cmd-smoke`
 

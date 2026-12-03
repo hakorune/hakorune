@@ -26,9 +26,7 @@ publication paths.
 ```text
 cargo test -q caller_orientation       # 22 passed
 cargo test -q scalar_known_hako_shadow  # 19 passed
-python3 tools/rust_lifecycle/mirbuilder_scalar_known_fastpath_string_caller_orientation_authority_pilot.py --check
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
 ```
 
 ## Next Stop

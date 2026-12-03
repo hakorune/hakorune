@@ -80,9 +80,7 @@ read_string_field_last_in_obj_result_missing
 
 Public guard:
 
-```bash
-bash tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh
-```
+注記(CD-1): `tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Green evidence:
 

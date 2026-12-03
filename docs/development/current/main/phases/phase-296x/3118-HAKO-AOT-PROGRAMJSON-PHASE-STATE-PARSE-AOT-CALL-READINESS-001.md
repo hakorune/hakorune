@@ -79,8 +79,6 @@ full_imported_phase_state_parse_aot_executable = unclaimed_heavy_probe_pending
 Required guards:
 
 ```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh
-bash tools/checks/hako_aot_programjson_phase_state_scan_body_local_result_contract_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

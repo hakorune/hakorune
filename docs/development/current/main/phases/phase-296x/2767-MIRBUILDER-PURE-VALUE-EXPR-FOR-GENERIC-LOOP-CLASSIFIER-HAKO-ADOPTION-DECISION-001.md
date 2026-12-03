@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/pure_value_expr_for_generic_loop_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_pure_value_expr_for_generic_loop_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

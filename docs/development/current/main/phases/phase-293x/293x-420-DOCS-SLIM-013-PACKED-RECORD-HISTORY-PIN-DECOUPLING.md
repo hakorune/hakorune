@@ -38,7 +38,6 @@ probe, pilot, packed-store, or backend semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_013_packed_record_history_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -51,6 +50,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_013_packed_record_history_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -34,9 +34,7 @@ tools/checks/lib/manifest_runner.py
 
 Add:
 
-```text
-tools/checks/manifest_runner_pilot_guard.sh
-```
+注記(CD-1): `tools/checks/manifest_runner_pilot_guard.sh`(`e75dffb406`) は退役済み。
 
 to verify that the wrappers stay thin, the shared runner uses Python stdlib
 `tomllib`, commands remain argv arrays, and no runner is wired into `dev_gate.sh`
@@ -61,7 +59,6 @@ or `k2_wide_allocator_gate.sh` yet.
 ## Verification
 
 ```bash
-bash tools/checks/manifest_runner_pilot_guard.sh
 tools/checks/run_row_guard.sh --only current-state-pointer
 tools/checks/run_proof_app.sh M200
 ```

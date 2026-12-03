@@ -27,8 +27,8 @@ It stays in the `guard` family and does not add `try`, `throw`, or `?`.
 
 ## Guard
 
-- `tools/checks/k2_wide_guard_let_pattern_sugar_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_guard_let_pattern_sugar_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Validation
 
-- `bash tools/checks/k2_wide_guard_let_pattern_sugar_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_guard_let_pattern_sugar_guard.sh`(`628ea6be17`) は退役済み。

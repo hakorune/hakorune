@@ -82,7 +82,6 @@ allocator seams.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_hako_body_timing_feasibility_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

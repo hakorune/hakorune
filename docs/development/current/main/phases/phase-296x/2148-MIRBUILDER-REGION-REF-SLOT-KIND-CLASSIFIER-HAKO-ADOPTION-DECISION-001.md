@@ -27,7 +27,6 @@ hako_source:
   lang/src/compiler/lib/region_ref_slot_kind_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_region_ref_slot_kind_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

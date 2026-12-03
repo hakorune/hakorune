@@ -142,7 +142,6 @@ Focused verification:
 ```bash
 cargo test -q --lib macro_derive
 cargo build --release --bin hakorune
-bash tools/checks/k2_wide_stageb_return_type_annotation_alignment_guard.sh
 ```
 
 The Stage-B guard is an end-to-end blocker discovery surface, not a promise
@@ -218,7 +217,6 @@ src/macro/engine.rs
 src/mir/builder/main_expansion.rs
   static Main child contract rejects non-static `equals`
 
-tools/checks/k2_wide_stageb_return_type_annotation_alignment_guard.sh
   fails before the OWN-GRAM-REJECT0 Hako candidate
 ```
 

@@ -81,6 +81,8 @@ The 2026-04-02 beauty-first review is adopted as a path-truth check, not as a ne
 | Rust legacy/codegen receivers still read as a spread surface | adopt-next | `99Q1-99S1` | receiver-body split landed; one chokepoint collapse remains open |
 | `CodegenBridgeBox.emit_object_args(...)` / generic `emit_object_from_mir_json(...)` should die only after path truth and proof replacement exist | confirmed | `29x-98` + `99N1-99P3` | stop-line stays proof-gated; the remaining helper now sits behind an explicit compat module path |
 
+注記(CD-1): `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ) は退役済み。
+
 ### 2026-04-02 Re-Cut Proposal Mapping
 
 This table maps the later beauty-first re-cut proposal onto the current tree so we do not reopen already-landed slices.
@@ -116,8 +118,6 @@ This table maps the later beauty-first re-cut proposal onto the current tree so 
 | `lang/src/shared/backend/llvm_backend_box.hako` | owner API + evidence adapter | `lang/src/shared/backend/` | canonical owner vs evidence entry |
 | `lang/src/shared/host_bridge/codegen_bridge_box.hako` | legacy shim only | `lang/src/compat/codegen/legacy_emit_object_bridge_box.hako` | shim path only; compat bridge is no longer owner-looking |
 | `lang/src/llvm_ir/emit/LLVMEmitBox.hako` | legacy shim only | `lang/src/compat/codegen/llvm_emit_compat_box.hako` | shim path only; compat/proof box is no longer owner-looking |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | transport wrapper only | `tools/compat/legacy-codegen/` | wrapper/orchestrator, not direct caller |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | compat payload only | `tools/compat/legacy-codegen/` | proof/example payload |
 
 #### `99F` file-move / shim order
 
@@ -177,18 +177,12 @@ This table maps the later beauty-first re-cut proposal onto the current tree so 
 | `99P2` | landed | demote `extern_provider.hako` compat codegen caller | `compat_codegen_extern_provider.hako` root-hydrates MIR(JSON) and calls `LlvmBackendBox.compile_obj_root(...)` |
 | `99P3` | landed | make `CodegenBridgeBox.emit_object_args(...)` archive-only | live Hako direct callers are zero |
 
+注記(CD-1): `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ) は退役済み。
+
 #### `99N1` compat selfhost wrapper replacement contract
 
 | Surface | Contract |
 | --- | --- |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | positional CLI stays `<json_file_or_-'stdin'> [exe_out]` |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | required env guard stays `NYASH_LLVM_USE_CAPI=1`, `HAKO_V1_EXTERN_PROVIDER_C_ABI=1`, `HAKO_CAPI_PURE=1`; `HAKO_CAPI_TM=1` stays optional |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | wrapper must still export `_MIR_JSON` and `_EXE_OUT` before invoking the payload |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | success contract stays `stdout prints exe path`, then the produced executable is run, and wrapper exit code matches executable exit code |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | failure contract stays explicit: usage `2`, env mismatch `3`, exe missing `4`, driver missing `5` |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | payload template is materialized by the wrapper with MIR JSON and exe path literals; wrapper CLI/env contract stays unchanged |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | payload success contract stays `emit object -> link exe -> print exe path -> return 0` |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | payload failure contract stays `_MIR_JSON missing -> 1`, `emit fail -> 2`, `link fail -> 3` |
 
 #### `99N2` compat payload invariants
 
@@ -355,9 +349,6 @@ This table freezes the intended destination before any path move happens.
 | `lang/src/shared/backend/llvm_backend_box.hako` | owner API + evidence adapter | `llvm_backend_box.hako` + `llvm_backend_evidence_adapter_box.hako` | maybe, if caller imports need a bridge | keep the owner spine readable |
 | `lang/src/shared/host_bridge/codegen_bridge_box.hako` | legacy shim in owner-looking path | `compat/codegen/legacy_emit_object_bridge_box.hako` | yes, re-export only | path should stop implying daily ownership |
 | `lang/src/llvm_ir/emit/LLVMEmitBox.hako` | legacy shim in owner-looking path | `compat/codegen/llvm_emit_compat_box.hako` | yes, re-export only | keep the box explicit as compat/proof |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | proof/example payload | `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | maybe, if wrapper path remains stable | keep selfhost core and legacy-codegen proof separate |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | transport wrapper | `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | no, path rename only | wrapper/orchestrator should read as compat only |
-| `tools/compat/legacy-codegen/run_compat_pure_pack.sh` | pack orchestrator | `tools/compat/legacy-codegen/run_compat_pure_pack.sh` | no, path rename only | keep pack orchestration out of selfhost core |
 
 ## Move-Order Rule
 
@@ -371,9 +362,6 @@ Do not combine `move + semantic change + helper deletion` in one slice.
 ## 99F Move / Shim Order
 
 1. move the payload and wrapper paths first
-   - `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`
-   - `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`
-   - `tools/compat/legacy-codegen/run_compat_pure_pack.sh`
 2. split mixed owner/compat modules next with thin shims only
    - `lang/src/vm/hakorune-vm/extern_provider.hako`
    - `src/host_providers/llvm_codegen.rs`

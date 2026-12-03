@@ -50,15 +50,14 @@ Related:
   - `tools/smokes/v2/profiles/integration/apps/phase29y_continue_assignment_in_continue_stale_guard_vm.sh`
 - compiler pipeline diagnostic pin（non-gating）:
   - `D-B-stage1-emit-timeout`
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
+  - `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
   - `D-B-run-binary-only-ported`
   - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
   - `D-B-run-binary-only-backend-mismatch-block`
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_backend_mismatch_block_vm.sh`
   - `D-B-binary-only-selfhost-readiness-proxy`
   - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh`
   - `D-B-binary-only-ported`
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
+  - `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
   - `D-B-mir-shape-guard`
   - `tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
 - ring1 promotion（`array/map/path/console`）は `RING1-CORE-09` まで昇格完了（accepted固定）。
@@ -120,7 +119,7 @@ Related:
     `Lane-B Nested Ternary Debt Pack (B-TERNARY-01..03)` を正本とする。
   - B-TERNARY-02 boundary lock:
     - fixture: `apps/tests/phase29y_hako_emit_mir_nested_ternary_unsupported_boundary_min.hako`
-    - smoke: `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_nested_ternary_unsupported_boundary_vm.sh`
+    - smoke: `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_nested_ternary_unsupported_boundary_vm.sh`
   - B-TERNARY-03 decision:
     - var-values fixture は canonical signature mismatch のため lane-B fast gate 昇格は据え置き（non-gating 維持）。
 - blocker 化トリガー（どれか1つで発火）:
@@ -132,10 +131,10 @@ Related:
   2. 先に blocked pin を追加してから修正へ進む（ported 先行禁止）。
   3. 修正後は Rust/.hako 2経路の canonical compare 緑を確認して blocker を閉じる。
 - monitor probe（non-gating, default）:
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_nested_ternary_var_values_lock_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_nested_ternary_var_values_lock_vm.sh`
 - blocker trigger check（strict, manual）:
-  - `STRICT=1 bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
+  - `STRICT=1 bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
 
 ## 0.6 Stage1 Module Env Cache Contract (lane B, non-gating)
 
@@ -150,8 +149,8 @@ Related:
 - invalidation:
   - signature mismatch / cache missing / parse failure で再生成。
 - monitor smoke（non-gating）:
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
-  - strict triage（手動）: `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh --strict`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
+  - strict triage（手動）: `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh --strict`
 
 ## 0.7 Ring1 Promotion Commit Boundary Lock (docs-first)
 
@@ -171,7 +170,7 @@ Related:
 ## 0.8 Lane-B emit-mir timeout diagnostic lock (non-gating)
 
 - 対象 pin:
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
+  - `tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
 - timeout source SSOT:
   - `src/config/env/selfhost_flags.rs` の `ny_compiler_emit_timeout_ms()`（未指定時は `ny_compiler_timeout_ms()` へフォールバック）
   - `src/runner/stage1_bridge/mod.rs` の `spawn_with_timeout(...)`
@@ -179,7 +178,7 @@ Related:
   - marker: `[stage1-cli] emit-mir: stage1 stub timed out after ... ms`
   - 期待: blocked pin は marker を観測して PASS（non-gating diagnostics）
 - repro (debug):
-  - `NYASH_STAGE1_EMIT_TIMEOUT_MS=12000 bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
+  - `NYASH_STAGE1_EMIT_TIMEOUT_MS=12000 bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
   - 2026-02-25 の確認では、`12000ms` に引き上げても marker 継続（internal timeout系の既知挙動）。
 - promotion boundary:
   - marker が消え、`phase29y_hako_emit_mir_binary_only_ported_vm.sh` が green になった時だけ blocked→ported を昇格する。
@@ -223,19 +222,17 @@ Related:
 ## 3. Ops Rule
 
 - 日次固定:
-  - `bash tools/checks/phase29y_derust_blocker_sync_guard.sh`
   - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_vm.sh`
 - capability matrix 固定:
   - `bash tools/smokes/v2/profiles/integration/vm_hako_caps/gate/phase29y_vm_hako_caps_gate_vm.sh`
 - 診断固定（non-gating）:
   - `bash tools/smokes/v2/profiles/integration/apps/phase29y_continue_assignment_in_continue_stale_guard_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_preemit_io_monitor_vm.sh`
   - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_backend_mismatch_block_vm.sh`
   - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_binary_only_ported_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_nested_ternary_debt_probe_vm.sh`
 - push前/週次終端/回帰疑い:
   - `bash tools/smokes/v2/profiles/integration/rc_gc_alignment/rc_gc_alignment_g2_fast_milestone_gate.sh`
 - FAIL 時:

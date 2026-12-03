@@ -20,7 +20,6 @@ This row is docs-only.
 
 ```text
 design_doc=docs/development/current/main/design/executable-trim-route-lowering-implementation-design.md
-guard=tools/checks/rust_lifecycle_executable_trim_route_lowering_design_guard.sh
 ```
 
 ## Decision
@@ -46,7 +45,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_executable_trim_route_lowering_design_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

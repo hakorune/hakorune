@@ -51,8 +51,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_promoted_carrier_identity_policy_guard.sh
-bash tools/checks/rust_lifecycle_promoted_carrier_identity_inventory_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 cargo check -q --lib

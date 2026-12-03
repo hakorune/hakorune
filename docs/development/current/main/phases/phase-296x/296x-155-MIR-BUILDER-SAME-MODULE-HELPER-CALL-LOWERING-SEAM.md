@@ -5,7 +5,6 @@ Scope: lower the remaining same-module helper setter calls without reopening the
 Blocker: MIR-BUILDER-SAME-MODULE-HELPER-CALL-LOWERING-SEAM-296X-001
 Related:
   - docs/development/current/main/phases/phase-296x/296x-154-POST-PAGE-ACQUIRE-USIZE-SOURCE-MIR-REFRESH.md
-  - tools/allocator/hako_mimalloc_small_alloc_helper_copy_family_probe.py
 ---
 
 # 296x-155 MIR Builder Same-Module Helper Call Lowering Seam
@@ -79,6 +78,4 @@ result-setter and return-block materialization work.
 
 Guard:
 
-```bash
-bash tools/checks/k2_wide_phase296x_mir_builder_same_module_helper_call_lowering_seam_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_phase296x_mir_builder_same_module_helper_call_lowering_seam_guard.sh`(`628ea6be17`) は退役済み。

@@ -230,7 +230,5 @@ removed_from_active_path:
 verification:
   cargo test -q same_module_fusion_plan
   cargo check -q
-  bash tools/checks/rust_lifecycle_metadata_context_region_parent_derived_artifact_guard.sh
-  bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh
   bash tools/checks/current_state_pointer_guard.sh
 ```

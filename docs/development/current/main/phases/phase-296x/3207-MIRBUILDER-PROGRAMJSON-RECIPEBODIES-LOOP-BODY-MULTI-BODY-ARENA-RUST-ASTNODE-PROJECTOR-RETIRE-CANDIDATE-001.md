@@ -26,10 +26,7 @@ or full Rust projector removal.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_loop_body_multi_body_arena_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_loop_body_multi_body_arena_retire_rust_astnode_projector_candidate_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_loop_body_multi_body_arena_parity_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_loop_body_multi_body_arena_retire_rust_astnode_projector_candidate_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

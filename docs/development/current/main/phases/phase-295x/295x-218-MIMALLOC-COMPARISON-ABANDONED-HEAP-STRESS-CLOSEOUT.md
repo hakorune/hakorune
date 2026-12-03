@@ -5,8 +5,6 @@ Scope: phase-295x abandoned-heap stress closeout on the comparison lane
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-CLOSEOUT-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-217-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-PRESENTATION.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_presentation_guard.sh
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_closeout_guard.sh
 ---
 
 # 295x-218 Abandoned Heap Stress Closeout
@@ -76,7 +74,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

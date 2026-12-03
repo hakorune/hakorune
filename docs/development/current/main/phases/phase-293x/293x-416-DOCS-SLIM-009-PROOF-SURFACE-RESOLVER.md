@@ -41,8 +41,6 @@ semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_009_proof_surface_resolver_guard.sh
-bash tools/checks/docs_slim_008_recent_cleanup_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -57,7 +55,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_009_proof_surface_resolver_guard.sh
-bash tools/checks/docs_slim_008_recent_cleanup_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

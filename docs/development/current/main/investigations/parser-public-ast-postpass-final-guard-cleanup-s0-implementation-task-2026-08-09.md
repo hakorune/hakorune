@@ -105,8 +105,6 @@ state synchronization, and the known parent-baseline red list.
 Focused verification:
 
 ```text
-bash tools/checks/parser_public_ast_postpass_final_guard_cleanup_s0_guard.sh
-  = green (B2/B3/D-I0/final/noelse/retire/cutover subguards included)
 RUSTFLAGS=-Awarnings cargo test -q -p nyash-rust shared_projection_emits_no_else_receipt_without_a_child_path
   = green
 RUSTFLAGS=-Awarnings cargo test -q -p nyash-rust --test parser_build_cfg_gate

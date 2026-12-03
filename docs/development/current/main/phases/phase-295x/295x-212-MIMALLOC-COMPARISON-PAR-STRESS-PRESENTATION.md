@@ -5,8 +5,6 @@ Scope: phase-295x native multi-worker substrate stress presentation on the compa
 Blocker: MIMALLOC-COMPARISON-PAR-STRESS-PRESENTATION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-211-MIMALLOC-COMPARISON-PAR-STRESS-EVIDENCE.md
-  - tools/checks/k2_wide_phase295x_mimalloc_parallel_substrate_stress_presentation_guard.sh
-  - tools/allocator/mimalloc_parallel_substrate_stress_presentation.py
 ---
 
 # 295x-212 PAR Stress Presentation
@@ -60,7 +58,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_parallel_substrate_stress_presentation_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

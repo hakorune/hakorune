@@ -91,8 +91,6 @@ bash tools/dev/direct_loop_progression_sweep.sh --profile phase29x-probe
 
 ## Guard Canary
 
-```bash
-bash tools/checks/phase29ca_direct_verify_dominance_block_canary.sh
-```
+注記(CD-1): `tools/checks/phase29ca_direct_verify_dominance_block_canary.sh`(`e75dffb406`) は退役済み。
 
 Expected: `emit_rc=0` and `run_rc=4`

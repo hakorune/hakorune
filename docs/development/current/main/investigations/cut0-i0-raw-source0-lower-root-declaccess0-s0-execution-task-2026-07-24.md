@@ -233,9 +233,6 @@ RUSTFLAGS='-Awarnings' cargo test -q raw_root_decl_access --lib -- --test-thread
 RUSTFLAGS='-Awarnings' cargo test -q raw_root --lib -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q raw_source_binding --lib -- --test-threads=1
 bash tools/checks/current_state_pointer_guard.sh
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_declaccess0_s0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_declaccess_coinstall0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_callmain0_guard.py
 git diff --check
 ```
 

@@ -22,8 +22,6 @@ calling a side-effect helper that mutates an ArrayBox.
 ## Evidence
 
 ```bash
-bash tools/checks/hako_aot_programjson_phase_state_consume_stmt_non_control_result_contract_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh
 bash tools/bin/hako --backend mir --verify lang/src/compiler/mirbuilder/recipe/recipe_facts_box.hako
 ```
 

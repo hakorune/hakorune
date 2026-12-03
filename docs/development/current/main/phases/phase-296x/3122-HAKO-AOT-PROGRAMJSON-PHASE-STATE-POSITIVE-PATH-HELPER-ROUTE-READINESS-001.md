@@ -210,9 +210,7 @@ keeps generic void object return widening at 0, keeps scanner nullable bridge at
 
 Guard:
 
-```bash
-bash tools/checks/hako_aot_mapbox_set_plain_i64_value_contract_guard.sh
-```
+注記(CD-1): `tools/checks/hako_aot_mapbox_set_plain_i64_value_contract_guard.sh`(`e75dffb406`) は退役済み。
 
 Observed gate state after the fix:
 
@@ -365,11 +363,9 @@ boundary:
 
 acceptance:
   tools/checks/map_lookup_fusion_reader_boundary_guard.sh green
-  tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh green
   cargo check -q green
 
 note:
-  tools/checks/k2_wide_phase296x_map_get_dynamic_covered_i64_scalar_proof_implementation_guard.sh
   is currently stale because its phase card path moved to archive; it was not
   used as the acceptance source for this BoxShape-only split.
 
@@ -384,7 +380,6 @@ Phase B.6 - BoxTypeInspectorBox predicate publication inventory:
 ```text
 status: done
 guard:
-  tools/checks/hako_aot_box_type_inspector_predicate_publication_inventory_guard.sh
 
 boundary:
   BoxHelpers.is_map/1 and BoxHelpers.is_array/1 remain the published
@@ -415,8 +410,6 @@ boundary:
   pilot does not migrate other handlers or shape scans yet
 
 acceptance:
-  tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh green
-  tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh green
   cargo check -q green
 
 non-claims:
@@ -507,10 +500,6 @@ no source_selfhost, lowering, mutation, route-selection, ABI, or backend claims
 ## Required Guards
 
 ```bash
-bash tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -561,12 +550,7 @@ being mistaken for the Loop.cond in the covered if-then loop row.
 
 Observed green gates:
 
-```bash
-bash tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh
-bash tools/checks/hako_aot_mapbox_set_plain_i64_value_contract_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh
-```
+注記(CD-1): `tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh`(`89ab0e5a73`)・`tools/checks/hako_aot_mapbox_set_plain_i64_value_contract_guard.sh`(`e75dffb406`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Heavy readiness result:
 

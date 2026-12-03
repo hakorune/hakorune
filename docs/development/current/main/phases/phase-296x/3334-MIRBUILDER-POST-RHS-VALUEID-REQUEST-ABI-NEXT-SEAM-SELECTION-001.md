@@ -48,9 +48,7 @@ selected_next_card:
 
 The selected seam is backed by the already-green bridge gate:
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_compare_rhs_literal_i64_constant_emission_bridge_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_rhs_literal_i64_constant_emission_bridge_gate.sh`(`89ab0e5a73`) は退役済み。
 
 This selector only records that the bridge is the next scoped seam after the
 request ABI boundary.

@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-HOST-BASELINE-SEL
 Related:
   - docs/development/current/main/phases/phase-295x/295x-223-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-RSS-CHECKPOINT-RUN.md
   - docs/development/current/main/phases/phase-295x/295x-225-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-HOST-SUBSTAGE-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_host_baseline_selection_guard.sh
 ---
 
 # 295x-224 Abandoned Heap Stress NyRT Plugin Host Baseline Selection
@@ -58,7 +57,6 @@ native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_host_baseline_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -40,9 +40,6 @@ guards into moving-target mirrors.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh
-bash tools/checks/docs_slim_002_archive_manifest_guard.sh
-bash tools/checks/docs_slim_001_archive_policy_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -66,11 +63,10 @@ bash tools/checks/current_state_pointer_guard.sh
 - Updated the LOOP-002 guard to expect canonical `ASTNode::LoopRange` and the
   shared `parse_range_header` helper.
 
+注記(CD-1): `tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh
-bash tools/checks/docs_slim_002_archive_manifest_guard.sh
-bash tools/checks/docs_slim_001_archive_policy_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

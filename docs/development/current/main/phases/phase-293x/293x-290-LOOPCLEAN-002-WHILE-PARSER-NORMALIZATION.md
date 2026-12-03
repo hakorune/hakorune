@@ -26,9 +26,7 @@ roundtrip compatibility until `LOOPCLEAN-003` quarantines old decode-only paths.
 
 ## Acceptance
 
-```bash
-bash tools/checks/k2_wide_loopclean_while_parser_normalization_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_loopclean_while_parser_normalization_guard.sh`(`628ea6be17`) は退役済み。
 
 The guard checks the docs/code anchors and runs the focused parser regression.
 

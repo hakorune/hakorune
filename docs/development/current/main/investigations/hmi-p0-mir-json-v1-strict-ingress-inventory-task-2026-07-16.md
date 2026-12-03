@@ -123,7 +123,6 @@ Use the existing inventory/guard convention:
 
 ```text
 tools/checks/fixtures/hmi_semantic_reference_inventory_v1.json
-tools/checks/lib/hmi_semantic_reference_inventory.py
 ```
 
 Do not create the nonexistent `tools/inventory/` convention. The JSON is the
@@ -220,11 +219,7 @@ tools/checks/fixtures/hmi_semantic_reference_inventory_v1.json
 
 Its disconnected verifier is:
 
-```text
-python3 tools/checks/lib/hmi_semantic_reference_inventory.py \
-  "$PWD" \
-  tools/checks/fixtures/hmi_semantic_reference_inventory_v1.json
-```
+注記(CD-1): `tools/checks/lib/hmi_semantic_reference_inventory.py`(`0d265158ba`) は退役済み。
 
 The inventory seals current evidence without changing production behavior:
 
@@ -301,9 +296,7 @@ It is registered in `guard_rows.toml` for both `pilot` and `quick-static`
 without adding a shell wrapper. The same checker validates the checked-in
 normalized report:
 
-```text
-tools/checks/fixtures/hmi_semantic_reference_inventory_v1.md
-```
+注記(CD-1): `tools/checks/fixtures/hmi_semantic_reference_inventory_v1.md`(`e75dffb406`) は退役済み。
 
 The report is derived solely from the JSON authority and covers all 43 kept
 instructions, the exact first-subset loss seams, caller classes and retirement

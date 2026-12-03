@@ -238,3 +238,5 @@ The new envelope guard is
 is indexed in `docs/tools/check-scripts-index.md`. No A observation, source
 admission, Recipe/Join redesign, physical consumer, production switch, or
 legacy retirement is claimed by this receipt.
+
+注記(CD-1): `tools/checks/script_direct_static_canonical_source_a_envelope_guard.sh`(`2edbb14261`) は退役済み。

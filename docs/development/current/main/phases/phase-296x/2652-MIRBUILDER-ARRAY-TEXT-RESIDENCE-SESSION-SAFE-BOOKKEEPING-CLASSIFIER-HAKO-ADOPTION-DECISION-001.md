@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/array_text_residence_session_safe_bookkeeping_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_text_residence_session_safe_bookkeeping_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

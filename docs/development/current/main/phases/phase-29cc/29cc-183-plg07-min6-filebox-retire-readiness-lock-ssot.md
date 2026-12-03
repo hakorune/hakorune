@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-29cc/29cc-178-plg07-plugin-derust-cutover-order-ssot.md
   - docs/development/current/main/phases/phase-29cc/29cc-182-plg07-min5-filebox-default-switch-lock-ssot.md
   - tools/smokes/v2/profiles/integration/apps/archive/phase29cc_plg07_filebox_binary_retire_readiness_lock_vm.sh
-  - tools/checks/phase29cc_plg07_filebox_binary_retire_readiness_guard.sh
   - tools/checks/dev_gate.sh
 ---
 
@@ -25,7 +24,6 @@ PLG-07-min5 で既定を `.hako` route 化した状態を前提に、判定根�
    - `.hako` route の実 fixture 成功（FileBox binary API）
 3. portability milestone 監査に readiness guard を接続する:
    - `tools/checks/dev_gate.sh portability`
-   - `tools/checks/phase29cc_plg07_filebox_binary_retire_readiness_guard.sh`
 4. 実際の retire 実行（Rust compat route の撤去）は `PLG-07-min7` で扱う。
 
 ## Implemented
@@ -33,7 +31,6 @@ PLG-07-min5 で既定を `.hako` route 化した状態を前提に、判定根�
    - `tools/smokes/v2/profiles/integration/apps/archive/phase29cc_plg07_filebox_binary_retire_readiness_lock_vm.sh`
    - lock doc keyword と readiness 証跡（default-switch/dual-run/.hako route）を固定。
 2. guard 追加:
-   - `tools/checks/phase29cc_plg07_filebox_binary_retire_readiness_guard.sh`
 3. gate 接続:
    - `tools/checks/dev_gate.sh portability` に `PLG-07 retire readiness guard` step を追加。
 
@@ -44,7 +41,6 @@ PLG-07-min5 で既定を `.hako` route 化した状態を前提に、判定根�
 
 ## Acceptance
 1. `cargo check --bin hakorune`
-2. `bash tools/checks/phase29cc_plg07_filebox_binary_retire_readiness_guard.sh`
 3. `bash tools/smokes/v2/profiles/integration/apps/archive/phase29cc_plg07_filebox_binary_retire_readiness_lock_vm.sh`
 4. `tools/checks/dev_gate.sh portability`
 

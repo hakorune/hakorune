@@ -7,7 +7,6 @@ Scope: Materialize the owned read snapshot projection selected by
 Related:
   - docs/development/current/main/phases/phase-296x/1785-MIRBUILDER-VARIABLE-CONTEXT-RETURNED-READ-SNAPSHOT-ROUTE-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-owned-read-snapshot-projection-v0.json
-  - tools/checks/rust_lifecycle_variable_context_owned_read_snapshot_projection_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-OWNED-READ-SNAPSHOT-PROJECTION-001

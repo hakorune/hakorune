@@ -31,7 +31,6 @@ Related:
 4. surrogate acceptance
    - compiled-stage1 surrogates remain explicit archive-only proof residue only
    - direct caller proof stays green through launcher/stage1/backend routes
-   - guard: `tools/checks/phase29cl_by_name_surrogate_archive_guard.sh`
 5. hook/registry acceptance
    - `hako_forward_bridge.rs` / `hako_forward.rs` / `hako_forward_registry_shared_impl.inc` remain explicit compat-only keep owners only
    - the keep cluster may stay as a frozen exact set without blocking readiness

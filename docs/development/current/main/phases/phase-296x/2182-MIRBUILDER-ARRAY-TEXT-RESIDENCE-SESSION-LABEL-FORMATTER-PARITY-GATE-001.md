@@ -15,7 +15,6 @@ Add and run the `.hako` EXE parity gate for
 
 ```text
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_text_residence_session_label_formatter_parity_gate.sh
 ```
 
 ## Acceptance

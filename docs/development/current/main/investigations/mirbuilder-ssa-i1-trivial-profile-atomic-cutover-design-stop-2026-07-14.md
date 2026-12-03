@@ -126,6 +126,8 @@ cargo test -q preflight_owns_nested_if_flow_with_blockexpr_condition_and_optiona
 | String literal | accepted BorrowedText | typed preflight reject |
 | Void / Null literal | accepted | typed preflight reject |
 
+注記(CD-1): `tools/checks/fixtures/canonical_ownership_production_profile_v1.json`(`e75dffb406`) は退役済み。
+
 P0 is a guarded inventory. It does not publish a
 `VerifiedTrivialCanonicalOwnerV1` (or equivalent) proving every located value,
 binding definition, representation-only If merge profile, and terminal

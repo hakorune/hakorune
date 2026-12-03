@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-162-MIMALLOC-COMPARISON-SAME-WORKLOAD-MEMORY-REPORT.md
   - apps/hako-alloc-mimalloc-comparison-representative-small-block-proof/main.hako
   - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_same_workload_memory_report_guard.sh
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_same_workload_closeout_guard.sh
 ---
 
 # 294x-163 Mimalloc Comparison Same-Workload Pack Closeout
@@ -60,7 +59,6 @@ This closeout does not open:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_same_workload_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

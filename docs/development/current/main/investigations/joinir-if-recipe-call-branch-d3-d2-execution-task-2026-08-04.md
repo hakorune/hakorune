@@ -129,7 +129,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_candidate_abort_d2_tests --
 RUSTFLAGS='-Awarnings' cargo test -q --lib direct_call -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 Also re-run the exact caller ledger:

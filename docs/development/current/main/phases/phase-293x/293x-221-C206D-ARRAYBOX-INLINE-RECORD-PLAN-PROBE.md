@@ -28,10 +28,7 @@ C206d does not:
 
 Run:
 
-```bash
-bash tools/checks/k2_wide_arraybox_inline_record_plan_probe_guard.sh
-bash tools/checks/k2_wide_arraybox_inline_record_probe_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_arraybox_inline_record_plan_probe_guard.sh`(`628ea6be17`)・`tools/checks/k2_wide_arraybox_inline_record_probe_guard.sh`(`628ea6be17`) は退役済み。
 
 The adapter must stay `#[cfg(test)]`, accept integer-lane plans, and reject
 handle columns.

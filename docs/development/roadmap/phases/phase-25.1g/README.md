@@ -13,6 +13,8 @@ Status: completed（ControlForm 導線統合＋レガシー縮退／挙動は不
 - 各ステップごとに Rust テストと `tools/test_stageb_min.sh` を流しつつ、  
   SSA/PHI の赤ログが増えていないことを確認して進む。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ## 前提（25.1f までで揃ったもの）
 
 - Rust:

@@ -5,7 +5,6 @@ Scope: phase-295x native multi-worker substrate stress selection on the comparis
 Blocker: MIMALLOC-COMPARISON-PAR-STRESS-SELECTION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-209-MIMALLOC-COMPARISON-THREADSAFE-ABI-SELECTION.md
-  - tools/checks/k2_wide_mimalloc_parallel_substrate_stress_guard.sh
 ---
 
 # 295x-210 PAR Stress Selection
@@ -45,7 +44,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_mimalloc_parallel_substrate_stress_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

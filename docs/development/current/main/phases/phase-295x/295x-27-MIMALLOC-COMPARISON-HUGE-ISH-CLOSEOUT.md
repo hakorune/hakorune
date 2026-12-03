@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-HUGE-ISH-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-26-MIMALLOC-COMPARISON-HUGE-ISH-EVIDENCE-RUN.md
   - tools/checks/k2_wide_phase295x_huge_ish_evidence_run_guard.sh
-  - tools/checks/k2_wide_phase295x_huge_ish_closeout_guard.sh
 ---
 
 # 295x-27 Mimalloc Comparison Huge-Ish Closeout
@@ -57,7 +56,6 @@ OSVM page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_huge_ish_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

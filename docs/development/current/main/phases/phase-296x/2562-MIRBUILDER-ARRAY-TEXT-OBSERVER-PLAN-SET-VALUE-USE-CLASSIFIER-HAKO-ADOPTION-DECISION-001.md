@@ -20,7 +20,6 @@ hako_source:
   lang/src/compiler/lib/array_text_observer_plan_set_value_use_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_text_observer_plan_set_value_use_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

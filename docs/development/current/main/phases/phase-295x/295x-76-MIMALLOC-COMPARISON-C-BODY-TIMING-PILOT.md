@@ -70,7 +70,6 @@ provider/DLL/replacement/hook/global allocator seams.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_c_body_timing_pilot_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

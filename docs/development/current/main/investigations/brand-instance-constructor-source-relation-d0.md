@@ -487,6 +487,8 @@ check are green. The later consumer must still query the installed owner
 relation before preflight; this row does not authorize a fallback or raw-probe
 retirement.
 
+注記(CD-1): `tools/checks/exact_callable_bare_function_call_location_guard.sh`(`e75dffb406`) は退役済み。
+
 ## BRAND-CONSTRUCTOR-INSTALLED-CALLABLE-CONSUMER-I0
 
 Decision: Open one design-stop BoxShape: let only an installed, source-backed

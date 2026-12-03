@@ -40,7 +40,6 @@ rust-to-hako-converter-implementation-role-ssot.md
 Implemented surface:
 
 ```text
-tools/checks/rust_lifecycle_hako_shadow_projector_stage_state_inventory_guard.sh
 lang/src/compiler/lib/return_emission_projector.hako
 lang/src/compiler/lib/function_region_stack_pop_projector.hako
 lang/src/compiler/lib/slot_registry_release_projector.hako
@@ -58,10 +57,7 @@ projector and not an ABI surface.
 ## Acceptance
 
 ```text
-bash tools/checks/rust_lifecycle_hako_shadow_projector_stage_state_inventory_guard.sh = green
 bash tools/checks/current_state_pointer_guard.sh = green
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh = green
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh = green
 git diff --check = green
 ```
 

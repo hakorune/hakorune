@@ -6,7 +6,6 @@ Scope: Count MIR-call-result expression copies that feed compare operands
   before opening any forwarding implementation.
 Related:
   - docs/development/current/main/phases/phase-296x/296x-743-MIR-CALL-EXPRESSION-COPY-CHAIN-POLICY-SELECTION-001.md
-  - tools/allocator/hako_mimalloc_mir_call_compare_operand_forwarding_candidate_probe.py
 ---
 
 # MIR-CALL-COMPARE-OPERAND-FORWARDING-CANDIDATE-PROBE-001

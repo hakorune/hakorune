@@ -21,12 +21,9 @@ work continues.
 - `docs/development/current/main/design/mimalloc-backend-acceptance-policy-ssot.md`
 - `docs/development/current/main/design/vm-known-limitations-ssot.md`
 - `tools/checks/lib/guard_common.sh`
-- `tools/checks/k2_wide_mimalloc_backend_acceptance_policy_guard.sh`
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_mimalloc_backend_acceptance_policy_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_backend_acceptance_policy_guard.sh`(`628ea6be17`) は退役済み。
 
 Next selected row remains: `MIMAP-011 allocator facade lifecycle route pilot`.

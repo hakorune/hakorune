@@ -12,9 +12,7 @@ Move Source Selfhost check-index usage toward a family-view model.
 
 The stable public entry is now:
 
-```text
-tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_source_selfhost_family_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Historical row guards remain callable, but new Source Selfhost rows should not
 require one check-index entry per row unless the row owns nontrivial build,

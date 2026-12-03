@@ -32,6 +32,5 @@ C206e does not:
 
 ## Acceptance
 
-- `tools/checks/k2_wide_metadata_store_indexed_read_guard.sh` passes.
 - Existing C205c/C205d store guards still pass.
 - Existing proof apps keep their exact output contracts.

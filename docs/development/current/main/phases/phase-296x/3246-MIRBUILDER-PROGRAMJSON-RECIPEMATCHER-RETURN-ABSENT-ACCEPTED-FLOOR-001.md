@@ -49,6 +49,4 @@ Source Selfhost remains unclaimed.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_return_absent_accepted_floor_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_return_absent_accepted_floor_gate.sh`(`89ab0e5a73`) は退役済み。

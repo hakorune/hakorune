@@ -120,7 +120,6 @@ instead of broadening the match or inferring a route from names.
 ## Historical closeout evidence
 
 ```text
-guard: bash tools/checks/mir_call_canonical_corridor_guard.sh (pass)
 focused tests: CARGO_BUILD_JOBS=4 cargo test --profile quick --lib selected_legacy_callsite_scan (2 passed)
 source changes: none; Call/JSON-v0/compatibility/backend routes unchanged
 line limits: guard and touched documentation remain below 760/800
@@ -137,9 +136,6 @@ this guard-only closeout.
 The existing guard was rerun after the selected admission change:
 
 ```text
-bash tools/checks/mir_call_canonical_corridor_guard.sh
-[mir-call-canonical-corridor-guard] ok
-
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib 'selected_normal_admission_'
 3 passed
 ```

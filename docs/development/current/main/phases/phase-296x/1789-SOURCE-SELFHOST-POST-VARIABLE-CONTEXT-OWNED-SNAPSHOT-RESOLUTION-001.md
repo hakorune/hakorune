@@ -7,7 +7,6 @@ Scope: Resolve the source-selfhost queue after the VariableContext owned-read
 Related:
   - docs/development/current/main/phases/phase-296x/1788-VARIABLE-CONTEXT-OWNED-READ-SNAPSHOT-HAKO-ADOPTION-DECISION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-post-variable-context-owned-snapshot-resolution-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_post_variable_context_owned_snapshot_resolution_guard.sh
 ---
 
 # SOURCE-SELFHOST-POST-VARIABLE-CONTEXT-OWNED-SNAPSHOT-RESOLUTION-001

@@ -75,6 +75,8 @@ Extend `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh` to reject raw
 `"Ordinary"` / `"Take"` comparison outside the issuer and any
 `sealed_token()` consumer.
 
+注記(CD-1): `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Hard stops
 
 ```text

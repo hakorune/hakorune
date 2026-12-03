@@ -8,7 +8,7 @@ Related:
   - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
   - tools/checks/phase29x_vm_hako_s6_vocab_allowlist.txt
   - tools/checks/phase29x_vm_hako_s6_vocab_guard.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_vocab_guard_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_vocab_guard_vm.sh
 ---
 
 # 29x-81: VM-Hako S6 Vocabulary Inventory Guard (SSOT)
@@ -29,7 +29,7 @@ Related:
 ## 2. Evidence Command
 
 1. `bash tools/checks/phase29x_vm_hako_s6_vocab_guard.sh`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_vocab_guard_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_vocab_guard_vm.sh`
 
 ## 3. Next Step
 

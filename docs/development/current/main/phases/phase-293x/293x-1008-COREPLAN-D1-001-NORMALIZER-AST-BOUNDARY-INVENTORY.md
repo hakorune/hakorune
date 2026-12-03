@@ -5,7 +5,6 @@ Scope: normalizer AST-boundary inventory guard.
 Related:
   - docs/development/current/main/workstreams/compiler-foundation-current.md
   - docs/development/current/main/phases/phase-293x/293x-1006-COREPLAN-FOUND-002-REMAINING-FAMILY-INVENTORY.md
-  - tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh
   - src/mir/builder/control_flow/plan/normalizer/
   - src/mir/builder/control_flow/plan/recipe_tree/
 ---
@@ -35,9 +34,7 @@ summary=ok
 
 ## Guard
 
-```bash
-bash tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh
-```
+注記(CD-1): `tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh`(`5d6655c3ae`) は退役済み。
 
 The guard reports:
 

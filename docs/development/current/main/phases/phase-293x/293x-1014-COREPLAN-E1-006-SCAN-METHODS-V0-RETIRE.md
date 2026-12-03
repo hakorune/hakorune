@@ -39,8 +39,6 @@ focused_fixture_gate_green=1
 ## Proof
 
 ```bash
-bash tools/checks/coreplan_scan_methods_v0_retire_guard.sh
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_blocker_scan_methods_loop_min
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_scan_methods_program_block_min
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_scan_methods_nested_loop_depth1_methodcall_min

@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-RESULT-LEDGER-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-05-MIMALLOC-COMPARISON-METHOD-CONSOLIDATION.md
   - docs/development/current/main/phases/phase-295x/295x-04-MIMALLOC-COMPARISON-RESULT-LEDGER-REFRESH.md
-  - tools/checks/k2_wide_phase295x_result_ledger_closeout_guard.sh
 ---
 
 # 295x-06 Mimalloc Comparison Result Ledger Closeout
@@ -50,7 +49,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_result_ledger_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

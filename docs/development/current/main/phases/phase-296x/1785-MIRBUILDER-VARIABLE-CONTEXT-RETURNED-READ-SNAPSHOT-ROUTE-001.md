@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1783-VARIABLE-CONTEXT-NATIVE-SURFACE-HAKO-ADOPTION-DECISION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/returned-read-borrow-read-view-decision-v0.json
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-returned-read-snapshot-route-v0.json
-  - tools/checks/rust_lifecycle_variable_context_returned_read_snapshot_route_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-RETURNED-READ-SNAPSHOT-ROUTE-001

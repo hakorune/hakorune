@@ -5,7 +5,6 @@ Scope: catalog selected hakmem external artifacts and choose the next workload a
 Related:
   - docs/development/current/main/phases/phase-295x/295x-hakmem-external-results-catalog-v0.toml
   - tools/allocator/hakmem_benchres_adapter.py
-  - tools/allocator/hakmem_hakozuna_compare_log_adapter.py
 ---
 
 # 295x-87 Hakmem External Corpus Catalog

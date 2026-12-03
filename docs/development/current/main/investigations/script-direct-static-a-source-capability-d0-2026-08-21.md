@@ -1072,9 +1072,7 @@ CARGO_BUILD_JOBS=4 cargo test --profile quick --lib normal_script_instance_box_t
   4 passed
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib normal_script_composite_partition
   4 passed
-tools/checks/script_direct_static_source_reown_window_r0_guard.sh
   pass
-tools/checks/script_direct_static_composite_source_admission_r0_guard.sh
   pass
 ```
 
@@ -1211,11 +1209,8 @@ cargo test --profile quick --lib mir::builder::normal_script_direct_static_resul
   2 passed
 cargo test --profile quick --lib mir::source_call_target::script_direct_static_tests
   8 passed
-tools/checks/script_direct_static_target_guard.sh
   OK
-tools/checks/script_direct_static_source_reown_window_r0_guard.sh
   PASS
-tools/checks/script_direct_static_composite_source_admission_r0_guard.sh
   PASS
 tools/checks/current_state_pointer_guard.sh
   ok
@@ -1657,7 +1652,6 @@ CARGO_BUILD_JOBS=4 cargo test --profile quick --lib normal_script_composite_part
   4 passed
 RUSTFLAGS='-Awarnings' CARGO_BUILD_JOBS=4 cargo check --quiet
   pass
-tools/checks/script_direct_static_composite_source_admission_r0_guard.sh
   pass
 tools/checks/current_state_pointer_guard.sh
   pass
@@ -1750,9 +1744,6 @@ physical, fallback, or production cutover cell is opened by this receipt.
 - `src/mir/builder/README.md`
 - `src/mir/builder/normal_script_direct_static_lookup.rs`
 - `src/mir/builder/normal_script_direct_static_lookup_tests.rs`
-- `tools/checks/script_direct_static_target_guard.sh`
-- `tools/checks/script_direct_static_composite_source_admission_r0_guard.sh`
-- `tools/checks/script_direct_static_canonical_parser_source_handoff_guard.sh`
 - `src/mir/compiler/normal_source_plan/inventory.rs`
 - `src/mir/compiler/normal_source_plan/classifier.rs`
 - `src/mir/compiler/canonical_core_dispatch.rs`

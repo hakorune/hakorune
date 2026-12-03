@@ -12,7 +12,6 @@ Related:
   - src/mir/loop_route_detection/support/body_local/trim_detector.rs
   - src/mir/loop_route_detection/support/mod.rs
   - src/mir/loop_route_detection/mod.rs
-  - tools/checks/route_detector_legacy_surface_guard.sh
   - docs/tools/check-scripts-index.md
   - docs/development/current/main/phases/phase-291x/291x-390-joinir-route-detector-condition-scope-physical-owner-move-card.md
 ---
@@ -58,6 +57,8 @@ src/mir/loop_route_detection/legacy/* files
 old compatibility module paths
 ```
 
+注記(CD-1): `tools/checks/route_detector_legacy_surface_guard.sh`(`de9df6f8a9`) は退役済み。
+
 ## Preserved Behavior
 
 - Existing caller paths remain:
@@ -79,7 +80,6 @@ next compiler-cleanliness seam.
 ## Validation
 
 ```bash
-bash tools/checks/route_detector_legacy_surface_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 cargo check --bin hakorune
 git diff --check

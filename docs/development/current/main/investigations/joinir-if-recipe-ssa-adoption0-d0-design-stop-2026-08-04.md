@@ -79,6 +79,8 @@ test oracles                                        = 2 callable-result modules 
 all located components                              < 800 lines
 ```
 
+注記(CD-1): `tools/checks/joinir_located_legacy_retire_guard.sh`(`e75dffb406`) は退役済み。
+
 This census has now been followed by the bounded S1 retirement. The carrier
 `callable_result_representation::located_legacy` and its caller-ledger/
 loop-claim consumers remain in scope. No normal/raw ingress, IfCfgSession, or
@@ -102,7 +104,6 @@ The live located carrier/ledger/claim files remain. The post-retirement guard
 and focused compile/test checks are green:
 
 ```text
-bash tools/checks/joinir_located_legacy_retire_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q
 RUSTFLAGS='-Awarnings' cargo test -q callable_result_representation --lib
 RUSTFLAGS='-Awarnings' cargo test -q nested_predicate_profile --lib

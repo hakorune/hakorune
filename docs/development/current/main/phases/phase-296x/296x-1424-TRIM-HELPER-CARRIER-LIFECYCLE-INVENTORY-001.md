@@ -18,7 +18,6 @@ verifier, or emitter path treats it as a proven lifecycle owner.
 
 ```text
 inventory=docs/development/current/main/design/trim-helper-carrier-lifecycle-inventory.md
-guard=tools/checks/rust_lifecycle_trim_helper_inventory_guard.sh
 ```
 
 Decision:
@@ -50,7 +49,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_trim_helper_inventory_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```
@@ -72,9 +70,7 @@ backend_behavior_changed=0
 
 Evidence:
 
-```bash
-bash tools/checks/rust_lifecycle_trim_helper_inventory_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_trim_helper_inventory_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Guard output:
 

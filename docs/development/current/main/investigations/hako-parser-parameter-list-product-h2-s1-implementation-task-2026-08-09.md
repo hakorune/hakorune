@@ -150,16 +150,7 @@ ordinal/lifecycle failures publish no product.
 
 Focused evidence:
 
-```text
-bash tools/checks/hako_parser_parameter_list_h2_s1_guard.sh
-  -> parser_branch_connection=0
-  -> take_syntax_construction=0
-  -> resolver_home_semantics=0
-  -> parameter_ordinals_source_ordered=1
-  -> neutral_projection_one_way=1
-  -> partial_product_publication=0
-  -> source_files_below_800=1
-```
+注記(CD-1): `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh`(`e75dffb406`) は退役済み。
 
 No contextual token, parser branch, method draft, body product, H3 seal,
 resolver relation, or Home meaning landed.

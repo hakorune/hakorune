@@ -236,6 +236,8 @@ Recipe, Join, physicalizer, method handlers, backend, and fallback paths.
   claim was added. The next row must be selected explicitly before consuming
   this inventory.
 
+注記(CD-1): `tools/checks/script_direct_static_target_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Later rows (not opened)
 
 1. `SCRIPT-DIRECT-STATIC-CALL-RECIPE-R1`: consume the target catalog into one
@@ -631,6 +633,8 @@ call, raw retirement, production switch, performance result, or C-parity claim.
   `mir/instance-constructor-source/cohort-missing` failures are pre-existing
   baseline debt and are not reclassified by this I0.
 
+注記(CD-1): `tools/checks/script_direct_static_target_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Current TODO ledger (2026-08-20)
 
 This is the single short list for the remaining work. Historical target/Facts
@@ -907,6 +911,8 @@ bundle/continuation/result-owner gates remain green, and
 `normal_default_root_catalog_lifecycle` suite remains red only at the known
 pre-existing `[freeze:contract][mir/instance-constructor-source/cohort-missing]`
 baseline (6 failures), so it is not reclassified as a Recipe regression.
+
+注記(CD-1): `tools/checks/script_direct_static_target_guard.sh`(`e75dffb406`) は退役済み。
 
 Non-claims: no physical Recipe consumption, JoinSig, ValueId/MIR type, result
 ABI, raw-edge retirement, production switch, performance result, or C-parity

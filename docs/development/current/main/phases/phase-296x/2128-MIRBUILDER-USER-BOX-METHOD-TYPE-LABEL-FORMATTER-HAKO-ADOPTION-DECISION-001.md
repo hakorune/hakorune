@@ -32,7 +32,6 @@ hako_source:
   lang/src/compiler/lib/user_box_method_type_label_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_user_box_method_type_label_formatter_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

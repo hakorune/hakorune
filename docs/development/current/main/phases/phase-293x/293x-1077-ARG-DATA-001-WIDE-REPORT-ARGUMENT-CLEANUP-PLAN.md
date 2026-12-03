@@ -38,9 +38,7 @@ docs/development/current/main/design/hako-alloc-wide-report-argument-cleanup-sso
 
 ## Validation
 
-```bash
-bash tools/checks/k2_wide_hako_alloc_wide_report_argument_cleanup_plan_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_hako_alloc_wide_report_argument_cleanup_plan_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Completed
 

@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-29cc/29cc-96-plugin-abi-loader-acceptance-lock-ssot.md
   - docs/development/current/main/phases/phase-29cc/29cc-98-plg03-counterbox-wave1-pilot-ssot.md
   - docs/development/current/main/phases/phase-29cc/README.md
-  - tools/plugin_v2_smoke.sh
   - tools/smoke_plugins.sh
   - tools/smokes/v2/profiles/integration/apps/archive/phase134_plugin_best_effort_init.sh
   - tools/checks/windows_wsl_cmd_smoke.sh
@@ -28,10 +27,8 @@ Quick (daily):
 1. `cargo check --bin hakorune`
 2. `bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only bq`
 3. `bash tools/smokes/v2/profiles/integration/apps/archive/phase134_plugin_best_effort_init.sh`
-4. `bash tools/checks/phase29y_derust_blocker_sync_guard.sh`
 
 Milestone:
-1. `bash tools/plugin_v2_smoke.sh`
 2. `bash tools/smoke_plugins.sh`
 3. `bash tools/checks/windows_wsl_cmd_smoke.sh --build --cmd-smoke`
 
@@ -50,7 +47,6 @@ Quick:
 4. `phase29y_derust_blocker_sync_guard.sh` -> PASS
 
 Milestone:
-1. `tools/plugin_v2_smoke.sh` -> PASS
 2. `tools/smoke_plugins.sh` -> PASS
 3. `windows_wsl_cmd_smoke.sh --build --cmd-smoke` -> PASS
 
@@ -58,6 +54,8 @@ note:
 - `PLG-02-BFIX-01`（Ring0 未初期化）を解消した。
 - `PLG-02-BFIX-02`（legacy nyash binary exit=2）を解消した。
 - `tools/plugin_v2_smoke.sh` / `tools/smoke_plugins.sh` は `hakorune` 実行 + parser-stable fixture へ更新済み。
+
+注記(CD-1): `tools/plugin_v2_smoke.sh`(`fbe1774385`) は退役済み。
 
 ## 4. Blocker History
 

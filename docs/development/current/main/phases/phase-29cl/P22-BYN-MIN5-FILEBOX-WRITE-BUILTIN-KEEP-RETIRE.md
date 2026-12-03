@@ -36,7 +36,6 @@ Related:
 1. `PYTHONPATH=src/llvm_py:. python3 -m unittest src.llvm_py.tests.test_method_fallback_tail src.llvm_py.tests.test_boxcall_plugin_invoke_args`
 2. `cargo test -p nyash_kernel filebox_ -- --nocapture`
 3. `bash tools/checks/phase29cl_by_name_mainline_guard.sh`
-4. `bash tools/checks/phase29cl_by_name_surrogate_archive_guard.sh`
 5. `bash tools/smokes/v2/profiles/integration/apps/phase29cl_by_name_lock_vm.sh`
 6. `bash tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh`
 

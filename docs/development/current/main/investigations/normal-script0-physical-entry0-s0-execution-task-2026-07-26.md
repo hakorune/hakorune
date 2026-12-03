@@ -636,7 +636,6 @@ parent guard:
   tools/checks/lib/normal_source_plan0_guard.py
 
 new child helper only:
-  tools/checks/lib/normal_source_plan0_script_physical_guard.py
 ```
 
 The parent is already near 800 lines; it receives one import and one call.
@@ -673,8 +672,6 @@ cargo test -q --lib canonical_core_dispatch_script_
 cargo test -q --lib source_entry_vm_raw_adapter
 
 tools/checks/run_row_guard.sh --only normal-source-plan0
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_body0_s0_guard.py
-python3 tools/checks/lib/entry_result_projection0_s3_execution_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

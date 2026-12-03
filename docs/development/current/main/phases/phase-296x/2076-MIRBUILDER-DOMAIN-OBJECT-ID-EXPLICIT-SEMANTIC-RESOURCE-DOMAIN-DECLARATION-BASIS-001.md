@@ -50,10 +50,7 @@ subaxis_selection_ready_for_inventory = 1
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_domain_object_id_lane_guard.sh \
-  explicit_semantic_resource_domain_declaration_basis
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_domain_object_id_lane_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Output
 

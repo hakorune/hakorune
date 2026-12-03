@@ -104,7 +104,6 @@ product_nyrt_entry_changed=0
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/coreplan_varmap_boundary_inventory_guard.sh
 bash tools/checks/coreplan_phi_binding_boundary_guard.sh
-bash tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh
 ```
 
 ## Acceptance

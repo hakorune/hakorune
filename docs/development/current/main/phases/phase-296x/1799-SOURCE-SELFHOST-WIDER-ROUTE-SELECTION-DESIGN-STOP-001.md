@@ -11,7 +11,6 @@ Related:
   - docs/development/current/main/design/fixtures/rust-lifecycle/next-hako-adoption-candidate-selection-v0.json
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-blocked-recovery-diagnostic-v0.json
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-adoption-plan-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_design_stop_guard.sh
 ---
 
 # SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-DESIGN-STOP-001

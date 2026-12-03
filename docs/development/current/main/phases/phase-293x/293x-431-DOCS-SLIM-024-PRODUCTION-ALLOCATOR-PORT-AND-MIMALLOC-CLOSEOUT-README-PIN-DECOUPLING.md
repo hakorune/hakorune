@@ -39,7 +39,6 @@ semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_024_production_allocator_port_readme_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -53,6 +52,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_024_production_allocator_port_readme_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

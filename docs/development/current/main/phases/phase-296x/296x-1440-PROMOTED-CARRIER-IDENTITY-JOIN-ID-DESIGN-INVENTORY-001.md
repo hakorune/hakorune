@@ -20,7 +20,6 @@ This row does not implement a production `CarrierVar.join_id` producer.
 
 ```text
 design_doc=docs/development/current/main/design/promoted-carrier-identity-join-id-design-inventory.md
-guard=tools/checks/rust_lifecycle_promoted_carrier_identity_inventory_guard.sh
 ```
 
 ## Inventory Result
@@ -49,9 +48,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_promoted_carrier_identity_inventory_guard.sh
-bash tools/checks/rust_lifecycle_join_id_vocabulary_guard.sh
-bash tools/checks/rust_lifecycle_trim_route_lowering_decision_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 cargo check -q --lib

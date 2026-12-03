@@ -23,7 +23,6 @@ Create:
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-adapter-verifier-result-v0.json
-tools/checks/rust_lifecycle_variable_context_adapter_verifier_guard.sh
 ```
 
 The fixture must check adapter facts against these plan surfaces:
@@ -49,7 +48,6 @@ MirBuilder-wide lifecycle parity
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-adapter-verifier-result-v0.json
-tools/checks/rust_lifecycle_variable_context_adapter_verifier_guard.sh
 ```
 
 ## Result
@@ -91,7 +89,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_variable_context_adapter_verifier_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

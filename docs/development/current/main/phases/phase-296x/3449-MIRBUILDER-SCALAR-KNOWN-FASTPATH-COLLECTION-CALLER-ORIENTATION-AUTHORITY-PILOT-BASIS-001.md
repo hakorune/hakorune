@@ -73,7 +73,4 @@ source_selfhost_claim = 0
 
 ## Guard
 
-```text
-python3 tools/rust_lifecycle/mirbuilder_scalar_known_fastpath_collection_caller_orientation_authority_pilot_basis.py --check
-bash tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
-```
+注記(CD-1): `tools/rust_lifecycle/mirbuilder_scalar_known_fastpath_collection_caller_orientation_authority_pilot_basis.py`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_source_selfhost_family_guard.sh`(`89ab0e5a73`) は退役済み。

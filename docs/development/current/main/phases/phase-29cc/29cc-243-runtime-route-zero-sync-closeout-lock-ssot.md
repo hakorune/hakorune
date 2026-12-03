@@ -29,7 +29,6 @@ de-rust runtime lane を monitor-only へ戻す。
 ## Evidence (2026-02-28)
 
 1. `tools/checks/dev_gate.sh quick` -> PASS
-2. `bash tools/checks/phase29y_derust_blocker_sync_guard.sh` -> PASS
 3. `bash tools/checks/phase29cc_runtime_execution_path_zero_guard.sh` -> PASS
 4. `bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh` -> PASS
 5. `bash tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh` -> PASS

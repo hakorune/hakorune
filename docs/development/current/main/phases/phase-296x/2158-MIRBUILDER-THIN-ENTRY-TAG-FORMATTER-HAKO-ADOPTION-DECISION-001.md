@@ -26,7 +26,6 @@ hako_source:
   lang/src/compiler/lib/thin_entry_tag_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_thin_entry_tag_formatter_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

@@ -148,7 +148,6 @@ Evidence commands:
 
 ```text
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib parser::normal_callable_program_source
-bash tools/checks/parser_normal_root_preservation_a_i0_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

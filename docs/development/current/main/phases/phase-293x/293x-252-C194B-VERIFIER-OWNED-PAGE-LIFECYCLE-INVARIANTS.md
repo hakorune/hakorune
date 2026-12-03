@@ -75,6 +75,5 @@ if the M207 lifecycle surface is present:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_page_lifecycle_verifier_invariants_guard.sh
 cargo test -q hako_alloc_page_lifecycle
 ```

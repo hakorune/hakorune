@@ -54,9 +54,7 @@ runner_semantic_owner = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_source_selfhost_post_rerun_006_next_lane_selector_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_source_selfhost_post_rerun_006_next_lane_selector_guard.sh`(`89ab0e5a73`) は退役済み。
 
 The guard verifies that the selector chooses only
 `MIRBUILDER-UNCONVERTED-SURFACE-REPORT-RERUN-002`, and that Source Selfhost

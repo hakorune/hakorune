@@ -30,6 +30,8 @@ MIMAP-035A:
   MIMAP-035A, while provider/host replacement and broader lifecycle surfaces
   remain inactive.
 
+注記(CD-1): `tools/checks/k2_wide_mimalloc_post_huge_unreserve_closeout_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Stop Lines
 
 - Do not add allocator behavior.
@@ -48,7 +50,6 @@ MIMAP-035A:
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_post_huge_unreserve_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -65,7 +66,6 @@ host allocator replacement.
 closeout SSOT:
   docs/development/current/main/design/mimalloc-post-huge-unreserve-closeout-ssot.md
 guard:
-  tools/checks/k2_wide_mimalloc_post_huge_unreserve_closeout_guard.sh
 ```
 
 The landed row reconciles the unreserve lane after MIMAP-034A/MIMAP-035A. It

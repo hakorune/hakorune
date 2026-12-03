@@ -93,7 +93,6 @@ all touched source files < 800 lines
 Required commands:
 
 ```bash
-bash tools/checks/hako_parser_box_declaration_h1_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -147,14 +146,7 @@ changing declaration publication or parser connectivity.
 
 Focused evidence:
 
-```text
-bash tools/checks/hako_parser_box_declaration_h1_guard.sh
-  -> two Boxes independently start at member ordinal 0
-  -> cross-session/foreign Box/cursor rejection
-  -> live-cursor and double-finish rejection
-  -> parser_branch_connection=0
-  -> source_files_below_800=1
-```
+注記(CD-1): `tools/checks/hako_parser_box_declaration_h1_guard.sh`(`e75dffb406`) は退役済み。
 
 No parameter row, body result, H3 seal change, parser connection, or language
 acceptance landed in this row.

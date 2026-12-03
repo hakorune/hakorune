@@ -53,10 +53,6 @@ rejection, and stable diagnostics.
 ## Verification
 
 ```bash
-python3 tools/checks/lib/mirbuilder_core_complete0_guard.py
-python3 tools/checks/lib/normal_file_vm0_frontdoor_forge_guard.py
-python3 tools/checks/lib/entry_result_projection0_s3_owner_guard.py
-python3 tools/checks/lib/entry_result_projection0_s3_execution_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

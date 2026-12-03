@@ -46,8 +46,6 @@ This row does not change:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_usize_page_heap_capacity_guard.sh
-bash tools/checks/k2_wide_hako_alloc_usize_page_heap_block_size_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

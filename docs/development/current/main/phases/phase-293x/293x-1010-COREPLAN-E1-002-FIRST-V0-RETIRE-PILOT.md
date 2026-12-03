@@ -5,8 +5,6 @@ Scope: first one-v0 retire pilot.
 Related:
   - docs/development/current/main/workstreams/compiler-foundation-current.md
   - docs/development/current/main/phases/phase-293x/293x-1009-COREPLAN-E1-001-ACTIVE-V0-INVENTORY.md
-  - tools/checks/coreplan_first_v0_retire_guard.sh
-  - tools/checks/coreplan_active_v0_inventory_guard.sh
   - src/mir/builder/control_flow/plan/REGISTRY.md
   - src/mir/builder/control_flow/plan/LEGACY_V0_BOUNDARY.md
 ---
@@ -62,10 +60,7 @@ No new route, source shape, or fallback was added.
 
 ## Guard
 
-```bash
-bash tools/checks/coreplan_first_v0_retire_guard.sh
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
-```
+注記(CD-1): `tools/checks/coreplan_first_v0_retire_guard.sh`(`e75dffb406`)・`tools/checks/coreplan_active_v0_inventory_guard.sh`(`e75dffb406`) は退役済み。
 
 The first guard checks that:
 

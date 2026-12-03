@@ -51,7 +51,6 @@ uses rawbuf -> hako.rawbuf
 
 ```text
 cargo test -q --lib source_declared_uses_emit_canonical_capability_plan_ids
-bash tools/checks/k2_wide_uses_capability_plan_mapping_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -73,7 +72,6 @@ owner:
   src/mir/effect_capability_plan.rs
 
 guard:
-  tools/checks/k2_wide_uses_capability_plan_mapping_guard.sh
 ```
 
 Declared source `uses` metadata now maps to canonical MIR ids:
@@ -98,7 +96,6 @@ backend execution inactive
 ```text
 cargo test -q --lib source_declared_uses_emit_canonical_capability_plan_ids
 cargo test -q --lib mir_transports_low_level_declared_uses_as_capability_plan_ids
-bash tools/checks/k2_wide_uses_capability_plan_mapping_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

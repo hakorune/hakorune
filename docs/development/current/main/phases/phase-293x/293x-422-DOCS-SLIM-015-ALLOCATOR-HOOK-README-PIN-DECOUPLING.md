@@ -37,7 +37,6 @@ hook, dry-run, or activation semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_015_allocator_hook_readme_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -50,6 +49,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_015_allocator_hook_readme_pin_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

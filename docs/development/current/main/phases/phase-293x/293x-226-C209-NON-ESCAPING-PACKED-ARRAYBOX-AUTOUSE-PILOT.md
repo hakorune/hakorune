@@ -77,7 +77,6 @@ returns the existing unmaterialized diagnostic for inline-record storage.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_arraybox_inline_record_autouse_pilot_guard.sh
 cargo test -q mir::array_record_packed_autouse_pilot
 cargo test -q boxes::array::tests::inline_record_autouse_pilot_reads_i64_columns_without_materializing
 ```

@@ -43,7 +43,6 @@ guard prevents active blocker regression to the stale design stop
 ## Acceptance
 
 ```text
-bash tools/checks/rust_lifecycle_current_state_pointer_realign_guard.sh = green
 bash tools/checks/current_state_pointer_guard.sh = green
 task-order line count <= 800
 git diff --check = green

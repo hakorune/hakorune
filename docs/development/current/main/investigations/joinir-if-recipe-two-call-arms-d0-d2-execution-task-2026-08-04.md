@@ -94,7 +94,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_contract -- --test-threads=
 RUSTFLAGS='-Awarnings' cargo test -q --lib direct_call -- --test-threads=1
 cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 The compiler contract references were updated in
@@ -131,7 +130,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_contract -- --test-threads=
 RUSTFLAGS='-Awarnings' cargo test -q --lib direct_call -- --test-threads=1
 cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 Also verify the production caller ledger remains unchanged:
@@ -175,7 +173,6 @@ Read-only evidence was collected with:
 ```text
 rg -n "VerifiedTrivialDirectCallV1::seal|claim_direct_call|direct_call::emit|physicalize_if_recipe_v1|verify_for_emission" src/mir
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 D1 closes without a code commit. The next row is D2 parity and candidate

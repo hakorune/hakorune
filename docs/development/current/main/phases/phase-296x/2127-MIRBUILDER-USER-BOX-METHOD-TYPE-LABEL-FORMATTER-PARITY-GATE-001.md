@@ -25,14 +25,11 @@ hako_source:
   lang/src/compiler/lib/user_box_method_type_label_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_user_box_method_type_label_formatter_parity_gate.sh
 ```
 
 ## Acceptance
 
-```text
-bash tools/checks/rust_lifecycle_mirbuilder_user_box_method_type_label_formatter_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_user_box_method_type_label_formatter_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected output contract:
 

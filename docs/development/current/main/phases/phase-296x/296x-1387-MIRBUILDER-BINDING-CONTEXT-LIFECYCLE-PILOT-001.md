@@ -72,7 +72,6 @@ converter_direct_ownership_policy_added=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_binding_context_pilot_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```
@@ -110,7 +109,6 @@ converter_emission_added=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_binding_context_pilot_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

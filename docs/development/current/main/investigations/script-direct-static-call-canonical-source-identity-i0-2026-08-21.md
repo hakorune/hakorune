@@ -127,8 +127,6 @@ effects. The next Source-only A task remains separate.
 
 - `cargo test --profile quick -p nyash-rust --lib source_plan_input -- --test-threads=1` — 20 passed.
 - `cargo check --profile quick -p nyash-rust` — passed; the repository's existing warning census remains baseline-only.
-- `bash tools/checks/script_direct_static_canonical_source_identity_guard.sh` — passed.
-- `bash tools/checks/routing_classification_completeness_guard.sh` — passed.
 - `bash tools/checks/current_state_pointer_guard.sh` and `git diff --check` — passed.
 - Touched Rust owners remain below 760 lines; no source reissue, Recipe/Join,
   physical, fallback, production caller, or performance claim was opened.

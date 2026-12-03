@@ -3,7 +3,6 @@ Status: Landed
 Date: 2026-04-26
 Scope: JoinIR route detector legacy surface no-regrowth guard
 Related:
-  - tools/checks/route_detector_legacy_surface_guard.sh
   - tools/checks/dev_gate.sh
   - docs/tools/check-scripts-index.md
   - src/mir/loop_route_detection/mod.rs
@@ -25,9 +24,7 @@ classification behavior.
 
 Added:
 
-```text
-tools/checks/route_detector_legacy_surface_guard.sh
-```
+注記(CD-1): `tools/checks/route_detector_legacy_surface_guard.sh`(`de9df6f8a9`) は退役済み。
 
 The guard rejects:
 
@@ -68,7 +65,6 @@ surface closed while moving files.
 ## Validation
 
 ```bash
-bash tools/checks/route_detector_legacy_surface_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

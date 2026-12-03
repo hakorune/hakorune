@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-295x/295x-23-MIMALLOC-COMPARISON-MIXED-SIZE-CLOSEOUT.md
   - docs/development/current/main/phases/phase-294x/294x-58-MIMALLOC-COMPARISON-HUGE-OSVM-SLICE-PILOT.md
   - apps/hako-alloc-mimalloc-comparison-huge-osvm-slice-proof/main.hako
-  - tools/checks/k2_wide_phase295x_huge_ish_workload_seam_selection_guard.sh
 ---
 
 # 295x-24 Mimalloc Comparison Huge-Ish Workload Seam Selection
@@ -85,7 +84,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_huge_ish_workload_seam_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

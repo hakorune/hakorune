@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/block_contract_kind_label_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_block_contract_kind_label_formatter_parity_gate.sh
 ```
 
 ## Non-Claims

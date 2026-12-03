@@ -300,3 +300,5 @@ The reusable acceptance guard is
 one root co-seal issuer, one unified root field through retained/Prepared/
 VerifiedFinal source, A-only Script rows, explicit A discard with AppReady
 reject, no root reclassification/fallback, and the 760-line boundary.
+
+注記(CD-1): `tools/checks/frontend_main_app_entry_transport_i0_guard.sh`(`b0a9e849eb`) は退役済み。

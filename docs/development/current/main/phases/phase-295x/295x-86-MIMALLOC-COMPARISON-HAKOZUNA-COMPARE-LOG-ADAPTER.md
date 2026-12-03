@@ -3,7 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: adapt hakmem hakozuna_compare logs into phase-295x-style evidence.
 Related:
-  - tools/allocator/hakmem_hakozuna_compare_log_adapter.py
   - /home/tomoaki/git/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034633
 ---
 
@@ -25,6 +24,8 @@ output_contract=hakmem-external-hakozuna-compare-log-adapter-v0
 dataset_role=external-historical-benchmark-corpus
 winner_claim=0
 ```
+
+注記(CD-1): `tools/allocator/hakmem_hakozuna_compare_log_adapter.py`(`628ea6be17`) は退役済み。
 
 The adapter extracts:
 
@@ -63,8 +64,6 @@ provider/DLL/replacement/hook/global allocator seams.
 ## Verification
 
 ```bash
-python3 -m py_compile tools/allocator/hakmem_hakozuna_compare_log_adapter.py
-tools/allocator/hakmem_hakozuna_compare_log_adapter.py --in /home/tomoaki/git/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034633/hakozuna_compare_20260118_034633_mimalloc_e165faccc.log
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

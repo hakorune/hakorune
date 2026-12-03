@@ -280,7 +280,6 @@ src/mir/builder/raw_invocation_source_transport.rs
 Evidence edits:
 
 ```text
-tools/checks/manifests/raw_public_cutover_caller_manifest_v1.json
 tools/checks/lib/
   cut0_i0_root0_raw_source0_lower_root_post0_public_ingress0_guard.py
 existing module-local tests only

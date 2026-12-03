@@ -20,7 +20,6 @@ This row is docs-only. It does not rewrite resolution code.
 
 ```text
 design_doc=docs/development/current/main/design/condition-binding-resolution-rewrite-design.md
-guard=tools/checks/rust_lifecycle_condition_binding_resolution_design_guard.sh
 ```
 
 ## Decision
@@ -48,8 +47,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_condition_binding_resolution_design_guard.sh
-bash tools/checks/rust_lifecycle_condition_binding_promoted_identity_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 cargo check -q --lib

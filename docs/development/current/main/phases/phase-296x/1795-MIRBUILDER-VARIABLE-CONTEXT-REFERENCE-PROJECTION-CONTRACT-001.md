@@ -6,7 +6,6 @@ Scope: Fix the VariableContext Rust reference to Hako projection contract.
 Related:
   - docs/development/current/main/phases/phase-296x/1794-SOURCE-SELFHOST-POST-VARIABLE-CONTEXT-EXPLICIT-MUTATION-RESOLUTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-reference-projection-contract-v0.json
-  - tools/checks/rust_lifecycle_variable_context_reference_projection_contract_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-REFERENCE-PROJECTION-CONTRACT-001

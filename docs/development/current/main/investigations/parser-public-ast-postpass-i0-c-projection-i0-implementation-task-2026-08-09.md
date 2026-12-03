@@ -110,6 +110,8 @@ The implementation is represented by `BuildGateProjectionOutputV1` and the
 focused `build_cfg/projection_tests.rs` slice; the
 projection contains no `eval_build_predicate` call and no old generic prune.
 
+注記(CD-1): `tools/checks/parser_public_ast_postpass_i0_c_projection_i0_guard.sh`(`e75dffb406`) は退役済み。
+
 Post-closeout correction (2026-08-09): structural BuildGate nodes parsed
 inside method/function bodies are not top-level source-ledger entries. The
 parser now attaches `gate_id`/`source_path` to the decision observation only

@@ -22,7 +22,6 @@ next_slice_token = MIRBUILDER-MINIMAL-EXECUTION-PATH-COMPLETION-DESIGN-STOP-001
 
 ## Source Authority
 
-- `tools/rust_lifecycle/mirbuilder_minimal_execution_path_selection.py`
 - `docs/development/current/main/design/fixtures/rust-lifecycle/minimal-mirbuilder-execution-path-semantic-closure-report-v0.json`
 
 ## Decision Needed

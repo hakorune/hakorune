@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-269-HAKO-ALLOC-USIZE-NEXT-FIELD-GROUP-SELECTION.md
   - docs/development/current/main/phases/phase-294x/294x-268-MIMALLOC-COMPARISON-VSLICE-PAGE-HEAP-USIZE-REFRESH.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_page_heap_usize_refresh_guard.sh
 ---
 
 # 294x-270 Phase 294x Usize Comparison Closeout
@@ -52,9 +51,7 @@ semantic contract:
 
 The closeout reuses:
 
-```text
-tools/checks/k2_wide_hako_alloc_mimalloc_comparison_page_heap_usize_refresh_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_hako_alloc_mimalloc_comparison_page_heap_usize_refresh_guard.sh`(`628ea6be17`) は退役済み。
 
 That guard composes:
 
@@ -76,7 +73,6 @@ or execution seam, not to keep migrating unrelated `usize` fields.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase294x_usize_comparison_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

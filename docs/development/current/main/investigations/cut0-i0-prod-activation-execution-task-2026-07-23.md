@@ -654,6 +654,8 @@ The dedicated guard is
 row closes, the next boundary is atomic CUT0/G0; production consumers remain
 zero until that single activation patch.
 
+注記(CD-1): `tools/checks/lib/cut0_i0_prod_activation_post_failure0_guard.py`(`31c882b690`) は退役済み。
+
 ### POST-FAILURE0-NATURAL-P0 closeout (2026-07-23)
 
 NF-prime-r1 is closed as a disconnected natural-failure proof. The real

@@ -25,14 +25,11 @@ hako_source:
   lang/src/compiler/lib/placement_effect_tag_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_placement_effect_tag_formatter_parity_gate.sh
 ```
 
 ## Acceptance
 
-```text
-bash tools/checks/rust_lifecycle_mirbuilder_placement_effect_tag_formatter_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_placement_effect_tag_formatter_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected output contract:
 

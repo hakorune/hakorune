@@ -125,9 +125,7 @@ python3 tools/rust_lifecycle/generate_mapload_scalar_i64_caller_orientation_cont
   > /tmp/mapload_scalar_i64_caller_orientation_contract.rs
 cmp /tmp/mapload_scalar_i64_caller_orientation_contract.rs \
   src/mir/generic_method_route_plan/generated/mapload_scalar_i64_caller_orientation_contract.rs
-bash tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_mapload_caller_orientation_contract_artifact_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
 cargo check -q
 ```
 

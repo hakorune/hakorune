@@ -132,6 +132,8 @@ Status: planning（設計＋観測レイヤ追加／挙動は変えない）
   - Stage‑B ハーネスの SSA/PHI 検証を `ControlForm` 経由で行う Rust テストをどう設計するかをまとめる。
   - Stage‑B 側の .hako LoopSSA（`lang/src/compiler/builder/ssa/loopssa.hako`）が、LoopForm v2 / ControlForm の設計と齟齬を起こさないように、必要な制約・前提条件を明記する。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ### F‑6: .hako 側 ControlFormBox（Layer 2 の箱）定義
 
 - 目的:
@@ -214,6 +216,8 @@ Status: planning（設計＋観測レイヤ追加／挙動は変えない）
    - テスト/スモーク:
      - `mir_stage1_using_resolver_*` / `mir_loopform_exit_phi.rs` / `mir_stageb_loop_break_continue.rs` / `tools/test_stageb_min.sh` を回しつつ、
        ControlForm トレースが panic せずに構造ログだけを出すことを確認する。
+
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
 
 2. **Option B: Conservative PHI ↔ ControlForm の統合（別フェーズ: 25.1g 想定）**
    - ねらい:

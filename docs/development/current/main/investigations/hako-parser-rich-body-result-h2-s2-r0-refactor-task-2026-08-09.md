@@ -81,8 +81,6 @@ owner README and task receipt updated in the same commit
 At minimum:
 
 ```bash
-bash tools/checks/hako_parser_box_declaration_h1_guard.sh
-bash tools/checks/hako_parser_parameter_list_h2_s1_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/naming_charter_guard.sh
 ```

@@ -321,9 +321,7 @@ or claim that parent green. The focused Return helper is the cell gate.
 
 Extend the existing:
 
-```text
-tools/checks/mirbuilder_inplace_replacement_guard.sh
-```
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
 
 Do not add a per-cell guard.
 
@@ -453,7 +451,6 @@ from callable_result_i0_site0_r0_expr0_spine0_stmt0_return import check_ret0_s0
 print(check_ret0_s0(Path(".")))
 PY
 
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

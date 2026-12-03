@@ -38,10 +38,8 @@ entrypoints.
 | `tools/build_plugins_all.sh` | P51 non-goal | build helper | keep until plugin-build owner retires it |
 | `tools/build_llvm.ps1` | Windows LLVM wrappers | platform build helper | keep until Windows LLVM owner retires it |
 | `tools/build_aot.ps1` | README / guide refs | legacy/platform build helper | hold; classify before archive |
-| `tools/build_python_aot.sh` | example / migration-plan refs | legacy build helper | hold; depends on old AOT route |
-| `tools/native_llvm_builder.py` | called by `ny_mir_builder.sh` | backend canary | hold; capsule-classify before archive |
-| `tools/phi_trace_run.sh` | PHI troubleshooting guide | debug probe | hold; move only with PHI trace owner decision |
-| `tools/mir13-migration-helper.sh` | old refactor roadmap mention | historical migration helper | archive now |
+| `tools/compat/native_llvm_builder.py` | called by `ny_mir_builder.sh` | backend canary | hold; capsule-classify before archive |
+| `tools/debug/phi/phi_trace_run.sh` | PHI troubleshooting guide | debug probe | hold; move only with PHI trace owner decision |
 
 ## Decision
 
@@ -51,18 +49,19 @@ entrypoints.
   `tools/archive/manual-tools/mir13-migration-helper.sh`.
 - Repoint the remaining refactoring roadmap mention to the archived helper.
 
+注記(CD-1): `tools/mir13-migration-helper.sh`(`ef62800030`)・`tools/archive/manual-tools/mir13-migration-helper.sh`(`ef62800030`) は退役済み。
+
 ## Non-goals
 
 - Do not archive the CI/golden MIR chain.
 - Do not archive Windows LLVM or AOT build helpers in this slice.
-- Do not archive `tools/native_llvm_builder.py`; it is still called by
+- Do not archive `tools/compat/native_llvm_builder.py`; it is still called by
   `tools/ny_mir_builder.sh` under the native LLVM backend route.
 - Do not change compiler or backend behavior.
 
 ## Acceptance
 
 ```bash
-bash -n tools/archive/manual-tools/mir13-migration-helper.sh
 ! test -e tools/mir13-migration-helper.sh
 ! rg -g '!docs/development/current/main/phases/phase-29cv/P52-ROOT-HELPER-PROTECTED-CATEGORY-POLICY.md' --fixed-strings \
   '`tools/mir13-migration-helper.sh`' \

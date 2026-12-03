@@ -7,7 +7,7 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-57-thin-rust-gate-pack-ssot.md
   - src/runner/route_orchestrator.rs
   - lang/src/vm/route_orchestrator_skeleton.hako
-  - tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh
 ---
 
 # Phase 29x X32: De-Rust Route Orchestrator Skeleton SSOT
@@ -36,7 +36,7 @@ Rust `route_orchestrator` が持つ VM lane 選択規則を `.hako` 側に最小
 
 Canonical command:
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`
 
 この smoke は 4 ケースで Rust と `.hako` の lane を比較する:
 
@@ -54,7 +54,7 @@ Canonical command:
 ## 4. Evidence (X32)
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`
 
 ## 5. Next Step
 

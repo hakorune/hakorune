@@ -12,6 +12,8 @@ Status: in-progress（.hako 側 LoopSSA 設計＋足場実装／Rust挙動は変
     ControlFormBox に loop/if の形を写し取るための API を導入する。
   - Stage‑B Test 2/3 の赤ログ（undefined ValueId / `%0`）は「再現と観測」まで（このフェーズで「必ず全部直す」とはしない）。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ## 現状（25.1g/25.1i 途中時点）
 
 - Rust:
@@ -20,7 +22,6 @@ Status: in-progress（.hako 側 LoopSSA 設計＋足場実装／Rust挙動は変
     - レガシー `build_loop_legacy` / 旧ヘルパーは削除済み（LoopForm v2 が唯一のループ構築経路）。
   - テスト:
     - `mir_loopform_exit_phi` / `mir_stage1_using_resolver_*` / `mir_stageb_loop_break_continue` 緑。
-    - `tools/test_stageb_min.sh`:
       - Test 1（直接 VM 実行）: 0 exit。
       - Test 2（Stage‑B 経由）: `BreakFinderBox.find_breaks/1` まわりで undefined ValueId(96)。
       - Test 3（MIR verify）: `%0` 由来の undefined value が残っている。
@@ -42,6 +43,8 @@ Status: in-progress（.hako 側 LoopSSA 設計＋足場実装／Rust挙動は変
       `using lang.compiler.parser.parser_box as ParserBox` への修正で解消。
     - 現在は `MIR compilation error: Undefined variable: trace` で停止しており、これは LoopSSA/PhiInjector 側の未実装ロジック由来として
       次フェーズ（25.1j 以降）のターゲットに残している。
+
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
 
 ## 方針（LoopSSA v2 / ControlFormBox 作戦）
 
@@ -104,6 +107,8 @@ Status: in-progress（.hako 側 LoopSSA 設計＋足場実装／Rust挙動は変
     - 例: `[loopssa] loop count=N`, `[loopssa/control] loop#i header=..., exit=..., body=[...]`
   - `.hako` 側ではまだ Exit PHI を ControlFormBox 経由にはしていないので、  
     「どの loop/exit に対してどんな breaks が検出されているか」を見るところまでで止める。
+
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
 
 ## このフェーズで「しない」こと
 

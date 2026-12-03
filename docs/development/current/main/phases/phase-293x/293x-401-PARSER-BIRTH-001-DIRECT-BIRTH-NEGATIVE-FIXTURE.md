@@ -43,7 +43,6 @@ box Page {
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_parser_birth_direct_call_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -59,11 +58,12 @@ tools/checks/dev_gate.sh quick
   accepted.
 - Added `tools/checks/k2_wide_parser_birth_direct_call_guard.sh`.
 
+注記(CD-1): `tools/checks/k2_wide_parser_birth_direct_call_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Evidence
 
 ```text
 cargo test -q --lib parser_birth_
-bash tools/checks/k2_wide_parser_birth_direct_call_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

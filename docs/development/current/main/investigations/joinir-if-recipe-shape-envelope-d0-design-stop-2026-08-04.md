@@ -183,7 +183,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_selected -- --test-threads=
 RUSTFLAGS='-Awarnings' cargo test -q --lib resolved_lowering -- --test-threads=1        # 130 passed
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 No new recipe profile, lowerer branch, route/retry edge, PHI writer, or
@@ -300,7 +299,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_selected_implicit_fallthrou
 RUSTFLAGS='-Awarnings' cargo test -q --lib resolved_lowering -- --test-threads=1  # 130 passed
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 The evidence is intentionally limited to the whole-compile candidate boundary:
@@ -329,7 +327,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_candidate_discards_after_la
 RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_selected_implicit_fallthrough_uses_header_baseline_phi_input -- --test-threads=1
 cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 The next task is design-only `JOINIR-IF-RECIPE-TWO-CALL-ARMS0-D0`. After any

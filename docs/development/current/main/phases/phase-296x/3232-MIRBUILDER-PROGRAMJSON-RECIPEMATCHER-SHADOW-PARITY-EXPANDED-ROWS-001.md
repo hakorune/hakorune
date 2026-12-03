@@ -49,9 +49,7 @@ local_loop_body_if_branch_return_count_wide_step
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_shadow_parity_expanded_rows_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_shadow_parity_expanded_rows_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

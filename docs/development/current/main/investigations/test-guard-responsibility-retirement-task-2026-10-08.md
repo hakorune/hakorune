@@ -92,6 +92,8 @@ merely because they share a contract.
 | CI consumer | `min-gate.yml` calls the registry inventory check; this is not evidence that CI executes the import guard |
 | Public navigation | check-scripts index and facade contract; historical compatibility names have separate tombstone rules |
 
+注記(CD-1): `tools/checks/mir_root_import_hygiene_guard.sh`(`b446ed7a3a`) は退役済み。
+
 Retain export-allowlist and module-manifest acceptance plus all four import
 rejection obligations: wildcard imports in `src tests`; semantic metadata root
 paths in `src/mir src/runner`; detection-helper root callers in `src/mir`; internal
@@ -276,6 +278,8 @@ handoff in the app-bundle card. Return to that exact unfinished row after cleanu
 | TR-5a | `src/mir/resolved_semantics/home_prefix_source_loop_tests.rs`, its test-only re-exports and existing caller in `ordinary_new_initializer_expression_tests.rs` | Check the asserted source/Recipe obligations against the existing end-to-end Loop case. Consolidate genuinely duplicated assertions/setup; narrow unnecessary test-only re-export chains and retire a helper only when its necessary obligations are retained. Do not delete authority/identity/cleanup checks solely because they are internal. No replacement hook/test file. |
 | TR-5b | Current field-array read family: `src/mir/compiler/normal_default_pipeline/published_backend_view/array_i64_field_call_tests.rs` and `src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_pending_tests.rs` | Review current added cases against existing source/result/publication evidence; consolidate a proven equivalent case or fixture and remove its redundant setup/assertions/helper. Preserve independent source-authority, final-MIR and external execution boundaries, Get element/index proof and Count empty/nonempty behavior. No new test names/files/hooks. |
 | TR-6 | Existing `tools/checks/k2_wide_phase296x_array_slot_nativedirect_lowering_readiness_inventory_guard.sh` and `tools/checks/k2_wide_phase296x_array_slot_nativedirect_lowering_readiness_refresh_after_constructor_guard.sh` | Check their real gate/registry/manual callers and contract content. Merge only equivalent enduring checks into an existing owner; delete an obsolete completed-row pin/entry and switch its actual callers. If not equivalent or still required, record that finding and select one adjacent obsolete entry, rather than weaken coverage or add a wrapper. |
+
+注記(CD-1): `tools/checks/k2_wide_phase296x_array_slot_nativedirect_lowering_readiness_inventory_guard.sh`(`73bc3089ff`)・`tools/checks/k2_wide_phase296x_array_slot_nativedirect_lowering_readiness_refresh_after_constructor_guard.sh`(`73bc3089ff`) は退役済み。
 
 For each task inspect only this family. Record a short removed→retained mapping
 and scoped before/after diff in this card, including test code/parameter rows

@@ -81,7 +81,6 @@ docs/development/current/main/investigations/
 src/mir/builder/README.md
 src/mir/builder/stmts/README.md
 src/mir/builder/control_flow/plan/REGISTRY.md
-tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 Inspect source and existing tests directly. Historical phase names, old task

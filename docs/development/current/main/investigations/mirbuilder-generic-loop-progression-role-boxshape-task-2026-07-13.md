@@ -248,7 +248,6 @@ authority. A0 changes no parser source and no generic-loop acceptance.
 Executable evidence:
 
 ```text
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
   a0_structural_fixtures=green
   clean_head_contract_pin=known_red
   parser_source_change=0
@@ -311,7 +310,6 @@ Evidence:
 cargo test -q progression_role --lib
   6 passed
 
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
   a1_pure_candidate_observation=green
   generic_loop_acceptance_change=0
   clean_head_contract_pin=known_red

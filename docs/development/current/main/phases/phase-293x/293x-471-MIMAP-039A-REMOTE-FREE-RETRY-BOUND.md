@@ -43,7 +43,6 @@ with a named owner method.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_remote_free_retry_bound_guard.sh
 bash tools/checks/k2_wide_hako_alloc_remote_free_policy_exe_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
@@ -62,7 +61,6 @@ owner:
 proof app:
   apps/hako-alloc-remote-free-policy-proof/main.hako
 guard:
-  tools/checks/k2_wide_hako_alloc_remote_free_retry_bound_guard.sh
 ```
 
 Closeout:

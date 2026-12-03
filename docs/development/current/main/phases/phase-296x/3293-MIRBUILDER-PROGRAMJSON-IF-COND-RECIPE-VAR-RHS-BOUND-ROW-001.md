@@ -28,6 +28,4 @@ reader's Var rhs bound output.
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_if_cond_recipe_var_rhs_bound_row_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_if_cond_recipe_var_rhs_bound_row_gate.sh`(`89ab0e5a73`) は退役済み。

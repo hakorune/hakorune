@@ -39,7 +39,6 @@ process allocator path changes.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_mem_threadsafe_abi_guard.sh
 bash tools/checks/k2_wide_hako_mem_runtime_decl_guard.sh
 bash tools/checks/k2_wide_hako_mem_extern_pure_first_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
@@ -62,7 +61,6 @@ tools/checks/dev_gate.sh quick
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_mem_threadsafe_abi_guard.sh
 bash tools/checks/k2_wide_hako_mem_runtime_decl_guard.sh
 bash tools/checks/k2_wide_hako_mem_extern_pure_first_guard.sh
 bash tools/checks/current_state_pointer_guard.sh

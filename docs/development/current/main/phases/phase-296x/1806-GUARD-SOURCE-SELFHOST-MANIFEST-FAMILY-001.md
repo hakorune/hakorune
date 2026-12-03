@@ -24,7 +24,6 @@ manifest:
     source-selfhost-family-guard-manifest-v0.json
 
 guard:
-  tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
 ```
 
 ## Acceptance

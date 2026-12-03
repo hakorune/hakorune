@@ -250,7 +250,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib direct_call -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_candidate_abort_d2_tests -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 These are future acceptance commands, not evidence that the Call-RHS shape

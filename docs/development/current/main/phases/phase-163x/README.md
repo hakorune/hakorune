@@ -287,6 +287,8 @@
     8. next ready task: `phase-29bq selfhost mirbuilder failure-driven`
     9. keep `where` / enum methods / full monomorphization in backlog
 
+注記(CD-1): `tools/smokes/v2/profiles/integration/phase163x/phase163x_boundary_sum_metadata_keep_min.sh`(`d7c919caea`)・`tools/smokes/v2/profiles/integration/phase163x/phase163x_boundary_user_box_metadata_keep_min.sh`(`d7c919caea`) は退役済み。
+
 ## Fixed Task Order
 
 1. keep `field_decls` as authority and stop treating names-only `fields` as design truth

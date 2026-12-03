@@ -5,9 +5,6 @@ Scope: close out the no-winner mimalloc comparison summary.
 Blocker: MIMALLOC-COMPARISON-SUMMARY-NO-WINNER-CLOSEOUT-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-168-MIMALLOC-COMPARISON-SUMMARY-NO-WINNER.md
-  - tools/allocator/mimalloc_comparison_summary_no_winner.py
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_summary_no_winner_guard.sh
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_summary_no_winner_closeout_guard.sh
 ---
 
 # 294x-169 Mimalloc Comparison Summary No-Winner Closeout
@@ -59,7 +56,6 @@ This closeout does not open:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_summary_no_winner_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

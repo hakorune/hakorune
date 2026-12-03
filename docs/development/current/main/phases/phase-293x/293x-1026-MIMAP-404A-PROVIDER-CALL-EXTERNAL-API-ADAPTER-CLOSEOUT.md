@@ -43,7 +43,6 @@ or a later provider-call closeout pack.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_provider_call_external_api_adapter_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

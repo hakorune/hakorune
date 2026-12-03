@@ -10,7 +10,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1800-SOURCE-SELFHOST-RUNNER-AND-ROUTE-TASK-BREAKDOWN-001.md
   - docs/development/current/main/phases/phase-296x/1801-SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-BASIS-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-wider-route-selection-resolution-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_resolution_guard.sh
 ---
 
 # SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-RESOLUTION-001

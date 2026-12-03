@@ -42,6 +42,5 @@ Planning validation is L0.
 
 ## Evidence
 
-- `bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_execution_plan_guard.sh`
 - `bash tools/checks/current_state_pointer_guard.sh`
 - `git diff --check`

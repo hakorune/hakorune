@@ -5,7 +5,6 @@ Scope: close empty exact-EXE footprint diagnostic and select runtime RSS checkpo
 Blocker: MIMALLOC-COMPARISON-HAKO-EMPTY-EXE-FOOTPRINT-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-38-MIMALLOC-COMPARISON-HAKO-EMPTY-EXE-FOOTPRINT-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_hako_empty_exe_footprint_closeout_guard.sh
 ---
 
 # 295x-39 Mimalloc Comparison Hako Empty EXE Footprint Closeout
@@ -63,7 +62,6 @@ stress, OSVM page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_hako_empty_exe_footprint_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -85,7 +85,6 @@ tools/hako_emit_mir_json.sh --in app.hako --out app.mir.json
 
 ```text
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/pure_first_mir_artifact_exactness_guard.sh
 tools/checks/dev_gate.sh quick
 ```
 
@@ -104,9 +103,6 @@ Files:
 tools/smokes/v2/lib/emit_mir_route.sh
 tools/selfhost/lib/selfhost_build_direct.sh
 tools/checks/lib/pure_first_exe_guard.sh
-tools/checks/pure_first_mir_artifact_exactness_guard.sh
-tools/checks/pure_first_route_preflight_guard.sh
-tools/checks/canonical_mir_emit_route_guard.sh
 docs/tools/check-scripts-index.md
 ```
 
@@ -126,11 +122,7 @@ Behavior:
 Evidence:
 
 ```text
-bash -n tools/smokes/v2/lib/emit_mir_route.sh tools/selfhost/lib/selfhost_build_direct.sh tools/checks/lib/pure_first_exe_guard.sh tools/checks/pure_first_mir_artifact_exactness_guard.sh tools/checks/pure_first_route_preflight_guard.sh tools/checks/canonical_mir_emit_route_guard.sh
-bash tools/checks/canonical_mir_emit_route_guard.sh
-bash tools/checks/pure_first_mir_artifact_exactness_guard.sh
-bash tools/checks/pure_first_route_preflight_guard.sh
-bash tools/checks/selfhost_progress_diagnostics_guard.sh
+bash -n tools/smokes/v2/lib/emit_mir_route.sh tools/selfhost/lib/selfhost_build_direct.sh tools/checks/lib/pure_first_exe_guard.sh
 bash tools/checks/k2_wide_mimalloc_facade_huge_decommit_exe_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick

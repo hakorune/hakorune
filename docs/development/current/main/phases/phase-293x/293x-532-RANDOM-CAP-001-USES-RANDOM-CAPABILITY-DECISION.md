@@ -52,7 +52,6 @@ keeps cryptographic hardening claims inactive until a real entropy route exists.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_random_capability_contract_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -74,7 +73,6 @@ MIR owner:
 metadata carrier:
   FunctionMetadata.declared_capability_uses
 guard:
-  tools/checks/k2_wide_random_capability_contract_guard.sh
 ```
 
 The compiler now keeps source `uses random` as declaration-local capability
@@ -96,7 +94,6 @@ change is added.
 
 ```text
 cargo test -q --lib mir_transports_source_uses_random_as_metadata_only_capability_plan
-bash tools/checks/k2_wide_random_capability_contract_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

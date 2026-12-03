@@ -624,11 +624,7 @@ UNIFIED-CALL-PHYSICAL-RECEIPT0-S0
 
 Do not add a new per-row shell wrapper. Repair and consolidate:
 
-```text
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_arg0.py
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_route0.py
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py
-```
+注記(CD-1): `tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_arg0.py`(`e75dffb406`)・`tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_route0.py`(`e75dffb406`)・`tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py`(`e75dffb406`) は退役済み。
 
 These guards are baseline-red against the current blanket/moved module layout
 and are not acceptance evidence until repaired. Do not extend
@@ -651,10 +647,6 @@ cargo test -q --lib raw_callable_source_view
 After guard repair:
 
 ```bash
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_arg0.py
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_route0.py
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py
-python3 tools/checks/lib/callable_result_i64_catalog_s0.py
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

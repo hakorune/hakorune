@@ -15,10 +15,10 @@ Scope: phase29y の ABI / RC insertion / observability / optional GC entry を q
 - de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` の
   `Done Criteria × Gate Coverage Matrix`（X32/X33/X34/X35）を正本とする。
 - done 宣言時は次の 4 本を lane gate と別に replay する。
-  1. `tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh`
-  2. `tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh`
-  3. `tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh`
-  4. `tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh`
+  1. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`
+  2. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`
+  3. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`
+  4. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh`
 - 補助導線として `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1` を指定した quick gate は
   `phase29x_derust_done_matrix_vm.sh` を末尾で replay する（既定は OFF）。
 - 上記 toggle は診断/節目確認の補助であり、quick gate の日常契約を変更しない。

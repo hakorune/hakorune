@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-BASELINE-BREAKDOWN-SELECTION-
 Related:
   - docs/development/current/main/phases/phase-295x/295x-218-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-CLOSEOUT.md
   - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_baseline_breakdown_selection_guard.sh
 ---
 
 # 295x-219 Abandoned Heap Stress Baseline Breakdown Selection
@@ -60,7 +59,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_baseline_breakdown_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

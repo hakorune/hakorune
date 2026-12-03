@@ -81,7 +81,6 @@ abandoned heap stress.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_reuse_cycle_small_workload_contract_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

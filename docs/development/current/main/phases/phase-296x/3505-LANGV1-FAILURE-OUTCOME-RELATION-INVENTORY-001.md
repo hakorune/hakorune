@@ -249,7 +249,6 @@ python3 tools/docs/failure_outcome_site_inventory.py --check --strict
 python3 tools/docs/failure_outcome_semantic_site_graph.py --check
 python3 -m unittest tools/docs/test_failure_outcome_semantic_site_graph.py
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/docs_slim_001_archive_policy_guard.sh
 bash tools/checks/dev_gate.sh quick
 git diff --check
 ```

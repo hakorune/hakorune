@@ -146,7 +146,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_contract -- --test-threads=
 RUSTFLAGS='-Awarnings' cargo test -q --lib if_recipe_candidate_abort_d2_tests -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 The `vm-reference` success/parity gate is required for the production-shaped

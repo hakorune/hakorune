@@ -515,8 +515,6 @@ cargo test -q short_circuit_expression --lib
 cargo test -q located_legacy_lowering --lib
 cargo test -q located_short_circuit_lowering --lib
 cargo check -q
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0.py --binary-only
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

@@ -67,8 +67,6 @@ CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo test -j1 generic_g0 --lib
 72 passed; 0 failed
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo check -j2
 passed (existing warning baseline only)
-bash tools/checks/rust_mirbuilder_generic_g0_production_terminal_i1_guard.sh
-passed
 bash tools/checks/current_state_pointer_guard.sh
 passed
 git diff --check
@@ -114,8 +112,6 @@ Hardening evidence:
 ```text
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo test -j2 generic_g0
 74 passed; 0 failed
-bash tools/checks/rust_mirbuilder_generic_g0_production_terminal_i1_guard.sh
-passed
 bash tools/checks/current_state_pointer_guard.sh
 passed
 git diff --check

@@ -8,11 +8,11 @@ Related:
   - src/config/env/box_factory_flags.rs
   - src/box_factory/plugin.rs
   - tools/checks/dev_gate.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min1_plugin_exec_mode_lock_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min2_core_module_route_skip_lock_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min3_file_path_module_first_lock_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min4_math_net_compat_inventory_lock_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_contract_tests_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min1_plugin_exec_mode_lock_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min2_core_module_route_skip_lock_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min3_file_path_module_first_lock_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min4_math_net_compat_inventory_lock_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_contract_tests_vm.sh
 ---
 
 # 29cc-209 PLG-HM1 Core Module Provider Lock
@@ -46,11 +46,11 @@ Core plugin の脱Rustラインを、`dynamic ABI` を互換レーンとして�
    - `plugin-module-core8` へ昇格。
 
 ## Acceptance
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min1_plugin_exec_mode_lock_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min2_core_module_route_skip_lock_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min3_file_path_module_first_lock_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_min4_math_net_compat_inventory_lock_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_contract_tests_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min1_plugin_exec_mode_lock_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min2_core_module_route_skip_lock_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min3_file_path_module_first_lock_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_min4_math_net_compat_inventory_lock_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_contract_tests_vm.sh`
 - `tools/checks/dev_gate.sh plugin-module-core8-light`
 - `tools/checks/dev_gate.sh plugin-module-core8`
 

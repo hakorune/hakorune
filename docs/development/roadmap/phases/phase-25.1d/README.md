@@ -24,6 +24,8 @@ Status: planning（構造バグ切り出しフェーズ・挙動は変えない�
        - 期待: Stage‑B 最小サンプルのみを対象に Undefined Value が 0 件であること。
    - 目的: shell スクリプトに依存せず、`cargo test` ベースで Stage‑B 由来の MIR を検証できる足場を作る。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 2. **単一関数向け PHI スモークの追加**
    - 対象関数（Rust 側で直接 AST を組む／Hako を読む）:
      - `TestArgs.process(args)` 型: `if args != null { local n = args.length(); loop(i < n) { ... } }`

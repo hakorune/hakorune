@@ -121,6 +121,4 @@ Use these commands to confirm the closeout remains current:
 
 ```bash
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_design_stop_closeout_guard.sh
-bash tools/checks/rust_lifecycle_source_selfhost_local_candidate_selection_policy_guard.sh
 ```

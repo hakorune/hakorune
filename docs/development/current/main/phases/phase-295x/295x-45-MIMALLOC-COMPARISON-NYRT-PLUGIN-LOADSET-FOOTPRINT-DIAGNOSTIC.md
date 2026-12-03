@@ -21,9 +21,7 @@ Run a generated-config load-set diagnostic for the no-output exact-EXE.
 
 The diagnostic uses:
 
-```text
-tools/allocator/nyrt_plugin_loadset_footprint.py
-```
+注記(CD-1): `tools/allocator/nyrt_plugin_loadset_footprint.py`(`628ea6be17`) は退役済み。
 
 ## Interpretation
 

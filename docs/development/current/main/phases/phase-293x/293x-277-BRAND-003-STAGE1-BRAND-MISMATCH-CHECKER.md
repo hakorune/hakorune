@@ -28,9 +28,7 @@ Reject same-program brand argument mismatches before Program JSON v0 lowering.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_brand_mismatch_checker_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_brand_mismatch_checker_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next selected row
 

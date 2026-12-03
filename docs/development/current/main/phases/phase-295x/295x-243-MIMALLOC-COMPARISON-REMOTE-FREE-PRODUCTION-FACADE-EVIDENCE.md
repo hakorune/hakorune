@@ -5,8 +5,6 @@ Scope: run the smallest production-facing remote-free comparison evidence contra
 Blocker: MIMALLOC-COMPARISON-REMOTE-FREE-PRODUCTION-FACADE-EVIDENCE-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-242-MIMALLOC-COMPARISON-REMOTE-FREE-PRODUCTION-FACADE-CONTRACT-REFRESH.md
-  - tools/allocator/mimalloc_remote_free_production_facade_evidence_runner.py
-  - tools/checks/k2_wide_phase295x_mimalloc_remote_free_production_facade_evidence_guard.sh
 ---
 
 # 295x-243 Remote-Free Production Facade Evidence

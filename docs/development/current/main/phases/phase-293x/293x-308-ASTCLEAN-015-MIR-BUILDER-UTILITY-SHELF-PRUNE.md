@@ -25,8 +25,8 @@ MIR builder utility shelves should not preserve unused wrapper APIs behind `#[al
 
 ## Guard
 
-- `tools/checks/k2_wide_astclean_mir_builder_utility_shelf_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_astclean_mir_builder_utility_shelf_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Local guard
 
-- `bash tools/checks/k2_wide_astclean_mir_builder_utility_shelf_guard.sh` passed locally.
+注記(CD-1): `tools/checks/k2_wide_astclean_mir_builder_utility_shelf_guard.sh`(`628ea6be17`) は退役済み。

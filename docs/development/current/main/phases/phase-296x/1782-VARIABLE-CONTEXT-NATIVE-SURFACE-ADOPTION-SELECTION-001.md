@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1781-SOURCE-SELFHOST-BLOCKED-RECOVERY-DIAGNOSTIC-001.md
   - docs/development/current/main/phases/phase-296x/1774-MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-CLOSEOUT-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-native-surface-adoption-selection-v0.json
-  - tools/checks/rust_lifecycle_variable_context_native_surface_adoption_selection_guard.sh
 ---
 
 # VARIABLE-CONTEXT-NATIVE-SURFACE-ADOPTION-SELECTION-001
@@ -67,7 +66,6 @@ docs/development/current/main/design/fixtures/rust-lifecycle/
   variable-context-route-matrix-closeout-v0.json
 docs/development/current/main/design/fixtures/rust-lifecycle/
   source-selfhost-blocked-recovery-diagnostic-v0.json
-tools/checks/rust_lifecycle_variable_context_native_surface_adoption_selection_guard.sh
 ```
 
 ## Acceptance

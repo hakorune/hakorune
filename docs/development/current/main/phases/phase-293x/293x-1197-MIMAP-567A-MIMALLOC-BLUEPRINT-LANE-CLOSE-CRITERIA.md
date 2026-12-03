@@ -22,9 +22,7 @@ Validation profile: `close-criteria L2 pack`.
 
 Validated:
 
-```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_phase293x_close_criteria_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_phase293x_close_criteria_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Decision Result
 

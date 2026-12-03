@@ -32,6 +32,8 @@ Related:
 - 受け入れ:
   - stdout の数値行が `2` と一致。
 
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase103_if_only_vm.sh`(`dd1f464ddd` で archive へ) は退役済み。
+
 ### 3) LLVM EXE smoke
 
 - 追加: `tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh`
@@ -40,6 +42,8 @@ Related:
   - `tools/build_llvm.sh` で exe を生成して実行し、数値行のみを比較する。
 - 受け入れ:
   - stdout の数値行が `2` と一致。
+
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ## 受け入れ基準（P0）
 
@@ -50,11 +54,15 @@ Related:
   - `bash tools/smokes/v2/profiles/integration/apps/archive/phase97_next_non_ws_llvm_exe.sh` が PASS（前提不足は SKIP）
 - 新しい環境変数は追加しない（既存の `HAKO_JOINIR_STRICT` などで制御）。
 
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase103_if_only_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
+
 ## DONE（P0）
 
 - Fixture: `apps/tests/phase103_if_only_merge_min.hako`（expected: `2`）
 - VM smoke: `tools/smokes/v2/profiles/integration/apps/phase103_if_only_vm.sh`
 - LLVM EXE smoke: `tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh`
+
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase103_if_only_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ## P1（任意）: if-only early return
 
@@ -65,6 +73,8 @@ if 文の then/else 内で return する形（merge 不要 or merge 途中で re
 - Fixture: `apps/tests/phase103_if_only_early_return_min.hako`（expected: `7`, `2`）
 - VM smoke: `tools/smokes/v2/profiles/integration/apps/phase103_if_only_early_return_vm.sh`
 - LLVM EXE smoke: `tools/smokes/v2/profiles/integration/apps/phase103_if_only_early_return_llvm_exe.sh`
+
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase103_if_only_early_return_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase103_if_only_early_return_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ## Next（別フェーズ候補）
 

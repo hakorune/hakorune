@@ -117,6 +117,5 @@ Evidence:
 
 - `cargo test --profile quick -p nyash-rust method_call_handlers --lib` — 4 passed
 - `cargo check --profile quick -p nyash-rust` — passed
-- `bash tools/checks/me_call_arity_failfast_guard.sh` — passed
 - `bash tools/checks/current_state_pointer_guard.sh` — passed
 - `git diff --check` — passed

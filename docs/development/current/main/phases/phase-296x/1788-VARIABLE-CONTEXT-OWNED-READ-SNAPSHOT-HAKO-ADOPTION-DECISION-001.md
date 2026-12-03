@@ -7,7 +7,6 @@ Scope: Decide HakoAdopted state for the bounded VariableContext surface that
 Related:
   - docs/development/current/main/phases/phase-296x/1787-MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-RERUN-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-owned-read-snapshot-hako-adoption-decision-v0.json
-  - tools/checks/rust_lifecycle_variable_context_owned_read_snapshot_hako_adoption_decision_guard.sh
 ---
 
 # VARIABLE-CONTEXT-OWNED-READ-SNAPSHOT-HAKO-ADOPTION-DECISION-001

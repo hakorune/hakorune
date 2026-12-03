@@ -556,9 +556,6 @@ Files:
 src/mir/resolved_semantics/loop_region.rs
 src/mir/resolved_semantics/loop_region_tests.rs
 src/mir/resolved_semantics/{mod.rs,product.rs,verifier.rs,README.md}
-tools/checks/lib/resolved_loop_lowering_contract.sh
-tools/checks/lib/resolved_control_lowering_contract.sh
-tools/checks/resolved_region_flow_authority_guard.sh
 ```
 
 Tasks:
@@ -604,7 +601,6 @@ src/mir/compiler/{located.rs,source_view.rs,source_view_tests.rs}
 src/mir/resolved_region_flow/plan_source_coverage.rs
 src/mir/resolved_region_flow/plan_source_coverage_tests.rs
 src/mir/resolved_region_flow/{mod.rs,README.md}
-tools/checks/lib/resolved_loop_lowering_contract.sh
 ```
 
 Tasks:
@@ -647,7 +643,6 @@ src/mir/resolved_region_flow/loop_analyzer.rs
 src/mir/resolved_region_flow/loop_verifier.rs
 src/mir/resolved_region_flow/loop_flow_tests.rs
 src/mir/resolved_region_flow/{mod.rs,README.md}
-tools/checks/lib/resolved_loop_lowering_contract.sh
 ```
 
 Tasks:
@@ -700,7 +695,6 @@ src/mir/builder/resolved_lowering/semantic_stack.rs
 src/mir/builder/resolved_lowering/semantic_stack_tests.rs
 src/mir/builder/emission/phi_lifecycle.rs
 src/mir/builder/resolved_lowering/{mod.rs,README.md}
-tools/checks/lib/resolved_loop_lowering_contract.sh
 ```
 
 Subtasks:
@@ -824,11 +818,12 @@ partial function/module publication = 0
 `tools/checks/resolved_region_flow_authority_guard.sh` is 797 lines and must
 not grow.
 
+注記(CD-1): `tools/checks/resolved_region_flow_authority_guard.sh`(`e75dffb406`) は退役済み。
+
 Replace its current If helper source/call lines in place with one reusable
 aggregator:
 
 ```text
-tools/checks/lib/resolved_control_lowering_contract.sh
   sources/calls existing If helper
   sources/calls new resolved_loop_lowering_contract.sh
 ```
@@ -863,7 +858,6 @@ production activation count matches the current slice
 Every code milestone is one green commit and push. Each runs:
 
 ```bash
-bash tools/checks/resolved_region_flow_authority_guard.sh
 cargo build --release --bin hakorune
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh

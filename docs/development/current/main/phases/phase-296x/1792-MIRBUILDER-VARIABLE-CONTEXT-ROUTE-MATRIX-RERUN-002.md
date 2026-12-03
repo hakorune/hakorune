@@ -7,7 +7,6 @@ Scope: Re-run the VariableContext route matrix after the explicit mutation API
 Related:
   - docs/development/current/main/phases/phase-296x/1791-MIRBUILDER-VARIABLE-CONTEXT-EXPLICIT-MUTATION-API-PROJECTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-route-matrix-rerun-002-v0.json
-  - tools/checks/rust_lifecycle_variable_context_route_matrix_rerun_002_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-RERUN-002

@@ -39,7 +39,6 @@ git diff --check
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_hook_install_preflight_plan_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

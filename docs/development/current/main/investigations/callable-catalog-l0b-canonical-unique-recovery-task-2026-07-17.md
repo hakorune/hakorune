@@ -434,7 +434,6 @@ Only after G0 is green may `R0-CALLABLE-RESULT-I64-CATALOG0-S0` resume.
 cargo test -q --lib mir::builder::callable_declaration_catalog::tests
 cargo test -q --lib mir::builder::record_helper_args::tests
 bash apps/bare-static-recovery-proof/test.sh
-python3 tools/checks/lib/same_module_call_result_representation_inventory.py . --check-reference
 bash tools/checks/current_state_pointer_guard.sh
 cargo check -q
 bash tools/checks/dev_gate.sh quick

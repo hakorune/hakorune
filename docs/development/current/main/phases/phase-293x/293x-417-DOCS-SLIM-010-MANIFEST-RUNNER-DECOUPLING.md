@@ -39,8 +39,6 @@ landed row still appears in historical mirrors.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_010_manifest_runner_decoupling_guard.sh
-bash tools/checks/manifest_runner_pilot_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -52,7 +50,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_010_manifest_runner_decoupling_guard.sh
-bash tools/checks/manifest_runner_pilot_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

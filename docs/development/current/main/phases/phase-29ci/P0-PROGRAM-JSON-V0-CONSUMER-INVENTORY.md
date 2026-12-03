@@ -47,6 +47,8 @@ Caller action bucket:
 | `shell helper keep` | `public/deprecate-now` | [`tools/hakorune_emit_mir.sh`](/home/tomoaki/git/hakorune-selfhost/tools/hakorune_emit_mir.sh), [`tools/selfhost/selfhost_build.sh`](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/selfhost_build.sh), [`tools/smokes/v2/lib/test_runner.sh`](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/lib/test_runner.sh) | `BuildBox.emit_program_json_v0(...)`, `MirBuilderBox.emit_from_program_json_v0(...)` | helper/canary route |
 | `diagnostics/probe keep` | `delete-ready-later` | [`tools/dev/phase29ch_program_json_helper_exec_probe.sh`](/home/tomoaki/git/hakorune-selfhost/tools/dev/phase29ch_program_json_helper_exec_probe.sh), [`tools/dev/phase29ch_selfhost_program_json_helper_probe.sh`](/home/tomoaki/git/hakorune-selfhost/tools/dev/phase29ch_selfhost_program_json_helper_probe.sh) | `MirBuilderBox.emit_from_program_json_v0(...)` | diagnostics-only keep |
 
+注記(CD-1): `tools/dev/phase29ch_program_json_helper_exec_probe.sh`(`e7d3b2d90d` で archive へ)・`tools/dev/phase29ch_selfhost_program_json_helper_probe.sh`(`735913cbcc` で archive へ) は退役済み。
+
 ## Caller Surface Matrix
 
 | Caller bucket | Representative caller | Actual artifact kind | Action | Replacement / note |
@@ -63,6 +65,8 @@ Caller action bucket:
 - [`tools/smokes/selfhost_local.sh`](/home/tomoaki/git/hakorune-selfhost/tools/smokes/selfhost_local.sh)
 - [`tools/archive/manual-smokes/selfhost_parser_json_smoke.sh`](/home/tomoaki/git/hakorune-selfhost/tools/archive/manual-smokes/selfhost_parser_json_smoke.sh)
 - status: archive-only evidence; no longer a current cleanup bucket
+
+注記(CD-1): `tools/archive/manual-smokes/ny_parser_bridge_smoke.ps1`(`ef62800030`)・`tools/archive/manual-smokes/selfhost_parser_json_smoke.sh`(`ef62800030`) は退役済み。
 
 ## Closed In This Slice
 

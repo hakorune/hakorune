@@ -57,7 +57,6 @@ no legacy P2P ChannelBox reuse
 ```bash
 cargo test -q --lib runtime::channel_route
 cargo test -q --lib runtime::channel_queue
-bash tools/checks/concurrency_channel_api_guard.sh
 cargo fmt --check
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check

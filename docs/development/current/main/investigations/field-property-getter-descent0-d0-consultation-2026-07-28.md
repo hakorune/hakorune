@@ -282,8 +282,6 @@ Existing evidence to reuse:
 ```text
 src/tests/mir_unified_members_property_read.rs
 src/mir/builder/member_route_descent_tests.rs
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_route0.py
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py
 tools/checks/current_receiver_declared_field_proof.py
 ```
 

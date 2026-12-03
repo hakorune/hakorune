@@ -18,7 +18,6 @@ LOOP-002 adds the Stage0 parser capsule for loop-only range headers.
 | `src/macro/ast_json/roundtrip.rs` | Decodes LoopRange metadata for roundtrip JSON. |
 | `src/stage1/program_json_v0/lowering.rs` | Emits LoopRange metadata in Program JSON v0. |
 | `src/tests/parser_loop_scan_range_shape.rs` | Parser fixture for LoopRange and paren-less condition loop headers. |
-| `tools/checks/k2_wide_loop_range_parser_capsule_guard.sh` | Local guard for the parser capsule and stop lines. |
 
 ## Stop lines
 
@@ -37,9 +36,7 @@ no for keyword as canonical syntax
 
 ## Verification
 
-```bash
-bash tools/checks/k2_wide_loop_range_parser_capsule_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_loop_range_parser_capsule_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next blocker
 

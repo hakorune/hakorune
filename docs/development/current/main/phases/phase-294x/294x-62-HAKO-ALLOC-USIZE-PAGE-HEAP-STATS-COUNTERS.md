@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/page_heap_box.hako
-  - tools/checks/k2_wide_hako_alloc_usize_page_heap_stats_counters_guard.sh
 ---
 
 # 294x-62 Hako Alloc Usize Page Heap Stats Counters
@@ -44,7 +43,6 @@ inputs. The follow-on id/index seam is intentionally left to its own row.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_usize_page_heap_stats_counters_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

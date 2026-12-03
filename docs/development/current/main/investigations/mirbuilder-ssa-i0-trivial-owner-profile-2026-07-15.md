@@ -93,13 +93,7 @@ cardinality mismatches fail with a typed contract error.
 The implementation is checked by one bounded private helper beneath the
 existing Binding-SSA authority facade:
 
-```text
-tools/checks/fixtures/canonical_trivial_owner_profile_v1.json
-tools/checks/lib/resolved_trivial_owner_profile.py
-tools/checks/lib/resolved_trivial_owner_profile_contract.sh
-tools/checks/lib/resolved_binding_ssa_contract.sh
-tools/checks/resolved_region_flow_authority_guard.sh
-```
+注記(CD-1): `tools/checks/fixtures/canonical_trivial_owner_profile_v1.json`(`e75dffb406`)・`tools/checks/lib/resolved_trivial_owner_profile.py`(`e75dffb406`)・`tools/checks/lib/resolved_trivial_owner_profile_contract.sh`(`e75dffb406`)・`tools/checks/lib/resolved_binding_ssa_contract.sh`(`e75dffb406`)・`tools/checks/resolved_region_flow_authority_guard.sh`(`e75dffb406`) は退役済み。
 
 No new public guard is introduced. The private guard must prove:
 
@@ -126,9 +120,6 @@ private resolved_trivial_owner_profile validator
   -> manifest 8/8
   -> production callers 0
   -> historical 92-row SHA-256 exact
-
-bash tools/checks/resolved_region_flow_authority_guard.sh
-  -> green
 
 cargo test -q mir::resolved_control_flow::if_control
   -> 9/9 green through the public authority guard

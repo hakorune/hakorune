@@ -15,7 +15,6 @@ Related:
   - stageb-generic-loop-transient-type-d0-design-question-2026-07-26.md
   - src/mir/builder/calls/preloop_nested_result_receipt.rs
   - src/mir/builder/calls/preloop_nested_result_type.rs
-  - tools/checks/generic_loop_progression_role_v0_guard.sh
 ---
 
 # Pre-loop Stage-B Carrier Handoff Design Question
@@ -486,9 +485,7 @@ G0:
 
 Only after the preceding rows:
 
-```bash
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
-```
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
 
 Do not change the guard's expected frontier before the implementation reaches
 it. The new actual output selects the next blocker.
@@ -567,8 +564,6 @@ Do not grow these near-cap files with new implementations:
 src/mir/builder/calls/lowering.rs
 src/mir/builder/calls/unified_emitter.rs
 src/mir/builder/recursive_child_lowering.rs
-tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py
-tools/checks/lib/mirbuilder_type_fact_partition_guard.py
 ```
 
 They may receive only thin declarations/delegations when required. Every
@@ -637,9 +632,7 @@ git diff --check
 
 At the final Stage-B row:
 
-```bash
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
-```
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
 
 Before every commit:
 
@@ -666,9 +659,7 @@ code_or_artifact_delta_required = 1
 The exact Stage-B guard was rerun after TYPE-I0-G0 before the accepted
 closeout:
 
-```bash
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
-```
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
 
 The guard remained green because it still expects and observes the old
 frontier:

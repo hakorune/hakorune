@@ -22,7 +22,6 @@ stop.
 
 ```text
 design_doc=docs/development/current/main/design/trim-route-lowering-inventory.md
-guard=tools/checks/rust_lifecycle_trim_route_lowering_inventory_guard.sh
 ```
 
 ## Inventory Result
@@ -53,8 +52,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_trim_route_lowering_inventory_guard.sh
-bash tools/checks/rust_lifecycle_emitter_surface_mir_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 cargo check -q --lib

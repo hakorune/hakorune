@@ -81,8 +81,6 @@ all touched source/check files < 800 lines
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_lower0_guard.py
 ```
 
 LOWER0専用のfocused fixtureは、成功、plan lowering failure、package drop後のlive

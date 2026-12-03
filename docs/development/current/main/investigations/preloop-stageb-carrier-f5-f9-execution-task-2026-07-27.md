@@ -907,12 +907,10 @@ F8:
   cargo check -q --lib
 
 G0 milestones:
-  python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py
   bash tools/checks/current_state_pointer_guard.sh
   tools/checks/dev_gate.sh quick
 
 F9 only:
-  bash tools/checks/generic_loop_progression_role_v0_guard.sh
 ```
 
 ## Parked cleanup after F9

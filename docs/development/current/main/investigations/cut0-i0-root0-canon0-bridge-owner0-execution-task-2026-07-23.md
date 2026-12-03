@@ -75,7 +75,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_source_binding_owner0 --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_bridge_guard.py
 ```
 
 ## Closeout evidence (2026-07-23)

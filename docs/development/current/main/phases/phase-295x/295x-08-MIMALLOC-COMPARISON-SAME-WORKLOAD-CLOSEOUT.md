@@ -5,7 +5,6 @@ Scope: close the same-workload `.hako` vs C mimalloc memory report refresh.
 Blocker: MIMALLOC-COMPARISON-SAME-WORKLOAD-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-07-MIMALLOC-COMPARISON-SAME-WORKLOAD-REFRESH.md
-  - tools/checks/k2_wide_phase295x_same_workload_closeout_guard.sh
   - tools/checks/k2_wide_phase295x_same_workload_refresh_guard.sh
 ---
 
@@ -53,7 +52,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_same_workload_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

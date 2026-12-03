@@ -358,7 +358,6 @@ src/mir/builder/resolved_lowering/if_lowering.rs
 src/mir/builder/resolved_lowering/branch_identity.rs
 src/mir/builder/resolved_lowering/if_control.rs
 src/mir/builder/resolved_lowering/if_tests.rs
-tools/checks/lib/resolved_if_lowering_contract.sh
 ```
 
 If A is selected, place the neutral plan outside Builder in the existing

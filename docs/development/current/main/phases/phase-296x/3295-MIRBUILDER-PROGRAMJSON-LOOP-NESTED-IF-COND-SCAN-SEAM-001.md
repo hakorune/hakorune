@@ -22,6 +22,4 @@ before opening the next Var rhs producer row.
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_loop_nested_if_cond_scan_seam_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_loop_nested_if_cond_scan_seam_guard.sh`(`89ab0e5a73`) は退役済み。

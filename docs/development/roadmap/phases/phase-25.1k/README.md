@@ -17,6 +17,8 @@ Status: in progress（.hako 側 LoopSSA v2 本体実装／Rust 側は既存 SSA/
     Carrier/Pinned ベースの設計に一歩近づける（完全置き換えまでは行かなくても OK）。
   - Rust 側 LoopForm v2 / Conservative PHI Box は SSOT として維持し、.hako 側 LoopSSA v2 は dev トグルで常時検証しつつ徐々に寄せていく。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ## 前提（25.1j までで揃っているもの）
 
 - Rust 側:
@@ -50,6 +52,8 @@ Status: in progress（.hako 側 LoopSSA v2 本体実装／Rust 側は既存 SSA/
      - `.hako` 側 LoopSSA を単独で呼び出す（`LoopSSA.stabilize_merges(json)`）最小ハーネスを用意し、BreakFinderBox / PhiInjectorBox の前後で JSON を比較。
   3. どの時点で `BreakFinderBox._find_loops/2` の receiver が「定義のない pinned ValueId（例: 39/46/50）」になるかを特定し、  
      LoopSSA v2 の変更前後で挙動が悪化していないかを確認する。
+
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
 
 ### K‑B: BreakFinderBox の LoopScope 精度の向上（保守的に）
 
@@ -112,13 +116,14 @@ Status: in progress（.hako 側 LoopSSA v2 本体実装／Rust 側は既存 SSA/
   - LoopSSA/BreakFinderBox/PhiInjectorBox 周辺をデバッグしやすくするための「共通の足場」を用意し、  
     25.1k 以降の作業で毎回同じ ENV/コマンドを手で組み立てなくて済むようにする。
 - 実装メモ:
-  - `tools/stageb_loopssa_debug.sh`:
     - Stage‑B 最小ハーネス `tools/test_stageb_min.sh` を、LoopSSA v2 デバッグ向けの ENV プリセット
       （`HAKO_LOOPSSA_EXIT_PHI=1`, `HAKO_COMPILER_BUILDER_TRACE=1`, `NYASH_VM_TRACE=1`,
       `NYASH_LOCAL_SSA_TRACE=1`, `NYASH_BUILDER_TRACE_RECV=1` など）付きで実行する小さなラッパ。
   - `lang/src/compiler/tests/loopssa_breakfinder_slot.hako` + `tools/test_loopssa_breakfinder_slot.sh`:
     - Program(JSON v0) を直接文字列として持つ LoopSSA ハーネス（現在は最小緑 JSON、将来は Stage‑B Test2 から抽出した失敗 JSON を貼り付ける「スロット」として運用）。
     - `HAKO_LOOPSSA_EXIT_PHI=1` で LoopSSA v2 / BreakFinderBox / PhiInjectorBox の経路だけを通し、ValueId(..) 問題を Stage‑B 抜きで再現できるようにする。
+
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ)・`tools/test_loopssa_breakfinder_slot.sh`(`ef62800030`) は退役済み。
 
 ## このフェーズで「しない」こと
 

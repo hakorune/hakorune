@@ -54,7 +54,6 @@ mimalloc.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_post_host_replacement_optional_ladder_row_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

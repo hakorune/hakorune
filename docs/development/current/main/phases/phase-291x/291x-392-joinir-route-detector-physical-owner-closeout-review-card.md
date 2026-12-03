@@ -4,7 +4,6 @@ Date: 2026-04-27
 Scope: JoinIR route detector physical owner closeout review
 Related:
   - src/mir/loop_route_detection/
-  - tools/checks/route_detector_legacy_surface_guard.sh
   - docs/development/current/main/REFACTORING_INDEX.md
   - docs/development/current/main/design/normalized-dev-removal-ssot.md
   - docs/development/current/main/phases/phase-291x/291x-391-joinir-route-detector-body-local-physical-owner-closeout-card.md
@@ -72,7 +71,6 @@ changes.
 ## Validation
 
 ```bash
-bash tools/checks/route_detector_legacy_surface_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 cargo check --bin hakorune
 git diff --check

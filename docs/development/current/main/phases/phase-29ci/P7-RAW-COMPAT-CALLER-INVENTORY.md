@@ -23,6 +23,8 @@ Conclusion:
 - `--program-json-to-mir` は P16 で削除済み。
 - unreferenced diagnostic helper `tools/dump_stageb_min_mir.sh` はこの slice で削除する。
 
+注記(CD-1): `tools/dump_stageb_min_mir.sh`(`552a32e3a6`) は退役済み。
+
 ## `--emit-program-json-v0` Buckets
 
 | Bucket | Representative callers | Action |
@@ -33,6 +35,8 @@ Conclusion:
 | hako mirbuilder fixture producer | `tools/smokes/v2/lib/stageb_helpers.sh` via `phase29bq_hako_mirbuilder_*` smokes | keep; these pin Program(JSON) fixtures for `.hako mirbuilder`. The later dead thin emit wrapper in `stageb_helpers.sh` was deleted in phase-29cv P26; the live Stage-B compile/capture helpers stayed. |
 | Program(JSON) contract pin | `tools/smokes/v2/lib/stageb_helpers.sh` via `phase29bq_hako_program_json_contract_pin_vm.sh` | keep as explicit contract evidence |
 | parser dual-route probe | `tools/smokes/v2/profiles/integration/parser/parser_opt_annotations_dual_route_noop.sh` | migrated in P11; Rust-side now uses AST JSON, Hako-side keeps wrapper Program(JSON) observation |
+
+注記(CD-1): `tools/selfhost/lib/selfhost_build_stageb.sh`(`34ef65be78`) は退役済み。
 
 Notes:
 - `tools/selfhost/lib/identity_routes.sh` / `tools/selfhost_identity_check.sh`
@@ -46,6 +50,8 @@ Notes:
   restored it as a live shared fixture helper after stronger phase29bq keeper
   validation proved the caller set was still active; `tools/lib/program_json_v0_compat.sh`
   remains the neutral raw shell emit owner.
+
+注記(CD-1): `tools/dev/phase29ch_selfhost_program_json_helper_probe.sh`(`735913cbcc` で archive へ) は退役済み。
 
 ## `--program-json-to-mir` Buckets
 
@@ -61,7 +67,6 @@ Notes:
 
 ## Deleted In This Slice
 
-- `tools/dump_stageb_min_mir.sh`
   - reason: unreferenced standalone diagnostic helper
   - old route: Stage-B Program(JSON v0) dump -> raw `--program-json-to-mir`
   - replacement: use maintained phase29ci / selfhost route probes or direct MIR emit helpers

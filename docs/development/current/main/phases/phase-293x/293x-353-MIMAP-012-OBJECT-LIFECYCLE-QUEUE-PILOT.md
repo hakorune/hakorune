@@ -27,6 +27,8 @@ methods, and returns the selected page object to the caller.
   - `shape=6`
   - `summary=ok`
 
+注記(CD-1): `tools/checks/k2_wide_mimalloc_object_lifecycle_queue_exe_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Follow-up
 
 Next mimalloc row should decide whether to route the allocator facade through the

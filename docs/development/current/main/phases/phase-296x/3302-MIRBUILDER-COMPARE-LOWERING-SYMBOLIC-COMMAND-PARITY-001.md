@@ -43,6 +43,4 @@ The parity guard checks that these fields are preserved:
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_compare_lowering_symbolic_command_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_lowering_symbolic_command_parity_gate.sh`(`89ab0e5a73`) は退役済み。

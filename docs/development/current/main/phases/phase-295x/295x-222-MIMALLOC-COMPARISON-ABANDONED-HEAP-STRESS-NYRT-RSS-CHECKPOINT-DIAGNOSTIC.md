@@ -10,7 +10,6 @@ Related:
   - src/runtime/rss_observe.rs
   - crates/nyash_kernel/src/entry.rs
   - docs/reference/environment-variables.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_rss_checkpoint_diagnostic_guard.sh
 ---
 
 # 295x-222 Abandoned Heap Stress NyRT RSS Checkpoint Diagnostic
@@ -66,7 +65,6 @@ parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_rss_checkpoint_diagnostic_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

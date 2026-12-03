@@ -383,6 +383,8 @@ replace it with the exact newly observed HMI frontier (or a successful canary)
 without weakening the GenericLoop numeric-role assertions. It must not retain
 the old conflict through a fallback build or alternate route.
 
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
+
 ## Counters and guards
 
 ```text

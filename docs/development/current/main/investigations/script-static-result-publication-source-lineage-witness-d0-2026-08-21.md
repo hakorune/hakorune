@@ -153,7 +153,6 @@ Focused evidence:
 - statement-classification tests — 5 passed;
 - script claim-transport tests — 4 passed;
 - `cargo check --profile quick -p nyash-rust` — passed with baseline warnings;
-- `tools/checks/script_static_source_lineage_witness_guard.sh` — passed;
 - `tools/checks/current_state_pointer_guard.sh` and `git diff --check` — passed.
 
 The reusable guard also pins the complete state-table vocabulary

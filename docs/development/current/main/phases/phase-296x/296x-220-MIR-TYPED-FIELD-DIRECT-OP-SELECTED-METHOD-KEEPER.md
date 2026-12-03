@@ -62,6 +62,4 @@ Rust storage layout while still attacking the hot exact-slot helper calls.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_phase296x_mir_typed_field_direct_op_selected_method_feasibility_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_phase296x_mir_typed_field_direct_op_selected_method_feasibility_guard.sh`(`628ea6be17`) は退役済み。

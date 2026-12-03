@@ -52,7 +52,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_trim_route_lowering_readiness_gate_guard.sh
 cargo test -q trim_route_lowering_readiness
 cargo check -q --lib
 git diff --check

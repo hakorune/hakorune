@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/array_string_len_window_effect_tags_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_string_len_window_effect_tags_formatter_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

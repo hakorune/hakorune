@@ -55,7 +55,6 @@ runtime defaults, or open provider/DLL/replacement/hook/global allocator seams.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_post_long_timing_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

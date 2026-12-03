@@ -163,7 +163,6 @@ cargo check --lib
 cargo test -q --lib mir::compiler::normal_source_plan
 cargo test -q --lib runner::reference::normal_file_vm_frontdoor
 tools/checks/run_row_guard.sh --only normal-source-plan0
-python3 tools/checks/lib/normal_file_vm0_frontdoor_forge_guard.py
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

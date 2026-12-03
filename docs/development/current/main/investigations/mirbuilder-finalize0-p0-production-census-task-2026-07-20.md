@@ -2424,6 +2424,8 @@ tokens or the old helper in the selected body.  It separately pins the two
 remaining legacy callers and reports zero module/loop conversion and zero
 mixed-helper retirement claims.  The historical guard is untouched.
 
+注記(CD-1): `tools/rust_lifecycle/mirbuilder_finalize_function_typed_value_split.py`(`89ab0e5a73`) は退役済み。
+
 The new guard is listed in the check-script index, exits green on the current
 source, and stays below 800 lines.  No Rust production behavior changes.  The
 sole next row is `VERIFY-SPLIT0-FUNCTION-G0-P0` for guard-negative and

@@ -5,7 +5,6 @@ Scope: close the repeated measurement pack.
 Blocker: MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-30-MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PACK-RUN.md
-  - tools/checks/k2_wide_phase295x_repeated_measurement_closeout_guard.sh
 ---
 
 # 295x-31 Mimalloc Comparison Repeated Measurement Closeout
@@ -53,7 +52,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_measurement_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -6,7 +6,7 @@ Scope: Phase 29x X35 strict/dev 既定 route を `.hako` route 契約へ切り�
 Related:
   - docs/development/current/main/phases/phase-29x/29x-58-derust-route-orchestrator-skeleton-ssot.md
   - src/runner/route_orchestrator.rs
-  - tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh
 ---
 
 # Phase 29x X35: De-Rust Strict Default Route Cutover SSOT
@@ -37,7 +37,7 @@ route 選択の主導を `.hako` route 契約（skeleton parity）へ切り替�
 ## 3. Evidence (X35)
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh`
 
 ## 4. Next Step
 

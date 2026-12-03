@@ -59,7 +59,6 @@ cargo test --lib callable_single_loop -- --nocapture
 cargo test --lib operation_effect -- --nocapture
 cargo check --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 git diff --check
 ```
 

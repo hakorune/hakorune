@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1782-VARIABLE-CONTEXT-NATIVE-SURFACE-ADOPTION-SELECTION-001.md
   - docs/development/current/main/phases/phase-296x/1774-MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-CLOSEOUT-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-native-surface-hako-adoption-decision-v0.json
-  - tools/checks/rust_lifecycle_variable_context_native_surface_hako_adoption_decision_guard.sh
 ---
 
 # VARIABLE-CONTEXT-NATIVE-SURFACE-HAKO-ADOPTION-DECISION-001
@@ -39,9 +38,6 @@ Native source owner evidence:
 ```text
 apps/lib/hakorune_mir_builder/variable_context.hako
 apps/lib/hakorune_mir_builder/carrier_info.hako
-tools/checks/rust_mirbuilder_variable_context_native_simple_map_guard.sh
-tools/checks/rust_mirbuilder_variable_context_native_snapshot_restore_guard.sh
-tools/checks/rust_mirbuilder_carrier_info_native_snapshot_guard.sh
 ```
 
 ## Acceptance

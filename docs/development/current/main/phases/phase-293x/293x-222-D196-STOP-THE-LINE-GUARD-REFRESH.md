@@ -31,7 +31,6 @@ D196 does not:
 
 ## Acceptance
 
-- `tools/checks/k2_wide_guard_refresh_policy_guard.sh` passes.
 - `C206b-C206d` inline-record probe guards remain index-listed but are not
   wired into `tools/checks/dev_gate.sh` or
   `tools/checks/k2_wide_allocator_gate.sh`.

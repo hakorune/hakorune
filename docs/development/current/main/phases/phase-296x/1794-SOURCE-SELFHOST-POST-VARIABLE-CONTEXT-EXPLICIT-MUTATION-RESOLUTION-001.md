@@ -7,7 +7,6 @@ Scope: Resolve the source-selfhost queue after the VariableContext
 Related:
   - docs/development/current/main/phases/phase-296x/1793-VARIABLE-CONTEXT-EXPLICIT-MUTATION-API-HAKO-ADOPTION-DECISION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-post-variable-context-explicit-mutation-resolution-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_post_variable_context_explicit_mutation_resolution_guard.sh
 ---
 
 # SOURCE-SELFHOST-POST-VARIABLE-CONTEXT-EXPLICIT-MUTATION-RESOLUTION-001

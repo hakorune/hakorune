@@ -141,5 +141,4 @@ Evidence:
 - `cargo test --profile quick -p nyash-rust raw_nonmain_static_box --lib` — 4 passed
 - `cargo test --profile quick -p nyash-rust normal_nonmain_static_box_undecided_mode_freezes_before_registration --lib` — 1 passed
 - `cargo check --profile quick -p nyash-rust` — passed
-- `bash tools/checks/mir_root_app_mode_failfast_guard.sh` — passed
 - `bash tools/checks/current_state_pointer_guard.sh` — passed

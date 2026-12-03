@@ -8,7 +8,7 @@ Related:
   - tools/checks/phase29x_vm_route_pin_allowlist.txt
   - tools/checks/phase29x_vm_route_pin_guard.sh
   - tools/smokes/v2/lib/vm_route_pin.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_pin_guard_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_pin_guard_vm.sh
 ---
 
 # 29x-75: VM Route Pin Inventory Guard (SSOT)
@@ -24,7 +24,7 @@ Related:
 - Allowlist SSOT: `tools/checks/phase29x_vm_route_pin_allowlist.txt`
 - Guard: `tools/checks/phase29x_vm_route_pin_guard.sh`
 - Shared helper: `tools/smokes/v2/lib/vm_route_pin.sh`
-- Smoke wrapper: `tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_pin_guard_vm.sh`
+- Smoke wrapper: `tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_pin_guard_vm.sh`
 
 ## 2. Contract
 
@@ -36,4 +36,4 @@ Related:
 ## 3. Evidence command
 
 - `bash tools/checks/phase29x_vm_route_pin_guard.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_pin_guard_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_pin_guard_vm.sh`

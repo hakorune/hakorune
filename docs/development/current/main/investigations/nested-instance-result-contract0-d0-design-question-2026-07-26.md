@@ -11,7 +11,6 @@ Related:
   - docs/development/current/main/investigations/stageb-generic-loop-transient-type-d0-design-question-2026-07-26.md
   - src/mir/callable_result_representation/README.md
   - src/mir/callable_result_representation/tests/actual_parser_add_fixture.rs
-  - tools/checks/generic_loop_progression_role_v0_guard.sh
 ---
 
 # Bounded nested instance-result contract
@@ -521,9 +520,7 @@ v1 header PHI rows      = 3
 
 The stored fixture still expects 3 and 2, so:
 
-```bash
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
-```
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
 
 currently ends with:
 
@@ -539,6 +536,8 @@ Before adding the new contract owner:
    `tools/checks/fixtures/generic_loop_carrier_type_m0_inventory_v1.json`;
 3. rerun the existing guard to green;
 4. commit the refresh separately.
+
+注記(CD-1): `tools/checks/fixtures/generic_loop_carrier_type_m0_inventory_v1.json`(`e75dffb406`) は退役済み。
 
 Do not create a Ghost row, a new design card, or a new guard.
 
@@ -598,7 +597,6 @@ cargo build --release --bin hakorune
 cargo test -q callable_result_representation
 cargo test -q source_instance_result_contract
 bash tools/checks/core_method_contract_manifest_guard.sh
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

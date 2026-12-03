@@ -62,6 +62,4 @@ Source Selfhost remains unclaimed.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_loop_body_ifcontinue_ifreturn_assignment_boxcount_accepted_floor_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_loop_body_ifcontinue_ifreturn_assignment_boxcount_accepted_floor_gate.sh`(`89ab0e5a73`) は退役済み。

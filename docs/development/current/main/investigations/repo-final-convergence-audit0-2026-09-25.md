@@ -97,13 +97,13 @@ The required matrix and dedicated guard now exist and pass:
   `runner/mir_json_emit/root.rs` — 8 named symbols);
   `mir_root_import_hygiene_guard.sh` ok; `cargo check --tests` clean.
 
+注記(CD-1): `tools/checks/repo_final_convergence_guard.sh`(`e75dffb406`) は退役済み。
+
 Acceptance set (all green):
 
 ```text
 bash tools/checks/current_state_pointer_guard.sh          ok
 bash tools/checks/mir_root_facade_guard.sh                ok exports=129 modules=215
-bash tools/checks/mir_root_import_hygiene_guard.sh        ok
-bash tools/checks/repo_final_convergence_guard.sh         ok 34 records
 python3 tools/docs/repository_artifact_lifecycle_inventory.py --check --strict   current
 git diff --check                                          ok
 ```

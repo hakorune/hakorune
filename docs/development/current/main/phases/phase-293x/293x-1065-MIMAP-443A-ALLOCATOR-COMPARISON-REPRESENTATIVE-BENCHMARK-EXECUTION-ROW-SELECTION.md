@@ -46,6 +46,5 @@ Planning validation only unless this row adds an executable proof.
 
 ## Evidence
 
-- `bash tools/checks/k2_wide_hako_alloc_allocator_comparison_representative_benchmark_execution_row_selection_guard.sh`
 - `bash tools/checks/current_state_pointer_guard.sh`
 - `git diff --check`

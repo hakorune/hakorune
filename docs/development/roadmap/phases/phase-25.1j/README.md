@@ -15,6 +15,8 @@ Status: planning（.hako 側 LoopSSA v2 本体／Rust SSA/PHI は触らない）
   - Stage‑B Test 2 が Program(JSON v0) 出力まで進み、Rust 側 MirBuilder の SSA/PHI 検証に到達できる状態を作る。
   - Stage‑B Test 3 の `%0`/SSA 問題については「LoopSSA v2 が悪化させていない」ことの確認まで（根治は次フェーズ）。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ## 前提（25.1i までで揃っているもの）
 
 - Rust:
@@ -39,7 +41,6 @@ Status: planning（.hako 側 LoopSSA v2 本体／Rust SSA/PHI は触らない）
     - Stage‑B entry が `CompilerBuilder.apply_all(ast_json)` を通した後の JSON を出力する構成。
     - 25.1i で `using lang.compiler.parser.parser_box as ParserBox` 等の修正により parse error は解消済み。
 - Stage‑B minimal harness:
-  - `tools/test_stageb_min.sh`:
     - Test1: 直接 VM 実行 → RC=0。
     - Test2: Stage‑B 経由 → LoopSSA/Exit PHI 経路まで進むが最終的に  
       `MIR compilation error: Undefined variable: trace` で停止（LoopSSA v2 経路における trace スコープの問題）。

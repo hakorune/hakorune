@@ -62,8 +62,6 @@ guard and does not alter that unrelated receipt.
   46 passed, 0 failed.
 - `CARGO_BUILD_JOBS=4 cargo check -q --lib`: passed. The existing warning
   inventory remains baseline noise; no new warning policy is claimed here.
-- `tools/checks/trivial_canonical_analyzer_mode_guard.sh`: passed.
-- `tools/checks/lib/resolved_callable_p0c_f.py .`: passed.
 - `tools/checks/current_state_pointer_guard.sh` and `git diff --check`: passed.
 - Changed Rust/check files remain below the 800-line hard stop; the analyzer
   and focused test owner remain below the 760-line split trigger.

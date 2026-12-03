@@ -28,6 +28,4 @@ MIRBUILDER-COMPARE-LOCALSSA-FINALIZE-COMPARE-DESIGN-STOP-001
 ```
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_guard_chain_cache_preflight_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_guard_chain_cache_preflight_guard.sh`(`89ab0e5a73`) は退役済み。

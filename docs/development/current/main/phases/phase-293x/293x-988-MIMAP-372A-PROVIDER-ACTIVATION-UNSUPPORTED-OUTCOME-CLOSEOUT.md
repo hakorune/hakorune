@@ -28,7 +28,6 @@ closed.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_provider_activation_unsupported_outcome_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

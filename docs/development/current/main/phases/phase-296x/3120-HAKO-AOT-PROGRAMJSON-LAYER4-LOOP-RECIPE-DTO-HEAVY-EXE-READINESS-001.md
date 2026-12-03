@@ -13,11 +13,7 @@ This card exists because 3119 proved the `emit-mir-json` route but the full
 
 ## Prerequisites
 
-```bash
-bash tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh
-```
+注記(CD-1): `tools/checks/hako_programjson_scanner_result_map_return_contract_guard.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Required scanner contract:
 
@@ -95,9 +91,7 @@ formal `llpath canonical emit` contract as `mem2reg` only.
 
 Public guard:
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_heavy_exe_readiness_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Current output:
 

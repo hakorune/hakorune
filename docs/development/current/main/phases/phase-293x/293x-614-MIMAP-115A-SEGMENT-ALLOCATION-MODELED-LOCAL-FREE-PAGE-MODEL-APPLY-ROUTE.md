@@ -60,9 +60,7 @@ git diff --check
 
 Compatibility:
 
-```text
-bash tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh`(`628ea6be17`) は退役済み。
 
 is required only if this row changes `HakoAllocPageModel.releaseLocal` or page
 model counters.

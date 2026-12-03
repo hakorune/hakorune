@@ -136,9 +136,7 @@ current values. No dimension acts as implementation permission.
 
 Append one small check to:
 
-```text
-tools/checks/mirbuilder_inplace_replacement_guard.sh
-```
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
 
 Requirements:
 
@@ -247,7 +245,6 @@ all touched source/check files < 800 lines
 ## Gate order
 
 ```bash
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

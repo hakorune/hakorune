@@ -50,6 +50,8 @@ selected-Dynamic v1 artifact lane to ny_llvmc).
    definition-window token list (:445-460) to pin the unconditional
    carrier arm (`call-legacy-carrier`).
 
+注記(CD-1): `tools/checks/mir_call_canonical_corridor_guard.sh`(`e75dffb406`) は退役済み。
+
 ### Named casualty
 
 None expected — the selected lane is a named production corridor; no
@@ -61,7 +63,6 @@ boxcall feed compat lanes).
 - `cargo check --profile quick` clean.
 - Focused: all new per-variant + terminator + typed-accept tests;
   existing `call-missing-callee`/`call-closure-*` tests unchanged-green.
-- `bash tools/checks/mir_call_canonical_corridor_guard.sh` green.
 - `mir_call_d1b_*` stable guard green for this row (register via
   `dispatch_extended_row`).
 - Pointer/hygiene/lifecycle guards green.

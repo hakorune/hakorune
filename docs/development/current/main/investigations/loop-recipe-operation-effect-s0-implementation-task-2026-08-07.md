@@ -110,7 +110,6 @@ and structural carrier rows remain outside this product by explicit contract.
 cargo test --lib loop_operation_effect -- --nocapture
 cargo check --lib
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 git diff --check
 ```
 

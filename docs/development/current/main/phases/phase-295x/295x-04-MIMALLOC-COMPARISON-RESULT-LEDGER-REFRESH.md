@@ -56,7 +56,6 @@ Expected direction: either close the comparison ledger pack or select the next
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_comparison_result_ledger_refresh_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

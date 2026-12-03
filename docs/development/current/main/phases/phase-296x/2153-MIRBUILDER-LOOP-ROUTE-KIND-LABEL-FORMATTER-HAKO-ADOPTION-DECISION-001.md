@@ -27,7 +27,6 @@ hako_source:
   lang/src/compiler/lib/loop_route_kind_label_formatter.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_loop_route_kind_label_formatter_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

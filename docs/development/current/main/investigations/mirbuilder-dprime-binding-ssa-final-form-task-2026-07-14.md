@@ -1112,6 +1112,8 @@ Connect a private ownership helper beneath
 `tools/checks/lib/resolved_binding_ssa_contract.sh`; add no public guard and do
 not grow the 796-line authority guard.
 
+注記(CD-1): `tools/checks/lib/resolved_binding_ssa_contract.sh`(`e75dffb406`) は退役済み。
+
 Closed evidence:
 
 ```text
@@ -2193,14 +2195,8 @@ Do not create another public row guard.
 
 ```text
 stable public entry:
-  tools/checks/resolved_region_flow_authority_guard.sh
 
 private reusable helpers:
-  tools/checks/lib/resolved_control_lowering_contract.sh
-  tools/checks/lib/resolved_control_flow_contract.sh
-  tools/checks/lib/resolved_binding_ssa_contract.sh
-  tools/checks/lib/resolved_if_lowering_contract.sh
-  tools/checks/lib/resolved_loop_lowering_contract.sh
 ```
 
 The top authority guard must remain below 800 lines. The control aggregator
@@ -2270,7 +2266,6 @@ PUB-F0:
 Common per-code-slice gates:
 
 ```bash
-bash tools/checks/resolved_region_flow_authority_guard.sh
 cargo build --release --bin hakorune
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
