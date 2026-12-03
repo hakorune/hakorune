@@ -10,10 +10,21 @@ static VM_COMPAT_FALLBACK_ALLOWED_CACHE: std::sync::atomic::AtomicU8 =
     std::sync::atomic::AtomicU8::new(2);
 
 // ---- LLVM harness toggle (llvmlite) ----
+pub(crate) fn llvm_harness_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_LLVM_USE_HARNESS")
+}
+
+fn llvm_harness_flag() -> Option<bool> {
+    llvm_harness_env()
+        .ok()
+        .as_deref()
+        .map(super::env_value_is_enabled)
+}
+
 pub fn llvm_use_harness() -> bool {
     // Legacy compat hint for harness execution/replay lanes.
     // Daily object emit no longer reads this as the mainline owner gate.
-    if let Some(v) = env_flag("NYASH_LLVM_USE_HARNESS") {
+    if let Some(v) = llvm_harness_flag() {
         return v;
     }
     // Fallback to alias (with deprecation warning)
@@ -27,14 +38,14 @@ pub fn llvm_use_harness() -> bool {
 /// Primary-only harness request gate used by the retained fallback contract.
 /// This intentionally does not include the deprecated alias or the default.
 pub fn llvm_harness_primary_requested() -> bool {
-    env_bool("NYASH_LLVM_USE_HARNESS")
+    llvm_harness_flag().unwrap_or(false)
 }
 
 /// Preserve the legacy child NyRT-precheck rule for the retained harness.
 /// Unlike boolean selection, only the literal primary value `1` bypasses the
 /// runner-side precheck.
 pub fn llvm_harness_child_nyrt_precheck_bypass() -> bool {
-    std::env::var("NYASH_LLVM_USE_HARNESS").ok().as_deref() == Some("1")
+    llvm_harness_env().ok().as_deref() == Some("1")
 }
 
 /// Optional dynamic LLVM pipeline report output path.
@@ -46,13 +57,21 @@ pub fn llvm_pipeline_report_out() -> Option<String> {
 
 pub(crate) const DEFAULT_LLVM_OPT_LEVEL: &str = "1";
 
+fn nyash_llvm_opt_level_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_LLVM_OPT_LEVEL")
+}
+
+fn hako_llvm_opt_level_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_LLVM_OPT_LEVEL")
+}
+
 /// LLVM opt level (primary: NYASH_LLVM_OPT_LEVEL; alias: HAKO_LLVM_OPT_LEVEL)
 /// Returns string level (e.g., "0", "1", ...). Default: "1" when unset.
 pub fn llvm_opt_level() -> String {
-    if let Some(v) = std::env::var("NYASH_LLVM_OPT_LEVEL").ok() {
+    if let Some(v) = nyash_llvm_opt_level_env().ok() {
         return v;
     }
-    if let Some(v) = std::env::var("HAKO_LLVM_OPT_LEVEL").ok() {
+    if let Some(v) = hako_llvm_opt_level_env().ok() {
         warn_alias_once("HAKO_LLVM_OPT_LEVEL", "NYASH_LLVM_OPT_LEVEL");
         return v;
     }
@@ -61,16 +80,22 @@ pub fn llvm_opt_level() -> String {
 
 /// Raw opt level env (if set via NYASH_LLVM_OPT_LEVEL or HAKO_LLVM_OPT_LEVEL).
 pub fn llvm_opt_level_env() -> Option<String> {
-    std::env::var("NYASH_LLVM_OPT_LEVEL")
+    nyash_llvm_opt_level_env()
         .ok()
-        .or_else(|| std::env::var("HAKO_LLVM_OPT_LEVEL").ok())
+        .or_else(|| hako_llvm_opt_level_env().ok())
+}
+
+pub(crate) fn llvm_compat_opt_level_env() -> Option<String> {
+    hako_llvm_opt_level_env()
+        .ok()
+        .or_else(|| nyash_llvm_opt_level_env().ok())
 }
 
 /// Raw opt level envs (HAKO first, NYASH second) for diagnostics.
 pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
     (
-        std::env::var("HAKO_LLVM_OPT_LEVEL").ok(),
-        std::env::var("NYASH_LLVM_OPT_LEVEL").ok(),
+        hako_llvm_opt_level_env().ok(),
+        nyash_llvm_opt_level_env().ok(),
     )
 }
 
@@ -138,9 +163,21 @@ pub fn vm_fast_regfile_enabled() -> bool {
     env_bool("NYASH_VM_FAST_REGFILE")
 }
 
+pub(crate) fn vm_trace_requested() -> bool {
+    super::env_bool("NYASH_VM_TRACE")
+}
+
+pub(crate) fn vm_trace_exec_requested() -> bool {
+    super::env_bool("NYASH_VM_TRACE_EXEC")
+}
+
+pub(crate) fn vm_trace_log_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_VM_TRACE_LOG")
+}
+
 /// VM trace for instruction-level diagnostics.
 pub fn vm_trace_enabled() -> bool {
-    env_bool("NYASH_VM_TRACE") || env_bool("NYASH_VM_TRACE_EXEC")
+    vm_trace_requested() || vm_trace_exec_requested()
 }
 
 /// VM trace for PHI diagnostics.
@@ -158,11 +195,17 @@ pub fn vm_box_trace_enabled() -> bool {
     env_bool("NYASH_BOX_TRACE")
 }
 
+pub(crate) fn vm_tolerate_void_requested() -> bool {
+    env_bool("NYASH_VM_TOLERATE_VOID")
+}
+
+pub(crate) fn phi_verify_enabled() -> bool {
+    env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
+}
+
 /// Dev-time tolerance for undefined/void-like arithmetic and compare behavior.
 pub fn vm_tolerate_void_enabled() -> bool {
-    env_bool("NYASH_VM_TOLERATE_VOID")
-        || env_bool("HAKO_PHI_VERIFY")
-        || env_bool("NYASH_PHI_VERIFY")
+    vm_tolerate_void_requested() || phi_verify_enabled()
 }
 
 /// PHI safety valve: allow undefined PHI input as Void.
@@ -222,12 +265,6 @@ fn using_is_prod() -> bool {
     crate::config::env::using_profile().eq_ignore_ascii_case("prod")
 }
 
-pub fn nyvm_core_wrapper() -> bool {
-    env_flag("HAKO_NYVM_CORE")
-        .or_else(|| env_flag("NYASH_NYVM_CORE"))
-        .unwrap_or(false)
-}
-
 pub fn nyvm_bridge_early_phi_materialize() -> bool {
     env_flag("HAKO_BRIDGE_EARLY_PHI_MATERIALIZE")
         .or_else(|| env_flag("NYASH_BRIDGE_EARLY_PHI_MATERIALIZE"))
@@ -238,18 +275,6 @@ pub fn nyvm_v1_downconvert() -> bool {
     env_flag("HAKO_NYVM_V1_DOWNCONVERT")
         .or_else(|| env_flag("NYASH_NYVM_V1_DOWNCONVERT"))
         .unwrap_or(false)
-}
-
-/// Gate‑C(Core) route request (primary: NYASH_GATE_C_CORE; alias: HAKO_GATE_C_CORE)
-pub fn gate_c_core() -> bool {
-    if env_bool("NYASH_GATE_C_CORE") {
-        return true;
-    }
-    if env_bool("HAKO_GATE_C_CORE") {
-        warn_alias_once("HAKO_GATE_C_CORE", "NYASH_GATE_C_CORE");
-        return true;
-    }
-    false
 }
 
 /// Gate‑C(Core) strict OOB handling: when enabled, any observed OOB tag

@@ -25,6 +25,10 @@ pub(super) use residence::{get_object_residence_checked, install_object_residenc
 
 pub(super) const TYPED_OBJECT_STORE_ENV: &str = "HAKO_TYPED_OBJECT_STORE";
 
+pub(super) fn typed_object_store_env() -> Result<String, std::env::VarError> {
+    std::env::var(TYPED_OBJECT_STORE_ENV)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TypedObjectStoreBackend {
     SafeMutex,
@@ -45,7 +49,7 @@ thread_local! {
 }
 
 pub(super) fn selected_backend() -> TypedObjectStoreBackend {
-    cached_env_choice(&BACKEND, TYPED_OBJECT_STORE_ENV, |value| {
+    cached_env_choice(&BACKEND, typed_object_store_env, |value| {
         parse_backend(value).unwrap_or_else(|()| {
             panic_unsupported_env_value(
                 "typed-object-store/backend",
@@ -286,7 +290,7 @@ pub(super) fn check_indexed_profile(
     if !matches!(
         expected,
         TypedObjectStoreBackend::SafeMutex | TypedObjectStoreBackend::SingleThreadExact
-    ) || try_cached_env_choice(&BACKEND, TYPED_OBJECT_STORE_ENV, parse_backend) != Ok(expected)
+    ) || try_cached_env_choice(&BACKEND, typed_object_store_env, parse_backend) != Ok(expected)
     {
         return Err(CheckedStorageError::ProfileMismatch);
     }

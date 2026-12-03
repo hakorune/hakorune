@@ -1,36 +1,5 @@
 use crate::box_trait::NyashBox;
 use crate::runtime::plugin_loader_unified::PluginHost;
-use std::env;
-
-// RAII: environment variable guard (restores on drop)
-pub(super) struct EnvGuard {
-    key: &'static str,
-    prev: Option<String>,
-}
-
-impl EnvGuard {
-    pub(super) fn set(key: &'static str, val: &str) -> Self {
-        let prev = env::var(key).ok();
-        env::set_var(key, val);
-        EnvGuard { key, prev }
-    }
-
-    pub(super) fn remove(key: &'static str) -> Self {
-        let prev = env::var(key).ok();
-        env::remove_var(key);
-        EnvGuard { key, prev }
-    }
-}
-
-impl Drop for EnvGuard {
-    fn drop(&mut self) {
-        match &self.prev {
-            Some(v) => env::set_var(self.key, v),
-            None => env::remove_var(self.key),
-        }
-    }
-}
-
 // Helper: read-lock the global plugin host and pass immutable ref to closure
 pub(super) fn with_host<R>(f: impl FnOnce(&PluginHost) -> R) -> R {
     let host = crate::runtime::get_global_plugin_host();

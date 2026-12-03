@@ -10,8 +10,12 @@ fn tool_runs(candidate: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn resolve_tool(env_key: &str, primary: &'static str, fallback: &'static str) -> Option<String> {
-    if let Ok(configured) = std::env::var(env_key) {
+fn resolve_tool(
+    configured: Result<String, std::env::VarError>,
+    primary: &'static str,
+    fallback: &'static str,
+) -> Option<String> {
+    if let Ok(configured) = configured {
         if !configured.is_empty() && tool_runs(&configured) {
             return Some(configured);
         }
@@ -23,11 +27,11 @@ fn resolve_tool(env_key: &str, primary: &'static str, fallback: &'static str) ->
 }
 
 fn resolve_llc_tool() -> Option<String> {
-    resolve_tool("NYASH_NY_LLVM_LLC_TOOL", "llc-18", "llc")
+    resolve_tool(crate::config::env::llc_tool_env(), "llc-18", "llc")
 }
 
 fn resolve_opt_tool() -> Option<String> {
-    resolve_tool("NYASH_NY_LLVM_OPT_TOOL", "opt-18", "opt")
+    resolve_tool(crate::config::env::opt_tool_env(), "opt-18", "opt")
 }
 
 pub(crate) fn temporary_ll_output_path(out_path: &Path, lane_tag: &str) -> PathBuf {

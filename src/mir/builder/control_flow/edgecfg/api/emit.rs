@@ -148,8 +148,8 @@ fn emit_block_params_as_phis(
         return Ok(());
     }
 
-    let strict =
-        crate::config::env::joinir_strict_enabled() || crate::config::env::joinir_dev_enabled();
+    let strict = crate::config::env::joinir_dev::strict_enabled()
+        || crate::config::env::joinir_dev_enabled();
 
     let mut incoming: BTreeMap<BasicBlockId, Vec<(BasicBlockId, EdgeArgs)>> = BTreeMap::new();
     for stub in &frag.wires {

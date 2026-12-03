@@ -91,9 +91,9 @@
       "boundary_kind": "provider",
       "direction": "ingress",
       "evidence_refs": [
-        "src/backend/mir_interpreter/handlers/externals.rs:314:provider_missing_fallback"
+        "src/backend/mir_interpreter/handlers/externals.rs:309:provider_missing_fallback"
       ],
-      "observation_id": "src/backend/mir_interpreter/handlers/externals.rs:314:provider_missing_fallback",
+      "observation_id": "src/backend/mir_interpreter/handlers/externals.rs:309:provider_missing_fallback",
       "observation_owner": "ExternProviderBoundaryOwner",
       "pending_reason": "ProviderContractMissing",
       "resolution": "Pending",

@@ -376,9 +376,6 @@ impl NyashRunner {
         if groups.backend.vm_stats {
             crate::config::env::set_vm_stats(true);
         }
-        if groups.backend.vm_stats_json {
-            crate::config::env::set_vm_stats_json(true);
-        }
         // JIT configuration removed - archived to archive/jit-cranelift/
     }
 

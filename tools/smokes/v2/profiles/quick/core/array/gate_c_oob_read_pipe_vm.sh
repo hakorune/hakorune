@@ -17,7 +17,7 @@ if [ "${SMOKES_ENABLE_OOB_PIPE:-0}" != "1" ]; then
 fi
 
 code='box Main { static method main() { local a=[1,2]; print(a[5]); return 0; } }'
-HAKO_STAGEB_ALLOW_FALLBACK=1 json=$(stageb_compile_to_json "$code") || { echo "[FAIL] stageb emit failed" >&2; exit 1; }
+json=$(stageb_compile_to_json "$code") || { echo "[FAIL] stageb emit failed" >&2; exit 1; }
 if [ ! -s "$json" ]; then echo "[FAIL] stageb json empty" >&2; exit 1; fi
 set +e
 HAKO_OOB_STRICT=1 HAKO_OOB_STRICT_FAIL=1 NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 \

@@ -13,7 +13,7 @@ mod tests;
 impl MirInterpreter {
     #[inline]
     fn should_trace_call_extern(target: &str, method: &str) -> bool {
-        if let Ok(flt) = std::env::var("HAKO_CALL_TRACE_FILTER") {
+        if let Ok(flt) = crate::config::env::call_trace_filter_env() {
             let key = format!("{}.{}", target, method);
             for pat in flt.split(',') {
                 let p = pat.trim();
@@ -64,7 +64,7 @@ impl MirInterpreter {
         args: &[ValueId],
     ) -> Option<Result<VMValue, VMError>> {
         // Unified call trace (optional)
-        if std::env::var("HAKO_CALL_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::call_trace_enabled() {
             // Split iface.method for filtering
             if let Some((iface, method)) = extern_name.rsplit_once('.') {
                 if Self::should_trace_call_extern(iface, method) {

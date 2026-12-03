@@ -16,9 +16,9 @@ impl MacroCtx {
     pub fn from_env() -> Self {
         MacroCtx {
             caps: MacroCaps {
-                io: crate::config::env::env_flag("NYASH_MACRO_CAP_IO").unwrap_or(false),
-                net: crate::config::env::env_flag("NYASH_MACRO_CAP_NET").unwrap_or(false),
-                env: crate::config::env::env_flag("NYASH_MACRO_CAP_ENV").unwrap_or(false),
+                io: crate::config::env::macro_cap_io().unwrap_or(false),
+                net: crate::config::env::macro_cap_net().unwrap_or(false),
+                env: crate::config::env::macro_cap_env_enabled(),
             },
         }
     }

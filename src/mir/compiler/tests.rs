@@ -57,7 +57,7 @@ fn run_callable_source_exe(
     fixture: &str,
     executable: &std::path::Path,
 ) -> std::process::Output {
-    let runtime = std::env::var("NYASH_EMIT_EXE_NYRT").expect("native runtime archive");
+    let runtime = crate::config::env::emit_exe_nyrt_env().expect("native runtime archive");
     let path = executable.to_str().expect("UTF-8 executable path");
     let request = callable_source_request(source, fixture).for_closed_app_executable();
     let result = MirCompiler::with_options(true)

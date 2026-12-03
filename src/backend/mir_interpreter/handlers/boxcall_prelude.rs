@@ -1,5 +1,4 @@
 use super::*;
-use crate::config::env;
 use crate::runtime::get_global_ring0;
 
 pub(super) fn run_boxcall_prelude(
@@ -73,13 +72,13 @@ pub(super) fn run_boxcall_prelude(
         this.box_trace_emit_call(&cls, method, args.len());
     }
 
-    if env::env_bool("NYASH_VM_TRACE") && method == "trim" {
+    if crate::config::env::vm_trace_requested() && method == "trim" {
         get_global_ring0()
             .log
             .debug("[vm-trace] handle_box_call: method=trim (pre-dispatch)");
     }
     // Debug: trace length dispatch receiver type before any handler resolution
-    if method == "length" && env::env_bool("NYASH_VM_TRACE") {
+    if method == "length" && crate::config::env::vm_trace_requested() {
         let recv = this.reg_load(box_val).unwrap_or(VMValue::Void);
         let type_name = match recv {
             VMValue::BoxRef(b) => b.type_name().to_string(),

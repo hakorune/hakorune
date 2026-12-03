@@ -226,7 +226,7 @@ mod tests {
         }
 
         let prev_policy = crate::config::env::box_factory_policy();
-        let prev_override_types = std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES").ok();
+        let prev_override_types = crate::config::env::plugin_override_types_env().ok();
 
         // Test with NYASH_PLUGIN_OVERRIDE_TYPES
         crate::config::env::set_box_factory_policy("strict_plugin_first"); // ensure plugin first

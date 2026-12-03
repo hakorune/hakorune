@@ -280,7 +280,7 @@ pub(super) fn lower_loop_stmt(
     let counting_loop_candidate = detect_counting_loop_candidate(cond, body);
 
     // DEBUG: Log preheader snapshot
-    if env::env_bool("NYASH_LOOPFORM_DEBUG") {
+    if env::builder_loopform_debug() {
         get_global_ring0().log.debug(&format!(
             "[loop_/lower] === PREHEADER SNAPSHOT (bb={:?}) ===",
             preheader_bb
@@ -378,7 +378,7 @@ pub(super) fn lower_loop_stmt(
     }
 
     // DEBUG: Log writes collection
-    if env::env_bool("NYASH_LOOPFORM_DEBUG") {
+    if env::builder_loopform_debug() {
         let func_name = ops.f.signature.name.clone(); // Clone before borrowing
         get_global_ring0()
             .log

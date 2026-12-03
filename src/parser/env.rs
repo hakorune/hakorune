@@ -4,13 +4,6 @@
 //! of importing main-crate configuration directly. This keeps the parser
 //! surface closer to a future frontend crate boundary.
 
-fn env_flag(var: &str) -> Option<bool> {
-    std::env::var(var).ok().map(|value| {
-        let value = value.to_ascii_lowercase();
-        value == "1" || value == "true" || value == "on"
-    })
-}
-
 pub(crate) fn block_postfix_catch() -> bool {
     crate::frontend_env::block_postfix_catch()
 }
@@ -28,14 +21,11 @@ pub(crate) fn force_sugar_enabled() -> bool {
 }
 
 pub(crate) fn grammar_diff() -> bool {
-    std::env::var("NYASH_GRAMMAR_DIFF").ok().as_deref() == Some("1")
+    crate::config::env::grammar_diff()
 }
 
 pub(crate) fn cli_verbose_enabled() -> bool {
-    matches!(
-        std::env::var("NYASH_CLI_VERBOSE").ok().as_deref(),
-        Some("1" | "2")
-    )
+    crate::config::env::cli_verbose_level_from_env() > 0
 }
 
 pub(crate) fn expr_postfix_catch() -> bool {
@@ -47,18 +37,11 @@ pub(crate) fn method_catch() -> bool {
 }
 
 pub(crate) fn parser_allow_semicolon() -> bool {
-    match std::env::var("NYASH_PARSER_ALLOW_SEMICOLON")
-        .ok()
-        .as_deref()
-    {
-        Some("0") | Some("false") | Some("off") => false,
-        Some(_) => true,
-        None => true,
-    }
+    crate::config::env::parser_allow_semicolon()
 }
 
 pub(crate) fn parser_allow_semicolon_raw() -> bool {
-    std::env::var("NYASH_PARSER_ALLOW_SEMICOLON")
+    crate::config::env::parser_semicolon_env()
         .ok()
         .map(|value| {
             let value = value.to_ascii_lowercase();
@@ -68,11 +51,11 @@ pub(crate) fn parser_allow_semicolon_raw() -> bool {
 }
 
 pub(crate) fn parser_method_body_strict_enabled() -> bool {
-    env_flag("NYASH_PARSER_METHOD_BODY_STRICT").unwrap_or(false)
+    crate::config::env::parser_method_body_strict_enabled()
 }
 
 pub(crate) fn parser_method_body_strict_raw() -> bool {
-    std::env::var("NYASH_PARSER_METHOD_BODY_STRICT")
+    crate::config::env::parser_method_body_strict_env()
         .ok()
         .as_deref()
         == Some("1")
@@ -83,19 +66,19 @@ pub(crate) fn parser_stage3_enabled() -> bool {
 }
 
 pub(crate) fn parser_static_init_strict_enabled() -> bool {
-    env_flag("NYASH_PARSER_STATIC_INIT_STRICT").unwrap_or(false)
+    crate::config::env::parser_static_init_strict_enabled()
 }
 
 pub(crate) fn parser_static_seam_break_on_static_enabled() -> bool {
-    env_flag("NYASH_PARSER_SEAM_BREAK_ON_STATIC").unwrap_or(false)
+    crate::config::env::parser_static_seam_break_on_static_enabled()
 }
 
 pub(crate) fn parser_static_seam_tolerant_enabled() -> bool {
-    env_flag("NYASH_PARSER_SEAM_TOLERANT").unwrap_or(false)
+    crate::config::env::parser_static_seam_tolerant_enabled()
 }
 
 pub(crate) fn parser_static_trace_enabled() -> bool {
-    env_flag("NYASH_PARSER_TRACE_STATIC").unwrap_or(false)
+    crate::config::env::parser_static_trace_enabled()
 }
 
 pub(crate) fn parser_trace_blocks() -> bool {
@@ -103,15 +86,9 @@ pub(crate) fn parser_trace_blocks() -> bool {
 }
 
 pub(crate) fn syntax_sugar_level_raw() -> Option<String> {
-    std::env::var("NYASH_SYNTAX_SUGAR_LEVEL").ok()
+    crate::config::env::macro_syntax_sugar_level()
 }
 
 pub(crate) fn unified_members() -> bool {
-    match std::env::var("NYASH_ENABLE_UNIFIED_MEMBERS").ok() {
-        Some(value) => {
-            let value = value.to_ascii_lowercase();
-            !(value == "0" || value == "false" || value == "off")
-        }
-        None => true,
-    }
+    crate::config::env::unified_members()
 }

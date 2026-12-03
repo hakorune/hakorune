@@ -24,7 +24,7 @@ pub fn extern_call(
     method_name: &str,
     args: &[Box<dyn NyashBox>],
 ) -> BidResult<Option<Box<dyn NyashBox>>> {
-    if std::env::var("HAKO_CALL_TRACE").ok().as_deref() == Some("1") {
+    if crate::config::env::call_trace_enabled() {
         if should_trace_call_extern(iface_name, method_name) {
             get_global_ring0()
                 .log
@@ -53,7 +53,7 @@ fn reject_unknown(_iface_name: &str, _method_name: &str) -> BidResult<Option<Box
 }
 
 fn should_trace_call_extern(target: &str, method: &str) -> bool {
-    if let Ok(flt) = std::env::var("HAKO_CALL_TRACE_FILTER") {
+    if let Ok(flt) = crate::config::env::call_trace_filter_env() {
         let key = format!("{}.{}", target, method);
         for pat in flt.split(',') {
             let p = pat.trim();
@@ -280,7 +280,7 @@ pub fn handle_box_introspect(
         "kind" => {
             let value = args.get(0).ok_or(BidError::PluginError)?;
             let info = build_box_info(value.as_ref());
-            if std::env::var("NYASH_BOX_INTROSPECT_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::box_introspect_trace_enabled() {
                 get_global_ring0().log.debug(&format!(
                     "[box_introspect:plugin] kind={} type_name={} is_map={} is_array={}",
                     info.get(Box::new(StringBox::new("kind")))

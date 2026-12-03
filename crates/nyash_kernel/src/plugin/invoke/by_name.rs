@@ -54,10 +54,7 @@ pub extern "C" fn nyash_plugin_invoke_by_name_i64(
     };
 
     static TRACE_ENABLED: OnceLock<bool> = OnceLock::new();
-    let trace = crate::env_flags::flag_any_on_cached(
-        &TRACE_ENABLED,
-        &["HAKO_STAGE1_MODULE_DISPATCH_TRACE", "STAGE1_CLI_DEBUG"],
-    );
+    let trace = crate::env_flags::stage1_dispatch_trace_cached(&TRACE_ENABLED);
 
     // Probe compiled-stage1 dispatch before the main host/plugin route.
     if let Some(result) =

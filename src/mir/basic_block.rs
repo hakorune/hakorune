@@ -399,7 +399,7 @@ impl BasicBlock {
     /// Insert instruction at the beginning (after phi instructions)
     pub fn insert_instruction_after_phis(&mut self, instruction: MirInstruction) {
         let phi_count = self.phi_instructions().count();
-        if std::env::var("NYASH_SCHEDULE_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::builder_schedule_trace() {
             if let MirInstruction::Copy { dst, src } = &instruction {
                 get_global_ring0().log.debug(&format!(
                     "[insert-after-phis] bb={:?} phi_count={} inserting Copy dst=%{} src=%{} total_inst={}",
@@ -419,7 +419,7 @@ impl BasicBlock {
     /// Insert spanned instruction at the beginning (after phi instructions)
     pub fn insert_spanned_after_phis(&mut self, sp: SpannedInstruction) {
         let phi_count = self.phi_instructions().count();
-        if std::env::var("NYASH_SCHEDULE_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::builder_schedule_trace() {
             if let MirInstruction::Copy { dst, src } = &sp.inst {
                 get_global_ring0().log.debug(&format!(
                     "[insert-after-phis] bb={:?} phi_count={} inserting Copy dst=%{} src=%{} total_inst={}",

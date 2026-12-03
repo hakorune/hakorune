@@ -113,7 +113,6 @@ run_hako_vm_runner() {
             HAKO_VM_HAKO_DRIVER_PAYLOAD_JSON="$JSON_PAYLOAD" \
             NYASH_PREINCLUDE=1 \
             NYASH_USING_AST=1 \
-            NYASH_RESOLVE_FIX_BRACES=1 \
             NYASH_FEATURES=stage3 \
             NYASH_PARSER_ALLOW_SEMICOLON=1 \
             NYASH_PARSER_SEAM_TOLERANT=1 \

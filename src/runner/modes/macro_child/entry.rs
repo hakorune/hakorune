@@ -167,7 +167,7 @@ pub fn run_macro_child(macro_file: &str) {
                     other => other,
                 }
             }
-            let mut env_on = std::env::var("NYASH_MACRO_CAP_ENV")
+            let mut env_on = crate::config::env::macro_cap_env_value()
                 .ok()
                 .map(|v| v == "1" || v == "true" || v == "on")
                 .unwrap_or(false);

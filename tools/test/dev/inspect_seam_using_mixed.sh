@@ -9,12 +9,9 @@ pushd "$ROOT_DIR" >/dev/null
 cargo build --release -q
 
 export NYASH_ENABLE_USING=1
-export NYASH_PYVM_DUMP_CODE=1
 # optional seam logs for the target run
 export NYASH_RESOLVE_SEAM_DEBUG=1
 # optional safety/normalization for the target run (only needed to produce dump)
-export NYASH_RESOLVE_FIX_BRACES=1
-export NYASH_RESOLVE_DEDUP_BOX=1
 
 if [ -n "${HAKO_BIN:-}" ] && [ -z "${NYASH_BIN:-}" ]; then
   NYASH_BIN="$HAKO_BIN"
@@ -32,10 +29,7 @@ echo "[dev] run using-mixed app to produce dump ..." >&2
 
 echo "[dev] inspect dump ..." >&2
 # prevent inspector run from overwriting dump and disable seam modifiers for inspector itself
-unset NYASH_PYVM_DUMP_CODE
 unset NYASH_RESOLVE_SEAM_DEBUG
-unset NYASH_RESOLVE_FIX_BRACES
-unset NYASH_RESOLVE_DEDUP_BOX
 
 # Run inspector and capture output
 OUT=$("$BIN" --backend vm "$APP_INS")

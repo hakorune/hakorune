@@ -432,7 +432,7 @@ pub(super) fn observe_text_append<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<bool>, E> {
-    if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+    if crate::config::env::builder_debug_field_text_append() {
         let name = match input.source().root() {
             ASTNode::FunctionDeclaration { name, .. } => name.as_str(),
             _ => "<root>",
@@ -441,7 +441,7 @@ pub(super) fn observe_text_append<E>(
     }
     macro_rules! refuse_text_append {
         ($reason:literal) => {{
-            if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+            if crate::config::env::builder_debug_field_text_append() {
                 eprintln!("[field-text-append] owner={:?} reason={}", input.owner(), $reason);
             }
             return Ok(Some(false));
@@ -454,7 +454,7 @@ pub(super) fn observe_text_append<E>(
     let Some(source) = fields.array_text_append_source(input, &site)? else {
         return Ok(None);
     };
-    if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+    if crate::config::env::builder_debug_field_text_append() {
         eprintln!("[field-text-append] owner={:?} candidate={site:?}", input.owner());
     }
     let Some(call) = source.append_method() else {
@@ -518,7 +518,7 @@ pub(super) fn observe_text_append<E>(
     });
     locals
         .retain_named_array_observation(super::NamedArrayHomeObservationV1::FieldTextAppend(frame));
-    if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+    if crate::config::env::builder_debug_field_text_append() {
         eprintln!("[field-text-append] owner={:?} covered={site:?}", input.owner());
     }
     Ok(Some(true))

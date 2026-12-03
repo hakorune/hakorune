@@ -54,7 +54,11 @@ impl OwnedPhysicalCompileContract {
         let opt_level = environment_opt_level()?;
         validate_opt_level(&opt_level)?;
         let opt_tool_path = optional_environment_value("NYASH_NY_LLVM_OPT_TOOL")?;
-        let llc_tool_path = optional_environment_value("NYASH_NY_LLVM_LLC_TOOL")?;
+        let llc_tool_path = decode_environment_value(
+            "NYASH_NY_LLVM_LLC_TOOL",
+            crate::native_driver::llc_tool_env(),
+        )?
+        .filter(|value| !value.is_empty());
         let llc_flags = environment_value("NYASH_NY_LLVM_LLC_FLAGS")?;
         Ok(Self {
             compile_recipe: cstring(recipe, "compile recipe")?,
@@ -291,7 +295,14 @@ fn emit_compile_route_trace(compile_recipe: &str, compat_replay: &str) {
 }
 
 fn environment_value(name: &str) -> Result<Option<String>> {
-    match std::env::var(name) {
+    decode_environment_value(name, std::env::var(name))
+}
+
+fn decode_environment_value(
+    name: &str,
+    value: Result<String, std::env::VarError>,
+) -> Result<Option<String>> {
+    match value {
         Ok(value) => Ok(Some(value)),
         Err(std::env::VarError::NotPresent) => Ok(None),
         Err(std::env::VarError::NotUnicode(_)) => {
@@ -319,9 +330,17 @@ fn admit_boundary_route<'a>(
     Ok((recipe, replay))
 }
 
+pub(crate) fn hako_opt_level_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_LLVM_OPT_LEVEL")
+}
+
+pub(crate) fn nyash_opt_level_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_LLVM_OPT_LEVEL")
+}
+
 fn environment_opt_level() -> Result<String> {
-    let hako = environment_value("HAKO_LLVM_OPT_LEVEL")?;
-    let nyash = environment_value("NYASH_LLVM_OPT_LEVEL")?;
+    let hako = decode_environment_value("HAKO_LLVM_OPT_LEVEL", hako_opt_level_env())?;
+    let nyash = decode_environment_value("NYASH_LLVM_OPT_LEVEL", nyash_opt_level_env())?;
     match (hako, nyash) {
         (Some(left), Some(right)) if left != right => {
             bail!("[freeze:contract][compile-options/opt-level-alias-conflict]")

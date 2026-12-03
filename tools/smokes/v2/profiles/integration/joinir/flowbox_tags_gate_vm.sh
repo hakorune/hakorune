@@ -100,7 +100,6 @@ run_match_return_release() {
       -u NYASH_JOINIR_STRICT \
       -u HAKO_JOINIR_DEBUG \
       -u NYASH_JOINIR_DEBUG \
-      -u HAKO_JOINIR_DEV \
       -u NYASH_JOINIR_DEV \
       NYASH_DISABLE_PLUGINS=1 \
       "$NYASH_BIN" --backend vm "$input" 2>&1)

@@ -3,7 +3,7 @@ use super::*;
 // VM dispatch trace macro (used across handlers)
 macro_rules! trace_dispatch {
     ($method:expr, $handler:expr) => {
-        if $method == "length" && std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+        if $method == "length" && crate::config::env::vm_trace_requested() {
             crate::runtime::get_global_ring0()
                 .log
                 .debug(&format!("[vm-trace] length dispatch handler={}", $handler));

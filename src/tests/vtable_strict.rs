@@ -6,7 +6,6 @@ fn vtable_map_set_and_strict_unknown() {
         BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
         MirModule, MirType,
     };
-    std::env::set_var("NYASH_ABI_VTABLE", "1");
 
     // Build: new MapBox; call set("k","v"); size(); return size
     let sig = FunctionSignature {
@@ -73,7 +72,6 @@ fn vtable_map_set_and_strict_unknown() {
     assert_eq!(s, "1");
 
     // STRICT unknown method on MapBox should error
-    std::env::set_var("NYASH_ABI_STRICT", "1");
     let sig2 = FunctionSignature {
         name: "main".into(),
         params: vec![],

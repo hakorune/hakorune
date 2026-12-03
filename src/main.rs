@@ -16,11 +16,11 @@ fn maybe_enable_stack_overflow_backtrace() {
 }
 
 fn maybe_pin_program_json_from_file_env() {
-    let current = std::env::var("HAKO_PROGRAM_JSON").unwrap_or_default();
+    let current = env_config::program_json_env().unwrap_or_default();
     if !current.is_empty() {
         return;
     }
-    let Ok(path) = std::env::var("HAKO_PROGRAM_JSON_FILE") else {
+    let Ok(path) = env_config::program_json_file_env() else {
         return;
     };
     if path.is_empty() {
@@ -34,12 +34,12 @@ fn maybe_pin_program_json_from_file_env() {
 }
 
 fn maybe_pin_phase0_program_json_builder_env() {
-    let has_program_json = std::env::var("HAKO_PROGRAM_JSON")
+    let has_program_json = env_config::program_json_env()
         .ok()
         .as_deref()
         .map(|s| !s.is_empty())
         .unwrap_or(false);
-    let has_program_json_file = std::env::var("HAKO_PROGRAM_JSON_FILE")
+    let has_program_json_file = env_config::program_json_file_env()
         .ok()
         .as_deref()
         .map(|s| !s.is_empty())
@@ -73,12 +73,13 @@ fn main() {
     // hv1 direct (primary): earliest possible check before any bootstrap/log init
     // If NYASH_VERIFY_JSON is present and route is requested, execute and exit.
     // This avoids plugin host/registry initialization and keeps output minimal.
-    let has_json = env_config::env_present("NYASH_VERIFY_JSON");
-    let route = nyash_rust::config::env::verify_primary_is_hakovm();
+    let verify_json = env_config::verify_json_env();
+    let has_json = verify_json.is_some();
+    let route = env_config::verify_primary_is_hakovm();
     // Force flag may allow hv1-inline without route
-    let force_hv1_flag = nyash_rust::config::env::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM");
+    let force_hv1_flag = env_config::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM");
     if has_json && (route || force_hv1_flag) {
-        let json = env_config::env_string("NYASH_VERIFY_JSON").unwrap_or_default();
+        let json = verify_json.unwrap_or_default();
         // Option A: force hv1 inline (dev) — bypass parser entirely
         if force_hv1_flag {
             let rc = nyash_rust::runner::hv1_inline::run_json_v1_inline(&json);

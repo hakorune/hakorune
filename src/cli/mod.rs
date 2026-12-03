@@ -341,7 +341,7 @@ pub fn maybe_reject_grammar_profile_legacy_env_conflict(config: &CliConfig) -> O
     if !config.grammar_profile_explicit {
         return None;
     }
-    let has_legacy_feature = std::env::var("NYASH_FEATURES")
+    let has_legacy_feature = crate::config::env::parser_features_env()
         .ok()
         .map(|raw| {
             raw.split(',').any(|item| {

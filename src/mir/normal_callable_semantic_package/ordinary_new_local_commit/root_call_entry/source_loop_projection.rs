@@ -459,7 +459,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let owner = product.source.source.owner();
         let packet = EmittedSourceLoopProjectionV2::pending(product)?;
-        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+        if crate::config::env::builder_debug_local_calls() {
             eprintln!(
                 "[local-call-bindings] open-loop owner={owner:?} expected={}",
                 packet.expected.len()
@@ -470,7 +470,7 @@ impl OrdinaryNewClaimLedgerV1 {
             RootLifecyclePrefixBindingGroupV1::new_loop_pending(packet),
         )?
         .commit()?;
-        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+        if crate::config::env::builder_debug_local_calls() {
             let roots = self
                 .root_local_call_bindings
                 .borrow()

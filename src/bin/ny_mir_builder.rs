@@ -87,8 +87,6 @@ fn main() {
 
     match emit {
         "ll" => {
-            std::env::set_var("NYASH_LLVM_DUMP_LL", "1");
-            std::env::set_var("NYASH_LLVM_LL_OUT", &out_path);
             if verify {
                 std::env::set_var("NYASH_LLVM_VERIFY", "1");
             }
@@ -192,7 +190,7 @@ fn run_nyash_pipe(nyash_bin: &Path, json_file: &Path) {
     cmd.arg("--backend").arg("llvm").arg("--ny-parser-pipe");
     cmd.stdin(Stdio::from(file));
     // Quiet child output
-    if std::env::var("NYASH_CLI_VERBOSE").ok().as_deref() != Some("1") {
+    if nyash_rust::config::env::cli_verbose_level_from_env() != 1 {
         cmd.stdout(Stdio::null());
     }
     let status = cmd.status().expect("run nyash");

@@ -42,11 +42,6 @@ pub fn macro_trace() -> bool {
     std::env::var("NYASH_MACRO_TRACE").ok().as_deref() == Some("1")
 }
 
-/// NYASH_CLI_VERBOSE enable
-pub fn macro_cli_verbose() -> bool {
-    std::env::var("NYASH_CLI_VERBOSE").ok().as_deref() == Some("1")
-}
-
 /// NYASH_MACRO_BOX_CHILD mode
 pub fn macro_box_child() -> bool {
     std::env::var("NYASH_MACRO_BOX_CHILD")
@@ -153,11 +148,6 @@ pub fn test_filter() -> Option<String> {
     std::env::var("NYASH_TEST_FILTER").ok()
 }
 
-/// NYASH_TEST_FORCE enable
-pub fn test_force() -> bool {
-    std::env::var("NYASH_TEST_FORCE").ok().as_deref() == Some("1")
-}
-
 /// NYASH_TEST_ENTRY mode (wrap/override)
 pub fn test_entry() -> Option<String> {
     std::env::var("NYASH_TEST_ENTRY").ok()
@@ -171,6 +161,17 @@ pub fn test_return() -> Option<String> {
 /// NYASH_SYNTAX_SUGAR_LEVEL
 pub fn macro_syntax_sugar_level() -> Option<String> {
     std::env::var("NYASH_SYNTAX_SUGAR_LEVEL").ok()
+}
+
+pub(crate) fn macro_cap_env_value() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_MACRO_CAP_ENV")
+}
+
+pub(crate) fn macro_cap_env_enabled() -> bool {
+    macro_cap_env_value()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 /// NYASH_MACRO_CAP_IO (capability: IO allowed)

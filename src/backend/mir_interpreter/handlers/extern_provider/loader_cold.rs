@@ -10,7 +10,7 @@ impl MirInterpreter {
     ) -> Result<VMValue, VMError> {
         match extern_name {
             "env.mirbuilder.emit" | "env.mirbuilder_emit" => {
-                if std::env::var("HAKO_V1_EXTERN_PROVIDER").ok().as_deref() == Some("1") {
+                if crate::config::env::extern_provider_literal_enabled() {
                     return Ok(VMValue::String(String::new()));
                 }
                 if crate::config::env::mirbuilder_delegate_forbidden() {

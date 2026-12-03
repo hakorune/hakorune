@@ -23,7 +23,7 @@ impl MirFunction {
             pre_params.push(ValueId::new(i));
         }
 
-        if std::env::var("NYASH_LOOPFORM_DEBUG").is_ok() {
+        if crate::config::env::builder_loopform_debug() {
             let ring0 = crate::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[MirFunction::new] fn='{}' params={}, receiver={}, total={}, initial_counter={}, pre_params={:?}",
@@ -76,9 +76,7 @@ impl MirFunction {
     /// Add a new basic block
     pub fn add_block(&mut self, block: BasicBlock) -> BasicBlockId {
         let id = block.id;
-        if self.blocks.contains_key(&id)
-            && std::env::var("NYASH_LOCAL_SSA_TRACE").ok().as_deref() == Some("1")
-        {
+        if self.blocks.contains_key(&id) && crate::config::env::builder_local_ssa_trace() {
             let ring0 = crate::runtime::get_global_ring0();
             ring0
                 .log

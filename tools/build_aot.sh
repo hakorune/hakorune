@@ -19,7 +19,7 @@ cargo build -p nyrt --release
 echo "[3/5] emit object (.o) via jit-direct"
 mkdir -p "$OBJ_DIR"
 BIN=${NYASH_BIN:-./target/release/hakorune}
-env -u NYASH_OPT_DIAG_FORBID_LEGACY NYASH_SKIP_TOML_ENV=1 NYASH_PLUGIN_ONLY=1 NYASH_AOT_OBJECT_OUT="$OBJ_DIR" "$BIN" --jit-direct "$APP"
+env -u NYASH_OPT_DIAG_FORBID_LEGACY NYASH_SKIP_TOML_ENV=1 NYASH_AOT_OBJECT_OUT="$OBJ_DIR" "$BIN" --jit-direct "$APP"
 
 if [[ ! -f "$OBJ_PATH" ]]; then
   echo "❌ object not found: $OBJ_PATH" >&2

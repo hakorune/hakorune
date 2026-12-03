@@ -74,7 +74,7 @@ pub fn read_filebox_mode_from_env() -> FileBoxMode {
 
 /// Select provider based on mode and registered factories (SSOT)
 pub fn select_file_provider(mode: FileBoxMode) -> Arc<dyn FileIo> {
-    let quiet_pipe = crate::config::env::env_bool("NYASH_JSON_ONLY");
+    let quiet_pipe = crate::config::env::json_only_enabled();
     // Always ensure ring‑1 (core‑ro) exists before inspecting registry
     ensure_builtin_file_provider_registered();
     let registry = PROVIDER_FACTORIES.get();

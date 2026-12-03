@@ -36,6 +36,6 @@ export HAKO_BIN="${HAKO_BIN:-$NYASH_BIN}"
 echo "Running: $NYASH_BIN --backend vm --vm-stats --vm-stats-json $HAKO_FILE" >&2
 tmp_json="${OUT_JSON}.tmp.$$"
 trap 'rm -f "$tmp_json"' EXIT
-NYASH_VM_STATS=1 NYASH_VM_STATS_JSON=1 "$NYASH_BIN" --backend vm --vm-stats --vm-stats-json "$HAKO_FILE" > "$tmp_json"
+NYASH_VM_STATS=1 "$NYASH_BIN" --backend vm --vm-stats --vm-stats-json "$HAKO_FILE" > "$tmp_json"
 mv "$tmp_json" "$OUT_JSON"
 echo "Stats written to: $OUT_JSON" >&2

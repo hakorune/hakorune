@@ -43,7 +43,7 @@ emit_provider() {
   # Provider/selfhost-first with min fallback; keep plugins ON to satisfy core boxes
   set +e
   NYASH_SKIP_TOML_ENV=1 NYASH_DISABLE_PLUGINS=0 NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 \
-  HAKO_SELFHOST_BUILDER_FIRST=1 HAKO_SELFHOST_TRY_MIN=1 HAKO_MIR_NORMALIZE_PROVIDER=0 NYASH_JSON_ONLY=1 \
+  HAKO_SELFHOST_BUILDER_FIRST=1 HAKO_SELFHOST_TRY_MIN=1 NYASH_JSON_ONLY=1 \
   "$EMIT_ROUTE_HELPER" --route hako-helper --timeout-secs 60 --out "$TMP_OUT" --input "$INPUT" >/dev/null 2>&1
   local rc=$?
   set -e

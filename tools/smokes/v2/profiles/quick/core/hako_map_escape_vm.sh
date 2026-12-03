@@ -30,7 +30,7 @@ compile_stage_a() {
   local json_out="/tmp/hako_stagea_map_$$.mir.json"
   printf "%s\n" "$code" > "$hako_tmp"
   local raw="/tmp/hako_stagea_map_raw_$$.txt"
-  NYASH_PARSER_ALLOW_SEMICOLON=1 NYASH_SYNTAX_SUGAR_LEVEL=full NYASH_ENABLE_ARRAY_LITERAL=1 \
+  NYASH_PARSER_ALLOW_SEMICOLON=1 NYASH_SYNTAX_SUGAR_LEVEL=full \
   HAKO_ALLOW_USING_FILE=1 NYASH_ALLOW_USING_FILE=1 \
   NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 \
   "$HAKO_BIN" --backend vm "$ROOT/lang/src/compiler/entry/compiler.hako" -- --min-json --source "$(cat "$hako_tmp")" > "$raw" 2>&1

@@ -11,9 +11,17 @@ use std::sync::atomic::{AtomicU8, Ordering};
 const BOX_FACTORY_POLICY_MODE_UNSET: u8 = u8::MAX;
 static BOX_FACTORY_POLICY_MODE_CACHE: AtomicU8 = AtomicU8::new(BOX_FACTORY_POLICY_MODE_UNSET);
 
+pub(crate) fn box_factory_policy_env() -> Result<String, std::env::VarError> {
+    super::unicode_env_value(box_factory_policy_os_env())
+}
+
+fn box_factory_policy_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("NYASH_BOX_FACTORY_POLICY")
+}
+
 /// NYASH_BOX_FACTORY_POLICY: builtin_first, compat_plugin_first, strict_plugin_first
 pub fn box_factory_policy() -> Option<String> {
-    std::env::var("NYASH_BOX_FACTORY_POLICY").ok()
+    box_factory_policy_env().ok()
 }
 
 /// Parse NYASH_BOX_FACTORY_POLICY into a FactoryPolicy without allocating on the
@@ -24,7 +32,7 @@ pub fn box_factory_policy_mode() -> Option<FactoryPolicy> {
         return decode_box_factory_policy_mode(cached);
     }
 
-    let raw = std::env::var_os("NYASH_BOX_FACTORY_POLICY")?;
+    let raw = box_factory_policy_os_env()?;
     let raw = raw.to_str()?;
     let parsed = parse_box_factory_policy(raw);
     let _ = BOX_FACTORY_POLICY_MODE_CACHE.compare_exchange(
@@ -85,9 +93,13 @@ pub fn reset_box_factory_policy() {
     BOX_FACTORY_POLICY_MODE_CACHE.store(BOX_FACTORY_POLICY_MODE_UNSET, Ordering::Relaxed);
 }
 
+pub(crate) fn use_plugin_builtins_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_USE_PLUGIN_BUILTINS")
+}
+
 /// NYASH_USE_PLUGIN_BUILTINS enable
 pub fn use_plugin_builtins() -> bool {
-    std::env::var("NYASH_USE_PLUGIN_BUILTINS")
+    use_plugin_builtins_env()
         .ok()
         .map(|v| {
             let v = v.to_ascii_lowercase();
@@ -96,9 +108,13 @@ pub fn use_plugin_builtins() -> bool {
         .unwrap_or(false)
 }
 
+pub(crate) fn plugin_override_types_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES")
+}
+
 /// NYASH_PLUGIN_OVERRIDE_TYPES list (comma-separated)
 pub fn plugin_override_types() -> Option<Vec<String>> {
-    std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES").ok().map(|s| {
+    plugin_override_types_env().ok().map(|s| {
         s.split(',')
             .map(|p| p.trim().to_string())
             .filter(|p| !p.is_empty())
@@ -106,9 +122,17 @@ pub fn plugin_override_types() -> Option<Vec<String>> {
     })
 }
 
+pub(crate) fn disable_plugins_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_DISABLE_PLUGINS")
+}
+
+pub(crate) fn filebox_mode_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_FILEBOX_MODE")
+}
+
 /// NYASH_DISABLE_PLUGINS enable
 pub fn disable_plugins() -> bool {
-    std::env::var("NYASH_DISABLE_PLUGINS")
+    disable_plugins_env()
         .ok()
         .map(|v| {
             let v = v.to_ascii_lowercase();
@@ -117,9 +141,17 @@ pub fn disable_plugins() -> bool {
         .unwrap_or(false)
 }
 
+pub(crate) fn debug_plugin_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_DEBUG_PLUGIN")
+}
+
+pub(crate) fn box_introspect_trace_enabled() -> bool {
+    std::env::var("NYASH_BOX_INTROSPECT_TRACE").as_deref() == Ok("1")
+}
+
 /// NYASH_DEBUG_PLUGIN enable
 pub fn debug_plugin() -> bool {
-    std::env::var("NYASH_DEBUG_PLUGIN")
+    debug_plugin_env()
         .ok()
         .map(|v| {
             let v = v.to_ascii_lowercase();

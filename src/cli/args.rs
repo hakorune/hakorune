@@ -307,9 +307,6 @@ fn hex_encode_utf8(s: &str) -> String {
 }
 
 pub fn from_matches(matches: &ArgMatches) -> CliConfig {
-    if matches.get_flag("stage3") {
-        std::env::set_var("NYASH_NY_COMPILER_STAGE3", "1");
-    }
     if let Some(a) = matches.get_one::<String>("ny-compiler-args") {
         std::env::set_var("NYASH_NY_COMPILER_CHILD_ARGS", a);
     }
@@ -473,9 +470,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
     if cfg.vm_stats {
         std::env::set_var("NYASH_VM_STATS", "1");
     }
-    if cfg.vm_stats_json {
-        std::env::set_var("NYASH_VM_STATS_JSON", "1");
-    }
     // hako-prefixed Stage-1 stub routes
     if cfg.hako_emit_mir_json {
         std::env::set_var("NYASH_USE_STAGE1_CLI", "1");
@@ -554,7 +548,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
     }
 
     if matches.get_flag("run-tests") {
-        std::env::set_var("NYASH_RUN_TESTS", "1");
         if let Some(filter) = matches.get_one::<String>("test-filter") {
             std::env::set_var("NYASH_TEST_FILTER", filter);
         }

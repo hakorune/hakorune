@@ -57,7 +57,7 @@ impl MirInterpreter {
         // Normalize arity suffix (e.g., "env.get/1" -> "env.get")
         let base = super::super::utils::normalize_arity_suffix(extern_name);
         if let Some(res) = self.extern_provider_dispatch(base, args) {
-            if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::cabi_trace() {
                 crate::runtime::get_global_ring0()
                     .log
                     .debug(&format!("[hb:dispatch:calls] provider {}", base));

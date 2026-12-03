@@ -19,7 +19,7 @@ pub fn apply_core_wrapper_env(cmd: &mut std::process::Command) {
     cmd.env_remove("NYASH_USE_NY_COMPILER");
     cmd.env_remove("NYASH_CLI_VERBOSE");
     // Enforce quiet JSON capture (allow override for debug)
-    if std::env::var("NYASH_JSON_ONLY").is_err() {
+    if crate::config::env::json_only_flag().is_none() {
         cmd.env("NYASH_JSON_ONLY", "1");
     }
     // Restrict environment to avoid plugin/using drift
@@ -34,18 +34,18 @@ pub fn apply_core_wrapper_env(cmd: &mut std::process::Command) {
     // needs Stage-3 support for `local` keyword. Without this, we get:
     // "Undefined variable: local" in nested compilation.
     // Preferred propagation: NYASH_FEATURES carries Stage-3 (legacy envs kept for compatibility)
-    if let Ok(val) = std::env::var("NYASH_FEATURES") {
+    if let Ok(val) = crate::config::env::parser_features_env() {
         cmd.env("NYASH_FEATURES", val);
     } else if crate::config::env::parser_stage3_enabled() {
         cmd.env("NYASH_FEATURES", "stage3");
     }
-    if let Ok(val) = std::env::var("NYASH_PARSER_STAGE3") {
+    if let Ok(val) = crate::config::env::nyash_parser_stage3_env() {
         cmd.env("NYASH_PARSER_STAGE3", val);
     }
-    if let Ok(val) = std::env::var("HAKO_PARSER_STAGE3") {
+    if let Ok(val) = crate::config::env::hako_parser_stage3_env() {
         cmd.env("HAKO_PARSER_STAGE3", val);
     }
-    if let Ok(val) = std::env::var("NYASH_PARSER_ALLOW_SEMICOLON") {
+    if let Ok(val) = crate::config::env::parser_semicolon_env() {
         cmd.env("NYASH_PARSER_ALLOW_SEMICOLON", val);
     }
 }
@@ -82,13 +82,13 @@ pub fn apply_selfhost_compiler_env(cmd: &mut std::process::Command) {
     // selfhost mirbuilder entry prefers HAKO_PROGRAM_JSON when present.
     // Populate it from HAKO_PROGRAM_JSON_FILE for child compiler processes so
     // planner-required lanes do not depend on FileBox host-method routing.
-    if std::env::var("HAKO_PROGRAM_JSON")
+    if crate::config::env::program_json_env()
         .ok()
         .as_deref()
         .unwrap_or("")
         .is_empty()
     {
-        if let Ok(path) = std::env::var("HAKO_PROGRAM_JSON_FILE") {
+        if let Ok(path) = crate::config::env::program_json_file_env() {
             if !path.is_empty() {
                 if let Ok(program_json) = std::fs::read_to_string(&path) {
                     if !program_json.is_empty() {
@@ -98,12 +98,12 @@ pub fn apply_selfhost_compiler_env(cmd: &mut std::process::Command) {
             }
         }
     }
-    if std::env::var("HAKO_PROGRAM_JSON")
+    if crate::config::env::program_json_env()
         .ok()
         .as_deref()
         .map(|s| !s.is_empty())
         .unwrap_or(false)
-        || std::env::var("HAKO_PROGRAM_JSON_FILE")
+        || crate::config::env::program_json_file_env()
             .ok()
             .as_deref()
             .map(|s| !s.is_empty())

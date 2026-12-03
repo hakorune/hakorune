@@ -96,7 +96,7 @@ pub(super) fn with_verified_ownership_function_frame(
 impl<'interpreter> FunctionFrameTransactionV1<'interpreter> {
     fn open(interpreter: &'interpreter mut MirInterpreter, function: &MirFunction) -> Self {
         let trace_stack =
-            interpreter.trace_enabled() || std::env::var("NYASH_VM_TRACE_LOG").ok().is_some();
+            interpreter.trace_enabled() || crate::config::env::vm_trace_log_env().ok().is_some();
         let saved_call_depth = interpreter.call_depth;
         let saved_call_stack = interpreter.call_stack.clone();
         let saved_diagnostics = DiagnosticFrameSnapshotV1 {

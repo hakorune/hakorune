@@ -5,13 +5,13 @@
 
 use super::{env_bool, env_bool_default};
 
-/// Allow verifier to skip SSA/dominance/merge checks for PHI-less MIR.
-pub fn verify_allow_no_phi() -> bool {
-    std::env::var("NYASH_VERIFY_ALLOW_NO_PHI").ok().as_deref() == Some("1") || mir_no_phi()
+pub fn verify_json_env() -> Option<String> {
+    super::env_string("NYASH_VERIFY_JSON")
 }
 
-fn mir_no_phi() -> bool {
-    env_bool("NYASH_MIR_NO_PHI")
+/// Allow verifier to skip SSA/dominance/merge checks for PHI-less MIR.
+pub fn verify_allow_no_phi() -> bool {
+    std::env::var("NYASH_VERIFY_ALLOW_NO_PHI").ok().as_deref() == Some("1") || super::mir_no_phi()
 }
 
 /// Enable strict edge-copy policy verification in PHI-off mode.

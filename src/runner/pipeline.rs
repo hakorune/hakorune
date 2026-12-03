@@ -176,7 +176,7 @@ pub(super) fn resolve_using_target(
     if is_path {
         return Ok(tgt.to_string());
     }
-    let trace = verbose || crate::config::env::env_bool("NYASH_RESOLVE_TRACE");
+    let trace = verbose || crate::config::env::resolve_trace();
     let idx = super::box_index::get_box_index();
     let mut strict_effective = strict || idx.plugins_require_prefix_global;
     if crate::config::env::env_bool("NYASH_PLUGIN_REQUIRE_PREFIX") {
@@ -403,7 +403,7 @@ fn try_resolve_using_target_ssot(
     verbose: bool,
 ) -> Option<String> {
     // Phase 22.1 MVP: Build context and consult SSOT bridge (modules-only).
-    let trace = verbose || crate::config::env::env_bool("NYASH_RESOLVE_TRACE");
+    let trace = verbose || crate::config::env::resolve_trace();
     let mut map: HashMap<String, String> = HashMap::new();
     for (k, v) in modules {
         map.insert(k.clone(), v.clone());

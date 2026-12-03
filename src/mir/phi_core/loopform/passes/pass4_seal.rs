@@ -44,11 +44,11 @@
 //! // r4 = phi [r3, @preheader], [r10, @latch]
 //! ```
 
+use crate::config::env::builder_loopform_debug;
 use crate::mir::{BasicBlockId, ValueId};
 use std::collections::BTreeMap;
 
 use crate::mir::phi_core::loopform::builder_core::{LoopFormBuilder, LoopFormOps};
-use crate::mir::phi_core::loopform::utils::is_loopform_debug_enabled;
 
 /// Pass 4: Seal PHI nodes after loop body lowering
 ///
@@ -74,7 +74,7 @@ pub fn seal_phis<O: LoopFormOps>(
     _writes: &std::collections::HashSet<String>,
     header_bypass: bool,
 ) -> Result<(), String> {
-    let debug = std::env::var("NYASH_LOOPFORM_DEBUG").is_ok();
+    let debug = builder_loopform_debug();
 
     if debug {
         crate::runtime::get_global_ring0().log.debug(&format!(
@@ -104,7 +104,7 @@ fn seal_pinned_phis<O: LoopFormOps>(
     continue_snapshots: &[(BasicBlockId, BTreeMap<String, ValueId>)],
     header_bypass: bool,
 ) -> Result<(), String> {
-    let debug = is_loopform_debug_enabled();
+    let debug = builder_loopform_debug();
 
     for pinned in &builder.pinned {
         if header_bypass {
@@ -192,7 +192,7 @@ fn seal_carrier_phis<O: LoopFormOps>(
     continue_snapshots: &[(BasicBlockId, BTreeMap<String, ValueId>)],
     header_bypass: bool,
 ) -> Result<(), String> {
-    let debug = is_loopform_debug_enabled();
+    let debug = builder_loopform_debug();
 
     for carrier in &mut builder.carriers {
         if header_bypass {

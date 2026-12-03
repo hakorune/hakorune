@@ -55,8 +55,4 @@ run_ok "$ROOT_DIR/apps/tests/stage3_try_finally_basic.hako"
 # B) throw in dead branch (acceptance only)
 run_ok "$ROOT_DIR/apps/tests/stage3_throw_dead_branch.hako"
 
-# C) repeat with trap disabled (robustness; should be no-op here)
-NYASH_LLVM_TRAP_ON_THROW=0 run_ok "$ROOT_DIR/apps/tests/stage3_try_finally_basic.hako"
-NYASH_LLVM_TRAP_ON_THROW=0 run_ok "$ROOT_DIR/apps/tests/stage3_throw_dead_branch.hako"
-
 echo "[curated-llvm-stage3] OK"

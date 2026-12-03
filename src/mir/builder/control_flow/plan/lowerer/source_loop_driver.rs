@@ -500,7 +500,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                 let branch = match point.branch() {
                     Some(branch) => branch,
                     None => {
-                        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                        if crate::config::env::builder_debug_local_calls() {
                             eprintln!("[loop-join-debug] branch-point-missing binding={:?} value={:?} normal=({}, {})",
                                 point.binding(), point.value(), yes_normal, no_normal);
                         }
@@ -541,7 +541,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                     return Err(reject("if-text-join-not-canonical"));
                 }
             } else if !source_joins.is_empty() {
-                if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                if crate::config::env::builder_debug_local_calls() {
                     eprintln!("[loop-join-debug] joins-with-closed-arm normal=({}, {}) scheduled={}", yes_normal, no_normal, source_joins.len());
                 }
                 return Err(reject("if-logical-join-not-canonical"));

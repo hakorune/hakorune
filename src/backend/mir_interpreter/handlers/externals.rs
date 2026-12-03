@@ -252,12 +252,7 @@ impl MirInterpreter {
             ("env.codegen", "link_object") => {
                 // Args in third param (ArrayBox): [obj_path, exe_out?, extra_ldflags?]
                 // Note: This branch is used for ExternCall form; provider toggles must be ON.
-                if std::env::var("NYASH_LLVM_USE_CAPI").ok().as_deref() != Some("1")
-                    || std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
-                        .ok()
-                        .as_deref()
-                        != Some("1")
-                {
+                if !crate::config::env::compat_capi_link_enabled() {
                     return Err(self.err_invalid("env.codegen.link_object: C-API route disabled"));
                 }
                 // Extract array payload

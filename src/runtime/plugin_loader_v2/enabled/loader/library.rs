@@ -3,7 +3,7 @@ use super::specs;
 use super::util::dbg_on;
 use super::PluginLoaderV2;
 use crate::bid::{BidError, BidResult};
-use crate::config::env::env_bool;
+use crate::config::env::joinir_dev;
 use crate::config::nyash_toml_v2::LibraryDefinition;
 use crate::runtime::get_global_ring0;
 use libloading::{Library, Symbol};
@@ -17,7 +17,7 @@ pub(super) fn load_all_plugins(loader: &PluginLoaderV2) -> BidResult<()> {
     // Strict mode policy (SSOT): reuse JoinIR strict flag to avoid env-var sprawl.
     // - strict=0: Phase 134 best-effort load (continue on failure)
     // - strict=1: Fail-Fast on first plugin/library load error
-    let strict = env_bool("HAKO_JOINIR_STRICT");
+    let strict = joinir_dev::strict_enabled();
 
     // Phase 134 P0: Best-effort loading
     // Failures don't stop the entire load process

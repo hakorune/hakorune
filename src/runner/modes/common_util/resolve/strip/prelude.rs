@@ -41,7 +41,7 @@ fn resolve_prelude_paths(
     // must be discovered so that their definitions are present at runtime
     // (e.g., runner_min -> lower_* boxes). Previously this only ran when
     // NYASH_USING_AST=1, which caused unresolved calls in inline flows.
-    let _ast_on = crate::config::env::env_bool("NYASH_USING_AST");
+    let _ast_on = crate::config::env::using_ast_requested();
     let mut out: Vec<String> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 

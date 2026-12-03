@@ -41,7 +41,6 @@ export HAKO_BIN="${HAKO_BIN:-$NYASH_BIN}"
 
 # Stage-3 is default: prefer feature flag instead of legacy parser envs.
 export NYASH_FEATURES="${NYASH_FEATURES:-stage3}"
-# JoinIR Core は常時 ON（NYASH_JOINIR_CORE は deprecated/no-op）
 
 # Debug convenience: HAKO_DEBUG=1 enables execution trace and log passthrough
 if [ "${HAKO_DEBUG:-0}" = "1" ]; then
@@ -55,7 +54,6 @@ fi
 export HAKO_SILENT_TAGS="${HAKO_SILENT_TAGS:-1}"
 
 # グローバル変数
-export SMOKES_V2_LIB_LOADED=1
 export SMOKES_START_TIME=$(date +%s.%N)
 export SMOKES_TEST_COUNT=0
 export SMOKES_PASS_COUNT=0
@@ -216,7 +214,6 @@ run_joinir_vm_strict() {
     timeout "$timeout_secs" env \
         -u HAKO_JOINIR_DEBUG \
         -u NYASH_JOINIR_DEBUG \
-        -u HAKO_JOINIR_DEV \
         -u NYASH_JOINIR_DEV \
         NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
         NYASH_VM_HAKO_PREFER_STRICT_DEV=1 \
@@ -238,7 +235,6 @@ run_joinir_vm_release() {
         -u NYASH_JOINIR_STRICT \
         -u HAKO_JOINIR_DEBUG \
         -u NYASH_JOINIR_DEBUG \
-        -u HAKO_JOINIR_DEV \
         -u NYASH_JOINIR_DEV \
         NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
         NYASH_VM_HAKO_PREFER_STRICT_DEV=0 \
@@ -257,7 +253,6 @@ run_quick_vm_release() {
     timeout "$timeout_secs" env \
         NYASH_DISABLE_PLUGINS="${SMOKES_QUICK_DISABLE_PLUGINS:-1}" \
         NYASH_JOINIR_DEV=0 \
-        HAKO_JOINIR_DEV=0 \
         HAKO_JOINIR_STRICT=0 \
         NYASH_JOINIR_STRICT=0 \
         HAKO_JOINIR_PLANNER_REQUIRED=0 \
@@ -278,7 +273,6 @@ run_hako_vm_release() {
     NYASH_VM_HAKO_PREFER_STRICT_DEV=0 \
     NYASH_VM_USE_FALLBACK=0 \
     NYASH_JOINIR_DEV=0 \
-    HAKO_JOINIR_DEV=0 \
     NYASH_JOINIR_STRICT=0 \
     HAKO_JOINIR_STRICT=0 \
     run_nyash_vm "$fixture" "$@"
@@ -373,7 +367,7 @@ run_nyash_vm() {
     if [ "${SMOKES_CLEAN_ENV:-0}" = "1" ]; then
         # Preserve NYASH_JSON_ONLY to allow quiet JSON pipelines (e.g., v1 emitters)
         ENV_PREFIX=(env -u NYASH_DEBUG_ENABLE -u NYASH_DEBUG_KINDS -u NYASH_DEBUG_SINK \
-                        -u NYASH_RESOLVE_FIX_BRACES -u NYASH_USING_AST \
+                        -u NYASH_USING_AST \
                         -u NYASH_VM_TRACE -u NYASH_VM_VERIFY_MIR -u NYASH_VM_TOLERATE_VOID \
                         -u NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN)
     fi
@@ -728,7 +722,6 @@ verify_v1_inline_file() {
             NYASH_ENABLE_USING \
             NYASH_FAIL_FAST \
             NYASH_PREINCLUDE \
-            NYASH_RESOLVE_FIX_BRACES \
             NYASH_USING_AST
         do
             if [ "${!name+x}" = "x" ]; then

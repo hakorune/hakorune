@@ -50,9 +50,14 @@ impl OwnedPhysicalCompileContract {
             .ok_or_else(|| "[freeze:contract][compile-options/replay] expected none".to_string())?;
         let opt_level = defaults::physical_opt_level(opts)?;
         defaults::validate_physical_opt_level(&opt_level)?;
-        let opt_tool_path = option_env("NYASH_NY_LLVM_OPT_TOOL")?;
-        let llc_tool_path = option_env("NYASH_NY_LLVM_LLC_TOOL")?;
-        let llc_flags = option_env_preserve_empty("NYASH_NY_LLVM_LLC_FLAGS")?;
+        let opt_tool_path =
+            option_env("NYASH_NY_LLVM_OPT_TOOL", crate::config::env::opt_tool_env())?;
+        let llc_tool_path =
+            option_env("NYASH_NY_LLVM_LLC_TOOL", crate::config::env::llc_tool_env())?;
+        let llc_flags = option_env_preserve_empty(
+            "NYASH_NY_LLVM_LLC_FLAGS",
+            crate::config::env::llc_flags_env(),
+        )?;
         validate_tool_path(opt_tool_path.as_deref(), "opt")?;
         validate_tool_path(llc_tool_path.as_deref(), "llc")?;
         Ok(Self {
@@ -102,8 +107,11 @@ fn cstring(value: &str, label: &str) -> Result<CString, String> {
     CString::new(value).map_err(|_| format!("[freeze:contract][compile-options/{label}] NUL"))
 }
 
-fn option_env(name: &str) -> Result<Option<String>, String> {
-    std::env::var(name)
+fn option_env(
+    name: &str,
+    value: Result<String, std::env::VarError>,
+) -> Result<Option<String>, String> {
+    value
         .map(|value| (!value.is_empty()).then_some(value))
         .or_else(|error| {
             if error == std::env::VarError::NotPresent {
@@ -116,8 +124,11 @@ fn option_env(name: &str) -> Result<Option<String>, String> {
         })
 }
 
-fn option_env_preserve_empty(name: &str) -> Result<Option<String>, String> {
-    std::env::var(name).map(Some).or_else(|error| {
+fn option_env_preserve_empty(
+    name: &str,
+    value: Result<String, std::env::VarError>,
+) -> Result<Option<String>, String> {
+    value.map(Some).or_else(|error| {
         if error == std::env::VarError::NotPresent {
             Ok(None)
         } else {

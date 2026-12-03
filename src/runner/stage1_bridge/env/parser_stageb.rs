@@ -12,22 +12,21 @@ use std::process::Command;
 
 pub(super) fn apply(cmd: &mut Command, config: &Stage1ChildEnvConfig<'_>) {
     let apply_usings =
-        first_non_empty_env(&["HAKO_STAGE1_APPLY_USINGS", "HAKO_STAGEB_APPLY_USINGS"])
-            .unwrap_or_else(|| "0".to_string());
-    if std::env::var("HAKO_STAGE1_APPLY_USINGS").is_err() {
+        crate::config::env::stage1::apply_usings_hint().unwrap_or_else(|| "0".to_string());
+    if crate::config::env::stage1_apply_usings_env().is_err() {
         cmd.env("HAKO_STAGE1_APPLY_USINGS", &apply_usings);
     }
-    if std::env::var("HAKO_STAGEB_APPLY_USINGS").is_err() {
+    if crate::config::env::stageb_apply_usings_env().is_err() {
         cmd.env("HAKO_STAGEB_APPLY_USINGS", &apply_usings);
     }
 
-    if std::env::var("NYASH_ENABLE_USING").is_err() {
+    if crate::config::env::nyash_enable_using_env().is_err() {
         cmd.env(
             "NYASH_ENABLE_USING",
             if env::enable_using() { "1" } else { "0" },
         );
     }
-    if std::env::var("HAKO_ENABLE_USING").is_err() {
+    if crate::config::env::hako_enable_using_env().is_err() {
         cmd.env(
             "HAKO_ENABLE_USING",
             if env::enable_using() { "1" } else { "0" },
@@ -35,7 +34,7 @@ pub(super) fn apply(cmd: &mut Command, config: &Stage1ChildEnvConfig<'_>) {
     }
 
     let stage3_enabled = env::parser_stage3_enabled();
-    match std::env::var("NYASH_FEATURES") {
+    match crate::config::env::parser_features_env() {
         Ok(current) => {
             if stage3_enabled {
                 cmd.env("NYASH_FEATURES", merge_feature(&current, "stage3"));
@@ -49,21 +48,13 @@ pub(super) fn apply(cmd: &mut Command, config: &Stage1ChildEnvConfig<'_>) {
         Err(_) => {}
     }
 
-    if let Ok(value) = std::env::var("NYASH_PARSER_STAGE3") {
+    if let Ok(value) = crate::config::env::nyash_parser_stage3_env() {
         cmd.env("NYASH_PARSER_STAGE3", value);
     }
-    if let Ok(value) = std::env::var("HAKO_PARSER_STAGE3") {
+    if let Ok(value) = crate::config::env::hako_parser_stage3_env() {
         cmd.env("HAKO_PARSER_STAGE3", value);
     }
     config.module_env_lists.apply_to_command_if_missing(cmd);
-}
-
-fn first_non_empty_env(names: &[&str]) -> Option<String> {
-    names.iter().find_map(|name| {
-        std::env::var(name)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-    })
 }
 
 fn merge_feature(current: &str, feature: &str) -> String {

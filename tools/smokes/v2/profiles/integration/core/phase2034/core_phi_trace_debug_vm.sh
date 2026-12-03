@@ -45,7 +45,7 @@ fi
 
 echo "[INFO] Running Core with PHI trace (see below)…" >&2
 set +e
-NYASH_GATE_C_CORE=1 HAKO_GATE_C_CORE=1 NYASH_VM_TRACE_PHI=1 "$NYASH_BIN" --json-file "$tmp_json_v" 2>&1 | sed -n '1,220p'
+NYASH_VM_TRACE_PHI=1 "$NYASH_BIN" --json-file "$tmp_json_v" 2>&1 | sed -n '1,220p'
 code=$?
 set -e
 echo "[INFO] Core rc=$code" >&2

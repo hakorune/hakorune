@@ -432,7 +432,7 @@ impl MirInterpreter {
                                 } else {
                                     // Dev fallback (guarded): use args[0] as surrogate receiver if explicitly allowed
                                     let tolerate = env::env_bool("NYASH_VM_RECV_ARG_FALLBACK")
-                                        || env::env_bool("NYASH_VM_TOLERATE_VOID");
+                                        || env::vm_tolerate_void_requested();
                                     if tolerate {
                                         if let Some(a0) = args.get(0) {
                                             self.reg_load(*a0)?
@@ -452,7 +452,7 @@ impl MirInterpreter {
                     } else {
                         // Dev fallback (guarded): use args[0] as surrogate receiver if explicitly allowed
                         let tolerate = env::env_bool("NYASH_VM_RECV_ARG_FALLBACK")
-                            || env::env_bool("NYASH_VM_TOLERATE_VOID");
+                            || env::vm_tolerate_void_requested();
                         if tolerate {
                             if let Some(a0) = args.get(0) {
                                 self.reg_load(*a0)?
@@ -465,7 +465,7 @@ impl MirInterpreter {
                     }
                 }
             };
-            let dev_trace = env::env_bool("NYASH_VM_TRACE");
+            let dev_trace = crate::config::env::vm_trace_requested();
             // Fast bridge for builtin boxes (Array) and common methods.
             // Preserve legacy semantics when plugins are absent.
             if let VMValue::BoxRef(bx) = &recv_val {

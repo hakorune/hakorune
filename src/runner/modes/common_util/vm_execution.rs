@@ -132,7 +132,7 @@ pub(crate) fn run_vm_compiled_module(
                 };
 
                 // Optional: print lightweight VM counters for diagnostics
-                if crate::config::env::env_bool("NYASH_VM_STATS") {
+                if crate::config::env::vm_stats_enabled() {
                     let ring0 = crate::runtime::ring0::get_global_ring0();
                     let (inst, br, cmp) = vm.stats_counters();
                     ring0.log.debug(&format!(
@@ -146,7 +146,7 @@ pub(crate) fn run_vm_compiled_module(
                     // Phase 105.5: Unified console output via macro
                     crate::console_println!("RC: {}", exit_code);
                 }
-                if std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::emit_mir_trace() {
                     let ring0 = crate::runtime::ring0::get_global_ring0();
                     ring0
                         .log
@@ -161,7 +161,7 @@ pub(crate) fn run_vm_compiled_module(
             }
             Err(e) => {
                 let ring0 = crate::runtime::ring0::get_global_ring0();
-                if std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::emit_mir_trace() {
                     ring0
                         .log
                         .debug(&format!("[runner/{}] vm_error={}", route, e));

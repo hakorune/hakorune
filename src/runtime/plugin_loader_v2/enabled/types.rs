@@ -8,7 +8,7 @@ use std::any::Any;
 use std::sync::Arc;
 
 fn dbg_on() -> bool {
-    std::env::var("NYASH_DEBUG_PLUGIN").unwrap_or_default() == "1"
+    crate::config::env::debug_plugin_env().unwrap_or_default() == "1"
 }
 
 fn resolve_global_invoke_box_fn(type_id: u32) -> Option<BoxInvokeFn> {

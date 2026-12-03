@@ -96,7 +96,7 @@ fn plan_using_strip(
 ) -> Result<UsingStripPlan, String> {
     let using_ctx = runner.init_using_context();
     let prod = crate::config::env::using_is_prod();
-    let strict = crate::config::env::env_bool("NYASH_USING_STRICT");
+    let strict = crate::config::env::using_strict();
     let verbose = crate::config::env::cli_verbose() || crate::config::env::resolve_trace();
     let ctx_dir = std::path::Path::new(filename).parent();
 

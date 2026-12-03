@@ -22,7 +22,7 @@ impl PluginInitBox {
         // Friendly plugin guard (non‑strict): unify diagnostics across modes
         crate::runner::modes::common_util::plugin_guard::check_and_report(
             false,
-            crate::config::env::env_bool("NYASH_JSON_ONLY"),
+            crate::config::env::json_only_enabled(),
             "llvm",
         );
 

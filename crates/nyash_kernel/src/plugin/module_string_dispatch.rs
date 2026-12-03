@@ -2,6 +2,7 @@
 // BuildBox, MIR-builder, and llvm backend string-module dispatch helpers.
 // Keep it internal-only and do not let it grow into a general semantic owner.
 
+use crate::env_flags::STAGE1_MODULE_DISPATCH_TRACE_ENV;
 use crate::plugin::{materialize_owned_string, owned_string_from_handle};
 #[cfg(test)]
 use crate::test_support::with_env_vars;
@@ -15,13 +16,12 @@ mod llvm_backend_surrogate;
 const USING_RESOLVER_BOX_MODULE: &str = "lang.compiler.entry.using_resolver_box";
 const USING_RESOLVER_MODULE: &str = "lang.compiler.entry.using_resolver";
 const MIR_BUILDER_MODULE: &str = "lang.mir.builder.MirBuilderBox";
-const TRACE_ENV: &str = "HAKO_STAGE1_MODULE_DISPATCH_TRACE";
 const STAGE1_MODULE_DISPATCH_TAG: &str = "[stage1/module_dispatch]";
 
 #[inline(always)]
 fn trace_log_args(args: std::fmt::Arguments<'_>) {
     static TRACE_ENABLED: OnceLock<bool> = OnceLock::new();
-    if crate::env_flags::flag_on_cached(&TRACE_ENABLED, TRACE_ENV) {
+    if crate::env_flags::stage1_module_dispatch_trace_cached(&TRACE_ENABLED) {
         eprintln!("{}", args);
     }
 }
@@ -202,7 +202,7 @@ pub(crate) fn try_dispatch(
                         ));
                         if crate::env_flags::flag_on_cached(
                             &MIR_BUILDER_TRACE_ENABLED,
-                            TRACE_ENV,
+                            STAGE1_MODULE_DISPATCH_TRACE_ENV,
                         ) {
                             let preview: String = program_json.chars().take(120).collect();
                             trace_log_args(format_args!(

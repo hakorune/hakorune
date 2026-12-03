@@ -329,7 +329,6 @@ setup_environment() {
 
     # プロファイル専用設定
     export SMOKES_CURRENT_PROFILE="$PROFILE"
-    # JoinIR は常時 ON（NYASH_JOINIR_CORE は deprecated/no-op）
 
     # コマンドライン引数の環境変数設定
     if [ -n "$TIMEOUT" ]; then
@@ -338,17 +337,12 @@ setup_environment() {
 
     if [ "$VERBOSE" = true ]; then
         export NYASH_CLI_VERBOSE=1
-        export SMOKES_LOG_LEVEL="debug"
     fi
 
     if [ "$TRACE_VM" = true ]; then
         export NYASH_VM_TRACE=1
         export HAKO_SILENT_TAGS=0
     fi
-
-    export SMOKES_PARALLEL_JOBS="$JOBS"
-    export SMOKES_OUTPUT_FORMAT="$FORMAT"
-    export SMOKES_TEST_FILTER="$FILTER"
 
     # 作業ディレクトリ移動（Nyashプロジェクトルートへ）
     cd "$SCRIPT_DIR/../../.."

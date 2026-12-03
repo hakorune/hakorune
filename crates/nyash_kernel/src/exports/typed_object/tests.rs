@@ -87,7 +87,9 @@ fn exact_unsigned_abi_reads_and_writes_usize_slots() {
 
 #[test]
 fn pinned_arena_exact_slot_helpers_roundtrip_when_selected() {
-    if std::env::var("HAKO_TYPED_OBJECT_STORE").ok().as_deref() != Some("pinned_arena_exact") {
+    if crate::exports::typed_object_store_backend::typed_object_store_env()
+        .ok()
+        .as_deref() != Some("pinned_arena_exact") {
         return;
     }
 

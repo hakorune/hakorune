@@ -43,7 +43,6 @@ hako_compile_to_program_json() {
   local raw="/tmp/hako_idx_raw_$$.txt"
   NYASH_PARSER_ALLOW_SEMICOLON=1 \
   NYASH_SYNTAX_SUGAR_LEVEL=full \
-  NYASH_ENABLE_ARRAY_LITERAL=1 \
   HAKO_ALLOW_USING_FILE=1 NYASH_ALLOW_USING_FILE=1 \
   NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 \
   "$HAKO_BIN" --backend vm \

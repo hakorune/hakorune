@@ -6,16 +6,24 @@
 use super::env_bool;
 use super::warn_alias_once;
 
+pub(crate) fn nyash_enable_using_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_ENABLE_USING")
+}
+
+pub(crate) fn hako_enable_using_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_ENABLE_USING")
+}
+
 pub fn enable_using() -> bool {
     // Phase 15: デフォルトON（using systemはメイン機能）
     // NYASH_ENABLE_USING=0 で明示的に無効化可能。HAKO_ENABLE_USING は互換のため受理（警告）。
-    match std::env::var("NYASH_ENABLE_USING").ok().as_deref() {
+    match nyash_enable_using_env().ok().as_deref() {
         Some("0") | Some("false") | Some("off") => return false,
         Some(_) => return true,
         None => {}
     }
     // Fallback to alias
-    if let Some(v) = std::env::var("HAKO_ENABLE_USING").ok() {
+    if let Some(v) = hako_enable_using_env().ok() {
         warn_alias_once("HAKO_ENABLE_USING", "NYASH_ENABLE_USING");
         let lv = v.to_ascii_lowercase();
         return !(lv == "0" || lv == "false" || lv == "off");
@@ -54,12 +62,23 @@ pub fn allow_using_file() -> bool {
     }
 }
 
+pub(crate) fn using_ast_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_USING_AST")
+}
+
+pub(crate) fn using_ast_requested() -> bool {
+    using_ast_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
+}
+
 /// Determine whether AST prelude merge for `using` is enabled.
 /// Precedence:
 /// 1) Explicit env `NYASH_USING_AST` = 1/true/on → enabled, = 0/false/off → disabled
 /// 2) Default by profile: dev/ci → ON, prod → OFF
 pub fn using_ast_enabled() -> bool {
-    match std::env::var("NYASH_USING_AST")
+    match using_ast_env()
         .ok()
         .as_deref()
         .map(|v| v.to_ascii_lowercase())

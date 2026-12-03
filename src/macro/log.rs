@@ -2,7 +2,7 @@
 
 /// Macro log guard (trace or CLI verbose).
 pub fn enabled() -> bool {
-    crate::config::env::macro_trace() || crate::config::env::macro_cli_verbose()
+    crate::config::env::macro_trace() || crate::config::env::cli_verbose_level_from_env() == 1
 }
 
 #[macro_export]

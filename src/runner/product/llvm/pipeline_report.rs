@@ -35,8 +35,8 @@ impl LlvmPipelineReport {
             execution_backend: "not_selected",
             llvm_fallback_used: false,
             llvm_fallback_reason: "none",
-            pyvm_requested: crate::config::env::env_bool("SMOKES_USE_PYVM"),
-            harness_requested: crate::config::env::env_bool("NYASH_LLVM_USE_HARNESS"),
+            pyvm_requested: crate::config::env::llvm_pyvm_requested(),
+            harness_requested: crate::config::env::llvm_harness_primary_requested(),
             mock_fallback_used: false,
         }
     }

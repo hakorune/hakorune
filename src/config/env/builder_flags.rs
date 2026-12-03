@@ -56,7 +56,7 @@ pub(crate) fn validate_builder_methodize_selector_v1(
 /// Validate the selector once at a named Rust module ingress.
 pub(crate) fn validate_builder_methodize_ingress_v1() -> Result<(), BuilderMethodizeIngressErrorV1>
 {
-    let raw = std::env::var_os("HAKO_MIR_BUILDER_METHODIZE");
+    let raw = builder_methodize_os_env();
     validate_builder_methodize_selector_v1(raw.as_deref())
 }
 
@@ -208,8 +208,28 @@ pub fn builder_router_trace() -> bool {
         .unwrap_or(false)
 }
 
+pub(crate) fn builder_debug_local_calls() -> bool {
+    std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some()
+}
+
+pub(crate) fn builder_debug_field_text_append() -> bool {
+    std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some()
+}
+
+pub(crate) fn builder_methodize_env() -> Result<String, std::env::VarError> {
+    super::unicode_env_value(builder_methodize_os_env())
+}
+
+fn builder_methodize_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("HAKO_MIR_BUILDER_METHODIZE")
+}
+
+pub(crate) fn typed_object_store_env() -> Option<String> {
+    env_string("HAKO_TYPED_OBJECT_STORE")
+}
+
 pub fn builder_loopform_debug() -> bool {
-    env_present("NYASH_LOOPFORM_DEBUG")
+    env_bool("NYASH_LOOPFORM_DEBUG")
 }
 
 pub fn builder_use_type_registry() -> bool {
@@ -281,11 +301,7 @@ pub fn builder_build_static_main_entry() -> bool {
 }
 
 pub fn builder_script_args_json() -> Option<String> {
-    env_string("NYASH_SCRIPT_ARGS_JSON").or_else(|| env_string("HAKO_SCRIPT_ARGS_JSON"))
-}
-
-pub fn builder_trycatch_debug() -> bool {
-    env_bool("NYASH_DEBUG_TRYCATCH")
+    super::child_args_env().or_else(|| env_string("HAKO_SCRIPT_ARGS_JSON"))
 }
 
 pub fn builder_boxcall_type_debug() -> bool {
@@ -300,8 +316,12 @@ pub fn builder_debug_kpi_known() -> bool {
     env_bool("NYASH_DEBUG_KPI_KNOWN")
 }
 
+pub(crate) fn debug_sample_every_env() -> Option<String> {
+    super::env_string("NYASH_DEBUG_SAMPLE_EVERY")
+}
+
 pub fn builder_debug_sample_every() -> Option<usize> {
-    env_string("NYASH_DEBUG_SAMPLE_EVERY").and_then(|s| s.parse::<usize>().ok())
+    debug_sample_every_env().and_then(|s| s.parse::<usize>().ok())
 }
 
 pub fn builder_pin_trace() -> bool {
@@ -342,10 +362,6 @@ pub fn builder_option_c_debug() -> bool {
 
 pub fn builder_capture_debug() -> bool {
     env_present("NYASH_CAPTURE_DEBUG")
-}
-
-pub fn builder_carrier_phi_debug() -> bool {
-    env_bool("NYASH_CARRIER_PHI_DEBUG")
 }
 
 pub fn builder_safepoint_entry() -> bool {

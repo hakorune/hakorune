@@ -115,7 +115,6 @@ stageb_json_nonempty() {
 stageb_gatec_expect_rc() {
   local json="$1"; shift
   local expected_rc="$1"; shift
-  NYASH_GATE_C_CORE=1 HAKO_GATE_C_CORE=1 \
   NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 NYASH_NYRT_SILENT_RESULT=1 \
     "$NYASH_BIN" --json-file "$json" >/dev/null 2>&1
   local rc=$?

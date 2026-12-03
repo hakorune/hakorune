@@ -42,8 +42,6 @@ run_case() {
   export HAKO_QUIET=1
   export NYASH_CLI_VERBOSE=0
   export NYASH_NYRT_SILENT_RESULT=1
-  export NYASH_NYVM_CORE=1
-  export HAKO_NYVM_CORE=1
 
   set +e
   output=$(printf '%s' "$PAYLOAD" | "$BIN" --ny-parser-pipe 2>&1)

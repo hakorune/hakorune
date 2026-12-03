@@ -25,7 +25,7 @@ impl FeatureOverrideGuard {
             Ok(lock) => lock,
             Err(poisoned) => poisoned.into_inner(),
         };
-        let prev = std::env::var("NYASH_FEATURES").ok();
+        let prev = crate::config::env::parser_features_env().ok();
         std::env::set_var("NYASH_FEATURES", features);
         Self { prev, _lock: lock }
     }

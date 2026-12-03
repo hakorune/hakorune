@@ -6,6 +6,24 @@ pub(crate) fn cli_verbose_enabled() -> bool {
     flag_on_cached(&ENABLED, "NYASH_CLI_VERBOSE")
 }
 
+pub(crate) const STAGE1_MODULE_DISPATCH_TRACE_ENV: &str = "HAKO_STAGE1_MODULE_DISPATCH_TRACE";
+
+#[inline(always)]
+pub(crate) fn stage1_module_dispatch_trace_cached(cell: &'static OnceLock<bool>) -> bool {
+    flag_on_cached(cell, STAGE1_MODULE_DISPATCH_TRACE_ENV)
+}
+
+#[inline(always)]
+pub(crate) fn stage1_dispatch_trace_cached(cell: &'static OnceLock<bool>) -> bool {
+    flag_any_on_cached(cell, &["STAGE1_CLI_DEBUG", STAGE1_MODULE_DISPATCH_TRACE_ENV])
+}
+
+#[inline(always)]
+pub(crate) fn llvm_map_debug_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    flag_on_cached(&ENABLED, "NYASH_LLVM_MAP_DEBUG")
+}
+
 #[cfg(feature = "perf-observe")]
 #[inline(always)]
 pub(crate) fn parse_trueish(value: &str) -> bool {

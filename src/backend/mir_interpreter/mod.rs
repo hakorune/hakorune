@@ -390,7 +390,7 @@ impl MirInterpreter {
         //   3) Main.main
         //   4) main (top-level; only if NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1)
         let mut candidates: Vec<String> = Vec::new();
-        if let Ok(e) = std::env::var("NYASH_ENTRY") {
+        if let Ok(e) = crate::config::env::entry_env() {
             let entry = e.trim();
             if !entry.is_empty() {
                 candidates.push(entry.to_string());
@@ -436,7 +436,7 @@ impl MirInterpreter {
             }
         };
 
-        if std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::emit_mir_trace() {
             if let Some(name) = chosen_name {
                 crate::runtime::get_global_ring0()
                     .log
@@ -464,7 +464,7 @@ impl MirInterpreter {
                     }
                     argv_list = out;
                 }
-            } else if let Ok(s) = std::env::var("NYASH_SCRIPT_ARGS_JSON") {
+            } else if let Ok(s) = crate::config::env::script_args_json_env() {
                 if let Ok(v) = serde_json::from_str::<Vec<String>>(&s) {
                     argv_list = v;
                 }

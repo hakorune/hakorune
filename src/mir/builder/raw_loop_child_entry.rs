@@ -228,7 +228,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             method_source_observation: _,
             admission_observation: _,
         } = self;
-        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+        if crate::config::env::builder_debug_local_calls() {
             let handoff = match &callable_handoff {
                 Some(CallableLoopBindingProjectionDispositionV1::Ready(_)) => "ready",
                 Some(CallableLoopBindingProjectionDispositionV1::ReadyWithBodyOnly(_)) => "ready-body-only",
@@ -337,7 +337,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
                 call_free,
             )?;
         let retained = ledger_bridge::take_preissued_source_plan_v1(callable_ledger, owner, parent_source.site())?;
-        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+        if crate::config::env::builder_debug_local_calls() {
             eprintln!("[local-call-bindings] generic-loop-issuer function={function_name} checked={checked_source_selected}");
         }
         match CallableGenericLoopSourceFactsIssuerV1::issue_once(payload, retained) {

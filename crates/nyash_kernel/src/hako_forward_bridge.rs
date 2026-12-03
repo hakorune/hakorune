@@ -59,10 +59,7 @@ pub(crate) fn call_string_dispatch(op: i64, a0: i64, a1: i64, a2: i64) -> Option
     let dispatch: HakoStringDispatchFn = unsafe { std::mem::transmute(raw) };
     let out = dispatch(op, a0, a1, a2);
     static TRACE_ENABLED: OnceLock<bool> = OnceLock::new();
-    if crate::env_flags::flag_any_on_cached(
-        &TRACE_ENABLED,
-        &["STAGE1_CLI_DEBUG", "HAKO_STAGE1_MODULE_DISPATCH_TRACE"],
-    ) {
+    if crate::env_flags::stage1_dispatch_trace_cached(&TRACE_ENABLED) {
         let op_name = match op {
             string_ops::LEN_H => "len_h",
             string_ops::CHARCODE_AT_H => "charcode_at_h",

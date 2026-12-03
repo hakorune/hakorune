@@ -55,7 +55,7 @@ fn prepare_with(
     module_env_lists: Stage1ModuleEnvLists,
     executable: PathBuf,
 ) -> PreparedStage1StubChild {
-    let entry_fn = std::env::var("NYASH_ENTRY").unwrap_or_else(|_| "Main.main/0".to_string());
+    let entry_fn = crate::config::env::entry_env().unwrap_or_else(|_| "Main.main/0".to_string());
     let backend_hint = if stage1::entry_override().is_some() {
         args_result.backend_cli_hint()
     } else {

@@ -14,7 +14,7 @@ impl GcConfigBox {
         Self {
             base: BoxBase::new(),
             counting: std::env::var("NYASH_GC_COUNTING").ok().as_deref() == Some("1"),
-            trace: std::env::var("NYASH_GC_TRACE").ok().as_deref() == Some("1"),
+            trace: crate::config::env::gc_trace_env().ok().as_deref() == Some("1"),
             barrier_strict: std::env::var("NYASH_GC_BARRIER_STRICT").ok().as_deref() == Some("1"),
         }
     }

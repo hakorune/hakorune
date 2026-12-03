@@ -236,10 +236,7 @@ impl NyashRunner {
         // PyVM remains an explicit compatibility helper.  A selected Dynamic
         // module bypasses this stage so the Boundary owner is reachable; an
         // explicit PyVM request is still a typed pre-effect rejection.
-        match decide_pyvm_stage(
-            selected_dynamic,
-            crate::config::env::env_bool("SMOKES_USE_PYVM"),
-        ) {
+        match decide_pyvm_stage(selected_dynamic, crate::config::env::llvm_pyvm_requested()) {
             Err(message) => report::emit_error_and_exit(LlvmRunError::fatal(message)),
             Ok(PyVmStageDecision::SkipSelected) => {}
             Ok(PyVmStageDecision::RunCompatibility) => {

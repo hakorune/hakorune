@@ -45,7 +45,6 @@ def configured_env(template, binary, work):
                         if k.startswith(('HAKO_', 'NYASH_')) or k in ('PATH', 'LD_LIBRARY_PATH')}
     env.update(HAKO_ROOT=str(ROOT), NYASH_ROOT=str(ROOT), NYASH_BIN=str(binary),
                RUST_MIN_STACK='67108864', TMPDIR=str(work / 'tmp'))
-    env.pop('HAKO_MIR_BUILDER', None)
     (work / 'tmp').mkdir(parents=True, exist_ok=True)
     return env
 

@@ -1,5 +1,4 @@
 use super::helpers::*;
-use std::env;
 use std::fs;
 
 #[test]
@@ -7,14 +6,12 @@ use std::fs;
 fn timebox_now_tlv_vs_typebox_with_tolerance() {
     ensure_host();
 
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("TimeBox");
     let t_tlv = with_host(|h| {
         let v = inv_some(h, &bt1, "now", id1, &[]);
         v.to_string_box().value.parse::<i64>().unwrap_or(0)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("TimeBox");
     let t_tb = with_host(|h| {
         let v = inv_some(h, &bt2, "now", id2, &[]);
@@ -30,7 +27,6 @@ fn timebox_now_tlv_vs_typebox_with_tolerance() {
 fn counterbox_singleton_delta_increments() {
     ensure_host();
 
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("CounterBox");
     let (a1, b1) = with_host(|h| {
         let a = inv_some(h, &bt1, "get", id1, &[]);
@@ -43,7 +39,6 @@ fn counterbox_singleton_delta_increments() {
     });
     assert_eq!(b1 - a1, 1, "CounterBox TLV should increment by 1");
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("CounterBox");
     let (a2, b2) = with_host(|h| {
         let a = inv_some(h, &bt2, "get", id2, &[]);
@@ -70,7 +65,6 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
     ));
     let path_str = p.to_string_lossy().to_string();
 
-    env::set_var("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("FileBox");
     let out_tlv = with_host(|h| {
         let _ = h
@@ -113,7 +107,6 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
         rd.to_string_box().value
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("FileBox");
     let out_tb = with_host(|h| {
         let _ = h

@@ -176,7 +176,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return projection_absent(owner, exit, "no root-flow exit row for the exit");
         };
         let original = row.map_err(|issue| {
-            if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+            if crate::config::env::builder_debug_field_text_append() {
                 eprintln!("[field-text-append] projection owner={owner:?} exit={exit:?} issue={issue:?}");
             }
             format!("{}: {issue:?}", freeze("projection-exit"))

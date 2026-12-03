@@ -30,7 +30,7 @@ pub(super) fn prepare_scalar_binding_producer(
             let value = initializer_value(source, read, context)?;
             if function.params.contains(&value) {
                 let formal = initializer_signed_entry_v1(frame).ok_or_else(|| {
-                        if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                        if crate::config::env::builder_debug_local_calls() {
                             eprintln!("[local-call-bindings] entry-alias source={:?} nodes={} refs={:?}",
                                 frame.source().nodes().first().map(|node| node.source()), frame.source().nodes().len(),
                                 frame.evaluation().references().iter().map(|(&node, reference)| (node, reference.binding(),

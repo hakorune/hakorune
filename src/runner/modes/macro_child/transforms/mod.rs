@@ -43,7 +43,7 @@ pub fn normalize_core_pass(ast: &nyash_rust::ASTNode) -> nyash_rust::ASTNode {
     let a1 = transform_for_foreach(ast);
     let a2 = transform_peek_match_literal(&a1);
     let a3 = transform_loop_normalize(&a2);
-    let a4 = if std::env::var("NYASH_SCOPEBOX_ENABLE")
+    let a4 = if crate::config::env::scopebox_env()
         .ok()
         .map(|v| v == "1" || v == "true" || v == "on")
         .unwrap_or(false)

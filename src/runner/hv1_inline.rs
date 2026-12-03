@@ -514,8 +514,7 @@ pub fn run_json_v1_inline(json: &str) -> i32 {
                         }
                         // Extern calls: allow stub (return 0) when provider is enabled via env, else still stub to 0
                         "Extern" => {
-                            let _provider_on =
-                                crate::config::env::env_bool("HAKO_V1_EXTERN_PROVIDER");
+                            let _provider_on = crate::config::env::extern_provider_enabled();
                             // For now, always treat extern as stub → write 0 when dst present
                             if let Some(dst) = inst.get("dst").and_then(Value::as_i64) {
                                 regs.insert(dst, 0);

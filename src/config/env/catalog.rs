@@ -186,12 +186,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             default: None,
         },
         EnvVarMeta {
-            name: "NYASH_TEST_FORCE",
-            description: "Force harness injection even with main (1=true)",
-            applies_to: AppliesTo::Testing,
-            default: None,
-        },
-        EnvVarMeta {
             name: "NYASH_TEST_ENTRY",
             description: "Entry policy: wrap|override",
             applies_to: AppliesTo::Testing,
@@ -475,12 +469,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
         EnvVarMeta {
             name: "NYASH_PARSER_STATIC_INIT_STRICT",
             description: "Strict static initializer parsing gate (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_PARSER_METHOD_PARAM_STRICT",
-            description: "Fail-fast unexpected static box method parameters (1=true)",
             applies_to: AppliesTo::Compiler,
             default: None,
         },
