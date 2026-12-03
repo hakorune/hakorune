@@ -44,7 +44,7 @@ Status: 実装より前に書く規則の文書です。authority ではあり�
 
 - 規則の commit `cb6866f9a7`(23:43)は、実装の commit `9c15e3b59c`(23:47)より前。実装は `additions` の owner を `context` に足す 1 文で、規則 C3〜C5 の写し。形を当てる分岐は無い。test の期待 1 つの変更(pure な main が `Values.find()` を受けると `context` に入る)は、規則 C1 が変えた契約そのもの。
 - 最後の `hakorune` は `9c15e3b59c` の木の `target/quick/hakorune` と同じ物で、それより新しい source は無い。全 lib の赤 231 は、基準 `owned-object-fix` と名前が同じ。1,459 本の違い 7 本(終了コードが変わったのは 4 本)と、329 入力の差 0 は、log の数と合う。
-- 指示書に無い 15 形を流した(`/mnt/workdisk/claude-scratch/static-call-context-audit/in/`)。出力の誤りは 0。前は拒否で今は通る形:
+- 指示書に無い 15 形を流した(`<outside-repo>/claude-scratch/static-call-context-audit/in/`)。出力の誤りは 0。前は拒否で今は通る形:
   - 2 回受けて足す(`13`)
   - 引数なしの static を 2 回受ける(`82`)
   - 別の static の中で受けて、その結果を main で受ける(`3`)

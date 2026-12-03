@@ -49,9 +49,9 @@ Related:
 current phase で first carrying seam として扱うのは次だよ。
 
 1. `value_class`
-   - [`value-repr-and-abi-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md)
+   - [`value-repr-and-abi-manifest-ssot.md`](../../design/value-repr-and-abi-manifest-ssot.md)
 2. `cold_fallback`
-   - [`stage2-fast-leaf-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-fast-leaf-manifest-ssot.md)
+   - [`stage2-fast-leaf-manifest-ssot.md`](../../design/stage2-fast-leaf-manifest-ssot.md)
 3. `escape_kind` / `effect`
    - lowering / verifier / route selection metadata
 

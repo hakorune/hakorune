@@ -59,9 +59,9 @@ Expected:
 Confirmed.
 
 ```text
-[stage1] done: /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli
+[stage1] done: target/selfhost/hakorune.stage1_cli
 [stage1] stage1-cli capability: OK (stage0 bootstrap proof + runnable reduced artifact)
-[stage1] metadata: /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli.artifact_kind
+[stage1] metadata: target/selfhost/hakorune.stage1_cli.artifact_kind
 [stage1-mainline-smoke] PASS (hakorune.stage1_cli)
 ```
 

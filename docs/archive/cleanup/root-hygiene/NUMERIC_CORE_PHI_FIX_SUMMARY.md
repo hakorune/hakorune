@@ -90,7 +90,7 @@ Added trace logging for NYASH_AOT_NUMERIC_CORE_TRACE=1:
 
 ## Files Modified
 
-1. `/home/tomoaki/git/hakorune-selfhost/lang/src/llvm_ir/boxes/aot_prep/passes/numeric_core.hako`
+1. `lang/src/llvm_ir/boxes/aot_prep/passes/numeric_core.hako`
    - Added `propagate_copy_types()` function (32 lines)
    - Modified `run()` to use iterative propagation (4 iterations)
    - Fixed `propagate_phi_types()` instruction detection bug

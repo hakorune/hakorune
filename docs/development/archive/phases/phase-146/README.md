@@ -123,6 +123,6 @@ Phase 145 smokes must still pass:
 
 ## References
 
-- **Plan File**: `/home/tomoaki/.claude/plans/buzzing-strolling-volcano.md`
+- **Plan File**: `<outside-repo>/.claude/plans/buzzing-strolling-volcano.md`
 - **Phase 145**: `docs/development/archive/phases/phase-145-anf/README.md`
 - **ANF Contract**: `docs/development/current/main/phases/phase-144-anf/INSTRUCTIONS.md`

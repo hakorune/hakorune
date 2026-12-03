@@ -39,7 +39,7 @@ current wave で first-class に扱う語彙は次だけで固定する。
 
 ### `value_class`
 
-- 既存の [`value-repr-and-abi-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md) を再利用する。
+- 既存の [`value-repr-and-abi-manifest-ssot.md`](value-repr-and-abi-manifest-ssot.md) を再利用する。
 - initial reading:
   - `imm_i64`
   - `imm_bool`
@@ -69,7 +69,7 @@ current wave で first-class に扱う語彙は次だけで固定する。
 
 ### `cold_fallback`
 
-- 既存の [`stage2-fast-leaf-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-fast-leaf-manifest-ssot.md) を再利用する。
+- 既存の [`stage2-fast-leaf-manifest-ssot.md`](stage2-fast-leaf-manifest-ssot.md) を再利用する。
 - initial values:
   - `none`
   - `generic_box_call`

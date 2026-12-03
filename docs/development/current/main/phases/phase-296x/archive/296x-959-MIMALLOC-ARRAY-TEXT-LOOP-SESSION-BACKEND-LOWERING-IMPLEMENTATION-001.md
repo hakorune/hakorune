@@ -95,7 +95,7 @@ bash tools/build_hako_llvmc_ffi.sh
 bash tools/perf/build_perf_release.sh
 KEEP_PERF_MICROASM_ARTIFACTS=1 PERF_MICROASM_RUNNER_MODE=direct \
   bash tools/perf/bench_micro_aot_asm.sh kilo_leaf_array_string_len ny_main 1
-/home/tomoaki/git/hakorune-selfhost/target/perf_ny_kilo_leaf_array_string_len.microasm.1479766.exe
+target/perf_ny_kilo_leaf_array_string_len.microasm.1479766.exe
 cargo check --bin hakorune
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check

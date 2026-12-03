@@ -74,10 +74,10 @@ Related:
 
 The docs/task lock for this lane now lives in:
 
-- [`rune-and-stage2plus-final-shape-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/rune-and-stage2plus-final-shape-ssot.md)
-- [`rune-v0-contract-rollout-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/rune-v0-contract-rollout-ssot.md)
-- [`docs/reference/language/EBNF.md`](/home/tomoaki/git/hakorune-selfhost/docs/reference/language/EBNF.md)
-- [`docs/reference/ir/ast-json-v0.md`](/home/tomoaki/git/hakorune-selfhost/docs/reference/ir/ast-json-v0.md)
+- [`rune-and-stage2plus-final-shape-ssot.md`](../../../design/rune-and-stage2plus-final-shape-ssot.md)
+- [`rune-v0-contract-rollout-ssot.md`](../../../design/rune-v0-contract-rollout-ssot.md)
+- [`docs/reference/language/EBNF.md`](../../../../../../reference/language/EBNF.md)
+- [`docs/reference/ir/ast-json-v0.md`](../../../../../../reference/ir/ast-json-v0.md)
 
 This phase is docs/task locked and the narrow Rune v0 lane is formally close-synced.
 

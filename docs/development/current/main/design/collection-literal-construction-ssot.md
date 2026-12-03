@@ -2996,7 +2996,7 @@ Classified known baseline debt, not waived current-change failures. Both used
 `CARGO_BUILD_JOBS=4 cargo test --locked --profile quick --lib
 mir::builder::normal_default_root_catalog_lifecycle:: -- --test-threads=1`.
 Parent ran in an isolated worktree using the same ignored Cargo.lock and explicit
-shared `--target-dir /home/tomoaki/git/hakorune-selfhost/target`; Cargo remained
+shared `--target-dir target`; Cargo remained
 serial. Parent initially lacked the ignored lock; no dependency update or flag
 relaxation was used. Logs: `/tmp/hakorune-call-retention-root-final.log` and
 `/tmp/hakorune-call-retention-parent.log`.

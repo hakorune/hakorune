@@ -103,7 +103,7 @@ Related:
 ## Landed Slice
 
 - `V0 ABI export inventory` landed
-  - docs-side truth lives in [`abi-export-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-inventory.md)
+  - docs-side truth lives in [`abi-export-inventory.md`](../../design/abi-export-inventory.md)
   - `AbiAdapterRegistryBox` is fixed as runtime consumer/default-row registry; defaults are manifest-backed, not hand-written
   - current export surface is classified as:
     - `mainline substrate`
@@ -112,8 +112,8 @@ Related:
     - `adapter-default consumer`
 
 - `V0.1 adapter-default manifest + generated shim` landed
-  - docs-side truth lives in [`abi-export-manifest-v0.toml`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-manifest-v0.toml)
-  - generated defaults module lives in [`lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako)
+  - docs-side truth lives in [`abi-export-manifest-v0.toml`](../../design/abi-export-manifest-v0.toml)
+  - generated defaults module lives in [`lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako`](../../../../../../lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako)
   - `AbiAdapterRegistryBox` now consumes generated defaults from the manifest slice
 
 - `V1 value representation lock` landed
@@ -128,7 +128,7 @@ Related:
   - `CodecProfile` is fixed as helper policy, not public ABI schema
 
 - `V2 metal helper contract lock` landed
-  - [`handle-cache-metal-helper-contract-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/handle-cache-metal-helper-contract-ssot.md) fixes `handle_cache.rs` as:
+  - [`handle-cache-metal-helper-contract-ssot.md`](../../design/handle-cache-metal-helper-contract-ssot.md) fixes `handle_cache.rs` as:
     - typed handle cache
     - typed dispatch helper
     - array i64 re-encode helper
@@ -139,8 +139,8 @@ Related:
 
 - `V3 future substrate module root lock` landed
   - physical staging root is now reserved at:
-    - [`lang/src/runtime/substrate/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/README.md)
-    - [`lang/src/runtime/substrate/hako_module.toml`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/hako_module.toml)
+    - [`lang/src/runtime/substrate/README.md`](../../../../../../lang/src/runtime/substrate/README.md)
+    - [`lang/src/runtime/substrate/hako_module.toml`](../../../../../../lang/src/runtime/substrate/hako_module.toml)
   - current non-goals are fixed:
     - no `hako.mem` / `hako.buf` / `hako.ptr` implementation yet
     - no `RawArray` / `RawMap` yet
@@ -152,54 +152,54 @@ Related:
       - `hako.ptr`
 
 - `V4 minimal capability modules` landed
-  - [`minimal-capability-modules-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimal-capability-modules-ssot.md) fixes:
+  - [`minimal-capability-modules-ssot.md`](../../design/minimal-capability-modules-ssot.md) fixes:
     - `mem -> buf -> ptr -> verifier` order
     - per-module responsibilities
     - non-goals for this wave
   - physical staging docs now exist at:
-    - [`lang/src/runtime/substrate/mem/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/mem/README.md)
-    - [`lang/src/runtime/substrate/buf/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/buf/README.md)
-    - [`lang/src/runtime/substrate/ptr/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/ptr/README.md)
+    - [`lang/src/runtime/substrate/mem/README.md`](../../../../../../lang/src/runtime/substrate/mem/README.md)
+    - [`lang/src/runtime/substrate/buf/README.md`](../../../../../../lang/src/runtime/substrate/buf/README.md)
+    - [`lang/src/runtime/substrate/ptr/README.md`](../../../../../../lang/src/runtime/substrate/ptr/README.md)
 
 - `V5 minimum verifier lock` landed
-  - [`minimum-verifier-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimum-verifier-ssot.md) fixes:
+  - [`minimum-verifier-ssot.md`](../../design/minimum-verifier-ssot.md) fixes:
     - `bounds -> initialized-range -> ownership` order
     - current non-goals for this wave
     - docs-first reading only
   - physical staging root now exists at:
-    - [`lang/src/runtime/substrate/verifier/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/README.md)
+    - [`lang/src/runtime/substrate/verifier/README.md`](../../../../../../lang/src/runtime/substrate/verifier/README.md)
   - next active slice is `C2 RawArray`
 
 - `C2 RawArray` landed as docs/task lock
-  - [`raw-array-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-array-substrate-ssot.md) fixes:
+  - [`raw-array-substrate-ssot.md`](../../design/raw-array-substrate-ssot.md) fixes:
     - `RawArray` is the first algorithm-substrate consumer of `mem/buf/ptr/verifier`
     - `ptr/cap/len`, reserve/grow, slot load/store, append-at-end are the current owned roles
     - current non-goals for this wave
   - physical staging root now exists at:
-    - [`lang/src/runtime/substrate/raw_array/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_array/README.md)
+    - [`lang/src/runtime/substrate/raw_array/README.md`](../../../../../../lang/src/runtime/substrate/raw_array/README.md)
   - next active slice is `C3 RawMap`
 
 - `C3 RawMap` landed as docs/task lock
-  - [`raw-map-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-map-substrate-ssot.md) fixes:
+  - [`raw-map-substrate-ssot.md`](../../design/raw-map-substrate-ssot.md) fixes:
     - `RawMap` is the next algorithm-substrate consumer after `RawArray`
     - bucket/probe/tombstone/rehash are the current owned roles
     - current non-goals for this wave
   - physical staging root now exists at:
-    - [`lang/src/runtime/substrate/raw_map/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_map/README.md)
+    - [`lang/src/runtime/substrate/raw_map/README.md`](../../../../../../lang/src/runtime/substrate/raw_map/README.md)
   - live observer slice now exists at:
-    - [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
+    - [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](../../../../../../lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
     - `MapCoreBox.size_i64` routes through `RawMapCoreBox.entry_count_i64`
   - next active slice is `C4 GC/TLS/atomic capability widening`
 
 - `C4 GC/TLS/atomic capability widening` landed as docs/task lock
-  - [`gc-tls-atomic-capability-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/gc-tls-atomic-capability-ssot.md) fixes:
+  - [`gc-tls-atomic-capability-ssot.md`](../../design/gc-tls-atomic-capability-ssot.md) fixes:
     - `atomic -> tls -> gc` order
     - per-module owned roles
     - current non-goals for this wave
   - physical staging roots now exist at:
-    - [`lang/src/runtime/substrate/atomic/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/atomic/README.md)
-    - [`lang/src/runtime/substrate/tls/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/tls/README.md)
-    - [`lang/src/runtime/substrate/gc/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/gc/README.md)
+    - [`lang/src/runtime/substrate/atomic/README.md`](../../../../../../lang/src/runtime/substrate/atomic/README.md)
+    - [`lang/src/runtime/substrate/tls/README.md`](../../../../../../lang/src/runtime/substrate/tls/README.md)
+    - [`lang/src/runtime/substrate/gc/README.md`](../../../../../../lang/src/runtime/substrate/gc/README.md)
   - `C6 final metal split detail lock` landed
 
 - `I1 capability stubs + RawArray probe path` landed
@@ -225,13 +225,13 @@ Related:
   - `RawArrayCoreBox.slot_reserve_i64/slot_grow_i64` now route through `BufCoreBox`
 
 - `I5 minimum verifier bounds slice` landed
-  - [`minimum-verifier-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimum-verifier-ssot.md) fixes:
+  - [`minimum-verifier-ssot.md`](../../design/minimum-verifier-ssot.md) fixes:
     - `bounds -> initialized-range -> ownership` order
     - `bounds` is the first live verifier box
     - current non-goals for this wave
   - physical staging docs now exist at:
-    - [`lang/src/runtime/substrate/verifier/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/README.md)
-    - [`lang/src/runtime/substrate/verifier/bounds/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/bounds/README.md)
+    - [`lang/src/runtime/substrate/verifier/README.md`](../../../../../../lang/src/runtime/substrate/verifier/README.md)
+    - [`lang/src/runtime/substrate/verifier/bounds/README.md`](../../../../../../lang/src/runtime/substrate/verifier/bounds/README.md)
   - `RawArrayCoreBox.slot_load_i64/slot_store_i64` now gate through `BoundsCoreBox` before `PtrCoreBox`
 
 - `I5.1 minimum verifier initialized-range slice` landed
@@ -258,14 +258,14 @@ Related:
   - `rehash/tombstone` remain parked until a truthful native seam exists
 
 - `I9 RawMap truthful native seam inventory` landed
-  - [`raw-map-truthful-native-seam-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-map-truthful-native-seam-inventory.md) now fixes:
+  - [`raw-map-truthful-native-seam-inventory.md`](../../design/raw-map-truthful-native-seam-inventory.md) now fixes:
     - current truthful live `RawMap` rows under the `HashMap` backend
     - truthful native helpers that are not substrate rows yet
     - parked vocabulary that would be false under the current backend
   - current next widening is constrained to truthful narrow slices only
 
 - `I10 Atomic/TLS/GC truthful native seam inventory` landed
-  - [`atomic-tls-gc-truthful-native-seam-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/atomic-tls-gc-truthful-native-seam-inventory.md) now fixes:
+  - [`atomic-tls-gc-truthful-native-seam-inventory.md`](../../design/atomic-tls-gc-truthful-native-seam-inventory.md) now fixes:
     - current truthful `gc` seam
     - truthful native helpers that are not substrate rows yet
     - parked `atomic/tls/gc` vocabulary
@@ -277,12 +277,12 @@ Related:
   - `root_scope` / `pin` / `unpin` remain parked
 
 - `I12 stage/selfhost + TLS end-state lock` landed
-  - [`stage2-selfhost-and-hako-alloc-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md) now fixes:
+  - [`stage2-selfhost-and-hako-alloc-ssot.md`](../../design/stage2-selfhost-and-hako-alloc-ssot.md) now fixes:
     - `stage0/stage1/stage2/stage3` as the bootstrap/distribution axis
     - final `hako_core / hako_alloc / hako_std` layering
     - `lang/bin/hakorune` as Stage1 snapshot, not final distribution truth
     - physical root reservation for `hako_alloc` is `lang/src/hako_alloc/` (alloc/policy helpers live there; `runtime/memory/**` is legacy)
-  - [`thread-and-tls-capability-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/thread-and-tls-capability-ssot.md) now fixes:
+  - [`thread-and-tls-capability-ssot.md`](../../design/thread-and-tls-capability-ssot.md) now fixes:
     - current helper-shaped TLS strategy
     - final language-level `thread_local` / `TlsCell<T>` target
 
@@ -296,14 +296,14 @@ Related:
     raw slots, cache slots, and `TlsCell<T>` stay parked / docs-locked
 
 - `C6 final metal split detail lock` landed
-  - [`final-metal-split-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/final-metal-split-ssot.md) fixes:
+  - [`final-metal-split-ssot.md`](../../design/final-metal-split-ssot.md) fixes:
     - `.hako owner` / `native metal keep` final split table
     - fail-fast reading for the current lane
     - current non-goals for this wave
   - `C5 Hakozuna portability layer` remains ladder-only and deferred
 
 - `Rust kernel export surface strata split` landed
-  - [`rust-kernel-export-surface-strata-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/rust-kernel-export-surface-strata-ssot.md) fixes:
+  - [`rust-kernel-export-surface-strata-ssot.md`](../../design/rust-kernel-export-surface-strata-ssot.md) fixes:
     - `compat` / `runtime-facade` / `substrate` split
     - `array.rs` / `map.rs` as thin facades
     - `runtime_data.rs` as a separate thin facade

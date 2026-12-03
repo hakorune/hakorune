@@ -1,7 +1,7 @@
 # Comparison normalization: source meaning, one private plan, independent verification
 
 Date: 2026-11-10. Base: `988a95b790`. Task: `$S/codex-compare-normalize-2026-11-10.md`.
-Evidence: `$L=/mnt/workdisk/claude-scratch/compare-normalize`; immutable baseline `$SC`.
+Evidence: `$L=<outside-repo>/claude-scratch/compare-normalize`; immutable baseline `$SC`.
 
 ## Rules fixed before implementation
 

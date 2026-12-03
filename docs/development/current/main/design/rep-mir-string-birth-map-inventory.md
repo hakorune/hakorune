@@ -45,7 +45,7 @@ Related:
 | Field | Current Truth |
 | --- | --- |
 | Input representation | `i64 handle + start/end i64` |
-| Current planner | [`borrowed_substring_plan_from_handle(...)`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/exports/string_view.rs) |
+| Current planner | [`borrowed_substring_plan_from_handle(...)`](../../../../../crates/nyash_kernel/src/exports/string_view.rs) |
 | Current birth site | `substring_hii` の `match` で `Materialize` は `string_handle_from_owned(...)`、`CreateView` は `handles::to_handle_arc(Arc::new(StringViewBox::new(...)))` |
 | Reaches `BoxBase::new` | yes, via `StringViewBox::new(...)` / `StringBox` birth path |
 | Reaches `Registry::alloc` | yes, via `handles::to_handle_arc(...)` |

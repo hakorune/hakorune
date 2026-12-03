@@ -26,7 +26,7 @@ accepted language shape.
 ## Change
 
 Removed from
-[`hako_llvmc_ffi_generic_method_policy.inc`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc):
+[`hako_llvmc_ffi_generic_method_policy.inc`](../../../../../../lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc):
 
 ```text
 method birth

@@ -187,7 +187,7 @@ src/backend/mir_interpreter/utils/
 
 ```bash
 # 重複パターン検索
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 grep -rn "if let Some(d) = dst { this.regs.insert" src/backend/mir_interpreter/handlers/
 grep -rn "args.len() !=" src/backend/mir_interpreter/handlers/
 grep -rn "match recv.clone()" src/backend/mir_interpreter/handlers/

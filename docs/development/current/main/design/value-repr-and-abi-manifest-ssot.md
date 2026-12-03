@@ -608,8 +608,8 @@ Phase-137x guard:
 - `nyash.map.*`
 - `nyash.runtime_data.*`
 - `nyash.string.*`
-- docs-side inventory truth is [`abi-export-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-inventory.md)
-- [`AbiAdapterRegistryBox`](/home/tomoaki/git/hakorune-selfhost/lang/src/vm/boxes/abi_adapter_registry.hako) is a runtime consumer of that inventory, not the manifest truth
+- docs-side inventory truth is [`abi-export-inventory.md`](abi-export-inventory.md)
+- [`AbiAdapterRegistryBox`](../../../../../lang/src/vm/boxes/abi_adapter_registry.hako) is a runtime consumer of that inventory, not the manifest truth
 
 current hand-written exports are allowed only as inventory input.
 
@@ -652,7 +652,7 @@ these should shrink to thin exports over substrate helpers and generated alias d
 ## Immediate Task Pack
 
 1. manifest inventory doc for current array/map/runtime_data/string symbols
-   - [`abi-export-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-inventory.md)
+   - [`abi-export-inventory.md`](abi-export-inventory.md)
 2. value class / borrowed alias lock in `value_codec/*`
    - `decode.rs`
    - `encode.rs`

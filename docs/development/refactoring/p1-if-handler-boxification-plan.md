@@ -16,7 +16,7 @@
 
 ### 1.1 対象コード概要
 
-**ファイル**: `/home/tomoaki/git/hakorune-selfhost/src/mir/join_ir/frontend/ast_lowerer/stmt_handlers.rs`
+**ファイル**: `src/mir/join_ir/frontend/ast_lowerer/stmt_handlers.rs`
 
 **対象関数**: `lower_if_stmt_in_loop()` (147-300行)
 

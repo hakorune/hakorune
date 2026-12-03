@@ -122,7 +122,7 @@ Interpretation:
 
 ## Current Rejected Slices
 
-詳細は [perf-kilo-string-leaf-rejected-followups-2026-03-28.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/perf-kilo-string-leaf-rejected-followups-2026-03-28.md) に置く。
+詳細は [perf-kilo-string-leaf-rejected-followups-2026-03-28.md](perf-kilo-string-leaf-rejected-followups-2026-03-28.md) に置く。
 
 ここでは current wave で再び触らないものだけ要約するよ。
 

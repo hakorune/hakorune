@@ -154,11 +154,11 @@ The row404 direct-array lane owner selection is being captured as separate,
 mini-worker-sized evidence notes so that each file can be reviewed
 independently:
 
-- [DALO-001 direct array lane compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo001-direct-array-lane-compare.md>)
-- [DALO-002 array fallback compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo002-array-fallback-compare.md>)
-- [DALO-003 compatibility surfaces compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo003-compatibility-surfaces-compare.md>)
-- [DALO-004 tests and route assertions review](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo004-tests-and-route-assertions-review.md>)
-- [DALO-005 next owner selection](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo005-next-owner-selection.md>)
+- [DALO-001 direct array lane compare](<../../../investigations/phase296x-404-dalo001-direct-array-lane-compare.md>)
+- [DALO-002 array fallback compare](<../../../investigations/phase296x-404-dalo002-array-fallback-compare.md>)
+- [DALO-003 compatibility surfaces compare](<../../../investigations/phase296x-404-dalo003-compatibility-surfaces-compare.md>)
+- [DALO-004 tests and route assertions review](<../../../investigations/phase296x-404-dalo004-tests-and-route-assertions-review.md>)
+- [DALO-005 next owner selection](<../../../investigations/phase296x-404-dalo005-next-owner-selection.md>)
 
 ## Decision
 

@@ -4,10 +4,10 @@ Status: SSOT
 Scope: frontend / bootstrap owner buckets and the smallest canonical proofs that reopen them.
 
 Related:
-- [CURRENT_TASK.md](/home/tomoaki/git/hakorune-selfhost/CURRENT_TASK.md)
-- [selfhost-bootstrap-route-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/selfhost-bootstrap-route-ssot.md)
-- [src/host_providers/mir_builder/README.md](/home/tomoaki/git/hakorune-selfhost/src/host_providers/mir_builder/README.md)
-- [lang/src/runner/README.md](/home/tomoaki/git/hakorune-selfhost/lang/src/runner/README.md)
+- [CURRENT_TASK.md](../../../../../CURRENT_TASK.md)
+- [selfhost-bootstrap-route-ssot.md](selfhost-bootstrap-route-ssot.md)
+- [src/host_providers/mir_builder/README.md](../../../../../src/host_providers/mir_builder/README.md)
+- [lang/src/runner/README.md](../../../../../lang/src/runner/README.md)
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Related:
 ## 1. MIR Builder Owner
 
 Owner:
-- [src/host_providers/mir_builder.rs](/home/tomoaki/git/hakorune-selfhost/src/host_providers/mir_builder.rs)
+- [src/host_providers/mir_builder.rs](../../../../../src/host_providers/mir_builder.rs)
 
 Responsibilities:
 - strict source -> Program(JSON)
@@ -35,9 +35,9 @@ Canonical proofs:
 ## 2. Runner Authority Owner
 
 Owners:
-- [lang/src/runner/compat/stage1_cli.hako](/home/tomoaki/git/hakorune-selfhost/lang/src/runner/compat/stage1_cli.hako)
-- [lang/src/runner/stage1_cli.hako](/home/tomoaki/git/hakorune-selfhost/lang/src/runner/stage1_cli.hako)
-- [lang/src/runner/launcher.hako](/home/tomoaki/git/hakorune-selfhost/lang/src/runner/launcher.hako)
+- [lang/src/runner/compat/stage1_cli.hako](../../../../../lang/src/runner/compat/stage1_cli.hako)
+- [lang/src/runner/stage1_cli.hako](../../../../../lang/src/runner/stage1_cli.hako)
+- [lang/src/runner/launcher.hako](../../../../../lang/src/runner/launcher.hako)
 
 Responsibilities:
 - source/program-json input shaping
@@ -54,9 +54,9 @@ Canonical proofs:
 ## 3. Shell Contract Owner
 
 Owners:
-- [tools/selfhost/lib/stage1_contract.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/lib/stage1_contract.sh)
-- [tools/selfhost/lib/identity_routes.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/lib/identity_routes.sh)
-- [tools/selfhost/mainline/build_stage1.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/mainline/build_stage1.sh)
+- [tools/selfhost/lib/stage1_contract.sh](../../../../../tools/selfhost/lib/stage1_contract.sh)
+- [tools/selfhost/lib/identity_routes.sh](../../../../../tools/selfhost/lib/identity_routes.sh)
+- [tools/selfhost/mainline/build_stage1.sh](../../../../../tools/selfhost/mainline/build_stage1.sh)
 
 Responsibilities:
 - exact env-mode transport
@@ -72,10 +72,10 @@ Canonical proofs:
 ## 4. Backend Boundary Owner
 
 Owners:
-- [lang/src/shared/backend/llvm_backend_box.hako](/home/tomoaki/git/hakorune-selfhost/lang/src/shared/backend/llvm_backend_box.hako)
-- [src/host_providers/llvm_codegen.rs](/home/tomoaki/git/hakorune-selfhost/src/host_providers/llvm_codegen.rs)
-- [lang/c-abi/shims/hako_aot_shared_impl.inc](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_aot_shared_impl.inc)
-- [lang/c-abi/shims/hako_llvmc_ffi.c](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi.c)
+- [lang/src/shared/backend/llvm_backend_box.hako](../../../../../lang/src/shared/backend/llvm_backend_box.hako)
+- [src/host_providers/llvm_codegen.rs](../../../../../src/host_providers/llvm_codegen.rs)
+- [lang/c-abi/shims/hako_aot_shared_impl.inc](../../../../../lang/c-abi/shims/hako_aot_shared_impl.inc)
+- [lang/c-abi/shims/hako_llvmc_ffi.c](../../../../../lang/c-abi/shims/hako_llvmc_ffi.c)
 
 Responsibilities:
 - boundary-first object/exe route
@@ -88,8 +88,8 @@ Canonical proofs:
 - `bash tools/smokes/v2/profiles/integration/apps/phase29ck_native_llvm_cabi_link_min.sh`
 
 Seed matrix / historical packs:
-- current widening matrix lives in [phase-29ck/README.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-29ck/README.md)
-- compat-only historical pure pack lives in [P5-COMPAT-PURE-PACK-LOCK.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-29ck/P5-COMPAT-PURE-PACK-LOCK.md)
+- current widening matrix lives in [phase-29ck/README.md](../phases/phase-29ck/README.md)
+- compat-only historical pure pack lives in [P5-COMPAT-PURE-PACK-LOCK.md](../phases/phase-29ck/P5-COMPAT-PURE-PACK-LOCK.md)
 
 ## Reopen Rule
 

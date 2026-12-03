@@ -31,7 +31,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 git diff --check
 rg -n 'resolve_captured_payload_to_mir|resolve_program_payload_to_mir|try_run_selfhost_pipeline|enforce_stage_a_' \

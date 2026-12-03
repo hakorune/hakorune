@@ -64,7 +64,7 @@ Implemented.
 The smoke now prints the route explicitly:
 
 ```text
-[stage1-mainline-smoke] emit mir-json route=compat-direct-emit entry=/home/tomoaki/git/hakorune-selfhost/apps/tests/hello_simple_llvm.hako
+[stage1-mainline-smoke] emit mir-json route=compat-direct-emit entry=apps/tests/hello_simple_llvm.hako
 [stage1-mainline-smoke] PASS (hakorune.stage1_cli route=compat-direct-emit)
 ```
 

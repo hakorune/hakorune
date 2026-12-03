@@ -22,7 +22,7 @@ a new accepted shape.
 ## Change
 
 Removed from
-[`hako_llvmc_ffi_mir_call_route_policy.inc`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_mir_call_route_policy.inc):
+[`hako_llvmc_ffi_mir_call_route_policy.inc`](../../../../../lang/c-abi/shims/hako_llvmc_ffi_mir_call_route_policy.inc):
 
 ```text
 classify_mir_call_receiver_surface(... "ArrayBox" ...)

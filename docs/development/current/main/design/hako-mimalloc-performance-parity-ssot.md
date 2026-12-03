@@ -65,7 +65,7 @@ Promote workloads in this order:
 Use the external corpus at:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+<outside-repo>/hakmem_20260525_extracted/hakmem
 ```
 
 The integration order is:

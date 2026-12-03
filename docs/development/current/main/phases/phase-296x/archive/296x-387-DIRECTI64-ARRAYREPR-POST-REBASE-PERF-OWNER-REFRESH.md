@@ -198,8 +198,8 @@ Acceptance:
 
 The real post-rebase perf report was captured at:
 
-- [perf.report](</home/tomoaki/git/hakorune-selfhost/target/perf_state/row387-post-rebase-real/perf.report>)
-- [summary.out](</home/tomoaki/git/hakorune-selfhost/target/perf_state/row387-post-rebase-real/summary.out>)
+- [perf.report](<../../../../../../../target/perf_state/row387-post-rebase-real/perf.report>)
+- [summary.out](<../../../../../../../target/perf_state/row387-post-rebase-real/summary.out>)
 
 The actual classification keeps the legacy helper/cache surface dominant:
 

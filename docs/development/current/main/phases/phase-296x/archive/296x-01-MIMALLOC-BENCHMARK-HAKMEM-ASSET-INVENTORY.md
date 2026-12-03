@@ -24,7 +24,7 @@ selects the first adapter row, and keeps DLL/provider work closed.
 External corpus root:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+<outside-repo>/hakmem_20260525_extracted/hakmem
 ```
 
 ## Inventory Result
@@ -38,10 +38,10 @@ MIMALLOC-BENCHMARK-RESULT-CONTRACT-296X-001
 ### Read-only input paths used
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem/bench_results/mimalloc_bench_full_20260117_064626/benchres.csv
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034554/hakozuna_compare_20260118_034554_mimalloc_e165faccc.log
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem/PERF_INDEX.md
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem/HAKMEM_ARCHITECTURE_OVERVIEW.md
+<outside-repo>/hakmem_20260525_extracted/hakmem/bench_results/mimalloc_bench_full_20260117_064626/benchres.csv
+<outside-repo>/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034554/hakozuna_compare_20260118_034554_mimalloc_e165faccc.log
+<outside-repo>/hakmem_20260525_extracted/hakmem/PERF_INDEX.md
+<outside-repo>/hakmem_20260525_extracted/hakmem/HAKMEM_ARCHITECTURE_OVERVIEW.md
 ```
 
 ### Classified families
@@ -102,7 +102,7 @@ The result contract should land before writing a `benchres.csv` or
 1. Run:
 
 ```bash
-find /home/tomoaki/git/hakmem_20260525_extracted/hakmem -maxdepth 3 -type f
+find <outside-repo>/hakmem_20260525_extracted/hakmem -maxdepth 3 -type f
 ```
 
 2. Do not edit the external corpus.

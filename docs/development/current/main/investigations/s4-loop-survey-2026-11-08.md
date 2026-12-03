@@ -7,7 +7,7 @@ Status: **調査のみ・未選択**。main `d21376de4a`、productionは`b4ba728
 
 ## 1. 測り方と用語
 
-作業場所は`/mnt/workdisk/public_share/hakorune-take-fix`、branch `s4-loop-survey`。測定物は`W=/mnt/workdisk/claude-scratch/s4-loop-survey`。binaryは`W/hakorune.main`（nullable最終binaryの写し、SHA256 `3f61ce9134d2e6ed1e11afc31747bd4cddd2750fa126fe69367124f6d94f42ea`）。`git diff b4ba7283b6 d21376de4a -- src lang crates`は空。buildしていない。
+作業場所は`<outside-repo>/public_share/hakorune-take-fix`、branch `s4-loop-survey`。測定物は`W=<outside-repo>/claude-scratch/s4-loop-survey`。binaryは`W/hakorune.main`（nullable最終binaryの写し、SHA256 `3f61ce9134d2e6ed1e11afc31747bd4cddd2750fa126fe69367124f6d94f42ea`）。`git diff b4ba7283b6 d21376de4a -- src lang crates`は空。buildしていない。
 
 - 宣言の数は既存CLIの`--emit-parser-evidence-ast-json`で数えた。JSONの互換aliasキー（cond/condition、args/arguments等）は二重走査しない。関数内のLoopを数え、別関数の本体は含めない。
 - 「関数出現」は入力ごとの宣言数。「異なる関数」は宣言JSONを正規化したhashの重複を除いた数。同名でも本体が違えば別。`using`先の関数はsource宣言数に含めない。

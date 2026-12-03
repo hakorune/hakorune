@@ -56,7 +56,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 tools/checks/dev_gate.sh quick
 rg -n -- '--backend vm' src lang tools Makefile

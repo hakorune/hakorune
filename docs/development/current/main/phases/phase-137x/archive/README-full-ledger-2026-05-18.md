@@ -2957,7 +2957,7 @@ The next perf cut should not start until these mechanical contracts are fixed.
   - widening `@rune` beyond declaration-local metadata for this lane
   - generic scalar/cache/route frameworks before a second lane proves the same keeper pattern
 - rejected local probes are now centralized in:
-  - [phase137x-substring-rejected-optimizations-2026-04-08.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase137x-substring-rejected-optimizations-2026-04-08.md)
+  - [phase137x-substring-rejected-optimizations-2026-04-08.md](../../../investigations/phase137x-substring-rejected-optimizations-2026-04-08.md)
   - current rejected list:
     1. broad `NyashBox` substring-source contract widening
     2. `substring_view_arc_cache_lookup` / `entry_hit` hot-path fusion

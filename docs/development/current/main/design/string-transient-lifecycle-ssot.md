@@ -106,7 +106,7 @@ SSOT 上の canonical 名は `str.*` / `freeze.str` だよ。
 
 ここは transient を substrate-visible value に freeze する唯一の層だよ。
 
-current docs-first cut では [`string-birth-sink-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/string-birth-sink-ssot.md) を、この層の narrow parent SSOT として使う。
+current docs-first cut では [`string-birth-sink-ssot.md`](string-birth-sink-ssot.md) を、この層の narrow parent SSOT として使う。
 
 期待する形:
 
@@ -169,7 +169,7 @@ runtime に第三の observable layer は増やさない。
 
 ### Current benchmark lock
 
-[`benchmarks/bench_kilo_micro_substring_concat.hako`](/home/tomoaki/git/hakorune-selfhost/benchmarks/bench_kilo_micro_substring_concat.hako)
+[`benchmarks/bench_kilo_micro_substring_concat.hako`](../../../../../benchmarks/bench_kilo_micro_substring_concat.hako)
 では、この判断を採る。
 
 - `left = text.substring(...)` -> transient candidate

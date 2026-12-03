@@ -164,12 +164,12 @@ Acceptance:
 The row403 route-order inventory is being captured as separate, mini-worker-sized
 evidence notes so that each file can be reviewed independently:
 
-- [ROR-001 runtime-data preemption compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror001-runtime-data-preemption-compare.md>)
-- [ROR-002 direct-array lane compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror002-direct-array-lane-compare.md>)
-- [ROR-003 array and map fallback compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror003-array-and-map-fallback-compare.md>)
-- [ROR-004 compatibility surfaces compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror004-compatibility-surfaces-compare.md>)
-- [ROR-005 tests and route assertions review](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror005-tests-and-route-assertions-review.md>)
-- [ROR-006 next owner selection](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-403-ror006-next-owner-selection.md>)
+- [ROR-001 runtime-data preemption compare](<../../../investigations/phase296x-403-ror001-runtime-data-preemption-compare.md>)
+- [ROR-002 direct-array lane compare](<../../../investigations/phase296x-403-ror002-direct-array-lane-compare.md>)
+- [ROR-003 array and map fallback compare](<../../../investigations/phase296x-403-ror003-array-and-map-fallback-compare.md>)
+- [ROR-004 compatibility surfaces compare](<../../../investigations/phase296x-403-ror004-compatibility-surfaces-compare.md>)
+- [ROR-005 tests and route assertions review](<../../../investigations/phase296x-403-ror005-tests-and-route-assertions-review.md>)
+- [ROR-006 next owner selection](<../../../investigations/phase296x-403-ror006-next-owner-selection.md>)
 
 ## Decision
 

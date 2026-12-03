@@ -39,7 +39,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 git diff --check
 rg -n 'tools/(engineering/run_vm_stats|engineering/parity|hako_check|hako_check_deadcode_smoke|hakorune_emit_mir|bootstrap_selfhost_smoke|plugin_v2_smoke|selfhost/selfhost_smoke|selfhost/selfhost_vm_smoke|selfhost/selfhost_stage3_accept_smoke)\.sh' \

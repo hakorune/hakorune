@@ -72,7 +72,7 @@ The **LoopConditionScopeBox function parameter misclassification bug** has been 
 
 ## 📁 Documentation Created
 
-### 1. `/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phase170-d-fix-verification.md` ✅
+### 1. `docs/development/current/main/phase170-d-fix-verification.md` ✅
 
 **Comprehensive verification report**:
 - Bug fix details (root cause + fix)

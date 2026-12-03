@@ -1849,7 +1849,7 @@ message.
     accepts `--hakmem-root DIR` and forwards it to the provider-backed hakmem
     LD_PRELOAD repeated measurement tool
   - smoke:
-    `--hakmem-root /home/tomoaki/git/hakmem_20260525_extracted/hakmem`
+    `--hakmem-root <outside-repo>/hakmem_20260525_extracted/hakmem`
     with `sample-count=1`, `operation-repeat=1`, and `hakmem-iterations=1000`
     produced `decision=external_process_repeated_ready_no_product_default_change`,
     `replacement_active=1`, `replacement_product_claim=0`,

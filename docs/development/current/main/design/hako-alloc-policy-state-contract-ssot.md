@@ -66,7 +66,7 @@ substrate capability ladder first:
 
 Implementation task order is fixed by:
 
-- [`mimalloc-capability-taskboard-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md)
+- [`mimalloc-capability-taskboard-ssot.md`](mimalloc-capability-taskboard-ssot.md)
 
 The implementation path is capability modules plus verifier-backed rune
 contracts, not a broad C-style unsafe language surface.

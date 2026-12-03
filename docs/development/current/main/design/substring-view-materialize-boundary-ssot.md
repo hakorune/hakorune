@@ -14,7 +14,7 @@ Related:
 
 `nyash.string.substring_hii` の alloc/copy 密度を下げるため、`StringView(base, start, end)` を v0 で導入する。
 ただしメモリ保持事故を防ぐため、materialize 境界を先に固定する。
-この文書は substring-only の view/materialize boundary を扱い、concat / insert を含む normalized carrier は [`transient-text-pieces-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/transient-text-pieces-ssot.md) に逃がす。
+この文書は substring-only の view/materialize boundary を扱い、concat / insert を含む normalized carrier は [`transient-text-pieces-ssot.md`](transient-text-pieces-ssot.md) に逃がす。
 
 ## Non-goals (v0)
 

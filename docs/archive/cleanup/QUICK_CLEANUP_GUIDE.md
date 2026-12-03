@@ -11,7 +11,7 @@ Status: Historical
 ### Step 1: Cranelift/JIT削除 (約1,500行)
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 
 # Cranelift JITファイル削除
 rm src/runner/modes/cranelift.rs

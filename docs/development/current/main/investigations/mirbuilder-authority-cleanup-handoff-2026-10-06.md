@@ -82,7 +82,7 @@ Default to quick profile and at most four jobs for new focused invocations:
 
 ```bash
 cd /tmp/hako-field-array-get-i64-S0-checkout
-export CARGO_TARGET_DIR=/mnt/workdisk/hako-field-array-get-i64-target
+export CARGO_TARGET_DIR=<outside-repo>/hako-field-array-get-i64-target
 export CARGO_BUILD_JOBS=4
 cargo test --profile quick -p nyash-rust --lib local_field_read_claims_object_alias_on_entry_receiver
 cargo test --profile quick -p nyash-rust --lib me_object_field_read_stays_fail_closed_without_declared_field
@@ -95,7 +95,7 @@ Require nonzero matched tests and classify every red. Then add the bounded
 apps fixture/smoke and run the active card's focused local-field/scalar/
 publication/construction regressions and guards. For EXE repro the handoff
 reports NYASH_DISABLE_PLUGINS=1 and --emit-exe-nyrt pointing to
-/mnt/workdisk/hako-field-array-get-i64-target/lifecycle-kernel/release.
+`<outside-repo>/hako-field-array-get-i64-target/lifecycle-kernel/release`.
 Rebuild the matching compiler/shim when changed; do not reuse a stale probe
 binary as proof of new code. Use release only when the EXE contract requires it.
 

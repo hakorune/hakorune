@@ -9,7 +9,7 @@
 
 ### 代表パス実行状況
 ```bash
-NYASH_ROOT=/home/tomoaki/git/hakorune-selfhost \
+NYASH_ROOT=<repo> \
 NYASH_FEATURES=stage3 \
 NYASH_USE_NY_COMPILER=1 \
 NYASH_NY_COMPILER_EMIT_ONLY=1 \
@@ -23,7 +23,7 @@ NYASH_SELFHOST_KEEP_RAW=1 \
 - ❌ **Program JSON行数: 0件** (emit失敗)
 
 ### RAWログ
-**Location**: `/home/tomoaki/git/hakorune-selfhost/logs/selfhost/stageb_20251202_101623_2665649.log`
+**Location**: `logs/selfhost/stageb_20251202_101623_2665649.log`
 **Size**: 707K
 
 ---

@@ -4,7 +4,7 @@ Status: Active
 Scope: Rust コード全体のリファクタリング候補を洗い出した調査結果の現行まとめ（2025-12-05 時点）。
 
 **Date**: 2025-12-05
-**Scope**: Entire `/home/tomoaki/git/hakorune-selfhost/src` directory
+**Scope**: Entire `src` directory
 **Methodology**: Line count + complexity analysis + activity analysis + Phase 188 context
 
 ---

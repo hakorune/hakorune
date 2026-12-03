@@ -97,8 +97,8 @@ Related:
 
 current staging root is reserved at:
 
-- [`lang/src/runtime/substrate/raw_map/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_map/README.md)
-- [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
+- [`lang/src/runtime/substrate/raw_map/README.md`](../../../../../lang/src/runtime/substrate/raw_map/README.md)
+- [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](../../../../../lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
 
 This phase now lands the first substrate slice through `observer + probe/load/store + cap observer + clear + narrow delete`; rehash/tombstone shape stays future-facing.
 
@@ -143,5 +143,5 @@ After this live observer slice, the next widening remains:
 
 docs/task lock now lives at:
 
-- [`gc-tls-atomic-capability-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/gc-tls-atomic-capability-ssot.md)
-- [`hako-alloc-policy-state-contract-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md)
+- [`gc-tls-atomic-capability-ssot.md`](gc-tls-atomic-capability-ssot.md)
+- [`hako-alloc-policy-state-contract-ssot.md`](hako-alloc-policy-state-contract-ssot.md)

@@ -18,7 +18,7 @@ calls.rsを詳細調査し、以下のカテゴリに分類：
 
 ```bash
 # 調査コマンド
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 rg "^pub\(super\) fn|^fn " src/backend/mir_interpreter/handlers/calls.rs | head -50
 ```
 
@@ -64,7 +64,7 @@ handlers/
 
 **実装**:
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 mkdir -p src/backend/mir_interpreter/handlers/calls
 ```
 
@@ -392,7 +392,7 @@ runtime/
 #### ステップ1: 新ディレクトリ作成（0.5日）
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 mkdir -p src/runtime/plugins/{core,loader,bridge}
 ```
 

@@ -34,7 +34,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 git diff --check
 rg -n 'run_ny_program_capture_json_v0|run_program_json|_run_raw_request|execute_mir_json_text|execute_loaded_mir_module' \

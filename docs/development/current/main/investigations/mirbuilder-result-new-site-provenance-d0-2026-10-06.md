@@ -261,19 +261,19 @@ Opaque CurrentOwner input/context, Both315/318, cleanup, unchanged EXE, Gates2-4
 selected old-edge retirement and nondelegating selfcompile remain required.
 
 Input CLOSED e3fb0c71e1: contracts/PASS in Git/README and
-/mnt/workdisk/hako-static-zero-input-evidence.json; no fake entry/packet grant.
+`<outside-repo>/hako-static-zero-input-evidence.json`; no fake entry/packet grant.
 ## Static zero packet part VERIFIED (2026-10-09)
 
 CLOSED6d7ac8f04e: original Rc/cohort/Completion/affine shared Invoke contracts
 and focused/runtime/guard evidence are retained in Git and
-/mnt/workdisk/hako-static-zero-packet-evidence.json. Publication baseline
+`<outside-repo>/hako-static-zero-packet-evidence.json`. Publication baseline
 root-exit-source-missing reproduces at e3fb and remains unwaived;
 shared generic bridge and all full-goal obligations remain open.
 ## Guarded Mul source construction (2026-10-09)
 
 Normal branch lender CLOSED95fab122f2: exact SAME guard/branch/source laws and
 corrected focused3+31+10 PASS/build8m40 receipts in Git/owner README and
-/mnt/workdisk/hako-guarded-mul-normal-reach-evidence.json.
+`<outside-repo>/hako-guarded-mul-normal-reach-evidence.json`.
 Decision integrated from read-only review_static_zero_packet: one immutable Mul
 product per original binary, ordered per-operand guard/origin/literal/Static child.
 Each source use keeps SAME product and exact side; whole view/Compare membership
@@ -283,7 +283,7 @@ original drafts, rejects conflicting Rc and corroborates SAME canonical loan
 before reuse; no new global source map or Add count-proof admission.
 Source part CLOSED3b6cabeec1: canonical Mul source/consult/entry getter and
 Static graft contracts, corrected failures and focused/reused95 PASS are in
-Git/owner README and /mnt/workdisk/hako-guarded-mul-source-final-evidence.json.
+Git/owner README and `<outside-repo>/hako-guarded-mul-source-final-evidence.json`.
 Original in-branch call child and unchanged bin_size source partition are
 verified; physical Mul execution remains unverified. Source-only collection
 precedes qualified-target eligibility without weakening incoming/entry/
@@ -298,7 +298,7 @@ The source/append, SourceInstance, driver, physical Mul, finished-binding,
 checked Copy, and tagged-entry slices are retained at 430198d21a,
 5351063d91, 999b3ffc17, 40a73b0ee1, 57da98d9c0, 31c2caf637,
 and 3607535f38;
-the tagged-entry evidence is in `/mnt/workdisk/hako-tagged-entry-*` and
+the tagged-entry evidence is in `<outside-repo>/hako-tagged-entry-*` and
 its owner README. These preserve the original source/Copy/FinishedBindings,
 Normal/Fault and source-only refusal boundaries. No public `i64` input
 contract is inferred from all callers. `me.word_size()` non-view proof,

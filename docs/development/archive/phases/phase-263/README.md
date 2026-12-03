@@ -261,7 +261,7 @@ git revert 93022e7e1
 
 ## Related Documentation
 
-- **Plan file**: `/home/tomoaki/.claude/plans/eventual-mapping-lemon.md`
+- **Plan file**: `<outside-repo>/.claude/plans/eventual-mapping-lemon.md`
 - **JoinIR Design**: `docs/development/current/main/design/joinir-design-map.md`
 - **loop_break prep box**:
   - historical prep-box token under the same old route-entry predecessor lane

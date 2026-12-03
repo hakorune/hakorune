@@ -32,14 +32,14 @@ Related:
 ## Reading Rule
 
 - この文書は human-readable projection だよ。
-- editable source は [`abi-export-manifest-v0.toml`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-manifest-v0.toml)。
-- [`abi_adapter_registry.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/vm/boxes/abi_adapter_registry.hako) は runtime-side consumer であって、manifest の正本ではない。
+- editable source は [`abi-export-manifest-v0.toml`](abi-export-manifest-v0.toml)。
+- [`abi_adapter_registry.hako`](../../../../../lang/src/vm/boxes/abi_adapter_registry.hako) は runtime-side consumer であって、manifest の正本ではない。
 - `args` / `ret` は V0 では最小読みで固定する。
   - `handle_owned`
   - `imm_i64`
   - `value_public`
 - `value_public` は V0 の umbrella class で、`imm_i64` / `imm_bool` / `handle_owned` / `handle_borrowed_string` をまとめて表す。
-- ownership の厳密 lock は [`value-repr-and-abi-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md) の次 slice で固定する。
+- ownership の厳密 lock は [`value-repr-and-abi-manifest-ssot.md`](value-repr-and-abi-manifest-ssot.md) の次 slice で固定する。
 
 ## Birth Group
 
@@ -117,7 +117,7 @@ Related:
 
 ## Adapter Defaults (Consumer Rows)
 
-[`AbiAdapterRegistryBox`](/home/tomoaki/git/hakorune-selfhost/lang/src/vm/boxes/abi_adapter_registry.hako) の defaults は distinct export rows ではなく、manifest-backed projection の adapter rows として読む。
+[`AbiAdapterRegistryBox`](../../../../../lang/src/vm/boxes/abi_adapter_registry.hako) の defaults は distinct export rows ではなく、manifest-backed projection の adapter rows として読む。
 
 | box_type | method | symbol | status | notes |
 | --- | --- | --- | --- | --- |

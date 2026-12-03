@@ -32,7 +32,7 @@ Use it when you need to remember:
 
 The current mechanism inventory now lives in:
 
-- [current-optimization-mechanisms-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/current-optimization-mechanisms-ssot.md)
+- [current-optimization-mechanisms-ssot.md](../current-optimization-mechanisms-ssot.md)
 
 Read that SSOT when you need:
 
@@ -43,8 +43,8 @@ Read that SSOT when you need:
 
 The current operation/ownership anchors now live in:
 
-- [optimization-task-card-os-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-task-card-os-ssot.md)
-- [llvm-line-ownership-and-boundary-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md)
+- [optimization-task-card-os-ssot.md](../optimization-task-card-os-ssot.md)
+- [llvm-line-ownership-and-boundary-ssot.md](../llvm-line-ownership-and-boundary-ssot.md)
 
 ## What has been done
 
@@ -68,19 +68,19 @@ The current optimization method is stable and intentionally narrow.
 
 The detailed ladder and gate rules live in:
 
-- [perf-optimization-method-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/perf-optimization-method-ssot.md)
-- [optimization-task-card-os-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-task-card-os-ssot.md)
-- [llvm-line-ownership-and-boundary-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md)
-- [optimization-tag-flow-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-tag-flow-ssot.md)
-- [optimization-hints-contracts-intrinsic-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md)
+- [perf-optimization-method-ssot.md](../perf-optimization-method-ssot.md)
+- [optimization-task-card-os-ssot.md](../optimization-task-card-os-ssot.md)
+- [llvm-line-ownership-and-boundary-ssot.md](../llvm-line-ownership-and-boundary-ssot.md)
+- [optimization-tag-flow-ssot.md](../optimization-tag-flow-ssot.md)
+- [optimization-hints-contracts-intrinsic-ssot.md](../optimization-hints-contracts-intrinsic-ssot.md)
 
 ## Historical Records
 
 For older or broader context, see:
 
-- [stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md)
-- [`docs/archive/roadmap/phases/phase-21.5-optimization`](/home/tomoaki/git/hakorune-selfhost/docs/archive/roadmap/phases/phase-21.5-optimization)
-- [`docs/private/roadmap/phases/phase-21-optimization`](/home/tomoaki/git/hakorune-selfhost/docs/private/roadmap/phases/phase-21-optimization)
+- [stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md](../stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md)
+- [`docs/archive/roadmap/phases/phase-21.5-optimization`](../../../../../archive/roadmap/phases/phase-21.5-optimization)
+- [`docs/private/roadmap/phases/phase-21-optimization`](../../../../../private/roadmap/phases/phase-21-optimization)
 
 ## Reading Rule
 

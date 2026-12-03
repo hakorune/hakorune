@@ -101,7 +101,7 @@ Codex の `37e824fabf`〜`097ba0fff4`（9 commit）を、main `e96d198b99` か�
 - C: 綴りの表はもともと 1 つ。scalar の投影の 3 か所を 1 つにした（「分類器 5→1」とは数えていない）。
 - u16: 所有の検証（`ownership_ssa/classify.rs` の `local_field_borrow`）は、公開の宣言の非 weak・非 nullable の子の field、1 回だけの定義、同じ block の後の `ObjectFieldGet` だけの使用、その区間に読み以外の命令がないこと、root が live で Published であることを、実 MIR から確かめる。source の記述は使わない。module つきの検証は receipt を返さない。C は、nullable の formal を、この root の Birth の実引数（kind 3 の子、非 null）と唯一の writer に結んだ時だけ非 null とする。負例の test（nullable、weak、String、Array、membership なし、Copy、定義の重複、順序の入れ替え、Store、別の block、Release の後、引数との衝突）を確かめ、test を単独で流して通った。
 - 行数（`fmtcount.py`、file 単位）: production −1,131 / test +806。このうち `home_expression_plan.rs` の inline test（約 667 行）を別 file へ移した分を除くと、production 約 −464 / test 約 +139 で、Codex の Rust の数（−454 / +129）と合う。変えた Rust の file は全部 800 行以下（最大 785）。`home_expression_plan.rs` は 1,246 行から 800 行以下になった。
-- 未見の 23 本（`/mnt/workdisk/claude-scratch/fr-audit`、基準は main の CLI と main から作った FFI）: MIR は 23 本とも同じ。新しく EXE になった 4 本は正しい答え（子の読みを 2 回足す → 10、print → 5、別の整数 field と混ぜる → 110、root 2 つ → 35）。後退は 0。
+- 未見の 23 本（`<outside-repo>/claude-scratch/fr-audit`、基準は main の CLI と main から作った FFI）: MIR は 23 本とも同じ。新しく EXE になった 4 本は正しい答え（子の読みを 2 回足す → 10、print → 5、別の整数 field と混ぜる → 110、root 2 つ → 35）。後退は 0。
 - 残した事:
   - 3 段の子の読み（`r.mid.leaf.value`）は、Rust の検証を通るが、C が `unsupported-cohort` で拒否する（前は Rust の所有の検証で拒否）。拒否の段が変わっただけで、受理は増えていない。
   - `local lf = n.leaf` の後に `lf.value` を読む形は、前と同じく、builder が作った MIR を所有の検証が拒否する（Copy での逃げ）。F10 の「builder で名前のついた理由で止める」は、この形にはまだ届いていない。

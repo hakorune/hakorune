@@ -97,7 +97,7 @@ Codex の `8377d69d20`〜`61bdc5f6b7`（8 commit）を、main `57bde328c4` か�
 - C: export を operand の数ではなく `op` の名前で選ぶ（`lv4_string_read_emit`）。知らない op は `%invalid` へ飛ぶ。JSON の鍵は `op,dst,comparison,left,right` の 5 つで、`comparison` の値も検査する。
 - runtime: `compare_text_v1` は `with_text_operands` で 2 つの Text を借りて、複製せずに比べる。checked の比較も同じ helper と比べる関数（`compare_text_value`）を使い、Text の複製をやめた。opaque carrier だけは既存の snapshot の複製が残る（carrier は host の lease を持たないため）。
 - 行数（`fmtcount.py` の `src/` だけ）: production +558 / test +47。inline test を test に分けると、`src/` の production +378 / test +227 で、Codex の数（`src/` の合計 605）と合う。全体は機能 +444 / +382、整理 −11 / +57。変更したファイルは生の行数で最大 795 行。
-- 未見の 21 本（`/mnt/workdisk/claude-scratch/scmp-audit`、基準は `57bde328c4` の CLI と、Codex が build の前に写した FFI と runtime）: 出力と拒否は 21 本とも同じ。MIR が変わった 11 本は全部軽くなって `string_compare` を使い、答えも正しい（substring の結果、`&&` と `||`、loop の中、局所の Bool、比較の結果どうしの `==`、同じ owned を両側、else if の連鎖、日本語の 5 つの比較を `&&` で、3 つの `if`、2 つの substring どうし）。
+- 未見の 21 本（`<outside-repo>/claude-scratch/scmp-audit`、基準は `57bde328c4` の CLI と、Codex が build の前に写した FFI と runtime）: 出力と拒否は 21 本とも同じ。MIR が変わった 11 本は全部軽くなって `string_compare` を使い、答えも正しい（substring の結果、`&&` と `||`、loop の中、局所の Bool、比較の結果どうしの `==`、同じ owned を両側、else if の連鎖、日本語の 5 つの比較を `&&` で、3 つの `if`、2 つの substring どうし）。
 - 残した事:
   - 比較の結果どうしの順序比較 `(s < t) < (t < s)` と `(s < t) + 1` は、前と同じく拒否のまま。ただし理由の名前は `TerminalNotCovered` / `ReturnValueNotCovered` で、「Bool の順序比較」としての名前ではない。
   - String の field との比較、`Cmp.pick(a, b)` の formal、String を返す static method、`ArrayBox.get` との mixed、`s == null`、`loop(s != "aaa")` は前と同じ拒否のまま。`not (...)` は前と同じく canonical の道に乗らない。

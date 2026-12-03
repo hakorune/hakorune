@@ -3,7 +3,7 @@ Status: Landed
 Date: 2026-05-25
 Scope: adapt hakmem hakozuna_compare logs into phase-295x-style evidence.
 Related:
-  - /home/tomoaki/git/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034633
+  - `<outside-repo>/hakmem_20260525_extracted/hakmem/bench_results/hakozuna_compare_20260118_034633`
 ---
 
 # 295x-86 Hakozuna Compare Log Adapter

@@ -158,7 +158,7 @@ shows material link time. No config/profile change, new gate or speedup claim.
 
 Status: selected; installation/measurement pending.
 Decision: user asks to prioritize build time. Install official prebuilt sccache
-locally; share local cache under /mnt/workdisk via host Cargo wrapper, leaving
+locally; share local cache under `<outside-repo>` via host Cargo wrapper, leaving
 repository/CI linker, profiles, incremental compilation and existing targets intact.
 Source authority: installed rustc/Cargo configuration, official sccache Rust/local
 cache restrictions and actual cache statistics/timed matching compilations.
@@ -181,7 +181,7 @@ https://github.com/mozilla/sccache/blob/main/docs/Local.md.
 ### Shared-cache receipt and next test-codegen experiment
 
 Official sccache0.18.0 musl archive checksum verified, installed in host Cargo bin.
-Host Cargo wrapper + SCCACHE_DIR=/mnt/workdisk/home_storage/.cache/sccache,
+Host Cargo wrapper + SCCACHE_DIR=`<outside-repo>/home_storage/.cache/sccache`,
 20G bound installed without repository/profile/linker/target cleanup changes.
 Isolated serde/serde_json pinned to root lock, two identical standalone sources
 in distinct directories/empty targets: first5.20s, second3.37s, both exit0 and
@@ -249,10 +249,10 @@ fails. No app EXE, compiler cutover/retirement or finite-product completion clai
 
 Disk-space housekeeping (user requested, 2026-10-12): immutable saved binaries
 and three owned evidence directories moved to
-`/mnt/workdisk/hakorune-artifacts/root-offload-20261012/`; original `/tmp` paths
+`<outside-repo>/hakorune-artifacts/root-offload-20261012/`; original `/tmp` paths
 remain resolving symlinks. SHA256/content manifests verified before/after; no
 proof, baseline or source deleted. Root free space1.1GiB ->7.2GiB. Host Cargo
-TMPDIR now `/mnt/workdisk/hakorune-artifacts/tmp`; existing target/cache settings
+TMPDIR now `<outside-repo>/hakorune-artifacts/tmp`; existing target/cache settings
 preserved. This moves retained evidence off the root filesystem, not repository
 LOC reduction. No Cargo/probe run. Integration consultation now points back to
 the unfinished app card, with goal paused and no execution permission.

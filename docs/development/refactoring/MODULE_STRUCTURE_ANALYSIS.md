@@ -1,7 +1,7 @@
 # Hakorune Rustコードベース - モジュール構造改善分析レポート
 
 **作成日**: 2025-11-06
-**対象**: `/home/tomoaki/git/hakorune-selfhost/src/`
+**対象**: `src/`
 
 ## エグゼクティブサマリー
 

@@ -34,4 +34,4 @@ Goal: Convert freeze-fixed scan_with_init / split_scan near-miss cases into PASS
 
 - `bash tools/smokes/v2/profiles/integration/joinir/scan_with_init_regression_pack_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/joinir/split_scan_regression_pack_vm.sh`
-- legacy label-6 / label-7 fixture pin families are tracked in [phase-29ad/README.md](/home/tomoaki/git/hakorune-selfhost/docs/development/archive/phases/phase-29ad/README.md); active current entries are the two semantic regression packs above
+- legacy label-6 / label-7 fixture pin families are tracked in [phase-29ad/README.md](../phase-29ad/README.md); active current entries are the two semantic regression packs above

@@ -144,15 +144,15 @@ NYASH_LLVM_VMAP_TRACE=1 NYASH_LLVM_USE_HARNESS=1 \
 ## Files Modified
 
 ### Trace Implementation (Phase 131-12-P1)
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/block_lower.py`
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/instruction_lower.py`
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/const.py`
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/copy.py`
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/binop.py`
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/utils/values.py`
+- `src/llvm_py/builders/block_lower.py`
+- `src/llvm_py/builders/instruction_lower.py`
+- `src/llvm_py/instructions/const.py`
+- `src/llvm_py/instructions/copy.py`
+- `src/llvm_py/instructions/binop.py`
+- `src/llvm_py/utils/values.py`
 
 ### Fix Target (Next Phase)
-- `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/block_lower.py` (Option 3)
+- `src/llvm_py/builders/block_lower.py` (Option 3)
 
 ## Related Documents
 

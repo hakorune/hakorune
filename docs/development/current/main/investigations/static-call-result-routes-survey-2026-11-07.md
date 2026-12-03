@@ -51,7 +51,7 @@ Status: 調査の記録です。authority ではありません。branch `static
 
 ### 2.1 入力と選んだ理由
 
-入力は生成 script `gen.py` で作りました(`/mnt/workdisk/claude-scratch/static-route-survey/in/`、一覧 `names.txt`、結果 `table.txt`、道の判定 `per.json`)。文は改行で区切っています。
+入力は生成 script `gen.py` で作りました(`<outside-repo>/claude-scratch/static-route-survey/in/`、一覧 `names.txt`、結果 `table.txt`、道の判定 `per.json`)。文は改行で区切っています。
 
 - **結果**: i64(`7` か `v + 1`)、Bool(`true` か `v > 1`)、String(`"abc"`)、object(`new Leaf(5)` か `new Leaf(v)`)。
 - **引数**: なし、i64(`v: i64`)、String(`x: String`)、object(`p: Leaf`)。callee の本体は引数を使わない定数、または `v` を使う式。
@@ -267,7 +267,7 @@ static の呼び出しには receiver が無いので、(1) の対象の決定�
 
 ## 10. main の文脈で道が変わる理由(p1〜p5)
 
-入力は `/mnt/workdisk/claude-scratch/static-route-audit/in/`(`hakorune.main` で流した。結果は Opus の記録と同じ)。
+入力は `<outside-repo>/claude-scratch/static-route-audit/in/`(`hakorune.main` で流した。結果は Opus の記録と同じ)。
 
 | 入力 | 形 | 結果 | 理由(file:line) |
 |---|---|---|---|

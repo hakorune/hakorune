@@ -7,7 +7,7 @@ Status: Historical
 このレポートは、Hakorune Rustコードベースにおける重複コード、共通化可能なパターンを特定し、DRY原則違反を解消するための調査結果をまとめたものです。
 
 **調査日**: 2025-11-06
-**調査対象**: `/home/tomoaki/git/hakorune-selfhost/src/`
+**調査対象**: `src/`
 
 ---
 

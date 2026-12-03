@@ -186,12 +186,12 @@ cargo test --release --lib pattern2
 ## ファイル一覧
 
 実装で変更されたファイル:
-- `/home/tomoaki/git/hakorune-selfhost/src/mir/builder/control_flow/joinir/patterns/router.rs`
-- `/home/tomoaki/git/hakorune-selfhost/src/mir/builder/control_flow/joinir/parity_checker.rs`
-- `/home/tomoaki/git/hakorune-selfhost/src/mir/builder/control_flow/joinir/routing.rs`
-- `/home/tomoaki/git/hakorune-selfhost/src/mir/builder/control_flow/joinir/patterns/pattern2_with_break.rs`
+- `src/mir/builder/control_flow/joinir/patterns/router.rs`
+- `src/mir/builder/control_flow/joinir/parity_checker.rs`
+- `src/mir/builder/control_flow/joinir/routing.rs`
+- `src/mir/builder/control_flow/joinir/patterns/pattern2_with_break.rs`
 
 ## 参照
 
-- **Skeleton定義**: `/home/tomoaki/git/hakorune-selfhost/src/mir/loop_canonicalizer/skeleton_types.rs`
+- **Skeleton定義**: `src/mir/loop_canonicalizer/skeleton_types.rs`
 - **UpdateKind Contract**: skeleton_types.rs L63-109 (ConditionalStepのコメント)

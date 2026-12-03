@@ -209,7 +209,7 @@ Related:
 ### Lane A: collection/runtime hot path
 
 - exact crossing inventory is now locked in
-  [`stage2-aot-fast-lane-crossing-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-aot-fast-lane-crossing-inventory.md).
+  [`stage2-aot-fast-lane-crossing-inventory.md`](stage2-aot-fast-lane-crossing-inventory.md).
 - `collections -> substrate -> native leaf` を 1 crossing に圧縮する。
 - `HostFacade/extern_provider/plugin loader` を collection hot path から退かせる。
 - mainline acceptance is `ny-llvm` route collapse; `llvmlite` only confirms shared contract parity.
@@ -241,7 +241,7 @@ Related:
 ## Immediate Next Task
 
 - backend-private fast leaf contract is now locked in
-  [`stage2-fast-leaf-manifest-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-fast-leaf-manifest-ssot.md).
+  [`stage2-fast-leaf-manifest-ssot.md`](stage2-fast-leaf-manifest-ssot.md).
 - `Array hot path collapse` is landed for the first AOT route-table slice.
 - `Map hot path collapse` is landed for the observer/raw route-table slice.
 - `String search/slice route split` is landed.

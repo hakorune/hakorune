@@ -2,7 +2,7 @@
 
 - 単一入口: `docs/development/current/main/05-Restart-Quick-Resume.md`
 - 最短再開コマンド:
-  - `cd /home/tomoaki/git/hakorune-selfhost`
+  - `cd <repo>`
   - `git status -sb`
   - `tools/checks/dev_gate.sh quick`
   - `tools/checks/dev_gate.sh runtime-exec-zero`

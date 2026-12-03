@@ -20,7 +20,7 @@ Related:
 最短コマンド:
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 bash tools/checks/dev_gate.sh quick
 ```

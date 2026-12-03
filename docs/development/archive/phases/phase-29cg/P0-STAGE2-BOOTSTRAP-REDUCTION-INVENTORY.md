@@ -23,9 +23,9 @@ Related:
 
 | Area | Current owner | Reason |
 | --- | --- | --- |
-| Stage2 build dispatch | [tools/selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh) | `launcher-exe` のときだけ `NYASH_BIN=<stage1>` を Stage2 build に渡す |
-| Artifact kind decision | [tools/selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh) | `cli-mode=stage0` なら `launcher-exe`、それ以外は `stage1-cli` |
-| Artifact production | [tools/selfhost/build_stage1.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/build_stage1.sh) | `launcher-exe` と `stage1-cli` の entry/output 契約を分けている |
+| Stage2 build dispatch | [tools/selfhost_identity_check.sh](../../../../../tools/selfhost_identity_check.sh) | `launcher-exe` のときだけ `NYASH_BIN=<stage1>` を Stage2 build に渡す |
+| Artifact kind decision | [tools/selfhost_identity_check.sh](../../../../../tools/selfhost_identity_check.sh) | `cli-mode=stage0` なら `launcher-exe`、それ以外は `stage1-cli` |
+| Artifact production | [tools/selfhost/build_stage1.sh](../../../../../tools/selfhost/build_stage1.sh) | `launcher-exe` と `stage1-cli` の entry/output 契約を分けている |
 
 ## Exact condition
 

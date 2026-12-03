@@ -24,7 +24,7 @@ Date: 2026-04-05
 - `tools/selfhost/run.sh --direct --source-file ...`
 
 `run.sh` は shell facade。実 route body は
-[tools/selfhost/lib/selfhost_run_routes.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/lib/selfhost_run_routes.sh)
+[tools/selfhost/lib/selfhost_run_routes.sh](../../../tools/selfhost/lib/selfhost_run_routes.sh)
 が持つ。
 
 外向き surface の canonical 名は `--runtime-route mainline|compat`。
@@ -39,7 +39,7 @@ Date: 2026-04-05
 - `hakorune --mir-json-file ...`
 
 CLI の explicit override は
-[src/runner/dispatch.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/dispatch.rs)
+[src/runner/dispatch.rs](../../../src/runner/dispatch.rs)
 から入る。
 
 ## Vocabulary
@@ -87,7 +87,7 @@ backend family の内部で実際に走る concrete implementation path。
 - `vm-hako-reference`
 - `vm-compat-fallback`
 
-[src/runner/route_orchestrator.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/route_orchestrator.rs)
+[src/runner/route_orchestrator.rs](../../../src/runner/route_orchestrator.rs)
 が最終的に決めるのは lane。
 
 ### `kernel`
@@ -95,10 +95,10 @@ backend family の内部で実際に走る concrete implementation path。
 runtime core / link-time core に限定して使う。
 
 この repo では
-[crates/nyash_kernel](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel)
+[crates/nyash_kernel](../../../crates/nyash_kernel)
 だけを `kernel` と呼ぶ。
 
-[lang/src/vm](/home/tomoaki/git/hakorune-selfhost/lang/src/vm)
+[lang/src/vm](../../../lang/src/vm)
 は `VM/reference cluster` と呼び、`kernel` とは呼ばない。
 
 ## Route Map
@@ -112,7 +112,7 @@ Body:
 1. `compat/run_stage1_cli.sh emit mir-json`
 2. temp MIR(JSON) を作る
 3. `hakorune --mir-json-file tmp.json`
-4. [src/runner/core_executor.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/core_executor.rs)
+4. [src/runner/core_executor.rs](../../../src/runner/core_executor.rs)
    が terminal owner
 
 注意:
@@ -147,7 +147,7 @@ Public surface:
 
 Body:
 - already-materialized MIR(JSON)
-- [src/runner/core_executor.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/core_executor.rs)
+- [src/runner/core_executor.rs](../../../src/runner/core_executor.rs)
   が terminal owner
 
 ## Backend Family Map
@@ -176,12 +176,12 @@ current lane set:
 
 ### Native/product kernel
 
-- [crates/nyash_kernel](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel)
+- [crates/nyash_kernel](../../../crates/nyash_kernel)
 - native executable linking / AOT runtime core
 
 ### VM/reference cluster
 
-- [lang/src/vm](/home/tomoaki/git/hakorune-selfhost/lang/src/vm)
+- [lang/src/vm](../../../lang/src/vm)
 - mini VM / reference semantic executor / boxes / engines
 
 `lang/src/vm` は `kernel` ではなく `VM/reference cluster` として扱う。

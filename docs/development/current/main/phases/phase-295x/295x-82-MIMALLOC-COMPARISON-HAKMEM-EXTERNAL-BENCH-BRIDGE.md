@@ -4,7 +4,7 @@ Date: 2026-05-25
 Scope: add a target-local bridge for the extracted hakmem mimalloc-bench corpus.
 Related:
   - tools/allocator/hakmem_external_bench.py
-  - /home/tomoaki/git/hakmem_20260525_extracted/hakmem
+  - `<outside-repo>/hakmem_20260525_extracted/hakmem`
 ---
 
 # 295x-82 Hakmem External Bench Bridge

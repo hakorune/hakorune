@@ -21,7 +21,7 @@ Fix the Hako string scanner (`parser_string_scan_box.hako`) to:
 
 #### 1. **Added `scan_with_quote` Method** (`parser_string_scan_box.hako`)
 
-**File**: `/home/tomoaki/git/hakorune-selfhost/lang/src/compiler/parser/scan/parser_string_scan_box.hako`
+**File**: `lang/src/compiler/parser/scan/parser_string_scan_box.hako`
 
 **New Method**: `scan_with_quote(src, i, quote)`
 - Abstract scanner that accepts quote character as parameter (`"` or `'`)
@@ -43,7 +43,7 @@ Fix the Hako string scanner (`parser_string_scan_box.hako`) to:
 
 #### 2. **Updated `read_string_lit` Method** (`parser_box.hako`)
 
-**File**: `/home/tomoaki/git/hakorune-selfhost/lang/src/compiler/parser/parser_box.hako`
+**File**: `lang/src/compiler/parser/parser_box.hako`
 
 **Enhancement**: Quote type detection
 - Detects `'` vs `"` at position `i`
@@ -100,7 +100,7 @@ NYASH_PARSER_STAGE3=1 HAKO_PARSER_STAGE3=1 ./hakorune program.hako
 
 ### Test Scripts Created
 
-**Location**: `/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/quick/core/phase2039/`
+**Location**: `tools/smokes/v2/profiles/quick/core/phase2039/`
 
 #### 1. `parser_escape_sequences_canary.sh`
 - **Purpose**: Test all escape sequences in double-quoted strings

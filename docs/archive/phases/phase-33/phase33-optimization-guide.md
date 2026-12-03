@@ -10,7 +10,7 @@
 ### Step 1.1: 新規ファイル作成（5分）
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 
 # 新規ファイル作成
 cat > src/mir/builder/control_flow/joinir/patterns/common_init.rs << 'EOF'

@@ -89,8 +89,8 @@ allocator-specific.
 
 Concrete implementation ordering now lives in:
 
-- [`mimalloc-capability-taskboard-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md)
-- [`typed-numeric-memory-substrate-task-order-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md)
+- [`mimalloc-capability-taskboard-ssot.md`](mimalloc-capability-taskboard-ssot.md)
+- [`typed-numeric-memory-substrate-task-order-ssot.md`](typed-numeric-memory-substrate-task-order-ssot.md)
 
 The accepted design is capability-module based:
 
@@ -207,8 +207,8 @@ logical `hako.*` 名が先で、directory 名はそれに従わせる。
 
 current root lock is:
 
-- [`lang/src/runtime/substrate/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/README.md)
-- [`lang/src/runtime/substrate/hako_module.toml`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/hako_module.toml)
+- [`lang/src/runtime/substrate/README.md`](../../../../../lang/src/runtime/substrate/README.md)
+- [`lang/src/runtime/substrate/hako_module.toml`](../../../../../lang/src/runtime/substrate/hako_module.toml)
 
 ## Native Keep Lock
 
@@ -299,7 +299,7 @@ Do not introduce parser syntax first and leave backend meaning implicit.
 - `hako.buf`
 - `hako.ptr`
 - current docs lock:
-  - [`minimal-capability-modules-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimal-capability-modules-ssot.md)
+  - [`minimal-capability-modules-ssot.md`](minimal-capability-modules-ssot.md)
 - current implementation note:
   - `MemCoreBox.alloc_i64/realloc_i64/free_i64` is live
   - `BufCoreBox.len_i64/cap_i64/reserve_i64/grow_i64` is live
@@ -315,7 +315,7 @@ Do not introduce parser syntax first and leave backend meaning implicit.
 - initialized-range fail-fast
 - ownership fail-fast
 - current docs lock:
-  - [`minimum-verifier-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimum-verifier-ssot.md)
+  - [`minimum-verifier-ssot.md`](minimum-verifier-ssot.md)
 
 current implementation note:
 - `BoundsCoreBox.ensure_index_i64` is live
@@ -334,7 +334,7 @@ current implementation note:
 - slot load/store
 - append-at-end policy
 - current docs lock:
-  - [`raw-array-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-array-substrate-ssot.md)
+  - [`raw-array-substrate-ssot.md`](raw-array-substrate-ssot.md)
 
 collection owner の次の本命はここ。
 
@@ -350,8 +350,8 @@ current implementation note:
 - alloc/realloc/free facade above `hako.mem`
 - future home for verifier-backed raw buffer state
 - current live surface:
-  - [`raw_buf/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_buf/README.md)
-  - [`raw_buf/raw_buf_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_buf/raw_buf_core_box.hako)
+  - [`raw_buf/README.md`](../../../../../lang/src/runtime/substrate/raw_buf/README.md)
+  - [`raw_buf/raw_buf_core_box.hako`](../../../../../lang/src/runtime/substrate/raw_buf/raw_buf_core_box.hako)
 
 This is an allocator-substrate consumer, not allocator policy/state owner.
 `len/cap`, native layout, `MaybeInit`, `no_alloc`, `no_safepoint`,
@@ -364,7 +364,7 @@ TLS/atomic/OS VM, and double-free verification remain future rows.
 - rehash
 - bucket walk
 - current docs lock:
-  - [`raw-map-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-map-substrate-ssot.md)
+  - [`raw-map-substrate-ssot.md`](raw-map-substrate-ssot.md)
 
 `MapBox` semantics を `.hako` に deeper cut する土台。
 
@@ -379,7 +379,7 @@ current implementation note:
 - `hako.tls`
 - `hako.gc`
 - current docs lock:
-  - [`gc-tls-atomic-capability-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/gc-tls-atomic-capability-ssot.md)
+  - [`gc-tls-atomic-capability-ssot.md`](gc-tls-atomic-capability-ssot.md)
 
 allocator/runtime policy owner を深くする前に必要。
 
@@ -407,7 +407,7 @@ current reading:
   - final allocator call
   - final platform stubs
 - current docs lock:
-  - [`final-metal-split-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/final-metal-split-ssot.md)
+  - [`final-metal-split-ssot.md`](final-metal-split-ssot.md)
 
 ## Capability Foundation Pack
 
@@ -417,7 +417,7 @@ This pack is the substrate foundation order. It is not the active
 
 1. ABI export surface を manifest 化する
    - docs-side inventory truth:
-     - [`abi-export-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-inventory.md)
+     - [`abi-export-inventory.md`](abi-export-inventory.md)
    - `crates/nyash_kernel/src/plugin/array.rs`
    - `crates/nyash_kernel/src/plugin/map.rs`
    - `crates/nyash_kernel/src/plugin/runtime_data.rs`
@@ -426,7 +426,7 @@ This pack is the substrate foundation order. It is not the active
    - `crates/nyash_kernel/src/plugin/value_codec/`
 3. handle cache/downcast を metal helper contract として固定する
    - `crates/nyash_kernel/src/plugin/handle_cache.rs`
-   - [`handle-cache-metal-helper-contract-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/handle-cache-metal-helper-contract-ssot.md)
+   - [`handle-cache-metal-helper-contract-ssot.md`](handle-cache-metal-helper-contract-ssot.md)
 4. `RawArray` 用の substrate module layout を docs で確定する
    - future physical home: `lang/src/runtime/substrate/`
 

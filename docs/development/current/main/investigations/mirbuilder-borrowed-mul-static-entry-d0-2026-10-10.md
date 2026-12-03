@@ -14,7 +14,7 @@ Related:
 
 At `597d844b31`, the unchanged `size_class_box.hako` published-view probe,
 using protected uncommitted Static Eq work copied into detached diagnostic
-checkout `/mnt/workdisk/hako-bool-eq-integration-probe-20261010`, moved from
+checkout `<outside-repo>/hako-bool-eq-integration-probe-20261010`, moved from
 `ordinary-new/local-commit/root-exit-source-missing` to
 `ordinary-new/borrowed-mul/source-only-entry`. This is a red integration
 observation, not publication acceptance. The Bool literal source relation S0

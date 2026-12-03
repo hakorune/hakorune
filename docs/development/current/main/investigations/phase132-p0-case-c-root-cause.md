@@ -137,8 +137,8 @@ if key in block_end_values and STRICT:
 
 ## Related Documents
 
-- Task: `/home/tomoaki/git/hakorune-selfhost/CURRENT_TASK.md` (Phase 132-P0)
-- Inventory: `/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phase131-3-llvm-lowering-inventory.md`
+- Task: `CURRENT_TASK.md` (Phase 132-P0)
+- Inventory: `docs/development/current/main/phase131-3-llvm-lowering-inventory.md`
 
 ## Key Insight
 
