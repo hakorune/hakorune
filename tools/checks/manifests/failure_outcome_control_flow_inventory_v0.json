@@ -15157,11 +15157,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:18:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:17:void_carrier",
       "evidence": "if let VMValue::Void = this.reg_load(box_val)? {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 18,
+      "line": 17,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15169,11 +15169,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:56:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:55:void_carrier",
       "evidence": "let cls = match this.reg_load(box_val).unwrap_or(VMValue::Void) {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 56,
+      "line": 55,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15181,11 +15181,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:69:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:68:void_carrier",
       "evidence": "VMValue::Void => \"<Void>\".to_string(),",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 69,
+      "line": 68,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15193,11 +15193,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:83:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:82:void_carrier",
       "evidence": "let recv = this.reg_load(box_val).unwrap_or(VMValue::Void);",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 83,
+      "line": 82,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15205,11 +15205,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:91:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxcall_prelude.rs:90:void_carrier",
       "evidence": "VMValue::Void => \"Void\".to_string(),",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 91,
+      "line": 90,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15289,11 +15289,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:264:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:263:void_carrier",
       "evidence": "VMValue::Void => \"Void\",",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 264,
+      "line": 263,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15301,11 +15301,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:285:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:284:void_carrier",
       "evidence": "let mut v = this.get_object_field(key, &fname).unwrap_or(VMValue::Void);",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 285,
+      "line": 284,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15313,11 +15313,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:289:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:288:void_carrier",
       "evidence": "if let VMValue::Void = v {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 289,
+      "line": 288,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15325,11 +15325,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:334:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:331:void_carrier",
       "evidence": "if matches!(v, VMValue::Void) {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 334,
+      "line": 331,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15337,11 +15337,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:374:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:371:void_carrier",
       "evidence": "VMValue::Void => \"Void\",",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 374,
+      "line": 371,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15349,11 +15349,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:379:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:376:void_carrier",
       "evidence": "let cls = match this.reg_load(actual_box_val).unwrap_or(VMValue::Void) {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 379,
+      "line": 376,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15361,11 +15361,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:475:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:472:void_carrier",
       "evidence": "VMValue::Void => \"Void\",",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 475,
+      "line": 472,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15373,11 +15373,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:479:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:476:void_carrier",
       "evidence": "let cls = match this.reg_load(actual_box_val).unwrap_or(VMValue::Void) {",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 479,
+      "line": 476,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15385,11 +15385,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:523:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/boxes_object_fields.rs:520:void_carrier",
       "evidence": "| VMValue::Void",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 523,
+      "line": 520,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15481,11 +15481,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:211:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:208:void_carrier",
       "evidence": "return Ok(VMValue::Void);",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 211,
+      "line": 208,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15493,11 +15493,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:310:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:302:void_carrier",
       "evidence": "Ok(VMValue::Void)",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 310,
+      "line": 302,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15505,11 +15505,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:368:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:360:mir_return",
       "evidence": ".add_instruction(MirInstruction::Return { value: None });",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 368,
+      "line": 360,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15517,11 +15517,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:385:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:377:void_carrier",
       "evidence": "VMValue::Void",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 385,
+      "line": 377,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15529,11 +15529,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:403:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/calls/global.rs:395:void_carrier",
       "evidence": "VMValue::Void",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 403,
+      "line": 395,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15697,11 +15697,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/extern_provider/hostbridge.rs:133:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/extern_provider/hostbridge.rs:127:void_carrier",
       "evidence": "Ok(None) => Ok(VMValue::Void),",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 133,
+      "line": 127,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -15925,11 +15925,11 @@
       "token": "void_carrier"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/externals.rs:314:void_carrier",
+      "control_flow_evidence_id": "control.return_unit.src/backend/mir_interpreter/handlers/externals.rs:309:void_carrier",
       "evidence": ".unwrap_or(Ok(VMValue::Void))?;",
       "evidence_kind": "void_carrier",
       "family": "return_unit",
-      "line": 314,
+      "line": 309,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19645,11 +19645,23 @@
       "token": "top_level"
     },
     {
-      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:190:top_level",
+      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:189:top_level",
       "evidence": "let top_level_stmt_count = if let ASTNode::Program { statements, .. } = &ast_combined {",
       "evidence_kind": "top_level",
       "family": "top_level_normalization",
-      "line": 190,
+      "line": 189,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/runner/keep/vm.rs",
+      "token": "top_level"
+    },
+    {
+      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:195:top_level",
+      "evidence": "\"[runner/vm:emit-trace] phase=parse.done top_level_statements={}\",",
+      "evidence_kind": "top_level",
+      "family": "top_level_normalization",
+      "line": 195,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19658,7 +19670,7 @@
     },
     {
       "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:196:top_level",
-      "evidence": "\"[runner/vm:emit-trace] phase=parse.done top_level_statements={}\",",
+      "evidence": "top_level_stmt_count",
       "evidence_kind": "top_level",
       "family": "top_level_normalization",
       "line": 196,
@@ -19669,11 +19681,11 @@
       "token": "top_level"
     },
     {
-      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:197:top_level",
-      "evidence": "top_level_stmt_count",
+      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:240:top_level",
+      "evidence": "let top_level_stmt_count = if let ASTNode::Program { statements, .. } = &ast {",
       "evidence_kind": "top_level",
       "family": "top_level_normalization",
-      "line": 197,
+      "line": 240,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19681,11 +19693,11 @@
       "token": "top_level"
     },
     {
-      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:241:top_level",
-      "evidence": "let top_level_stmt_count = if let ASTNode::Program { statements, .. } = &ast {",
+      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:246:top_level",
+      "evidence": "\"[runner/vm:emit-trace] phase=macro.done top_level_statements={}\",",
       "evidence_kind": "top_level",
       "family": "top_level_normalization",
-      "line": 241,
+      "line": 246,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19694,22 +19706,10 @@
     },
     {
       "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:247:top_level",
-      "evidence": "\"[runner/vm:emit-trace] phase=macro.done top_level_statements={}\",",
-      "evidence_kind": "top_level",
-      "family": "top_level_normalization",
-      "line": 247,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/runner/keep/vm.rs",
-      "token": "top_level"
-    },
-    {
-      "control_flow_evidence_id": "control.top_level_normalization.src/runner/keep/vm.rs:248:top_level",
       "evidence": "top_level_stmt_count",
       "evidence_kind": "top_level",
       "family": "top_level_normalization",
-      "line": 248,
+      "line": 247,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
