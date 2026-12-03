@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use std::collections::BTreeSet;
 
 use crate::ast::{ASTNode, LiteralValue, Span};
@@ -152,20 +153,20 @@ fn assert_simple_statement_if_shape(
 fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void() {
     let mut builder = builder("production_statement_if_explicit_else/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
-    RawLegacyChildLoweringPortV1.lower_statement(&mut builder, local("x", 0)).unwrap();
-    RawLegacyChildLoweringPortV1.lower_statement(&mut builder, local("stable", 7)).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("stable", 7))).unwrap();
     let stable = builder.function_state.variable_ctx.variable_map["stable"];
     let pinned = builder.pin_to_slot(stable, "unchanged-if-argument").unwrap();
     let pin_name = builder.function_state.pin_slot_names[&pinned].clone();
 
-    let output = RawLegacyChildLoweringPortV1.lower_statement(
+    let output = with_raw_script_port(|raw_port| raw_port.lower_statement(
         &mut builder,
         statement_if(
             bool_lit(true),
             vec![assignment("x", 1)],
             Some(vec![assignment("x", 2)]),
         ),
-    )
+    ))
     .unwrap();
 
     let (then_bb, else_bb, merge_bb) = assert_simple_statement_if_shape(&builder, false, false);
@@ -220,43 +221,45 @@ fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void()
 }
 
 #[test]
-fn production_statement_if_preserves_branch_program_span_shell() {
+fn production_statement_if_preserves_branch_instruction_spans() {
     let outer_span = Span::new(1, 1, 1, 20);
     let condition_span = Span::new(1, 4, 1, 8);
     let then_span = Span::new(2, 3, 2, 4);
     let else_span = Span::new(4, 3, 4, 4);
 
-    let mut non_empty = builder("production_statement_if_span_non_empty/0");
-    RawLegacyChildLoweringPortV1.lower_statement(
-        &mut non_empty,
-        statement_if_at(
-            ASTNode::Literal {
-                value: LiteralValue::Bool(true),
-                span: condition_span,
-            },
-            vec![int_lit_at(1, then_span)],
-            Some(vec![int_lit_at(2, else_span)]),
-            outer_span,
-        ),
-    )
-    .unwrap();
-    assert_eq!(non_empty.metadata_ctx.current_span(), else_span);
+    for else_body in [vec![int_lit_at(2, else_span)], Vec::new()] {
+        let has_else_value = !else_body.is_empty();
+        let mut builder = builder("production_statement_if_span/0");
+        with_raw_script_port(|port| {
+            port.lower_statement(
+                &mut builder,
+                statement_if_at(
+                    ASTNode::Literal {
+                        value: LiteralValue::Bool(true),
+                        span: condition_span,
+                    },
+                    vec![int_lit_at(1, then_span)],
+                    Some(else_body),
+                    outer_span,
+                ),
+            )
+        })
+        .unwrap();
 
-    let mut empty_else = builder("production_statement_if_span_empty_else/0");
-    RawLegacyChildLoweringPortV1.lower_statement(
-        &mut empty_else,
-        statement_if_at(
-            ASTNode::Literal {
-                value: LiteralValue::Bool(true),
-                span: condition_span,
-            },
-            vec![int_lit_at(1, then_span)],
-            Some(Vec::new()),
-            outer_span,
-        ),
-    )
-    .unwrap();
-    assert_eq!(empty_else.metadata_ctx.current_span(), Span::unknown());
+        let function = builder.function_state.current_function.as_ref().unwrap();
+        let span_of = |integer| {
+            function.blocks.values().find_map(|block| {
+                block.instructions.iter().zip(&block.instruction_spans)
+                    .find_map(|(instruction, span)| match instruction {
+                        MirInstruction::Const { value: ConstValue::Integer(value), .. }
+                            if *value == integer => Some(*span),
+                        _ => None,
+                    })
+            })
+        };
+        assert_eq!(span_of(1), Some(then_span));
+        assert_eq!(span_of(2), has_else_value.then_some(else_span));
+    }
 }
 
 #[test]
@@ -284,23 +287,23 @@ fn production_statement_if_fastmem_preserves_positive_and_negative_admission() {
     }
 
     let (mut negative, _) = fastmem_builder("production_statement_if_fastmem_negative/0");
-    let negative_error = RawLegacyChildLoweringPortV1.lower_statement(
+    let negative_error = with_raw_script_port(|raw_port| raw_port.lower_statement(
         &mut negative,
         statement_if(bool_lit(true), vec![int_lit(1)], Some(vec![int_lit(2)])),
-    )
+    ))
     .unwrap_err();
     assert!(negative_error.contains("fastmem/branch_cfg_requires_owner_eq_condition"));
     assert_eq!(branch_count(&negative), 0);
 
     let (mut positive, _) = fastmem_builder("production_statement_if_fastmem_positive/0");
-    RawLegacyChildLoweringPortV1.lower_statement(
+    with_raw_script_port(|raw_port| raw_port.lower_statement(
         &mut positive,
         statement_if(
             owner_eq_condition(),
             vec![int_lit(1)],
             Some(vec![int_lit(2)]),
         ),
-    )
+    ))
     .unwrap();
     assert_eq!(branch_count(&positive), 1);
 }

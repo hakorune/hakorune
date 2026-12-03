@@ -122,7 +122,6 @@ mod normal_script_composite_partition;
 mod normal_script_direct_static_lookup;
 mod normal_script_instance_box_transfer;
 mod normal_script_neutral_window;
-mod raw_static_main_compat_batch; // explicit raw static-Main source partition
 mod raw_source_projection; // RAW-SOURCE0-PLAN0 owned source locators
 mod raw_compat_runtime_box_fate;
 mod raw_compatibility_child_terminal;

@@ -8,14 +8,14 @@ use super::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use super::recursive_child_lowering::{
-    drive_legacy_expression_v1, RawInvocationChildPortV1, RawLegacyChildLoweringPortV1,
+    drive_legacy_expression_v1, RawInvocationChildPortV1,
 };
 use super::recursive_child_lowering_rawport_tests::{
     birth_collector, collector, collector_with_return_type, instructions, int, new_expr,
 };
 use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
 use crate::mir::{
-    BasicBlockId, Effect, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirModule,
+    BasicBlockId, Effect, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirInstruction, MirModule,
     MirType,
 };
 
@@ -158,35 +158,7 @@ fn explicit_header_authority_survives_unified_call_post_success() {
 }
 
 #[test]
-fn headerport_birth_presence_stops_both_raw_lanes_before_legacy_writer() {
-    // R6-S1 (Global cohort): a lowered `<Class>.birth/N` symbol on the
-    // unclaimed raw lanes used to mint `LegacyCallV0{Global}` with a
-    // malformed arity.  Both lanes must now stop with the same named
-    // terminal instead of guessing.
-    let birth = MirFunction::new(
-        FunctionSignature {
-            name: "Prefix.birth/1".to_owned(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::READ.add(Effect::ReadHeap),
-        },
-        BasicBlockId(0),
-    );
-    let mut legacy = MirBuilder::new();
-    legacy.enter_function_for_test("headerport_birth/0".to_owned());
-    legacy.current_module = Some(MirModule::new("legacy-birth-module".to_owned()));
-    legacy.current_module.as_mut().unwrap().add_function(birth);
-    let mut legacy_port = RawLegacyChildLoweringPortV1;
-    let legacy_error = drive_legacy_expression_v1(
-        &mut legacy,
-        &mut legacy_port,
-        new_expr("Prefix", vec![int(7)]),
-    )
-    .expect_err("legacy lane birth edge must stop with the named terminal");
-    assert!(
-        legacy_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
-        "{legacy_error}"
-    );
+fn headerport_birth_presence_refuses_before_emitting_a_call() {
     let mut port_builder = MirBuilder::new();
     port_builder.enter_function_for_test("headerport_birth/0".to_owned());
     let invocation_error = {
@@ -208,7 +180,10 @@ fn headerport_birth_presence_stops_both_raw_lanes_before_legacy_writer() {
         invocation_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
         "{invocation_error}"
     );
-    assert_eq!(legacy_error, invocation_error);
+    assert!(!instructions(&port_builder).iter().any(|instruction| matches!(
+        instruction,
+        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
+    )));
     assert!(port_builder.current_module.is_none());
 }
 

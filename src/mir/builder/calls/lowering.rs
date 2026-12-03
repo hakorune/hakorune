@@ -11,7 +11,7 @@
 //! ## アーキテクチャ
 //! ```text
 //! lowering.rs (オーケストレーター)
-//!   ├─ function_session::with_function_lowering_session()
+//!   ├─ function_session::{capture_legacy_function_pending_session_v1, ...}
 //!   ├─ Step 2: skeleton_builder::create_function_skeleton()
 //!   ├─ Step 3: parameter_setup::setup_function_params()
 //!   ├─ Step 4: port-aware recursive body descent
@@ -25,7 +25,6 @@
 //! - **Box理論**: BoxCompilationContext による完全独立化、型情報・変数マッピングの適切な管理
 
 use crate::ast::{ASTNode, ParamDecl};
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 use crate::mir::builder::{MirBuilder, MirFunction, MirInstruction, MirType};
 use crate::mir::function::MirParamDecl;
 use std::collections::BTreeSet;
@@ -149,6 +148,7 @@ impl MirBuilder {
     // Step 5: 関数finalize (Function Finalization)
     // ============================================================================
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn finalize_function_draft_with_sources_v1(
         &mut self,
         returns_value: bool,
@@ -338,153 +338,6 @@ impl MirBuilder {
         })
     }
 
-    // ============================================================================
-    // 統合エントリーポイント (Unified Entry Points)
-    // ============================================================================
-
-    /// 🎯 箱理論: 統合エントリーポイント - static method lowering
-    ///
-    /// Function session owns prepare, rollback, and post-cleanup publication.
-    pub(in crate::mir::builder) fn lower_static_method_as_function(
-        &mut self,
-        func_name: String,
-        params: Vec<String>,
-        param_decls: Vec<ParamDecl>,
-        return_type_name: Option<String>,
-        body: Vec<ASTNode>,
-        uses: Vec<String>,
-        attrs: crate::ast::DeclarationAttrs,
-        declaration: Option<ASTNode>,
-    ) -> Result<(), String> {
-        self.lower_static_method_as_function_typed(
-            func_name,
-            params,
-            param_decls,
-            return_type_name,
-            body,
-            uses,
-            attrs,
-            declaration,
-        )
-        .map_err(|error| error.to_string())
-    }
-
-    /// Typed sibling used by compatibility adapters that must retain the
-    /// original session/cleanup error instead of erasing it to a String.
-    pub(in crate::mir::builder) fn lower_static_method_as_function_typed(
-        &mut self,
-        func_name: String,
-        params: Vec<String>,
-        param_decls: Vec<ParamDecl>,
-        return_type_name: Option<String>,
-        body: Vec<ASTNode>,
-        uses: Vec<String>,
-        attrs: crate::ast::DeclarationAttrs,
-        _declaration: Option<ASTNode>,
-    ) -> Result<(), super::function_session::CanonicalFunctionSessionErrorV1> {
-        // Phase 200-C: Store fn_body for capture analysis
-        if crate::config::env::joinir_dev::debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
-            ring0.log.debug(&format!(
-                "[lower_static_method_as_function] Storing fn_body with {} nodes for '{}'",
-                body.len(),
-                func_name
-            ));
-        }
-        let strict_or_dev = crate::config::env::joinir_dev::strict_enabled()
-            || crate::config::env::joinir_dev_enabled();
-        let planner_required =
-            strict_or_dev && crate::config::env::joinir_dev::planner_required_enabled();
-        if planner_required && !has_any_loop(&body) {
-            let msg = format!("[joinir/no_plan reason=no_loop] func={}", func_name);
-            if crate::config::env::joinir_dev::strict_planner_required_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
-                let _ = ring0.io.stderr_write(format!("{}\n", msg).as_bytes());
-            } else if crate::config::env::joinir_dev::debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
-                ring0.log.debug(&msg);
-            }
-        }
-        let session_name = func_name.clone();
-        self.with_legacy_function_lowering_session_typed(
-            &session_name,
-            move |builder| {
-                let mut port = RawLegacyChildLoweringPortV1;
-                let prepared = builder.build_static_method_draft_with_port_v1(
-                    &mut port,
-                    func_name,
-                    params,
-                    param_decls,
-                    return_type_name,
-                    body,
-                    uses,
-                    attrs,
-                )?;
-                builder.finalize_port_aware_draft_for_legacy_v1(prepared)
-            },
-        )
-    }
-
-    /// 🎯 箱理論: 統合エントリーポイント - instance method lowering
-    ///
-    /// The same function session owns instance-method cleanup and publication.
-    pub(in crate::mir::builder) fn lower_method_as_function(
-        &mut self,
-        func_name: String,
-        box_name: String,
-        params: Vec<String>,
-        param_decls: Vec<ParamDecl>,
-        return_type_name: Option<String>,
-        body: Vec<ASTNode>,
-        uses: Vec<String>,
-        attrs: crate::ast::DeclarationAttrs,
-        _declaration: Option<ASTNode>,
-    ) -> Result<(), String> {
-        let params = normalize_instance_method_params(&func_name, params);
-        let param_decls = normalize_instance_method_param_decls(&func_name, param_decls);
-        if crate::config::env::joinir_dev::debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
-            ring0.log.debug(&format!(
-                "[lower_method_as_function] Storing fn_body with {} nodes for '{}' (box={})",
-                body.len(),
-                func_name,
-                box_name
-            ));
-        }
-        let strict_or_dev = crate::config::env::joinir_dev::strict_enabled()
-            || crate::config::env::joinir_dev_enabled();
-        let planner_required =
-            strict_or_dev && crate::config::env::joinir_dev::planner_required_enabled();
-        if planner_required && !has_any_loop(&body) {
-            let msg = format!("[joinir/no_plan reason=no_loop] func={}", func_name);
-            if crate::config::env::joinir_dev::strict_planner_required_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
-                let _ = ring0.io.stderr_write(format!("{}\n", msg).as_bytes());
-            } else if crate::config::env::joinir_dev::debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
-                ring0.log.debug(&msg);
-            }
-        }
-        let session_name = func_name.clone();
-        self.with_function_lowering_session(
-            &session_name,
-            move |builder| {
-                let mut port = RawLegacyChildLoweringPortV1;
-                let prepared = builder.build_instance_method_draft_with_port_v1(
-                    &mut port,
-                    func_name,
-                    box_name,
-                    params,
-                    param_decls,
-                    return_type_name,
-                    body,
-                    uses,
-                    attrs,
-                )?;
-                builder.finalize_port_aware_draft_for_legacy_v1(prepared)
-            },
-        )
-    }
 }
 
 // ============================================================================

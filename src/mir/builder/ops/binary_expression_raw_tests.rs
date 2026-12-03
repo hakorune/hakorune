@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::MirBuilder;
 
@@ -32,19 +33,19 @@ fn raw_binary_child_depth_failure_restores_parent_depth() {
     let mut builder = builder("binary_raw_depth_failure/0");
     builder.recursion_depth = 199;
 
-    let error = RawLegacyChildLoweringPortV1.lower_expression(
+    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         binary(BinaryOperator::Add, integer(1), integer(2)),
-    )
+    ))
     .unwrap_err();
     assert!(error.contains("Recursion depth exceeded: 201"));
     assert_eq!(builder.recursion_depth, 199);
 
     builder.recursion_depth = 0;
-    RawLegacyChildLoweringPortV1.lower_expression(
+    with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         binary(BinaryOperator::Add, integer(3), integer(4)),
-    )
+    ))
     .unwrap();
     assert_eq!(builder.recursion_depth, 0);
 }

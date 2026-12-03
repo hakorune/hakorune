@@ -172,7 +172,8 @@ impl MirBuilder {
                 },
             )
         })?;
-        drop(invocation);
-        self.finalize_port_aware_draft_for_legacy_v1(prepared)
+        invocation.with_header_port(|builder, headers| {
+            builder.finalize_function_draft_with_headers(prepared, headers)
+        })
     }
 }

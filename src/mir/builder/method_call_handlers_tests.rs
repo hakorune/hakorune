@@ -2,7 +2,7 @@ use super::*;
 use crate::ast::{LiteralValue, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::{AssociatedMethodCallArgumentsV1, RawLegacyMethodCallInputV1};
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::parser::NyashParser;
 
 fn integer(value: i64) -> ASTNode {
@@ -51,46 +51,47 @@ fn prepared_me_standard_unified_is_effect_free_until_execute() {
         .variable_map
         .insert("me".to_string(), me);
     let before = instruction_count(&builder);
-    let mut port = RawLegacyChildLoweringPortV1;
-    let prepared =
-        prepare_me_call_execution_v1(&builder, "routeMethod", &arguments, &mut port).unwrap();
-    assert!(matches!(
-        &prepared,
-        PreparedMeCallExecutionV1::Standard {
-            prepared: PreparedStandardMethodExecutionV1::Unified,
-            ..
-        }
-    ));
-    assert_eq!(
-        instruction_count(&builder),
-        before,
-        "prepare must not emit MIR"
-    );
+    with_raw_script_port(|port| {
+        let prepared =
+            prepare_me_call_execution_v1(&builder, "routeMethod", &arguments, port).unwrap();
+        assert!(matches!(
+            &prepared,
+            PreparedMeCallExecutionV1::Standard {
+                prepared: PreparedStandardMethodExecutionV1::Unified,
+                ..
+            }
+        ));
+        assert_eq!(
+            instruction_count(&builder),
+            before,
+            "prepare must not emit MIR"
+        );
 
-    let mut descent = AssociatedMethodCallArgumentsV1::new(&mut port, &input);
-    let result = MeCallPolicyBox::execute(
-        &mut builder,
-        "routeMethod",
-        &arguments,
-        &mut descent,
-        prepared,
-    )
-    .unwrap()
-    .expect("bound me standard route must execute");
-    assert!(instruction_count(&builder) > before);
-    assert!(builder
-        .function_state
-        .current_function
-        .as_ref()
+        let mut descent = AssociatedMethodCallArgumentsV1::new(port, &input);
+        let result = MeCallPolicyBox::execute(
+            &mut builder,
+            "routeMethod",
+            &arguments,
+            &mut descent,
+            prepared,
+        )
         .unwrap()
-        .blocks
-        .values()
-        .flat_map(|block| &block.instructions)
-        .any(|instruction| match instruction {
-            crate::mir::MirInstruction::Call(call) => call.dst == Some(result),
-            crate::mir::MirInstruction::LegacyCallV0 { dst, .. } => *dst == Some(result),
-            _ => false,
-        }));
+        .expect("bound me standard route must execute");
+        assert!(instruction_count(&builder) > before);
+        assert!(builder
+            .function_state
+            .current_function
+            .as_ref()
+            .unwrap()
+            .blocks
+            .values()
+            .flat_map(|block| &block.instructions)
+            .any(|instruction| match instruction {
+                crate::mir::MirInstruction::Call(call) => call.dst == Some(result),
+                crate::mir::MirInstruction::LegacyCallV0 { dst, .. } => *dst == Some(result),
+                _ => false,
+            }));
+    })
 }
 
 fn lowered_global(

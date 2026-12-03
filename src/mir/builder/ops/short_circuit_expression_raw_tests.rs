@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::loop_api::LoopBuilderApi;
 use crate::mir::{BasicBlockId, MirBuilder, MirInstruction};
@@ -47,10 +48,10 @@ fn raw_rhs_is_materialized_only_inside_the_eval_block() {
     let mut builder = builder("sc0_raw_rhs_block/0");
     let entry = builder.current_block().unwrap();
 
-    RawLegacyChildLoweringPortV1.lower_expression(
+    with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         binary(BinaryOperator::And, boolean(true), boolean(false)),
-    )
+    ))
     .unwrap();
 
     let bool_constants = instructions(&builder)

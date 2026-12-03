@@ -6,7 +6,6 @@
 
 use crate::mir::{MirBuilder, ValueId};
 
-use super::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 
 /// Exact callable entry shape selected by the existing draft owner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,18 +157,6 @@ pub(in crate::mir::builder) trait CallableBindingMaterializationPortV1 {
         builder: &mut MirBuilder,
         shape: CallableEntryShapeV1,
     ) -> Result<(), String>;
-}
-
-/// Raw/reference lowering has no callable semantic ledger.  Parameter setup
-/// remains unchanged and the positional snapshot is deliberately discarded.
-impl CallableBindingMaterializationPortV1 for RawLegacyChildLoweringPortV1 {
-    fn adopt_callable_entry_values_v1(
-        &mut self,
-        _builder: &mut MirBuilder,
-        _shape: CallableEntryShapeV1,
-    ) -> Result<(), String> {
-        Ok(())
-    }
 }
 
 #[cfg(test)]

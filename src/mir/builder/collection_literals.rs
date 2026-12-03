@@ -173,7 +173,6 @@ impl super::MirBuilder {
 #[cfg(test)]
 mod tests {
     include!("collection_literal_cutover_tests.rs");
-    use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
     use crate::ast::{ASTNode, LiteralValue, Span};
     use crate::mir::builder::module_draft_collector::ModuleDraftCollectorV1;
     use crate::mir::builder::module_lowering_invocation::ModuleLoweringInvocationV1;
@@ -273,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn selected_array_port_matches_raw_legacy_state_exactly() {
+    fn selected_array_preserves_element_type_and_write_count() {
         for (root, expected_type, expected_writes) in [
             (array(Vec::new()), MirType::Box("ArrayBox".to_owned()), 0),
             (
@@ -292,11 +291,6 @@ mod tests {
                 6,
             ),
         ] {
-            let mut legacy = MirBuilder::new();
-            legacy.enter_function_for_test("array_port_parity/0".to_owned());
-            let legacy_value =
-                RawLegacyChildLoweringPortV1.lower_expression(&mut legacy, root.clone()).expect("legacy Array");
-
             let mut selected = MirBuilder::new();
             selected.enter_function_for_test("array_port_parity/0".to_owned());
             let selected_value = {
@@ -322,29 +316,7 @@ mod tests {
             }
             .expect("selected Array");
 
-            assert_eq!(selected_value, legacy_value);
-            assert_eq!(
-                spanned_instructions(&selected),
-                spanned_instructions(&legacy)
-            );
             assert_eq!(array_write_count(&selected), expected_writes);
-            assert_eq!(array_write_count(&selected), array_write_count(&legacy));
-            assert_eq!(
-                selected
-                    .function_state
-                    .type_ctx
-                    .value_origin_newbox
-                    .get(&selected_value),
-                legacy
-                    .function_state
-                    .type_ctx
-                    .value_origin_newbox
-                    .get(&legacy_value)
-            );
-            assert_eq!(
-                selected.comp_ctx.type_registry.get_origin(selected_value),
-                legacy.comp_ctx.type_registry.get_origin(legacy_value)
-            );
             assert_eq!(
                 selected
                     .function_state
@@ -353,27 +325,10 @@ mod tests {
                     .get(&selected_value),
                 Some(&expected_type)
             );
-            assert_eq!(
-                selected
-                    .function_state
-                    .type_ctx
-                    .value_types
-                    .get(&selected_value),
-                legacy
-                    .function_state
-                    .type_ctx
-                    .value_types
-                    .get(&legacy_value)
-            );
         }
     }
 
-    fn assert_selected_map_parity() -> Vec<(String, Span)> {
-        let mut legacy = MirBuilder::new();
-        legacy.enter_function_for_test("map_port_parity/0".to_owned());
-        let legacy_value =
-            RawLegacyChildLoweringPortV1.lower_expression(&mut legacy, nested_map()).expect("legacy Map");
-
+    fn lower_selected_map_and_check_its_entries() -> Vec<(String, Span)> {
         let mut selected = MirBuilder::new();
         selected.enter_function_for_test("map_port_parity/0".to_owned());
         let selected_value = {
@@ -399,13 +354,7 @@ mod tests {
         }
         .expect("selected Map");
 
-        assert_eq!(selected_value, legacy_value);
-        assert_eq!(
-            spanned_instructions(&selected),
-            spanned_instructions(&legacy)
-        );
         assert_eq!(map_write_count(&selected), 4);
-        assert_eq!(map_write_count(&selected), map_write_count(&legacy));
         assert_eq!(
             selected
                 .function_state
@@ -418,29 +367,9 @@ mod tests {
             selected
                 .function_state
                 .type_ctx
-                .value_origin_newbox
-                .get(&selected_value),
-            legacy
-                .function_state
-                .type_ctx
-                .value_origin_newbox
-                .get(&legacy_value)
-        );
-        assert_eq!(
-            selected.comp_ctx.type_registry.get_origin(selected_value),
-            legacy.comp_ctx.type_registry.get_origin(legacy_value)
-        );
-        assert_eq!(
-            selected
-                .function_state
-                .type_ctx
                 .value_types
                 .get(&selected_value),
             Some(&MirType::Box("MapBox".to_owned()))
-        );
-        assert_eq!(
-            selected.function_state.type_ctx.string_literals,
-            legacy.function_state.type_ctx.string_literals
         );
         assert_eq!(
             selected
@@ -452,10 +381,6 @@ mod tests {
                 .count(),
             2
         );
-        assert_eq!(
-            selected.function_state.local_ssa_map,
-            legacy.function_state.local_ssa_map
-        );
         assert!(
             selected.function_state.type_ctx.map_value_types.is_empty()
                 && selected
@@ -464,20 +389,16 @@ mod tests {
                     .map_literal_value_types
                     .is_empty()
         );
-        assert_eq!(
-            selected.core_ctx.peek_next_value(),
-            legacy.core_ctx.peek_next_value()
-        );
         spanned_instructions(&selected)
     }
 
     #[test]
-    fn selected_map_port_matches_raw_legacy_and_unified_modes_exactly() {
+    fn selected_map_is_independent_of_unified_call_mode() {
         let off = crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-            assert_selected_map_parity()
+            lower_selected_map_and_check_its_entries()
         });
         let on = crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            assert_selected_map_parity()
+            lower_selected_map_and_check_its_entries()
         });
         assert_eq!(off, on);
     }

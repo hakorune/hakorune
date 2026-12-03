@@ -2,9 +2,7 @@ use super::super::RawCompatibilityOrdinaryCallTerminalV1;
 use super::*;
 
 use crate::ast::{ASTNode, Span};
-use crate::mir::builder::calls::BrandConstructorSourcePortV1;
 use crate::mir::builder::calls::RawBrandCallAuthorityV1;
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
 
 #[test]
 fn retired_raw_ordinary_call_routes_reject_before_arguments() {
@@ -22,20 +20,6 @@ fn retired_raw_ordinary_call_routes_reject_before_arguments() {
                 )
             }) as fn(&PreparedRawFunctionPreflightRouteV1) -> bool,
             "[freeze:contract][raw-compat/script-root-ordinary-retired]",
-        ),
-        (
-            "raw_legacy_parked_compatibility_retires_before_arguments",
-            "raw_legacy/0",
-            RawBrandCallAuthorityV1::RawLegacyParkedCompatibility,
-            |route| {
-                matches!(
-                    route,
-                    PreparedRawFunctionPreflightRouteV1::CompatibilityTerminal(
-                        RawCompatibilityOrdinaryCallTerminalV1::RawLegacyRetired
-                    )
-                )
-            },
-            "[freeze:contract][raw-compat/raw-legacy-ordinary-retired]",
         ),
         (
             "raw_script_root_ordinary_call_retires_before_arguments",
@@ -214,7 +198,6 @@ fn raw_compatibility_provenance_keeps_brand_precedence() {
     for authority in [
         RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
         RawBrandCallAuthorityV1::RawRootMainParkedCompatibility,
-        RawBrandCallAuthorityV1::RawLegacyParkedCompatibility,
     ] {
         let prepared = PreparedRawFunctionPreflightV1::prepare_with_brand_authority(
             &builder,
@@ -227,20 +210,6 @@ fn raw_compatibility_provenance_keeps_brand_precedence() {
             PreparedRawFunctionPreflightRouteV1::Brand(_)
         ));
     }
-}
-
-#[test]
-fn raw_legacy_port_issues_named_compatibility_provenance() {
-    let call = ASTNode::FunctionCall {
-        name: "helper".to_owned(),
-        arguments: Vec::new(),
-        span: Span::unknown(),
-    };
-    let mut port = RawLegacyChildLoweringPortV1;
-    assert_eq!(
-        port.brand_call_authority_v1(&call).unwrap(),
-        RawBrandCallAuthorityV1::RawLegacyParkedCompatibility
-    );
 }
 
 #[test]

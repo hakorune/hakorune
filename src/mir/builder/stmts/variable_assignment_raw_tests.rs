@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::{BindingId, ConstValue, MirBuilder, MirInstruction, ValueId};
 
@@ -77,10 +78,10 @@ fn raw_variable_assignment_selects_owned_descent_and_recursive_rhs() {
     let old = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
     declare(&mut builder, "x", old, 0);
 
-    let result = RawLegacyChildLoweringPortV1.lower_expression(
+    let result = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         assignment(variable("x"), binary(integer(2), integer(3))),
-    )
+    ))
     .unwrap();
 
     assert_eq!(
@@ -109,10 +110,10 @@ fn raw_rhs_failure_keeps_old_binding_and_fresh_retry_succeeds() {
     let old = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
     declare(&mut builder, "x", old, 0);
 
-    let error = RawLegacyChildLoweringPortV1.lower_expression(
+    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         assignment(variable("x"), variable("missing_rhs")),
-    )
+    ))
     .unwrap_err();
     assert!(error.contains("Undefined variable: missing_rhs"));
     assert_eq!(
@@ -124,7 +125,7 @@ fn raw_rhs_failure_keeps_old_binding_and_fresh_retry_succeeds() {
         .any(|row| matches!(row, MirInstruction::ReleaseStrong { .. })));
 
     let result =
-        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, assignment(variable("x"), integer(9)))
+        with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, assignment(variable("x"), integer(9))))
             .unwrap();
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),
@@ -154,7 +155,7 @@ fn field_target_stays_on_field_owner_before_rhs_descent() {
         span: Span::unknown(),
     };
 
-    let error = RawLegacyChildLoweringPortV1.lower_expression(&mut builder, assignment(field_target, integer(99)))
+    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, assignment(field_target, integer(99))))
         .unwrap_err();
 
     assert!(error.contains("Undefined variable: missing_object"));
@@ -174,7 +175,7 @@ fn grouped_assignment_selects_owned_descent_through_production_ingress() {
     declare(&mut builder, "x", old, 0);
 
     let result =
-        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, grouped_assignment("x", integer(11))).unwrap();
+        with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, grouped_assignment("x", integer(11)))).unwrap();
 
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),
@@ -193,10 +194,10 @@ fn grouped_assignment_selects_owned_descent_through_production_ingress() {
 #[test]
 fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
     let mut missing_target = builder("asn0_i0_grouped_missing_target/0");
-    let error = RawLegacyChildLoweringPortV1.lower_expression(
+    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut missing_target,
         grouped_assignment("missing", integer(99)),
-    )
+    ))
     .unwrap_err();
     assert!(error.contains("Undefined variable: missing"));
     assert!(instructions(&missing_target).is_empty());
@@ -206,10 +207,10 @@ fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
     declare(&mut builder, "x", old, 0);
     let before_rhs = instructions(&builder);
 
-    let error = RawLegacyChildLoweringPortV1.lower_expression(
+    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         grouped_assignment("x", variable("missing_rhs")),
-    )
+    ))
     .unwrap_err();
     assert!(error.contains("Undefined variable: missing_rhs"));
     assert_eq!(instructions(&builder), before_rhs);
@@ -218,7 +219,7 @@ fn grouped_assignment_preflights_target_preserves_binding_and_reuses_freshly() {
         Some(&old)
     );
 
-    let value = RawLegacyChildLoweringPortV1.lower_expression(&mut builder, grouped_assignment("x", integer(100)))
+    let value = with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, grouped_assignment("x", integer(100))))
         .unwrap();
     assert_eq!(
         builder.function_state.variable_ctx.variable_map.get("x"),

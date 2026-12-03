@@ -2,7 +2,7 @@ use super::*;
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::{AssociatedMethodCallArgumentsV1, RawLegacyMethodCallInputV1};
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::parser::NyashParser;
 
 fn integer(value: i64) -> ASTNode {
@@ -51,17 +51,18 @@ fn static_this_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = builder("legacy_static_this/0");
-    builder.comp_ctx.current_static_box = Some("LegacyStatic".to_owned());
-    let before = instruction_count(&builder);
+    with_raw_script_port(|port| {
+        let mut builder = builder("legacy_static_this/0");
+        builder.comp_ctx.current_static_box = Some("LegacyStatic".to_owned());
+        let before = instruction_count(&builder);
 
-    let error = builder
-        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &call)
-        .expect_err("static this without an exact issuer must retire");
+        let error = builder
+            .build_method_call_from_input_with_claim_ingress_v1(port, &call)
+            .expect_err("static this without an exact issuer must retire");
 
-    assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
-    assert_eq!(instruction_count(&builder), before);
+        assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
+        assert_eq!(instruction_count(&builder), before);
+    })
 }
 
 #[test]
@@ -73,16 +74,17 @@ fn me_static_fallback_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = builder("LegacyStatic.caller/0");
-    let before = instruction_count(&builder);
+    with_raw_script_port(|port| {
+        let mut builder = builder("LegacyStatic.caller/0");
+        let before = instruction_count(&builder);
 
-    let error = builder
-        .build_method_call_from_input_with_claim_ingress_v1(&mut port, &call)
-        .expect_err("receiverless me fallback must retire");
+        let error = builder
+            .build_method_call_from_input_with_claim_ingress_v1(port, &call)
+            .expect_err("receiverless me fallback must retire");
 
-    assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
-    assert_eq!(instruction_count(&builder), before);
+        assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
+        assert_eq!(instruction_count(&builder), before);
+    })
 }
 
 #[test]
@@ -94,22 +96,23 @@ fn lowered_global_static_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = builder("LegacyStatic.caller/0");
-    let mut descent = AssociatedMethodCallArgumentsV1::new(&mut port, &call);
-    let prepared = PreparedMeCallExecutionV1::LoweredGlobal {
-        owner: "LegacyStatic".to_owned(),
-        prepared: crate::mir::builder::me_call_header_observation::PreparedMeLoweredCallV1::from_test_parts(
-            1,
-            PreparedMeReceiverV1::Static,
-        ),
-    };
-    let before = instruction_count(&builder);
+    with_raw_script_port(|port| {
+        let mut builder = builder("LegacyStatic.caller/0");
+        let mut descent = AssociatedMethodCallArgumentsV1::new(port, &call);
+        let prepared = PreparedMeCallExecutionV1::LoweredGlobal {
+            owner: "LegacyStatic".to_owned(),
+            prepared: crate::mir::builder::me_call_header_observation::PreparedMeLoweredCallV1::from_test_parts(
+                1,
+                PreparedMeReceiverV1::Static,
+            ),
+        };
+        let before = instruction_count(&builder);
 
-    let error =
-        MeCallPolicyBox::execute(&mut builder, "run", &[integer(1)], &mut descent, prepared)
-            .expect_err("unissued lowered static must retire before descent");
+        let error =
+            MeCallPolicyBox::execute(&mut builder, "run", &[integer(1)], &mut descent, prepared)
+                .expect_err("unissued lowered static must retire before descent");
 
-    assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
-    assert_eq!(instruction_count(&builder), before);
+        assert!(error.starts_with("[freeze:contract][static-call/legacy-fallback-retired]"));
+        assert_eq!(instruction_count(&builder), before);
+    })
 }

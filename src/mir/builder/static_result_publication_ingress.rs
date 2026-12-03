@@ -21,9 +21,7 @@ use crate::mir::builder::callable_declaration_catalog::{
 use crate::mir::builder::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawSourceTransportPortV1,
 };
-use crate::mir::builder::recursive_child_lowering::{
-    RawInvocationChildPortV1, RawLegacyChildLoweringPortV1,
-};
+use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
 use crate::mir::MirBuilder;
 use crate::mir::callable_result_representation::{
     StaticCallResultPublicationOwnerTakeErrorV1, StaticCallResultPublicationTakeV1,
@@ -429,18 +427,6 @@ impl StaticResultPublicationIngressPortV1 for RawInvocationChildPortV1<'_, '_> {
                 argument_count,
             ),
         }
-    }
-}
-
-impl StaticResultPublicationIngressPortV1 for RawLegacyChildLoweringPortV1 {
-    fn take_static_result_publication_ingress_v1(
-        &mut self,
-        _declarations: Option<&VerifiedSameModuleCallableDeclarationCatalogV1>,
-        _owner: &str,
-        _method: &str,
-        _argument_count: usize,
-    ) -> Result<StaticResultPublicationIngressV1, StaticResultPublicationIngressErrorV1> {
-        Ok(StaticResultPublicationIngressV1::Unavailable)
     }
 }
 

@@ -10,9 +10,15 @@ use crate::mir::builder::module_compat_policy::CallableMainCompatibilityPolicyV1
 use crate::mir::builder::module_lifecycle::RootCallableCapturePortV1;
 use crate::mir::builder::nonmain_static_box_method_batch::PreparedNonMainStaticBoxMethodBatchV1;
 use crate::mir::builder::program_root_lowering::ProgramDeferredStaticBoxLifecycleV1;
-use crate::mir::builder::raw_static_main_compat_batch::PreparedRawStaticMainBoxCompatibilityV1;
+use crate::mir::builder::module_draft_collector::{CompletedDraftSignatureViewV1, ModuleDraftCollectorV1};
+use crate::mir::builder::module_lowering_invocation::ModuleLoweringPortV1;
+use crate::mir::builder::raw_invocation_source_transport::{
+    RawInvocationSourceTransportV1, RawSourceTransportPortV1,
+};
+use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::mir::builder::recursive_child_lowering::{
-    RawBoxMethodChildPortV1, RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
+    RawBoxMethodChildPortV1, RecursiveChildLoweringPortV1,
 };
 use crate::mir::{MirBuilder, ValueId};
 use crate::parser::NyashParser;
@@ -41,7 +47,7 @@ struct RecordingOrdinaryPortV1 {
     instance_methods: Vec<String>,
     fail_static_method: Option<String>,
     fail_instance_method: Option<String>,
-    record_only_static: bool,
+    collector: ModuleDraftCollectorV1,
     record_only_instance: bool,
     body_calls: usize,
 }
@@ -53,20 +59,20 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         box_name: String,
         methods: crate::ast::BoxMethodInventoryV1,
     ) -> Result<ValueId, String> {
-        RawLegacyChildLoweringPortV1.lower_static_main_box(builder, box_name, methods)
+        with_raw_script_port(|raw_port| raw_port.lower_static_main_box(builder, box_name, methods))
     }
 
     fn lower_static_box_method(
         &mut self,
         builder: &mut MirBuilder,
         function_name: String,
-        params: Vec<String>,
-        param_decls: Vec<ParamDecl>,
-        return_type_name: Option<String>,
-        body: Vec<ASTNode>,
-        uses: Vec<String>,
-        attrs: DeclarationAttrs,
-        declaration: Option<ASTNode>,
+        _params: Vec<String>,
+        _param_decls: Vec<ParamDecl>,
+        _return_type_name: Option<String>,
+        _body: Vec<ASTNode>,
+        _uses: Vec<String>,
+        _attrs: DeclarationAttrs,
+        _declaration: Option<ASTNode>,
     ) -> Result<(), String> {
         self.static_methods.push(function_name.clone());
         self.static_context_active
@@ -74,20 +80,7 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         if self.fail_static_method.as_deref() == Some(function_name.as_str()) {
             return Err(format!("selected static method failure: {function_name}"));
         }
-        if self.record_only_static {
-            return Ok(());
-        }
-        RawLegacyChildLoweringPortV1.lower_static_box_method(
-            builder,
-            function_name,
-            params,
-            param_decls,
-            return_type_name,
-            body,
-            uses,
-            attrs,
-            declaration,
-        )
+        Ok(())
     }
 
     fn lower_instance_box_method(
@@ -110,18 +103,20 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         if self.record_only_instance {
             return Ok(());
         }
-        RawLegacyChildLoweringPortV1.lower_instance_box_method(
-            builder,
-            function_name,
-            owner,
-            params,
-            param_decls,
-            return_type_name,
-            body,
-            uses,
-            attrs,
-            declaration,
-        )
+        let arity = params.len() + 1;
+        let mut module_port = ModuleLoweringPortV1::from_collector(&mut self.collector);
+        let mut port = RawInvocationChildPortV1::new(&mut module_port);
+        let pending = port.with_source_transport_v1(
+            RawInvocationSourceTransportV1::script_root(()),
+            |port, ()| {
+                port.capture_normalized_instance_box_method_pending_v1(
+                    builder, function_name.clone(), owner, params, param_decls,
+                    return_type_name, body, uses, attrs, declaration,
+                )
+            },
+        ).map_err(|error| error.to_string())?;
+        port.commit_legacy_nested_box_method_symbol_pending_v1(pending, function_name, arity)
+            .map_err(|error| error.to_string())
     }
 }
 impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
@@ -135,7 +130,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         body: Self::BodyInput,
     ) -> Result<ValueId, String> {
         self.body_calls += 1;
-        RawLegacyChildLoweringPortV1.lower_body(builder, body)
+        with_raw_script_port(|raw_port| raw_port.lower_body(builder, body))
     }
 
     fn lower_statement(
@@ -143,7 +138,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         statement: Self::StatementInput,
     ) -> Result<ValueId, String> {
-        RawLegacyChildLoweringPortV1.lower_statement(builder, statement)
+        with_raw_script_port(|raw_port| raw_port.lower_statement(builder, statement))
     }
 
     fn lower_expression(
@@ -151,7 +146,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         expression: Self::ExpressionInput,
     ) -> Result<ValueId, String> {
-        RawLegacyChildLoweringPortV1.lower_expression(builder, expression)
+        with_raw_script_port(|raw_port| raw_port.lower_expression(builder, expression))
     }
 }
 
@@ -293,10 +288,10 @@ fn shared_root_kernel_lends_each_instance_method_to_one_stack_port() {
     let mut port = RecordingOrdinaryPortV1::default();
     let result = lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
         .expect("shared root kernel");
-    let module = builder.finalize_module_for_test(result).expect("module");
+    builder.finalize_module_for_test(result).expect("wrapper module");
 
     assert_eq!(port.methods, vec![("Worker".into(), "run".into(), 1)]);
-    assert!(module.functions.contains_key("Worker.run/1"));
+    assert!(port.collector.contains_symbol("Worker.run/1"));
 }
 #[test]
 fn instance_method_batch_preserves_route_specific_admission_and_order() {
@@ -586,7 +581,6 @@ fn verified_main_expansion_lowers_helpers_in_order_before_body() {
         .install_callable_declaration_catalog(catalog)
         .expect("catalog install");
     let mut port = RecordingOrdinaryPortV1 {
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
 
@@ -597,7 +591,7 @@ fn verified_main_expansion_lowers_helpers_in_order_before_body() {
     assert_eq!(port.body_calls, 1);
 }
 #[test]
-fn verified_and_compatibility_main_share_required_callable_order() {
+fn verified_main_lowers_required_helpers_then_main_before_body() {
     let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
     let source =
         "static box Main { zeta(value) { return value } alpha() { return 1 } main() { return 0 } }";
@@ -618,31 +612,14 @@ fn verified_and_compatibility_main_share_required_callable_order() {
         .install_callable_declaration_catalog(catalog)
         .expect("catalog install");
     let mut selected_port = RecordingOrdinaryPortV1 {
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
     lower_compatibility_root(&mut selected_builder, statements, &root, &expansion, &mut selected_port)
         .expect("verified Main lowering");
 
-    let (box_name, methods) = parsed_static_box(source);
-    let mut compatibility_builder = MirBuilder::new();
-    prepare_module_pinned(&mut compatibility_builder).expect("compatibility module shell");
-    compatibility_builder
-        .comp_ctx
-        .callable_main_compatibility_policy = CallableMainCompatibilityPolicyV1::Required;
-    let mut compatibility_port = RecordingOrdinaryPortV1 {
-        record_only_static: true,
-        ..RecordingOrdinaryPortV1::default()
-    };
-    PreparedRawStaticMainBoxCompatibilityV1::prepare(box_name, methods)
-        .lower_with_port_v1(&mut compatibility_builder, &mut compatibility_port)
-        .expect("explicit compatibility Main lowering");
-
     let expected = vec!["Main.alpha/0", "Main.zeta/1", "Main.main/0"];
     assert_eq!(selected_port.static_methods, expected);
-    assert_eq!(compatibility_port.static_methods, expected);
     assert_eq!(selected_port.body_calls, 1);
-    assert_eq!(compatibility_port.body_calls, 1);
 }
 #[test]
 fn verified_main_helper_failure_stops_later_helpers_and_body() {
@@ -665,7 +642,6 @@ fn verified_main_helper_failure_stops_later_helpers_and_body() {
         .expect("catalog install");
     let mut port = RecordingOrdinaryPortV1 {
         fail_static_method: Some("Main.alpha/0".to_owned()),
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
     let error = lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
@@ -676,24 +652,6 @@ fn verified_main_helper_failure_stops_later_helpers_and_body() {
     );
     assert_eq!(port.static_methods, vec!["Main.alpha/0"]);
     assert_eq!(port.body_calls, 0);
-    let (box_name, methods) = parsed_static_box(
-        "static box Main { zeta() { return 2 } alpha() { return 1 } main() { return 0 } }",
-    );
-    let mut compatibility_builder = MirBuilder::new();
-    let mut compatibility_port = RecordingOrdinaryPortV1 {
-        fail_static_method: Some("Main.alpha/0".to_owned()),
-        record_only_static: true,
-        ..RecordingOrdinaryPortV1::default()
-    };
-    let error = PreparedRawStaticMainBoxCompatibilityV1::prepare(box_name, methods)
-        .lower_with_port_v1(&mut compatibility_builder, &mut compatibility_port)
-        .expect_err("first raw compatibility helper must fail");
-    assert_eq!(
-        error.to_string(),
-        "[callable-main/lowering] selected static method failure: Main.alpha/0"
-    );
-    assert_eq!(compatibility_port.static_methods, vec!["Main.alpha/0"]);
-    assert_eq!(compatibility_port.body_calls, 0);
 }
 
 #[test]
@@ -702,7 +660,6 @@ fn deferred_static_box_lifecycle_lowers_sorted_methods_and_clears_on_success() {
         parsed_static_box("static box Helpers { beta() { return 2 } alpha() { return 1 } }");
     let mut builder = MirBuilder::new();
     let mut port = RecordingOrdinaryPortV1 {
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
 
@@ -732,7 +689,6 @@ fn nonmain_static_method_batch_sorts_projects_and_keeps_ordinary_main() {
     methods.insert("ignored".to_owned(), statements.remove(0));
     let mut builder = MirBuilder::new();
     let mut port = RecordingOrdinaryPortV1 {
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
 

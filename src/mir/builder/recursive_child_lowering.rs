@@ -3,8 +3,7 @@
 //! The raw invocation carrier owns one invocation-local borrow of the module
 //! lowering state and forwards source, ledger, route, and cleanup capabilities
 //! into shorter recursive frames. It is not a semantic issuer: it does not
-//! invent source identity, targets, or fallback policy. The small legacy port
-//! below remains a separate compatibility facade.
+//! invent source identity, targets, or fallback policy.
 use super::calls::LegacyFunctionPendingSessionV1;
 use super::function_signature_lookup::FunctionSignatureLookupV1;
 use super::generic_loop_admission_observation::GenericLoopAdmissionDiagnosticStateV1;
@@ -35,7 +34,6 @@ use std::rc::Rc;
 mod direct_call_disposition_port;
 #[path = "recursive_child_lowering/instance_capture.rs"]
 mod instance_capture;
-mod legacy_port;
 #[path = "recursive_child_lowering_loop_true.rs"]
 mod loop_true_projection;
 #[path = "recursive_child_lowering/pending_helpers.rs"]
@@ -44,7 +42,6 @@ mod pending_helpers;
 mod raw_ordinary_new_claim;
 #[path = "normal_script_direct_static_claim_transport.rs"]
 mod script_direct_static_claim_transport;
-pub(in crate::mir::builder) use legacy_port::RawLegacyChildLoweringPortV1;
 pub(in crate::mir::builder) use raw_ordinary_new_claim::RawOrdinaryNewClaimPortV1;
 
 pub(in crate::mir::builder) use super::raw_loop_child_port::RawLoopChildEntryPortV1;
@@ -71,22 +68,10 @@ pub(in crate::mir::builder) trait RawFunctionHeaderLookupPortV1 {
     ) -> R;
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::mir::builder) enum RawNestedMainFateV1 {
-    ContinueExistingTerminal,
-    RetireRawLegacyBeforeEffects,
-}
-
 pub(in crate::mir::builder) trait RawBoxMethodChildPortV1 {
-    /// These two finite fate queries are the complete route-policy surface of
-    /// this legacy port. Future retirements use an owner-specific caller
-    /// switch or capability instead of adding more policy methods here.
+    /// Consume the runtime Box decision for the current recursive frame.
     fn take_runtime_box_fate_v1(&mut self) -> Result<RawRuntimeBoxFateDispositionV1, String> {
         Ok(RawRuntimeBoxFateDispositionV1::Continue)
-    }
-
-    fn nested_main_fate_v1(&mut self) -> RawNestedMainFateV1 {
-        RawNestedMainFateV1::ContinueExistingTerminal
     }
 
     fn lower_static_main_box(
@@ -251,10 +236,6 @@ impl SourceLedgerV1 {
 /// It does carry finite route capabilities borrowed from their existing owners
 /// (for example the selected App Main direct-call loan and runtime-box fate),
 /// and only reborrows those capabilities for a shorter recursive frame.
-///
-/// Keeping this wrapper separate from `RawLegacyChildLoweringPortV1` makes the
-/// collector-backed production route and the direct compatibility facade
-/// mechanically distinct.
 pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     pub(in crate::mir::builder) module_port: &'port mut ModuleLoweringPortV1<'collector>,
     pub(in crate::mir::builder) active_source: Option<RawInvocationSourceContextV1>,

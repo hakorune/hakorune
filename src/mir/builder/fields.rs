@@ -432,7 +432,8 @@ impl super::MirBuilder {
 
 #[cfg(test)]
 mod tests {
-    use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
     use super::{
         super::MirBuilder, PreparedRawFieldAssignmentV1,
         PreparedRawFieldReadV1,
@@ -646,7 +647,7 @@ mod tests {
             assign(field(var("obj"), "used"), int_lit(2)),
         ];
 
-        RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+        with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
         let function = builder.function_state.current_function.as_ref().unwrap();
 
         assert_eq!(function.metadata.fastmem_field_access_sites.len(), 2);

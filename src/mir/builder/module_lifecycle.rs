@@ -38,7 +38,6 @@ use super::main_expansion::VerifiedMainStaticChildV1;
 use super::normal_cataloged_box_method_admission::NormalCatalogedBoxMethodDraftAdmissionV1;
 use super::recursive_child_lowering::{
     RawAstChildLoweringPortV1, RawBoxMethodChildPortV1, RawInvocationChildPortV1,
-    RawLegacyChildLoweringPortV1,
 };
 use super::{
     CanonicalSameModuleCallableKeyV1, EffectMask, FunctionSignature, MirInstruction, MirModule,
@@ -264,8 +263,6 @@ impl RootCallableCapturePortV1 for RawInvocationChildPortV1<'_, '_> {
         .map_err(|error| error.to_string())
     }
 }
-impl RootCallableCapturePortV1 for RawLegacyChildLoweringPortV1 {}
-
 impl super::MirBuilder {
 
     /// Prepare the normal/default module shell without opening the legacy

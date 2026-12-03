@@ -54,7 +54,6 @@ enum RawCompatibilityOrdinaryCallTerminalV1 {
     ScriptRootRetired,
     RawScriptRootRetired,
     RawRootMainRetired,
-    RawLegacyRetired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,9 +85,6 @@ impl RawCompatibilityOrdinaryCallTerminalV1 {
             Self::RawRootMainRetired => {
                 "[freeze:contract][raw-compat/raw-root-main-ordinary-retired]".to_owned()
             }
-            Self::RawLegacyRetired => {
-                "[freeze:contract][raw-compat/raw-legacy-ordinary-retired]".to_owned()
-            }
         }
     }
 }
@@ -100,7 +96,6 @@ enum PreparedRawNonBrandRouteOriginV1 {
     ScriptRootParkedCompatibility,
     RawScriptRootParkedCompatibility,
     RawRootMainParkedCompatibility,
-    RawLegacyParkedCompatibility,
     UnclassifiedSource,
 }
 
@@ -191,7 +186,7 @@ impl PreparedRawFunctionPreflightV1 {
             builder,
             name,
             arguments,
-            super::RawBrandCallAuthorityV1::RawLegacyParkedCompatibility,
+            super::RawBrandCallAuthorityV1::RawRootMainParkedCompatibility,
         )
     }
 
@@ -245,14 +240,6 @@ impl PreparedRawFunctionPreflightV1 {
                     &name,
                     arguments,
                     PreparedRawNonBrandRouteOriginV1::RawRootMainParkedCompatibility,
-                )
-            }
-            super::RawBrandCallAuthorityV1::RawLegacyParkedCompatibility => {
-                prepare_compatibility_route(
-                    builder,
-                    &name,
-                    arguments,
-                    PreparedRawNonBrandRouteOriginV1::RawLegacyParkedCompatibility,
                 )
             }
             super::RawBrandCallAuthorityV1::UnclassifiedSource => prepare_non_brand_route(
@@ -362,11 +349,6 @@ fn prepare_ordinary_function_completion_v1(
         PreparedRawNonBrandRouteOriginV1::ScriptRootParkedCompatibility
     ) {
         Err(RawCompatibilityOrdinaryCallTerminalV1::ScriptRootRetired)
-    } else if matches!(
-        origin,
-        PreparedRawNonBrandRouteOriginV1::RawLegacyParkedCompatibility
-    ) {
-        Err(RawCompatibilityOrdinaryCallTerminalV1::RawLegacyRetired)
     } else if matches!(
         origin,
         PreparedRawNonBrandRouteOriginV1::InstalledDirectCallScope

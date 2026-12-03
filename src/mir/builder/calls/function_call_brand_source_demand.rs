@@ -12,7 +12,7 @@ use crate::mir::builder::raw_invocation_source_transport::{
 };
 use crate::mir::builder::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use crate::mir::builder::recursive_child_lowering::{
-    RawInvocationChildPortV1, RawLegacyChildLoweringPortV1, SourceLedgerV1,
+    RawInvocationChildPortV1, SourceLedgerV1,
 };
 use crate::mir::resolved_semantics::SourceNodeSiteV1;
 
@@ -35,7 +35,6 @@ pub(in crate::mir::builder) enum RawBrandCallAuthorityV1 {
     RawRootMainParkedCompatibility,
     /// The direct legacy facade is an explicit compatibility owner.  It has
     /// no source ledger and never becomes a target resolver.
-    RawLegacyParkedCompatibility,
     /// The raw call is inside an exact installed direct-call loan owner
     /// scope.  The target itself remains in the package loan; this variant
     /// carries no name/arity or physical symbol and therefore cannot become
@@ -52,15 +51,6 @@ pub(in crate::mir::builder) trait BrandConstructorSourcePortV1 {
         &mut self,
         call: &ASTNode,
     ) -> Result<RawBrandCallAuthorityV1, String>;
-}
-
-impl BrandConstructorSourcePortV1 for RawLegacyChildLoweringPortV1 {
-    fn brand_call_authority_v1(
-        &mut self,
-        _call: &ASTNode,
-    ) -> Result<RawBrandCallAuthorityV1, String> {
-        Ok(RawBrandCallAuthorityV1::RawLegacyParkedCompatibility)
-    }
 }
 
 impl<Port> BrandConstructorSourcePortV1 for RawStructuredChildScopePortV1<'_, Port>

@@ -310,7 +310,7 @@ mod raw_from_route_tests {
     use super::*;
     use crate::ast::{LiteralValue, Span};
     use crate::mir::builder::calls::method_call_descent::RawLegacyMethodCallInputV1;
-    use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 
     fn int(value: i64) -> ASTNode {
         ASTNode::Literal {
@@ -355,15 +355,15 @@ mod raw_from_route_tests {
             "routeMethod".to_string(),
             vec![],
         );
-        let mut port = RawLegacyChildLoweringPortV1;
+        with_raw_script_port(|port| {
+            let error = builder
+                .build_method_call_from_input_with_claim_ingress_v1(port, &input)
+                .expect_err("method depth overflow must reject");
 
-        let error = builder
-            .build_method_call_from_input_with_claim_ingress_v1(&mut port, &input)
-            .expect_err("method depth overflow must reject");
-
-        assert!(error.contains("101"));
-        assert_eq!(builder.recursion_depth, 100);
-        assert!(builder.instructions_for_test().is_empty());
+            assert!(error.contains("101"));
+            assert_eq!(builder.recursion_depth, 100);
+            assert!(builder.instructions_for_test().is_empty());
+        })
     }
 
     #[test]
@@ -382,10 +382,10 @@ mod raw_from_route_tests {
             "routeMethod".to_string(),
             vec![],
         );
-        let mut port = RawLegacyChildLoweringPortV1;
+        with_raw_script_port(|port| {
+            let _ = builder.build_method_call_from_input_with_claim_ingress_v1(port, &input);
 
-        let _ = builder.build_method_call_from_input_with_claim_ingress_v1(&mut port, &input);
-
-        assert_eq!(builder.recursion_depth, 7);
+            assert_eq!(builder.recursion_depth, 7);
+        })
     }
 }

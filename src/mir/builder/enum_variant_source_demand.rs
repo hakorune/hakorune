@@ -7,22 +7,13 @@ use crate::ast::ASTNode;
 use crate::mir::resolved_semantics::EnumVariantAdmissionV1;
 
 use super::raw_invocation_source_transport::RawSourceTransportPortV1;
-use super::recursive_child_lowering::{RawInvocationChildPortV1, RawLegacyChildLoweringPortV1};
+use super::recursive_child_lowering::{RawInvocationChildPortV1};
 
 pub(in crate::mir::builder) trait EnumVariantSourceDemandPortV1 {
     fn enum_variant_admission_v1(
         &self,
         expression: &ASTNode,
     ) -> Result<Option<EnumVariantAdmissionV1>, String>;
-}
-
-impl EnumVariantSourceDemandPortV1 for RawLegacyChildLoweringPortV1 {
-    fn enum_variant_admission_v1(
-        &self,
-        _expression: &ASTNode,
-    ) -> Result<Option<EnumVariantAdmissionV1>, String> {
-        Ok(None)
-    }
 }
 
 impl EnumVariantSourceDemandPortV1 for RawInvocationChildPortV1<'_, '_> {

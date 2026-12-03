@@ -9,9 +9,8 @@ statement-surface classification and regular-expression dispatch, but it does
 not own source navigation, call-result policy, `ValueId` publication, or
 backend execution.
 
-`build_expression_impl` is the legacy AST facade. It creates one
-`RawLegacyChildLoweringPortV1` and delegates once to the generic dispatcher;
-it must not grow a second matcher.
+`RawInvocationChildPortV1` supplies recursive child lowering and borrows the
+module collector for function drafts.
 
 ## RAW-EXPRESSION-DISPATCH-CURSOR0-I0
 

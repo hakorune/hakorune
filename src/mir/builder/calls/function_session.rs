@@ -7,7 +7,9 @@
 use std::fmt;
 
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::{FunctionPublicationErrorV1, MirFunction, MirModule};
+use crate::mir::function::MirFunction;
+#[cfg(test)]
+use crate::mir::function::{FunctionPublicationErrorV1, MirModule};
 
 use super::context_lifecycle::LoweringContext;
 
@@ -53,6 +55,7 @@ pub(in crate::mir::builder) struct CanonicalFunctionLoweringSessionV1<'builder> 
     closed: bool,
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum FunctionDraftPublicationErrorV1 {
     MissingModule { function_name: String },
@@ -64,6 +67,7 @@ pub(in crate::mir) enum CanonicalFunctionSessionErrorV1 {
     Primary(String),
     Cleanup(String),
     DuringCleanup { primary: String, cleanup: String },
+    #[cfg(test)]
     Publication(FunctionDraftPublicationErrorV1),
 }
 
@@ -79,6 +83,7 @@ impl fmt::Display for CanonicalFunctionSessionErrorV1 {
                 formatter,
                 "[freeze:contract][canonical_function_session/during_cleanup] primary={primary} cleanup={cleanup}"
             ),
+            #[cfg(test)]
             Self::Publication(error) => error.fmt(formatter),
         }
     }
@@ -86,6 +91,7 @@ impl fmt::Display for CanonicalFunctionSessionErrorV1 {
 
 impl std::error::Error for CanonicalFunctionSessionErrorV1 {}
 
+#[cfg(test)]
 impl fmt::Display for FunctionDraftPublicationErrorV1 {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -98,6 +104,7 @@ impl fmt::Display for FunctionDraftPublicationErrorV1 {
     }
 }
 
+#[cfg(test)]
 pub(super) fn publish_function_draft(
     module: Option<&mut MirModule>,
     draft: MirFunction,
@@ -132,6 +139,7 @@ impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
         }
     }
 
+    #[cfg(test)]
     fn run(
         mut self,
         operation: impl FnOnce(&mut MirBuilder) -> Result<MirFunction, String>,
@@ -176,6 +184,7 @@ impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
         }
     }
 
+    #[cfg(test)]
     fn close_unpublished(
         &mut self,
         outcome: Result<MirFunction, String>,
@@ -315,6 +324,7 @@ impl Drop for CanonicalFunctionLoweringSessionV1<'_> {
     }
 }
 
+#[cfg(test)]
 impl MirBuilder {
     pub(super) fn with_function_lowering_session(
         &mut self,
@@ -325,15 +335,5 @@ impl MirBuilder {
         .run(operation)
         .map_err(|error| error.to_string())
     }
-
-    pub(in crate::mir::builder) fn with_legacy_function_lowering_session_typed(
-        &mut self,
-        function_name: &str,
-        operation: impl FnOnce(&mut MirBuilder) -> Result<MirFunction, String>,
-    ) -> Result<(), CanonicalFunctionSessionErrorV1> {
-        CanonicalFunctionLoweringSessionV1::open(self, function_name, false)
-        .run(operation)
-    }
-
 
 }

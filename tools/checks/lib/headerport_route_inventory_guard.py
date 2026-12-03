@@ -514,23 +514,11 @@ def verify_route_inventory_extension(
     state: str,
 ) -> None:
     main_expansion = (root / "src/mir/builder/main_expansion.rs").read_text()
-    legacy_main = (root / "src/mir/builder/decls.rs").read_text()
     require(
         main_expansion,
         "MainExpansionErrorV1::DuplicateMainBox",
         "duplicate Main compatibility stop source",
     )
-    require(
-        legacy_main,
-        "lower_static_method_as_function_typed(",
-        "typed callable Main failure compatibility stop source",
-    )
-    forbid(
-        legacy_main,
-        "let _ = self.lower_static_method_as_function(",
-        "swallowed callable Main failure compatibility stop source",
-    )
-
     verify_single_header_s0(root, builder_mod, card, state)
     verify_callable_batch_p0(root, card, state)
     verify_route_matrix_g0(root, builder_mod, card)

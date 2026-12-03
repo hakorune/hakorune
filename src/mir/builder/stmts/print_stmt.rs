@@ -307,9 +307,8 @@ mod tests {
     };
     use crate::ast::{ASTNode, LiteralValue, Span};
     use crate::mir::builder::raw_structured_child_scope::PreparedRawChildSourceV1;
-    use crate::mir::builder::recursive_child_lowering::{
-        RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
-    };
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
     use crate::mir::builder::MirBuilder;
     use crate::mir::definitions::call_unified::Callee;
     use crate::mir::resolved_semantics::ExprChildRoleV1;
@@ -457,42 +456,42 @@ mod tests {
     fn prepared_function_type_op_emits_typeop_then_extern_print() {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("prepared_print_typeop/0".to_string());
-        let mut port = RawLegacyChildLoweringPortV1;
+        with_raw_script_port(|port| {
+            lower_raw_print_statement_with_port_v1(
+                &mut builder,
+                port,
+                print(function_type_op(string("Integer"))),
+            )
+            .unwrap();
 
-        lower_raw_print_statement_with_port_v1(
-            &mut builder,
-            &mut port,
-            print(function_type_op(string("Integer"))),
-        )
-        .unwrap();
-
-        let function = builder.function_state.current_function.as_ref().unwrap();
-        let instructions = function
-            .blocks
-            .values()
-            .flat_map(|block| block.all_instructions())
-            .collect::<Vec<_>>();
-        let typeop = instructions
-            .iter()
-            .position(|inst| matches!(inst, MirInstruction::TypeOp { .. }))
-            .expect("prepared Print TypeOp");
-        let print = instructions
-            .iter()
-            .position(|inst| match inst {
-                MirInstruction::Call(call) => {
-                    matches!(&call.callee, Callee::Extern(name) if name == "env.console.log")
-                }
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(name)),
-                    ..
-                } => name == "env.console.log",
-                _ => false,
-            })
-            .expect("prepared Print extern terminal");
-        assert!(
-            typeop < print,
-            "TypeOp must precede the extern Print terminal"
-        );
+            let function = builder.function_state.current_function.as_ref().unwrap();
+            let instructions = function
+                .blocks
+                .values()
+                .flat_map(|block| block.all_instructions())
+                .collect::<Vec<_>>();
+            let typeop = instructions
+                .iter()
+                .position(|inst| matches!(inst, MirInstruction::TypeOp { .. }))
+                .expect("prepared Print TypeOp");
+            let print = instructions
+                .iter()
+                .position(|inst| match inst {
+                    MirInstruction::Call(call) => {
+                        matches!(&call.callee, Callee::Extern(name) if name == "env.console.log")
+                    }
+                    MirInstruction::LegacyCallV0 {
+                        callee: Some(Callee::Extern(name)),
+                        ..
+                    } => name == "env.console.log",
+                    _ => false,
+                })
+                .expect("prepared Print extern terminal");
+            assert!(
+                typeop < print,
+                "TypeOp must precede the extern Print terminal"
+            );
+        })
     }
 
     #[test]

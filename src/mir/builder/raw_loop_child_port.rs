@@ -1,9 +1,7 @@
 //! Raw Loop child-entry port boundary.
 //!
-//! This module owns the two raw Loop-entry implementations. The legacy port
-//! still delegates to JoinIR; the invocation port now consumes a source-backed
-//! Ready product through the named semantic Recipe/physical adapter and keeps
-//! Outside terminal.
+//! The invocation port consumes the source-backed Ready product through the
+//! semantic Recipe/physical adapter and keeps Outside terminal.
 
 use crate::ast::ASTNode;
 use crate::mir::builder::control_flow::plan::LoopFactsPolicyFrameV1;
@@ -16,7 +14,7 @@ use crate::mir::builder::raw_invocation_source_transport::RawInvocationRootLinea
 use crate::mir::{MirBuilder, ValueId};
 
 use super::raw_loop_child_entry::PreparedLocatedRawLoopChildEntryV1;
-use super::recursive_child_lowering::{RawInvocationChildPortV1, RawLegacyChildLoweringPortV1};
+use super::recursive_child_lowering::{RawInvocationChildPortV1};
 
 /// One raw Loop child-entry boundary.
 ///
@@ -28,27 +26,6 @@ pub(in crate::mir::builder) trait RawLoopChildEntryPortV1 {
         builder: &mut MirBuilder,
         loop_node: ASTNode,
     ) -> Result<ValueId, String>;
-}
-
-impl RawLoopChildEntryPortV1 for RawLegacyChildLoweringPortV1 {
-    fn lower_loop(
-        &mut self,
-        builder: &mut MirBuilder,
-        loop_node: ASTNode,
-    ) -> Result<ValueId, String> {
-        if !matches!(loop_node, ASTNode::Loop { .. }) {
-            return Err("[freeze:contract][raw-loop-child-entry/expected-loop]".to_owned());
-        }
-        let function_name = builder
-            .function_state
-            .current_function
-            .as_ref()
-            .map_or("<unknown>", |function| function.signature.name.as_str());
-        Err(super::raw_loop_child_entry::checked_source_route_unavailable(
-            function_name,
-            None,
-        ))
-    }
 }
 
 impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {

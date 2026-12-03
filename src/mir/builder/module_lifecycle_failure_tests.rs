@@ -7,7 +7,6 @@ fn deferred_static_box_lifecycle_restores_context_and_stops_after_failure() {
     let mut builder = MirBuilder::new();
     let mut port = RecordingOrdinaryPortV1 {
         fail_static_method: Some("Broken.beta/0".to_owned()),
-        record_only_static: true,
         ..RecordingOrdinaryPortV1::default()
     };
 

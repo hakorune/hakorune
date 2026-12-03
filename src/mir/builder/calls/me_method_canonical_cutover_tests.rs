@@ -4,7 +4,7 @@
 //! the legacy header path.  A declared instance method remains a separate
 //! sibling and is tested as such below.
 
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use super::static_result_publication_physical_bridge::lower_target_only_static_result_publication_v1;
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
@@ -100,9 +100,9 @@ impl RecursiveChildLoweringPortV1 for ArgumentPort {
     ) -> Result<ValueId, String> {
         // The argument index is recorded by argument_expression_input.  The
         // actual expression still uses the production recursive lowering.
-        RawLegacyChildLoweringPortV1.lower_expression(
+        with_raw_script_port(|raw_port| raw_port.lower_expression(
             builder, input,
-        )
+        ))
     }
 }
 

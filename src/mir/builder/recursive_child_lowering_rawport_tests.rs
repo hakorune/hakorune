@@ -5,7 +5,20 @@ use super::calls::{
 use super::module_draft_collector::{
     DraftPublicationPolicyV1, FunctionDraftKeyV1, ModuleDraftCollectorV1,
 };
-use super::module_lowering_invocation::ModuleLoweringInvocationV1;
+use super::module_lowering_invocation::{ModuleLoweringInvocationV1, ModuleLoweringPortV1};
+
+/// Run the ordinary raw Script port for tests that only need its syntax
+/// input. The Script root has no callable ledger or selected call loan.
+pub(super) fn with_raw_script_port<R>(
+    lower: impl FnOnce(&mut RawInvocationChildPortV1<'_, '_>) -> R,
+) -> R {
+    let mut collector = ModuleDraftCollectorV1::default();
+    let mut module_port = ModuleLoweringPortV1::from_collector(&mut collector);
+    RawInvocationChildPortV1::new(&mut module_port).with_source_transport_v1(
+        RawInvocationSourceTransportV1::script_root(()),
+        |port, ()| lower(port),
+    )
+}
 use super::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };

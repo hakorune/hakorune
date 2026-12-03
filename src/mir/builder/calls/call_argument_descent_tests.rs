@@ -1,10 +1,7 @@
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
-use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
-use crate::mir::{MirBuilder, MirInstruction, ValueId};
+use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::mir::{MirBuilder, ValueId};
 
-use super::super::recursive_child_lowering::{
-    RecursiveChildLoweringPortV1,
-};
+use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::call_argument_descent::{drive_call_arguments_v1, CallArgumentDescentPortV1};
 
 fn integer(value: i64) -> ASTNode {
@@ -12,27 +9,6 @@ fn integer(value: i64) -> ASTNode {
         value: LiteralValue::Integer(value),
         span: Span::unknown(),
     }
-}
-
-fn add(left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator: BinaryOperator::Add,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
-
-fn instructions(builder: &MirBuilder) -> Vec<MirInstruction> {
-    builder
-        .function_state
-        .current_function
-        .as_ref()
-        .expect("current test function")
-        .blocks
-        .values()
-        .flat_map(|block| block.instructions.iter().cloned())
-        .collect()
 }
 
 struct ArgumentTokenV1 {
@@ -191,27 +167,4 @@ fn failed_port_does_not_poison_fresh_argument_descent() {
         2
     );
     assert_eq!(port.lowered, vec![0, 0, 1]);
-}
-
-#[test]
-fn selected_raw_facade_preserves_nested_argument_mir() {
-    let arguments = vec![add(integer(1), integer(2)), integer(3)];
-
-    let mut selected = MirBuilder::new();
-    selected.enter_function_for_test("call_argument_raw_selected/0".to_string());
-    let selected_values = super::call_argument_descent::drive_call_arguments_v1(
-        &mut selected,
-        &mut crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1,
-        &arguments,
-    ).unwrap();
-
-    let mut manual = MirBuilder::new();
-    manual.enter_function_for_test("call_argument_raw_selected/0".to_string());
-    let manual_values = arguments
-        .into_iter()
-        .map(|argument| RawLegacyChildLoweringPortV1.lower_expression(&mut manual, argument).unwrap())
-        .collect::<Vec<_>>();
-
-    assert_eq!(selected_values, manual_values);
-    assert_eq!(instructions(&selected), instructions(&manual));
 }

@@ -3,7 +3,7 @@
 use super::super::raw_invocation_source_transport::RawSourceTransportPortV1;
 use super::super::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use super::super::recursive_child_lowering::{
-    RawInvocationChildPortV1, RawLegacyChildLoweringPortV1, SourceLedgerV1,
+    RawInvocationChildPortV1, SourceLedgerV1,
 };
 
 pub(in crate::mir::builder) trait ExplicitExternSourcePortV1 {
@@ -11,8 +11,6 @@ pub(in crate::mir::builder) trait ExplicitExternSourcePortV1 {
         Ok(None)
     }
 }
-
-impl ExplicitExternSourcePortV1 for RawLegacyChildLoweringPortV1 {}
 
 impl<Port: ExplicitExternSourcePortV1> ExplicitExternSourcePortV1
     for RawStructuredChildScopePortV1<'_, Port>
