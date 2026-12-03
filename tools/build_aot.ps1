@@ -1,3 +1,5 @@
+# Historical helper for the archived Cranelift toolchain.
+# The current CLI does not emit objects through NYASH_AOT_OBJECT_OUT.
 Param(
   [Parameter(Mandatory=$true, Position=0)][string]$Input,
   [Parameter(Mandatory=$false)][string]$Out = "app.exe"

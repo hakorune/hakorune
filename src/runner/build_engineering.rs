@@ -16,7 +16,6 @@ fn emit_engineering_object(
     app: &str,
     obj_dir: &Path,
 ) -> Result<(), String> {
-    std::env::set_var("NYASH_AOT_OBJECT_OUT", obj_dir);
     println!(
         "[emit] Cranelift object → {} (directory)",
         obj_dir.display()

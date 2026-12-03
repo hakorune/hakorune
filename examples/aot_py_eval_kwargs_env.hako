@@ -1,4 +1,4 @@
-// AOT Python kwargs via env-injected eval code (暫定ブリッジ)
+// Historical Cranelift example: AOT Python kwargs via env-injected eval code (暫定ブリッジ)
 // 目的: TLVでのkwargs未整備の間、evalコードに **dict で渡す
 // Build:
 //   cargo build --release --features cranelift-jit

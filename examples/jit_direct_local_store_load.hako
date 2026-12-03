@@ -1,4 +1,4 @@
-// jit-direct: minimal local Store/Load path
+// Historical Cranelift example: jit-direct: minimal local Store/Load path
 // Build: cargo build --release --features cranelift-jit
 // Run:   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 \
 //        ./target/release/hakorune --jit-direct examples/jit_direct_local_store_load.hako

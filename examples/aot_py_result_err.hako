@@ -1,4 +1,4 @@
-// AOT Python evalR Err demo (returns Result.Err)
+// Historical Cranelift example: AOT Python evalR Err demo (returns Result.Err)
 // Build:
 //   cargo build --release --features cranelift-jit
 //   ./target/release/nyash --compile-native examples/aot_py_result_err.hako -o app && ./app

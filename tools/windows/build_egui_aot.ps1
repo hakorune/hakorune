@@ -1,4 +1,6 @@
 # NOTE: Save this file with ANSI encoding (no BOM). Use only ASCII characters in this file.
+# Historical helper for the archived Cranelift toolchain.
+# The current CLI does not emit objects through NYASH_AOT_OBJECT_OUT.
 
 param(
   [Alias('Input')][string]$InputPath = "apps/egui-hello-plugin/main.hako",

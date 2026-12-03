@@ -1,4 +1,4 @@
-// AOT Python evalR OK demo (returns Result.Ok)
+// Historical Cranelift example: AOT Python evalR OK demo (returns Result.Ok)
 // Build:
 //   cargo build --release --features cranelift-jit
 //   ./target/release/hakorune --compile-native examples/aot_py_result_ok.hako -o app && ./app

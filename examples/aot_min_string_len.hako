@@ -1,4 +1,4 @@
-// Minimal function for AOT/JIT plugin_invoke with String.length()
+// Historical Cranelift example: Minimal function for AOT/JIT plugin_invoke with String.length()
 // Run JIT demo:
 //   NYASH_USE_PLUGIN_BUILTINS=1 NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 \
 //     ./target/release/nyash --backend vm examples/aot_min_string_len.hako
