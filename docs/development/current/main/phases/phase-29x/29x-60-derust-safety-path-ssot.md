@@ -7,7 +7,7 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-59-derust-verifier-path-ssot.md
   - src/runner/modes/common_util/safety_gate.rs
   - lang/src/vm/safety_gate_skeleton.hako
-  - tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh
 ---
 
 # Phase 29x X34: De-Rust Safety Path SSOT
@@ -35,7 +35,7 @@ X34 では lifecycle fail-fast 契約を `.hako` 側へ最小移管する。
 
 Canonical command:
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`
 
 この smoke は 2 ケースで lifecycle 契約を固定する:
 
@@ -52,7 +52,7 @@ Canonical command:
 ## 4. Evidence (X34)
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`
 
 ## 5. Next Step
 

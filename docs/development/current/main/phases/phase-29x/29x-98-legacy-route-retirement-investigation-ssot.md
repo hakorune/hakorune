@@ -131,10 +131,7 @@ Keep the direct caller inventory separate from wrapper/orchestrator layers.
 | --- | --- | --- | --- |
 | `src/runtime/plugin_loader_v2/enabled/compat_codegen_receiver.rs` | direct caller | keep | canonical Rust compat-codegen chokepoint; keeps the text contract over the shared no-helper primitive |
 | `crates/nyash_kernel/src/plugin/module_string_dispatch/compat/llvm_backend_surrogate.rs` | direct caller | archive-later | compiled-stage1/archive-later surrogate still calls the explicit helper from a compat home |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | direct caller | keep | explicit compat payload, but now routed through `LlvmBackendEvidenceAdapterBox.compile_obj_provider_stopline(...)`, not the legacy Rust helper |
 | `lang/src/vm/hakorune-vm/extern_provider.hako` | direct caller | keep | gated compat/proof stub, but now root-hydrates MIR(JSON) and calls `LlvmBackendBox.compile_obj_root(...)`, not the legacy Rust helper |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | wrapper | archive-later | transport wrapper only; not a direct `emit_object` caller |
-| `tools/compat/legacy-codegen/run_compat_pure_pack.sh` | orchestrator | archive-later | historical pack owner only; not a direct `emit_object` caller |
 
 ## Current Reduction Verdict
 
@@ -218,7 +215,6 @@ Proof-only direct `hostbridge.extern_invoke("env.codegen", "emit_object", ...)` 
   - the gated compat codegen arm no longer calls `CodegenBridgeBox.emit_object_args(...)`; it now hydrates MIR(JSON) and calls `LlvmBackendBox.compile_obj_root(root, null)`.
   - the old `phase251` lowering canaries are now quarantined under `tools/smokes/v2/profiles/archive/core/legacy-emit-object-evidence/` because they are inactive hard-skips, not active suite coverage.
   - cleanup target: keep this stub explicit until an exact lowering replacement exists, then retire it after the bridge goes archive-only.
-- `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`
   - explicit proof/example caller materialized by the wrapper onto `vm-hako`.
   - not a daily route and not a current owner.
   - direct invoker is `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`.
@@ -236,6 +232,8 @@ Proof-only direct `hostbridge.extern_invoke("env.codegen", "emit_object", ...)` 
   - repo-local direct import caller inventory is zero; the box is exercised only through explicit proof/canary surfaces and env selection.
   - decision: keep explicit as compat/proof keep until the provider-first proof/canary surface moves to `LlvmBackendBox` or is archived.
 
+注記(CD-1): `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/run_compat_pure_pack.sh`(`049218b9a7` で archive へ)・`tools/selfhost/run_hako_llvm_selfhost.sh`(`b8adeb3986`)・`tools/selfhost/run_all.sh`(`e00a29246b`) は退役済み。
+
 ## LLVMEmitBox Decision
 
 - `lang/src/llvm_ir/emit/LLVMEmitBox.hako` stays `compat/proof keep`.
@@ -249,7 +247,6 @@ Proof-only direct `hostbridge.extern_invoke("env.codegen", "emit_object", ...)` 
 - the remaining direct callers are all archive-later proof/compat surfaces:
   - `lang/src/llvm_ir/emit/LLVMEmitBox.hako`
   - `lang/src/vm/hakorune-vm/extern_provider.hako`
-  - `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`
 - delete-readiness still stays `none` because those proof/compat surfaces are still live.
 - next cleanup is archive sequencing for those caller surfaces, not deleting `CodegenBridgeBox` first.
 
@@ -270,6 +267,8 @@ Proof-only direct `hostbridge.extern_invoke("env.codegen", "emit_object", ...)` 
 | `lang/src/vm/hakorune-vm/extern_provider.hako` + `tools/smokes/v2/profiles/archive/core/legacy-emit-object-evidence/selfhost_mir_extern_codegen_basic_{provider,vm}.sh` | legacy extern lowering proof with archived quarantine canaries | no root-first selfhost lowering proof is pinned yet | keep `extern_provider.hako` until a root-first lowering proof exists; archived `phase251` pair remains evidence only |
 | `lang/src/llvm_ir/emit/LLVMEmitBox.hako` + `tools/smokes/v2/profiles/integration/compat/llvmlite-monitor-keep/codegen_provider_llvmlite_{compare_branch,canary,const42}_canary_vm.sh` | provider stop-line llvmlite proof/canary surface | no root-first llvmlite provider proof replaces this exact surface | keep until llvmlite proof demand disappears or moves to archive |
 
+注記(CD-1): `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ) は退役済み。
+
 - the three `phase2044` llvmlite canaries are live through the dedicated suite manifest `tools/smokes/v2/suites/integration/compat/llvmlite-monitor-keep.txt` and still match integration-profile discovery filters.
 - the archived `phase2111` + `phase251` evidence now share the replay bundle `tools/smokes/v2/suites/archive/legacy-emit-object-evidence.txt`.
 
@@ -279,12 +278,6 @@ The current stop-line for the compat selfhost wrapper is a drop-in shell/payload
 
 | Surface | Contract |
 | --- | --- |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | positional CLI stays `<json_file_or_-'stdin'> [exe_out]` |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | required env stays `NYASH_LLVM_USE_CAPI=1`, `HAKO_V1_EXTERN_PROVIDER_C_ABI=1`, `HAKO_CAPI_PURE=1`; `HAKO_CAPI_TM=1` stays optional |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | wrapper must export `_MIR_JSON` and `_EXE_OUT`, print the produced exe path, run that exe, and return the exe rc |
-| `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh` | failure codes stay explicit: usage `2`, env mismatch `3`, exe missing `4`, driver missing `5` |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | payload is a template materialized by the wrapper with MIR JSON and exe path literals |
-| `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako` | payload now proves `compile_obj_provider_stopline(...) -> link_exe(...)`, prints exe path, and returns `0/1/2/3` as today |
 
 ## Compat Selfhost Wrapper Proof Gap
 
@@ -334,6 +327,8 @@ This matrix is only about the current `29x-98` stop-line surfaces. It does not r
 | `lang/src/vm/hakorune-vm/extern_provider.hako` | `tools/smokes/v2/profiles/integration/compat/extern-provider-stop-line-proof/extern_provider_codegen_emit_object_root_first_vm.sh` | exact `vm-hako` proof now shows the gated provider surface can produce an object path and linked executable | not yet | Rust-side chokepoint collapse and final helper retirement are still pending |
 | archived `phase2111` emit/link pair | `tools/smokes/v2/profiles/integration/apps/phase29ck_llvm_backend_{ternary_collect,map_set_size}_runtime_proof.sh` | exact root-first replacements are already green | yes, for the archived pair only | replacement is exact for those two payloads, not for the compat selfhost wrapper or `extern_provider.hako` |
 
+注記(CD-1): `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ) は退役済み。
+
 ## Proof-Only Direct Caller Group Recheck
 
 The legacy codegen proof/canary caller groups are now stable enough to read as three buckets:
@@ -373,7 +368,6 @@ The legacy codegen proof/canary caller groups are now stable enough to read as t
 - `tools/compat/legacy-codegen/run_compat_pure_pack.sh` is the only remaining historical compat-pack wrapper entry.
 - current direct dependencies are:
   - `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`
-  - `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`
 - `tools/smokes/v2/profiles/integration/proof/pure-legacy-cluster/run_all.sh` is now only an orchestrator; the legacy cluster is split into:
   - `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`
   - `tools/smokes/v2/profiles/archive/pure-historical/run_pure_historical.sh`
@@ -389,6 +383,8 @@ The legacy codegen proof/canary caller groups are now stable enough to read as t
   2. the selfhost compat wrapper either gains a root-first drop-in replacement or is retired as a whole.
   3. current docs no longer need `HAKO_CAPI_PURE=1` as a live compat entry toggle.
 - delete-ready is still `none`.
+
+注記(CD-1): `tools/compat/legacy-codegen/run_compat_pure_pack.sh`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ) は退役済み。
 
 ## Low-Blast Cleanup Candidates
 
@@ -412,6 +408,8 @@ Ranked from lowest blast radius to higher dependency risk:
    - blocked on a root-first selfhost lowering proof
 7. Rust dispatch residues under `src/backend/mir_interpreter/handlers/extern_provider/*` and `src/runtime/plugin_loader_v2/enabled/extern_functions.rs`
    - blocked until upstream `.hako` callers stop generating `env.codegen.emit_object`
+
+注記(CD-1): `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ) は退役済み。
 
 ## Phase2111 Replacement Closure
 
@@ -464,7 +462,6 @@ The legacy emit/link pair has been moved under `tools/smokes/v2/profiles/archive
   - `phase2111` explicit emit/link pair is archived and `phase251` legacy lowering pair is quarantined.
   - `phase2044` bucket semantics and compat selfhost wrapper ownership are explicitized.
   - `phase2044` llvmlite monitor-only keep bucket cleanup is complete; the next sequencing target is the remaining proof/example callers:
-    - `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`
     - `lang/src/vm/hakorune-vm/extern_provider.hako`
 5. keep the explicit helper archive-later until the caller set reaches zero.
 6. push new daily callers through `LlvmBackendBox -> env.codegen.compile_ll_text(...) -> env.codegen.link_object(...)`, not through `env.codegen.emit_object`.

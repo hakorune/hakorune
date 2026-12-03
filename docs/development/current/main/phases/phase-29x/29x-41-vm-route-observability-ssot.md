@@ -7,7 +7,7 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-40-vm-route-cutover-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-52-vm-route-observability-contract-ssot.md
   - src/runner/dispatch.rs
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh
 ---
 
 # Phase 29x X19: VM Route Observability SSOT
@@ -35,7 +35,7 @@ X20-X21 の優先順変更時に分岐理由の混線を防ぐ。
 ## 2. Acceptance (X19)
 
 - smoke:
-  - `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`
+  - `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`
 - 判定:
   - vm(default opt-out) / vm fallback / vm-hako の3経路で上記タグが観測できること
   - vm default/fallback は `rc=0`、vm-hako frame は `rc!=0` を維持すること

@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-76-vm-hako-strict-dev-replay-gate-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-77-newclosure-contract-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-78-core-cabi-delegation-inventory-guard-ssot.md
-  - tools/checks/phase29x_runtime_handoff_gate_guard.sh
   - tools/smokes/v2/profiles/integration/apps/phase29x_runtime_handoff_gate_vm.sh
 ---
 
@@ -24,7 +23,6 @@ Related:
 - Gate:
   - `tools/smokes/v2/profiles/integration/apps/phase29x_runtime_handoff_gate_vm.sh`
 - Guard:
-  - `tools/checks/phase29x_runtime_handoff_gate_guard.sh`
 
 Integrated steps:
 1. `phase29x_vm_route_pin_guard_vm.sh`（X48）
@@ -40,6 +38,5 @@ Integrated steps:
 
 ## 3. Evidence command
 
-- `bash tools/checks/phase29x_runtime_handoff_gate_guard.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_handoff_gate_vm.sh`
 

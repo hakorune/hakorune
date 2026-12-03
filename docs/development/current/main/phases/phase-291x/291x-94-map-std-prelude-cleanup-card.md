@@ -32,8 +32,6 @@ The cleanup is allowed only as a behavior-preserving prelude/registry card.
 - `apps/selfhost-runtime/ops_calls.hako`
 - `hako.toml`
 - `nyash.toml`
-- `tools/checks/module_registry_hako_top_only_allowlist.txt`
-- `tools/checks/module_registry_nyash_top_only_allowlist.txt`
 - `src/runner/stage1_bridge/embedded_stage1_modules_snapshot.json`
 
 ## Landed Cleanup
@@ -56,7 +54,6 @@ Passed:
 
 - `cargo check -q`
 - `tools/checks/current_state_pointer_guard.sh`
-- `bash tools/checks/module_registry_hygiene_guard.sh`
 - `cargo test embedded_snapshot_matches_registry_doc --lib`
 - `bash tools/smokes/v2/profiles/integration/apps/phase291x_mapbox_surface_catalog_vm.sh`
 

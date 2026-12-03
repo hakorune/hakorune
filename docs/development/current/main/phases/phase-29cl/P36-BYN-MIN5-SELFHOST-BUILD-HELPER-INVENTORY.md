@@ -25,7 +25,6 @@ Related:
 1. `tools/selfhost/selfhost_build.sh` is a broader build-contract helper, not a narrow direct `MirBuilderBox.emit_from_program_json_v0(...)` pipeline
 2. the helper still owns `BuildBox.emit_program_json_v0(...)` keep, Program(JSON)->MIR conversion, Core-direct run, and Program(JSON)->EXE routing
 3. the exact helper-local acceptance for this helper already lives in `phase-29ci`:
-   - `tools/dev/phase29ci_selfhost_build_exe_consumer_probe.sh`
    - `docs/development/current/main/phases/phase-29ci/P3-SHARED-SHELL-HELPER-AUDIT.md`
 4. raw `tools/selfhost/selfhost_build.sh --in ...` whole-script routes remain upstream Stage-B diagnostics, not the helper-local reopen trigger
 5. this bucket must stay separate from `tools/smokes/v2/lib/test_runner.sh`, which remains near-thin-floor / monitor-only under the accepted `phase-29ci` scope

@@ -51,7 +51,7 @@ unsafe route boundary と lifecycle boundary の fail-fast 契約を
 5. `bash tools/checks/vm_safety_gate_guard.sh`
 6. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_safety_gate_single_entry_vm.sh`
 7. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_verifier_gate_single_entry_vm.sh`
-8. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+8. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 9. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`
 
 ## 4. Next Step

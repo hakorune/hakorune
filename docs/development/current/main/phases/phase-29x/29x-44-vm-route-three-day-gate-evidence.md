@@ -7,8 +7,8 @@ Related:
   - docs/development/current/main/phases/phase-29x/README.md
   - docs/development/current/main/phases/phase-29x/29x-90-integration-checklist.md
   - docs/development/current/main/phases/phase-29x/29x-91-task-board.md
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh
   - tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh
   - tools/selfhost/run.sh
 ---
@@ -23,8 +23,8 @@ cutover 後の運用安定性を証跡として固定する。
 ## 1. Gate Set (fixed)
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`
+3. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 4. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`
 5. `./tools/selfhost/run.sh --gate --planner-required 1 --max-cases 5 --jobs 4`
 

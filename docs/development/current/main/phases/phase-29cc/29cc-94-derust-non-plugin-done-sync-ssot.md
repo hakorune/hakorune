@@ -34,7 +34,7 @@ phase-29cc（non-plugin residue lane）の done 宣言を 1 枚で固定し、
 
 ## 2. Evidence Replay (2026-02-25)
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_done_matrix_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_done_matrix_vm.sh`
    - PASS
 2. `tools/selfhost/check_phase29x_x23_readiness.sh --strict`
    - `status=READY`

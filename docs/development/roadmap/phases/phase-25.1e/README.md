@@ -84,6 +84,8 @@ Status: completed（Rust MIR 側の LoopForm/PHI 正規化は実装済み。Loop
   - `NYASH_LOOPFORM_PHI_V2=1` にした状態で Test2（`compiler_stageb.hako` 経由）と selfhost CLI を実行し、ValueId 未定義や PHI 不整合が減っていることを確認。
 - 25.1e のスコープでは、「v2 経路での挙動が legacy より悪化しない（少なくとも同程度、可能なら改善）」ことを目標に、必要最小限の修正に留める。
 
+注記(CD-1): `tools/test_stageb_min.sh`(`d95545f9f6` で archive へ) は退役済み。
+
 ## 設計図 — LoopForm v2 Scope モデル
 
 25.1e では「すべてのループ／if/else を LoopForm v2 のスコープとして見る」という前提で設計を固める。

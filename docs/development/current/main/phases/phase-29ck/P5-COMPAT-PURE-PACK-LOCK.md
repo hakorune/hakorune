@@ -10,7 +10,6 @@ Related:
   - docs/reference/environment-variables.md
   - tools/smokes/v2/profiles/integration/compat/pure-keep/README.md
   - tools/smokes/v2/profiles/integration/proof/pure-legacy-cluster/README.md
-  - tools/compat/legacy-codegen/run_compat_pure_pack.sh
 ---
 
 # P5: Compat Pure Pack Lock
@@ -34,8 +33,6 @@ Related:
    - owner pack:
      - `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`
      - `tools/smokes/v2/profiles/archive/pure-historical/run_pure_historical.sh`
-     - `tools/compat/legacy-codegen/run_compat_pure_pack.sh`
-     - `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`
    - required env:
      - `NYASH_LLVM_USE_CAPI=1`
      - `HAKO_V1_EXTERN_PROVIDER_C_ABI=1`
@@ -55,13 +52,10 @@ Related:
 
 ## Script Contract
 
-1. `tools/selfhost/run_all.sh`
    - retired alias; do not reintroduce
-2. `tools/compat/legacy-codegen/run_compat_pure_pack.sh`
    - canonical historical compat pack wrapper
    - shells into `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`, `tools/smokes/v2/profiles/archive/pure-historical/run_pure_historical.sh`, and `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`
    - pack orchestration only; not a separate proof owner
-3. `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`
    - compatibility wrapper only
    - archive-later compat wrapper, not a daily owner
    - transport-only shell shim around `tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`
@@ -78,6 +72,8 @@ Related:
 5. `tools/smokes/v2/suites/integration/compat/pure-keep.txt`
    - canonical suite manifest for the two active pure C-API keep pins
    - keeps the live keep bucket explicit without re-promoting the compat pack to a mainline owner
+
+注記(CD-1): `tools/compat/legacy-codegen/run_compat_pure_selfhost.sh`(`049218b9a7` で archive へ)・`tools/compat/legacy-codegen/hako_llvm_selfhost_driver.hako`(`049218b9a7` で archive へ) は退役済み。
 
 ## Retirement Trigger
 

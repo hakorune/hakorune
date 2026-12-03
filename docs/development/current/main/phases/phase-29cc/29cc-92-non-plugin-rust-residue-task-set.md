@@ -58,7 +58,6 @@ Current active next:
 
 non-plugin residue lane の monitor-only 状態を再確認した。
 
-- `bash tools/checks/phase29y_derust_blocker_sync_guard.sh` -> PASS
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_quick_vm.sh` -> PASS
 - `tools/checks/dev_gate.sh plugin-module-core8` -> PASS（HM2-min2/min3 追加後も plugin lane 契約は維持）
 

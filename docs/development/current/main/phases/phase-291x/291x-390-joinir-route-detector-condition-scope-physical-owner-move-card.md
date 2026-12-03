@@ -66,6 +66,5 @@ validate with the no-regrowth guard plus `cargo check`.
 ## Validation
 
 ```bash
-bash tools/checks/route_detector_legacy_surface_guard.sh
 cargo check --bin hakorune
 ```

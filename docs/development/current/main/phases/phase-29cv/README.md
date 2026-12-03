@@ -272,6 +272,8 @@ right owner, and delete dead helper surface when the repo no longer calls it.
   unchanged. The source-exe first blocker advances to owner-local
   `MirJsonEmitBox._expect_i64/2`.
 
+注記(CD-1): `tools/dev/enable_mirbuilder_dev_env.sh`(`f9c0098ccc` で archive へ) は退役済み。
+
 ## Compat Capsule Rules
 
 - A capsule must have a named entrypoint and a clear input/output boundary.
@@ -348,6 +350,8 @@ right owner, and delete dead helper surface when the repo no longer calls it.
    - `src/runner/stage1_bridge/**`
    - Delete only after every shell/test keeper has a replacement or an archive
      owner.
+
+注記(CD-1): この一覧が名指す `tools/` 直下の debug・minimal script 2 本は、`84546f4b2b` で archive へ移り退役済み。
 
 ## Primary Proof Reading
 

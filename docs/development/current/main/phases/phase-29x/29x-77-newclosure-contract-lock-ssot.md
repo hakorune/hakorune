@@ -6,7 +6,7 @@ Scope: X50 の NewClosure 契約を「runtime fail-fast 維持」で固定し、
 Related:
   - docs/development/current/main/phases/phase-29x/29x-76-vm-hako-strict-dev-replay-gate-ssot.md
   - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_newclosure_contract_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_newclosure_contract_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_newclosure_probe_vm.sh
 ---
 
@@ -31,7 +31,7 @@ Related:
 
 ## 2. Evidence command
 
-- `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_newclosure_contract_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_newclosure_contract_vm.sh`
 
 ## 3. Non-goals
 

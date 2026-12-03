@@ -34,7 +34,6 @@ Related:
   - src/runtime/plugin_loader_v2/enabled/loader/library.rs
   - src/config/nyash_toml_v2.rs
   - tools/smokes/v2/profiles/integration/apps/archive/phase134_plugin_best_effort_init.sh
-  - tools/plugin_v2_smoke.sh
   - tools/smoke_plugins.sh
   - tools/plugins/build-all.sh
   - tools/checks/windows_wsl_cmd_smoke.sh
@@ -165,7 +164,6 @@ Daily quick:
 3. `bash tools/smokes/v2/profiles/integration/apps/archive/phase134_plugin_best_effort_init.sh`
 
 Milestone:
-1. `bash tools/plugin_v2_smoke.sh`
 2. `bash tools/smoke_plugins.sh`
 3. `bash tools/checks/windows_wsl_cmd_smoke.sh --build --cmd-smoke`
 

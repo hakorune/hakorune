@@ -36,13 +36,15 @@ is classification:
 ## Current Reading
 
 - `tools/mir13-migration-helper.sh` was already archived in P52.
-- `tools/native_llvm_builder.py` is not an immediate archive candidate because
+- `tools/compat/native_llvm_builder.py` is not an immediate archive candidate because
   `tools/ny_mir_builder.sh` still owns it under the explicit native backend
   canary route.
 - `tools/selfhost_exe_stageb.sh` remains a compat capsule, not the
   `selfhost_build.sh` mainline facade.
 - The CI/golden MIR chain remains protected:
   `core_ci.sh -> ci_check_golden.sh -> compare_mir.sh -> snapshot_mir.sh`.
+
+注記(CD-1): `tools/mir13-migration-helper.sh`(`ef62800030`) は退役済み。
 
 ## Non-goals
 
@@ -55,7 +57,7 @@ is classification:
 
 ```bash
 test -f tools/ROOT_SURFACE.md
-rg -n "tools/native_llvm_builder.py" tools/ROOT_SURFACE.md
+rg -n "tools/compat/native_llvm_builder.py" tools/ROOT_SURFACE.md
 rg -n "tools/selfhost_exe_stageb.sh" tools/ROOT_SURFACE.md
 rg -n "original_path" tools/archive/manual-tools/README.md tools/archive/manual-smokes/README.md
 bash tools/checks/current_state_pointer_guard.sh

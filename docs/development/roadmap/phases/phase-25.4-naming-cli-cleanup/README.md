@@ -135,6 +135,8 @@ method from_env() {
 - `cargo test mir_stage1_cli_entry_like_pattern_verifies`
 - `tools/stage1_debug.sh` 手動実行確認
 
+注記(CD-1): B-4 の手動実行 script は、`84546f4b2b` で archive へ移り退役済み。
+
 ---
 
 ## 参考

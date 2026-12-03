@@ -154,6 +154,8 @@ shared shell helper keep として残っている 3 file について、
 - do not mix that `test_runner.sh` lane work with the 43-file smoke tail; the shared harness still stays the owner and the tail remains caller-audit-only
 - the old `phase2044` blocker is closed: early alias warnings no longer panic before Ring0 init, the Rust Program(JSON)->MIR route no longer emits `main.params=[1]`, and `tools/smokes/v2/profiles/integration/proof/mirbuilder-provider/mirbuilder_provider_emit_core_exec_canary_vm.sh` is green again
 
+注記(CD-1): `tools/dev/phase29ci_selfhost_build_exe_consumer_probe.sh`(`0791a4b1a8` で archive へ) は退役済み。
+
 ## Immediate Next
 
 1. keep `tools/hakorune_emit_mir.sh` monitor-only after the landed direct-emit fallback split

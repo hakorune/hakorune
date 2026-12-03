@@ -17,10 +17,11 @@ Last updated: 2026-04-22
 
 ## Guard / Inventories
 
-- guard: `tools/checks/module_registry_hygiene_guard.sh`
 - hako top-only allowlist: `tools/checks/module_registry_hako_top_only_allowlist.txt`
 - nyash top-only allowlist: `tools/checks/module_registry_nyash_top_only_allowlist.txt`
 - override allowlist: `tools/checks/module_registry_override_allowlist.txt`
+
+注記(CD-1): `tools/checks/module_registry_hako_top_only_allowlist.txt`(`e75dffb406`)・`tools/checks/module_registry_nyash_top_only_allowlist.txt`(`e75dffb406`)・`tools/checks/module_registry_override_allowlist.txt`(`e75dffb406`) は退役済み。
 
 ## Snapshot (2026-04-22)
 
@@ -61,6 +62,8 @@ Prefix distribution:
 - 同期要件: 同コミットで `tools/checks/module_registry_override_allowlist.txt` から対象キーを削除する。
 - 検証: guard が `override=0` / `duplicate=0` を返すこと。stale alias が残る場合は guard fail で止める。
 
+注記(CD-1): `tools/checks/module_registry_override_allowlist.txt`(`e75dffb406`) は退役済み。
+
 ## Update Procedure
 
 1. 新しい `.hako` box は `*/hako_module.toml` の `[exports]` に追加する
@@ -73,7 +76,6 @@ Prefix distribution:
 
 ```bash
 bash tools/selfhost/refresh_stage1_module_env_snapshot.sh
-bash tools/checks/module_registry_hygiene_guard.sh
 cargo test embedded_snapshot_matches_registry_doc -- --nocapture
 bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh
 bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh

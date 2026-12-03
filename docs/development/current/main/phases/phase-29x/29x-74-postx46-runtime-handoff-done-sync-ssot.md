@@ -52,12 +52,11 @@ rollback は次の明示スイッチだけを許可する。
 ## 3. Evidence (X53)
 
 1. `bash tools/checks/phase29x_vm_route_pin_guard.sh`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_pin_guard_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_pin_guard_vm.sh`
 3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_strict_dev_replay_vm.sh`
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_newclosure_contract_vm.sh`
+4. `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_newclosure_contract_vm.sh`
 5. `bash tools/checks/phase29x_core_cabi_delegation_guard.sh`
 6. `bash tools/smokes/v2/profiles/integration/apps/phase29x_core_cabi_delegation_guard_vm.sh`
-7. `bash tools/checks/phase29x_runtime_handoff_gate_guard.sh`
 8. `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_handoff_gate_vm.sh`
 
 ## 4. Residual Scope / Non-goals

@@ -176,7 +176,6 @@ cargo test --lib
 # Smoke tests
 bash tools/smokes/v2/profiles/integration/apps/archive/phase121_shadow_if_only_vm.sh
 bash tools/smokes/v2/profiles/integration/apps/archive/phase122_if_only_normalized_emit_vm.sh
-bash tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh
 bash tools/smokes/v2/profiles/integration/apps/archive/phase123_if_only_normalized_semantics_vm.sh
 ```
 

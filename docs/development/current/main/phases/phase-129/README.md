@@ -155,8 +155,6 @@ bash tools/smokes/v2/profiles/integration/apps/archive/phase128_if_only_partial_
 bash tools/smokes/v2/profiles/integration/apps/archive/phase129_join_k_as_last_vm.sh
 
 # Regression
-bash tools/smokes/v2/profiles/integration/apps/phase103_if_only_llvm_exe.sh
-bash tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh
 ```
 
 ## Feedback Points

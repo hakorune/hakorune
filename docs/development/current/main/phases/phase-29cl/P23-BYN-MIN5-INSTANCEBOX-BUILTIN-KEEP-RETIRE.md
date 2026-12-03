@@ -34,7 +34,6 @@ Related:
 
 1. `cargo test -p nyash_kernel instancebox_by_name_ -- --nocapture`
 2. `bash tools/checks/phase29cl_by_name_mainline_guard.sh`
-3. `bash tools/checks/phase29cl_by_name_surrogate_archive_guard.sh`
 4. `bash tools/smokes/v2/profiles/integration/apps/phase29cl_by_name_lock_vm.sh`
 5. `bash tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh`
 

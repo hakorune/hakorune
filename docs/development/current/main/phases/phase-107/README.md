@@ -12,4 +12,6 @@ DONE:
 - smoke(VM): `tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_object_end_vm.sh`
 - smoke(LLVM EXE): `tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_object_end_llvm_exe.sh`
 
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_array_end_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_array_end_llvm_exe.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_object_end_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase107_find_balanced_object_end_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
+
 補足: post-loop early return の plan 一般化は Phase 108（`docs/development/current/main/phases/phase-108/README.md`）で実施する。

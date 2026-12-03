@@ -52,6 +52,8 @@ static box Main {
 #### VM Smoke Test
 **ファイル**: `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh`
 
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh`(`dd1f464ddd` で archive へ) は退役済み。
+
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -85,6 +87,8 @@ echo "✅ [phase118_loop_nested_if_merge_vm] PASS"
 
 #### LLVM EXE Smoke Test
 **ファイル**: `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh`
+
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ```bash
 #!/bin/bash
@@ -134,14 +138,10 @@ fi
 ## 検証コマンド
 
 ### VM Smoke Test
-```bash
-bash tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh
-```
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ### LLVM EXE Smoke Test
-```bash
-bash tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh
-```
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ### 回帰テスト（Phase 117）
 ```bash
@@ -153,6 +153,8 @@ bash tools/smokes/v2/profiles/integration/apps/archive/phase117_if_only_nested_i
 2. **VM Smoke**: `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh`
 3. **LLVM EXE Smoke**: `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh`
 4. **ドキュメント**: `docs/development/current/main/phases/phase-118/README.md`（本ファイル）
+
+注記(CD-1): `tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_vm.sh`(`dd1f464ddd` で archive へ)・`tools/smokes/v2/profiles/integration/apps/phase118_loop_nested_if_merge_llvm_exe.sh`(`dd1f464ddd` で archive へ) は退役済み。
 
 ## 追加（Phase 118 follow-up）：IfPhiJoin carrier PHI contract 固定
 

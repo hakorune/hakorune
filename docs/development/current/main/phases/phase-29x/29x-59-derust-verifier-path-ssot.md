@@ -7,7 +7,7 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-58-derust-route-orchestrator-skeleton-ssot.md
   - src/runner/modes/common_util/verifier_gate.rs
   - lang/src/vm/verifier_gate_skeleton.hako
-  - tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh
 ---
 
 # Phase 29x X33: De-Rust Verifier Path SSOT
@@ -34,7 +34,7 @@ Rust/Hako の判定不一致を fail-fast で停止させる契約を固定す�
 
 Canonical command:
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`
 
 この smoke は 2 ケースで契約を固定する:
 
@@ -51,7 +51,7 @@ Canonical command:
 ## 4. Evidence (X33)
 
 1. `cargo check -q --bin hakorune`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`
 
 ## 5. Next Step
 

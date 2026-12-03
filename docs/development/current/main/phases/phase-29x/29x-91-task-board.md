@@ -386,8 +386,8 @@ VM route lane (X18):
 
 VM route lane (X19-X22):
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+1. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`
+2. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 3. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`
 4. `bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_runtime_route_smoke_vm.sh`
 5. `bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_runtime_route_program_reject_smoke_vm.sh`
@@ -410,11 +410,11 @@ Thin-rust lane (X24-X31):
 10. `cargo test -q safety_gate -- --nocapture`（X29-X31）
 11. `cargo test -q verifier_gate -- --nocapture`（X28-X31）
 12. `cargo test -q route_orchestrator -- --nocapture`（X25-X31）
-13. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`（X26）
-14. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`（X26-X31）
+13. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`（X26）
+14. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`（X26-X31）
 15. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`（X26-X31）
 16. `bash tools/checks/vm_route_bypass_guard.sh`（X27）
-17. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_compat_bypass_guard_vm.sh`（X27）
+17. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_compat_bypass_guard_vm.sh`（X27）
 18. `bash tools/checks/vm_verifier_gate_guard.sh`（X28）
 19. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_verifier_gate_single_entry_vm.sh`（X28）
 20. `bash tools/checks/vm_safety_gate_guard.sh`（X29）
@@ -427,10 +427,10 @@ Thin-rust lane (X24-X31):
 
 De-rust transfer lane (X32-X36):
 
-1. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_route_dualrun_vm.sh`（X32）
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_verifier_vm.sh`（X33）
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_safety_vm.sh`（X34）
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh`（X35）
+1. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`（X32）
+2. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`（X33）
+3. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`（X34）
+4. `bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh`（X35）
 5. `cat docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md`（X36）
 
 LLVM-only retirement lane (X37-X40):
@@ -461,9 +461,9 @@ Post-X46 runtime handoff lane (X47-X53):
 
 1. `cat docs/development/current/main/phases/phase-29x/29x-73-postx46-runtime-handoff-sequencing-ssot.md`（X47）
 2. `bash tools/checks/phase29x_vm_route_pin_guard.sh`（X48）
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_pin_guard_vm.sh`（X48）
+3. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_pin_guard_vm.sh`（X48）
 4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_strict_dev_replay_vm.sh`（X49）
-5. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_newclosure_contract_vm.sh`（X50）
+5. `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_newclosure_contract_vm.sh`（X50）
 6. `bash tools/checks/phase29x_core_cabi_delegation_guard.sh`（X51）
 7. `bash tools/smokes/v2/profiles/integration/apps/phase29x_core_cabi_delegation_guard_vm.sh`（X51）
 8. `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_handoff_gate_vm.sh`（X52）
@@ -474,13 +474,10 @@ Post-X53 runtime core extension lane (X54-X66):
 1. `cat docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md`（X54）
 2. `cat docs/development/current/main/phases/phase-29x/29x-81-vm-hako-s6-vocabulary-inventory-guard-ssot.md`（X55）
 3. `bash tools/checks/phase29x_vm_hako_s6_vocab_guard.sh`（X55）
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_vocab_guard_vm.sh`（X55）
+4. `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_vocab_guard_vm.sh`（X55）
 5. `cat docs/development/current/main/phases/phase-29x/29x-82-vm-hako-s6-dual-run-parity-gate-pack-ssot.md`（X56）
-6. `bash tools/checks/phase29x_vm_hako_s6_parity_gate_guard.sh`（X56）
-7. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_parity_gate_vm.sh`（X56）
+7. `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_parity_gate_vm.sh`（X56）
 8. `cat docs/development/current/main/phases/phase-29x/29x-83-vm-hako-newclosure-runtime-lane-decision-refresh-ssot.md`（X57）
-9. `bash tools/checks/phase29x_vm_hako_newclosure_decision_guard.sh`（X57）
-10. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_newclosure_decision_refresh_vm.sh`（X57）
 11. `cat docs/development/current/main/phases/phase-29x/29x-85-vm-hako-s6-first-vocabulary-promotion-ssot.md`（X58）
 12. `bash tools/checks/phase29x_vm_hako_s6_nop_promotion_guard.sh`（X58）
 13. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_nop_promotion_vm.sh`（X58）

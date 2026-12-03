@@ -8,8 +8,8 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-51-route-orchestration-single-entry-ssot.md
   - src/runner/route_orchestrator.rs
   - src/runner/mod.rs
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh
   - tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh
 ---
 
@@ -56,8 +56,8 @@ route タグ文字列の直書きを再導入しない。
 
 1. `cargo check -q --bin hakorune`
 2. `cargo test -q route_orchestrator -- --nocapture`
-3. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh`
-4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh`
+3. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh`
+4. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh`
 5. `bash tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh`
 
 ## 5. Next Step

@@ -66,7 +66,6 @@ Related:
 - acceptance:
   - archived evidence:
     `tools/archive/legacy-selfhost/engineering/phase29ck_backend_recipe_profile_probe.sh`
-  - `tools/smokes/v2/profiles/integration/phase29ck_boundary/entry/phase29ck_boundary_compat_keep_min.sh`
   - `tools/smokes/v2/profiles/integration/archive/phase29ck_boundary/entry/phase29ck_boundary_pure_first_min.sh`
 
 ### `W2` boundary fallback reliance reduction
@@ -93,7 +92,6 @@ Related:
 - acceptance:
   - archived evidence:
     `tools/archive/legacy-selfhost/engineering/phase29ck_boundary_fallback_inventory_probe.sh`
-  - `tools/dev/phase29ck_boundary_explicit_compat_probe.sh`
   - `tools/dev/phase29ck_boundary_historical_alias_probe.sh`
   - `phase29ck_boundary_*` default/compat keep smokes
   - broken `NYASH_NY_LLVM_COMPILER` exact proofs for supported seeds

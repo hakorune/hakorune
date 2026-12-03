@@ -6,9 +6,8 @@ Scope: X56 vm-hako dual-run parity gate pack（success/reject split）を固定�
 Related:
   - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-81-vm-hako-s6-vocabulary-inventory-guard-ssot.md
-  - tools/checks/phase29x_vm_hako_s6_parity_gate_guard.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_parity_gate_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_vocab_guard_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_parity_gate_vm.sh
+  - tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_vocab_guard_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_array_get_parity_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_array_set_parity_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_await_non_future_reject_vm.sh
@@ -26,9 +25,8 @@ Related:
 ## 1. Integration gate
 
 - Gate:
-  - `tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_parity_gate_vm.sh`
+  - `tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_parity_gate_vm.sh`
 - Guard:
-  - `tools/checks/phase29x_vm_hako_s6_parity_gate_guard.sh`
 
 Integrated steps:
 1. `phase29x_vm_hako_s6_vocab_guard_vm.sh`（X55 inventory drift guard）
@@ -46,8 +44,7 @@ Integrated steps:
 
 ## 3. Evidence command
 
-- `bash tools/checks/phase29x_vm_hako_s6_parity_gate_guard.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_parity_gate_vm.sh`
+- `bash tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_parity_gate_vm.sh`
 
 ## 4. Next step
 
