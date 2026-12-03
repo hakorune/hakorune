@@ -1,20 +1,12 @@
 #[cfg(test)]
 mod tests {
-    use crate::mir::function::MirFunction;
+    use crate::mir::{ConstValue, MirInstruction, MirType};
     use crate::parser::NyashParser;
 
     fn compile_result(code: &str) -> crate::mir::MirCompileResult {
         let ast = NyashParser::parse_from_string(code).expect("parse");
         let mut compiler = crate::mir::MirCompiler::with_options(false);
         compiler.compile(ast).expect("compile should succeed")
-    }
-
-    fn first_outbox_function(module: &crate::mir::MirModule) -> &MirFunction {
-        module
-            .functions
-            .values()
-            .find(|function| !function.metadata.outbox_bindings.is_empty())
-            .expect("expected a function with outbox bindings")
     }
 
     #[test]
@@ -29,15 +21,26 @@ mod tests {
             result.verification_result
         );
 
-        let function = first_outbox_function(&result.module);
+        let function = result.module.get_function("main").expect("main");
+        let entry = function.entry_block();
+        let Some(MirInstruction::Return { value: Some(local) }) = entry.terminator.as_ref() else {
+            panic!("outbox must return the materialized local");
+        };
         assert_eq!(
-            function.metadata.outbox_bindings,
-            vec!["payload".to_string()]
+            function.metadata.value_types.get(local),
+            Some(&MirType::Void)
         );
-        assert!(function
-            .metadata
-            .value_types
-            .values()
-            .any(|ty| matches!(ty, &crate::mir::MirType::Void)));
+        let initial_value = entry
+            .instructions
+            .iter()
+            .find_map(|instruction| match instruction {
+                MirInstruction::Copy { dst, src } if dst == local => Some(*src),
+                _ => None,
+            })
+            .expect("the outbox local must be initialized by a copy");
+        assert!(entry.instructions.iter().any(|instruction| matches!(
+            instruction,
+            MirInstruction::Const { dst, value: ConstValue::Void } if *dst == initial_value
+        )));
     }
 }

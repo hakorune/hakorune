@@ -3,9 +3,7 @@ use std::collections::BTreeSet;
 
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
-use crate::mir::function::{
-    FastMemBranchConditionProofKind, FastMemRegionMetadata, FastMemRegionOrigin,
-};
+use crate::mir::function::{FastMemRegionMetadata, FastMemRegionOrigin};
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::{BasicBlockId, ConstValue, MirBuilder, MirInstruction, ValueId};
 
@@ -293,16 +291,8 @@ fn production_statement_if_fastmem_preserves_positive_and_negative_admission() {
     .unwrap_err();
     assert!(negative_error.contains("fastmem/branch_cfg_requires_owner_eq_condition"));
     assert_eq!(branch_count(&negative), 0);
-    assert!(negative
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .metadata
-        .fastmem_branch_condition_facts
-        .is_empty());
 
-    let (mut positive, region) = fastmem_builder("production_statement_if_fastmem_positive/0");
+    let (mut positive, _) = fastmem_builder("production_statement_if_fastmem_positive/0");
     RawLegacyChildLoweringPortV1.lower_statement(
         &mut positive,
         statement_if(
@@ -313,20 +303,6 @@ fn production_statement_if_fastmem_preserves_positive_and_negative_admission() {
     )
     .unwrap();
     assert_eq!(branch_count(&positive), 1);
-    let facts = &positive
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .metadata
-        .fastmem_branch_condition_facts;
-    assert_eq!(facts.len(), 1);
-    assert_eq!(facts[0].region, region);
-    assert_eq!(
-        facts[0].proof_kind,
-        FastMemBranchConditionProofKind::SourceAssumeOwnerEq
-    );
-    assert!(facts[0].owner_eq_required);
 }
 
 // Independent safety boundary: the pre-allocation alias must not erase an

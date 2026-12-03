@@ -8,7 +8,6 @@ use super::exact_numeric::insert_exact_numeric_metadata_json;
 use super::fastmem_metadata::insert_fastmem_metadata_json;
 use super::local_contracts::insert_local_contract_metadata_json;
 use super::metadata_seed::build_exact_seed_backend_route_json;
-use super::ownership_ssa::build_ownership_ssa_json;
 use super::parameter_contracts::insert_parameter_contract_metadata_json;
 use super::placement_effect::build_placement_effect_routes_json;
 use super::plan_metadata::insert_plan_metadata_json;
@@ -36,22 +35,7 @@ pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json
         ));
     }
     let mut metadata_json = json!({
-        "span_access_plans": metadata.span_access_plans.iter().map(|plan| {
-            json!({
-                "block": plan.block.as_u32(),
-                "instruction_index": plan.instruction_index,
-                "span_id": plan.span_id,
-                "op": plan.op.as_str(),
-                "index_value": plan.index_value.as_u32(),
-                "value_value": plan.value_value.map(|value| value.as_u32()),
-                "result_value": plan.result_value.map(|value| value.as_u32()),
-                "element_type": plan.element_type.as_str(),
-                "route": plan.route,
-                "bounds_policy": plan.bounds_policy,
-                "proof_ids": plan.proof_ids,
-                "fallback_policy": plan.fallback_policy,
-            })
-        }).collect::<Vec<_>>(),
+        "span_access_plans": [],
         "record_state_field_access_plans": metadata.record_state_field_access_plans.iter().map(|plan| {
             json!({
                 "block": plan.block.as_u32(),
@@ -70,34 +54,8 @@ pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json
                 "summary": plan.summary,
             })
         }).collect::<Vec<_>>(),
-        "required_fastpath_regions": metadata.required_fastpath_regions.iter().map(|region| {
-            json!({
-                "region_id": region.region_id,
-                "source_kind": region.source_kind,
-                "relevant_access_policy": region.relevant_access_policy,
-                "route_requirement": region.route_requirement,
-                "bounds_requirement": region.bounds_requirement,
-                "fallback_policy": region.fallback_policy,
-            })
-        }).collect::<Vec<_>>(),
-        "fastpath_obligations": metadata.fastpath_obligations.iter().map(|obligation| {
-            json!({
-                "obligation_id": obligation.obligation_id,
-                "region_id": obligation.region_id,
-                "block": obligation.block.as_u32(),
-                "instruction_index": obligation.instruction_index,
-                "access_kind": obligation.access_kind,
-                "op": obligation.op,
-                "expected": obligation.expected,
-                "actual_plan_kind": obligation.actual_plan_kind,
-                "actual_route": obligation.actual_route,
-                "bounds_policy": obligation.bounds_policy,
-                "proof_ids": obligation.proof_ids,
-                "status": obligation.status,
-                "failure_code": obligation.failure_code,
-                "failure_reason": obligation.failure_reason,
-            })
-        }).collect::<Vec<_>>(),
+        "required_fastpath_regions": [],
+        "fastpath_obligations": [],
         "effect_summaries": metadata.effect_summaries.iter().map(|summary| {
             json!({
                 "method": summary.method,
@@ -473,9 +431,6 @@ pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json
             &metadata.placement_effect_routes,
         ),
     });
-    if let Some(ownership) = build_ownership_ssa_json(f) {
-        metadata_json["ownership_ssa_v1"] = ownership;
-    }
     if let serde_json::Value::Object(obj) = &mut metadata_json {
         insert_core_metadata_json(obj, metadata);
         insert_array_metadata_json(obj, metadata);

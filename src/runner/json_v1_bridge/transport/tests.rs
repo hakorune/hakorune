@@ -43,7 +43,6 @@ fn fixture() -> MirModule {
     );
     caller.next_value_id = 3;
     caller.metadata.source_file = Some("original.hako".into());
-    caller.metadata.line_number = Some(12);
     caller
         .metadata
         .value_types
@@ -300,7 +299,7 @@ fn canonical_document_transport_preserves_original_size_class_published_image() 
                         assert_eq!(array(encoded, "params")?.iter().map(id_value).collect::<Result<Vec<_>, _>>()?, function.params.iter().map(|id| id.as_u32()).collect::<Vec<_>>());
                         assert_eq!(array(contract, "locals")?.iter().map(ty).collect::<Result<Vec<_>, _>>()?, function.locals);
                         assert_eq!(contract["source_file"], json!(function.metadata.source_file));
-                        assert_eq!(contract["line_number"], json!(function.metadata.line_number));
+                        assert_eq!(contract.get("line_number"), Some(&Value::Null));
                         assert_eq!(array(contract, "declared_params")?.len(), function.metadata.declared_param_decls.len());
                         for (row, original) in array(contract, "declared_params")?.iter().zip(&function.metadata.declared_param_decls) {
                             assert_eq!(row, &json!({"name":original.name,"declared_type_name":original.declared_type_name,"implicit_receiver":original.implicit_receiver}));

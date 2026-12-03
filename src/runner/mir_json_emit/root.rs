@@ -20,6 +20,7 @@ use super::emitters;
 use super::helpers;
 use super::metadata::build_function_metadata_json;
 use super::order::ordered_harness_functions;
+use crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1;
 use crate::runner::mir_json_export_model;
 use serde_json::{json, Value};
 
@@ -172,8 +173,7 @@ fn build_root_contents(
                 }
             }
         }
-        f.metadata
-            .pinned_text_access_plans
+        PinnedTextAccessPlanTableV1::default()
             .verify_census(&pinned_text_rows)
             .map_err(|error| format!("pinned Text plan census failed: {error:?}"))?;
         let boxed_sum_site_plans =

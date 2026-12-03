@@ -1,11 +1,7 @@
 use super::{exact_numeric_type_for_value_fact, ExactNumericValueFact};
-use crate::mir::exact_numeric_unification::{
-    unify_exact_numeric_inputs, ExactNumericMergeSite, ExactNumericUnificationError,
-};
+use crate::mir::exact_numeric_unification::{unify_exact_numeric_inputs, ExactNumericMergeSite};
 use crate::mir::{BasicBlockId, CompareOp, MirFunction, MirInstruction, ValueId};
 use std::collections::BTreeMap;
-
-pub type ExactNumericCompareRouteRejectionKind = super::ExactNumericRejectionKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExactNumericCompareRouteFact {
@@ -18,26 +14,11 @@ pub struct ExactNumericCompareRouteFact {
     pub declared_type_name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExactNumericCompareRouteRejection {
-    pub block: BasicBlockId,
-    pub instruction_index: usize,
-    pub dst: ValueId,
-    pub op: CompareOp,
-    pub lhs: ValueId,
-    pub rhs: ValueId,
-    pub kind: ExactNumericCompareRouteRejectionKind,
-}
-
-pub(super) fn collect_compare_routes(
+pub(super) fn collect_compare_route_facts(
     function: &MirFunction,
     facts: &BTreeMap<ValueId, ExactNumericValueFact>,
-) -> (
-    Vec<ExactNumericCompareRouteFact>,
-    Vec<ExactNumericCompareRouteRejection>,
-) {
+) -> Vec<ExactNumericCompareRouteFact> {
     let mut route_facts = Vec::new();
-    let mut rejections = Vec::new();
     for block_id in function.block_ids() {
         let Some(block) = function.get_block(block_id) else {
             continue;
@@ -50,8 +31,10 @@ pub(super) fn collect_compare_routes(
                 facts.get(lhs).and_then(exact_numeric_type_for_value_fact),
                 facts.get(rhs).and_then(exact_numeric_type_for_value_fact),
             ];
-            match unify_exact_numeric_inputs(ExactNumericMergeSite::Compare, &incoming) {
-                Ok(Some(ty)) => route_facts.push(ExactNumericCompareRouteFact {
+            if let Ok(Some(ty)) =
+                unify_exact_numeric_inputs(ExactNumericMergeSite::Compare, &incoming)
+            {
+                route_facts.push(ExactNumericCompareRouteFact {
                     block: block_id,
                     instruction_index,
                     dst: *dst,
@@ -59,37 +42,9 @@ pub(super) fn collect_compare_routes(
                     lhs: *lhs,
                     rhs: *rhs,
                     declared_type_name: ty.source_name,
-                }),
-                Err(error) => rejections.push(ExactNumericCompareRouteRejection {
-                    block: block_id,
-                    instruction_index,
-                    dst: *dst,
-                    op: *op,
-                    lhs: *lhs,
-                    rhs: *rhs,
-                    kind: compare_route_rejection_kind(error),
-                }),
-                Ok(None) => {}
+                });
             }
         }
     }
-    (route_facts, rejections)
-}
-
-fn compare_route_rejection_kind(
-    error: ExactNumericUnificationError,
-) -> ExactNumericCompareRouteRejectionKind {
-    match error {
-        ExactNumericUnificationError::MixedExactAndDynamic {
-            exact_source_name, ..
-        } => ExactNumericCompareRouteRejectionKind::MixedExactAndDynamic { exact_source_name },
-        ExactNumericUnificationError::TypeMismatch {
-            left_source_name,
-            right_source_name,
-            ..
-        } => ExactNumericCompareRouteRejectionKind::TypeMismatch {
-            left_source_name,
-            right_source_name,
-        },
-    }
+    route_facts
 }

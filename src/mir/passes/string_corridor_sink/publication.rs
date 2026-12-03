@@ -396,10 +396,6 @@ pub(super) fn apply_publication_return_plans(
         }
         block.instructions = new_insts;
         block.instruction_spans = new_spans;
-        function.metadata.optimization_hints.push(format!(
-            "string_corridor_sink:publication_return:%{}",
-            plan.helper_dst.0
-        ));
         rewritten += 1;
     }
 
@@ -476,10 +472,6 @@ pub(super) fn apply_publication_write_boundary_plans(
                     .expect("publication write-boundary rewrite should preserve store shape"),
             );
             new_spans.push(span);
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:publication_write_boundary:%{}",
-                plan.helper_dst.0
-            ));
             rewritten += 1;
         }
 
@@ -560,10 +552,6 @@ pub(super) fn apply_publication_host_boundary_plans(
                     .expect("publication host-boundary rewrite should preserve set call shape"),
             );
             new_spans.push(span);
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:publication_host_boundary:%{}",
-                plan.helper_dst.0
-            ));
             rewritten += 1;
         }
 

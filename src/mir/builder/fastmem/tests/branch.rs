@@ -1,6 +1,5 @@
 use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use super::*;
-use crate::mir::function::FastMemBranchConditionProofKind;
 use crate::mir::instruction::MemOpKind;
 use crate::mir::MirInstruction;
 
@@ -68,12 +67,6 @@ fn fastmem_source_lowers_owner_eq_branch_cfg_pilot() {
 
     RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
-    assert_eq!(function.metadata.fastmem_branch_condition_facts.len(), 1);
-    assert_eq!(
-        function.metadata.fastmem_branch_condition_facts[0].proof_kind,
-        FastMemBranchConditionProofKind::SourceAssumeOwnerEq
-    );
-    assert!(function.metadata.fastmem_branch_condition_facts[0].owner_eq_required);
     let kinds: Vec<MemOpKind> = function
         .blocks
         .values()
@@ -180,12 +173,6 @@ fn fastmem_source_lowers_direct_owner_eq_branch_cfg_pilot() {
 
     RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
-    assert_eq!(function.metadata.fastmem_branch_condition_facts.len(), 1);
-    assert_eq!(
-        function.metadata.fastmem_branch_condition_facts[0].proof_kind,
-        FastMemBranchConditionProofKind::SourceAssumeOwnerEq
-    );
-    assert!(function.metadata.fastmem_branch_condition_facts[0].owner_eq_required);
     let branch_count = function
         .blocks
         .values()

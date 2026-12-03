@@ -2,12 +2,10 @@ use super::{
     exact_numeric_type_for_value_fact, ExactNumericValueFact, ExactNumericValueFactSource,
 };
 use crate::mir::exact_numeric_unification::{
-    unify_exact_numeric_inputs, ExactNumericMergeSite, ExactNumericUnificationError,
+    unify_exact_numeric_inputs, ExactNumericMergeSite,
 };
 use crate::mir::{BasicBlockId, BinaryOp, MirFunction, MirInstruction, ValueId};
 use std::collections::BTreeMap;
-
-pub type ExactNumericBinaryOpRouteRejectionKind = super::ExactNumericRejectionKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExactNumericBinaryOpRouteFact {
@@ -18,17 +16,6 @@ pub struct ExactNumericBinaryOpRouteFact {
     pub lhs: ValueId,
     pub rhs: ValueId,
     pub declared_type_name: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExactNumericBinaryOpRouteRejection {
-    pub block: BasicBlockId,
-    pub instruction_index: usize,
-    pub dst: ValueId,
-    pub op: BinaryOp,
-    pub lhs: ValueId,
-    pub rhs: ValueId,
-    pub kind: ExactNumericBinaryOpRouteRejectionKind,
 }
 
 pub(super) fn try_publish_binary_op_arithmetic_fact(
@@ -108,64 +95,6 @@ pub(super) fn collect_binary_op_route_facts(
     route_facts
 }
 
-pub(super) fn collect_binary_op_route_rejections(
-    function: &MirFunction,
-    facts: &BTreeMap<ValueId, ExactNumericValueFact>,
-) -> Vec<ExactNumericBinaryOpRouteRejection> {
-    let mut rejections = Vec::new();
-    for block_id in function.block_ids() {
-        let Some(block) = function.get_block(block_id) else {
-            continue;
-        };
-        for (instruction_index, spanned) in block.all_spanned_instructions_enumerated() {
-            let MirInstruction::BinOp { dst, op, lhs, rhs } = spanned.inst else {
-                continue;
-            };
-            if !is_exact_numeric_arithmetic_op(*op) {
-                continue;
-            }
-            let incoming = [
-                facts.get(lhs).and_then(exact_numeric_type_for_value_fact),
-                facts.get(rhs).and_then(exact_numeric_type_for_value_fact),
-            ];
-            let Some(error) =
-                unify_exact_numeric_inputs(ExactNumericMergeSite::BinaryOpArithmetic, &incoming)
-                    .err()
-            else {
-                continue;
-            };
-            rejections.push(ExactNumericBinaryOpRouteRejection {
-                block: block_id,
-                instruction_index,
-                dst: *dst,
-                op: *op,
-                lhs: *lhs,
-                rhs: *rhs,
-                kind: binary_op_rejection_kind(error),
-            });
-        }
-    }
-    rejections
-}
-
 fn is_exact_numeric_arithmetic_op(op: BinaryOp) -> bool {
     matches!(op, BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul)
-}
-
-fn binary_op_rejection_kind(
-    error: ExactNumericUnificationError,
-) -> ExactNumericBinaryOpRouteRejectionKind {
-    match error {
-        ExactNumericUnificationError::MixedExactAndDynamic {
-            exact_source_name, ..
-        } => ExactNumericBinaryOpRouteRejectionKind::MixedExactAndDynamic { exact_source_name },
-        ExactNumericUnificationError::TypeMismatch {
-            left_source_name,
-            right_source_name,
-            ..
-        } => ExactNumericBinaryOpRouteRejectionKind::TypeMismatch {
-            left_source_name,
-            right_source_name,
-        },
-    }
 }

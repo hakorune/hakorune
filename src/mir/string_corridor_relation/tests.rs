@@ -320,8 +320,7 @@ fn refresh_function_records_stable_length_scalar_on_substring_only_benchmark() {
             .values()
             .flatten()
             .any(|relation| relation.kind == StringCorridorRelationKind::StableLengthScalar),
-        "substring_only benchmark should expose at least one stable length relation; length_calls={length_diagnostics:?}; hints={:?}; relations={relation_summary:?}",
-        main.metadata.optimization_hints
+        "substring_only benchmark should expose at least one stable length relation; length_calls={length_diagnostics:?}; relations={relation_summary:?}"
     );
 }
 
@@ -384,7 +383,6 @@ fn refresh_function_records_stable_length_scalar_on_len_substring_views_benchmar
             .values()
             .flatten()
             .any(|relation| relation.kind == StringCorridorRelationKind::StableLengthScalar),
-        "len_substring_views benchmark should expose at least one stable length relation; length_calls={length_diagnostics:?}; hints={:?}; relations={relation_summary:?}",
-        main.metadata.optimization_hints
+        "len_substring_views benchmark should expose at least one stable length relation; length_calls={length_diagnostics:?}; relations={relation_summary:?}"
     );
 }

@@ -26,25 +26,6 @@ fn publishes_exact_numeric_param_fact_from_declared_signature_metadata() {
 }
 
 #[test]
-fn publishes_exact_numeric_return_fact_from_declared_signature_metadata() {
-    let function = numeric_param_function();
-    let mut module = module_with_fields(function);
-
-    refresh_module_exact_numeric_value_facts(&mut module);
-
-    assert_eq!(
-        module
-            .get_function("takes_size")
-            .unwrap()
-            .metadata
-            .exact_numeric_return_fact,
-        Some(ExactNumericReturnFact {
-            declared_type_name: "u64".to_string(),
-        })
-    );
-}
-
-#[test]
 fn publishes_field_get_exact_numeric_fact_from_box_param() {
     let mut function = page_function();
     let page = function.params[0];
@@ -158,7 +139,6 @@ fn propagates_select_when_inputs_share_exact_type() {
             .declared_type_name,
         "usize"
     );
-    assert!(metadata.exact_numeric_value_fact_rejections.is_empty());
 }
 
 #[test]
@@ -215,7 +195,6 @@ fn publishes_binop_add_route_and_result_fact_for_same_exact_operands() {
             declared_type_name: "usize".to_string(),
         }]
     );
-    assert!(metadata.exact_numeric_binary_op_route_rejections.is_empty());
 }
 
 #[test]
@@ -347,5 +326,4 @@ fn publishes_compare_route_for_same_exact_operands() {
             declared_type_name: "usize".to_string(),
         }]
     );
-    assert!(metadata.exact_numeric_compare_route_rejections.is_empty());
 }

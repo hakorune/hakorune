@@ -161,27 +161,5 @@ pub(super) fn insert_core_metadata_json(
             })
             .collect::<Vec<_>>()),
     );
-    obj.insert(
-        "span_borrow_facts".to_string(),
-        json!(metadata
-            .span_borrow_facts
-            .iter()
-            .map(|fact| {
-                json!({
-                    "span_id": fact.span_id,
-                    "span_value": fact.span_value.as_u32(),
-                    "region_value": fact.region_value.as_u32(),
-                    "owner_value": fact.owner_value.as_u32(),
-                    "mutability": fact.mutability.as_str(),
-                    "element_type": fact.element_type.as_str(),
-                    "start_value": fact.start_value.as_u32(),
-                    "length_value": fact.length_value.as_u32(),
-                    "scope_bb": fact.scope_bb.as_u32(),
-                    "no_escape": fact.no_escape,
-                    "owner_stable": fact.owner_stable,
-                    "region_stability_fact_id": fact.region_stability_fact_id,
-                })
-            })
-            .collect::<Vec<_>>()),
-    );
+    obj.insert("span_borrow_facts".to_string(), json!([]));
 }

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use super::fact_store::FastMemFactStore;
 use super::types::{
     FastMemAccessPlan, FastMemAccessPlanKind, FastMemAccessPlanPayload, FastMemAccessPlanStatus,
-    FastMemTableAccessPlan, FastMemTableAccessProof, FastMemTableFieldAccessLink,
+    FastMemTableAccessPlan, FastMemTableAccessProof,
 };
 
 pub(super) fn table_plan(
@@ -140,10 +140,20 @@ pub(super) fn table_plan(
     })
 }
 
-pub(super) fn table_field_access_links(
+struct TableFieldLink {
+    table_block: BasicBlockId,
+    table_instruction_index: usize,
+    region: FastMemRegionId,
+    table_result: ValueId,
+    field_id: String,
+    byte_offset: u32,
+    field_size: u32,
+}
+
+pub(super) fn resolve_table_field_proofs(
     plans: &mut [FastMemAccessPlan],
     copy_aliases: &HashMap<ValueId, ValueId>,
-) -> Vec<FastMemTableFieldAccessLink> {
+) {
     let mut links = Vec::new();
 
     for table_index in 0..plans.len() {
@@ -220,8 +230,6 @@ pub(super) fn table_field_access_links(
             }
         }
     }
-
-    links
 }
 
 fn apply_table_overflow_proof(
@@ -229,7 +237,7 @@ fn apply_table_overflow_proof(
     table_block: BasicBlockId,
     table_instruction_index: usize,
     region: FastMemRegionId,
-    links: &[FastMemTableFieldAccessLink],
+    links: &[TableFieldLink],
 ) {
     if !(table.proof.table_length_resolved
         && table.proof.bounds_proof_valid
@@ -326,7 +334,7 @@ fn field_link_target(
     region: FastMemRegionId,
     table_result: ValueId,
     copy_aliases: &HashMap<ValueId, ValueId>,
-) -> Option<FastMemTableFieldAccessLink> {
+) -> Option<TableFieldLink> {
     if plan.status != FastMemAccessPlanStatus::Verified
         || plan.block != table_block
         || plan.region != region
@@ -342,24 +350,16 @@ fn field_link_target(
     {
         return None;
     }
-    Some(FastMemTableFieldAccessLink {
+    field.field_type.as_ref()?;
+    field.alignment?;
+    Some(TableFieldLink {
         table_block,
         table_instruction_index,
-        field_block: plan.block,
-        field_instruction_index: plan.instruction_index,
         region,
         table_result,
-        field_base: field.base,
         field_id: field.field_id.clone(),
-        field_access: field.mode,
         byte_offset: field.byte_offset?,
         field_size: field.field_size?,
-        field_type: field.field_type.clone()?,
-        alignment: field.alignment?,
-        proof: format!(
-            "table_field_link:{}:{}",
-            table_instruction_index, plan.instruction_index
-        ),
     })
 }
 

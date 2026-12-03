@@ -333,7 +333,7 @@ impl CompletedOutboxStatementV1 {
 ///
 /// This is the smallest explicit transfer-surface slice:
 /// - materialize the declared names as Void-typed local bindings
-/// - record the outbox binding names in function metadata
+/// - return each published local in declaration order
 /// - do not introduce a richer ownership checker
 pub(in crate::mir::builder) fn build_outbox_statement_with_receipt_v1(
     builder: &mut MirBuilder,
@@ -347,17 +347,13 @@ pub(in crate::mir::builder) fn build_outbox_statement_with_receipt_v1(
     let mut binding_values = Vec::with_capacity(variables.len());
     let result = build_local_statement_from_values_with_types_and_preclaims_with_receipt(
         builder,
-        variables.clone(),
+        variables,
         values,
         Vec::new(),
         Vec::new(),
         Some(&mut binding_values),
         &[],
     )?;
-
-    if let Some(function) = builder.function_state.current_function.as_mut() {
-        function.metadata.outbox_bindings.extend(variables);
-    }
 
     let bindings = binding_values
         .into_iter()
@@ -675,16 +671,6 @@ mod local_contract_tests {
                 .expect("second")
         );
         assert_eq!(receipt.result(), bindings[1].value());
-        assert_eq!(
-            builder
-                .function_state
-                .current_function
-                .as_ref()
-                .expect("function")
-                .metadata
-                .outbox_bindings,
-            vec!["first", "second"]
-        );
     }
 }
 

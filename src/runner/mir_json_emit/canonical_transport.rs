@@ -159,7 +159,7 @@ pub(super) fn function(function: &MirFunction) -> Result<Value, String> {
             "return_type": ty(&function.signature.return_type)?, "effects_bits": function.signature.effects.bits()},
         "entry_block": function.entry_block.as_u32(), "next_value_id": function.next_value_id,
         "locals": locals, "physical_param_carriers": function.metadata.physical_param_carrier_transport_tags_v1(),
-        "source_file": function.metadata.source_file, "line_number": function.metadata.line_number,
+        "source_file": function.metadata.source_file, "line_number": null,
         "declared_params": function.metadata.declared_param_decls.iter().map(|param| json!({
             "name": param.name, "declared_type_name": param.declared_type_name,
             "implicit_receiver": param.implicit_receiver})).collect::<Vec<_>>(), "block_spans": spans}),

@@ -25,12 +25,9 @@ impl OwnershipFunctionOwnerV1 {
         Self::Source(owner)
     }
 
-    pub(crate) const fn is_valid(self) -> bool {
-        !matches!(self, Self::Legacy(u64::MAX))
-    }
-
     pub(super) const fn is_source(self) -> bool { matches!(self, Self::Source(_)) }
 
+    #[cfg(test)]
     pub(crate) const fn legacy_id(self) -> Option<u64> {
         match self { Self::Legacy(value) => Some(value), Self::Source(_) => None }
     }
@@ -166,14 +163,17 @@ pub(crate) struct OwnershipOperationV1 {
 }
 
 impl OwnershipOperationV1 {
+    #[cfg(test)]
     pub(crate) const fn block(&self) -> BasicBlockId {
         self.block
     }
 
+    #[cfg(test)]
     pub(crate) const fn instruction_index(&self) -> usize {
         self.instruction_index
     }
 
+    #[cfg(test)]
     pub(crate) const fn kind(&self) -> &OwnershipOperationKindV1 {
         &self.kind
     }
@@ -211,16 +211,14 @@ impl VerifiedOwnershipSsaV1 {
     }
 
 
+    #[cfg(test)]
     pub(crate) fn kinds(&self) -> impl Iterator<Item = (ValueId, MirOwnershipKindV1)> + '_ {
         self.kinds.iter().map(|(value, kind)| (*value, *kind))
     }
 
+    #[cfg(test)]
     pub(crate) fn operations(&self) -> &[OwnershipOperationV1] {
         &self.operations
-    }
-
-    pub(crate) fn matches_function(&self, function: &MirFunction) -> bool {
-        super::verify::verify(function, &self.abi, None).as_ref() == Ok(self)
     }
 }
 

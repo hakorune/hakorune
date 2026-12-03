@@ -171,26 +171,9 @@ impl super::MirBuilder {
             .clone()
             .or_else(|| region.map(|_| format!("value_{}", target_val.0)));
         let class_hint = self.infer_index_target_class(target_val);
-        let required_route = if region.is_some() {
-            "verified_table_index"
-        } else {
-            "none"
-        };
-        let fallback_policy = if region.is_some() {
-            "forbidden"
-        } else {
-            "allow_dynamic"
-        };
-        self.record_index_access_site(
-            region,
-            target_val,
-            index_val,
-            table_id.clone(),
-            None,
-            access_kind,
-            required_route,
-            fallback_policy,
-        )?;
+        if self.function_state.current_function.is_none() {
+            return Err("[freeze:contract][fastmem/outside_function]".to_string());
+        }
 
         match class_hint.as_deref() {
             Some("ArrayBox") => {

@@ -92,10 +92,7 @@ fn apply_string_corridor_transforms(function: &mut MirFunction) -> usize {
 
     // --- Phase 1: collect direct stable-length observations ---
     let stable_length_observations = collect_direct_stable_length_observations(function, &def_map);
-    for (hint, relation) in stable_length_observations {
-        if !function.metadata.optimization_hints.contains(&hint) {
-            function.metadata.optimization_hints.push(hint);
-        }
+    for relation in stable_length_observations {
         let relations = function
             .metadata
             .string_corridor_relations
@@ -196,7 +193,7 @@ fn apply_string_corridor_transforms(function: &mut MirFunction) -> usize {
 fn collect_direct_stable_length_observations(
     function: &MirFunction,
     def_map: &HashMap<ValueId, (BasicBlockId, usize)>,
-) -> Vec<(String, StringCorridorRelation)> {
+) -> Vec<StringCorridorRelation> {
     let mut observations = Vec::new();
 
     for block in function.blocks.values() {
@@ -231,19 +228,13 @@ fn collect_direct_stable_length_observations(
                 continue;
             }
             let witness_value = resolve_value_origin(function, def_map, dst);
-            observations.push((
-                format!(
-                    "string_corridor_sink:stable_length_scalar:%{}:%{}",
-                    receiver_root.0, witness_value.0
-                ),
-                StringCorridorRelation {
-                    kind: StringCorridorRelationKind::StableLengthScalar,
-                    base_value: receiver_root,
-                    witness_value: Some(witness_value),
-                    window_contract: StringCorridorWindowContract::PreservePlanWindow,
-                    reason: "string corridor sink preserved a direct source length witness",
-                },
-            ));
+            observations.push(StringCorridorRelation {
+                kind: StringCorridorRelationKind::StableLengthScalar,
+                base_value: receiver_root,
+                witness_value: Some(witness_value),
+                window_contract: StringCorridorWindowContract::PreservePlanWindow,
+                reason: "string corridor sink preserved a direct source length witness",
+            });
         }
     }
 
@@ -281,9 +272,6 @@ fn remove_unused_substring_view_producers(
     if removed > 0 {
         function.update_cfg();
         refresh_function_string_corridor_folded_metadata(function);
-        function.metadata.optimization_hints.push(format!(
-            "string_corridor_sink:dead_substring_view_producers:{removed}"
-        ));
     }
 
     removed

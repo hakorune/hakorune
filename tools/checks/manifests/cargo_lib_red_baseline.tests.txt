@@ -891,7 +891,6 @@ mir::builder::indexing::static_load_type::tests::unsupported_plan_element_is_not
 mir::builder::indexing::tests::failed_static_load_emission_publishes_no_load_type_or_origin
 mir::builder::indexing::tests::generic_index_lowers_target_then_index_once_through_the_same_port
 mir::builder::indexing::tests::index_assignment_prepares_label_and_lowers_children_once_in_order
-mir::builder::indexing::tests::ordinary_index_access_records_site_metadata
 mir::builder::indexing::tests::static_index_skips_target_and_lowers_index_once_through_the_port
 mir::builder::indexing::tests::static_u16_load_publishes_transient_integer_before_finalization
 mir::builder::indexing::tests::unsupported_static_element_rejects_before_index_or_load_allocation
@@ -1660,7 +1659,7 @@ mir::builder::stmts::if_statement_descent_tests::if_driver_branch_failures_prese
 mir::builder::stmts::if_statement_descent_tests::if_driver_condition_failure_precedes_ifform_effects
 mir::builder::stmts::if_statement_descent_tests::if_driver_demands_condition_then_and_else_in_exact_order
 mir::builder::stmts::if_statement_descent_tests::if_driver_fastmem_failure_requests_no_branch_or_cfg
-mir::builder::stmts::if_statement_descent_tests::if_driver_fastmem_success_publishes_one_existing_condition_fact
+mir::builder::stmts::if_statement_descent_tests::if_driver_fastmem_success_branches_on_existing_owner_eq
 mir::builder::stmts::if_statement_descent_tests::if_driver_implicit_false_never_requests_else
 mir::builder::stmts::if_statement_descent_tests::if_driver_preserves_termination_and_variable_phi_shapes
 mir::builder::stmts::if_statement_parity_tests::if_statement_parity_explicit_else_phis_and_child_expression_families
@@ -2284,7 +2283,6 @@ mir::exact_numeric_value_facts::tests::acceptance::propagates_select_when_inputs
 mir::exact_numeric_value_facts::tests::acceptance::publishes_binop_add_route_and_result_fact_for_same_exact_operands
 mir::exact_numeric_value_facts::tests::acceptance::publishes_compare_route_for_same_exact_operands
 mir::exact_numeric_value_facts::tests::acceptance::publishes_exact_numeric_param_fact_from_declared_signature_metadata
-mir::exact_numeric_value_facts::tests::acceptance::publishes_exact_numeric_return_fact_from_declared_signature_metadata
 mir::exact_numeric_value_facts::tests::acceptance::publishes_field_get_exact_numeric_fact_from_box_param
 mir::exact_numeric_value_facts::tests::acceptance::publishes_sub_and_mul_routes_for_same_exact_operands
 mir::exact_numeric_value_facts::tests::local_contract_write::different_i64_local_slots_phi_has_no_hard_fact
@@ -2373,8 +2371,6 @@ mir::fastmem_layout_contract::tests::resolves_owner_alias_to_canonical_page_meta
 mir::fastmem_layout_contract::tests::resolves_page_table_contract_as_non_lowerable_shell
 mir::fastmem_table_length_fact::tests::refresh_drops_duplicate_and_malformed_length_facts
 mir::fastmem_table_length_fact::tests::refresh_preserves_explicit_length_facts_and_reassigns_ids
-mir::fastpath_required_diagnostic::tests::refresh_records_failed_obligation_when_plan_is_missing
-mir::fastpath_required_diagnostic::tests::refresh_records_passed_obligation_when_direct_array_plan_exists
 mir::function::dynamic_v2_aot_metadata_slot::tests::clone_preserves_empty_slot
 mir::function::dynamic_v2_aot_metadata_slot::tests::clone_scrubs_occupied_candidate_projection
 mir::function::published_backend_view::drift_tests::intrinsic_map_substrate_stops_before_v1_object_without_compatibility
@@ -2442,10 +2438,6 @@ mir::generic_method_route_plan::caller_orientation::tests::string_assertion_reje
 mir::generic_method_route_plan::caller_orientation::tests::string_authority_pilot_accepts_exact_policy_set
 mir::generic_method_route_plan::caller_orientation::tests::string_authority_pilot_rejects_policy_metadata_drift
 mir::generic_method_route_plan::caller_orientation::tests::string_authority_pilot_rejects_unknown_policy_row
-mir::generic_method_route_plan::mapstore_i64_key_witness::tests::exact_i64_fact_is_eligible_for_projection
-mir::generic_method_route_plan::mapstore_i64_key_witness::tests::missing_fact_is_derived_only_rejection
-mir::generic_method_route_plan::mapstore_i64_key_witness::tests::non_i64_exact_fact_is_rejected
-mir::generic_method_route_plan::mapstore_i64_key_witness::tests::refresh_attaches_witness_after_route_metadata_exists
 mir::generic_method_route_plan::origin_inference::tests::collection_field_key_returns_none_for_self_referential_phi
 mir::generic_method_route_plan::origin_inference::tests::handle_value_origin_box_name_returns_none_for_self_referential_phi
 mir::generic_method_route_plan::scalar_known_hako_shadow::tests::collection_scalar_i64_shadow_artifact_matches_rust_fastpath_policy
@@ -3897,8 +3889,7 @@ mir::optimizer::tests::test_optimization_stats
 mir::optimizer::tests::test_optimizer_creation
 mir::optimizer_passes::diagnostics::tests::diagnostics_observe_typed_method_without_legacy_func_const_scan
 mir::ownership_backend_capability::tests::missing_sealed_witness_is_rejected
-mir::ownership_backend_capability::tests::only_witnessed_llvmlite_object_lane_is_accepted
-mir::ownership_backend_capability::tests::stale_witness_is_rejected_after_control_lifetime_changes
+mir::ownership_backend_capability::tests::unsupported_backends_reject_owned_copy
 mir::ownership_ssa::tests::alternative_branch_tokens_forward_into_one_owned_phi_result
 mir::ownership_ssa::tests::borrowed_phi_is_rejected
 mir::ownership_ssa::tests::borrowed_return_is_rejected
@@ -4431,8 +4422,6 @@ mir::resolved_value_profile::expression_argument_source_tests::original_field_pa
 mir::resolved_value_profile::expression_argument_source_tests::statement_expression_roots_keep_original_print_and_return_roles
 mir::return_exit_backend_capability::tests::interpreter_is_the_only_first_slice_consumer
 mir::return_exit_backend_capability::tests::uncontracted_modules_keep_existing_backend_behavior
-mir::route_decision::tests::direct_exact_required_region_marks_hotcore_route_decision_required
-mir::route_decision::tests::fastpath_route_decision_retains_fallback_policy
 mir::route_decision::tests::hotcore_call_plan_appends_route_decision
 mir::route_decision::tests::route_decision_reports_direct_array_selected_route
 mir::route_decision::tests::route_decision_reports_map_lookup_selected_route
@@ -4539,8 +4528,6 @@ mir::source_core_receiver::tests::unsupported_roots_and_string_right_add_reject
 mir::source_packed_array_autouse_pilot::tests::source_packed_array_autouse_pilot_consumes_declared_packed_fields
 mir::source_packed_array_autouse_pilot::tests::source_packed_array_autouse_pilot_ignores_noncanonical_type_text
 mir::source_packed_array_autouse_pilot::tests::source_packed_array_autouse_pilot_rejects_materializing_pilot_rows
-mir::span_access_plan::tests::refresh_records_span_load_and_store_plans_from_facts
-mir::span_access_plan::tests::refresh_rejects_span_store_without_mutable_borrow
 mir::ssot::closure_call::tests::classifies_canonical_ctor_shape
 mir::ssot::closure_call::tests::classifies_missing_dst_shape
 mir::ssot::closure_call::tests::classifies_runtime_args_shape
@@ -5211,7 +5198,7 @@ runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_stri
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_text_indexof_const_region_plans
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_text_loop_session_plans
 runner::mir_json_emit::tests::array_write::explicit_array_write_is_observable_in_mir_json
-runner::mir_json_emit::tests::build_mir_json_root_requires_and_emits_pinned_text_plan_census
+runner::mir_json_emit::tests::build_mir_json_root_rejects_pinned_text_op_without_plan
 runner::mir_json_emit::tests::checked_callout_transport::checked_callout_transport_round_trips_without_backend_activation
 runner::mir_json_emit::tests::control_edge_args::either_branch_edge_args_rejects_with_exact_edge_kind
 runner::mir_json_emit::tests::control_edge_args::exact_none_control_edges_emit_one_function_witness
@@ -5238,9 +5225,6 @@ runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emi
 runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_direct_array_access_plans
 runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_direct_array_extent_facts
 runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_range_index_facts
-runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_required_fastpath_diagnostics
-runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_span_access_plans
-runner::mir_json_emit::tests::direct_array_access_plans::build_mir_json_root_emits_span_borrow_facts
 runner::mir_json_emit::tests::exact_numeric_routes::mir_json_exact_numeric_routes_emit_operation_facts
 runner::mir_json_emit::tests::exact_numeric_routes::mir_json_exact_numeric_runtime_check_marks_field_set_instruction
 runner::mir_json_emit::tests::exact_seed_backend_route::build_mir_json_root_emits_substring_concat_exact_seed_backend_route

@@ -273,14 +273,6 @@ pub(super) fn apply_complementary_len_fusion_plans(
                     rhs: plan.source_len,
                 },
             );
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:complementary_substring_len_fusion:%{}",
-                plan.outer_dst.0
-            ));
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:stable_length_scalar:%{}:%{}",
-                plan.source_root.0, plan.source_len.0
-            ));
             rewritten += 1;
         }
 

@@ -14,7 +14,7 @@ use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
 use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::exact_numeric_value_facts::{ExactNumericConstFact, ExactNumericValueFact};
 use crate::mir::function::{
-    FastMemBranchConditionFact, FastMemBranchConditionProofKind, FastMemRegionMetadata,
+    FastMemRegionMetadata,
 };
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::value_kind::MirValueKind;
@@ -65,7 +65,6 @@ struct IfStatementParitySnapshotV1 {
     debug_scope_stack: Vec<String>,
     fastmem_region_stack: Vec<FastMemRegionId>,
     fastmem_regions: Vec<FastMemRegionMetadata>,
-    fastmem_branch_condition_facts: Vec<FastMemBranchConditionFact>,
     pending_phis: Vec<(BasicBlockId, ValueId, String)>,
     pin_slots: Vec<(ValueId, String)>,
     local_ssa_map: Vec<((BasicBlockId, ValueId, u8), ValueId)>,
@@ -179,9 +178,6 @@ fn lower_pre_i0_statement_if_reference(
     let debug = if let Some(region) = builder.current_fastmem_region() {
         crate::mir::builder::fastmem::branch::ensure_fastmem_owner_eq_condition(
             builder, region, condition_value,
-        )?;
-        builder.add_fastmem_branch_condition_fact(
-            region, condition_value, FastMemBranchConditionProofKind::SourceAssumeOwnerEq, true,
         )?;
         debug_assert_eq!(builder.current_fastmem_region(), Some(region));
         Some(condition)
@@ -352,7 +348,6 @@ fn snapshot(builder: &MirBuilder, result: Result<ValueId, String>) -> IfStatemen
         debug_scope_stack: builder.scope_ctx.debug_scope_stack.clone(),
         fastmem_region_stack: builder.function_state.scope.fastmem_region_stack.clone(),
         fastmem_regions: function.metadata.fastmem_regions.clone(),
-        fastmem_branch_condition_facts: function.metadata.fastmem_branch_condition_facts.clone(),
         pending_phis: builder.function_state.pending_phis.clone(),
         pin_slots: sorted_map(
             builder

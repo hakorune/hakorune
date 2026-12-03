@@ -84,12 +84,6 @@ static box Main {
             name: "x".to_string(),
         }
     );
-    assert_eq!(
-        function.metadata.exact_numeric_return_fact,
-        Some(ExactNumericReturnFact {
-            declared_type_name: "u64".to_string(),
-        })
-    );
 }
 
 #[test]

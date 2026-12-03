@@ -87,7 +87,6 @@ pub(crate) fn apply_concat_corridor_plans(
 
         let mut resolved_by_idx: BTreeMap<usize, ResolvedConcatCorridorPlan> = BTreeMap::new();
         let mut remove_indices: BTreeSet<usize> = BTreeSet::new();
-        let mut hints = Vec::new();
         for plan in plans {
             match plan {
                 ConcatCorridorPlan::Len(plan) => {
@@ -107,10 +106,6 @@ pub(crate) fn apply_concat_corridor_plans(
                         .metadata
                         .value_types
                         .insert(plan.outer_dst, MirType::Integer);
-                    hints.push(format!(
-                        "string_corridor_sink:concat_slice_len:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::Len {
@@ -132,10 +127,6 @@ pub(crate) fn apply_concat_corridor_plans(
                     );
                 }
                 ConcatCorridorPlan::Substring(plan) => {
-                    hints.push(format!(
-                        "string_corridor_sink:concat_slice_substring:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::Substring {
@@ -162,10 +153,6 @@ pub(crate) fn apply_concat_corridor_plans(
                             .cloned()
                             .unwrap_or_else(|| MirType::Box("RuntimeDataBox".to_string())),
                     );
-                    hints.push(format!(
-                        "string_corridor_sink:concat_slice_insert_mid_substring:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::InsertMidSubstring {
@@ -187,10 +174,6 @@ pub(crate) fn apply_concat_corridor_plans(
                         .metadata
                         .value_types
                         .insert(plan.outer_dst, MirType::Integer);
-                    hints.push(format!(
-                        "string_corridor_sink:publication_helper_len:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::PublicationLen {
@@ -208,10 +191,6 @@ pub(crate) fn apply_concat_corridor_plans(
                     for vid in [composed_start, composed_end] {
                         function.metadata.value_types.insert(vid, MirType::Integer);
                     }
-                    hints.push(format!(
-                        "string_corridor_sink:publication_helper_substring:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::PublicationSubstring {
@@ -233,10 +212,6 @@ pub(crate) fn apply_concat_corridor_plans(
                     remove_indices.insert(plan.helper_idx);
                     remove_indices.extend(plan.copy_indices.iter().copied());
                     remove_indices.extend(plan.observer_copy_indices.iter().copied());
-                    hints.push(format!(
-                        "string_corridor_sink:materialization_store:%{}",
-                        plan.helper_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.store_idx,
                         ResolvedConcatCorridorPlan::MaterializationStore {
@@ -252,10 +227,6 @@ pub(crate) fn apply_concat_corridor_plans(
                 }
                 ConcatCorridorPlan::StoreSharedReceiverSubstring(plan) => {
                     remove_indices.extend(plan.remove_indices.iter().copied());
-                    hints.push(format!(
-                        "string_corridor_sink:store_shared_receiver_substring:%{}",
-                        plan.outer_dst.0
-                    ));
                     resolved_by_idx.insert(
                         plan.outer_idx,
                         ResolvedConcatCorridorPlan::StoreSharedReceiverSubstring {
@@ -473,7 +444,6 @@ pub(crate) fn apply_concat_corridor_plans(
 
         block.instructions = new_insts;
         block.instruction_spans = new_spans;
-        function.metadata.optimization_hints.extend(hints);
     }
 
     if rewritten > 0 {

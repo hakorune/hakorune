@@ -210,7 +210,6 @@ fn empty_length_plans_leave_instructions_and_metadata_unchanged() {
             .expect("entry")
             .instructions
             .clone();
-        let hints_before = function.metadata.optimization_hints.clone();
 
         let value_types_before = check_value_types.then(|| function.metadata.value_types.clone());
         let rewritten = apply_empty(&mut function);
@@ -224,7 +223,6 @@ fn empty_length_plans_leave_instructions_and_metadata_unchanged() {
                 .instructions,
             instructions_before
         );
-        assert_eq!(function.metadata.optimization_hints, hints_before);
         if let Some(before) = value_types_before {
             assert_eq!(function.metadata.value_types, before);
         }
