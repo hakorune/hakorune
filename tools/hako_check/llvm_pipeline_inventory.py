@@ -65,7 +65,7 @@ def build_inventory(root: Path) -> dict[str, str | int]:
 
     obj_stage = "NYASH_LLVM_OBJ_OUT" in llvm_mod
     harness_stage = "HarnessExecutorBox::try_execute" in llvm_mod
-    harness_feature_gate = '#[cfg(feature = "llvm-harness")]' in harness
+    harness_feature_gate = '#[cfg(feature = "llvmlite-compat")]' in harness
     harness_default_on = "true // legacy default remains ON" in vm_flags
     harness_keep_lane = "explicit keep lane" in llvm_harness_doc or "keep lane" in llvm_harness_doc
 
@@ -127,7 +127,7 @@ def build_inventory(root: Path) -> dict[str, str | int]:
         "pyvm_retreat_doc_present": bit(pyvm_retreat != ""),
         "llvm_obj_out_stage_present": bit(obj_stage),
         "llvm_harness_stage_present": bit(harness_stage),
-        "llvm_harness_feature_gate": "llvm-harness",
+        "llvm_harness_feature_gate": "llvmlite-compat",
         "llvm_harness_feature_gated": bit(harness_feature_gate),
         "llvm_harness_default_enabled": bit(harness_default_on),
         "llvm_harness_keep_lane": bit(harness_keep_lane),

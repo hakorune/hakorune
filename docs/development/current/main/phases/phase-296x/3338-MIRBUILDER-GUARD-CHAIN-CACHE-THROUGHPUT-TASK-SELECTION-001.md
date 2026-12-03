@@ -14,11 +14,9 @@ MIRBUILDER-GUARD-CHAIN-CACHE-PREFLIGHT-001
 ```
 
 ## Scope
-- Reuse the existing `guard_cached_run` result memo contract.
 - Reuse existing `tools/bin/hako` MIR JSON / EXE cache wrapper guards.
 - Identify the first current-lane guard chain where prerequisite re-execution
   can be safely avoided.
-- Keep dirty-worktree caching opt-in unless a stricter contract is added.
 
 ## Explicit Non-Claims
 - LocalSSA bridge implementation: `0`

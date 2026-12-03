@@ -9,9 +9,7 @@ that the existing cache helpers are available and that the LocalSSA design-stop
 lane can resume after the cache-selection detour.
 
 ## Checks
-- `guard_cached_run` memoizes repeated prerequisite guard execution.
 - `tools/bin/hako` MIR JSON / EXE cache wrappers remain green.
-- Dirty-worktree guard-result caching remains opt-in.
 - LocalSSA `finalize_compare` design-stop may resume after this preflight.
 
 ## Explicit Non-Claims

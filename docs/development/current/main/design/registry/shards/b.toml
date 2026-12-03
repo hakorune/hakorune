@@ -398,6 +398,17 @@ superseded_by = ""
 retire_when = "owner-family review explicitly replaces this authority"
 
 [[documents]]
+path = "mirbuilder-route-guide.md"
+role = "supporting"
+owner = "mirbuilder-blueprint.md"
+precedence_parent = "mirbuilder-blueprint.md"
+classification_basis = "MirBuilder route guide: per-syntax entry, owner and remaining routes read from source; companion map of mirbuilder-blueprint.md (blueprint section 26)"
+sidecars = []
+supersedes = []
+superseded_by = ""
+retire_when = "MirBuilder cleanup closes and the blueprint alone names each syntax's entry and owner"
+
+[[documents]]
 path = "object-storage-plan-boundary-ssot.md"
 role = "authority"
 owner = "value-repr-and-abi-manifest-ssot.md"

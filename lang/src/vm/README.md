@@ -61,15 +61,6 @@ Bridge‑B (Ny/Core 直行)
   Core を呼ぶ目的では `include` を用いること。
   Gate‑C(Core) 直行（`NYASH_GATE_C_CORE=1`）は JSON→Core Interpreter 実行なのでこの問題の影響を受けない。
 
-Toggles and Canaries
-- Core canaries (quick profile; 以前の opt-in env は読み手が無く退役、2026-12-03):
-  - Emit→nyvm(Core) scripts: `tools/smokes/v2/profiles/quick/core/canary_emit_nyvm_core_{return,binop,if}_vm.sh`
-  - Gate‑C(Core, json→Core 直行) canaries: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_{file,pipe}_vm.sh`（既定OFF）
-  - Gate‑C(Core) array sequence: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_array_mixed_vm.sh`（push→set→get をログで検証）
-  - Gate‑C(Core) map sequence: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_map_{len,iterator}_vm.sh`
-  - Emit→Core map len/get: `tools/smokes/v2/profiles/quick/core/canary_emit_core_map_len_get_vm.sh`
-- Gate‑C Direct sanity: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_direct_string_vm.sh`
-
 Mini‑VM Flags (20.36)
 - `HAKO_VM_MIRCALL_SIZESTATE=1`
   - Array/Map の最小状態（size/len/push）を擬似的に追跡する（既定OFF）。
