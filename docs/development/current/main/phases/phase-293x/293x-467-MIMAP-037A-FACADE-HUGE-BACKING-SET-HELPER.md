@@ -47,7 +47,6 @@ page-source unreserve adapter call.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_facade_huge_backing_set_helper_guard.sh
 bash tools/checks/k2_wide_mimalloc_facade_huge_unreserve_failfast_exe_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
@@ -61,7 +60,6 @@ helper:
 consumer:
   lang/src/hako_alloc/memory/object_lifecycle_facade_huge_unreserve_failfast_box.hako
 guard:
-  tools/checks/k2_wide_mimalloc_facade_huge_backing_set_helper_guard.sh
 ```
 
 Closeout:

@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/array-result-option-canonical-surface-ssot.md
   - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
   - docs/reference/language/EBNF.md
-  - tools/checks/k2_wide_array_result_option_surface_guard.sh
 ---
 
 # 293x-288 Array / Result / Option Canonical Surface SSOT
@@ -43,9 +42,7 @@ Docs-only design lock for the canonical surface:
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_array_result_option_surface_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_array_result_option_surface_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next selected row
 

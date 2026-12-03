@@ -39,8 +39,6 @@ focused_fixture_gate_green=1
 ## Proof
 
 ```bash
-bash tools/checks/coreplan_scan_phi_vars_v0_retire_guard.sh
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only phi_injector_len_loop
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only phi_injector_var_step_len_loop
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_phi_injector_k_loop_no_exit_min

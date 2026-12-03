@@ -40,6 +40,5 @@ opening any representative benchmark execution row.
 
 ## Validation
 
-- `bash tools/checks/k2_wide_hako_alloc_allocator_comparison_controlled_benchmark_execution_closeout_guard.sh`
 - `bash tools/checks/current_state_pointer_guard.sh`
 - `git diff --check`

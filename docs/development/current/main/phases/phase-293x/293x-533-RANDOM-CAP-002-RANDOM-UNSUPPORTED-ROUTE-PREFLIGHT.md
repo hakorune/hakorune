@@ -43,7 +43,6 @@ accepted random route exists.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_random_capability_preflight_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -58,7 +57,6 @@ SSOT:
 preflight owner:
   tools/checks/pure_first_route_preflight.py
 guard:
-  tools/checks/k2_wide_random_capability_preflight_guard.sh
 ```
 
 Default preflight still accepts metadata-only `uses random`. Execution rows can
@@ -84,7 +82,6 @@ activation, or backend matcher is added.
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_random_capability_preflight_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

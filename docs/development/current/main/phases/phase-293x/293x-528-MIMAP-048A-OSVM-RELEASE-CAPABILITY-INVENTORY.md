@@ -48,7 +48,6 @@ between the landed unreserve surface and any future release route.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_osvm_release_inventory_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -83,7 +82,6 @@ themselves as release rows.
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_osvm_release_inventory_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

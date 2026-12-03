@@ -225,7 +225,6 @@ do not change release default behavior
 
 ```bash
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/coreplan_compat_normalizer_legoization_guard.sh
 ```
 
 ## Closeout

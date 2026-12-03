@@ -29,13 +29,10 @@ The landed proof fixes:
 - `apps/mimalloc-page-free-list-pilot-proof/main.hako`
 - `apps/mimalloc-page-free-list-pilot-proof/README.md`
 - `docs/development/current/main/design/mimalloc-page-free-list-pilot-ssot.md`
-- `tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh`
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_page_free_list_pilot_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Explicit non-goals
 

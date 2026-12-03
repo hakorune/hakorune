@@ -26,8 +26,8 @@ fails fast instead of falling back to ArrayBox.
 
 ## Guard
 
-- `tools/checks/k2_wide_arraybox_json_v0_backend_guard.sh`
+注記(CD-1): `tools/checks/k2_wide_arraybox_json_v0_backend_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Local guard
 
-- `bash tools/checks/k2_wide_arraybox_json_v0_backend_guard.sh` passed locally.
+注記(CD-1): `tools/checks/k2_wide_arraybox_json_v0_backend_guard.sh`(`628ea6be17`) は退役済み。

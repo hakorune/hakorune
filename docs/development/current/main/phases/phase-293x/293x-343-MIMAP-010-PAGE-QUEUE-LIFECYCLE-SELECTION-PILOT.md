@@ -21,9 +21,7 @@ lifecycle policy has a clear boundary.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_mimalloc_page_queue_lifecycle_selection_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_page_queue_lifecycle_selection_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Explicit non-goals
 

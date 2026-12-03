@@ -31,7 +31,6 @@ process allocator replacement, implicit discovery, or new environment toggles.
 
 ```bash
 cargo test -q selected_provider_proof_validation -- --nocapture
-bash tools/checks/k2_wide_allocator_provider_proof_validation_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

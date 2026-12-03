@@ -43,7 +43,6 @@ prevents new direct receiver `birth(...)` calls in `hako_alloc`.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_lifecycle_birth_new_only_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -57,10 +56,11 @@ tools/checks/dev_gate.sh quick
   while preserving the single documented `arc.birth(ptr)` legacy host-facade
   exception.
 
+注記(CD-1): `tools/checks/k2_wide_lifecycle_birth_new_only_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_lifecycle_birth_new_only_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

@@ -34,7 +34,6 @@ policy, page ownership transfer, or provider activation.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_allocator_atomic_route_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -62,7 +61,6 @@ k2_wide_mimalloc_substrate_route_inventory_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_allocator_atomic_route_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

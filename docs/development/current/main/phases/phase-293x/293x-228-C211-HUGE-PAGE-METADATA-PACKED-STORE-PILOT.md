@@ -73,7 +73,6 @@ The runtime proof uses only the C209 crate-private direct i64-column seam.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_huge_page_metadata_packed_store_pilot_guard.sh
 cargo test -q mir::hako_alloc_huge_page_packed_store_pilot
 cargo test -q runner::mir_json_emit::tests::decl_values::collect_hako_alloc_huge_page_packed_store_pilot_plan_values_preserves_pilot_limits
 cargo test -q boxes::array::tests::huge_page_metadata_packed_store_pilot_reads_metadata_columns

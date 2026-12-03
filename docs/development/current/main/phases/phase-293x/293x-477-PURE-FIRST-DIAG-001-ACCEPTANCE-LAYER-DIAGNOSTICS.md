@@ -43,7 +43,6 @@ where possible.
 
 ```text
 python3 -m py_compile tools/checks/pure_first_route_preflight.py
-bash tools/checks/pure_first_route_preflight_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -58,7 +57,6 @@ the current blocker moves to the next planning row.
 ```text
 owners:
   tools/checks/pure_first_route_preflight.py
-  tools/checks/pure_first_route_preflight_guard.sh
   docs/development/current/main/design/pure-first-acceptance-layer-flow-ssot.md
 ```
 

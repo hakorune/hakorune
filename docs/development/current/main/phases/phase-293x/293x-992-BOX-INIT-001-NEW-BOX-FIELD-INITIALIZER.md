@@ -55,7 +55,6 @@ FieldSet(result, field, expr)...
 cargo check -q --bin hakorune
 cargo test -q parser_box_new_field_initializer_surface
 cargo test -q mir_box_new_field_initializer
-bash tools/checks/k2_wide_box_new_field_initializer_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

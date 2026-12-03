@@ -57,7 +57,6 @@ method calls do not fall back to `RuntimeDataBox` or lose typed owner facts.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_userbox_nullable_loop_return_guard.sh
 cargo test -q user_box_method_route_plan::tests::object_handles::refresh_module_user_box_method_routes_accepts_loop_carried_nullable_object_return
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
@@ -78,7 +77,6 @@ owner:
 proof app:
   apps/userbox-nullable-loop-return-proof/main.hako
 guard:
-  tools/checks/k2_wide_userbox_nullable_loop_return_guard.sh
 unit fixture:
   user_box_method_route_plan::tests::object_handles::refresh_module_user_box_method_routes_accepts_loop_carried_nullable_object_return
 ```

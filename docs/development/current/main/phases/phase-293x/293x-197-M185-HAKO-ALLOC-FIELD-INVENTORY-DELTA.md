@@ -33,7 +33,6 @@ M187 owns the next actual exact numeric migration candidate.
 ## Proof
 
 ```bash
-bash tools/checks/k2_wide_mimalloc_numeric_field_inventory_delta_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

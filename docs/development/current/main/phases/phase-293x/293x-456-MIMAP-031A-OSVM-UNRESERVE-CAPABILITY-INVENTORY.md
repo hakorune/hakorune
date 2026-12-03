@@ -56,9 +56,7 @@ tools/checks/dev_gate.sh quick
 
 Inventory guard:
 
-```text
-bash tools/checks/k2_wide_mimalloc_osvm_unreserve_inventory_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_osvm_unreserve_inventory_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Return Condition
 
@@ -107,7 +105,6 @@ owner:
 proof app:
   apps/mimalloc-osvm-unreserve-proof/main.hako
 guard:
-  tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh
 reused owners:
   OsVmCoreBox
   HakoAllocPageSourcePolicy remains unchanged in MIMAP-032A

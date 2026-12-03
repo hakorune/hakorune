@@ -71,7 +71,6 @@ Rejected C207 rows do not receive a C208 boundary row.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_arraybox_inline_record_materialization_boundary_guard.sh
 cargo test -q mir::array_record_materialization_boundary
 cargo test -q runner::mir_json_emit::tests::decl_values::collect_array_record_materialization_boundary_plan_values_preserves_stop_line
 ```

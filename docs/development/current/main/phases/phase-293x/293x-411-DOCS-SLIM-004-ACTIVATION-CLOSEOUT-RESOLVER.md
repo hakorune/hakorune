@@ -41,8 +41,6 @@ three scripts while leaving physical card moves closed.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_004_activation_closeout_resolver_guard.sh
-bash tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -56,7 +54,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_004_activation_closeout_resolver_guard.sh
-bash tools/checks/docs_slim_003_guard_reference_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

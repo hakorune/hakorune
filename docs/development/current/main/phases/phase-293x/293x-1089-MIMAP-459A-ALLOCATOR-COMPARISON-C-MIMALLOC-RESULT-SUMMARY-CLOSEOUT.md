@@ -42,7 +42,6 @@ Planned validation profile: closeout L2 pack.
 Required:
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_summary_closeout_guard.sh
 bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_summary_inventory_guard.sh --level L2
 bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_summary_diagnostics_guard.sh --level L2
 bash tools/checks/current_state_pointer_guard.sh
@@ -66,9 +65,7 @@ git diff --check
 
 Validated:
 
-```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_summary_closeout_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_summary_closeout_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next
 

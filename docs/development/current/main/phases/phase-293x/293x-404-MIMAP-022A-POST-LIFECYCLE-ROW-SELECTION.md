@@ -57,7 +57,6 @@ docs/development/current/main/phases/phase-293x/293x-434-MIMAP-022B-FACADE-HUGE-
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimap022a_next_row_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

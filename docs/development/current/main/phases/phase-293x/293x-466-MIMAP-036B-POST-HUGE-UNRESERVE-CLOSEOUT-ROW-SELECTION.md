@@ -108,7 +108,6 @@ owner:
 proof app:
   reuse apps/mimalloc-facade-huge-unreserve-failfast-proof/main.hako
 guard:
-  tools/checks/k2_wide_mimalloc_facade_huge_backing_set_helper_guard.sh
 reused guard:
   tools/checks/k2_wide_mimalloc_facade_huge_unreserve_failfast_exe_guard.sh
 primary proof:

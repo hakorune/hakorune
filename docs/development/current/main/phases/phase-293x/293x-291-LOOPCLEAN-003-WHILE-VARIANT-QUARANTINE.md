@@ -29,9 +29,7 @@ compat input depends on it.
 
 ## Acceptance
 
-```bash
-bash tools/checks/k2_wide_loopclean_while_variant_quarantine_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_loopclean_while_variant_quarantine_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next
 

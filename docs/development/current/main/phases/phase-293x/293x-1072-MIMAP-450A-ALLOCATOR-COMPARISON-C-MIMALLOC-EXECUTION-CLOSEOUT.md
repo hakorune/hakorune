@@ -40,6 +40,5 @@ any actual C mimalloc execution row.
 
 ## Validation
 
-- `bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_execution_closeout_guard.sh`
 - `bash tools/checks/current_state_pointer_guard.sh`
 - `git diff --check`

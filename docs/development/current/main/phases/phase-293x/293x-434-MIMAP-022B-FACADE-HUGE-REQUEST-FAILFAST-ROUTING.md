@@ -68,7 +68,6 @@ tools/checks/k2_wide_mimalloc_facade_huge_failfast_exe_guard.sh
 
 ```text
 bash tools/checks/k2_wide_mimalloc_facade_huge_failfast_exe_guard.sh
-bash tools/checks/k2_wide_mimap022a_next_row_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

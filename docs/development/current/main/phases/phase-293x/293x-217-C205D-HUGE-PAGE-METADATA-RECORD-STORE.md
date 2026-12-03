@@ -30,11 +30,7 @@ C205d does not:
 Run:
 
 ```bash
-bash tools/checks/k2_wide_huge_page_metadata_record_store_guard.sh
 bash tools/checks/k2_wide_mimalloc_huge_page_model_guard.sh
-bash tools/checks/k2_wide_allocator_metadata_record_declarations_guard.sh
-bash tools/checks/k2_wide_allocator_record_construction_read_guard.sh
-bash tools/checks/k2_wide_mimalloc_numeric_field_inventory_delta_guard.sh
 ```
 
 The C205d guard verifies that the store append function contains no

@@ -76,7 +76,6 @@ prevents them from becoming an implicit reclaim execution signal.
 ```text
 cargo test -q --lib source_declared_uses_emit_reclaim_execution_capability_marker
 cargo test -q --lib mir_transports_alloc_reclaim_declared_uses_as_capability_plan_id
-bash tools/checks/k2_wide_reclaim_execution_preflight_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
@@ -96,7 +95,6 @@ preflight owner:
   tools/checks/pure_first_route_preflight.py
 
 guard:
-  tools/checks/k2_wide_reclaim_execution_preflight_guard.sh
 ```
 
 The row maps:
@@ -127,7 +125,6 @@ Default preflight still accepts the metadata-only marker. Generic
 ```text
 cargo test -q --lib source_declared_uses_emit_reclaim_execution_capability_marker
 cargo test -q --lib mir_transports_alloc_reclaim_declared_uses_as_capability_plan_id
-bash tools/checks/k2_wide_reclaim_execution_preflight_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/generic-arity-checker-ssot.md
   - docs/reference/language/EBNF.md
   - src/stage1/program_json_v0/generic_arity_checker.rs
-  - tools/checks/k2_wide_generic_arity_checker_guard.sh
 ---
 
 # 293x-287 GEN-002 Generic Arity Checker
@@ -44,9 +43,7 @@ metadata transport.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_generic_arity_checker_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_generic_arity_checker_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next selected row
 

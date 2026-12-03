@@ -22,6 +22,8 @@ consume it in this row.
 - Add guard:
   `tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh`.
 
+注記(CD-1): `tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh`(`628ea6be17`) は退役済み。
+
 ## Stop Lines
 
 - Do not add `HakoAllocPageSourcePolicy.unreservePage` in this row.
@@ -44,7 +46,6 @@ consume it in this row.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -64,7 +65,6 @@ MIR/backend route metadata:
 proof app:
   apps/mimalloc-osvm-unreserve-proof/main.hako
 guard:
-  tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh
 ```
 
 The landed route adds `hako_osvm_unreserve_bytes_i64(base, len_bytes)` and
@@ -73,9 +73,7 @@ only; allocator page-source / facade owners still do not consume unreserve.
 
 Focused guard evidence:
 
-```text
-bash tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_mimalloc_osvm_unreserve_exe_guard.sh`(`628ea6be17`) は退役済み。
 
 Observed proof output includes:
 

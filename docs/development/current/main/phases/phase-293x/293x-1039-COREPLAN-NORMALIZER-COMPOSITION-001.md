@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-293x/293x-1038-COREPLAN-JOINIR-MERGE-PHI-001.md
   - src/mir/builder/control_flow/plan/normalizer/stmt_only_prelude_view.rs
   - src/mir/builder/control_flow/plan/normalizer/cond_lowering_prelude.rs
-  - tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh
 ---
 
 # COREPLAN-NORMALIZER-COMPOSITION-001
@@ -65,7 +64,6 @@ summary=ok
 ## Proof Commands
 
 ```bash
-bash tools/checks/coreplan_normalizer_ast_boundary_inventory_guard.sh
 cargo check --bin hakorune
 ```
 

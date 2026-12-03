@@ -38,6 +38,5 @@ pilot and MIMAP-445A diagnostics.
 
 ## Validation
 
-- `bash tools/checks/k2_wide_hako_alloc_allocator_comparison_representative_benchmark_execution_closeout_guard.sh`
 - `bash tools/checks/current_state_pointer_guard.sh`
 - `git diff --check`

@@ -40,7 +40,6 @@ real implementation row focused on skeleton plus feature composition.
 
 ```text
 docs/development/current/main/design/coreplan-compat-normalizer-legoization-ssot.md
-tools/checks/coreplan_compat_normalizer_legoization_guard.sh
 src/mir/builder/control_flow/plan/normalizer/README.md
 docs/tools/check-scripts-index.md
 ```
@@ -61,7 +60,6 @@ summary=ok
 ## Verification
 
 ```bash
-bash tools/checks/coreplan_compat_normalizer_legoization_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

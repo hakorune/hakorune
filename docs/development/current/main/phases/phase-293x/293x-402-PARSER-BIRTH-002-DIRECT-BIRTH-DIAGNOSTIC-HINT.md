@@ -38,7 +38,6 @@ new Page(PageId(0), Bytes(32), 2, 2)
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_parser_birth_diagnostic_hint_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -54,7 +53,6 @@ tools/checks/dev_gate.sh quick
 ## Evidence
 
 ```text
-bash tools/checks/k2_wide_parser_birth_diagnostic_hint_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```

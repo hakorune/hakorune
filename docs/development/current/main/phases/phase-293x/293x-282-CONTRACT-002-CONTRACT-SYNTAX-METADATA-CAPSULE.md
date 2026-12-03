@@ -28,9 +28,7 @@ Parse `requires`, `ensures`, and `invariant` as read-only contract metadata.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_contract_syntax_metadata_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_contract_syntax_metadata_guard.sh`(`628ea6be17`) は退役済み。
 
 ## Next selected row
 

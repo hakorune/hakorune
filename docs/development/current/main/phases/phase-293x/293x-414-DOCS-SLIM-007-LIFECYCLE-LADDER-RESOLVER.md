@@ -42,8 +42,6 @@ semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_007_lifecycle_ladder_resolver_guard.sh
-bash tools/checks/docs_slim_006_m10c_runtime_decl_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -58,7 +56,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_007_lifecycle_ladder_resolver_guard.sh
-bash tools/checks/docs_slim_006_m10c_runtime_decl_resolver_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

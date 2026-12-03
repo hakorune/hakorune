@@ -51,7 +51,6 @@ The next narrow cleanup is to prevent drift between the SSOT and
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/route_diagnostics_vocabulary_guard.sh
 bash tools/checks/run_row_guard.sh --only route-diagnostics-vocabulary
-bash tools/checks/pure_first_route_preflight_guard.sh
 git diff --check
 ```
 
@@ -72,6 +71,5 @@ Observed evidence:
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/route_diagnostics_vocabulary_guard.sh
 bash tools/checks/run_row_guard.sh --only route-diagnostics-vocabulary
-bash tools/checks/pure_first_route_preflight_guard.sh
 git diff --check
 ```

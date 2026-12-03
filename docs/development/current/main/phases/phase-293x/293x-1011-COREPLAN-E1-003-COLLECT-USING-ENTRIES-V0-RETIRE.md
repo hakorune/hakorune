@@ -4,8 +4,6 @@ Date: 2026-06-14
 Scope: second one-v0 retire pilot.
 Related:
   - docs/development/current/main/workstreams/compiler-foundation-current.md
-  - tools/checks/coreplan_collect_using_entries_v0_retire_guard.sh
-  - tools/checks/coreplan_active_v0_inventory_guard.sh
   - src/mir/builder/control_flow/plan/REGISTRY.md
   - src/mir/builder/control_flow/plan/LEGACY_V0_BOUNDARY.md
 ---
@@ -35,8 +33,6 @@ summary=ok
 ## Guard
 
 ```bash
-bash tools/checks/coreplan_collect_using_entries_v0_retire_guard.sh
-bash tools/checks/coreplan_active_v0_inventory_guard.sh
 bash tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh --only selfhost_collect_using_entries_loop_min
 ```
 

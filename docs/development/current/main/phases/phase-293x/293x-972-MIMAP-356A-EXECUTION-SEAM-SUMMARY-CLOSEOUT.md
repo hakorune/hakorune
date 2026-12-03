@@ -27,7 +27,6 @@ no-growth. This row is a summary closeout. It does not add allocator behavior.
 ## Required Evidence
 
 ```text
-bash tools/checks/k2_wide_hako_alloc_execution_seam_summary_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

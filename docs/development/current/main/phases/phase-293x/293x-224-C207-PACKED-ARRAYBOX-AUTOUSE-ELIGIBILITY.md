@@ -58,7 +58,6 @@ src/mir/array_record_storage_plan.rs
 src/mir/function/types.rs
 src/runner/mir_json_emit/metadata.rs
 src/runner/mir_json_emit/tests/*
-tools/checks/k2_wide_arraybox_inline_record_autouse_eligibility_guard.sh
 docs/tools/check-scripts-index.md
 ```
 

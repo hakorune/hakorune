@@ -37,7 +37,6 @@ record, metadata, or packed-array semantics.
 ## Required Evidence
 
 ```text
-bash tools/checks/docs_slim_011_record_metadata_readme_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -50,6 +49,5 @@ bash tools/checks/current_state_pointer_guard.sh
 ## Evidence
 
 ```text
-bash tools/checks/docs_slim_011_record_metadata_readme_decoupling_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

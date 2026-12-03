@@ -42,7 +42,6 @@ local result = new SomeReport {
 ## Evidence
 
 ```bash
-bash tools/checks/k2_wide_box_new_field_initializer_provider_reports_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
