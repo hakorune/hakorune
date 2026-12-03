@@ -73,7 +73,6 @@ physical ID, block-argument MIR, or Loop-local transaction is allowed here.
 ```text
 RUSTFLAGS='-Awarnings' cargo test -q 'mir::loop_structural_facts::' --lib
 RUSTFLAGS='-Awarnings' cargo test -q 'mir::loop_recipe_contract::' --lib
-bash tools/checks/lib/joinir_logical_demand_contract.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

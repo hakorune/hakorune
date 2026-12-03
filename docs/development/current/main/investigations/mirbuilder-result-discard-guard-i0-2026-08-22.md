@@ -6,6 +6,8 @@ Owner: `tools/checks/mirbuilder_physical_result_discard_guard.sh`
 NextCard: MIR-EMIT-CANONICAL-STRICTNESS-D0
 ---
 
+注記(CD-1): `tools/checks/mirbuilder_physical_result_discard_guard.sh`(`e75dffb406`) は退役済み。
+
 # MIRBuilder physical result-discard guard I0
 
 ## Six-line brief
@@ -63,9 +65,7 @@ fence.
 
 The public entry point is:
 
-```text
-bash tools/checks/mirbuilder_physical_result_discard_guard.sh
-```
+注記(CD-1): `tools/checks/mirbuilder_physical_result_discard_guard.sh`(`e75dffb406`) は退役済み。
 
 It has two bounded responsibilities:
 
@@ -83,9 +83,7 @@ The guard is implemented in a 76-line shell owner. Its real-source scan and
 embedded multiline fixtures both pass:
 
 ```text
-bash tools/checks/mirbuilder_physical_result_discard_guard.sh -> PASS
 bash tools/checks/current_state_pointer_guard.sh              -> ok
-bash -n tools/checks/mirbuilder_physical_result_discard_guard.sh -> passed
 guard source lines                                           -> 76
 CURRENT_STATE.toml lines                                     -> 120
 ```

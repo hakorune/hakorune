@@ -64,9 +64,6 @@ all touched source/check files < 800 lines
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_lower0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_receipt0_guard.py
 ```
 
 Add focused acyclic/recursive install fixtures and a static census guard.
@@ -96,10 +93,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_root_completion_recursive0_p0 --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_recursive0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_source_bind0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_lower0_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_receipt0_guard.py
 ```
 
 The disconnected legacy recursive publisher remains explicitly allowlisted;

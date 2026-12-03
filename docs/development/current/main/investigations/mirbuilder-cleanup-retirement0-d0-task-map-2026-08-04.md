@@ -474,6 +474,8 @@ behavior remained unchanged. The older design-stop wording is historical;
 do not reopen this already-landed BoxShape row. Its detailed evidence remains
 in `mirbuilder-cleanup-t2-s1-analyzer-mode-i0.md` and Git history.
 
+注記(CD-1): `tools/checks/trivial_canonical_analyzer_mode_guard.sh`(`e75dffb406`) は退役済み。
+
 #### Selected bounded row — `MIRBUILDER-CLEANUP-T3-S0-CANONICAL-SESSION-LIFECYCLE-OBSERVER-RETIRE-R0`
 
 ```text
@@ -824,6 +826,8 @@ tree and its clean parent `2cd880295c0a5de0017d0de6a0cd476541879c2d`. Both
 failed identically at `selected normal lifecycle caller must be exactly one`
 with the same structural census. This is a known parent-baseline failure, not
 evidence produced by this documentation change and not a waiver for P4.
+
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
 
 ### Fixed priority
 

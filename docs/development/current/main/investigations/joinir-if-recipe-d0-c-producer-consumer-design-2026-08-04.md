@@ -152,7 +152,6 @@ Evidence:
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q --lib resolved_lowering -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test --features vm-reference -q --lib resolved_lowering::if_tests -- --test-threads=1
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

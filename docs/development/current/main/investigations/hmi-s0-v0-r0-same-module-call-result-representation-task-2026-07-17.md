@@ -98,7 +98,6 @@ Validation:
 bash apps/same-module-call-result-representation-proof/test.sh
 python3 -m py_compile \
   tools/checks/lib/same_module_call_result_representation_proof.py
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
 cargo check -q
 tools/checks/dev_gate.sh quick
 ```

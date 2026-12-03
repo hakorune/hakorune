@@ -192,14 +192,11 @@ text and fixed anchors, and it never supplies compiler input or semantic
 authority. Stable row IDs are derived from the row kind, path, line, symbol,
 and token. Per-file SHA-256 anchors and the scope digest detect source drift.
 
+注記(CD-1): `tools/checks/manifests/mir_r7_legacy_census_manifest_v1.json`(`e75dffb406`)・`tools/checks/mir_r7_legacy_census_manifest.py`(`e75dffb406`) は退役済み。
+
 Validation evidence:
 
 ```text
-python3 tools/checks/mir_r7_legacy_census_manifest.py --write
-  -> deterministic 248-row manifest
-python3 tools/checks/mir_r7_legacy_census_manifest.py
-  -> ok rows=248 legacy=239 env=5 loop_phi=4
-python3 -m py_compile tools/checks/mir_r7_legacy_census_manifest.py
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
   -> ok
@@ -231,11 +228,7 @@ independent manifest rows: 252
 
 Validation:
 
-```text
-python3 tools/checks/mir_r7_legacy_census_manifest.py --write
-python3 tools/checks/mir_r7_legacy_census_manifest.py
-  -> ok rows=252 legacy=243 env=5 loop_phi=4
-```
+注記(CD-1): `tools/checks/mir_r7_legacy_census_manifest.py`(`e75dffb406`) は退役済み。
 
 This is a census repair only. It does not authorize LegacyCallV0 deletion,
 compatibility migration, a new reader, or a caller-zero claim.

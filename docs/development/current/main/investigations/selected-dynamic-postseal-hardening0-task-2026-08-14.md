@@ -158,10 +158,7 @@ integration is claimed by this task map.
 One stable guard is red at this HEAD and at both `HEAD^` and the G0-G2 close
 commit `8c9b6956d9`:
 
-```text
-bash tools/checks/dynamic_v2_text_scan_admission_authority_guard.sh
--> unexpected caller: src/mir/builder/normal_callable_semantic_loan_port.rs
-```
+注記(CD-1): `tools/checks/dynamic_v2_text_scan_admission_authority_guard.sh`(`e75dffb406`) は退役済み。
 
 This was accepted allowlist drift: the guard encoded the pre-W6
 definition-plus-test caller set and did not admit the landed single production
@@ -260,7 +257,6 @@ route / Recipe / MIR / fixture changes                           = 0
 Closeout evidence (2026-08-14):
 
 ```text
-guard: bash tools/checks/dynamic_v2_text_scan_admission_authority_guard.sh = ok
 guard: bash tools/checks/dynamic_v2_aot_activation_authority_guard.sh      = ok
 guard: bash tools/checks/current_state_pointer_guard.sh                     = ok
 completion clean HEAD b0629d7b7b: cargo test -q --lib completion = 107 passed, 1 failed

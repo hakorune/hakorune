@@ -166,7 +166,6 @@ ROOT0-P0/G0        success/failure matrix and production-zero census
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_plan0_guard.py
 ```
 
 No public ingress, JSON bridge, Raw production consumer, or physical

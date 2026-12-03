@@ -196,7 +196,6 @@ Focused evidence:
 ```text
 cargo test -q --lib indexing::tests
 cargo test -q --lib indexing::static_load_type::tests
-python3 tools/checks/lib/mirbuilder_type_fact_partition_guard.py .
 cargo test -q --features vm-reference --lib static_const_table_load_lowers_to_mir_json_and_vm_value
 cargo check --all-targets
 bash tools/checks/current_state_pointer_guard.sh

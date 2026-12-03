@@ -19,9 +19,7 @@ apps/vm-lim-object-queue-identity-probe/main.hako
 
 Probe command:
 
-```bash
-bash tools/checks/vm_lim_001_object_queue_identity_probe.sh
-```
+注記(CD-1): `tools/checks/vm_lim_001_object_queue_identity_probe.sh`(`e75dffb406`) は退役済み。
 
 The probe is **not** a mimalloc acceptance guard. It is allowed to report the
 known limitation under timeout. If it completes with `summary=ok`, `VM-LIM-001`
@@ -62,9 +60,7 @@ for object-heavy page/facade routes.
 
 Observed on the current branch:
 
-```text
-bash tools/checks/vm_lim_001_object_queue_identity_probe.sh
-```
+注記(CD-1): `tools/checks/vm_lim_001_object_queue_identity_probe.sh`(`e75dffb406`) は退役済み。
 
 Result:
 

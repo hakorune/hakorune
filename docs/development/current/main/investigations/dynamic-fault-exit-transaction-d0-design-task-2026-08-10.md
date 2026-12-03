@@ -874,12 +874,8 @@ cargo test -q --lib completion
 cargo check -q --lib
 
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/dynamic_v2_physical_input_authority_guard.sh
-bash tools/checks/dynamic_v2_callslot_wire_authority_guard.sh
 bash tools/checks/dynamic_v2_vm_nonconsumer_fence_guard.sh
-bash tools/checks/loop_precutover_authority_guard.sh
 bash tools/checks/dynamic_v2_aot_activation_authority_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 git diff --check
 ```
 

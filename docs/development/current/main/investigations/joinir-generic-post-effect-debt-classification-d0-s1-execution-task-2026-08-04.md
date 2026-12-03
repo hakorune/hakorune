@@ -226,7 +226,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib generic_ -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib generic_accepted_plan_reachability_tests -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib generic_stage_observer_tests -- --test-threads=1
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/lib/joinir_logical_demand_contract.sh
 git diff --check
 ```
 

@@ -223,10 +223,7 @@ decision = HAKO-SOURCE-CARRIER-DESIGN-STOP-001
 
 Executable inventory:
 
-```text
-tools/checks/fixtures/source_ast_vocabulary_inventory_v1.json
-bash tools/checks/source_ast_vocabulary_inventory_v1_guard.sh
-```
+注記(CD-1): `tools/checks/fixtures/source_ast_vocabulary_inventory_v1.json`(`e75dffb406`)・`tools/checks/source_ast_vocabulary_inventory_v1_guard.sh`(`e75dffb406`) は退役済み。
 
 The continuation consultation is:
 

@@ -167,6 +167,8 @@ canonical loose-key API = 0
 all manifest files < 800 lines
 ```
 
+注記(CD-1): `tools/checks/lib/cut0_i0_root0_canon0_fixture0_guard.py`(`31c882b690`) は退役済み。
+
 Keep the existing bridge guard as the shared identity/owner census. This
 fixture guard owns aggregate registration, route coverage, non-claim checks,
 and production-caller zero. It must not print fixed claims without measuring
@@ -198,8 +200,6 @@ RUSTFLAGS='-Awarnings' cargo test -q canonical_bridge_fixture0_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q source_bound_package_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q canonical_physical_completion_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q callable_batch_collection_p0 --lib
-python3 tools/checks/lib/cut0_i0_root0_canon0_bridge_guard.py
-python3 tools/checks/lib/cut0_i0_root0_canon0_fixture0_guard.py
 ```
 
 ## Closeout evidence — 2026-07-23

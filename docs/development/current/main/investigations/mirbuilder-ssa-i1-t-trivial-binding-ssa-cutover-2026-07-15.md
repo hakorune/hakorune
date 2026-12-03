@@ -100,6 +100,8 @@ accepted grammar delta = 0
 all source/check files below 800 lines
 ```
 
+注記(CD-1): `tools/checks/lib/resolved_binding_ssa_i1_t.py`(`e75dffb406`) は退役済み。
+
 The helper is wired into the existing private Binding-SSA authority contract;
 no second public guard is introduced.
 
@@ -131,9 +133,6 @@ cargo test -q mir::resolved_control_flow::if_control_tests --lib
 cargo test -q --features vm-reference \
   mir::builder::resolved_lowering::if_tests --lib
   -> 6/6 green
-
-python3 tools/checks/lib/resolved_binding_ssa_i1_t.py .
-  -> green
 
 bash tools/checks/current_state_pointer_guard.sh
   -> green

@@ -347,9 +347,7 @@ cargo build --release --bin hakorune
 cargo test -q source_instance_result_contract --lib
 cargo test -q callable_result_representation --lib
 cargo test -q nested_instance_result_emission --lib
-python3 tools/checks/lib/callable_result_i64_catalog_s0.py
 bash tools/checks/core_method_contract_manifest_guard.sh
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

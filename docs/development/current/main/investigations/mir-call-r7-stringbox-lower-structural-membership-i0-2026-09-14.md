@@ -89,6 +89,8 @@ Evidence collected without a second Cargo process:
   current-change failure, and therefore does not prove the dynamic positive
   or negative membership rows.
 
+注記(CD-1): `tools/checks/hako_mirbuilder_stringbox_structural_membership_guard.sh`(`e75dffb406`) は退役済み。
+
 Closeout remains open until the selected owner can be reached by a focused
 runtime probe. The next action is to recover or isolate that pre-owner
 planner baseline, then rerun phase14/16/17 plus malformed, wrong-class,

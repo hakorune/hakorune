@@ -262,7 +262,6 @@ Verified evidence for the landed slice:
 RUSTFLAGS='-Awarnings' cargo check -q --lib                         green
 RUSTFLAGS='-Awarnings' cargo test -q raw_ --lib -- --test-threads=1 green (176)
 bash tools/checks/current_state_pointer_guard.sh                  green
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_owner0_eligibility0_s0_guard.py green
 ```
 
 The explicit negative/retention fixture matrix and manifest guard are now

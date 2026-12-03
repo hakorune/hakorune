@@ -79,7 +79,6 @@ Related:
 - active AOT lowering fact is now pinned separately:
   - direct MIR still contains generic `RuntimeDataBox.set(...)`
   - the built AOT object/entry IR still calls `nyash.array.set_his`
-  - guard: `tools/smokes/v2/profiles/integration/phase137x/phase137x_direct_emit_array_store_string_contract.sh`
 - latest `perf-observe` reread on `kilo_micro_array_string_store` still ranks publication/capture first:
   - `issue_fresh_handle: 16.60%`
   - `freeze_owned_bytes: 13.31%`

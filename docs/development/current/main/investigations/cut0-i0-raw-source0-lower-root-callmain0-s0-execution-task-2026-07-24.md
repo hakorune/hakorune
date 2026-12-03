@@ -135,7 +135,6 @@ lines):
 src/mir/compiler/raw_root_callable_main.rs
 src/mir/compiler/raw_root_callable_main_p0.rs
 src/mir/builder/raw_root_physical/callable_main_terminal.rs
-tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_callmain0_guard.py
 ```
 
 Make only narrow handoff edits in:

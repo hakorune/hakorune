@@ -104,8 +104,6 @@ not current-change failures.
 Structural results:
 
 ```text
-bash tools/checks/rust_mirbuilder_callable_loop_source_facts_issuer_p0_guard.sh  PASS
-tools/checks/rust_mirbuilder_callable_loop_root_unpublished_scope_i0_guard.sh    PASS
 git diff --check                                                        PASS
 ```
 

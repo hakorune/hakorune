@@ -304,6 +304,8 @@ all modified/new source/check files                 < 800 lines
 Extend `tools/checks/lib/entry_result_projection0_s3_execution_guard.py` or an
 imported Python helper. Do not add a shell wrapper.
 
+注記(CD-1): `tools/checks/lib/entry_result_projection0_s3_execution_guard.py`(`2edbb14261`) は退役済み。
+
 ## Immediate continuation
 
 ```text

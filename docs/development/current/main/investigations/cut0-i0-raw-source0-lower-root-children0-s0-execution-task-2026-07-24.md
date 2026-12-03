@@ -239,7 +239,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_root_children --lib -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_children0_guard.py
 ```
 
 All touched source/check files must remain below 800 lines.

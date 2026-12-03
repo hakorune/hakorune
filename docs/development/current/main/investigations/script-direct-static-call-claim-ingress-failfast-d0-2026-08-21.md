@@ -186,7 +186,6 @@ Evidence on the active branch:
 CARGO_BUILD_JOBS=4 cargo check --lib -q                         PASS
 cargo test ... peek_validates_without_entering_in_flight       PASS (1)
 cargo test ... ledger_rejects_unlocated_context_before_descent  PASS (1)
-bash tools/checks/script_direct_static_target_guard.sh          PASS
 git diff --check                                                PASS
 bash tools/checks/current_state_pointer_guard.sh                PASS
 ```

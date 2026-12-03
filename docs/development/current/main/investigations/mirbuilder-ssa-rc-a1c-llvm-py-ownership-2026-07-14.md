@@ -90,7 +90,6 @@ cargo test -q --lib ownership_backend_capability -- --nocapture
 cargo test -q --lib ownership_transport_round_trips_with_exact_boxref_witness -- --nocapture
 cargo test -q --lib backend_core_ops -- --nocapture
 cargo test -q -p nyash_kernel handle_lifecycle -- --nocapture
-bash tools/checks/resolved_region_flow_authority_guard.sh
 cargo build --release --bin hakorune
 tools/checks/dev_gate.sh quick
 ```

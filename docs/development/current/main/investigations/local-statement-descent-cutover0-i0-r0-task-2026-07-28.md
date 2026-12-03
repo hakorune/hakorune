@@ -196,9 +196,7 @@ uncovered failure boundary.
 
 Update:
 
-```text
-tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0_stmt0.py
-```
+注記(CD-1): `tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0_stmt0.py`(`e75dffb406`) は退役済み。
 
 Retire assertions requiring:
 
@@ -241,10 +239,7 @@ retry / fallback / AST-reconstruction absence
 
 The public EXPR0 entry is currently red before reaching Local:
 
-```text
-python3 tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0.py
--> BIN0-I0 raw implementation: expected=1 actual=0
-```
+注記(CD-1): `tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0.py`(`e75dffb406`) は退役済み。
 
 This is pre-existing unrelated Binary guard drift. Do not repair Binary,
 ShortCircuit, Assignment, Return, If, or Loop in this cell, and do not claim
@@ -264,9 +259,7 @@ Do not create a new guard or public wrapper for this cell.
 
 Extend:
 
-```text
-tools/checks/mirbuilder_inplace_replacement_guard.sh
-```
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
 
 Require:
 
@@ -350,7 +343,6 @@ cargo test -q mir::builder::control_flow::plan::parts::stmt::tests --lib
 PYTHONPATH=tools/checks/lib python3 -c \
   'from pathlib import Path; from callable_result_i0_site0_r0_expr0_spine0_stmt0 import check_lcl0_s0; root=Path("."); print(check_lcl0_s0(root, (root/"src/mir/builder/located_legacy_lowering.rs").read_text()))'
 
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

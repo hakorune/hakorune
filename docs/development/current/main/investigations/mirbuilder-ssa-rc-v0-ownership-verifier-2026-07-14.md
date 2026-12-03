@@ -41,11 +41,6 @@ managed call ownership without a sealed ABI witness
 cargo test -q ownership_ssa::tests -- --nocapture
   17/17 green
 
-bash tools/checks/resolved_region_flow_authority_guard.sh
-  ownership profile 17/17 green
-  production verifier callers 0
-  authority guard green
-
 cargo build --release --bin hakorune
   green (existing warnings only)
 

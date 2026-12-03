@@ -319,10 +319,8 @@ Delivered evidence:
 
 ```text
 fixture:
-  tools/checks/fixtures/mirbuilder_fsession_census_v1.json
 
 validator:
-  python3 tools/checks/lib/mirbuilder_fsession_census.py
 
 sealed current inventory:
   41 expanded prepare/restore leaf surfaces
@@ -770,12 +768,11 @@ scope/debug clears, preserved BoxCompilationContext three-clear/three-retain
 behavior, absence of `saved_function_state`, and no metadata-origin lifecycle
 repair.
 
+注記(CD-1): `tools/checks/fixtures/mirbuilder_fsession_direct_access_pre_s0b_v1.json`(`e75dffb406`) は退役済み。
+
 Closeout evidence:
 
 ```text
-python3 tools/checks/lib/mirbuilder_fsession_census.py
-python3 tools/checks/lib/mirbuilder_fsession_direct_access_inventory.py
-python3 tools/checks/lib/mirbuilder_fsession_direct_access_inventory_tests.py
 cargo test -q --lib function_session
 cargo check --all-targets -q
 bash tools/checks/current_state_pointer_guard.sh
@@ -1113,6 +1110,8 @@ Copy, PHI, Call, and FieldGet. The fixture is a source inventory, not a runtime
 timing proof; it does not change `TypeContext`, a producer, or any consumer.
 The existing PHI-specific inventory remains separate. Its stale raw-origin
 literal check is recorded as guard maintenance, not as a PHI semantic drift.
+
+注記(CD-1): `tools/checks/lib/mirbuilder_type_fact_producer_inventory.py`(`0d265158ba`) は退役済み。
 
 #### `FACT0-P0-T0` — next code-facing row
 

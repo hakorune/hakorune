@@ -6,7 +6,8 @@ Decision: D′ — one function-owned Binding SSA value authority
 Machine table:
 `../../../../../tools/checks/fixtures/canonical_ssa_seam_inventory_v1.json`
 Validator:
-`../../../../../tools/checks/lib/resolved_binding_ssa_inventory.py`
+
+注記(CD-1): `tools/checks/fixtures/canonical_ssa_seam_inventory_v1.json`(`e75dffb406`) は退役済み。
 
 ## Purpose
 

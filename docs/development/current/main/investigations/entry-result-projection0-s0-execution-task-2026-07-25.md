@@ -184,7 +184,6 @@ exit or backend caller. Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_result -- --test-threads=1
   5 passed
 
-python3 tools/checks/lib/entry_result_projection0_contract0_guard.py
   one_projection=1 typed_faults=1 no_exit=1 legacy_callers=0 below_800=1
 ```
 
@@ -205,7 +204,6 @@ Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_selection -- --test-threads=1
   2 passed
 
-python3 tools/checks/lib/entry_result_projection0_selection0_guard.py
   one_producer=1 sealed_manifest=1 no_backend_scan=1 no_exit=1 below_800=1
 ```
 
@@ -225,7 +223,6 @@ Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_thunk -- --test-threads=1
   2 passed
 
-python3 tools/checks/lib/entry_result_projection0_source_entry0_guard.py
   one_handoff=1 typed_result=1 no_backend_scan=1 no_exit=1 below_800=1
 ```
 
@@ -246,7 +243,6 @@ Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_physical -- --test-threads=1
   2 passed
 
-python3 tools/checks/lib/entry_result_projection0_physical_thunk0_guard.py
   one_handoff=1 backend_neutral=1 no_module=1 no_status=1 below_800=1
 ```
 
@@ -266,7 +262,6 @@ Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_reference -- --test-threads=1
   4 passed
 
-python3 tools/checks/lib/entry_result_projection0_vm_reference0_guard.py
   pure_projection=1 typed_matrix=1 no_vm_execution=1 no_exit=1 below_800=1
 ```
 
@@ -287,7 +282,6 @@ Focused evidence:
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_ny_main -- --test-threads=1
   1 passed
 
-python3 tools/checks/lib/entry_result_projection0_exe_aot0_guard.py
   status_only=1 normalized=1 no_legacy_helper=1 no_mock=1 below_800=1
 ```
 
@@ -307,7 +301,6 @@ retirement remain explicitly unclaimed.
 Focused evidence:
 
 ```text
-python3 tools/checks/lib/entry_result_projection0_parity_g0_guard.py
   one_projection=1 one_selection=1 no_new_callers=1 no_fallback=1 below_800=1
 
 bash tools/checks/current_state_pointer_guard.sh

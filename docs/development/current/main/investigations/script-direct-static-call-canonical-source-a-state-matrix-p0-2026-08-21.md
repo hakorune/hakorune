@@ -256,7 +256,6 @@ Acceptance for this docs-only P0:
   recorded as the next observation-D0 prerequisite; duplicate primitive-field
   pairing is not accepted;
 - `bash tools/checks/current_state_pointer_guard.sh` — PASS;
-- `bash tools/checks/routing_classification_completeness_guard.sh` — PASS;
 - `git diff --check` — PASS;
 - no code, fixture, Recipe, Join, physical, fallback, or production change was
   opened by this P0.

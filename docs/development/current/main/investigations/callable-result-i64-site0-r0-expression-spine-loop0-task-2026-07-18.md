@@ -889,6 +889,8 @@ Use one reusable subchecker
 `tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0_loop0.py`, invoked by
 the existing expression-spine guard. Do not add a new shell/manifest family.
 
+注記(CD-1): `tools/checks/lib/callable_result_i0_site0_r0_expr0_spine0_loop0.py`(`5d6655c3ae`) は退役済み。
+
 ```text
 uniform call-source vocabulary owners = 1
 call-bearing variants with source = 4/4

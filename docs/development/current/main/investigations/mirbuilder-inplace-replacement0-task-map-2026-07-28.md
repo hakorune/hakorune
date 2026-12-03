@@ -812,7 +812,6 @@ manifest:
   docs/development/current/main/design/fixtures/mirbuilder-inplace-replacement-v1.tsv
 
 shared guard:
-  tools/checks/mirbuilder_inplace_replacement_guard.sh
 ```
 
 Create both in the first callable-draft cutover series and register the shared

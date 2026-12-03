@@ -14,7 +14,6 @@ Related:
 - `tools/checks/lib/headerport_header_reader_census.py`
 - `tools/checks/lib/headerport_authority_erasure_guard.py`
 - `tools/checks/lib/headerport_method_tail_compat_guard.py`
-- `tools/checks/lib/cut0_s0_guard.py`
 
 ## Accepted decisions
 
@@ -527,7 +526,6 @@ external-commit consumers remain zero.
 Evidence:
 
 ```text
-python3 tools/checks/lib/cut0_s0_guard.py = green
 cargo test -q completed_candidate_drains_to_typed_candidate_without_rebuilding_state --lib = green
 cargo test -q finalizer_ --lib = green (6 tests)
 cargo test -q successful_candidate_handoff_preserves_the_same_complete_state --lib = green
@@ -561,7 +559,6 @@ Evidence:
 
 ```text
 cargo test -q module_compat_raw_ledger --lib = green (4 tests)
-python3 tools/checks/lib/cut0_s0_compat_guard.py = green
 python3 tools/checks/lib/headerport_route_inventory_guard.py . = green
 ```
 
@@ -599,7 +596,6 @@ Evidence:
 
 ```text
 cargo test -q module_invocation_cut0_p0 --lib = green (2 tests)
-python3 tools/checks/lib/cut0_p0_guard.py = green
 ```
 
 The next code-facing row is `CUT0-I0`. Production capture/commit and atomic

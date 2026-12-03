@@ -59,8 +59,6 @@ the guard in `docs/tools/check-scripts-index.md`, and run:
 
 ```bash
 bash tools/checks/hako_parser_numeric_scan_carrier_parameter_i0_guard.sh
-bash tools/checks/hako_parser_rich_body_h2_s2_r0_guard.sh
-bash tools/checks/hako_parser_box_declaration_h1_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/naming_charter_guard.sh
 ```

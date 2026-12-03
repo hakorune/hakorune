@@ -307,8 +307,6 @@ Closeout evidence:
 
 ```text
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_identity_p0 --lib = 4 passed
-python3 tools/checks/lib/cut0_i0_id0_s0_guard.py = green
-python3 tools/checks/lib/cut0_i0_t_prime_r1_guard.py = green
 ```
 
 The production vocabulary has zero shell, collector, receipt, compiler, or
@@ -338,9 +336,6 @@ Closeout evidence:
 
 ```text
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_brand_p0 --lib = 4 passed
-python3 tools/checks/lib/cut0_i0_id0_p0_guard.py = green
-python3 tools/checks/lib/cut0_i0_id0_s0_guard.py = green
-python3 tools/checks/lib/cut0_i0_t_prime_r1_guard.py = green
 ```
 
 The disconnected owner-chain vocabulary now carries one opaque brand through
@@ -371,8 +366,6 @@ Closeout evidence:
 
 ```text
 RUSTFLAGS='-Awarnings' cargo test module_invocation_collect0_s0_p0 --lib = 3 passed
-python3 tools/checks/lib/cut0_i0_collect0_s0_guard.py = green
-python3 tools/checks/lib/cut0_i0_id0_p0_guard.py = green
 ```
 
 `RawInvocationSourceProofV1` now owns a sealed raw expansion ledger and
@@ -409,7 +402,6 @@ Closeout evidence:
 ```text
 RUSTFLAGS='-Awarnings' cargo test -q callable_batch_collection_p0 --lib = 6 passed
 RUSTFLAGS='-Awarnings' cargo test -q callable_module_transaction --lib = 13 passed
-python3 tools/checks/lib/cut0_i0_collect0_batch0_guard.py = green
 RUSTFLAGS='-Awarnings' cargo check -q --lib = green
 ```
 
@@ -452,7 +444,6 @@ Closeout evidence:
 ```text
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_session_p0 --lib = 6 passed
 RUSTFLAGS='-Awarnings' cargo check -q --lib = green
-python3 tools/checks/lib/cut0_i0_session0_guard.py = green
 python3 tools/checks/current_state_pointer_guard.py = green
 ```
 
@@ -513,7 +504,6 @@ finalization, publication, or CUT0 wiring.
 Guard and focused tests are green:
 
 ```text
-bash tools/checks/lib/cut0_i0_root0_brand0_guard.py
 RUSTFLAGS='-Awarnings' cargo test -q module_invocation_brand_p0 --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_expansion_receipt_ledger_tests --lib
 ```

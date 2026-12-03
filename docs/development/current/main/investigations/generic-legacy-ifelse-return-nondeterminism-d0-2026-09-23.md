@@ -124,3 +124,5 @@ reproduction (HEAD 197ea80fa4, target/debug/hakorune):
 - Non-claims kept: no legacy fallback restored, no production
   switch, no cutover, no corpus re-census beyond the 4 held rows,
   no S6E/S0 closeout claim.
+
+注記(CD-1): `tools/checks/generic_ifelse_return_signature_determinism_guard.sh`(`e75dffb406`) は退役済み。

@@ -211,6 +211,8 @@ post-facts tail/operand disagreement hard-rejects with
   and the 3-file count check was never updated. Reproduced on the
   parent commit `f803b2bf7e` with this slice's changes stashed.
 
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
+
 ### Bounded numeric contract
 
 The i64 lane parity fact holds for all admitted operands: dynamic

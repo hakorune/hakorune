@@ -572,9 +572,7 @@ AST or re-pairable sites. No implementation starts before this decision.
 After D0-A/B/C, bind the six original C0 rows to exact owner files, positive
 and negative test files, and one reusable guard:
 
-```text
-tools/checks/normal_root_execution_reference_route_guard.sh
-```
+注記(CD-1): `tools/checks/normal_root_execution_reference_route_guard.sh`(`e75dffb406`) は退役済み。
 
 The guard must prove: production parser surface issuer=1; policy consumer=1;
 AST inventory production caller=0; `PreparedNormalSourcePlanInputV1::new` and

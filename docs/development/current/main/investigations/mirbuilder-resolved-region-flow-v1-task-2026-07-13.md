@@ -602,7 +602,6 @@ focused tests:
   6 passed
 
 reusable guard:
-  tools/checks/resolved_region_flow_authority_guard.sh
   summary=ok
 
 behavior/planner/lower connection:

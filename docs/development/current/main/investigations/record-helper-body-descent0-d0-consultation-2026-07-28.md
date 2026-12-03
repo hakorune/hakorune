@@ -382,7 +382,6 @@ src/mir/builder/calls/method_call_descent_tests.rs
 Strengthen the existing real production fixture rather than adding another:
 
 ```text
-tools/checks/impl/k2_wide_allocator_record_construction_read_guard.sh
   normal CLI -> MIR JSON
   helper prefix statement is exercised
   inline result reaches the caller's one real Return
@@ -499,9 +498,6 @@ cargo test -q record_helper_args --lib
 cargo test -q method_call --lib
 
 python3 \
-  tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_route0.py
-bash tools/checks/impl/k2_wide_allocator_record_construction_read_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 
 git diff --check
@@ -543,7 +539,6 @@ descent cutover would change accepted behavior and is forbidden.
 Do not create a new parity family.
 
 ```text
-tools/checks/impl/k2_wide_allocator_record_construction_read_guard.sh
   real Main.make(meta) helper
   normal CLI -> MIR JSON
   no record NewBox / FieldGet

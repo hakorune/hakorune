@@ -233,6 +233,8 @@ check -q`, rustfmt check on touched Rust files, `git diff --check`,
 file `<800`-line check. A failed fast gate stops the row; do not add a new
 fixture or fallback to make the gate green.
 
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Explicit non-claims
 
 ```text

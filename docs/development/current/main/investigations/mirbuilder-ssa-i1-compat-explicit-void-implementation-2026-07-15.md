@@ -92,7 +92,6 @@ All modified source/check files remain below 800 lines. The largest are:
 
 ```text
 src/mir/resolved_value_profile/analyzer.rs                  603
-tools/checks/lib/resolved_trivial_owner_profile.py          476
 src/mir/resolved_value_profile/tests.rs                     450
 src/mir/builder/resolved_lowering/void_tests.rs             277
 ```

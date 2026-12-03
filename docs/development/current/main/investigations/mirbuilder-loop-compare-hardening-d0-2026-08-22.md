@@ -40,6 +40,8 @@ Independent evidence on the I0 implementation:
     bash tools/checks/rust_mirbuilder_loop_compare_connect0_guard.sh
       -> green: one selected I9 writer caller, Dynamic-only V13 commit, no legacy fallback
 
+注記(CD-1): `tools/checks/rust_mirbuilder_loop_compare_connect0_guard.sh`(`0848487899`) は退役済み。
+
     CARGO_BUILD_JOBS=4 cargo test --profile quick --lib selected_dynamic_physical_emitter
       -> 10 passed; existing compiler warnings are baseline and unrelated to this card
 

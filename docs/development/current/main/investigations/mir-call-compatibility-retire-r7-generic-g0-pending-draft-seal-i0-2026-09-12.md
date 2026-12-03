@@ -78,6 +78,8 @@ Implementation landed at `cfac081b7b` and is pushed to
 `src/mir/builder/resolved_lowering/mod.rs`, and the new
 `tools/checks/rust_mirbuilder_r7_generic_g0_pending_draft_seal_guard.sh`.
 
+注記(CD-1): `tools/checks/rust_mirbuilder_r7_generic_g0_pending_draft_seal_guard.sh`(`824257e948`) は退役済み。
+
 `CARGO_BUILD_JOBS=2 cargo test --profile quick --lib generic_g0` passed with
 78 passed, 0 failed, and 1 ignored. The existing normal-package Generic G0
 caller still reaches the existing terminal, and the physical canary reaches

@@ -166,6 +166,8 @@ V0 marker readers (exact):
 - `tools/checks/docs_slim_001_archive_policy_guard.sh` — asserts the
   `design-registry-v0:begin` marker.
 
+注記(CD-1): `tools/checks/docs_slim_001_archive_policy_guard.sh`(`e75dffb406`) は退役済み。
+
 Consumer/guard entrypoints: the inventory's `design_registry`
 section feeds `--check --strict` (violation: unregistered > baseline,
 strict-mode leftovers); the archive-policy guard asserts the marker
@@ -299,7 +301,6 @@ Required gates:
 ```bash
 python3 tools/docs/design_registry.py check
 python3 tools/docs/repository_artifact_lifecycle_inventory.py --check
-bash tools/checks/docs_slim_001_archive_policy_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 tools/checks/dev_gate.sh quick
 ```
@@ -450,7 +451,6 @@ Gates:
 ```text
 python3 tools/docs/design_registry.py check                      → 676 rows, 0 violations
 python3 tools/docs/...inventory.py --check                       → inventory current
-bash tools/checks/docs_slim_001_archive_policy_guard.sh          → ok
 bash tools/checks/current_state_pointer_guard.sh                 → ok
 tools/checks/dev_gate.sh quick                                   → 1 red
 ```

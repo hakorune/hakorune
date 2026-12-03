@@ -59,6 +59,8 @@ The exact owners are `parameter_syntax_records_v1.hako`,
 raw `"Ordinary"` / `"Take"` comparison exists outside the issuer and no
 consumer uses `sealed_token()`.
 
+注記(CD-1): `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh`(`e75dffb406`) は退役済み。
+
 ## Nonclaims
 
 ```text
@@ -87,13 +89,7 @@ R0a is closed behavior-neutrally:
 
 Evidence:
 
-```text
-bash tools/checks/hako_parser_parameter_list_h2_s1_guard.sh
-  -> summary=ok
-  -> raw_transfer_string_authority=0
-  -> untyped_parameter_explicit_absence=1
-  -> take_syntax_construction=0
-```
+注記(CD-1): `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh`(`e75dffb406`) は退役済み。
 
 R0a did not make the builder a parser provenance authority. The following R0b
 therefore bound the list seal to the exact parser session and method while
@@ -118,13 +114,7 @@ R0b is closed:
 
 Focused evidence:
 
-```text
-bash tools/checks/hako_parser_parameter_list_h2_s1_guard.sh
-  -> summary=ok
-  -> builder_as_parameter_brand=0
-  -> parser_session_method_coseal=1
-  -> partial_product_publication=0
-```
+注記(CD-1): `tools/checks/hako_parser_parameter_list_h2_s1_guard.sh`(`e75dffb406`) は退役済み。
 
 The next row is `PARSER-CALLABLE-PARAMETER-SOURCE-RECUT-R0`. It is a Rust
 owner split only; Take, Home, resolver demand, Recipe, and production remain

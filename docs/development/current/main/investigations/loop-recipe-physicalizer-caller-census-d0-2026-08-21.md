@@ -152,4 +152,3 @@ Stop and remain `NoSafeSlice` if any of the following is observed:
 - `src/mir/builder/resolved_lowering/README.md`
 - `src/mir/compiler/README.md`
 - `docs/reference/mir/loop-recipe-contract.md`
-- `tools/checks/loop_physical_transfer_authority_guard.sh`

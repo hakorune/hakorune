@@ -86,6 +86,8 @@ Stop:
 - `tools/checks/rust_mirbuilder_generic_g0_normal_package_consumer_i0_guard.sh`,
   `tools/checks/current_state_pointer_guard.sh`, and `git diff --check`: pass.
 
+注記(CD-1): `tools/checks/rust_mirbuilder_generic_g0_normal_package_consumer_i0_guard.sh`(`824257e948`) は退役済み。
+
 The config handoff is behavior-preserving: selected first-family production
 cutovers receive the already-captured invocation config, while old direct test
 helpers retain their compatibility snapshot wrapper. The same `537e5e20fe`

@@ -499,7 +499,6 @@ message.
     in the direct exact representative EXE by method, receiver origin, index
     facts, extent facts, and CFG safety
   - implemented tool:
-    `tools/allocator/direct_array_load_residue_inventory.py`
   - target calls observed after MIM-061:
     `HakoAllocObjectLifecycleFacade.objectLifecycleReleaseBlock/2`,
     `HakoAllocObjectLifecyclePageQueue.selectPage/0`, and
@@ -1573,6 +1572,8 @@ message.
     external hakmem compatibility remains available only as a probe-only
     LD_PRELOAD sample. It does not prove or open provider-backed replacement.
 
+注記(CD-1): `tools/allocator/hako_mimalloc_hakmem_ldpreload_bench_pilot.py`(`628ea6be17`) は退役済み。
+
 - [x] MIM-137: provider package 3-way comparison ladder
   - output:
     add a reusable no-replacement 3-way comparison ladder for Hako exact-EXE,
@@ -1836,6 +1837,8 @@ message.
     product provider activation, production replacement, hook installation,
     production global allocator default, and winner claim remain closed
 
+注記(CD-1): `tools/allocator/hakozuna_mixed_ws_ldpreload_compare.py`(`628ea6be17`) は退役済み。
+
 - [x] MIM-144: external hakmem corpus route for provider replacement ladder
   - output:
     allow the no-product-default provider replacement decision ladder to run
@@ -1880,6 +1883,8 @@ message.
     activation, no production replacement, no hook installation, and no
     production global allocator default
 
+注記(CD-1): `tools/allocator/provider_replacement_decision_pair_compare.py`(`e75dffb406`) は退役済み。
+
 - [x] MIM-146: provider package export bundle for allocator team handoff
   - output:
     create a distribution directory and zip archive from an existing provider
@@ -1910,6 +1915,8 @@ message.
     1000 128 42` produced `shim_provider_bind_success=1`,
     `shim_provider_alloc_count=581`, `shim_provider_free_count=580`,
     `shim_runtime_real_fallback_count=0`, and `shim_pointer_table_overflow=0`
+
+注記(CD-1): `tools/allocator/provider_package_export_bundle.py`(`e75dffb406`) は退役済み。
 
 ### Next Cleanup TODO
 
@@ -3069,7 +3076,6 @@ hako_exe_memory_runner:
 
 mir tools:
   tools/allocator/mir_callsite_copy_attribution.py
-  tools/allocator/hako_mimalloc_small_alloc_helper_copy_family_probe.py
 ```
 
 Before source edit:
@@ -3177,6 +3183,8 @@ next_task=MIM-008_or_MIM-009_cleanup_then_resume_owner_selection
   `bash tools/checks/k2_wide_phase296x_post_directarray_remaining_direct_path_surface_check_guard.sh`
 - Current pointer guard:
   `bash tools/checks/current_state_pointer_guard.sh`
+
+注記(CD-1): `tools/checks/k2_wide_phase296x_mimalloc_source_level_owner_refresh_guard.sh`(`628ea6be17`)・`tools/checks/k2_wide_phase296x_post_directarray_remaining_direct_path_surface_check_guard.sh`(`628ea6be17`) は退役済み。
 
 ### MIM-011 Evidence
 

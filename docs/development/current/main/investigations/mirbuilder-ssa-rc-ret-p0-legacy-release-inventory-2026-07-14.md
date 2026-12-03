@@ -31,11 +31,10 @@ reinterpret that caller; SSA-I1 owns the atomic caller-zero cutover.
 
 ## Artifacts
 
-- `tools/checks/fixtures/legacy_release_strong_inventory_v1.json`
-- `tools/checks/lib/resolved_ownership_legacy_release_inventory.py`
-- `tools/checks/lib/resolved_ownership_legacy_release_contract.sh`
 - private connection beneath
   `tools/checks/lib/resolved_binding_ssa_contract.sh`
+
+注記(CD-1): `tools/checks/lib/resolved_binding_ssa_contract.sh`(`e75dffb406`) は退役済み。
 
 The historical 92-row canonical SSA seam inventory remains unchanged. No new
 public guard was added, and the bounded public authority guard did not grow.

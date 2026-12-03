@@ -468,9 +468,7 @@ cargo check -q
 
 Run the reusable authority guard:
 
-```bash
-bash tools/checks/resolved_region_flow_authority_guard.sh
-```
+注記(CD-1): `tools/checks/resolved_region_flow_authority_guard.sh`(`e75dffb406`) は退役済み。
 
 If new structural assertions are required, extend that reusable guard or its
 existing library implementation. Do not add a dedicated

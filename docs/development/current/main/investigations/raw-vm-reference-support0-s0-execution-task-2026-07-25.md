@@ -356,7 +356,6 @@ Use the row's final file names after proof reclassification:
 cargo check --lib
 cargo check --lib --features vm-reference
 cargo test --lib raw_vm_reference
-python3 tools/checks/lib/entry_result_projection0_s3_owner_guard.py
 python3 <supported-reference-proof> \
   --binary <vm-reference-binary> \
   --disabled-binary <default-binary>

@@ -243,6 +243,8 @@ plus its stable index entry and one focused positive/negative invocation. Keep
 the script below 760 lines and leave all compiler source, fixtures, semantic
 receipts, fallback, and production selection untouched.
 
+注記(CD-1): `tools/checks/routing_classification_completeness_guard.sh`(`e75dffb406`) は退役済み。
+
 Non-claims: no cohort admission, parser/source change, semantic package,
 resolver/Recipe/Join/physical Call, raw retirement, ABI/backend change, or
 performance claim. A guard pass is review evidence only.
@@ -257,6 +259,8 @@ performance claim. A guard pass is review evidence only.
 - `bash tools/checks/current_state_pointer_guard.sh` and `git diff --check`
   pass. No compiler, fixture, semantic receipt, fallback, or production route
   was changed by this tooling slice.
+
+注記(CD-1): `tools/checks/routing_classification_completeness_guard.sh`(`e75dffb406`) は退役済み。
 
 The next semantic row remains
 `CALLABLE-COMPATIBILITY-COHORT-STATE-CENSUS-D0`; its missing issuer/consumer

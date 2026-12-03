@@ -66,6 +66,5 @@ All new or modified source/check files remain below 800 lines.
 RUSTFLAGS='-Awarnings' cargo test -q --lib source_entry_projection -- --test-threads=1
   3 passed
 
-python3 tools/checks/lib/entry_result_projection0_s1_projection_consume_guard.py
   one_prepare=1 one_commit=1 carrier_retained=1 no_backend=1 below_800=1
 ```

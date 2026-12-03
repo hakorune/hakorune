@@ -82,3 +82,5 @@ collision exclusion, both owner families, catalog lifetime, and caller census.
 - Production owners remain below the 760-line split trigger. Physical raw
   consumption still uses the explicitly retained compatibility probe and is
   the subject of a separate BoxShape cutover row.
+
+注記(CD-1): `tools/checks/brand_constructor_source_relation_guard.sh`(`e75dffb406`) は退役済み。

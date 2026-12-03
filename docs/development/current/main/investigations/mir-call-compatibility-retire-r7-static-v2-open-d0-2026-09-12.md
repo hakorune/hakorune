@@ -95,7 +95,6 @@ Passed:
 ```text
 bash tools/build_hako_llvmc_ffi.sh
 python3 lang/c-abi/tests/static_v2_session_test.py target/release/libhako_llvmc_ffi.so
-bash tools/checks/llvm_compile_options_contract_smoke.sh
 bash tools/checks/mir_call_static_v2_open_contract_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 RUST_MIN_STACK=16777216 \

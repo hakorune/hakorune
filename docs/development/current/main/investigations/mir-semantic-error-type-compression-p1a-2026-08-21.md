@@ -114,6 +114,8 @@ added by this row. The compatibility cohort census remains an independent
   named detached-kernel outer boundary. No common port, loan, manifest,
   compatibility route, semantic receipt, or production switch changed.
 
+注記(CD-1): `tools/checks/script_direct_static_target_guard.sh`(`e75dffb406`) は退役済み。
+
 P1A is a BoxShape refactor only. The next design stop is
 `CALLABLE-COMPATIBILITY-COHORT-STATE-CENSUS-D0`; its missing source issuer and
 named consumer remain `NoSafeSlice`.

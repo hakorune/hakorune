@@ -40,9 +40,6 @@ cargo test -q --features vm-reference ownership_forwarding_tests -- --nocapture
 
 cargo test -q --features vm-reference frame_transaction_tests -- --nocapture
   6 passed
-
-bash tools/checks/lib/resolved_binding_ssa_contract.sh
-  green
 ```
 
 Focused fixtures cover both diamond predecessors, foreign-owner rejection, and

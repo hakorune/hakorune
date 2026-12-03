@@ -134,7 +134,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_source_lower0_s0 --lib -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_s0_guard.py
 ```
 
 The guard must also verify that no public executor or Raw production caller

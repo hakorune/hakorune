@@ -159,6 +159,8 @@ rescan, or requires semantic growth in a source already at the 760/800 limit.
 - `git diff --check` — passed; all touched Rust owners remain below the
   760-line design trigger and 800-line hard stop.
 
+注記(CD-1): `tools/checks/script_direct_static_canonical_source_a_carrier_guard.sh`(`2edbb14261`)・`tools/checks/routing_classification_completeness_guard.sh`(`e75dffb406`) は退役済み。
+
 The compiler request now owns the move-only carrier. Main/Callable and Script
 all close it at an explicit no-A boundary; no A issuer, Recipe, Join, physical
 Call, fallback, compatibility/raw retirement, production switch, or

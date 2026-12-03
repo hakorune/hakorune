@@ -84,7 +84,6 @@ not authorities for the resolved candidate.
 
 ```text
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 focused DirectAccum/physicalizer/resolved-lowering tests
 candidate abort + fresh-session reuse test
 RUSTFLAGS='-Awarnings' cargo check -q

@@ -279,7 +279,6 @@ Closed evidence:
 cargo test -q progression_role --lib
   8 passed
 
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
   c0_candidate_capture=green
   c0_acceptance_widening=0
   c0_product_path_connection=0
@@ -380,7 +379,6 @@ Evidence:
 cargo test -q progression_role --lib
   15 passed
 
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
   c1_closed_anchor_policy=green
   c1_record_proof_outcome=unique
   c1_product_path_connection=0

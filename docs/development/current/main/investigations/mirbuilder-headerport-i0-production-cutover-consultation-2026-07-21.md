@@ -671,6 +671,8 @@ consumer count at zero. The focused P0 guard is
 `tools/checks/lib/rewrite_header_p0_guard.py`; it fixes the 0/1/>1 candidate,
 arity, gate, primitive, and no-retry matrix without adding a production route.
 
+注記(CD-1): `tools/checks/lib/rewrite_header_p0_guard.py`(`0d265158ba`) は退役済み。
+
 ## M-root-prime decision lock and task order
 
 The external design review resolves the I0 wiring stop. `Main` is not one

@@ -43,6 +43,8 @@ Delete exactly:
 3. the stale `function-body-program-wrapper` evidence in
    `tools/checks/fixtures/resolved_lowering_ingress_inventory_v1.json`.
 
+注記(CD-1): `tools/checks/fixtures/resolved_lowering_ingress_inventory_v1.json`(`e75dffb406`) は退役済み。
+
 Historical archived inventories remain unchanged. No production lowering
 route or AST shape is changed.
 

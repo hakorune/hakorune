@@ -139,7 +139,6 @@ Focused evidence:
 cargo check --profile quick --lib                         PASS
 cargo test --profile quick --lib compare_i64_writer      3 passed
 cargo test --profile quick --lib loop_recipe_physicalizer 36 passed
-tools/checks/rust_mirbuilder_loop_compare_strict_writer_p0_guard.sh PASS
 ```
 
 No dispatcher, production caller, result-ledger reservation, fallback

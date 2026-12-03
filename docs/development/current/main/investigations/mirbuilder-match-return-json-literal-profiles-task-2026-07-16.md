@@ -390,8 +390,6 @@ src/mir/builder/control_flow/plan/facts/reject_reason.rs when taxonomy changes
 docs/development/current/main/design/fixtures/rust-lifecycle/
   mirbuilder-match-return-facts-rust-oracle-v0.json
   mirbuilder-match-return-facts-token-snapshot-hako-adoption-decision-v0.json
-tools/checks/rust_lifecycle_mirbuilder_match_return_facts_parity_gate.sh
-tools/checks/rust_lifecycle_mirbuilder_match_return_facts_token_snapshot_hako_adoption_decision_guard.sh
 focused source fixture/gate
 ```
 
@@ -427,8 +425,6 @@ Minimum focused gates:
 
 ```text
 cargo test -q match_return_facts
-bash tools/checks/rust_lifecycle_mirbuilder_match_return_facts_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_match_return_facts_token_snapshot_hako_adoption_decision_guard.sh
 cargo build --release --features vm-reference --bin hakorune
 strict/release `target/release/hakorune --backend mir` execution:
   existing legacy fixture

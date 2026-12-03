@@ -7,10 +7,8 @@ Date: 2026-07-14
 Decision: exact BoxRef witness or trivial-only atomic cutover
 
 Machine authority:
-`tools/checks/fixtures/canonical_ownership_production_profile_v1.json`
 
 Guard:
-`tools/checks/lib/resolved_ownership_production_profile.py`
 
 ## Result
 

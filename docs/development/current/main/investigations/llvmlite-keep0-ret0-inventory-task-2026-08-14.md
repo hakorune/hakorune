@@ -133,6 +133,8 @@ The implementation is a reusable focused guard at
 manifest as data, compare exact tracked sets, and remain independent of the
 G0/G2 route/default guards.
 
+注記(CD-1): `tools/checks/llvm_llvmlite_keep0_inventory_guard.py`(`e75dffb406`) は退役済み。
+
 The guard is landed and green. It verifies exact tracked/support roots,
 source-qualified G0/G2/shared-smoke row IDs, fixture candidates, platform
 artifact gaps, restore entries, nullable archive fields, and duplicate-root /

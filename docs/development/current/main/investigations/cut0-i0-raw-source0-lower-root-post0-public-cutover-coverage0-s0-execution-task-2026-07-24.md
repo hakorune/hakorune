@@ -89,7 +89,6 @@ CHILDREN0 consumes witness-owned lexical schedule = 1
 non-empty helper physical effects = 0
 HelperLinear0 activation = 0
 
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_post0_public_cutover_coverage0_guard.py
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_root_helper_coverage -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_root_children -- --test-threads=1
 RUSTFLAGS='-Awarnings' cargo test -q --lib raw_root_eligibility_p0 -- --test-threads=1

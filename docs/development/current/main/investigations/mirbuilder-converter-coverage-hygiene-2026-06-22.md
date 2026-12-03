@@ -26,6 +26,8 @@ selection, nightly rustc adapter usage, or any generated artifact authority.
 - `tools/rust_lifecycle/mirbuilder_negative_converter_fixtures.py` is already
   fixture-first and is not the current raw-Hako problem.
 
+注記(CD-1): `tools/rust_lifecycle/family_artifact_builders.py`(`89ab0e5a73`)・`tools/rust_lifecycle/family_artifact_spec.py`(`89ab0e5a73`)・`tools/rust_lifecycle/shared_family_generator.py`(`89ab0e5a73`)・`tools/rust_lifecycle/mirbuilder_ordered_map_converter.py`(`89ab0e5a73`)・`tools/rust_lifecycle/mirbuilder_negative_converter_fixtures.py`(`89ab0e5a73`) は退役済み。
+
 ## Review Consensus
 
 Two external reviews converged on the next step:
@@ -59,6 +61,8 @@ the remaining raw-string debt surface.
 
 ### 1. `tools/rust_lifecycle/mirbuilder_family_artifacts.py`
 
+注記(CD-1): `tools/rust_lifecycle/mirbuilder_family_artifacts.py`(`89ab0e5a73`) は退役済み。
+
 Current raw harness locations:
 
 - `binding_context_spec()` has one `main_lines` block.
@@ -89,6 +93,8 @@ Suggested next task labels:
 - `Record the BoxCompilationContext typed Main execution harness implementation closeout`
 
 ### 2. `tools/rust_lifecycle/mirbuilder_carrier_snapshot_artifacts.py`
+
+注記(CD-1): `tools/rust_lifecycle/mirbuilder_carrier_snapshot_artifacts.py`(`89ab0e5a73`) は退役済み。
 
 Current raw harness locations:
 

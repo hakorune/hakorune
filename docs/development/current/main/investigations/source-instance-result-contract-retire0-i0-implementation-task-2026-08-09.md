@@ -113,7 +113,6 @@ RUSTFLAGS=-Awarnings cargo check -q -p nyash-rust                        # passe
 git grep active old-family names in src/crates/lang/tools/checks           # empty
 git diff --check                                                          # passed
 bash tools/checks/current_state_pointer_guard.sh                          # passed
-python3 tools/rust_lifecycle/mirbuilder_native_owner_candidate_inventory.py --check # passed
 ```
 
 All changed Rust files remain below the 760-line review threshold. The

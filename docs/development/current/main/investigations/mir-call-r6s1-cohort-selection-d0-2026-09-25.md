@@ -133,6 +133,8 @@ writer. Tuple:
    (`"emit_legacy_call ... not in admission_text"` -> expect removed;
    this is a re-pin of an existing row, not a new guard).
 
+注記(CD-1): `tools/checks/lib/mir_call_d1b_active_surface_rows.py`(`0d265158ba`) は退役済み。
+
 ### Declined cohorts
 
 - `Callee::Value`: tuple satisfiable but degenerate — zero

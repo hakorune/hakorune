@@ -221,7 +221,6 @@ src/mir/raw_root_body_recipe.rs
 src/mir/builder/raw_root_body_terminal.rs
 src/mir/compiler/raw_root_body.rs
 src/mir/compiler/raw_root_body_p0.rs
-tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_body0_s0_guard.py
 ```
 
 The source-facts provenance repair and App metadata seal are part of S0-A;
@@ -235,7 +234,6 @@ git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 RUSTFLAGS='-Awarnings' cargo check -q --lib
 RUSTFLAGS='-Awarnings' cargo test -q raw_root_body --lib -- --test-threads=1
-python3 tools/checks/lib/cut0_i0_root0_raw_source0_lower_root_body0_s0_guard.py
 ```
 
 ## Explicit non-claims

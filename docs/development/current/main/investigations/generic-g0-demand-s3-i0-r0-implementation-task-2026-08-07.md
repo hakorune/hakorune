@@ -56,8 +56,6 @@ cargo test --lib generic_g0 --features plugins
 cargo test --lib generic_resolved_carrier_source_lease --features plugins
 cargo check --lib --features plugins
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
-bash tools/checks/lib/loop_family_observation_contract.sh
 git diff --check
 ```
 

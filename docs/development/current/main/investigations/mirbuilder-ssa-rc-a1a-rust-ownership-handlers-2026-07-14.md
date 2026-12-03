@@ -38,10 +38,6 @@ cargo test -q --features vm-reference ownership_contract_tests -- --nocapture
 cargo test -q mir::contracts::backend_core_ops::tests -- --nocapture
   21/21 green
 
-bash tools/checks/resolved_region_flow_authority_guard.sh
-  ownership production profile 17/17 green
-  authority guard green
-
 cargo build --release --bin hakorune
   green (existing warnings only)
 

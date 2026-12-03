@@ -97,8 +97,6 @@ before startup / loader work can be selected.
 task=PERF-USERBOX-001
 scope=direct-helper measurement harness floor run repair
 startup_loader_attribution_report=required
-tool=tools/allocator/userbox_direct_helper_floor_attribution.py
-guard=tools/checks/k2_wide_phase296x_perf_userbox_floor_attribution_guard.sh
 
 counter_step_chain_role=startup_loader_sentinel
 counter_step_chain_exact_kernel_target=0
@@ -133,8 +131,6 @@ optimizer code. It joins the userbox floor/helper attribution report with a
 ```text
 task=PERF-USERBOX-002
 scope=exact-AOT startup/loader owner split
-tool=tools/allocator/userbox_startup_loader_owner_split.sh
-guard=tools/checks/k2_wide_phase296x_perf_userbox_startup_loader_owner_split_guard.sh
 
 startup_probe=ret0_exact_aot_spawn_runner
 source_truth_change=0
@@ -170,7 +166,6 @@ executable.
 ```text
 task=PERF-USERBOX-003
 scope=exact-AOT static-libgcc link probe
-guard=tools/checks/k2_wide_phase296x_perf_aot_static_libgcc_probe_guard.sh
 
 linker_flag_forwarding_fix=tools/ny_mir_builder.sh passes --libs="$HAKO_AOT_LDFLAGS"
 candidate_ldflags=-static-libgcc
@@ -194,7 +189,6 @@ when the active benchmark does not need math symbols.
 ```text
 task=PERF-USERBOX-004
 scope=exact-AOT minimal system libs link probe
-guard=tools/checks/k2_wide_phase296x_perf_aot_minimal_system_libs_probe_guard.sh
 
 link_system_libs=minimal
 candidate_ldflags=-static-libgcc
@@ -216,7 +210,6 @@ diagnostic exact-EXE probe for startup attribution.
 ```text
 task=PERF-USERBOX-005
 scope=exact-AOT NyRT plugin-host-off startup probe
-guard=tools/checks/k2_wide_phase296x_perf_nyrt_plugin_host_off_probe_guard.sh
 
 nyrt_plugin_host_mode=off
 plugin_host_init_skipped=1

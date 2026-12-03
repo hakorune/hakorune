@@ -119,9 +119,6 @@ resolved trivial-owner profile
 legacy ReleaseStrong inventory
   -> 124 surfaces / 275 occurrences green
 
-bash tools/checks/resolved_region_flow_authority_guard.sh
-  -> green
-
 bash tools/checks/dev_gate.sh quick
   -> PASS 66/66
 

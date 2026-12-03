@@ -104,3 +104,5 @@ contract touched).
   (13 census rows, module-lifetime, accessor-read) stay parked behind
   the census until a next owner can be named;
   `MIR-CRATE-BOUNDARY-RECHECK0-P0` follows.
+
+注記(CD-1): `tools/checks/mir_context_owner_split_guard.sh`(`e75dffb406`) は退役済み。

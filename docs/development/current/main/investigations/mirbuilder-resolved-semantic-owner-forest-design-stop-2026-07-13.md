@@ -704,9 +704,7 @@ ProgramV0 schema widening/source recovery = 0
 Materialize one generated or checked-in fixture consumed by the reusable
 `resolved_region_flow_authority_guard.sh`:
 
-```text
-tools/checks/fixtures/blockexpr_producer_inventory_v1.json
-```
+注記(CD-1): `tools/checks/fixtures/blockexpr_producer_inventory_v1.json`(`e75dffb406`) は退役済み。
 
 Its closed row schema is:
 
@@ -868,7 +866,6 @@ Acceptance:
 ```bash
 cargo test -q --lib mir::resolved_semantics::block_expr_tests
 cargo test -q --lib mir::resolved_semantics::resolver_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -988,7 +985,6 @@ Acceptance:
 ```bash
 cargo test -q --lib mir::resolved_semantics::block_expr_tests
 cargo test -q --lib mir::resolved_semantics::owner_forest_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -1098,7 +1094,6 @@ coverage, cleanup, and publication.
 The machine-readable inventory is:
 
 ```text
-tools/checks/fixtures/resolved_lowering_ingress_inventory_v1.json
 module ingress rows = 5
 function family rows = 10
 raw body-route seam rows = 2
@@ -1511,7 +1506,6 @@ Acceptance:
 ```bash
 cargo test -q --lib mir::builder::resolved_lowering
 cargo test -q --lib mir::resolved_semantics::block_expr_tests
-bash tools/checks/resolved_region_flow_authority_guard.sh
 tools/checks/dev_gate.sh quick
 bash tools/checks/current_state_pointer_guard.sh
 ```

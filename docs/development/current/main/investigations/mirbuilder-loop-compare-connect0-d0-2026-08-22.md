@@ -470,9 +470,6 @@ CARGO_BUILD_JOBS=4 cargo test --lib selected_dynamic_physical_emitter::tests:: -
   3 passed, 0 failed (positive, production route, duplicate-reject/no-effect)
 CARGO_BUILD_JOBS=4 cargo check --lib
   success; existing warning baseline only
-bash tools/checks/rust_mirbuilder_dynamic_body_state_bridge_p0_guard.sh
-  green: one bridge caller, retained W6 evidence, ordered DraftSeal seam,
-  duplicate-reject/no-effect test and zero committed module symbols
 ```
 
 The current structural guard also keeps the touched production owners below
@@ -697,6 +694,8 @@ The reusable structural guard is
 result, `cargo check`, and pointer/SSOT checks are recorded closeout evidence.
 No live module publication,
 generic Loop dispatcher connection, or old generic-loop retirement is claimed.
+
+注記(CD-1): `tools/checks/rust_mirbuilder_loop_compare_connect0_guard.sh`(`0848487899`) は退役済み。
 
 ## Finite design states
 

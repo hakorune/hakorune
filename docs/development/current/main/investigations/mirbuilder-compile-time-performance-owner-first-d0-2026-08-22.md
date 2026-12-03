@@ -1021,8 +1021,6 @@ was revalidated on the current branch with:
 ```text
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib module_invocation_session_p0  # 16 passed
 CARGO_BUILD_JOBS=4 cargo test --profile quick --lib module_session_borrow_p0_tests # 3 passed
-python3 tools/checks/lib/mir_call_d1b_active_surface_guard.py .                    # passed
-python3 tools/checks/lib/mir_call_d1b_active_surface_dispatch.py .                 # passed
 selected builder_emit/calls/receiver process-env scan                             # 0 direct reads
 git diff --check + current_state_pointer_guard.sh                                   # passed
 ```
@@ -1146,6 +1144,8 @@ observed evidence:
   negative delegation probe rejects a performance row paired with the fixed
   D1B card path.
 ```
+
+注記(CD-1): `tools/checks/lib/mir_call_d1b_active_surface_guard.py`(`0d265158ba`)・`tools/checks/mir_call_d1b_cataloged_affine_loan_lifecycle_guard.sh`(`0d265158ba`) は退役済み。
 
 The two P0s are gate repairs, not a reason to widen the snapshot semantic
 slice. They must be closed (or explicitly ParkedSealed with a recorded owner

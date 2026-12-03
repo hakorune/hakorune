@@ -137,6 +137,8 @@ first classification write is impossible without a checker update;
 repo rule: contract change ships with the write in one commit under
 `work_mode=fast`.
 
+注記(CD-1): `tools/checks/lib/generic_legacy_corpus_universe_guard.py`(`e75dffb406`) は退役済み。
+
 Also recorded, same repair scope: the guard test
 `generic_legacy_corpus_universe_guard_test.py:37` asserts 389 case
 records while the manifest holds 398 (the nine variant fixtures added

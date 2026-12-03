@@ -259,9 +259,7 @@ shape; no new accepted compiler shape was added.
 
 Executable gate:
 
-```text
-bash tools/checks/hako_parser_source_carrier_p0_guard.sh
-```
+注記(CD-1): `tools/checks/hako_parser_source_carrier_p0_guard.sh`(`e75dffb406`) は退役済み。
 
 Closeout evidence:
 

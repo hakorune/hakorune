@@ -461,11 +461,6 @@ Closeout evidence:
 CARGO_TARGET_DIR=/tmp/hakorune-canary-default cargo build --bin hakorune
 CARGO_TARGET_DIR=/tmp/hakorune-canary-feature cargo build --features vm-reference --bin hakorune
 
-python3 tools/checks/lib/entry_result_projection0_s3_canary_parity.py \
-  --binary /tmp/hakorune-canary-feature/debug/hakorune \
-  --disabled-binary /tmp/hakorune-canary-default/debug/hakorune
-  = PASS: cases=16 decoy=1 conflict=2 default=1 disabled=1
-
 entry_result_projection0_s3_owner_guard.py = PASS
 raw-vm-reference focused tests = PASS
 default and vm-reference cargo checks = PASS

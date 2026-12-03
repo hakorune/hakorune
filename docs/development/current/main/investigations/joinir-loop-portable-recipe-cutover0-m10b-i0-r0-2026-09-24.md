@@ -1008,7 +1008,6 @@ build):
   execution step is retired from `phase29bq_fast_gate_vm.sh`; each
   row's live contract is named by the manifest `parity_gate` column.
 - Typed-terminal successor gate:
-  `tools/smokes/v2/profiles/integration/joinir/phase29bq_typed_terminal_source_backed_gate_mir.sh`
   + `phase29bq_typed_terminal_source_backed_cases.tsv` (164 rows;
   contract = nonzero exit + pinned `[authority/terminal]` marker on
   `--backend mir`). Registered in `joinir-bq.txt`; verified 164/164

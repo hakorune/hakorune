@@ -733,9 +733,7 @@ CALLABLE-RESULT-NESTED-PRELOOP-STAGEB0-P0
 
 The final progression proof runs:
 
-```bash
-bash tools/checks/generic_loop_progression_role_v0_guard.sh
-```
+注記(CD-1): `tools/checks/generic_loop_progression_role_v0_guard.sh`(`5d6655c3ae`) は退役済み。
 
 Do not change its expected frontier before the implementation is green.
 
@@ -808,6 +806,8 @@ TypeFactDecisionV1 tests
 Do not add a shell/Python guard per row. At final G0, extend the existing
 `tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py` structural guard
 once. Do not grow the nearly-full `mirbuilder_type_fact_partition_guard.py`.
+
+注記(CD-1): `tools/checks/lib/callable_result_i0_site0_r0_expr0_m0_v0.py`(`e75dffb406`) は退役済み。
 
 File pressure is already high:
 

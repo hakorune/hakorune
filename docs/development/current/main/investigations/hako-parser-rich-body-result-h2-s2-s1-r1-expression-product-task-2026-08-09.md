@@ -157,10 +157,6 @@ following existing predecessor/parity guards remain the only runnable checks
 for this parked WIP:
 
 ```bash
-bash tools/checks/h2_compile_front_owner_handoff_i0_guard.sh
-bash tools/checks/hako_parser_source_carrier_p0_guard.sh
-bash tools/checks/hako_parser_rich_body_h2_s2_s0_guard.sh
-bash tools/checks/hako_parser_rich_body_h2_s2_r0_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 bash tools/checks/naming_charter_guard.sh
 ```

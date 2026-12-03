@@ -329,8 +329,6 @@ forge. The front door has no execution call and no production runner caller.
 Focused evidence:
 
 ```text
-python3 tools/checks/lib/entry_result_projection0_s3_owner_guard.py
-python3 tools/checks/lib/normal_file_vm0_frontdoor_forge_guard.py
 cargo test -q --lib runner::reference::normal_file_vm_frontdoor
 cargo test -q --lib runner::reference::normal_file_vm_frontdoor --features vm-reference
 ```

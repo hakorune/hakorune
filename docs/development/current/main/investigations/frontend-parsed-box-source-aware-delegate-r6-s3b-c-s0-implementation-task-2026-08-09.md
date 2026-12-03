@@ -107,8 +107,6 @@ cargo test -q --lib parser::source_seal::source_seal_delegate_tests -- --nocaptu
 cargo test -q --lib parser_delegate_surface -- --nocapture
 cargo fmt --all -- --check
 git diff --check
-bash tools/checks/frontend_parsed_box_source_seal_r6_s3b_b3_guard.sh
-bash tools/checks/frontend_parsed_box_source_seal_r6_s3b_c_s0_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

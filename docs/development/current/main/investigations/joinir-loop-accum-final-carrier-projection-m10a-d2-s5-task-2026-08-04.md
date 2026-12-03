@@ -96,7 +96,6 @@ contract has verified it.
 
 ```text
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 focused resolved DirectAccum lowerer / Binding-SSA / PhiTxn tests
 candidate abort + fresh-session reuse tests (P4-S1 integration follows)
 RUSTFLAGS='-Awarnings' cargo check -q
@@ -155,7 +154,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib resolved_candidate_ -- --test-threads
 RUSTFLAGS='-Awarnings' cargo test -q --lib final_binding_receipt_rejects_missing_duplicate_and_non_unit_rows -- --test-threads=1
   1 passed, 0 failed
 RUSTFLAGS='-Awarnings' cargo check -q
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

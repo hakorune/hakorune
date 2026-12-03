@@ -194,8 +194,6 @@ RUSTFLAGS='-Awarnings' cargo test -q --lib loop_physical_input -- --test-threads
   3 passed
 RUSTFLAGS='-Awarnings' cargo test -q --lib loop_phi_materializer -- --test-threads=1
   33 passed
-bash tools/checks/mirbuilder_inplace_replacement_guard.sh
-  ok (logical-demand, caller-zero, forbidden-owner, line-budget guards)
 bash tools/checks/current_state_pointer_guard.sh
   ok
 git diff --check

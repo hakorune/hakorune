@@ -151,6 +151,8 @@ does not add a new per-row shell guard.
   while the physical input retains the source identity. Do not synthesize a
   malformed verified product or force unreachable JoinSig reject arms.
 
+注記(CD-1): `tools/checks/lib/joinir_logical_demand_contract.sh`(`e75dffb406`) は退役済み。
+
 **Fail-fast boundary and non-claims**
 
 Verifier errors stop before physical input. The guard/test slice proves only
@@ -180,6 +182,8 @@ Verifier errors stop before physical input. The guard/test slice proves only
 - `RUSTFLAGS='-Awarnings' cargo check -q --lib`,
   `bash tools/checks/mirbuilder_inplace_replacement_guard.sh`, and the current
   pointer guard are green.
+
+注記(CD-1): `tools/checks/mirbuilder_inplace_replacement_guard.sh`(`e75dffb406`) は退役済み。
 
 ## Non-claims
 
