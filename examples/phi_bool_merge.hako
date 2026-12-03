@@ -1,6 +1,6 @@
 // Boolean PHI merge demo (b1 internal path)
-// Enable: NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_PHI_MIN=1
-// Optional DOT: NYASH_JIT_DOT=tmp/phi_bool.dot
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 static box Main {
     main() {

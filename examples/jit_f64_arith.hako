@@ -1,5 +1,5 @@
 // JIT native f64 arithmetic demo
-// Enable: NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 static box Main {
     main() {

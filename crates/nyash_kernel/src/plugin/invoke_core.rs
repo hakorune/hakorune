@@ -224,15 +224,6 @@ pub fn invoke_receiver_to_i64(
                 0
             }
         }),
-        5 => {
-            if crate::env_flags::flag_on("NYASH_JIT_NATIVE_F64") && sz == 8 {
-                let mut b = [0u8; 8];
-                b.copy_from_slice(payload.as_slice());
-                let f = f64::from_le_bytes(b);
-                return Some(f as i64);
-            }
-            None
-        }
         _ => None,
     }
 }

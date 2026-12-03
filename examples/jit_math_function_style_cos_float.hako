@@ -1,7 +1,7 @@
 // Function-style math: cos(x)
 // Run:
-//   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1 NYASH_JIT_EVENTS=1 \
-//     ./target/release/hakorune --backend vm examples/jit_math_function_style_cos_float.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 static box Main {
   main() {

@@ -2,8 +2,8 @@
 // 1) Enable read_only → mutating hostcalls fallback (policy_denied_mutating)
 // 2) Whitelist nyash.array.push_h → allow + execute
 // Run:
-//   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_HOSTCALL=1 NYASH_JIT_EVENTS=1 \
-//     ./target/release/nyash --backend vm examples/jit_policy_optin_mutating.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 box Helper {
   birth() {}

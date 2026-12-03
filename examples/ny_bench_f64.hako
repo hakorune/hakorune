@@ -1,8 +1,8 @@
 // f64 micro benchmark (Cranelift JIT)
 // Requirements:
 //   - Build with: cargo build --release --features cranelift-jit
-//   - Run with:   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1 \
-//                 ./target/release/nyash --backend vm examples/ny_bench_f64.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 // Notes:
 //   - VM backend alone may not support f64 BinOp/Compare; use JIT as above.
 

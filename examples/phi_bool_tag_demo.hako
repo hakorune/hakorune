@@ -1,5 +1,5 @@
 // PHI with boolean inputs demo (shows (b1) tag)
-// Enable: NYASH_JIT_PHI_MIN=1 NYASH_JIT_DUMP=1
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 static box Main {
   main() {

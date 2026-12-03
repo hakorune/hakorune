@@ -2,9 +2,9 @@
 // Build plugin:
 //   (cd plugins/nyash-array-plugin && cargo build --release)
 // Run:
-//   NYASH_USE_PLUGIN_BUILTINS=1 NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 \
-//   NYASH_JIT_SHIM_TRACE=1 NYASH_CLI_VERBOSE=1 \
-//   ./target/release/hakorune --backend vm examples/jit_plugin_invoke_static_helper.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
+//
 
 static box Helper {
   static helper(arr) {

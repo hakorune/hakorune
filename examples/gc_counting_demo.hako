@@ -13,7 +13,7 @@ static box Main {
     G.apply()
 
     // Make sure we don't engage JIT path for this demo (VM baseline)
-    // If needed, you can set NYASH_JIT_EXEC=0 in the environment.
+    // The historical Cranelift JIT instructions require the archived toolchain.
 
     // Perform some mutating ops to hit write barriers on the VM path
     local A, M

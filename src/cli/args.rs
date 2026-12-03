@@ -257,7 +257,6 @@ pub fn build_command() -> Command {
         .arg(Arg::new("iterations").long("iterations").value_name("COUNT").help("Iterations for benchmarks").default_value("10"))
         .arg(Arg::new("vm-stats").long("vm-stats").help("Enable VM instruction statistics").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("vm-stats-json").long("vm-stats-json").help("Output VM statistics in JSON").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("jit-native-f64").long("jit-native-f64").help("Decode native f64 results from plugins").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("emit-cfg").long("emit-cfg").value_name("DOT_FILE").help("Emit JIT CFG as DOT"))
         .arg(Arg::new("run-task").long("run-task").value_name("NAME").help("Run a named task from hako.toml (compat: nyash.toml)"))
         .arg(Arg::new("load-ny-plugins").long("load-ny-plugins").help("Load scripts from hako.toml [ny_plugins] (compat: nyash.toml)").action(clap::ArgAction::SetTrue))
@@ -318,7 +317,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
             .unwrap_or(10),
         vm_stats: matches.get_flag("vm-stats"),
         vm_stats_json: matches.get_flag("vm-stats-json"),
-        jit_native_f64: matches.get_flag("jit-native-f64"),
         emit_cfg: matches.get_one::<String>("emit-cfg").cloned(),
         emit_wat: matches.get_one::<String>("emit-wat").cloned(),
         cli_verbose: matches.get_flag("verbose"),
@@ -456,9 +454,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
     }
     if cfg.emit_program_json_v0.is_some() {
         crate::runtime::deprecations::warn_emit_program_json_v0_cli_once();
-    }
-    if cfg.jit_native_f64 {
-        std::env::set_var("NYASH_JIT_NATIVE_F64", "1");
     }
     if let Some(gc) = &cfg.gc_mode {
         std::env::set_var("NYASH_GC_MODE", gc);
