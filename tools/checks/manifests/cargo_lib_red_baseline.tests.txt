@@ -3919,7 +3919,6 @@ mir::phi_core::copy_type_propagator::tests::test_no_propagation_when_src_unknown
 mir::phi_core::copy_type_propagator::tests::test_single_copy_propagation
 mir::phi_core::loop_snapshot_merge::tests::loop_exit_merge_keeps_only_actual_predecessors
 mir::phi_core::loop_snapshot_merge::tests::test_merge_exit_with_classification_skips_body_local_internal
-mir::phi_core::loopform::utils::tests::test_is_loopform_debug_enabled
 mir::phi_core::loopform::variable_models::tests::test_carrier_variable_creation
 mir::phi_core::loopform::variable_models::tests::test_pinned_variable_creation
 mir::phi_core::phi_type_resolver::tests::resolver_filters_unknown_and_void_types
