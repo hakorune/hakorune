@@ -6,7 +6,6 @@ Blocker: STAGEB-PARSER-RETURN-TYPE-ANNOTATION-ALIGNMENT-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-246-STAGEB-PARSER-PARAM-TYPE-ANNOTATION-ALIGNMENT.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
-  - tools/checks/k2_wide_stageb_return_type_annotation_alignment_guard.sh
 ---
 
 # 294x-247 Stage-B Parser Return Type Annotation Alignment
@@ -71,7 +70,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_stageb_return_type_annotation_alignment_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

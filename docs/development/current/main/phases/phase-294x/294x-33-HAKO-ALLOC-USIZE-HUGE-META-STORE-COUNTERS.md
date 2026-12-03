@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/huge_page_meta_store_box.hako
-  - tools/checks/k2_wide_huge_page_metadata_record_store_guard.sh
   - tools/checks/k2_wide_mimalloc_huge_page_model_guard.sh
 ---
 
@@ -35,7 +34,6 @@ activation, host allocator replacement, hooks, or `#[global_allocator]`.
 ## Acceptance
 
 ```bash
-bash tools/checks/k2_wide_huge_page_metadata_record_store_guard.sh
 bash tools/checks/k2_wide_mimalloc_huge_page_model_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check

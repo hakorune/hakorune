@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-251-HAKO-ALLOC-USIZE-NEXT-FIELD-GROUP-SELECTION.md
   - lang/src/hako_alloc/memory/page_queue_box.hako
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
-  - tools/checks/k2_wide_hako_alloc_usize_page_queue_numeric_inventory_guard.sh
 ---
 
 # 294x-252 Hako Alloc Usize Page Queue Numeric Inventory Drift Cleanup
@@ -57,7 +56,6 @@ HAKO-ALLOC-USIZE-FIELD-GROUP-NEXT-SELECTION-003
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_usize_page_queue_numeric_inventory_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-293x/293x-1052-MIMAP-430A-ALLOCATOR-COMPARISON-WORKLOAD-MATRIX-INVENTORY.md
   - lang/src/hako_alloc/memory/allocator_comparison_workload_matrix_inventory_box.hako
   - tools/allocator/c_mimalloc_explicit_runner.c
-  - tools/checks/k2_wide_mimalloc_comparison_vertical_slice_workload_pack_guard.sh
 ---
 
 # 294x-53 Mimalloc Comparison Vertical Slice Workload Pack
@@ -92,7 +91,6 @@ pack actually consumes.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_mimalloc_comparison_vertical_slice_workload_pack_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

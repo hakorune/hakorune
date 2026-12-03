@@ -9,7 +9,6 @@ Related:
   - lang/src/hako_alloc/memory/page_box.hako
   - tools/checks/k2_wide_mimalloc_page_model_guard.sh
   - tools/checks/k2_wide_mimalloc_local_free_retire_guard.sh
-  - tools/checks/k2_wide_mimalloc_lifecycle_integration_pilot_guard.sh
   - tools/checks/k2_wide_hako_alloc_recommit_heap_integration_guard.sh
 ---
 
@@ -47,7 +46,6 @@ pointer/id fields, provider activation, host allocator replacement, hooks, or
 ```bash
 bash tools/checks/k2_wide_mimalloc_page_model_guard.sh
 bash tools/checks/k2_wide_mimalloc_local_free_retire_guard.sh
-bash tools/checks/k2_wide_mimalloc_lifecycle_integration_pilot_guard.sh
 bash tools/checks/k2_wide_hako_alloc_recommit_heap_integration_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check

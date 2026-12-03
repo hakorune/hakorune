@@ -5,7 +5,6 @@ Scope: close out the repeated-run RSS evidence row.
 Blocker: MIMALLOC-COMPARISON-REPEATED-RUN-EVIDENCE-CLOSEOUT-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-166-MIMALLOC-COMPARISON-REPEATED-RUN-EVIDENCE.md
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_repeated_run_evidence_closeout_guard.sh
 ---
 
 # 294x-167 Mimalloc Comparison Repeated-Run Evidence Closeout
@@ -56,7 +55,6 @@ This closeout does not open:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_mimalloc_comparison_repeated_run_evidence_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

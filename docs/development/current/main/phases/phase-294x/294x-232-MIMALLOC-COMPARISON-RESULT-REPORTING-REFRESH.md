@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-293x/293x-1090-MIMAP-460A-ALLOCATOR-COMPARISON-C-MIMALLOC-RESULT-REPORTING-INVENTORY.md
   - docs/development/current/main/phases/phase-293x/293x-1091-MIMAP-461A-ALLOCATOR-COMPARISON-C-MIMALLOC-RESULT-REPORTING-DIAGNOSTICS.md
   - docs/development/current/main/phases/phase-293x/293x-1092-MIMAP-462A-ALLOCATOR-COMPARISON-C-MIMALLOC-RESULT-REPORTING-CLOSEOUT.md
-  - tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_reporting_closeout_guard.sh
 ---
 
 # 294x-232 Mimalloc Comparison Result Reporting Refresh
@@ -44,7 +43,6 @@ This row does not:
 ```bash
 bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_reporting_inventory_guard.sh --level L2
 bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_reporting_diagnostics_guard.sh --level L2
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_reporting_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

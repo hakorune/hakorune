@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-249-HAKO-ALLOC-USIZE-NEXT-FIELD-GROUP-SELECTION.md
   - lang/src/hako_alloc/memory/object_lifecycle_facade_result_box.hako
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
-  - tools/checks/k2_wide_hako_alloc_usize_realloc_requested_size_result_observer_guard.sh
 ---
 
 # 294x-250 Hako Alloc Usize Realloc Requested-Size Result Observer
@@ -65,7 +64,6 @@ default.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_usize_realloc_requested_size_result_observer_guard.sh
 bash tools/checks/k2_wide_mimalloc_facade_realloc_shrink_exe_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh

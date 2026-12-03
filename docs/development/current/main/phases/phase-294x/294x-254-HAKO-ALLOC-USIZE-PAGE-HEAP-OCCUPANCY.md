@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-294x/294x-253-HAKO-ALLOC-USIZE-NEXT-FIELD-GROUP-SELECTION.md
   - lang/src/hako_alloc/memory/page_heap_box.hako
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
-  - tools/checks/k2_wide_hako_alloc_usize_page_heap_occupancy_guard.sh
 ---
 
 # 294x-254 Hako Alloc Usize Page Heap Occupancy
@@ -57,8 +56,6 @@ HAKO-ALLOC-USIZE-FIELD-GROUP-NEXT-SELECTION-004
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_usize_page_heap_occupancy_guard.sh
-bash tools/checks/k2_wide_hako_alloc_usize_page_heap_stats_counters_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

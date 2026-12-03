@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-FIRST-CONCLUSION-CLOSEOUT-REFRESH-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-235-MIMALLOC-COMPARISON-FIRST-CONCLUSION-PILOT-REFRESH.md
   - docs/development/current/main/phases/phase-293x/293x-1100-MIMAP-470A-ALLOCATOR-COMPARISON-C-MIMALLOC-RESULT-FIRST-CONCLUSION-CLOSEOUT.md
-  - tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_first_conclusion_closeout_guard.sh
 ---
 
 # 294x-236 Mimalloc Comparison First-Conclusion Closeout Refresh
@@ -37,7 +36,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_result_first_conclusion_closeout_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

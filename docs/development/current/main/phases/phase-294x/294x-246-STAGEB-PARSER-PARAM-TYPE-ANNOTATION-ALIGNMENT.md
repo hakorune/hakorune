@@ -6,7 +6,6 @@ Blocker: STAGEB-PARSER-PARAM-TYPE-ANNOTATION-ALIGNMENT-001
 Related:
   - docs/development/current/main/phases/phase-294x/294x-245-STAGEB-PARSER-LITERAL-SUFFIX-ALIGNMENT.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
-  - tools/checks/k2_wide_stageb_param_type_annotation_alignment_guard.sh
 ---
 
 # 294x-246 Stage-B Parser Param Type Annotation Alignment
@@ -72,7 +71,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_stageb_param_type_annotation_alignment_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
