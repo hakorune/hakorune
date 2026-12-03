@@ -36,7 +36,6 @@ NYASH_DISABLE_PLUGINS = "1"
 - NYASH_JIT_TRACE_BLOCKS: ブロック入場ログ
 - NYASH_JIT_TRACE_BR: 条件分岐ログ
 - NYASH_JIT_TRACE_SEL: select のログ
-- NYASH_JIT_TRACE_RET: return 経路のログ
 - NYASH_JIT_EVENTS_COMPILE: コンパイルイベント JSONL を出力
 - NYASH_JIT_EVENTS_PATH: イベント出力パス（既定: events.jsonl）
 
@@ -70,7 +69,6 @@ NYASH_DISABLE_PLUGINS = "1"
 
 ## LLVM/AOT
 - NYASH_LLVM_FEATURE: Cargo の LLVM feature を選ぶ（既定は Boundary の "llvm"）
-- NYASH_LLVM_VINVOKE_RET_SMOKE, NYASH_LLVM_ARRAY_RET_SMOKE: CI 用スモークトグル
 - NYASH_LLVM_OBJ_OUT: LLVM経路で生成する `.o` の出力パス（Runner/スクリプトが尊重）
 - NYASH_AOT_OBJECT_OUT: AOT パイプラインで使用する `.o` 出力ディレクトリ/パス
 - NYASH_LLVM_USE_HARNESS: "1" で llvmlite compat/probe keep lane を要求する legacy hint（daily object emit の current owner ではない）

@@ -289,11 +289,11 @@ Phase 25 は「設計とロードマップの確定」が主目的。実装・�
 - 方針:
   - `nyash.core.numeric.*` 系モジュールは **stdlib 専用の名前空間**として扱い、1 度の実行中に有効な実装は常に 1 つだけとする。
   - 実装の SSOT は `.hako` とし、埋め込みは「その時点の .hako を AOT した成果物」としてのみ存在させる（別実装は持たない）。
-- モード案（env ベースの切替; 名前は Phase 26 以降で最終決定）:
-  - `NYASH_STDLIB_MODE=embedded`（デフォルト候補）:
+- モード案（env ベースの切替; 名前は Phase 26 以降で最終決定。未実装）:
+  - embedded モード（デフォルト候補）:
     - 起動時に `stdlib.hbc` をロードし、`nyash.core.numeric.*` は埋め込み stdlib から提供。
     - 同じモジュール名をファイルで定義しても、原則として無視 or 警告（開発時のみ許可）とし、実行時には埋め込み版だけが有効になる。
-  - `NYASH_STDLIB_MODE=source`（開発専用候補）:
+  - source モード（開発専用候補）:
     - `stdlib.hbc` をロードせず、Stage‑B/VM が `lang/src/runtime/numeric/*.hako`（など）を直接コンパイルして runtime/numeric を提供。
     - このモードでは埋め込み stdlib は無効化され、`.hako` ソースでのみ挙動が決まる。
 - 利点:

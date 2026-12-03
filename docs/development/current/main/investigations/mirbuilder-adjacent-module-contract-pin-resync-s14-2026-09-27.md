@@ -61,7 +61,7 @@ instead of producing the legacy artifact the pins expected.
   (`[freeze:contract][ordinary-new/birth-global-legacy-stopped]`);
   repinned to the honest boundary (typed-edge claim authority stays
   production-owned, no test mints it).
-- Env-selector races: `NYASH_MIR_CORE13_PURE` (`mir_pure_envbox`
+- Env-selector races: the Core-13 pure env selector (`mir_pure_envbox`
   writer now scoped via `with_env_var`; `numeric_contracts` readers
   pin unset), `NYASH_MIR_UNIFIED_CALL` (success-path compiles in
   `string_corridor`, `finish_schedule`, `basic_lowering`,
