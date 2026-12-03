@@ -92,7 +92,6 @@ local_slot_backend_capability	pub(crate)	none
 loop_api	pub	none
 loop_recipe_contract	pub(crate)	none
 loop_structural_facts	pub(crate)	none
-map_missing_empty_route_plan	pub	none
 map_repr_plan	pub	none
 module_invocation_identity	pub(crate)	none
 module_invocation_identity_idkernel_p0	private	test

@@ -183,6 +183,9 @@ fn build_mir_json_root_emits_local_map_storage_realization_plans() {
     function.add_block(body);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 3, 1, 12, 20),
+    );
     crate::mir::map_repr_plan::refresh_function_map_repr_plans(&mut function);
 
     let mut module = MirModule::new("json_local_map_storage_plan_test".to_string());
@@ -259,6 +262,9 @@ fn build_mir_json_root_emits_local_i64_map_direct_storage_plans() {
     function.add_block(body);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 3, 1, 12, 20),
+    );
     crate::mir::map_repr_plan::refresh_function_map_repr_plans(&mut function);
 
     let mut module = MirModule::new("json_local_i64_map_direct_storage_plan_test".to_string());
@@ -336,6 +342,9 @@ fn build_mir_json_root_emits_local_i64_map_entry_value_tracking_plans() {
     function.add_block(body);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 3, 1, 12, 20),
+    );
     crate::mir::map_repr_plan::refresh_function_map_repr_plans(&mut function);
 
     let mut module = MirModule::new("json_local_i64_map_entry_value_tracking_test".to_string());

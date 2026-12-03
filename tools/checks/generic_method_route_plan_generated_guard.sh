@@ -30,12 +30,6 @@ check_artifact() {
 }
 
 for name in \
-    collection_len_scalar_i64_hako_policy \
-    collection_scalar_i64_caller_orientation_contract \
-    mapload_scalar_i64_caller_orientation_contract \
-    mapload_scalar_i64_hako_policy \
-    string_scalar_i64_caller_orientation_contract \
-    string_search_scalar_i64_hako_policy \
     write_push_arrayappendany_caller_orientation_contract \
     write_push_hako_policy
 do

@@ -203,11 +203,13 @@ impl GenericMethodRouteEvidence {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn with_key_const_text(mut self, text: impl Into<String>) -> Self {
         self.key_const_text = Some(text.into());
         self
     }
 
+    #[cfg(test)]
     pub(crate) fn with_result_origin_box(mut self, box_name: Option<String>) -> Self {
         self.result_origin_box = box_name;
         self
@@ -218,6 +220,7 @@ impl GenericMethodRouteEvidence {
         self
     }
 
+    #[cfg(test)]
     pub(crate) fn with_arg0_origin_box(mut self, box_name: Option<String>) -> Self {
         self.arg0_origin_box = box_name;
         self

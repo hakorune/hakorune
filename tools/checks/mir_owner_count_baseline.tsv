@@ -4,7 +4,7 @@
 evaluation_constructors	2
 finish_continuations	9
 emitted_projection_types	4
-dominator_calls	40
+dominator_calls	37
 predecessor_calls	5
 analysis_function_references	0
 raw_binop_constructors	29
@@ -13,4 +13,4 @@ raw_unaryop_constructors	9
 qualified_alias_constructor_candidates	2
 opaque_operator_forms	19
 opaque_owner_forms	0
-definition_scan_candidates	257
+definition_scan_candidates	256

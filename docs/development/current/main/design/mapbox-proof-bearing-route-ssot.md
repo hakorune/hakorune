@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/hotline-core-method-contract-ssot.md
   - docs/development/current/main/design/abi-export-inventory.md
   - docs/development/current/main/design/fastmem-layout-table-contract-v0-ssot.md
-  - src/mir/map_lookup_fusion_plan.rs
   - src/llvm_py/instructions/mir_call/collection_method_call.py
 ---
 
@@ -46,17 +45,11 @@ DirectMap default: no
 proof-bearing Map route default: yes
 ```
 
-## Current Mismatch
+## Map lookup fusion wire compatibility
 
-`map_lookup_fusion_routes` currently represents a same-key MapGet/MapHas
-preflight. The Rust-side contract says it is metadata-only and does not lower
-or call backend helpers.
-
-That row must not change backend behavior by itself.
-
-The Python LLVM producer may still load the metadata for diagnostics and
-indexing, but it must not fold or fuse MapBox behavior unless an accepted
-backend-active route decision selects that lowering route.
+MIR JSON keeps the `map_lookup_fusion_routes` key and emits an empty array.
+The C and Python LLVM readers still accept the historical same-key
+MapGet/MapHas preflight rows with their existing semantics.
 
 Required stop line:
 

@@ -2,9 +2,10 @@ use super::super::build_mir_json_root;
 use super::make_function;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::function::{
-    CountingLoopFact, DirectArrayExtentFact, DirectArrayExtentProofKind,
-    LoopRangeFact, RegionStabilityFact, RegionStabilityProofKind,
+    CountingLoopFact, DirectArrayExtentFact, DirectArrayExtentProofKind, LoopRangeFact,
+    RegionStabilityFact, RegionStabilityProofKind,
 };
+use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::{
     BasicBlockId, Callee, ConstValue, EffectMask, MirInstruction, MirModule, ValueId,
 };
@@ -196,6 +197,18 @@ fn build_mir_json_root_emits_direct_array_access_plans() {
     block.add_instruction(array_set(1, Some(6), 2, 1, 3));
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.insert(
+        0,
+        crate::mir::generic_method_route_plan::test_support::array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            0,
+            0,
+            2,
+            1,
+            5,
+        ),
+    );
     crate::mir::direct_array_access_plan::refresh_function_direct_array_access_plans(&mut function);
     crate::mir::route_decision::refresh_function_route_decisions(&mut function);
 

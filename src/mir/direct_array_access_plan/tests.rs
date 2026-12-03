@@ -1,6 +1,8 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::function::{DirectArrayExtentProofKind, LoopRangeFact};
+use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
+use crate::mir::generic_method_route_plan::test_support::{array_get, array_get_i64_key};
 use crate::mir::range_index_fact::refresh_function_range_index_facts;
 use crate::mir::{
     BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, EffectMask,
@@ -64,6 +66,19 @@ fn array_set(site: u32, dst: Option<u32>, receiver: u32, index: u32, value: u32)
 
 fn refresh_direct_array_plans(function: &mut MirFunction) {
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(function);
+    refresh_direct_array_consumers(function);
+}
+
+fn refresh_direct_array_plans_with_load(
+    function: &mut MirFunction,
+    load: crate::mir::generic_method_route_plan::GenericMethodRoute,
+) {
+    crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(function);
+    function.metadata.generic_method_routes.insert(0, load);
+    refresh_direct_array_consumers(function);
+}
+
+fn refresh_direct_array_consumers(function: &mut MirFunction) {
     refresh_function_range_index_facts(function);
     refresh_function_direct_array_access_plans(function);
 }
