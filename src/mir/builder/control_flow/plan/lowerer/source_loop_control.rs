@@ -37,8 +37,8 @@ impl EmittedSourceLoopGraphV2 {
                             Some(MirInstruction::Branch { condition: value, then_bb, else_bb,
                                 then_edge_args: Some(a), else_edge_args: Some(b) })
                             if *value == condition.values().1 && (*then_bb, *else_bb) == (yes, no)
-                                && a.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly && a.values.is_empty()
-                                && b.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly && b.values.is_empty()) {
+                                && a.is_empty_carriers()
+                                && b.is_empty_carriers()) {
                         return Err(reject("condition-branch"));
                     }
                 }

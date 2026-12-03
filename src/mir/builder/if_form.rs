@@ -260,9 +260,7 @@ impl MirBuilder {
                 condition, then_bb, else_bb,
                 then_edge_args: Some(then_args), else_edge_args: Some(else_args),
             } if *condition == condition_val && (*then_bb, *else_bb) == (then_block, else_block)
-                && then_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                && else_args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-                && then_args.values.is_empty() && else_args.values.is_empty()) {
+                && then_args.is_empty_carriers() && else_args.is_empty_carriers()) {
                 return Err("[freeze:contract][if-form/outer-branch-drift]".into());
             }
             observer.as_deref_mut().expect("same armed condition observer")
