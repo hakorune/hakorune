@@ -59,11 +59,11 @@ This error occurs at **runtime**, not during MIR generation. The method `_skip_w
 ### Task 4: Stage-3 Parser Modifications
 
 **Files Modified**:
-1. `/home/tomoaki/git/hakorune-selfhost/lang/src/compiler/parser/parser_box.hako`
+1. `lang/src/compiler/parser/parser_box.hako`
    - Added `is_using_alias(name)` helper method (lines 199-211)
    - Checks if a name is a using alias by searching in `usings_json`
 
-2. `/home/tomoaki/git/hakorune-selfhost/lang/src/compiler/parser/expr/parser_expr_box.hako`
+2. `lang/src/compiler/parser/expr/parser_expr_box.hako`
    - Modified Method call parsing (lines 227-240)
    - Added detection for using aliases in receiver position
    - Added `is_static_box_call: true` flag to Method AST node when receiver is a using alias

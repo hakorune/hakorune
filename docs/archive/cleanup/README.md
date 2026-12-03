@@ -85,7 +85,7 @@ Status: Historical
 ### Step 1: Safe削除 (今すぐ)
 ```bash
 # クイック削除ガイドを参照
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 cat docs/development/cleanup/QUICK_CLEANUP_GUIDE.md
 
 # コマンドをコピペして実行

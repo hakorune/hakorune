@@ -35,7 +35,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 git diff --check
 rg -n "hako_check_deadblocks_smoke\\.sh|hako_check/deadblocks_smoke\\.sh|hakorune_emit_mir_mainline\\.sh|hakorune_emit_mir_compat\\.sh|hakorune_emit_mir\\.sh" \

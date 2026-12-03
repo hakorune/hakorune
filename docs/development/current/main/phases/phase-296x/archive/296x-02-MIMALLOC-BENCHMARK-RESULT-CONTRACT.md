@@ -28,7 +28,7 @@ external corpus, the `.hako` exact-EXE runner, and the adapter outputs:
 ```text
 benchmark_result_contract=hakmem-benchmark-result-v0
 benchmark_profile=phase296x-repeated-v0
-source_corpus=/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+source_corpus=<outside-repo>/hakmem_20260525_extracted/hakmem
 workload_id
 allocator_id
 runner_kind

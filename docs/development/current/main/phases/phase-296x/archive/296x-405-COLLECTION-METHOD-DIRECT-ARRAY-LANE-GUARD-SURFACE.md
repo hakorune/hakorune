@@ -91,7 +91,7 @@ runnable. Do not bundle multiple files into one worker pass.
 ### DLG-001: Direct Array Lane Compare
 
 Input:
-- [DALO-001 direct array lane compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo001-direct-array-lane-compare.md>)
+- [DALO-001 direct array lane compare](<../../../investigations/phase296x-404-dalo001-direct-array-lane-compare.md>)
 - `src/llvm_py/instructions/mir_call/collection_method_call.py`
 
 Output:
@@ -105,7 +105,7 @@ Acceptance:
 ### DLG-002: Fallback Compare
 
 Input:
-- [DALO-002 array fallback compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo002-array-fallback-compare.md>)
+- [DALO-002 array fallback compare](<../../../investigations/phase296x-404-dalo002-array-fallback-compare.md>)
 - `src/llvm_py/instructions/mir_call/collection_method_call.py`
 
 Output:
@@ -119,7 +119,7 @@ Acceptance:
 ### DLG-003: Compatibility Surfaces Compare
 
 Input:
-- [DALO-003 compatibility surfaces compare](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo003-compatibility-surfaces-compare.md>)
+- [DALO-003 compatibility surfaces compare](<../../../investigations/phase296x-404-dalo003-compatibility-surfaces-compare.md>)
 - `src/llvm_py/instructions/boxcall_runtime_data.py`
 - `src/llvm_py/instructions/field_access.py`
 - `src/llvm_py/instructions/mir_call_legacy.py`
@@ -135,7 +135,7 @@ Acceptance:
 ### DLG-004: Tests And Route Assertions Review
 
 Input:
-- [DALO-004 tests and route assertions review](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-404-dalo004-tests-and-route-assertions-review.md>)
+- [DALO-004 tests and route assertions review](<../../../investigations/phase296x-404-dalo004-tests-and-route-assertions-review.md>)
 - `src/llvm_py/tests/test_runtime_data_dispatch_policy.py`
 - `src/llvm_py/tests/test_collection_method_call.py`
 

@@ -60,7 +60,7 @@ print = { method_id = 1 }
 
 ### 1. 構文確認
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 # toml パーサー確認
 cargo build --release 2>&1 | grep -i toml
 ```

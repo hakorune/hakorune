@@ -39,7 +39,7 @@ Final direction:
 ## Current Target
 
 - current reduction target:
-  - [selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh)
+  - [selfhost_identity_check.sh](../../../../../../../tools/selfhost_identity_check.sh)
   - artifact-kind=`stage1-cli` のとき、Stage2 build が default bootstrap に落ちる点
 - non-goal:
   - `phase-29cf` の caller bucket をやり直すこと

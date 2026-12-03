@@ -32,7 +32,7 @@ Related:
 ## Evidence Commands
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 git status -sb
 git diff --check
 rg -n 'prepare_selfhost|try_run_selfhost_pipeline|_cmd_emit_mir_json|_run_raw_request|resolve_program_json_for_' \

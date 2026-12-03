@@ -42,7 +42,7 @@ Related:
 - required green checks during split:
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 cargo check --bin hakorune
 git diff --check
 ```

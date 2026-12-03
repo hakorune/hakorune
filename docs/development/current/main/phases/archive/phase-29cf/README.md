@@ -74,14 +74,14 @@ Related:
 
 | Bucket | Current owner / caller | Meaning |
 | --- | --- | --- |
-| `current keep` | [route_orchestrator.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/route_orchestrator.rs), [vm_fallback.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/modes/vm_fallback.rs), [vm_backend_flags.rs](/home/tomoaki/git/hakorune-selfhost/src/config/env/vm_backend_flags.rs) | explicit compat lane implementation remains in top-level runtime; not a mainline route |
-| `route observability keep` | [phase29x_vm_route_observability_vm.sh](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh) | observes `[vm-route/pre-dispatch]` and `[vm-route/select]` tags across `vm` / `compat-fallback` / `vm-hako` |
-| `strict-dev priority keep` | [phase29x_vm_route_strict_dev_priority_vm.sh](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh) | proves `strict/dev -> vm-hako`, while compat fallback remains explicit-only |
-| `non-strict compat boundary keep` | [phase29x_vm_route_non_strict_compat_boundary_vm.sh](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh) | proves non-strict stage-a rejects compat unless `NYASH_VM_USE_FALLBACK=1` is explicit |
-| `done-sync keep` | [phase29x_derust_strict_default_route_vm.sh](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh) | current de-rust done-sync evidence consumed by the done matrix and lane map |
-| `current diagnostics keep` | [route_env_probe.sh](/home/tomoaki/git/hakorune-selfhost/tools/checks/route_env_probe.sh) | active diagnostics helper used by route guard/check scripts and tools docs |
-| `plugin test keep` | [plugin_loader_v2 route_resolver tests](/home/tomoaki/git/hakorune-selfhost/src/runtime/plugin_loader_v2/enabled/route_resolver.rs) | plugin route-resolver tests still exercise explicit fallback coverage |
-| `compat-only recovery keep` | [identity_routes.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/lib/identity_routes.sh) | `auto -> stage0` recovery and `[identity/compat-fallback]` evidence line |
+| `current keep` | [route_orchestrator.rs](../../../../../../../src/runner/route_orchestrator.rs), [vm_fallback.rs](../../../../../../../src/runner/modes/vm_fallback.rs), [vm_backend_flags.rs](../../../../../../../src/config/env/vm_backend_flags.rs) | explicit compat lane implementation remains in top-level runtime; not a mainline route |
+| `route observability keep` | [phase29x_vm_route_observability_vm.sh](../../../../../../../tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_observability_vm.sh) | observes `[vm-route/pre-dispatch]` and `[vm-route/select]` tags across `vm` / `compat-fallback` / `vm-hako` |
+| `strict-dev priority keep` | [phase29x_vm_route_strict_dev_priority_vm.sh](../../../../../../../tools/smokes/v2/profiles/integration/apps/phase29x_vm_route_strict_dev_priority_vm.sh) | proves `strict/dev -> vm-hako`, while compat fallback remains explicit-only |
+| `non-strict compat boundary keep` | [phase29x_vm_route_non_strict_compat_boundary_vm.sh](../../../../../../../tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh) | proves non-strict stage-a rejects compat unless `NYASH_VM_USE_FALLBACK=1` is explicit |
+| `done-sync keep` | [phase29x_derust_strict_default_route_vm.sh](../../../../../../../tools/smokes/v2/profiles/integration/apps/phase29x_derust_strict_default_route_vm.sh) | current de-rust done-sync evidence consumed by the done matrix and lane map |
+| `current diagnostics keep` | [route_env_probe.sh](../../../../../../../tools/checks/route_env_probe.sh) | active diagnostics helper used by route guard/check scripts and tools docs |
+| `plugin test keep` | [plugin_loader_v2 route_resolver tests](../../../../../../../src/runtime/plugin_loader_v2/enabled/route_resolver.rs) | plugin route-resolver tests still exercise explicit fallback coverage |
+| `compat-only recovery keep` | [identity_routes.sh](../../../../../../../tools/selfhost/lib/identity_routes.sh) | `auto -> stage0` recovery and `[identity/compat-fallback]` evidence line |
 | `historical canary keep` | `tools/smokes/v2/profiles/integration/core/phase2043/lower_{load_store_local,typeop_cast,typeop_check}_direct_struct_canary_vm.sh` | old direct-struct canaries still exercise explicit fallback, but are no longer part of current mainline authority |
 | `historical / archive` | `phase-29x` historical SSOTs and archived handoff docs | evidence only; not a current route owner |
 
@@ -89,11 +89,11 @@ Related:
 
 | Boundary | Current owner | Bucket | Note |
 | --- | --- | --- | --- |
-| `stage1` identity route | [selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh), [run_stage1_cli.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/run_stage1_cli.sh) | `current keep` | mainline selfhost identity route |
-| `stage0` / `auto` identity route | [selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh), [identity_routes.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/lib/identity_routes.sh) | `compat keep` | compatibility-only recovery; not full-mode evidence |
-| `launcher-exe` default artifact | [build_stage1.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/build_stage1.sh) | `bootstrap keep` | run-oriented default artifact; does not satisfy G1 emit contract by itself |
-| `stage1-cli` artifact | [build_stage1.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost/build_stage1.sh) | `current keep` | explicit emit-capable artifact for G1/full mode |
-| Stage2 default-bootstrap dependency | [selfhost_identity_check.sh](/home/tomoaki/git/hakorune-selfhost/tools/selfhost_identity_check.sh) | `future retire target` | when artifact-kind=`stage1-cli`, Stage2 build prints `stage1-cli artifact is emit-route entry only; using default bootstrap for Stage2 build`; removing this dependency is the next dedicated reduction target |
+| `stage1` identity route | [selfhost_identity_check.sh](../../../../../../../tools/selfhost_identity_check.sh), [run_stage1_cli.sh](../../../../../../../tools/selfhost/run_stage1_cli.sh) | `current keep` | mainline selfhost identity route |
+| `stage0` / `auto` identity route | [selfhost_identity_check.sh](../../../../../../../tools/selfhost_identity_check.sh), [identity_routes.sh](../../../../../../../tools/selfhost/lib/identity_routes.sh) | `compat keep` | compatibility-only recovery; not full-mode evidence |
+| `launcher-exe` default artifact | [build_stage1.sh](../../../../../../../tools/selfhost/build_stage1.sh) | `bootstrap keep` | run-oriented default artifact; does not satisfy G1 emit contract by itself |
+| `stage1-cli` artifact | [build_stage1.sh](../../../../../../../tools/selfhost/build_stage1.sh) | `current keep` | explicit emit-capable artifact for G1/full mode |
+| Stage2 default-bootstrap dependency | [selfhost_identity_check.sh](../../../../../../../tools/selfhost_identity_check.sh) | `future retire target` | when artifact-kind=`stage1-cli`, Stage2 build prints `stage1-cli artifact is emit-route entry only; using default bootstrap for Stage2 build`; removing this dependency is the next dedicated reduction target |
 
 ## Exit Criteria
 

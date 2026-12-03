@@ -79,11 +79,11 @@ full payload seed through the existing `build_stage1.sh` owner.
 Verification:
 
 ```text
-[Stage3] Building payload seed artifact: /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli_env_seed
-[stage1] done: /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli_env_seed
+[Stage3] Building payload seed artifact: target/selfhost/hakorune.stage1_cli_env_seed
+[stage1] done: target/selfhost/hakorune.stage1_cli_env_seed
 [stage1] stage1-cli capability: OK (stage0 bootstrap proof + runnable reduced artifact)
-[stage1] metadata: /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli_env_seed.artifact_kind
-[Stage3] Using payload seed artifact (stage1-cli): /home/tomoaki/git/hakorune-selfhost/target/selfhost/hakorune.stage1_cli_env_seed
+[stage1] metadata: target/selfhost/hakorune.stage1_cli_env_seed.artifact_kind
+[Stage3] Using payload seed artifact (stage1-cli): target/selfhost/hakorune.stage1_cli_env_seed
 [Stage3] Re-emitting Stage2 payload snapshots...
 [Stage3] Re-emitting Stage3 payload snapshots...
 [Stage3] program-json: MATCH

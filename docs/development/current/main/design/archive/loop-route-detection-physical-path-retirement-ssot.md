@@ -35,19 +35,19 @@ Related:
 
 ### active-current
 
-- [src/mir/mod.rs](/home/tomoaki/git/hakorune-selfhost/src/mir/mod.rs)
+- [src/mir/mod.rs](../../../../../../src/mir/mod.rs)
   - current module declaration は `loop_route_detection`
   - `loop_pattern_detection` alias は retired
-- [src/mir/loop_route_detection/mod.rs](/home/tomoaki/git/hakorune-selfhost/src/mir/loop_route_detection/mod.rs)
+- [src/mir/loop_route_detection/mod.rs](../../../../../../src/mir/loop_route_detection/mod.rs)
   - active surface / historical module token / current physical path を明記
-- [route-physical-path-legacy-lane-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/route-physical-path-legacy-lane-ssot.md)
+- [route-physical-path-legacy-lane-ssot.md](../route-physical-path-legacy-lane-ssot.md)
   - remaining legacy physical path lane として current inventory を保持
-- [normalized-dev-removal-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/normalized-dev-removal-ssot.md)
+- [normalized-dev-removal-ssot.md](../normalized-dev-removal-ssot.md)
   - `loop_route_detection::legacy` residue cleanup の pointer として参照
 
 ### historical-nonarchive
 
-- [CURRENT_TASK.md](/home/tomoaki/git/hakorune-selfhost/CURRENT_TASK.md)
+- [CURRENT_TASK.md](../../../../../../CURRENT_TASK.md)
   - slice log / verification command / synced-files 履歴
 - `docs/development/current/main/phases/**`
   - 多数の path pin が残る

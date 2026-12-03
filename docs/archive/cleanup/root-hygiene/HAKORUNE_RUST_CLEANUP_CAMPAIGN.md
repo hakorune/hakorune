@@ -486,4 +486,4 @@ jobs:
 > **この大作戦が成功すれば、hakoruneのRust層は「一度整理すれば半年間メンテナンス不要」の美しい状態になります。** 🚀
 Read
 <arg_key>file_path</arg_key>
-<arg_value>/home/tomoaki/git/hakmem/PHASE_6.8_PROGRESS.md
+<arg_value><outside-repo>/hakmem/PHASE_6.8_PROGRESS.md

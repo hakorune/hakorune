@@ -214,11 +214,11 @@ Acceptance:
 The row389 route inventory is being captured as separate, mini-worker-sized
 evidence notes so that each file can be reviewed independently:
 
-- [TLF-004 newbox.py route inventory](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-389-tlf004-newbox-route-inventory.md>)
-- [TLF-005 constructor_call.py route inventory](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-389-tlf005-constructor-call-route-inventory.md>)
-- [TLF-006 collection_method_call.py route inventory](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-389-tlf006-collection-method-call-route-inventory.md>)
-- [TLF-007 resolver_helpers.py route inventory](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-389-tlf007-resolver-helpers-route-inventory.md>)
-- [TLF-008 next owner selection](</home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase296x-389-tlf008-next-owner-selection.md>)
+- [TLF-004 newbox.py route inventory](<../../../investigations/phase296x-389-tlf004-newbox-route-inventory.md>)
+- [TLF-005 constructor_call.py route inventory](<../../../investigations/phase296x-389-tlf005-constructor-call-route-inventory.md>)
+- [TLF-006 collection_method_call.py route inventory](<../../../investigations/phase296x-389-tlf006-collection-method-call-route-inventory.md>)
+- [TLF-007 resolver_helpers.py route inventory](<../../../investigations/phase296x-389-tlf007-resolver-helpers-route-inventory.md>)
+- [TLF-008 next owner selection](<../../../investigations/phase296x-389-tlf008-next-owner-selection.md>)
 
 The current route analysis points to:
 

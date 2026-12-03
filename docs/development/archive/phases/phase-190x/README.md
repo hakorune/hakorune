@@ -13,7 +13,7 @@ Boundary split
 
 Decision
 - do not mix these in one commit series
-- after `phase189x`, generic `Store` / `Load` needs its own facts/contract phase instead of ad-hoc widening inside [dce.rs](/home/tomoaki/git/hakorune-selfhost/src/mir/passes/dce.rs)
+- after `phase189x`, generic `Store` / `Load` needs its own facts/contract phase instead of ad-hoc widening inside [dce.rs](../../../../../src/mir/passes/dce.rs)
 
 Acceptance
 - `git diff --check`

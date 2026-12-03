@@ -24,7 +24,7 @@ port pass.
 The lane starts from the external corpus:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+<outside-repo>/hakmem_20260525_extracted/hakmem
 ```
 
 and turns existing benchmark assets into stable Hakorune-side contracts before

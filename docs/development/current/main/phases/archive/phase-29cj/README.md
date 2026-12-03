@@ -44,10 +44,10 @@ shared helper / smoke-tail 側は `phase-29ci` で closeout-ready に固定し�
 ## Fixed Order
 
 1. `build surrogate keep`
-   - [crates/nyash_kernel/src/plugin/module_string_dispatch/build_surrogate.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/module_string_dispatch/build_surrogate.rs)
+   - [crates/nyash_kernel/src/plugin/module_string_dispatch/build_surrogate.rs](../../../../../../../crates/nyash_kernel/src/plugin/module_string_dispatch/build_surrogate.rs)
 2. `future-retire bridge`
-   - [src/runner/stage1_bridge/program_json/mod.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/stage1_bridge/program_json/mod.rs)
-   - [src/runner/stage1_bridge/program_json_entry/mod.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/stage1_bridge/program_json_entry/mod.rs)
+   - [src/runner/stage1_bridge/program_json/mod.rs](../../../../../../../src/runner/stage1_bridge/program_json/mod.rs)
+   - [src/runner/stage1_bridge/program_json_entry/mod.rs](../../../../../../../src/runner/stage1_bridge/program_json_entry/mod.rs)
 3. only after Rust-owned buckets shrink, reconsider boundary deletion itself
 
 ## Non-goals

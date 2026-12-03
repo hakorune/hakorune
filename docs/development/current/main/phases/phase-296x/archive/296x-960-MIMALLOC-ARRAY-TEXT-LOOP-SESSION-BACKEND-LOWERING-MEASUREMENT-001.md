@@ -163,7 +163,7 @@ do not change StringBox / BorrowedHandleBox representation without inventory
 bash tools/perf/bench_micro_c_vs_aot_stat.sh kilo_leaf_array_string_len 1 3
 KEEP_PERF_MICROASM_ARTIFACTS=1 PERF_MICROASM_RUNNER_MODE=direct \
   bash tools/perf/bench_micro_aot_asm.sh kilo_leaf_array_string_len ny_main 3
-/home/tomoaki/git/hakorune-selfhost/target/perf_ny_kilo_leaf_array_string_len.microasm.1483023.exe
+target/perf_ny_kilo_leaf_array_string_len.microasm.1483023.exe
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```

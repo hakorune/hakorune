@@ -7,7 +7,7 @@ Purpose
 - keep this slice narrow by requiring the predecessor block to have exactly one reachable successor and by keeping loop backedges, generic `Store`/`Load`, `Debug`, and terminators outside the cut
 
 Scope
-- DCE-only widening inside [dce.rs](/home/tomoaki/git/hakorune-selfhost/src/mir/passes/dce.rs)
+- DCE-only widening inside [dce.rs](../../../../../src/mir/passes/dce.rs)
 - focused unit contracts for branch-join overwritten local field writes
 - docs/pointer sync for the landed slice
 
