@@ -56,13 +56,13 @@ Related:
 
 ### Current exact truths
 
-- Array owner frontier is [`lang/src/runtime/collections/array_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/collections/array_core_box.hako).
-- Map owner frontier is [`lang/src/runtime/collections/map_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/collections/map_core_box.hako).
-- String observer frontier is [`lang/src/runtime/collections/string_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/collections/string_core_box.hako).
+- Array owner frontier is [`lang/src/runtime/collections/array_core_box.hako`](../../../../../lang/src/runtime/collections/array_core_box.hako).
+- Map owner frontier is [`lang/src/runtime/collections/map_core_box.hako`](../../../../../lang/src/runtime/collections/map_core_box.hako).
+- String observer frontier is [`lang/src/runtime/collections/string_core_box.hako`](../../../../../lang/src/runtime/collections/string_core_box.hako).
 - Raw substrate frontiers are:
-  - [`lang/src/runtime/substrate/raw_array/raw_array_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_array/raw_array_core_box.hako)
-  - [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
-- ABI inventory truth is [`docs/development/current/main/design/abi-export-inventory.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-inventory.md), where `slot_*` / `probe_*` rows are already mainline.
+  - [`lang/src/runtime/substrate/raw_array/raw_array_core_box.hako`](../../../../../lang/src/runtime/substrate/raw_array/raw_array_core_box.hako)
+  - [`lang/src/runtime/substrate/raw_map/raw_map_core_box.hako`](../../../../../lang/src/runtime/substrate/raw_map/raw_map_core_box.hako)
+- ABI inventory truth is [`docs/development/current/main/design/abi-export-inventory.md`](abi-export-inventory.md), where `slot_*` / `probe_*` rows are already mainline.
 
 ### Remaining layered crossings
 
@@ -72,11 +72,11 @@ Related:
 - landed Map slice:
   - explicit `MapBox.{size,len,length}` observer route now lowers to `nyash.map.entry_count_i64`
   - direct `MapBox.{get,set,has}` raw routes stay on `slot_load_hh` / `slot_store_hhh` / `probe_hh`
-- [`lang/src/vm/boxes/mir_call_v1_handler.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/vm/boxes/mir_call_v1_handler.hako) still owns the generic VM adapter/router shape and state flags.
-- [`src/llvm_py/instructions/mir_call/method_call.py`](/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/mir_call/method_call.py) still does layered route choice before reaching collection-specialized lowers.
-- [`src/llvm_py/instructions/mir_call/collection_method_call.py`](/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/mir_call/collection_method_call.py) and [`src/llvm_py/instructions/mir_call/runtime_data_dispatch.py`](/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/mir_call/runtime_data_dispatch.py) still mix specialization and fallback policy.
-- [`src/llvm_py/instructions/binop.py`](/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/binop.py), [`src/llvm_py/instructions/stringbox.py`](/home/tomoaki/git/hakorune-selfhost/src/llvm_py/instructions/stringbox.py), and [`crates/nyash_kernel/src/exports/string.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/exports/string.rs) still combine route choice with string leaf execution.
-- [`lang/c-abi/shims/hako_llvmc_ffi.c`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi.c) remains a generic ABI dispatch seam even when the target symbol is already monomorphic.
+- [`lang/src/vm/boxes/mir_call_v1_handler.hako`](../../../../../lang/src/vm/boxes/mir_call_v1_handler.hako) still owns the generic VM adapter/router shape and state flags.
+- [`src/llvm_py/instructions/mir_call/method_call.py`](../../../../../src/llvm_py/instructions/mir_call/method_call.py) still does layered route choice before reaching collection-specialized lowers.
+- [`src/llvm_py/instructions/mir_call/collection_method_call.py`](../../../../../src/llvm_py/instructions/mir_call/collection_method_call.py) and [`src/llvm_py/instructions/mir_call/runtime_data_dispatch.py`](../../../../../src/llvm_py/instructions/mir_call/runtime_data_dispatch.py) still mix specialization and fallback policy.
+- [`src/llvm_py/instructions/binop.py`](../../../../../src/llvm_py/instructions/binop.py), [`src/llvm_py/instructions/stringbox.py`](../../../../../src/llvm_py/instructions/stringbox.py), and [`crates/nyash_kernel/src/exports/string.rs`](../../../../../crates/nyash_kernel/src/exports/string.rs) still combine route choice with string leaf execution.
+- [`lang/c-abi/shims/hako_llvmc_ffi.c`](../../../../../lang/c-abi/shims/hako_llvmc_ffi.c) remains a generic ABI dispatch seam even when the target symbol is already monomorphic.
 
 ### Next exact implementation buckets
 
@@ -113,11 +113,11 @@ Related:
 
 ### Current exact truths
 
-- [`lang/src/hako_alloc/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/hako_alloc/README.md) fixes `hako_alloc` as alloc/policy anchor, not allocator metal.
-- [`src/runtime/host_handles.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/host_handles.rs) is the current handle registry body.
-- [`src/runtime/gc.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/gc.rs) and [`src/runtime/gc_controller.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/gc_controller.rs) are current GC metal owners.
-- [`hako-alloc-policy-state-contract-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md) now fixes the first concrete allocator policy/state rows.
-- [`lang/c-abi/shims/hako_diag_mem_shared_impl.inc`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_diag_mem_shared_impl.inc) and [`lang/c-abi/shims/hako_kernel.c`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_kernel.c) hold actual mem/TLS/barrier C ABI rows.
+- [`lang/src/hako_alloc/README.md`](../../../../../lang/src/hako_alloc/README.md) fixes `hako_alloc` as alloc/policy anchor, not allocator metal.
+- [`src/runtime/host_handles.rs`](../../../../../src/runtime/host_handles.rs) is the current handle registry body.
+- [`src/runtime/gc.rs`](../../../../../src/runtime/gc.rs) and [`src/runtime/gc_controller.rs`](../../../../../src/runtime/gc_controller.rs) are current GC metal owners.
+- [`hako-alloc-policy-state-contract-ssot.md`](hako-alloc-policy-state-contract-ssot.md) now fixes the first concrete allocator policy/state rows.
+- [`lang/c-abi/shims/hako_diag_mem_shared_impl.inc`](../../../../../lang/c-abi/shims/hako_diag_mem_shared_impl.inc) and [`lang/c-abi/shims/hako_kernel.c`](../../../../../lang/c-abi/shims/hako_kernel.c) hold actual mem/TLS/barrier C ABI rows.
 
 ### Remaining missing contracts
 
@@ -130,7 +130,7 @@ Related:
 
 ### Next exact implementation buckets
 
-1. [`backend-private fast leaf manifest`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-fast-leaf-manifest-ssot.md)
+1. [`backend-private fast leaf manifest`](stage2-fast-leaf-manifest-ssot.md)
    - docs + contract first is landed
    - internal metadata rows are fixed there
 2. `hako_alloc policy/state contract`
@@ -153,11 +153,11 @@ Related:
 
 ### Current exact truths
 
-- [`lang/src/runtime/host/host_facade_box.hako`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/host/host_facade_box.hako) is the `.hako` single entry for host calls.
-- [`src/backend/mir_interpreter/handlers/extern_provider/mod.rs`](/home/tomoaki/git/hakorune-selfhost/src/backend/mir_interpreter/handlers/extern_provider/mod.rs) is the Rust generic extern dispatcher.
-- [`src/runtime/plugin_loader_unified.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/plugin_loader_unified.rs) and [`src/runtime/plugin_loader_v2/enabled/route_resolver.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/plugin_loader_v2/enabled/route_resolver.rs) now treat compat fallback as an explicit cold-lane policy, not as the default manifest route.
-- [`src/runtime/extern_registry.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/extern_registry.rs) already behaves like a manifest-backed registry for extern rows.
-- [`src/runner/modes/llvm/method_id_injector.rs`](/home/tomoaki/git/hakorune-selfhost/src/runner/modes/llvm/method_id_injector.rs) shows that AOT/backend lowering already has a method-id injection seam.
+- [`lang/src/runtime/host/host_facade_box.hako`](../../../../../lang/src/runtime/host/host_facade_box.hako) is the `.hako` single entry for host calls.
+- [`src/backend/mir_interpreter/handlers/extern_provider/mod.rs`](../../../../../src/backend/mir_interpreter/handlers/extern_provider/mod.rs) is the Rust generic extern dispatcher.
+- [`src/runtime/plugin_loader_unified.rs`](../../../../../src/runtime/plugin_loader_unified.rs) and [`src/runtime/plugin_loader_v2/enabled/route_resolver.rs`](../../../../../src/runtime/plugin_loader_v2/enabled/route_resolver.rs) now treat compat fallback as an explicit cold-lane policy, not as the default manifest route.
+- [`src/runtime/extern_registry.rs`](../../../../../src/runtime/extern_registry.rs) already behaves like a manifest-backed registry for extern rows.
+- [`src/runner/modes/llvm/method_id_injector.rs`](../../../../../src/runner/modes/llvm/method_id_injector.rs) shows that AOT/backend lowering already has a method-id injection seam.
 
 ### Remaining generic crossings
 

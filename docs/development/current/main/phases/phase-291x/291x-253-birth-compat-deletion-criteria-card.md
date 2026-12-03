@@ -37,13 +37,13 @@ NewBox(ArrayBox)
 ```
 
 This removes one more inline `birth()` construction site from
-[`src/mir/builder/decls.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/decls.rs)
+[`src/mir/builder/decls.rs`](../../../../../../src/mir/builder/decls.rs)
 and keeps the transitional marker emission owned by
-[`src/mir/builder/calls/emit.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/calls/emit.rs).
+[`src/mir/builder/calls/emit.rs`](../../../../../../src/mir/builder/calls/emit.rs).
 
 The old archived `main(args)` capability smoke was later retired by
 phase-96x `96xC1a`; the live owner anchor is now
-[`tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`](/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh).
+[`tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`](../../../../../../tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh).
 
 ## Keep Boundary
 

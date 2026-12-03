@@ -6,7 +6,7 @@ Scope: Stable public entry points for `tools/checks/*`, with a compact compatibi
 ## Quick Entry
 
 ```bash
-cd /home/tomoaki/git/hakorune-selfhost
+cd <repo>
 tools/checks/dev_gate.sh quick
 ```
 

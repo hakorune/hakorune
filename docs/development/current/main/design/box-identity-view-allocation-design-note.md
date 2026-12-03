@@ -28,7 +28,7 @@ repo 内の言葉で固定するためのメモだよ。
 
 ### Box identity
 
-- [`src/box_trait.rs`](/home/tomoaki/git/hakorune-selfhost/src/box_trait.rs)
+- [`src/box_trait.rs`](../../../../../src/box_trait.rs)
   - `next_box_id()` は global `AtomicU64`
   - `BoxBase::new()` / `BoxBase::with_parent_type()` は fresh id を発行する
   - `BoxCore::box_id()` はその id を観測面に出す
@@ -40,29 +40,29 @@ repo 内の言葉で固定するためのメモだよ。
 ### Where `box_id` matters
 
 - GC / finalization
-  - [`src/runtime/gc_controller.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/gc_controller.rs)
-  - [`src/finalization.rs`](/home/tomoaki/git/hakorune-selfhost/src/finalization.rs)
+  - [`src/runtime/gc_controller.rs`](../../../../../src/runtime/gc_controller.rs)
+  - [`src/finalization.rs`](../../../../../src/finalization.rs)
 - identity-sensitive boxes
-  - [`src/boxes/array/mod.rs`](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
-  - [`src/boxes/map_box.rs`](/home/tomoaki/git/hakorune-selfhost/src/boxes/map_box.rs)
-  - [`src/runtime/plugin_loader_v2/enabled/types.rs`](/home/tomoaki/git/hakorune-selfhost/src/runtime/plugin_loader_v2/enabled/types.rs)
+  - [`src/boxes/array/mod.rs`](../../../../../src/boxes/array/mod.rs)
+  - [`src/boxes/map_box.rs`](../../../../../src/boxes/map_box.rs)
+  - [`src/runtime/plugin_loader_v2/enabled/types.rs`](../../../../../src/runtime/plugin_loader_v2/enabled/types.rs)
 - value codec / alias wrappers
-  - [`crates/nyash_kernel/src/plugin/value_codec/encode.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/value_codec/encode.rs)
-  - [`crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs)
+  - [`crates/nyash_kernel/src/plugin/value_codec/encode.rs`](../../../../../crates/nyash_kernel/src/plugin/value_codec/encode.rs)
+  - [`crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs`](../../../../../crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs)
 - tests
-  - [`src/tests/box_tests.rs`](/home/tomoaki/git/hakorune-selfhost/src/tests/box_tests.rs)
-  - [`src/box_trait.rs`](/home/tomoaki/git/hakorune-selfhost/src/box_trait.rs)
+  - [`src/tests/box_tests.rs`](../../../../../src/tests/box_tests.rs)
+  - [`src/box_trait.rs`](../../../../../src/box_trait.rs)
 
 ### `StringViewBox` contract
 
-- [`crates/nyash_kernel/src/exports/string_view.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/exports/string_view.rs)
+- [`crates/nyash_kernel/src/exports/string_view.rs`](../../../../../crates/nyash_kernel/src/exports/string_view.rs)
   - `StringViewBox` stores `base_handle`, `base_obj`, `[start, end)`
   - read-only helpers may resolve through this metadata without eager copy
   - `clone_box()` / `share_box()` materialize to `StringBox`
   - each new view currently gets a fresh `BoxBase::new()`
-- [`docs/development/current/main/design/substring-view-materialize-boundary-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/substring-view-materialize-boundary-ssot.md)
+- [`docs/development/current/main/design/substring-view-materialize-boundary-ssot.md`](substring-view-materialize-boundary-ssot.md)
   - view semantics and materialize boundaries are already fixed in SSOT
-- [`crates/nyash_kernel/src/tests.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/tests.rs)
+- [`crates/nyash_kernel/src/tests.rs`](../../../../../crates/nyash_kernel/src/tests.rs)
   - short slice, nested short slice, mid slice, and fast-off contracts are pinned
 
 Design lock:
@@ -90,7 +90,7 @@ Design lock:
 
 ## Existing Special Case
 
-- [`crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs`](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs)
+- [`crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs`](../../../../../crates/nyash_kernel/src/plugin/value_codec/borrowed_handle.rs)
   - `BorrowedHandleBox` は `source_handle` を stable id として再利用する
   - これは「既存 handle の alias wrapper」という明示的 special case
   - `StringViewBox` にそのまま一般化してよい根拠にはならない

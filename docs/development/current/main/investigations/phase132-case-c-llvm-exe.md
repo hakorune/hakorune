@@ -133,13 +133,13 @@ PHI registration / vmap filtering 周りを疑った。
 ## Code Locations
 
 ### Python LLVM Builder
-- PHI placeholder creation: `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/llvm_builder.py:276-368`
+- PHI placeholder creation: `src/llvm_py/llvm_builder.py:276-368`
   - Line 343: `self.vmap[dst0] = ph0` - PHI stored in global vmap
-- Block lowering: `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/block_lower.py`
+- Block lowering: `src/llvm_py/builders/block_lower.py`
   - Line 335: `vmap_cur = dict(builder.vmap)` - Copy global vmap to block-local
-- Instruction lowering: `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/instruction_lower.py`
+- Instruction lowering: `src/llvm_py/builders/instruction_lower.py`
   - Line 8: `vmap_ctx = getattr(owner, '_current_vmap', owner.vmap)` - Use block-local vmap
-- Value resolution: `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/utils/values.py:11-56`
+- Value resolution: `src/llvm_py/utils/values.py:11-56`
   - `resolve_i64_strict` - Checks vmap, global_vmap, then resolver
   - Falls back to `ir.Constant(i64, 0)` if all fail (line 53)
 
@@ -150,7 +150,7 @@ PHI registration / vmap filtering 周りを疑った。
 ## Interim Hypothesis (Historical)
 
 ### Bug Location
-`/home/tomoaki/git/hakorune-selfhost/src/llvm_py/llvm_builder.py:342-343`
+`src/llvm_py/llvm_builder.py:342-343`
 
 ```python
 ph0 = b0.phi(self.i64, name=f"phi_{dst0}")
@@ -199,5 +199,5 @@ This ensures PHIs are included in `vmap_cur` when lowering their defining block.
 - ✅ STRICT mode passes without fallback warnings
 
 ## Related Documents
-- [Phase 131-3 LLVM Lowering Inventory](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phase131-3-llvm-lowering-inventory.md)
-- [Phase 132 Summary](/home/tomoaki/git/hakorune-selfhost/docs/development/archive/phases/phase-132/README.md)
+- [Phase 131-3 LLVM Lowering Inventory](../phase131-3-llvm-lowering-inventory.md)
+- [Phase 132 Summary](../../../archive/phases/phase-132/README.md)

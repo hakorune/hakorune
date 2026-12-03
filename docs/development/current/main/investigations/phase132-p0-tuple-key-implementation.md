@@ -168,11 +168,11 @@ The dominance error in Case C is **not fixed** by this change.
 
 ## Files Modified
 
-1. `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/llvm_builder.py`
-2. `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/function_lower.py`
-3. `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/builders/block_lower.py`
-4. `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/resolver.py`
-5. `/home/tomoaki/git/hakorune-selfhost/src/llvm_py/phi_wiring/wiring.py`
+1. `src/llvm_py/llvm_builder.py`
+2. `src/llvm_py/builders/function_lower.py`
+3. `src/llvm_py/builders/block_lower.py`
+4. `src/llvm_py/resolver.py`
+5. `src/llvm_py/phi_wiring/wiring.py`
 
 ## References
 

@@ -138,24 +138,24 @@ bundle work.
 The remaining raw-string slices above are now each anchored by a consultation-only card:
 
 - BindingContext and VariableContext simple-map harness family
-  - [296x-1583](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1583-MIRBUILDER-TYPED-HARNESS-REWRITE-INITIAL-PATCH-SEQUENCE-BINDING-CONTEXT-VARIABLE-CONTEXT-SIMPLE-MAP-001.md)
+  - [296x-1583](../phases/phase-296x/296x-1583-MIRBUILDER-TYPED-HARNESS-REWRITE-INITIAL-PATCH-SEQUENCE-BINDING-CONTEXT-VARIABLE-CONTEXT-SIMPLE-MAP-001.md)
 - shared ordered-map family consultation closeout
-  - [296x-1613](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1613-MIRBUILDER-TYPED-HARNESS-REWRITE-SHARED-ORDERED-MAP-FAMILY-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
+  - [296x-1613](../phases/phase-296x/296x-1613-MIRBUILDER-TYPED-HARNESS-REWRITE-SHARED-ORDERED-MAP-FAMILY-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
 - VariableContext snapshot/restore harness
-  - [296x-1600](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1600-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
-  - [296x-1610](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1610-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-HARNESS-CONTRACT-001.md)
+  - [296x-1600](../phases/phase-296x/296x-1600-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
+  - [296x-1610](../phases/phase-296x/296x-1610-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-HARNESS-CONTRACT-001.md)
 - CarrierInfo snapshot harnesses
-  - [296x-1601](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1601-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-HARNESS-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
+  - [296x-1601](../phases/phase-296x/296x-1601-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-HARNESS-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
 - CarrierInfo snapshot consultation closeout
-  - [296x-1615](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1615-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
+  - [296x-1615](../phases/phase-296x/296x-1615-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
 - VariableContext immutable-borrow ReturnSource contract decision
-  - [296x-1602](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1602-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-RETURNSOURCE-CONTRACT-DECISION-001.md)
+  - [296x-1602](../phases/phase-296x/296x-1602-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-RETURNSOURCE-CONTRACT-DECISION-001.md)
 - VariableContext immutable-borrow consultation closeout
-  - [296x-1614](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1614-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
+  - [296x-1614](../phases/phase-296x/296x-1614-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
 - BoxCompilationContext harness
-  - [296x-1603](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1603-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-HARNESS-CONTRACT-001.md)
+  - [296x-1603](../phases/phase-296x/296x-1603-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-HARNESS-CONTRACT-001.md)
 - First representative easy-tier crate-level probe contract
-  - [296x-1604](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1604-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-FIRST-REPRESENTATIVE-CRATE-LEVEL-PROBE-CONTRACT-001.md)
+  - [296x-1604](../phases/phase-296x/296x-1604-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-FIRST-REPRESENTATIVE-CRATE-LEVEL-PROBE-CONTRACT-001.md)
 
 ## BoxCompilationContext Implementation Closeout
 
@@ -164,7 +164,7 @@ landed implementation closeout and no longer belongs to the raw-string debt
 surface:
 
 - typed Main implementation closeout
-  - [296x-1618](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1618-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-EXECUTION-HARNESS-IMPLEMENTATION-001.md)
+  - [296x-1618](../phases/phase-296x/296x-1618-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-EXECUTION-HARNESS-IMPLEMENTATION-001.md)
 
 ## BoxCompilationContext Consultation Chain
 
@@ -172,21 +172,21 @@ The BoxCompilationContext path now has a consultation-only chain that stays
 before implementation:
 
 - harness rewrite contract
-  - [296x-1603](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1603-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-HARNESS-CONTRACT-001.md)
+  - [296x-1603](../phases/phase-296x/296x-1603-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-HARNESS-CONTRACT-001.md)
 - first representative crate-level probe contract
-  - [296x-1604](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1604-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-FIRST-REPRESENTATIVE-CRATE-LEVEL-PROBE-CONTRACT-001.md)
+  - [296x-1604](../phases/phase-296x/296x-1604-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-FIRST-REPRESENTATIVE-CRATE-LEVEL-PROBE-CONTRACT-001.md)
 - typed harness payload schema contract
-  - [296x-1605](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1605-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-PAYLOAD-SCHEMA-CONTRACT-001.md)
+  - [296x-1605](../phases/phase-296x/296x-1605-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-PAYLOAD-SCHEMA-CONTRACT-001.md)
 - builder rendering contract
-  - [296x-1606](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1606-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-BUILDER-RENDERING-CONTRACT-001.md)
+  - [296x-1606](../phases/phase-296x/296x-1606-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-BUILDER-RENDERING-CONTRACT-001.md)
 - emitter consumption contract
-  - [296x-1607](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1607-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-EMITTER-CONSUMPTION-CONTRACT-001.md)
+  - [296x-1607](../phases/phase-296x/296x-1607-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-EMITTER-CONSUMPTION-CONTRACT-001.md)
 - family artifact host contract
-  - [296x-1608](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1608-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-FAMILY-ARTIFACT-HOST-CONTRACT-001.md)
+  - [296x-1608](../phases/phase-296x/296x-1608-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-FAMILY-ARTIFACT-HOST-CONTRACT-001.md)
 - artifact manifest contract
-  - [296x-1609](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1609-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-ARTIFACT-MANIFEST-CONTRACT-001.md)
+  - [296x-1609](../phases/phase-296x/296x-1609-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-ARTIFACT-MANIFEST-CONTRACT-001.md)
 - consultation closeout contract
-  - [296x-1611](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1611-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
+  - [296x-1611](../phases/phase-296x/296x-1611-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-HARNESS-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
 
 ## BoxCompilationContext Implementation Closeout
 
@@ -195,7 +195,7 @@ landed implementation closeout and no longer belongs to the raw-string debt
 surface:
 
 - typed Main implementation closeout
-  - [296x-1618](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1618-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-EXECUTION-HARNESS-IMPLEMENTATION-001.md)
+  - [296x-1618](../phases/phase-296x/296x-1618-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-BOX-COMPILATION-CONTEXT-TYPED-EXECUTION-HARNESS-IMPLEMENTATION-001.md)
 
 ## VariableContext Consultation Chain
 
@@ -203,15 +203,15 @@ The VariableContext path now has a consultation-only chain that stays before
 implementation:
 
 - snapshot/restore implementation touch set contract
-  - [296x-1600](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1600-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
+  - [296x-1600](../phases/phase-296x/296x-1600-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
 - typed harness contract
-  - [296x-1610](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1610-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-HARNESS-CONTRACT-001.md)
+  - [296x-1610](../phases/phase-296x/296x-1610-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-HARNESS-CONTRACT-001.md)
 - consultation closeout contract
-  - [296x-1612](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1612-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
+  - [296x-1612](../phases/phase-296x/296x-1612-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-SNAPSHOT-RESTORE-CONSULTATION-CLOSEOUT-CONTRACT-001.md)
 - immutable-borrow ReturnSource contract decision
-  - [296x-1602](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1602-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-RETURNSOURCE-CONTRACT-DECISION-001.md)
+  - [296x-1602](../phases/phase-296x/296x-1602-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-VARIABLE-CONTEXT-IMMUTABLE-BORROW-RETURNSOURCE-CONTRACT-DECISION-001.md)
 - CarrierInfo snapshot harness implementation touch set contract
-  - [296x-1601](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-296x/296x-1601-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-HARNESS-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
+  - [296x-1601](../phases/phase-296x/296x-1601-MIRBUILDER-CONVERTER-COVERAGE-HYGIENE-CARRIER-INFO-SNAPSHOT-HARNESS-IMPLEMENTATION-TOUCH-SET-CONTRACT-001.md)
 
 ## Design Stops
 

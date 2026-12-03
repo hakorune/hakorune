@@ -68,7 +68,7 @@ Related:
 
 current staging root is reserved at:
 
-- [`lang/src/runtime/substrate/raw_array/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/raw_array/README.md)
+- [`lang/src/runtime/substrate/raw_array/README.md`](../../../../../lang/src/runtime/substrate/raw_array/README.md)
 
 This phase has already widened into the first live `RawArrayCoreBox` path.
 
@@ -114,4 +114,4 @@ After this docs lock, the next widening remains:
 
 Sibling docs/task lock now lives at:
 
-- [`raw-map-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-map-substrate-ssot.md)
+- [`raw-map-substrate-ssot.md`](raw-map-substrate-ssot.md)

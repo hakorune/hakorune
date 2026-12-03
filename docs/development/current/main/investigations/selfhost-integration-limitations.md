@@ -259,7 +259,7 @@ fi
 ## References
 
 - **Log Collection**: `/tmp/integration_selfhost_full.log`, `/tmp/selfhost_minimal.log`, etc.
-- **Phase S0 Plan**: `/home/tomoaki/.claude/plans/functional-chasing-clover.md`
+- **Phase S0 Plan**: `<outside-repo>/.claude/plans/functional-chasing-clover.md`
 - **JoinIR Architecture**: `docs/development/current/main/joinir-architecture-overview.md`
 - **Phase 188 Inventory**: `docs/private/roadmap2/phases/phase-188-joinir-loop-pattern-expansion/inventory.md`
 - **VM Implementation**: `src/backend/mir_interpreter/`

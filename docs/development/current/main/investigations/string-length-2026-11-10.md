@@ -15,7 +15,7 @@ Status: **survey / maintainer decision pending**。基点 main `4c1be7c347`、br
 
 ## 基点・方法・範囲
 
-- `$R=/mnt/workdisk/public_share/hakorune-take-fix`、`$L=/mnt/workdisk/claude-scratch/string-length`、`$S`=Opus の作業用 scratchpad(手元だけにある)、`$S0`=前の session の scratchpad。
+- `$R=<outside-repo>/public_share/hakorune-take-fix`、`$L=<outside-repo>/claude-scratch/string-length`、`$S`=Opus の作業用 scratchpad(手元だけにある)、`$S0`=前の session の scratchpad。
 - 使用binary `$L/hakorune.base`、SHA-256 `5a39364fe4f3cd666dc3f816ddd2242a362770c125007db5a9b7322127b34af6`。元buildはa303a0cc1d、4c1be7c347との差はdocsだけ。前回の最終binaryとhash一致、src/lang/cratesにそれ以後の変更なし。docs-onlyなのでCargoは起動していない。
 - `HAKO_ROOT=NYASH_ROOT=$R`、`NYASH_BIN=$L/hakorune.base`、`NYASH_EMIT_EXE_NYRT=HAKO_LIFECYCLE_NYRT=$R/target/quick`、`HAKO_AOT_FFI_LIB=$R/target/release/libhako_llvmc_ffi.so`、pure-first、compat replay none、plugins無効。dumpと正規`--backend mir --emit-exe`を別に測る。並行は最大4、runtime timeoutは8秒。
 - 既存dump1788、EXE229、apps100、384組、Opus4群677、未見18をsource pathでunionすると2718入力。全path/group一覧はpopulation.json。147候補を現binaryでdump＋EXE測定し、未選択かつ旧dump対象外923入力もdumpで調査した（新しいString length発見0）。旧dump1788の非候補の証拠は同source/hashの前回logを再利用した。
@@ -220,21 +220,21 @@ Unicode実測は「あい」CP2/byte6、空0/0、`é` CP2/byte3（grapheme1）�
 
 | source | 経路 | I/B/F/V | EXE／first stop |
 | --- | --- | --- | --- |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d1.hako | checked | M 61/44/3/17 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d4.hako | checked | M 66/49/3/19 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d5.hako | checked | M 81/62/3/24 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d7.hako | checked | M 70/51/3/20 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/audit-bool/in/s1.hako | checked | M 57/42/3/16 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/basic-expr/targets/e08.hako | checked | M 8/5/1/2 | EXE exit 3 |
-| /mnt/workdisk/claude-scratch/bool-result/in/agg1.hako | checked(JSON実測) | J 2648/2031/16/716 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/agg2.hako | checked(JSON実測) | J 2648/2031/16/716 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d1.hako | checked | M 62/46/3/18 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d10.hako | checked | M 70/53/3/21 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d2.hako | checked | M 64/46/3/18 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d3.hako | raw | M 59/44/2/17 | ordinary-new/object-return/normal-projection-exit |
-| /mnt/workdisk/claude-scratch/bool-result/in/d8.hako | checked | M 70/53/3/21 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d9.hako | checked | M 72/53/3/21 | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/g3d.hako | checked | M 143/91/5/34 | mir/invoke/call-result-type-drift |
+| `<outside-repo>/claude-scratch/audit-bool/in/d1.hako` | checked | M 61/44/3/17 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/audit-bool/in/d4.hako` | checked | M 66/49/3/19 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/audit-bool/in/d5.hako` | checked | M 81/62/3/24 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/audit-bool/in/d7.hako` | checked | M 70/51/3/20 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/audit-bool/in/s1.hako` | checked | M 57/42/3/16 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/basic-expr/targets/e08.hako` | checked | M 8/5/1/2 | EXE exit 3 |
+| `<outside-repo>/claude-scratch/bool-result/in/agg1.hako` | checked(JSON実測) | J 2648/2031/16/716 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/agg2.hako` | checked(JSON実測) | J 2648/2031/16/716 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d1.hako` | checked | M 62/46/3/18 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d10.hako` | checked | M 70/53/3/21 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d2.hako` | checked | M 64/46/3/18 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d3.hako` | raw | M 59/44/2/17 | ordinary-new/object-return/normal-projection-exit |
+| `<outside-repo>/claude-scratch/bool-result/in/d8.hako` | checked | M 70/53/3/21 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d9.hako` | checked | M 72/53/3/21 | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/g3d.hako` | checked | M 143/91/5/34 | mir/invoke/call-result-type-drift |
 | $R/apps/boxtorrent-mini/main.hako | checked(JSON実測) | J 6165/5019/42/1721 | EXE exit 0 |
 | $R/apps/json-stream-aggregator/main.hako | checked(JSON実測) | J 2648/2031/16/716 | EXE exit 0 |
 | $R/apps/tests/phase29bq_selfhost_blocker_parse_stmt_skipws_min.hako | checked | M 52/25/1/7 | EXE exit 0 |
@@ -287,20 +287,20 @@ Unicode実測は「あい」CP2/byte6、空0/0、`é` CP2/byte3（grapheme1）�
 
 | source | 観測 | EXE／first stop |
 | --- | --- | --- |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d2.hako | dump-refused | ordinary-new/borrowed-static/incoming-missing |
-| /mnt/workdisk/claude-scratch/audit-bool/in/d6.hako | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
-| /mnt/workdisk/claude-scratch/audit-claim/in/c10.hako | dump-refused | ordinary-new/borrowed-static/source-actual-unavailable |
-| /mnt/workdisk/claude-scratch/basic-expr/targets/e07.hako | dump-refused | ordinary-new/root-instance-call-new-missing |
-| /mnt/workdisk/claude-scratch/basic-expr/targets/e10.hako | dump-refused | array-holder/append-source |
-| /mnt/workdisk/claude-scratch/bool-result/in/d4.hako | dump-refused | mir/resolved-child/pinned-text-backend-frame-mismatch |
-| /mnt/workdisk/claude-scratch/bool-result/in/d5.hako | no-string-length-in-MIR | EXE exit 0 |
-| /mnt/workdisk/claude-scratch/bool-result/in/d6.hako | dump-refused | mir/callable-semantic-package/port |
-| /mnt/workdisk/claude-scratch/bool-result/in/d7.hako | dump-refused | ordinary-new/borrowed-result/field-component-unsealed |
-| /mnt/workdisk/claude-scratch/bool-result/in/g3u.hako | dump-refused | ordinary-new/borrowed-entry/source-use-completion-pending |
-| /mnt/workdisk/claude-scratch/mw-audit/in/w06.hako | dump-refused | array-holder/append-source |
-| /mnt/workdisk/claude-scratch/mw-audit/in/w09.hako | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
-| /mnt/workdisk/claude-scratch/mw-audit/in/w14.hako | dump-refused | published-lifecycle-program/array-set-unsupported |
-| /mnt/workdisk/claude-scratch/s4-audit/in/p09.hako | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
+| `<outside-repo>/claude-scratch/audit-bool/in/d2.hako` | dump-refused | ordinary-new/borrowed-static/incoming-missing |
+| `<outside-repo>/claude-scratch/audit-bool/in/d6.hako` | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
+| `<outside-repo>/claude-scratch/audit-claim/in/c10.hako` | dump-refused | ordinary-new/borrowed-static/source-actual-unavailable |
+| `<outside-repo>/claude-scratch/basic-expr/targets/e07.hako` | dump-refused | ordinary-new/root-instance-call-new-missing |
+| `<outside-repo>/claude-scratch/basic-expr/targets/e10.hako` | dump-refused | array-holder/append-source |
+| `<outside-repo>/claude-scratch/bool-result/in/d4.hako` | dump-refused | mir/resolved-child/pinned-text-backend-frame-mismatch |
+| `<outside-repo>/claude-scratch/bool-result/in/d5.hako` | no-string-length-in-MIR | EXE exit 0 |
+| `<outside-repo>/claude-scratch/bool-result/in/d6.hako` | dump-refused | mir/callable-semantic-package/port |
+| `<outside-repo>/claude-scratch/bool-result/in/d7.hako` | dump-refused | ordinary-new/borrowed-result/field-component-unsealed |
+| `<outside-repo>/claude-scratch/bool-result/in/g3u.hako` | dump-refused | ordinary-new/borrowed-entry/source-use-completion-pending |
+| `<outside-repo>/claude-scratch/mw-audit/in/w06.hako` | dump-refused | array-holder/append-source |
+| `<outside-repo>/claude-scratch/mw-audit/in/w09.hako` | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
+| `<outside-repo>/claude-scratch/mw-audit/in/w14.hako` | dump-refused | published-lifecycle-program/array-set-unsupported |
+| `<outside-repo>/claude-scratch/s4-audit/in/p09.hako` | dump-refused | ordinary-new/local-commit/print-expression/source-unavailable |
 | $S0/ir/in/text_birth_string.hako | no-string-length-in-MIR | EXE exit 5 |
 | $S0/ir/in/text_literal.hako | no-string-length-in-MIR | EXE exit 5 |
 | $S0/ir/in/text_nullable.hako | no-string-length-in-MIR | EXE exit 5 |

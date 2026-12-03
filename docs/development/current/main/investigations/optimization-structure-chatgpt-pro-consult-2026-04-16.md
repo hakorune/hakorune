@@ -28,9 +28,9 @@ This file preserves the question packet that was sent out before the taxonomy re
 
 Use these SSOTs for the current picture:
 
-- [optimization-layer-roadmap-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-layer-roadmap-ssot.md)
-- [current-optimization-mechanisms-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/current-optimization-mechanisms-ssot.md)
-- [phase137x-substring-chatgpt-pro-perf-packet-2026-04-16.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/investigations/phase137x-substring-chatgpt-pro-perf-packet-2026-04-16.md)
+- [optimization-layer-roadmap-ssot.md](../design/optimization-layer-roadmap-ssot.md)
+- [current-optimization-mechanisms-ssot.md](../design/current-optimization-mechanisms-ssot.md)
+- [phase137x-substring-chatgpt-pro-perf-packet-2026-04-16.md](phase137x-substring-chatgpt-pro-perf-packet-2026-04-16.md)
 
 ## ChatGPT Pro へ投げる文章
 

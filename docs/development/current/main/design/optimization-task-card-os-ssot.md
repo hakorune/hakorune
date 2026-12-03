@@ -321,8 +321,8 @@ delete-oriented card の原則:
 optimization work に入る時は、source より先にこの順番で読む。
 
 1. `CURRENT_TASK.md`
-2. [perf-optimization-method-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/perf-optimization-method-ssot.md)
-3. [llvm-line-ownership-and-boundary-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md)
+2. [perf-optimization-method-ssot.md](perf-optimization-method-ssot.md)
+3. [llvm-line-ownership-and-boundary-ssot.md](llvm-line-ownership-and-boundary-ssot.md)
 4. active phase README
 5. active card の owner files だけ
 

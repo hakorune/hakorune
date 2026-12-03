@@ -28,9 +28,9 @@ Related:
 
 | Surface | Meaning | Owner files | Current role |
 | --- | --- | --- | --- |
-| runner compat fallback | explicit `vm-compat-fallback` interpreter lane | [vm_backend_flags.rs](/home/tomoaki/git/hakorune-selfhost/src/config/env/vm_backend_flags.rs), [route_orchestrator.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/route_orchestrator.rs), [vm_fallback.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/keep/vm_fallback.rs) | explicit keep/debug lane only |
-| kernel Rust fallback | `.hako` hook miss 時に Rust route を許す policy | [hako_forward_bridge.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/hako_forward_bridge.rs) and hookable kernel callers | runtime-side fallback policy |
-| `vm-hako` reference lane | explicit reference/conformance backend | [route_orchestrator.rs](/home/tomoaki/git/hakorune-selfhost/src/runner/route_orchestrator.rs), [artifact-policy-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/artifact-policy-ssot.md) | internal reference lane |
+| runner compat fallback | explicit `vm-compat-fallback` interpreter lane | [vm_backend_flags.rs](../../../../../src/config/env/vm_backend_flags.rs), [route_orchestrator.rs](../../../../../src/runner/route_orchestrator.rs), [vm_fallback.rs](../../../../../src/runner/keep/vm_fallback.rs) | explicit keep/debug lane only |
+| kernel Rust fallback | `.hako` hook miss 時に Rust route を許す policy | [hako_forward_bridge.rs](../../../../../crates/nyash_kernel/src/hako_forward_bridge.rs) and hookable kernel callers | runtime-side fallback policy |
+| `vm-hako` reference lane | explicit reference/conformance backend | [route_orchestrator.rs](../../../../../src/runner/route_orchestrator.rs), [artifact-policy-ssot.md](artifact-policy-ssot.md) | internal reference lane |
 
 ## Reading Lock
 

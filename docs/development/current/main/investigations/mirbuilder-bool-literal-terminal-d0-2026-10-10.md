@@ -105,7 +105,7 @@ in the previous checkout. Until that probe identifies the next exact stop,
 S0 does not claim original-source physical progress.
 
 The unchanged-source cross-probe then ran in detached worktree
-`/mnt/workdisk/hako-bool-eq-integration-probe-20261010` at `597d844b31`
+`<outside-repo>/hako-bool-eq-integration-probe-20261010` at `597d844b31`
 with the three protected Eq WIP files copied from the previous checkout
 (none changed there). The same focused test
 `imported_size_class_accepts_publishes_ordered_static_integer_eq` changed its

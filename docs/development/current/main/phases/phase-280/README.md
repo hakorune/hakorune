@@ -52,15 +52,15 @@
 
 ### Primary Documentation
 
-1. **Frag Composition SSOT**: [`docs/development/current/main/design/edgecfg-fragments.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/edgecfg-fragments.md)
+1. **Frag Composition SSOT**: [`docs/development/current/main/design/edgecfg-fragments.md`](../../design/edgecfg-fragments.md)
    - Status: **Active SSOT** (updated Phase 280 A1)
    - 5 new sections: Composition SSOT, Rules, Laws, Fail-Fast, Ownership
 
-2. **JoinIR Architecture Overview**: [`docs/development/current/main/joinir-architecture-overview.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/joinir-architecture-overview.md)
+2. **JoinIR Architecture Overview**: [`docs/development/current/main/joinir-architecture-overview.md`](../../joinir-architecture-overview.md)
    - Section 0.2: **Numbered Route Absorption Destination (Phase 280)** (updated Phase 280 A2)
    - Comparison: JoinIR vs Plan (different extraction, same SSOT)
 
-3. **Phase 280 Plan**: [`/home/tomoaki/.claude/plans/elegant-wondering-stroustrup.md`](/home/tomoaki/.claude/plans/elegant-wondering-stroustrup.md)
+3. **Phase 280 Plan**: `<outside-repo>/.claude/plans/elegant-wondering-stroustrup.md` (a local plan file outside the repository; not tracked here)
    - Full implementation plan with A→B→C breakdown
 
 ### Related Documentation
@@ -89,7 +89,7 @@
   5. **Ownership (Who Allocates What)**: 3-tier model (Normalizer/Composition/Lowerer)
 - Updated "実装入口" section: Phase 280 entry added, Phase 264 separated as history
 
-**File**: [`docs/development/current/main/design/edgecfg-fragments.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/edgecfg-fragments.md)
+**File**: [`docs/development/current/main/design/edgecfg-fragments.md`](../../design/edgecfg-fragments.md)
 
 #### A2: Update joinir-architecture-overview.md with "Numbered Route Absorption Destination" ✅
 
@@ -102,7 +102,7 @@
   - Route absorption status table (ScanWithInit / SplitScan highlighted as Phase 280 targets)
   - Absorption timeline (Phase 280-283+)
 
-**File**: [`docs/development/current/main/joinir-architecture-overview.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/joinir-architecture-overview.md)
+**File**: [`docs/development/current/main/joinir-architecture-overview.md`](../../joinir-architecture-overview.md)
 
 #### A3: Create Phase 280 README ✅
 
@@ -385,9 +385,9 @@ tools/smokes/v2/run.sh --profile quick
 
 ### Phase A (Documentation) ✅
 
-1. [`docs/development/current/main/design/edgecfg-fragments.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/edgecfg-fragments.md) ✅
-2. [`docs/development/current/main/joinir-architecture-overview.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/joinir-architecture-overview.md) ✅
-3. [`docs/development/current/main/phases/phase-280/README.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-280/README.md) ✅ (this file)
+1. [`docs/development/current/main/design/edgecfg-fragments.md`](../../design/edgecfg-fragments.md) ✅
+2. [`docs/development/current/main/joinir-architecture-overview.md`](../../joinir-architecture-overview.md) ✅
+3. [`docs/development/current/main/phases/phase-280/README.md`](README.md) ✅ (this file)
 
 ### Phase B (Code: API)
 

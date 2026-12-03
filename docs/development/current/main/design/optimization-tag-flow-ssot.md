@@ -31,7 +31,7 @@ perf AOT lane の正本ルートは次だけ。
 - `.hako -> ny-llvmc(boundary) -> C ABI`
 
 この lane では、`llvmlite` / `native` / harness は比較対象にしない。
-正本は [tools/perf/lib/aot_helpers.sh](/home/tomoaki/git/hakorune-selfhost/tools/perf/lib/aot_helpers.sh)。
+正本は [tools/perf/lib/aot_helpers.sh](../../../../../tools/perf/lib/aot_helpers.sh)。
 
 ## Coverage Matrix
 
@@ -65,8 +65,8 @@ perf AOT lane の正本ルートは次だけ。
   honoring a new optimization until a backend export row lands.
 
 正本:
-- [optimization-hints-contracts-intrinsic-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md)
-- [inline-plan-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/inline-plan-ssot.md)
+- [optimization-hints-contracts-intrinsic-ssot.md](optimization-hints-contracts-intrinsic-ssot.md)
+- [inline-plan-ssot.md](inline-plan-ssot.md)
 
 ### 2. Pre-boundary shaping knobs
 
@@ -79,8 +79,8 @@ perf AOT lane の正本ルートは次だけ。
 これらは `.hako` / MIR shaping に効くが、`ny-llvmc` の後段へ tag としては残らない。
 
 正本:
-- [lang/src/llvm_ir/boxes/aot_prep.hako](/home/tomoaki/git/hakorune-selfhost/lang/src/llvm_ir/boxes/aot_prep.hako)
-- [lang/src/llvm_ir/boxes/aot_prep/README.md](/home/tomoaki/git/hakorune-selfhost/lang/src/llvm_ir/boxes/aot_prep/README.md)
+- [lang/src/llvm_ir/boxes/aot_prep.hako](../../../../../lang/src/llvm_ir/boxes/aot_prep.hako)
+- [lang/src/llvm_ir/boxes/aot_prep/README.md](../../../../../lang/src/llvm_ir/boxes/aot_prep/README.md)
 
 ### 3. Boundary-passing knobs
 
@@ -94,11 +94,11 @@ perf AOT lane の正本ルートは次だけ。
 これは Rust transport / C ABI / `ny-llvmc` / link に届く。
 
 正本:
-- [src/config/env/llvm_provider_flags.rs](/home/tomoaki/git/hakorune-selfhost/src/config/env/llvm_provider_flags.rs)
-- [src/host_providers/llvm_codegen/transport_paths.rs](/home/tomoaki/git/hakorune-selfhost/src/host_providers/llvm_codegen/transport_paths.rs)
-- [src/host_providers/llvm_codegen/transport_io.rs](/home/tomoaki/git/hakorune-selfhost/src/host_providers/llvm_codegen/transport_io.rs)
-- [src/host_providers/llvm_codegen/route.rs](/home/tomoaki/git/hakorune-selfhost/src/host_providers/llvm_codegen/route.rs)
-- [crates/nyash-llvm-compiler/src/link_driver.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash-llvm-compiler/src/link_driver.rs)
+- [src/config/env/llvm_provider_flags.rs](../../../../../src/config/env/llvm_provider_flags.rs)
+- [src/host_providers/llvm_codegen/transport_paths.rs](../../../../../src/host_providers/llvm_codegen/transport_paths.rs)
+- [src/host_providers/llvm_codegen/transport_io.rs](../../../../../src/host_providers/llvm_codegen/transport_io.rs)
+- [src/host_providers/llvm_codegen/route.rs](../../../../../src/host_providers/llvm_codegen/route.rs)
+- [crates/nyash-llvm-compiler/src/link_driver.rs](../../../../../crates/nyash-llvm-compiler/src/link_driver.rs)
 
 ### 4. Keep-lane selectors
 
@@ -110,8 +110,8 @@ perf AOT lane の正本ルートは次だけ。
 perf AOT は fail-fast にする。
 
 正本:
-- [tools/perf/lib/aot_helpers.sh](/home/tomoaki/git/hakorune-selfhost/tools/perf/lib/aot_helpers.sh)
-- [tools/ny_mir_builder.sh](/home/tomoaki/git/hakorune-selfhost/tools/ny_mir_builder.sh)
+- [tools/perf/lib/aot_helpers.sh](../../../../../tools/perf/lib/aot_helpers.sh)
+- [tools/ny_mir_builder.sh](../../../../../tools/ny_mir_builder.sh)
 
 ### 5. Perf-only controls
 
@@ -138,16 +138,16 @@ backend optimization coverage の議論に混ぜない。
 
 `kilo_micro_array_getset` の current exact leaf は次。
 
-- cache seam: [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
+- cache seam: [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
 - landed read slice:
-  - [array_slot_load.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_slot_load.rs)
+  - [array_slot_load.rs](../../../../../crates/nyash_kernel/src/plugin/array_slot_load.rs)
 - current probe target:
-  - [array_slot_store.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_slot_store.rs)
-  - [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
-  - [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
+  - [array_slot_store.rs](../../../../../crates/nyash_kernel/src/plugin/array_slot_store.rs)
+  - [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
+  - [mod.rs](../../../../../src/boxes/array/mod.rs)
 - wrapper status:
-  - [array_index_dispatch.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_index_dispatch.rs)
-  - [array_write_dispatch.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_write_dispatch.rs)
+  - [array_index_dispatch.rs](../../../../../crates/nyash_kernel/src/plugin/array_index_dispatch.rs)
+  - [array_write_dispatch.rs](../../../../../crates/nyash_kernel/src/plugin/array_write_dispatch.rs)
   - these are now thin wrappers and are no longer the primary edit target
 
 `map` stays parked for this wave because its raw aliases still sit too close to `MapBox.get/set/has` semantics.

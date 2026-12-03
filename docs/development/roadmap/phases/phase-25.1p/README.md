@@ -184,4 +184,4 @@ _build_module_map() {
    Testing code: ```md
   # Phase 25.1p — MIR DebugLog 命令（構造設計メモ）
   ...
-  本当に必要になったタイミングで 25.1p をアクティブにして、ここに書いたタスクを少しずつ実装していく想定。***  ->  ```  workdir=/home/tomoaki/git/hakorune-selfhost"]} ***!
+  本当に必要になったタイミングで 25.1p をアクティブにして、ここに書いたタスクを少しずつ実装していく想定。***  ->  ```  workdir=<repo>"]} ***!

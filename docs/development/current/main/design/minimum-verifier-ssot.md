@@ -73,11 +73,11 @@ minimum verifier の順番は次で固定する。
 - `bounds` is the first live verifier box.
 - `initialized-range` is the second live verifier box.
 - `ownership` is the third live verifier box.
-- physical staging root is reserved at [`lang/src/runtime/substrate/verifier/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/README.md)
+- physical staging root is reserved at [`lang/src/runtime/substrate/verifier/README.md`](../../../../../lang/src/runtime/substrate/verifier/README.md)
 - live boxes now live at:
-  - [`lang/src/runtime/substrate/verifier/bounds/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/bounds/README.md)
-  - [`lang/src/runtime/substrate/verifier/initialized_range/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/initialized_range/README.md)
-  - [`lang/src/runtime/substrate/verifier/ownership/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/verifier/ownership/README.md)
+  - [`lang/src/runtime/substrate/verifier/bounds/README.md`](../../../../../lang/src/runtime/substrate/verifier/bounds/README.md)
+  - [`lang/src/runtime/substrate/verifier/initialized_range/README.md`](../../../../../lang/src/runtime/substrate/verifier/initialized_range/README.md)
+  - [`lang/src/runtime/substrate/verifier/ownership/README.md`](../../../../../lang/src/runtime/substrate/verifier/ownership/README.md)
 - RawArray slot load now routes through the bounds and initialized-range gates before raw pointer access
 - RawArray remove now routes through bounds and initialized-range gates before
   raw pointer access
@@ -107,9 +107,9 @@ minimum verifier の順番は次で固定する。
 - first consumer:
   - `RawArray`
   - docs-side truth:
-    - [`raw-array-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-array-substrate-ssot.md)
+    - [`raw-array-substrate-ssot.md`](raw-array-substrate-ssot.md)
   - `RawMap`
   - docs-side truth:
-    - [`raw-map-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-map-substrate-ssot.md)
+    - [`raw-map-substrate-ssot.md`](raw-map-substrate-ssot.md)
 - later:
   - `GC/TLS/atomic widening`

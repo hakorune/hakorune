@@ -29,20 +29,20 @@ LLVM EXEモードでは、PHI node生成やSSA変換が正しく行われない�
 
 ### 1. テストフィクスチャ
 
-- **ファイル**: `/home/tomoaki/git/hakorune-selfhost/apps/tests/phase115_if_only_call_merge_min.hako`
+- **ファイル**: `apps/tests/phase115_if_only_call_merge_min.hako`
 - **期待出力**: `2\n3`
   - `g(1)` → `f(1)` → `1+1` → `2`
   - `g(0)` → `f(2)` → `2+1` → `3`
 
 ### 2. VM Smoke Test
 
-- **ファイル**: `/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/archive/phase115_if_only_call_merge_vm.sh`
+- **ファイル**: `tools/smokes/v2/profiles/integration/apps/archive/phase115_if_only_call_merge_vm.sh`
 - **環境変数**: `NYASH_DISABLE_PLUGINS=1 HAKO_JOINIR_STRICT=1`
 - **検証**: 数値行抽出して `2\n3` と比較
 
 ### 3. LLVM EXE Smoke Test
 
-- **ファイル**: `/home/tomoaki/git/hakorune-selfhost/tools/smokes/v2/profiles/integration/apps/archive/phase115_if_only_call_merge_llvm_exe.sh`
+- **ファイル**: `tools/smokes/v2/profiles/integration/apps/archive/phase115_if_only_call_merge_llvm_exe.sh`
 - **利用**: `tools/smokes/v2/lib/llvm_exe_runner.sh`
 - **検証**: `EXPECTED='2\n3'`, `EXPECTED_LINES=2`
 

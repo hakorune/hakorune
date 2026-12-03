@@ -29,9 +29,9 @@ Added:
 MirBuilder::emit_constructor_birth_marker(receiver, box_type)
 ```
 
-in [`src/mir/builder/calls/emit.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/calls/emit.rs).
+in [`src/mir/builder/calls/emit.rs`](../../../../../../src/mir/builder/calls/emit.rs).
 
-Updated [`src/mir/builder/exprs.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/exprs.rs)
+Updated [`src/mir/builder/exprs.rs`](../../../../../../src/mir/builder/exprs.rs)
 so `ArrayLiteral` and `MapLiteral` call the helper instead of constructing the
 `birth()` method call inline.
 

@@ -41,7 +41,7 @@ Related:
 ## Task-Card OS Anchor
 
 live optimization work is now governed by
-[optimization-task-card-os-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-task-card-os-ssot.md).
+[optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md).
 
 This doc owns:
 
@@ -52,9 +52,9 @@ This doc owns:
 It does not replace the task-card OS fields themselves.
 For every live cut, read these together:
 
-1. [optimization-task-card-os-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-task-card-os-ssot.md)
+1. [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md)
 2. this document
-3. [llvm-line-ownership-and-boundary-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md)
+3. [llvm-line-ownership-and-boundary-ssot.md](llvm-line-ownership-and-boundary-ssot.md)
 
 ## Explicit Task Card Rule
 
@@ -133,9 +133,9 @@ current restart pointer after the active selfhost landing is this one:
   - `same-corridor unpublished outcome`
 - lane-specific realization:
   - see
-    [string-canonical-mir-corridor-and-placement-pass-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/string-canonical-mir-corridor-and-placement-pass-ssot.md)
+    [string-canonical-mir-corridor-and-placement-pass-ssot.md](string-canonical-mir-corridor-and-placement-pass-ssot.md)
     and
-    [phase-137x/README.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/phases/phase-137x/README.md)
+    [phase-137x/README.md](../phases/phase-137x/README.md)
   - this lane currently realizes that contract as a string-lane unpublished text outcome; do not genericize helper/executor mechanics here
 - runtime executor:
   - consume the landed MIR publication contract; no new proof on this card
@@ -382,7 +382,7 @@ for the active `phase-137x` front, read the current counters like this:
 
 ## Tag Coverage
 
-最適化 tag / knob の到達範囲は [optimization-tag-flow-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-tag-flow-ssot.md) を正本にする。
+最適化 tag / knob の到達範囲は [optimization-tag-flow-ssot.md](optimization-tag-flow-ssot.md) を正本にする。
 
 この wave での短い読みは次。
 

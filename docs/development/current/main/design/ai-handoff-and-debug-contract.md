@@ -29,7 +29,7 @@ It is designed to prevent “works on my machine” drift, SSOT mismatches (Fact
 Always pin the root + binary explicitly when running canary/selfhost:
 
 - Build: `cargo build --release --bin hakorune`
-- Run: `NYASH_ROOT=/home/tomoaki/git/hakorune-selfhost NYASH_BIN=target/release/hakorune ...`
+- Run: `NYASH_ROOT=<repo> NYASH_BIN=target/release/hakorune ...`
 
 Do not rely on implicit `$NYASH_ROOT` / `$NYASH_BIN`.
 

@@ -129,9 +129,9 @@ under the quick profile, including the original-source positive and existing
 negative cases (`/tmp/hako-bool-entry-final-family-20261011.log`).
 
 The unchanged SizeClassBox source with only a test `Main` suffix was probed
-in disposable worktree `/mnt/workdisk/hako-bool-entry-physical-probe-20261011`
+in disposable worktree `<outside-repo>/hako-bool-entry-physical-probe-20261011`
 at base `f9cc86cf86` plus copied Bool WIP and the separately protected Eq
-overlay. Command: `CARGO_TARGET_DIR=/mnt/workdisk/hako-field-array-get-i64-target
+overlay. Command: `CARGO_TARGET_DIR=<outside-repo>/hako-field-array-get-i64-target
 CARGO_BUILD_JOBS=4 cargo test --profile quick -p nyash-rust --lib
 imported_size_class_accepts_publishes_ordered_static_integer_eq`.
 Build/link took 7m55s; the test ran in 0.02s. The physical probe is still

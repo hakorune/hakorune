@@ -33,7 +33,7 @@ transient carrier は operation tree ではなく、normalized `PiecesN` とし�
 2. loop-carried state と escape boundary を先に固定して、benchmark-shaped workaround を防ぐ。
 3. surface は `Everything is Box` のままにして、low-level string algorithm control structure は `.hako` owner、raw byte/memory leaf は substrate owner に固定する。
 
-この wave の architectural reading は [`string-transient-lifecycle-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/string-transient-lifecycle-ssot.md) に従う。
+この wave の architectural reading は [`string-transient-lifecycle-ssot.md`](string-transient-lifecycle-ssot.md) に従う。
 つまり、current code は次の 4 層で読む。
 
 1. authority / contract
@@ -43,7 +43,7 @@ transient carrier は operation tree ではなく、normalized `PiecesN` とし�
 
 ## Exact Target Chain
 
-最初にほどく対象は [`benchmarks/bench_kilo_micro_substring_concat.hako`](/home/tomoaki/git/hakorune-selfhost/benchmarks/bench_kilo_micro_substring_concat.hako) の 1 loop 内にあるこの chain だよ。
+最初にほどく対象は [`benchmarks/bench_kilo_micro_substring_concat.hako`](../../../../../benchmarks/bench_kilo_micro_substring_concat.hako) の 1 loop 内にあるこの chain だよ。
 
 1. `left = text.substring(0, split)`
 2. `right = text.substring(split, len)`

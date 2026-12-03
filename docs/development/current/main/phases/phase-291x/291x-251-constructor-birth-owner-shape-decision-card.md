@@ -53,11 +53,11 @@ move the semantics back into the generic-method policy layer.
 
 ## Analysis
 
-- [`src/mir/builder/calls/emit.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/calls/emit.rs) already resolves `CallTarget::Constructor` to `MirInstruction::NewBox`.
-- [`src/mir/builder/calls/resolver.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/calls/resolver.rs) already keeps `Callee::Constructor` as the constructor call surface.
-- [`src/mir/builder/exprs.rs`](/home/tomoaki/git/hakorune-selfhost/src/mir/builder/exprs.rs) still emits the explicit `birth()` compatibility marker after `NewBox` for array and map literals.
-- [`lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc) already owns the concrete `nyash.*.birth_h` exports.
-- [`lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc`](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc) still classifies `birth` as a transitional compatibility row.
+- [`src/mir/builder/calls/emit.rs`](../../../../../../src/mir/builder/calls/emit.rs) already resolves `CallTarget::Constructor` to `MirInstruction::NewBox`.
+- [`src/mir/builder/calls/resolver.rs`](../../../../../../src/mir/builder/calls/resolver.rs) already keeps `Callee::Constructor` as the constructor call surface.
+- [`src/mir/builder/exprs.rs`](../../../../../../src/mir/builder/exprs.rs) still emits the explicit `birth()` compatibility marker after `NewBox` for array and map literals.
+- [`lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc`](../../../../../../lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc) already owns the concrete `nyash.*.birth_h` exports.
+- [`lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc`](../../../../../../lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc) still classifies `birth` as a transitional compatibility row.
 
 The clean reading is therefore:
 

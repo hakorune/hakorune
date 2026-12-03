@@ -184,9 +184,9 @@ current implementation order is seam-first:
 
 current staging roots are reserved at:
 
-- [`lang/src/runtime/substrate/atomic/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/atomic/README.md)
-- [`lang/src/runtime/substrate/tls/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/tls/README.md)
-- [`lang/src/runtime/substrate/gc/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/gc/README.md)
+- [`lang/src/runtime/substrate/atomic/README.md`](../../../../../lang/src/runtime/substrate/atomic/README.md)
+- [`lang/src/runtime/substrate/tls/README.md`](../../../../../lang/src/runtime/substrate/tls/README.md)
+- [`lang/src/runtime/substrate/gc/README.md`](../../../../../lang/src/runtime/substrate/gc/README.md)
 
 ## Non-Goals
 

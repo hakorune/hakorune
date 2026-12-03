@@ -24,7 +24,7 @@ Related:
 ## Purpose
 
 - この文書は external consultation で使った prompt と、その回答から採用した結論を記録する historical record だよ。
-- current design truth は [`stage2-aot-native-thin-path-design-note.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md) を正本にする。
+- current design truth は [`stage2-aot-native-thin-path-design-note.md`](stage2-aot-native-thin-path-design-note.md) を正本にする。
 
 ## Prompt Summary
 
@@ -77,4 +77,4 @@ external answer の要点は次。
 ## Usage Rule
 
 - この文書は historical evidence であって、current implementation order や current SSOT を持たない。
-- 今後この topic を読むときは、まず [`stage2-aot-native-thin-path-design-note.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md) を開く。
+- 今後この topic を読むときは、まず [`stage2-aot-native-thin-path-design-note.md`](stage2-aot-native-thin-path-design-note.md) を開く。

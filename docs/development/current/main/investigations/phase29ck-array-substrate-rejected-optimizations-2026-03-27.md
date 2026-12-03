@@ -23,10 +23,10 @@
 
 **Touched owner area**
 
-- [array_string_slot.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_string_slot.rs)
-- [array_substrate.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_substrate.rs)
-- [array.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array.rs)
-- [hako_llvmc_ffi_pure_compile.inc](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
+- [array_string_slot.rs](../../../../../crates/nyash_kernel/src/plugin/array_string_slot.rs)
+- [array_substrate.rs](../../../../../crates/nyash_kernel/src/plugin/array_substrate.rs)
+- [array.rs](../../../../../crates/nyash_kernel/src/plugin/array.rs)
+- [hako_llvmc_ffi_pure_compile.inc](../../../../../lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
 
 **Commands**
 
@@ -74,7 +74,7 @@ bash tools/perf/run_kilo_micro_machine_ladder.sh 1 3 | rg 'kilo_micro_indexof_li
 
 **Touched owner area**
 
-- [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
+- [mod.rs](../../../../../src/boxes/array/mod.rs)
 
 **Commands**
 
@@ -108,7 +108,7 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
+- [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
 
 **Commands**
 
@@ -142,8 +142,8 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
-- [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
+- [mod.rs](../../../../../src/boxes/array/mod.rs)
+- [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
 
 **Commands**
 
@@ -183,8 +183,8 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
-- [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
+- [mod.rs](../../../../../src/boxes/array/mod.rs)
+- [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
 
 **Commands**
 
@@ -225,8 +225,8 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
-- [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
+- [mod.rs](../../../../../src/boxes/array/mod.rs)
+- [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
 
 **Commands**
 
@@ -270,7 +270,7 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [hako_llvmc_ffi_pure_compile.inc](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
+- [hako_llvmc_ffi_pure_compile.inc](../../../../../lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
 
 **Commands**
 
@@ -308,7 +308,7 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [mod.rs](/home/tomoaki/git/hakorune-selfhost/src/boxes/array/mod.rs)
+- [mod.rs](../../../../../src/boxes/array/mod.rs)
 
 **Commands**
 
@@ -352,7 +352,7 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [host_handles.rs](/home/tomoaki/git/hakorune-selfhost/src/runtime/host_handles.rs)
+- [host_handles.rs](../../../../../src/runtime/host_handles.rs)
 
 **Commands**
 
@@ -396,11 +396,11 @@ PERF_VM_FORCE_NO_FALLBACK=1 PERF_REQUIRE_AOT_RESULT_PARITY=0 NYASH_LLVM_SKIP_BUI
 
 **Touched owner area**
 
-- [handle_cache.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/handle_cache.rs)
-- [array_slot_store.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_slot_store.rs)
-- [array_substrate.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array_substrate.rs)
-- [array.rs](/home/tomoaki/git/hakorune-selfhost/crates/nyash_kernel/src/plugin/array.rs)
-- [hako_llvmc_ffi_pure_compile.inc](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
+- [handle_cache.rs](../../../../../crates/nyash_kernel/src/plugin/handle_cache.rs)
+- [array_slot_store.rs](../../../../../crates/nyash_kernel/src/plugin/array_slot_store.rs)
+- [array_substrate.rs](../../../../../crates/nyash_kernel/src/plugin/array_substrate.rs)
+- [array.rs](../../../../../crates/nyash_kernel/src/plugin/array.rs)
+- [hako_llvmc_ffi_pure_compile.inc](../../../../../lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
 
 **Commands**
 
@@ -445,7 +445,7 @@ nm -C target/kilo_micro_array_getset.cg.keep.exe | rg 'slot_load_add_store|slot_
 
 **Touched owner area**
 
-- [hako_llvmc_ffi_pure_compile.inc](/home/tomoaki/git/hakorune-selfhost/lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
+- [hako_llvmc_ffi_pure_compile.inc](../../../../../lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc)
 
 **Commands**
 

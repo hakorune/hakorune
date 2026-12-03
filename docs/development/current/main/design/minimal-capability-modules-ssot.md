@@ -92,14 +92,14 @@ minimum verifier はこの sliceでは未実装だが、次の lock は次で固
 
 docs-side truth is:
 
-- [`minimum-verifier-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/minimum-verifier-ssot.md)
+- [`minimum-verifier-ssot.md`](minimum-verifier-ssot.md)
 
 ## First Consumer
 
 `hako.mem` / `hako.buf` / `hako.ptr` / minimum verifier の最初の consumer は `RawArray` で固定する。
 
 - docs-side truth:
-  - [`raw-array-substrate-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/raw-array-substrate-ssot.md)
+  - [`raw-array-substrate-ssot.md`](raw-array-substrate-ssot.md)
 - reading:
   - `RawArray` is above these capability modules
   - `RawArray` is not `RawMap`
@@ -109,9 +109,9 @@ docs-side truth is:
 
 current physical staging path は次。
 
-- [`lang/src/runtime/substrate/mem/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/mem/README.md)
-- [`lang/src/runtime/substrate/buf/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/buf/README.md)
-- [`lang/src/runtime/substrate/ptr/README.md`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/substrate/ptr/README.md)
+- [`lang/src/runtime/substrate/mem/README.md`](../../../../../lang/src/runtime/substrate/mem/README.md)
+- [`lang/src/runtime/substrate/buf/README.md`](../../../../../lang/src/runtime/substrate/buf/README.md)
+- [`lang/src/runtime/substrate/ptr/README.md`](../../../../../lang/src/runtime/substrate/ptr/README.md)
 
 この wave では README だけを置く。
 current implementation note:

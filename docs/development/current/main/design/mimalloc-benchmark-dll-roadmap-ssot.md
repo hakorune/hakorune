@@ -40,7 +40,7 @@ Keep closed until the benchmark contract is stable:
 The current external benchmark corpus root is:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+<outside-repo>/hakmem_20260525_extracted/hakmem
 ```
 
 Initial inventory should classify these artifacts:
@@ -193,6 +193,6 @@ Small models should take exactly one slice:
 - no provider/DLL/replacement activation unless the row name explicitly says
   load-only or provider-call;
 - no winner claim;
-- no edits under `/home/tomoaki/git/hakmem_20260525_extracted/hakmem`;
+- no edits under `<outside-repo>/hakmem_20260525_extracted/hakmem`;
 - run the row guard, `bash tools/checks/current_state_pointer_guard.sh`, and
   `git diff --check`.

@@ -46,7 +46,7 @@ Related:
 
 ### Canonical inherited fields
 
-各 row はまず [`abi-export-manifest-v0.toml`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-manifest-v0.toml) の canonical row を継承する。
+各 row はまず [`abi-export-manifest-v0.toml`](abi-export-manifest-v0.toml) の canonical row を継承する。
 
 - `box_type`
 - `method`
@@ -217,7 +217,7 @@ Reasoning is fixed like this.
 ## Acceptance
 
 - `FastLeafManifest` does not create a third public ABI
-- inherited row truth still comes from [`abi-export-manifest-v0.toml`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/abi-export-manifest-v0.toml)
+- inherited row truth still comes from [`abi-export-manifest-v0.toml`](abi-export-manifest-v0.toml)
 - V0 eligible rows are only Array/Map/String observer hot rows
 - cold dynamic lanes stay excluded
 - `ny-llvm` / `ny-llvmc` is the only fast-leaf consumer

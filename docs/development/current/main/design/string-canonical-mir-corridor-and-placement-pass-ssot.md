@@ -57,7 +57,7 @@ Reading lock:
   `freeze.str` as the string birth sink
 - generic contract vocabulary such as `same-corridor unpublished outcome` is
   owned by
-  [optimization-task-card-os-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/optimization-task-card-os-ssot.md)
+  [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md)
 - this lane-specific SSOT may refine that contract as
   `string-lane unpublished text outcome`
 - box-on-demand on this lane means objectize only at `publication_boundary`
@@ -149,7 +149,7 @@ Reading:
   - these may carry MIR-owned publication metadata across the pure-first seam
   - they must not become legality owners or route owners
 - internal result manifest / internal direct-kernel ABI split is owned by
-  [value-repr-and-abi-manifest-ssot.md](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md)
+  [value-repr-and-abi-manifest-ssot.md](value-repr-and-abi-manifest-ssot.md)
 - this lane only decides when unpublished outcome is legal and when publication
   must happen; it does not redefine the manifest row shape
 - birth sink semantics stay below this layer:

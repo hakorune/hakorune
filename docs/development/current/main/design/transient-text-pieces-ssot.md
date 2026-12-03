@@ -103,7 +103,7 @@ v1 の first pilot は次の形で十分だよ。
 - `string_handle_from_owned(...)`
 - materialize / copy / flatten
 
-具体的な birth-time responsibilities は [`string-birth-sink-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/string-birth-sink-ssot.md) を正本にする。
+具体的な birth-time responsibilities は [`string-birth-sink-ssot.md`](string-birth-sink-ssot.md) を正本にする。
 
 ## Owner Split
 
@@ -132,11 +132,11 @@ Rust は carrier の実体を持ってよいけれど、**meaning owner** には
 
 ## Relationship To Other SSOTs
 
-- [`string-transient-lifecycle-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/string-transient-lifecycle-ssot.md)
+- [`string-transient-lifecycle-ssot.md`](string-transient-lifecycle-ssot.md)
   - 4 層の読みを固定する親 SSOT
-- [`transient-string-chain-boxless-wave-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/transient-string-chain-boxless-wave-ssot.md)
+- [`transient-string-chain-boxless-wave-ssot.md`](transient-string-chain-boxless-wave-ssot.md)
   - `substring -> concat3 -> length` pilot の wave SSOT
-- [`substring-view-materialize-boundary-ssot.md`](/home/tomoaki/git/hakorune-selfhost/docs/development/current/main/design/substring-view-materialize-boundary-ssot.md)
+- [`substring-view-materialize-boundary-ssot.md`](substring-view-materialize-boundary-ssot.md)
   - substring-only の view/materialize contract
 
 この文書は上 2 つの SSOT をつなぐ carrier 定義だよ。

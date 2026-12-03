@@ -82,7 +82,7 @@ Related:
 
 ## 2. Current Truth
 
-- `.hako` 側の runtime kernel edit lane は [`lang/src/runtime/kernel/`](/home/tomoaki/git/hakorune-selfhost/lang/src/runtime/kernel/) である。
+- `.hako` 側の runtime kernel edit lane は [`lang/src/runtime/kernel/`](../../../../../lang/src/runtime/kernel/) である。
 - ただし current runtime substrate はまだ Rust/C 側に多く残っている。
 - backend-zero SSOT でも final shape は `.hako -> thin boundary` であって、Rust 全消しを immediate goal にはしていない。
 - stage0 first-build / recovery lane としての Rust bootstrap keep は、この wave の失敗条件ではない。
