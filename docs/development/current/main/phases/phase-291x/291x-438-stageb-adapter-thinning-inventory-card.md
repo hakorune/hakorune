@@ -52,7 +52,7 @@ compiler_stageb.hako
 | keyword expr strip | `StageBCompileAdapterBox` | compat post-processing | keep quarantined; do not grow |
 | null/freeze/list output handling | `compiler_stageb.hako` | entry-local output boundary | extract to a small output/result helper |
 | `_starts_with` / `_is_freeze_tag` | `compiler_stageb.hako` | output helper residue | move with output/result helper or replace with shared helper |
-| `HAKO_STAGEB_FUNCSCAN_TEST` block | `compiler_stageb.hako` | disabled dev harness residue | prune or quarantine; do not keep in hot entry |
+| disabled funcscan test env block | `compiler_stageb.hako` | disabled dev harness residue | prune or quarantine; do not keep in hot entry |
 | body extraction / parser / fragment injection | `BuildBox` family | no longer in entry | update stale docs wording |
 
 ## Next Cleanup Slice

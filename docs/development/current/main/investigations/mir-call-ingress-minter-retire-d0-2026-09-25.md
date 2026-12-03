@@ -19,7 +19,7 @@ six-line Decision only.
 
 ## Census surface
 
-Candidate A — `NYASH_BUILDER_UNIFIED_CALL=0` opt-out corridor:
+Candidate A — unified-call env opt-out corridor (env since retired):
 
 - Flag: `src/mir/builder/calls/call_unified.rs:12-19` (default ON).
 - Minter: `compat_entrypoints.rs:12-27` (`Callee::Value` legacy row).

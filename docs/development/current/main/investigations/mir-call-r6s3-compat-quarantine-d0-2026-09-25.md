@@ -20,7 +20,7 @@ trigger. design_stop: census, premise audit, six-line Decision only.
 Live `LegacyCallV0` minters after S1/S2:
 
 - `emit_value_unified` (`Callee::Value`) under
-  `NYASH_BUILDER_UNIFIED_CALL=0` — quarantined ingress.
+  the unified-call env opt-out — quarantined ingress.
 - `mir_json_v0` `boxcall` (`Callee::Method`, receiverless) — quarantined
   ingress.
 - `LegacyCallV0{Global}`: no production minter; admitted only as a

@@ -98,7 +98,7 @@ row as canonical on the published route.
   only typed `Callee::Global`; WASM `reject_legacy_call_readers` stops
   Global/Extern/Method; AOT inherits WASM.
 - Remaining live `LegacyCallV0` minters: `emit_value_unified`
-  (`Callee::Value`, `NYASH_BUILDER_UNIFIED_CALL=0` only) and
+  (`Callee::Value`, unified-call env opt-out only) and
   `mir_json_v0` boxcall (`Callee::Method`, receiverless). Global has no
   live minter — flip is provably behavior-safe.
 - `published_backend_view.rs:354` `Some(_) | None => {}` keeps legacy

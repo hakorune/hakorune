@@ -1191,6 +1191,8 @@ fn hoist_loop_condition(
 
 ### 6.3 Strict Mode Contract
 
+> 注: `HAKO_ANF_STRICT` は効かない（読み手なし、2026-12-03）。この文書の strict mode（3.3・6・7・9 節）は未実装の設計のまま。
+
 **環境変数（Environment Variable）**:
 
 ```bash

@@ -25,7 +25,7 @@ This is a closeout card. No behavior changed.
 - `291x-438` inventoried the live Stage-B entry surface.
 - `291x-439` extracted Program(JSON v0) output/error boundary handling into
   `StageBOutputBox`.
-- `291x-440` removed the disabled `HAKO_STAGEB_FUNCSCAN_TEST` no-op harness.
+- `291x-440` removed the disabled funcscan test no-op harness.
 
 ## Final Boundary
 
