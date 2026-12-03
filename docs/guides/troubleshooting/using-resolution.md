@@ -105,6 +105,7 @@ StringUtils.starts_with("hello", "he")  // arity 2 → "starts_with/2" を探す
    ```bash
    NYASH_METHODIZE_TRACE=1 ./target/release/hakorune program.hako
    ```
+   注: `NYASH_METHODIZE_TRACE` は効かない（読み手なし、2026-12-03）。この手順と下の流れ図の 5. は今は使えない。
 
    出力例:
    ```
@@ -149,7 +150,6 @@ StringUtils.starts_with("hello", "he")  // arity 2 → "starts_with/2" を探す
    ```bash
    NYASH_DEBUG_FUNCTION_LOOKUP=1 \
    NYASH_DEBUG_USING=1 \
-   NYASH_METHODIZE_TRACE=1 \
    NYASH_CLI_VERBOSE=1 \
    ./target/release/hakorune program.hako
    ```

@@ -126,7 +126,6 @@ optimizer.enable_typeop_safety_net(flag);
 ```bash
 NYASH_BUILDER_DEBUG=1   # Builder のみ
 NYASH_OPT_DEBUG=1      # Optimizer のみ
-NYASH_VM_DEBUG=1       # VM のみ
 ```
 
 #### 2. **問題の早期発見**

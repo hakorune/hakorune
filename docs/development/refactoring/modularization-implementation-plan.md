@@ -264,7 +264,6 @@ cargo build --release && cargo test
 **Risk Mitigation**:
 - Keep the original `merge_joinir_mir_blocks()` as a comment at the top of `merge/mod.rs`
 - Add `#[cfg(test)]` unit tests for each sub-module
-- Use feature flag `NYASH_USE_LEGACY_MERGE=1` for emergency fallback (optional)
 
 **Estimated Effort**: 6 hours (most complex phase)
 

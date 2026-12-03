@@ -101,7 +101,7 @@ _build_module_map() {
 これは「実装するかどうかは後で決める」拡張案として残しておく。
 
 - json_v0_bridge:
-  - `NYASH_AUTO_DEBUG_LOG=1` のときだけ:
+  - 専用の dev トグルが ON のときだけ:
     - BoxCall や MethodCall の直前に `DebugLog` を挿入し、receiver や主要変数をログ出力。
   - 例:
     ```rust
@@ -112,7 +112,7 @@ _build_module_map() {
     ```
 
 - LoopBuilder / LoopForm v2:
-  - `NYASH_LOOP_DEBUG_LOG=1` のときだけ:
+  - 専用の dev トグルが ON のときだけ:
     - header ブロックの先頭に `DebugLog` を挿入し、carrier 変数の値を 1 行でダンプ。
   - 例:
     ```rust
@@ -135,7 +135,7 @@ _build_module_map() {
    - [ ] Hako パーサ / MirBuilder 側に `__debug_log__` 的な糖衣マクロを追加（構文をどうするかは別途検討）。
    - [ ] json_v0_bridge / MirBuilder のどこで DebugLog を使うか「観測ポイント候補」を CURRENT_TASK 側にメモ。
 4. 拡張（任意）
-   - [ ] `NYASH_AUTO_DEBUG_LOG=1` / `NYASH_LOOP_DEBUG_LOG=1` などのデバッグ専用トグルを検討。
+   - [ ] デバッグ専用トグルを検討。
    - [ ] LLVM ライン（PyVM/llvmlite ハーネス）での対応方法（printf など）を検討。
 
 ### 5. build_me_expression / static box との関係（検証タスクに含める）

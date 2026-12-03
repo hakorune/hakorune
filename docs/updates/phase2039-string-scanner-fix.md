@@ -185,7 +185,7 @@ jq -Rs . < some.json | xargs -I {} echo "local j = {}" > test3.hako
 
 ### Phase 3: Strict Escape Mode
 - **Feature**: Error on invalid escapes (instead of tolerating)
-- **Gate**: `HAKO_PARSER_STRICT_ESCAPES=1`
+- **Gate**: dev-only env (not implemented)
 - **Implementation**: Return error instead of `out + "\\" + next`
 
 ### Phase 4: Control Character Handling

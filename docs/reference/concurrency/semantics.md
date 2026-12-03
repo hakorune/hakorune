@@ -344,7 +344,6 @@ effective workers, it must report the effective route and reason.
 - Future: static verification; fall back to runtime tags only when the implementation row explicitly allows it.
 
 ### Observability
-- Enable `NYASH_CONC_TRACE=1` to emit JSONL events.
 - Event schema (recommendation):
   - Common: `ts` (ms), `op` (string), `rid` (routine id), `cid` (channel id, optional), `ok` (bool), `scope` (scope id, optional)
   - spawn/start/join/cancel: `{op:"spawn", rid, ts}`, `{op:"join", rid, ok, ts}`

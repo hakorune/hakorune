@@ -5,7 +5,6 @@ This memo enumerates gaps to execute Phase‑1/2 tasks safely.
 ## hv1_inline → Parity
 - JSON support: ensure compare/branch/jump/phi/mir_call minimal are covered.
 - Parity canaries: phase2037/* (flow), phase2170/* (state).
-- Env guard: consider `HAKO_VERIFY_DISABLE_INLINE=1` for hard opt‑out (optional).
 
 ## TLV Codec → C shim
 - Minimal C API: tlv_encode(buf,len, out_ptr, out_len) / tlv_decode(...)

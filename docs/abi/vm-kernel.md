@@ -21,7 +21,7 @@ API (v0, draft)
   - Output JSON: { plans: [{kind, target, notes?}], errors?: [...] }
 
 Error & Timeout
-- All calls run with a per‑call deadline (NYASH_VM_NY_KERNEL_TIMEOUT_MS; default 200ms when enabled).
+- All calls run with a per‑call deadline (default 200ms when enabled).
 - On timeout/NY error, Rust VM aborts the bridge call (OFF path remains intact).
 
 Re‑entry Guard
@@ -31,11 +31,6 @@ Re‑entry Guard
 Data Model
 - Strings for structured data (JSON) across the boundary to avoid shape drift.
 - Primitive returns (i64/bool/string) for simple policies.
-
-Toggles (reserved; default OFF)
-- NYASH_VM_NY_KERNEL=0|1
-- NYASH_VM_NY_KERNEL_TIMEOUT_MS=200
-- NYASH_VM_NY_KERNEL_TRACE=0|1
 
 Acceptance (v0)
 - With bridge OFF, behavior is unchanged on all smokes.

@@ -29,6 +29,7 @@ Status: planning（設計 + 受け口整備。MIRスキャン本体は後続フ�
     - BodyLocalPhiBuilder: 分類結果と `live_at_exit` を OR 判定し、「どの BodyLocal に exit PHI が必要か」だけを決める箱。
     - PhiInvariantsBox: 「全 pred で定義されているか」を Fail‑Fast でチェックする箱。
   - `NYASH_EXIT_LIVE_ENABLE` が未設定のときは **従来挙動（Phase 26-F-3 相当）** に固定されることを明文化。
+  - 注: `NYASH_EXIT_LIVE_ENABLE` / `NYASH_EXIT_LIVENESS_TRACE` は効かない（読み手なし、2026-12-03）。この README のこれらの env の記述は今は成り立たない。
   - `NYASH_EXIT_LIVENESS_TRACE=1` で、将来の MIR スキャン実装時にトレースを出す方針を記録。
 
 ### F‑B: MIR スキャン前提の ExitLiveness 受け口設計

@@ -33,8 +33,5 @@ Errors & Rules (MVP)
 - Type guard succeeds inside the then-branch; bindings (e.g., `StringBox(s)`) are introduced at branch head.
 - Short-circuit semantics follow standard branch evaluation (right side is evaluated only if needed).
 
-Observability (design)
-- `NYASH_FLOW_TRACE=1` may trace how guard chains desugar into if/else.
-
 Notes
 - This page describes existing guard semantics and adds range/charclass as documentation-only sugar during the feature‑pause.

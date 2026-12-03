@@ -28,7 +28,7 @@ Error Policy
 
 Rollout / Flags
 - Implement in Rust parser first; Ny parser later.
-- If needed, guard with a dev flag for initial rollout (HAKO_INDEX_OPERATOR_DEV=1), default ON in dev profile, OFF in prod profiles.
+- If needed, guard with a dev flag for initial rollout, default ON in dev profile, OFF in prod profiles.
 
 Tests (canaries)
 - arr_read: [1,2][0] == 1 → true

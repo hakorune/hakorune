@@ -53,7 +53,7 @@ Notes
 
 2025-08-23 Updates (VM × Plugins focus)
 - VM Stats frontdoor (done): CLI flags `--vm-stats`, `--vm-stats-json`; JSON schema includes total/counts/top20/elapsed_ms.
-  - Next: integrate with `--benchmark` to emit per-backend stats; add `NYASH_VM_STATS_FORMAT=json` docs.
+  - Next: integrate with `--benchmark` to emit per-backend stats.
 - ResultBox in VM (done): dispatch for `isOk/getValue/getError`; generic `toString()` fallback for any Box.
   - Impact: HTTP Result paths now work end-to-end in VM.
 - MIR if-merge bug (done): bind merged variable to Phi result across Program blocks (ret now returns phi dst).

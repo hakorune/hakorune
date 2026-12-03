@@ -233,7 +233,7 @@ tools/smokes/v2/run.sh --profile quick --filter "phase2039/*"
 - Decode `\uXXXX` to actual Unicode codepoints
 
 **Phase 3: Strict Escape Mode**
-- Gate: `HAKO_PARSER_STRICT_ESCAPES=1`
+- Gate: dev-only env (not implemented)
 - Error on invalid escapes instead of tolerating
 
 **Phase 4: Control Characters**

@@ -106,7 +106,7 @@ Status: planning（設計＋観測レイヤ追加／挙動は変えない）
   - `src/tests/mir_stage1_using_resolver_verify.rs` 系（Stage‑1 UsingResolver の min/full）。
   - Stage‑B 風ループ／Program v0 PHI スモーク（`mir_loopform_exit_phi.rs` / `mir_stageb_loop_break_continue.rs` / `tools/smokes/v2/...`）。
 - 方針:
-  - `NYASH_CONTROL_FORM_TRACE=1` などの dev フラグが立っているときだけ、
+  - dev フラグが立っているときだけ、
     - LoopForm v2 から `ControlForm` を生成し、
     - `debug_dump()` で構造をトレースログに出す。
   - これにより、Stage‑B ハーネスを組む前に「実際にどんな Loop/If 形が発生しているか」を CFG レベルで確認できる。
@@ -209,7 +209,6 @@ Status: planning（設計＋観測レイヤ追加／挙動は変えない）
    - Rust:
      - `LoopShape` / `IfShape` / `ControlForm` 実装済み。
      - `LoopBuilder` から LoopForm v2 / `lower_if_in_loop` の出口で `ControlForm::Loop/If` を生成して `debug_dump` 済み。
-     - `NYASH_CONTROL_FORM_TRACE` は「未設定=ON, 0/false=OFF」のヘルパーに統一済み。
    - .hako:
      - `ControlFormBox`（kind_name + loop_* / if_* + entry/exits）の箱だけ定義（まだ未使用）。
    - テスト/スモーク:
@@ -236,7 +235,7 @@ Status: planning（設計＋観測レイヤ追加／挙動は変えない）
      - 数百行単位のリファクタになるため、Phase 25.2 以降（Selfhost/Stage‑B の安定を見ながら）に分割してやる。
    - ガード:
      - 各ステップで代表スモーク（Stage‑1 / Stage‑B / Program v0 / `test_stageb_min.sh`）を流しながら進める。
-     - `NYASH_CONTROL_FORM_TRACE` と `.hako ControlFormBox` を使って、常に「形」が崩れていないかを観測できるようにしておく。
+     - `.hako ControlFormBox` を使って、常に「形」が崩れていないかを観測できるようにしておく。
 
 このフェーズ（25.1f）は「Option A をやり切って足場を固める」ことに専念し、その上で 25.1g 以降で Option B/C に進む、というロードマップで進めるよ。
 

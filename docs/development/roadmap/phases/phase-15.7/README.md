@@ -38,7 +38,6 @@ Unified Call（開発既定ON）
 4) NYABI（VM Kernel Bridge）下地（未配線・既定OFF）
    - docs/abi/vm-kernel.md（関数: caps()/policy.*()/resolve_method_batch()）
    - スケルトン: apps/selfhost/vm/boxes/vm_kernel_box.hako（policy スタブ）
- - 既定OFFトグル予約: NYASH_VM_NY_KERNEL, *_TIMEOUT_MS, *_TRACE
 
 非スコープ（やらない）
 - 既定挙動の変更（Rust VM/LLVMが主軸のまま）
@@ -63,11 +62,6 @@ Unified Call（開発既定ON）
 3. 表示APIの統一（toString→str、互換:stringify）— VM ルータ特例の整合・ドキュメント更新
 4. MirVmMin: 単一パス化・境界厳密化（M2/M3）・代表スモーク緑
 5. docs/abi/vm-kernel.md（下書き維持）・スケルトン Box（未配線）
-
-トグル/ENV（予約、既定OFF）
-- NYASH_VM_NY_KERNEL=0|1
-- NYASH_VM_NY_KERNEL_TIMEOUT_MS=200
-- NYASH_VM_NY_KERNEL_TRACE=0|1
 
 ロールバック方針
 - Mini‑VMの変更は apps/selfhost/ 配下に限定（本線コードは未配線）。

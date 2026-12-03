@@ -25,7 +25,7 @@
 - `src/tests/mir_static_box_naming.rs`:
   - `Main._nop/0` の defs が MIR module に存在することを確認。
   - `me._nop()` 呼び出しが Global call として `_nop/0` を指していることを観測。
-  - `NYASH_TO_I64_FORCE_ZERO=1` 下で `apps/tests/minimal_to_i64_void.hako` を VM 実行し、静的メソッド呼び出し経路が通ることを確認。
+  - `apps/tests/minimal_to_i64_void.hako` を VM 実行し、静的メソッド呼び出し経路が通ることを確認。
 
 ## Phase 21.7 との関係
 - Phase 21.7（Methodize Static Boxes）では `Global("Box.method")` を「単一インスタンスを持つ Method 呼び出し」に寄せる予定。
