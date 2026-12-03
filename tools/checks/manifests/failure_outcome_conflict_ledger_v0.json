@@ -52,7 +52,7 @@
       "conflict_kind": "projection_collision",
       "current_observation": "inventory evidence is present; semantic owner is unresolved",
       "evidence_refs": [
-        "docs/reference/language/function-call-evaluation.md:54:env.now_ms"
+        "docs/reference/language/function-call-evaluation.md:46:env.now_ms"
       ],
       "next_decision": "activation design must prove zero collision policy",
       "semantic_activation": 0,
@@ -63,7 +63,7 @@
       "conflict_kind": "compatibility_profile",
       "current_observation": "inventory evidence is present; semantic owner is unresolved",
       "evidence_refs": [
-        "docs/reference/language/types.md:495:MissingBox"
+        "docs/reference/language/types.md:577:MissingBox"
       ],
       "next_decision": "activation design must name Compat2025 profile",
       "semantic_activation": 0,
