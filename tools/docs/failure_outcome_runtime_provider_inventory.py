@@ -112,7 +112,7 @@ def known_site_ref(path: str, line: str) -> str | None:
 
 
 def pending_reason(family: str, token: str) -> str:
-    if family == "provider_status" and token == "provider_missing_fallback":
+    if family == "provider_status":
         return "ProviderContractMissing"
     if family == "ffi_boundary":
         return "BoundaryKindPending"
@@ -146,6 +146,12 @@ def build_manifest() -> dict[str, Any]:
         ("src",),
         (("provider_missing_fallback", r"unwrap_or\(Ok\(VMValue::Void\)\)"),),
         path_filter=re.compile(r"backend/.*externals\.rs$"),
+    )
+    rows += scan(
+        "provider_status",
+        ("src/backend",),
+        (("env_value_missing_to_void", r"None => VMValue::Void"),),
+        path_filter=re.compile(r"extern_provider/runtime_direct\.rs$"),
     )
     rows += scan(
         "missing_result_synthesis",

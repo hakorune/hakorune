@@ -301,8 +301,8 @@ def validate(manifest: dict[str, Any]) -> list[str]:
             errors.append(f"boundary adapter target is not classified: {adapter.get('adapter_id')}")
     if len(bindings) != 1 or bindings[0].get("projects_site") != "runtime_backend.extern.hako_mem_free.success":
         errors.append("hako_mem_free positive corridor missing")
-    if len(observations) != 6:
-        errors.append(f"expected six provider fallback observations, got {len(observations)}")
+    if observations:
+        errors.append(f"expected zero provider fallback observations, got {len(observations)}")
     if not manifest.get("projection_candidates"):
         errors.append("projection candidate inventory is empty")
     return errors

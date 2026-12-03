@@ -41,7 +41,7 @@
       "conflict_kind": "provider_contract",
       "current_observation": "inventory evidence is present; semantic owner is unresolved",
       "evidence_refs": [
-        "runtime.provider_status.src/backend/mir_interpreter/handlers/externals.rs:220:provider_missing_fallback"
+        "runtime.provider_status.src/backend/mir_interpreter/handlers/extern_provider/runtime_direct.rs:119:env_value_missing_to_void"
       ],
       "next_decision": "activation design must split provider outcomes",
       "semantic_activation": 0,

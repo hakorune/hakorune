@@ -19,6 +19,15 @@ impl MirInterpreter {
             Err(_) => s.to_string(),
         }
     }
+    fn require_extern_provider(
+        &mut self,
+        name: &str,
+        args: &[ValueId],
+    ) -> Result<VMValue, VMError> {
+        self.extern_provider_dispatch(name, args)
+            .ok_or_else(|| self.err_invalid(format!("ExternCall {name} not supported")))?
+    }
+
     pub(super) fn handle_extern_call(
         &mut self,
         dst: Option<ValueId>,
@@ -50,9 +59,7 @@ impl MirInterpreter {
                 Ok(())
             }
             ("env.file", "read") => {
-                let ret = self
-                    .extern_provider_dispatch("env.file.read", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.file.read", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
@@ -215,37 +222,27 @@ impl MirInterpreter {
             }
             ("env", "set") => {
                 // Delegate to provider
-                let ret = self
-                    .extern_provider_dispatch("env.set", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.set", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
             ("env.mirbuilder", "emit") => {
-                let ret = self
-                    .extern_provider_dispatch("env.mirbuilder.emit", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.mirbuilder.emit", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
             ("env.codegen", "emit_object") => {
-                let ret = self
-                    .extern_provider_dispatch("env.codegen.emit_object", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.codegen.emit_object", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
             ("env.codegen", "emit_object_compat_harness") => {
-                let ret = self
-                    .extern_provider_dispatch("env.codegen.emit_object_compat_harness", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.codegen.emit_object_compat_harness", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
             ("env.codegen", "compile_ll_text") => {
-                let ret = self
-                    .extern_provider_dispatch("env.codegen.compile_ll_text", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.codegen.compile_ll_text", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }
@@ -304,9 +301,7 @@ impl MirInterpreter {
             }
             ("env.box_introspect", "kind") => {
                 // Route env.box_introspect.kind to extern provider (plugin_loader_v2)
-                let ret = self
-                    .extern_provider_dispatch("env.box_introspect.kind", args)
-                    .unwrap_or(Ok(VMValue::Void))?;
+                let ret = self.require_extern_provider("env.box_introspect.kind", args)?;
                 self.write_result(dst, ret);
                 Ok(())
             }

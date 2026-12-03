@@ -28,14 +28,8 @@ class ProjectionBindingTest(unittest.TestCase):
         self.assertNotIn("semantic_class", binding)
         self.assertNotIn("target_carrier", binding)
 
-    def test_provider_fallbacks_remain_pending(self) -> None:
-        manifest = build_manifest()
-        observations = manifest["boundary_observations"]
-        self.assertEqual(len(observations), 6)
-        self.assertTrue(all(row["resolution"] == "Pending" for row in observations))
-        self.assertTrue(
-            all(row["pending_reason"] == "ProviderContractMissing" for row in observations)
-        )
+    def test_provider_dispatch_has_no_void_fallbacks(self) -> None:
+        self.assertEqual(build_manifest()["boundary_observations"], [])
 
     def test_pending_projection_cannot_become_binding_source(self) -> None:
         manifest = build_manifest()
