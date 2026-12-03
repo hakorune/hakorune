@@ -41,7 +41,6 @@ pub(super) enum GlobalCallProof {
     Stage1EmitProgramJson,
     StaticStringArray,
     MirSchemaMapConstructor,
-    BoxTypeInspectorDescribe,
     PatternUtilLocalValueProbe,
     SameModuleObjectHandle,
     SameModuleScalarI64,
@@ -76,7 +75,6 @@ impl GlobalCallProof {
             Self::Stage1EmitProgramJson => "typed_global_call_stage1_emit_program_json",
             Self::StaticStringArray => "typed_global_call_static_string_array",
             Self::MirSchemaMapConstructor => "typed_global_call_mir_schema_map_constructor",
-            Self::BoxTypeInspectorDescribe => "typed_global_call_box_type_inspector_describe",
             Self::PatternUtilLocalValueProbe => "typed_global_call_pattern_util_local_value_probe",
             Self::SameModuleObjectHandle => "typed_global_call_same_module_object_handle",
             Self::SameModuleScalarI64 => "typed_global_call_same_module_scalar_i64",
@@ -106,7 +104,7 @@ impl GlobalCallProof {
             | Self::ParserProgramJson
             | Self::Stage1EmitProgramJson => "string",
             Self::StaticStringArray => "array_string_birth",
-            Self::MirSchemaMapConstructor | Self::BoxTypeInspectorDescribe => "map_birth",
+            Self::MirSchemaMapConstructor => "map_birth",
             Self::ContractMissing
             | Self::LeafNumericI64
             | Self::GenericStringVoidLogging
@@ -129,7 +127,6 @@ impl GlobalCallProof {
             Self::GenericStringVoidLogging
             | Self::StaticStringArray
             | Self::MirSchemaMapConstructor
-            | Self::BoxTypeInspectorDescribe
             | Self::GenericStringOrVoidSentinel
             | Self::PatternUtilLocalValueProbe
             | Self::SameModuleObjectHandle

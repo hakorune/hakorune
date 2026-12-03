@@ -192,6 +192,17 @@ fn refresh_module_global_call_routes_accepts_mir_json_numeric_value_field_proof(
     crate::mir::semantic_refresh::refresh_module_semantic_metadata(&mut module)
         .expect("semantic refresh");
 
+    let expect_i64 = module
+        .functions
+        .get_mut("MirJsonEmitBox._expect_i64/2")
+        .unwrap();
+    expect_i64.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::mir_json_numeric_value_field_get(
+            0, 1, 1, 3, 4,
+        ),
+    );
+    refresh_module_global_call_routes(&mut module);
+
     let expect_i64 = &module.functions["MirJsonEmitBox._expect_i64/2"];
     let field_route = expect_i64
         .metadata

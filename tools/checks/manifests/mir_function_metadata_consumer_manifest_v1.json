@@ -345,7 +345,6 @@
      "src/mir/builder/types/map_value.rs",
      "src/mir/builder/utils/boxcall_emit.rs",
      "src/mir/extern_call_route_plan/route.rs",
-     "src/mir/global_call_route_plan/box_type_inspector_describe_body.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/global_call_route_plan/value_type_publish.rs",
      "src/mir/passes/callsite_canonicalize/pass.rs",
@@ -369,7 +368,7 @@
      "src/mir/builder/array_element_write.rs:118:value_types",
      "src/mir/builder/calls/guard.rs:28:value_types"
     ],
-    "count": 41,
+    "count": 40,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -434,7 +433,6 @@
      "src/mir/extern_call_route_plan/route.rs",
      "src/mir/generic_method_route_facts.rs",
      "src/mir/generic_method_route_plan/origin_inference.rs",
-     "src/mir/global_call_route_plan/box_type_inspector_describe_body.rs",
      "src/mir/global_call_route_plan/generic_i64_body/refine.rs",
      "src/mir/global_call_route_plan/generic_i64_body/value_class.rs",
      "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs",
@@ -476,7 +474,7 @@
      "src/mir/array_receiver_proof.rs:132:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 97
+    "count": 96
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3330,7 +3328,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:551:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:540:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3342,7 +3340,7 @@
     ],
     "anchors": [
      "src/mir/global_call_route_plan/value_type_publish.rs:100:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:551:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:540:builtin_global_call_routes"
     ],
     "count": 2
    },

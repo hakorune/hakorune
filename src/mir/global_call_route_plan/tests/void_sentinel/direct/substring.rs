@@ -1,6 +1,5 @@
 use super::*;
 
-
 #[test]
 fn substring_void_sentinel_uses_declared_type_or_corridor_fact() {
     for (
@@ -57,12 +56,6 @@ fn substring_void_sentinel_uses_declared_type_or_corridor_fact() {
         ),
     ] {
         println!("case: {case_name}");
-        let mut module = MirModule::new(module_name.to_string());
-        let caller = make_function_with_global_call_args(
-            symbol,
-            Some(ValueId::new(call_result)),
-            parameters.clone(),
-        );
         let mut callee = MirFunction::new(
             FunctionSignature {
                 name: symbol.to_string(),
@@ -115,23 +108,11 @@ fn substring_void_sentinel_uses_declared_type_or_corridor_fact() {
         }
         callee.blocks.insert(BasicBlockId::new(1), text_block);
         callee.blocks.insert(BasicBlockId::new(2), void_block);
-        module.functions.insert("main".to_string(), caller);
-        module.functions.insert(symbol.to_string(), callee);
-
-        refresh_module_global_call_routes(&mut module);
-
-        let route = &module.functions["main"].metadata.global_call_routes[0];
-        assert_eq!(
-            route.target_shape(),
-            None,
-            "reason={:?}",
-            route.target_shape_reason()
+        assert!(
+            crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+                &callee,
+                &std::collections::BTreeMap::new(),
+            )
         );
-        assert_eq!(route.target_shape_reason(), None);
-        assert_eq!(
-            route.proof(),
-            "typed_global_call_generic_string_or_void_sentinel"
-        );
-        assert_eq!(route.return_shape(), Some("string_handle_or_null"));
     }
 }

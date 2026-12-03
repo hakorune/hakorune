@@ -55,13 +55,10 @@ pub(super) fn generic_string_void_logging_body_reject_reason(
             let Some(block) = function.blocks.get(block_id) else {
                 continue;
             };
-            for (instruction_index, instruction) in block.instructions.iter().enumerate() {
+            for instruction in &block.instructions {
                 if let Some(reject) = generic_pure_string_instruction_reject_reason(
                     function,
-                    *block_id,
-                    instruction_index,
                     instruction,
-                    targets,
                     &mut values,
                     &mut return_param_values,
                     &mut has_string_surface,
@@ -75,10 +72,7 @@ pub(super) fn generic_string_void_logging_body_reject_reason(
             if let Some(terminator) = &block.terminator {
                 if let Some(reject) = generic_pure_string_instruction_reject_reason(
                     function,
-                    *block_id,
-                    block.instructions.len(),
                     terminator,
-                    targets,
                     &mut values,
                     &mut return_param_values,
                     &mut has_string_surface,

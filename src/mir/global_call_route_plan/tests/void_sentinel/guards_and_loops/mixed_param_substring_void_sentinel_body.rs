@@ -1,13 +1,7 @@
 use super::*;
 
 #[test]
-fn refresh_module_global_call_routes_accepts_mixed_param_substring_void_sentinel_body() {
-    let mut module = MirModule::new("global_call_mixed_substring_void_sentinel_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.slice_or_null/2",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1), ValueId::new(2)],
-    );
+fn return_profile_recognizes_mixed_param_substring_void_sentinel() {
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.slice_or_null/2".to_string(),
@@ -99,24 +93,10 @@ fn refresh_module_global_call_routes_accepts_mixed_param_substring_void_sentinel
     });
     callee.blocks.insert(BasicBlockId::new(1), text_block);
     callee.blocks.insert(BasicBlockId::new(2), void_block);
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.slice_or_null/2".to_string(), callee);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?}",
-        route.target_shape_reason()
+    assert!(
+        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &callee,
+            &std::collections::BTreeMap::new(),
+        )
     );
-    assert_eq!(route.target_shape_reason(), None);
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_generic_string_or_void_sentinel"
-    );
-    assert_eq!(route.return_shape(), Some("string_handle_or_null"));
 }

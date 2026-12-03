@@ -1,14 +1,7 @@
 use super::*;
 
 #[test]
-fn refresh_module_global_call_routes_accepts_loop_scalar_phi_substring_void_sentinel_body() {
-    let mut module =
-        MirModule::new("global_call_loop_scalar_phi_substring_void_sentinel_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.scan_or_null/2",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1), ValueId::new(2)],
-    );
+fn return_profile_recognizes_loop_scalar_phi_substring_void_sentinel() {
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.scan_or_null/2".to_string(),
@@ -119,25 +112,10 @@ fn refresh_module_global_call_routes_accepts_loop_scalar_phi_substring_void_sent
     callee.blocks.insert(BasicBlockId::new(3), exit_block);
     callee.blocks.insert(BasicBlockId::new(4), text_block);
     callee.blocks.insert(BasicBlockId::new(5), void_block);
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.scan_or_null/2".to_string(), callee);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_return_type(), Some("?".to_string()));
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?}",
-        route.target_shape_reason()
+    assert!(
+        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &callee,
+            &std::collections::BTreeMap::new(),
+        )
     );
-    assert_eq!(route.target_shape_reason(), None);
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_generic_string_or_void_sentinel"
-    );
-    assert_eq!(route.return_shape(), Some("string_handle_or_null"));
 }

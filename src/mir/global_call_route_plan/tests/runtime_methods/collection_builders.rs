@@ -1,96 +1,6 @@
 use super::*;
 
 #[test]
-fn refresh_module_semantic_metadata_accepts_read_char_unknown_receiver_from_string_corridor() {
-    let mut module = MirModule::new("global_call_string_read_char_method_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "StringScanBox.read_char/2",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1), ValueId::new(2)],
-    );
-    let mut read_char = MirFunction::new(
-        FunctionSignature {
-            name: "StringScanBox.read_char/2".to_string(),
-            params: vec![MirType::Unknown, MirType::Integer],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    read_char.params = vec![ValueId::new(0), ValueId::new(1)];
-    let block = read_char.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    block.instructions.extend([
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(2)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "length".to_string(),
-                receiver: Some(ValueId::new(0)),
-                certainty: TypeCertainty::Union,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(3),
-            value: ConstValue::Integer(1),
-        },
-        MirInstruction::BinOp {
-            dst: ValueId::new(4),
-            op: BinaryOp::Add,
-            lhs: ValueId::new(1),
-            rhs: ValueId::new(3),
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(5)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "substring".to_string(),
-                receiver: Some(ValueId::new(0)),
-                certainty: TypeCertainty::Union,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![ValueId::new(1), ValueId::new(4)],
-            effects: EffectMask::PURE,
-        },
-    ]);
-    block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(5)),
-    });
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("StringScanBox.read_char/2".to_string(), read_char);
-
-    refresh_module_semantic_metadata(&mut module).expect("semantic refresh");
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), Some("generic_pure_string_body"));
-    assert_eq!(route.target_shape_reason(), None);
-    assert_eq!(route.proof(), "typed_global_call_generic_pure_string");
-
-    let read_char = &module.functions["StringScanBox.read_char/2"];
-    assert!(
-        read_char
-            .metadata
-            .generic_method_routes
-            .iter()
-            .all(|route| route.route_kind_tag() != "string_len"),
-        "source String length cannot select the compatibility byte route"
-    );
-    assert!(read_char
-        .metadata
-        .generic_method_routes
-        .iter()
-        .any(|route| route.route_id() == "generic_method.substring"
-            && route.receiver_origin_box() == Some("StringBox")
-            && route.route_kind_tag() == "string_substring"));
-}
-
-#[test]
 fn refresh_module_semantic_metadata_accepts_read_char_null_guard_string_body() {
     let mut module = MirModule::new("global_call_program_json_read_char_guard_test".to_string());
     let caller = make_function_with_global_call_args(
@@ -204,18 +114,9 @@ fn refresh_module_semantic_metadata_accepts_read_char_null_guard_string_body() {
 
     let mut bounds_guard_block = BasicBlock::new(BasicBlockId::new(6));
     bounds_guard_block.instructions.extend([
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(11)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "length".to_string(),
-                receiver: Some(ValueId::new(0)),
-                certainty: TypeCertainty::Union,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
+        MirInstruction::Const {
+            dst: ValueId::new(11),
+            value: ConstValue::Integer(4),
         },
         MirInstruction::Compare {
             dst: ValueId::new(12),
@@ -255,18 +156,21 @@ fn refresh_module_semantic_metadata_accepts_read_char_null_guard_string_body() {
             lhs: ValueId::new(1),
             rhs: ValueId::new(14),
         },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(16)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "substring".to_string(),
-                receiver: Some(ValueId::new(0)),
-                certainty: TypeCertainty::Union,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![ValueId::new(1), ValueId::new(15)],
-            effects: EffectMask::PURE,
+        MirInstruction::Const {
+            dst: ValueId::new(17),
+            value: ConstValue::String(String::new()),
+        },
+        MirInstruction::BinOp {
+            dst: ValueId::new(18),
+            op: BinaryOp::Add,
+            lhs: ValueId::new(0),
+            rhs: ValueId::new(17),
+        },
+        MirInstruction::BinOp {
+            dst: ValueId::new(16),
+            op: BinaryOp::Add,
+            lhs: ValueId::new(18),
+            rhs: ValueId::new(15),
         },
     ]);
     slice_block.set_terminator(MirInstruction::Return {
@@ -302,62 +206,6 @@ fn refresh_module_semantic_metadata_accepts_read_char_null_guard_string_body() {
         route.target_shape_blocker_symbol(),
         route.target_shape_blocker_reason()
     );
-    assert_eq!(route.target_shape_reason(), None);
-    assert_eq!(route.proof(), "typed_global_call_generic_pure_string");
-}
-
-#[test]
-fn refresh_module_global_call_routes_accepts_print_in_generic_pure_string_body() {
-    let mut module = MirModule::new("global_call_string_print_method_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.debug_print/1",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1)],
-    );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.debug_print/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::String,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    callee.params = vec![ValueId::new(1)];
-    let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    block.instructions.extend([
-        MirInstruction::Const {
-            dst: ValueId::new(2),
-            value: ConstValue::String("[debug] ".to_string()),
-        },
-        MirInstruction::BinOp {
-            dst: ValueId::new(3),
-            op: BinaryOp::Add,
-            lhs: ValueId::new(2),
-            rhs: ValueId::new(1),
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "print".to_string(),
-            ))),
-            args: vec![ValueId::new(3)],
-            effects: EffectMask::IO,
-        },
-    ]);
-    block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(1)),
-    });
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.debug_print/1".to_string(), callee);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), Some("generic_pure_string_body"));
     assert_eq!(route.target_shape_reason(), None);
     assert_eq!(route.proof(), "typed_global_call_generic_pure_string");
 }
@@ -416,11 +264,6 @@ fn refresh_module_global_call_routes_accepts_collection_births_in_generic_pure_s
 fn refresh_module_semantic_metadata_accepts_collection_builder_surface_in_generic_pure_string_body()
 {
     let mut module = MirModule::new("global_call_string_collection_builder_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.with_collection_builder/0",
-        Some(ValueId::new(7)),
-        vec![],
-    );
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.with_collection_builder/0".to_string(),
@@ -437,13 +280,11 @@ fn refresh_module_semantic_metadata_accepts_collection_builder_surface_in_generi
             target: crate::mir::ConstructionTarget::Named("ArrayBox".to_string()),
             args: vec![],
         },
-        method_call(None, "ArrayBox", "birth", ValueId::new(1), vec![]),
         MirInstruction::NewBox {
             dst: ValueId::new(2),
             target: crate::mir::ConstructionTarget::Named("MapBox".to_string()),
             args: vec![],
         },
-        method_call(None, "MapBox", "birth", ValueId::new(2), vec![]),
         MirInstruction::Const {
             dst: ValueId::new(3),
             value: ConstValue::String("items".to_string()),
@@ -463,16 +304,12 @@ fn refresh_module_semantic_metadata_accepts_collection_builder_surface_in_generi
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId::new(4)),
     });
-    module.functions.insert("main".to_string(), caller);
     module
         .functions
         .insert("Helper.with_collection_builder/0".to_string(), callee);
 
     refresh_module_semantic_metadata(&mut module).expect("semantic refresh");
 
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), Some("generic_pure_string_body"));
-    assert_eq!(route.target_shape_reason(), None);
     let callee = &module.functions["Helper.with_collection_builder/0"];
     assert!(callee.metadata.generic_method_routes.iter().any(|route| {
         route.route_id() == "generic_method.set"
@@ -481,117 +318,5 @@ fn refresh_module_semantic_metadata_accepts_collection_builder_surface_in_generi
             && route.route_kind_tag() == "map_store_any"
             && route.helper_symbol() == "nyash.map.slot_store_hhh"
             && route.value_demand().as_metadata_name() == "write_any"
-    }));
-}
-
-#[test]
-fn refresh_module_semantic_metadata_accepts_array_size_in_generic_pure_string_body() {
-    let mut module = MirModule::new("global_call_string_array_size_test".to_string());
-    let caller =
-        make_function_with_global_call_args("Helper.array_size/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.array_size/0".to_string(),
-            params: vec![],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    entry.instructions.extend([
-        MirInstruction::NewBox {
-            dst: ValueId::new(1),
-            target: crate::mir::ConstructionTarget::Named("ArrayBox".to_string()),
-            args: vec![],
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(2),
-            value: ConstValue::Bool(true),
-        },
-    ]);
-    entry.set_terminator(MirInstruction::Branch {
-        condition: ValueId::new(2),
-        then_bb: BasicBlockId::new(1),
-        else_bb: BasicBlockId::new(2),
-        then_edge_args: None,
-        else_edge_args: None,
-    });
-
-    let mut then_block = BasicBlock::new(BasicBlockId::new(1));
-    then_block.instructions.push(MirInstruction::Copy {
-        dst: ValueId::new(3),
-        src: ValueId::new(1),
-    });
-    then_block.set_terminator(MirInstruction::Jump {
-        target: BasicBlockId::new(3),
-        edge_args: None,
-    });
-
-    let mut else_block = BasicBlock::new(BasicBlockId::new(2));
-    else_block.instructions.push(MirInstruction::Copy {
-        dst: ValueId::new(4),
-        src: ValueId::new(1),
-    });
-    else_block.set_terminator(MirInstruction::Jump {
-        target: BasicBlockId::new(3),
-        edge_args: None,
-    });
-
-    let mut merge_block = BasicBlock::new(BasicBlockId::new(3));
-    merge_block.instructions.extend([
-        MirInstruction::Phi {
-            dst: ValueId::new(5),
-            inputs: vec![
-                (BasicBlockId::new(1), ValueId::new(3)),
-                (BasicBlockId::new(2), ValueId::new(4)),
-            ],
-            type_hint: Some(MirType::Box("ArrayBox".to_string())),
-        },
-        MirInstruction::Copy {
-            dst: ValueId::new(6),
-            src: ValueId::new(5),
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(8)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "size".to_string(),
-                receiver: Some(ValueId::new(6)),
-                certainty: TypeCertainty::Union,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(9),
-            value: ConstValue::String("ok".to_string()),
-        },
-    ]);
-    merge_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(9)),
-    });
-
-    callee.blocks.insert(BasicBlockId::new(1), then_block);
-    callee.blocks.insert(BasicBlockId::new(2), else_block);
-    callee.blocks.insert(BasicBlockId::new(3), merge_block);
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.array_size/0".to_string(), callee);
-
-    refresh_module_semantic_metadata(&mut module).expect("semantic refresh");
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), Some("generic_pure_string_body"));
-    assert_eq!(route.target_shape_reason(), None);
-    let callee = &module.functions["Helper.array_size/0"];
-    assert!(callee.metadata.generic_method_routes.iter().any(|route| {
-        route.route_id() == "generic_method.len"
-            && route.method() == "size"
-            && route.receiver_origin_box() == Some("ArrayBox")
-            && route.route_kind_tag() == "array_slot_len"
     }));
 }

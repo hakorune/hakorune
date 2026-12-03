@@ -9,7 +9,7 @@ fn refresh_module_global_call_routes_marks_unknown_child_target_shape_reason() {
         FunctionSignature {
             name: "Helper.wrapper/0".to_string(),
             params: vec![],
-            return_type: MirType::String,
+            return_type: MirType::Void,
             effects: EffectMask::PURE,
         },
         BasicBlockId::new(0),
@@ -27,6 +27,7 @@ fn refresh_module_global_call_routes_marks_unknown_child_target_shape_reason() {
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId::new(1)),
     });
+    crate::mir::global_call_route_plan::test_support::add_void_return_alternative(&mut wrapper);
     let pending = MirFunction::new(
         FunctionSignature {
             name: "Helper.pending/0".to_string(),
