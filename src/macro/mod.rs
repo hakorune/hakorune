@@ -51,7 +51,6 @@ pub fn maybe_expand_and_dump(ast: &ASTNode, _dump_only: bool) -> ASTNode {
         return ast.clone();
     }
     // Initialize user macro boxes (if any, behind env gates)
-    self::macro_box::init_builtin();
     self::macro_box_ny::init_from_env();
     if crate::config::env::macro_trace() {
         crate::macro_log!("[macro] input AST: {:?}", ast);

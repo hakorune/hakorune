@@ -46,7 +46,6 @@ NYASH_DISABLE_PLUGINS = "1"
 ## CLI Script Args（改行・特殊文字の安全輸送）
 - NYASH_SCRIPT_ARGS_JSON: `--` 以降のスクリプト引数（JSON配列）。標準経路。
 - NYASH_SCRIPT_ARGS_HEX_JSON: 上記のHEX版（各要素をUTF‑8→16進文字列化）。VMは HEX→JSON→ARGV の順で復元を試みる。
-- NYASH_ARGV: 互換目的のJSON配列（最終フォールバック）。
 
 メモ: 改行・特殊文字を含む長文を `--source-file <path> <text>` で渡す場合も HEX 経路で安全に輸送される。
 
@@ -70,7 +69,6 @@ NYASH_DISABLE_PLUGINS = "1"
 ## LLVM/AOT
 - NYASH_LLVM_FEATURE: Cargo の LLVM feature を選ぶ（既定は Boundary の "llvm"）
 - NYASH_LLVM_OBJ_OUT: LLVM経路で生成する `.o` の出力パス（Runner/スクリプトが尊重）
-- NYASH_AOT_OBJECT_OUT: AOT パイプラインで使用する `.o` 出力ディレクトリ/パス
 - NYASH_LLVM_USE_HARNESS: "1" で llvmlite compat/probe keep lane を要求する legacy hint（daily object emit の current owner ではない）
 
 ## AotPrep / Numeric Core（Phase 25 実験用）

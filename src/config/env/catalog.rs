@@ -71,18 +71,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             default: None,
         },
         EnvVarMeta {
-            name: "NYASH_MACRO_MAX_PASSES",
-            description: "Max macro expansion passes",
-            applies_to: AppliesTo::Macro,
-            default: Some("32"),
-        },
-        EnvVarMeta {
-            name: "NYASH_MACRO_CYCLE_WINDOW",
-            description: "Cycle detection window size",
-            applies_to: AppliesTo::Macro,
-            default: Some("8"),
-        },
-        EnvVarMeta {
             name: "NYASH_MACRO_DERIVE_ALL",
             description: "Derive all Equals+ToString (1=true)",
             applies_to: AppliesTo::Macro,
@@ -125,18 +113,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             default: None,
         },
         EnvVarMeta {
-            name: "NYASH_MACRO_BOX_EXAMPLE",
-            description: "Enable built-in UppercasePrintMacro (1=true)",
-            applies_to: AppliesTo::Macro,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_MACRO_BOX_ENABLE",
-            description: "Comma-separated MacroBox names",
-            applies_to: AppliesTo::Macro,
-            default: None,
-        },
-        EnvVarMeta {
             name: "NYASH_MACRO_STRICT",
             description: "Strict error mode (1=true)",
             applies_to: AppliesTo::Macro,
@@ -154,22 +130,10 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             applies_to: AppliesTo::Macro,
             default: Some("1"),
         },
-        EnvVarMeta {
-            name: "NYASH_MACRO_BOX_NY_IDENTITY_ROUNDTRIP",
-            description: "Roundtrip identity macros via JSON",
-            applies_to: AppliesTo::Macro,
-            default: None,
-        },
         // Test Harness (Phase 286A)
         EnvVarMeta {
             name: "NYASH_TEST_RUN",
             description: "Enable test harness injection (1=true)",
-            applies_to: AppliesTo::Testing,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_TEST_ARGS_JSON",
-            description: "JSON args for test functions",
             applies_to: AppliesTo::Testing,
             default: None,
         },
@@ -258,12 +222,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             description: "Trace scheduler poll/move (1=true)",
             applies_to: AppliesTo::Runtime,
             default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_SCHED_POLL_BUDGET",
-            description: "Scheduler poll budget (tasks per poll)",
-            applies_to: AppliesTo::Runtime,
-            default: Some("1"),
         },
         EnvVarMeta {
             name: "NYASH_SCHED_POLL_IN_SAFEPOINT",
@@ -455,44 +413,14 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             default: None,
         },
         EnvVarMeta {
-            name: "NYASH_PARSER_SEAM_BREAK_ON_STATIC",
-            description: "Compat shim: close static box on seam-origin static token (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
             name: "NYASH_PARSER_SEAM_TOLERANT",
             description: "Compat shim: treat bare '=' at static box member level as text-merge seam",
             applies_to: AppliesTo::Compiler,
             default: None,
         },
         EnvVarMeta {
-            name: "NYASH_PARSER_STATIC_INIT_STRICT",
-            description: "Strict static initializer parsing gate (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_PARSER_METHOD_BODY_STRICT",
-            description: "Use strict static box method-body parser (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_STRICT_12_7",
-            description: "Tokenizer strict 12.7 mode (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
             name: "NYASH_TOK_TRACE",
             description: "Tokenizer trace output (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_GRAMMAR_DIFF",
-            description: "Tokenizer vs grammar diff trace (1=true)",
             applies_to: AppliesTo::Compiler,
             default: None,
         },
@@ -578,12 +506,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
         EnvVarMeta {
             name: "HAKO_AOT_USE_FFI",
             description: "Enable AOT FFI path (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "HAKO_AOT_LDFLAGS",
-            description: "Extra ldflags for AOT link",
             applies_to: AppliesTo::Compiler,
             default: None,
         },

@@ -16,20 +16,6 @@ impl NyashParser {
             };
             self.advance();
             let right = self.expr_parse_shift()?;
-            if crate::parser::env::grammar_diff() {
-                let name = match operator {
-                    BinaryOperator::Add => "add",
-                    BinaryOperator::Subtract => "sub",
-                    _ => "term",
-                };
-                let ok = hakorune_frontend_grammar::engine::get().syntax_is_allowed_binop(name);
-                if !ok {
-                    crate::parser::log::warn(&format!(
-                        "[GRAMMAR-DIFF][Parser] binop '{}' not allowed by syntax rules",
-                        name
-                    ));
-                }
-            }
             expr = ASTNode::BinaryOp {
                 operator,
                 left: Box::new(expr),

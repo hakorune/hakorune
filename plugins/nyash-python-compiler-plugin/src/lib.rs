@@ -65,7 +65,7 @@ pub extern "C" fn nyash_plugin_invoke(
                     }
                 }
             };
-            let nyash_source = if let Some(s) = ir.or_else(|| std::env::var("NYASH_PY_IR").ok()) {
+            let nyash_source = if let Some(s) = ir {
                 // Minimal: accept either {"nyash_source": "..."} shortcut, or a tiny IR
                 match serde_json::from_str::<Json>(&s).ok() {
                     Some(Json::Object(map)) => {
@@ -188,7 +188,7 @@ extern "C" fn pycompiler_invoke_id(
                     None
                 }
             };
-            let nyash_source = if let Some(s) = ir.or_else(|| std::env::var("NYASH_PY_IR").ok()) {
+            let nyash_source = if let Some(s) = ir {
                 match serde_json::from_str::<Json>(&s).ok() {
                     Some(Json::Object(map)) => {
                         if let Some(Json::String(src)) = map.get("nyash_source") {

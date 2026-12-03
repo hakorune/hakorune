@@ -224,15 +224,9 @@ pub fn vm_phi_strict_enabled() -> bool {
     true
 }
 
-/// Emit concise VM error location lines.
-pub fn vm_error_loc_enabled() -> bool {
-    env_bool("HAKO_VM_ERROR_LOC")
-}
-
 /// Whether VM should capture last-instruction context for diagnostics.
 pub fn vm_capture_last_inst_enabled() -> bool {
-    vm_error_loc_enabled()
-        || crate::config::env::joinir_dev::debug_enabled()
+    crate::config::env::joinir_dev::debug_enabled()
         || vm_trace_enabled()
         || vm_trace_phi_enabled()
         || !vm_fast_enabled()
@@ -263,12 +257,6 @@ pub fn vm_allow_user_instance_boxcall() -> bool {
 // Import using profile functions needed for vm_allow_user_instance_boxcall
 fn using_is_prod() -> bool {
     crate::config::env::using_profile().eq_ignore_ascii_case("prod")
-}
-
-pub fn nyvm_bridge_early_phi_materialize() -> bool {
-    env_flag("HAKO_BRIDGE_EARLY_PHI_MATERIALIZE")
-        .or_else(|| env_flag("NYASH_BRIDGE_EARLY_PHI_MATERIALIZE"))
-        .unwrap_or(false)
 }
 
 pub fn nyvm_v1_downconvert() -> bool {

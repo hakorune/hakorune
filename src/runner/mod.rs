@@ -290,15 +290,7 @@ impl NyashRunner {
                     eprintln!("❌ Lint/Directive error: {}", e);
                     std::process::exit(1);
                 }
-                // Late env overrides (paths/modules)
-                if let Some(paths) = crate::config::env::using_path_env() {
-                    for p in paths.split(':') {
-                        let p = p.trim();
-                        if !p.is_empty() {
-                            using_ctx.using_paths.push(p.to_string());
-                        }
-                    }
-                }
+                // Late environment module overrides
                 if let Some(mods) = crate::config::env::modules_env() {
                     for ent in mods.split(',') {
                         if let Some((k, v)) = ent.split_once('=') {

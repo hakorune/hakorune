@@ -22,7 +22,6 @@ from instructions.sum_ops import lower_variant_make, lower_variant_project, lowe
 from instructions.safepoint import lower_safepoint
 from instructions.barrier import lower_barrier
 from instructions.select import lower_select  # Phase 256 P1.5: Select instruction
-from instructions.loopform import lower_while_loopform
 from instructions.controlflow.while_ import lower_while_regular
 from instructions.mir_call import lower_mir_call  # New unified handler
 from instructions.weak import lower_weak_new, lower_weak_load  # Phase 285LLVM-1: WeakRef
@@ -352,22 +351,16 @@ def lower_instruction(owner, builder: ir.IRBuilder, inst: Dict[str, Any], func: 
         lower_weak_load(builder, ctx.module, dst, weak_ref, vmap_ctx, ctx=ctx.lower_ctx)
 
     elif op == "while":
-        # Experimental LoopForm lowering inside a block
         cond = inst.get("cond")
         body = inst.get("body", [])
         owner.loop_count += 1
-        if not lower_while_loopform(builder, func, cond, body,
-                                    owner.loop_count, ctx.vmap, ctx.bb_map,
-                                    ctx.resolver, ctx.preds, ctx.block_end_values,
-                                    ctx.lower_ctx, None):
-            # Fallback to regular while (structured)
-            try:
-                owner.resolver._owner_lower_instruction = owner.lower_instruction
-            except _SAFE_INSTRUCTION_LOWER_EXC:
-                pass
-            lower_while_regular(builder, func, cond, body,
-                                owner.loop_count, ctx.vmap, ctx.bb_map,
-                                ctx.resolver, ctx.preds, ctx.block_end_values, None)
+        try:
+            owner.resolver._owner_lower_instruction = owner.lower_instruction
+        except _SAFE_INSTRUCTION_LOWER_EXC:
+            pass
+        lower_while_regular(builder, func, cond, body,
+                            owner.loop_count, ctx.vmap, ctx.bb_map,
+                            ctx.resolver, ctx.preds, ctx.block_end_values, None)
     elif op == "memop":
         lower_memop(
             builder,

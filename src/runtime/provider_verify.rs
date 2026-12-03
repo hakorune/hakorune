@@ -6,7 +6,6 @@
  *
  * Env:
  * - NYASH_PROVIDER_VERIFY=warn|strict
- * - NYASH_VERIFY_REQUIRED_METHODS="StringBox:length,concat;ArrayBox:push,get"
  *   (optional; merged with nyash.toml definitions when present)
  *
  * nyash.toml (optional; merged when present):
@@ -23,28 +22,6 @@
 use crate::config::env;
 use crate::runtime::get_global_ring0;
 use std::collections::HashMap;
-
-fn parse_required_methods(spec: &str) -> HashMap<String, Vec<String>> {
-    let mut map = HashMap::new();
-    for part in spec.split(';') {
-        let p = part.trim();
-        if p.is_empty() {
-            continue;
-        }
-        if let Some((ty, rest)) = p.split_once(':') {
-            let methods: Vec<String> = rest
-                .split(',')
-                .map(|s| s.trim())
-                .filter(|s| !s.is_empty())
-                .map(|s| s.to_string())
-                .collect();
-            if !methods.is_empty() {
-                map.insert(ty.trim().to_string(), methods);
-            }
-        }
-    }
-    map
-}
 
 fn load_required_methods_from_toml() -> HashMap<String, Vec<String>> {
     let mut map: HashMap<String, Vec<String>> = HashMap::new();
@@ -117,15 +94,7 @@ pub(crate) fn verify_from_env() -> Result<(), String> {
         return Ok(());
     }
 
-    // Merge: nyash.toml + env override
-    let mut req = load_required_methods_from_toml();
-    let spec = env::env_string("NYASH_VERIFY_REQUIRED_METHODS").unwrap_or_default();
-    if !spec.trim().is_empty() {
-        let env_map = parse_required_methods(&spec);
-        for (k, v) in env_map {
-            req.entry(k).or_default().extend(v);
-        }
-    }
+    let req = load_required_methods_from_toml();
     if req.is_empty() {
         return Ok(());
     }

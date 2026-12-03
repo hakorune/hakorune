@@ -5,7 +5,6 @@
 Phase 277 P2 統合（8個 → 3個）:
 - NYASH_LLVM_DEBUG_PHI: 一般デバッグ（旧変数削除済み）
 - NYASH_LLVM_DEBUG_PHI_TRACE: 詳細トレース（旧変数削除済み）
-- NYASH_LLVM_PHI_STRICT: 厳格モード（変更なし）
 
 Phase 278 P0: 旧環境変数の後方互換性を削除（fail-fast化）
 """
@@ -72,11 +71,5 @@ def is_phi_trace_enabled():
 
 
 def is_phi_strict_enabled():
-    """PHI厳格モードが有効か（既存維持）
-
-    ゼロフォールバック時にエラーを発生させる。
-
-    Returns:
-        bool: 厳格モードが有効
-    """
-    return os.environ.get('NYASH_LLVM_PHI_STRICT') == '1'
+    """The compatibility lane retains its default-zero policy."""
+    return False

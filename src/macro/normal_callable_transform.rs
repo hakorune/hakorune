@@ -47,7 +47,6 @@ pub(crate) fn transform_normal_callable_program_with_policy_v1(
             })
         }
         ParsedNormalCallableProgramV1::SourceBacked(initial) => {
-            super::macro_box::init_builtin();
             super::macro_box_ny::init_from_env();
             let macro_enabled = policy.enabled();
             let compatibility = if !macro_enabled {
@@ -142,7 +141,6 @@ fn expand_compatibility_with_policy(ast: ASTNode, policy: super::NormalMacroPoli
     if !policy.enabled() {
         return ast;
     }
-    super::macro_box::init_builtin();
     super::macro_box_ny::init_from_env();
     let (expanded, _) = super::engine::MacroEngine::with_default_policy(policy).expand(&ast);
     match super::test_harness::issue_test_harness_transform_v1(&expanded) {

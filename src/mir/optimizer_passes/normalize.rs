@@ -27,7 +27,6 @@ pub fn normalize_legacy_instructions(
     use crate::mir::MirInstruction as I;
     let stats = OptimizationStats::new();
     let rw_dbg = crate::config::env::rewrite_debug();
-    let rw_sp = crate::config::env::rewrite_safepoint();
     let rw_future = crate::config::env::rewrite_future();
     let pass_name = "normalize.legacy_instructions";
     let func_names: Vec<String> = module.functions.keys().cloned().collect();
@@ -48,7 +47,7 @@ pub fn normalize_legacy_instructions(
             for SpannedInstruction { inst, span } in old_spanned {
                 let rewritten = match inst {
                     I::Debug { .. } if !rw_dbg => None,
-                    I::Safepoint if !rw_sp => None,
+                    I::Safepoint => None,
                     I::FutureNew { dst, value } if rw_future => Some(build_extern_call(
                         Some(dst),
                         "env.future".to_string(),

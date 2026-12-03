@@ -44,13 +44,6 @@ pub(crate) fn run_pyvm_harness_lib(
     let entry = super::super::entry_selection::select_entry_function(&module);
     let mut cmd = std::process::Command::new(py3);
     crate::runner::child_env::apply_core_wrapper_env(&mut cmd);
-    if std::env::var("NYASH_MINIVM_READ_STDIN").ok().as_deref() == Some("1") {
-        use std::io::Read;
-        let mut buf = String::new();
-        let _ = std::io::stdin().read_to_string(&mut buf);
-        let arg_json = serde_json::json!([buf]).to_string();
-        cmd.env("NYASH_SCRIPT_ARGS_JSON", arg_json);
-    }
     let status = cmd
         .args([
             runner_buf.to_string_lossy().as_ref(),

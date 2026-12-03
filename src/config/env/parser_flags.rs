@@ -208,29 +208,7 @@ pub fn parser_static_trace_enabled() -> bool {
     env_flag("NYASH_PARSER_TRACE_STATIC").unwrap_or(false)
 }
 
-/// Compat seam gate for a stray `static` token inside static box parsing.
-pub fn parser_static_seam_break_on_static_enabled() -> bool {
-    env_flag("NYASH_PARSER_SEAM_BREAK_ON_STATIC").unwrap_or(false)
-}
-
 /// Compat seam gate for bare `=` at static box member level.
 pub fn parser_static_seam_tolerant_enabled() -> bool {
     env_flag("NYASH_PARSER_SEAM_TOLERANT").unwrap_or(false)
-}
-
-/// Strict static initializer gate.
-pub fn parser_static_init_strict_enabled() -> bool {
-    env_flag("NYASH_PARSER_STATIC_INIT_STRICT").unwrap_or(false)
-}
-
-pub(crate) fn parser_method_body_strict_env() -> Result<String, std::env::VarError> {
-    std::env::var("NYASH_PARSER_METHOD_BODY_STRICT")
-}
-
-/// Strict static box method body gate.
-pub fn parser_method_body_strict_enabled() -> bool {
-    parser_method_body_strict_env()
-        .ok()
-        .as_deref()
-        .is_some_and(super::env_value_is_enabled)
 }

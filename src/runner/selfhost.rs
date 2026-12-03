@@ -76,22 +76,6 @@ fn accept_stage_a_mir_module(
 impl NyashRunner {
     /// Selfhost (Ny -> JSON v0) pipeline: EXE/VM/Python フォールバック含む
     pub(crate) fn try_run_selfhost_pipeline(&self, filename: &str) -> bool {
-        // Phase 95: PluginHost 初期化（環境変数で制御）+ ConsoleService 使用デモ
-        if std::env::var("NYASH_USE_PLUGIN_HOST").ok().as_deref() == Some("1") {
-            let ring0 = crate::runtime::ring0::get_global_ring0();
-            match crate::runtime::initialize_runtime(ring0) {
-                Ok(()) => {
-                    // Phase 105.5: Unified console output via macro
-                    crate::console_println!("[selfhost] PluginHost initialized successfully");
-                }
-                Err(e) => {
-                    // Phase 105.5: Unified console output via macro
-                    crate::console_println!("[selfhost] CoreInitError: {}", e);
-                    return false;
-                }
-            }
-        }
-
         // Keep `selfhost.rs` on route ordering and terminal accept.
         // Source extension/read/merge/preexpand/tmp staging lives in `source_prepare.rs`.
         let prepared = match crate::runner::modes::common_util::selfhost::source_prepare::prepare_selfhost_source(self, filename) {

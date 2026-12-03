@@ -24,17 +24,7 @@ static box GcBox {
   start() { gc.start(); }
   stop() { gc.stop(); }
 
-  // Example (dev): a tiny cadence policy, OFF by default.
-  // Enable with: HAKO_GC_POLICY_TICK=1 (docs only; call manually from scripts)
-  policy_tick() {
-    if (env.get("HAKO_GC_POLICY_TICK") == "1") {
-      // Read metrics and print a compact line for observation
-      local s = me.stats()
-      console.log("[GcBox] stats=" + s)
-      // Example threshold (no-op unless host implements collect):
-      // me.collect()
-    }
-  }
+  policy_tick() {}
 
   // Example (dev): run simple cadence based on env thresholds (strings; best-effort)
   // HAKO_GC_POLICY_LOG=1       → print stats each tick

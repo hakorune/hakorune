@@ -1,5 +1,4 @@
 use super::{env, log, NyashTokenizer, TokenType};
-use hakorune_frontend_grammar::engine;
 
 impl NyashTokenizer {
     /// キーワードまたは識別子を読み取り
@@ -118,40 +117,6 @@ impl NyashTokenizer {
                         tok, stage3_enabled
                     ));
                 }
-            }
-        }
-
-        // 12.7 Strict mode: fallback extended keywords to IDENTIFIER
-        if Self::strict_12_7() {
-            let is_extended = matches!(
-                tok,
-                TokenType::INTERFACE
-                    | TokenType::USING
-                    | TokenType::OUTBOX
-                    | TokenType::NOWAIT
-                    | TokenType::OVERRIDE
-                    | TokenType::DELEGATE
-                    | TokenType::PACK
-            );
-            if is_extended {
-                tok = TokenType::IDENTIFIER(identifier.clone());
-            }
-        }
-
-        // 統一文法エンジンとの差分チェック（動作は変更しない）
-        if env::grammar_diff() {
-            if let Some(kw) = engine::get().is_keyword_str(&identifier) {
-                if let TokenType::IDENTIFIER(_) = tok {
-                    log::warn(&format!(
-                        "[GRAMMAR-DIFF] tokenizer=IDENT, grammar=KEYWORD({}) word='{}'",
-                        kw, identifier
-                    ));
-                }
-            } else if !matches!(tok, TokenType::IDENTIFIER(_)) {
-                log::warn(&format!(
-                    "[GRAMMAR-DIFF] tokenizer=KEYWORD, grammar=IDENT word='{}'",
-                    identifier
-                ));
             }
         }
 

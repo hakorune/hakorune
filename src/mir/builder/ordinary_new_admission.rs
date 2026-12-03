@@ -4,14 +4,14 @@
 //! semantic admission; the selected direct-body Raw cohort enters through the
 //! package-claim port before this physical consumer runs.
 
-use super::{Effect, EffectMask, MirBuilder, MirInstruction, ValueId};
+use super::{MirBuilder, MirInstruction, ValueId};
 use crate::ast::ASTNode;
 use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RawAstChildLoweringPortV1, RawFunctionHeaderLookupPortV1,
 };
 use crate::mir::definitions::call_unified::Callee;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewConstructorDispositionV1;
-use crate::mir::slot_registry::resolve_slot_by_type_name;
+
 #[path = "ordinary_new_admission/selected.rs"]
 pub(in crate::mir::builder) mod selected;
 
@@ -81,8 +81,7 @@ where
         return Ok(dst);
     }
 
-    // Prefer a lowered global `<Class>.birth/Arity`; retain the
-    // builtin/plugin compatibility policy otherwise.
+    // Reject a lowered global `<Class>.birth/Arity` without a typed birth claim.
     if class != "StringBox" {
         let arity = arg_values.len();
         let lowered = crate::mir::builder::calls::function_lowering::generate_method_function_name(
@@ -107,20 +106,6 @@ where
                  a typed edge requires ordinary-new claim authority"
                     .to_string(),
             );
-        } else {
-            let is_user_box = builder.comp_ctx.user_defined_boxes.contains_key(class);
-            let allow_builtin_birth = crate::config::env::builder_birth_inject_builtins();
-            if !is_user_box && allow_builtin_birth {
-                let birt_mid = resolve_slot_by_type_name(&class, "birth");
-                builder.emit_box_or_plugin_call(
-                    None,
-                    dst,
-                    "birth".to_string(),
-                    birt_mid,
-                    arg_values,
-                    EffectMask::READ.add(Effect::ReadHeap),
-                )?;
-            }
         }
     }
     Ok(dst)

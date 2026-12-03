@@ -172,97 +172,6 @@ impl NyashParser {
         Ok(Self::normalize_scope_exit_registrations(statements))
     }
 
-    /// Parse method body statements: { statement* }
-    /// Optional seam-guard (env-gated via NYASH_PARSER_METHOD_BODY_STRICT=1) is applied
-    /// conservatively at top-level only, and only right after a nested block '}' was
-    /// just consumed, to avoid false positives inside method bodies.
-    pub(super) fn parse_method_body_statements(&mut self) -> Result<Vec<ASTNode>, ParseError> {
-        // Reuse block entry tracing
-        let trace_blocks = crate::parser::env::parser_trace_blocks();
-        if trace_blocks {
-            crate::parser::log::debug(&format!(
-                "[parser][block] enter '{{' (method) at line {}",
-                self.current_token().line
-            ));
-        }
-        self.consume(TokenType::LBRACE)?;
-        let mut statements = Vec::new();
-
-        // Helper: lookahead for `ident '(' ... ')' [NEWLINE*] '{'`
-        let looks_like_method_head = |this: &Self| -> bool {
-            // Only meaningful when starting at a new statement head
-            match &this.current_token().token_type {
-                TokenType::IDENTIFIER(_) => {
-                    // Expect '(' after optional NEWLINE
-                    let mut k = 1usize;
-                    while matches!(this.peek_nth_token(k), TokenType::NEWLINE) {
-                        k += 1;
-                    }
-                    if !matches!(this.peek_nth_token(k), TokenType::LPAREN) {
-                        return false;
-                    }
-                    // Walk to matching ')'
-                    k += 1; // after '('
-                    let mut depth: i32 = 1;
-                    while !matches!(this.peek_nth_token(k), TokenType::EOF) {
-                        match this.peek_nth_token(k) {
-                            TokenType::LPAREN => depth += 1,
-                            TokenType::RPAREN => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    k += 1;
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                        k += 1;
-                    }
-                    // Allow NEWLINE(s) between ')' and '{'
-                    while matches!(this.peek_nth_token(k), TokenType::NEWLINE) {
-                        k += 1;
-                    }
-                    matches!(this.peek_nth_token(k), TokenType::LBRACE)
-                }
-                _ => false,
-            }
-        };
-
-        while !self.is_at_end() {
-            // Skip blank lines at method body top-level
-            while self.match_token(&TokenType::NEWLINE) {
-                self.advance();
-            }
-            // Stop at end of current method body
-            if self.match_token(&TokenType::RBRACE) {
-                break;
-            }
-            if self.maybe_parse_opt_annotation_noop(helpers::AnnotationSite::Statement)? {
-                continue;
-            }
-            // Optional seam guard: if the upcoming tokens form a method head
-            // like `ident '(' ... ')' NEWLINE* '{'`, bail out so the caller
-            // (static box member parser) can handle it as a declaration, not
-            // as a function call expression inside this body.
-            if crate::parser::env::parser_method_body_strict_raw() {
-                if looks_like_method_head(self) {
-                    break;
-                }
-            }
-            let mut statement = self.parse_statement()?;
-            self.attach_pending_runes_to_declaration(&mut statement)?;
-            statements.push(statement);
-        }
-        if trace_blocks {
-            crate::parser::log::debug(&format!(
-                "[parser][block] exit '}}' (method) at line {}",
-                self.current_token().line
-            ));
-        }
-        self.consume(TokenType::RBRACE)?;
-        Ok(Self::normalize_scope_exit_registrations(statements))
-    }
-
     /// Main statement parser dispatch
     pub(super) fn parse_statement(&mut self) -> Result<ASTNode, ParseError> {
         // For grammar diff: capture starting token to classify statement keyword
@@ -378,17 +287,6 @@ impl NyashParser {
         };
 
         // Non-invasive syntax rule check
-        if crate::parser::env::grammar_diff() {
-            if let Some(k) = Self::grammar_keyword_for(&start_tok) {
-                let ok = hakorune_frontend_grammar::engine::get().syntax_is_allowed_statement(k);
-                if !ok {
-                    crate::parser::log::warn(&format!(
-                        "[GRAMMAR-DIFF][Parser] statement '{}' not allowed by syntax rules",
-                        k
-                    ));
-                }
-            }
-        }
 
         result
     }

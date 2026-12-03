@@ -21,11 +21,6 @@ fn env_flag(var: &str) -> Option<bool> {
 }
 
 #[inline]
-pub(crate) fn grammar_diff() -> bool {
-    env_bool("NYASH_GRAMMAR_DIFF")
-}
-
-#[inline]
 pub(crate) fn parser_allow_semicolon() -> bool {
     match std::env::var("NYASH_PARSER_ALLOW_SEMICOLON")
         .ok()
@@ -52,11 +47,6 @@ pub(crate) fn parser_metadata_annotations_enabled() -> bool {
 #[inline]
 pub(crate) fn parser_stage3_enabled() -> bool {
     crate::frontend_env::parser_stage3_enabled()
-}
-
-#[inline]
-pub(crate) fn strict_12_7() -> bool {
-    env_bool("NYASH_STRICT_12_7")
 }
 
 #[inline]

@@ -5,7 +5,6 @@
  * on plugin-visible type names (e.g., enforcing strict prefix rules).
  */
 
-use crate::config::env;
 use once_cell::sync::Lazy;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -21,7 +20,7 @@ pub struct BoxIndex {
 
 impl BoxIndex {
     pub fn build_current() -> Self {
-        // aliases from nyash.toml and env
+        // aliases from nyash.toml
         let mut aliases: HashMap<String, String> = HashMap::new();
         if let Ok(text) = std::fs::read_to_string("nyash.toml") {
             if let Ok(doc) = toml::from_str::<toml::Value>(&text) {
@@ -30,17 +29,6 @@ impl BoxIndex {
                         if let Some(target) = v.as_str() {
                             aliases.insert(k.to_string(), target.to_string());
                         }
-                    }
-                }
-            }
-        }
-        if let Some(raw) = env::aliases_env() {
-            for ent in raw.split(',') {
-                if let Some((k, v)) = ent.split_once('=') {
-                    let k = k.trim();
-                    let v = v.trim();
-                    if !k.is_empty() && !v.is_empty() {
-                        aliases.insert(k.to_string(), v.to_string());
                     }
                 }
             }
@@ -124,13 +112,6 @@ impl BoxIndex {
         {
             return true;
         }
-        // Env override list
-        if let Some(raw) = env::env_string("NYASH_KNOWN_PLUGIN_SHORTNAMES") {
-            let set: HashSet<String> = raw.split(',').map(|s| s.trim().to_string()).collect();
-            if set.contains(name) {
-                return true;
-            }
-        }
         // Minimal fallback set
         const KNOWN: &[&str] = &[
             "ArrayBox",
@@ -154,10 +135,9 @@ static GLOBAL: Lazy<RwLock<BoxIndex>> = Lazy::new(|| RwLock::new(BoxIndex::defau
 static RESOLVE_CACHE: Lazy<RwLock<HashMap<String, String>>> =
     Lazy::new(|| RwLock::new(HashMap::new()));
 
-// Track env/file state to invalidate index and cache when changed
+// Track configuration file state to invalidate index and cache when changed
 #[derive(Clone, Default)]
 struct IndexState {
-    aliases_env: Option<String>,
     toml_mtime: Option<SystemTime>,
     toml_size: Option<u64>,
 }
@@ -191,9 +171,8 @@ pub fn cache_clear() {
     }
 }
 
-/// Rebuild BoxIndex and clear resolve cache if env/toml changed
-pub fn rebuild_if_env_changed() {
-    let cur_env = env::aliases_env();
+/// Rebuild BoxIndex and clear resolve cache if nyash.toml changed
+pub fn rebuild_if_config_changed() {
     let meta = std::fs::metadata("nyash.toml").ok();
     let (mtime, size) = if let Some(m) = meta {
         (m.modified().ok(), Some(m.len()))
@@ -201,9 +180,8 @@ pub fn rebuild_if_env_changed() {
         (None, None)
     };
     let mut last = LAST_STATE.lock().expect("state");
-    let changed = last.aliases_env != cur_env || last.toml_mtime != mtime || last.toml_size != size;
+    let changed = last.toml_mtime != mtime || last.toml_size != size;
     if changed {
-        last.aliases_env = cur_env;
         last.toml_mtime = mtime;
         last.toml_size = size;
         refresh_box_index();

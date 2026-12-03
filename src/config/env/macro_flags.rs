@@ -50,34 +50,12 @@ pub fn macro_box_child() -> bool {
         .unwrap_or(true)
 }
 
-/// NYASH_MACRO_BOX_NY_IDENTITY_ROUNDTRIP enable
-pub fn macro_box_ny_identity_roundtrip() -> bool {
-    std::env::var("NYASH_MACRO_BOX_NY_IDENTITY_ROUNDTRIP")
-        .ok()
-        .as_deref()
-        == Some("1")
-}
-
 /// NYASH_MACRO_STRICT mode
 pub fn macro_strict() -> Option<bool> {
     std::env::var("NYASH_MACRO_STRICT").ok().map(|v| {
         let v = v.to_ascii_lowercase();
         !(v == "0" || v == "false" || v == "off")
     })
-}
-
-/// NYASH_MACRO_MAX_PASSES
-pub fn macro_max_passes() -> Option<u32> {
-    std::env::var("NYASH_MACRO_MAX_PASSES")
-        .ok()
-        .and_then(|s| s.parse().ok())
-}
-
-/// NYASH_MACRO_CYCLE_WINDOW
-pub fn macro_cycle_window() -> Option<u32> {
-    std::env::var("NYASH_MACRO_CYCLE_WINDOW")
-        .ok()
-        .and_then(|s| s.parse().ok())
 }
 
 /// NYASH_MACRO_DERIVE_ALL enable
@@ -116,26 +94,11 @@ pub fn macro_box() -> bool {
     std::env::var("NYASH_MACRO_BOX").ok().as_deref() == Some("1")
 }
 
-/// NYASH_MACRO_BOX_EXAMPLE enable
-pub fn macro_box_example() -> bool {
-    std::env::var("NYASH_MACRO_BOX_EXAMPLE").ok().as_deref() == Some("1")
-}
-
-/// NYASH_MACRO_BOX_ENABLE list
-pub fn macro_box_enable() -> Option<String> {
-    std::env::var("NYASH_MACRO_BOX_ENABLE").ok()
-}
-
 // NYASH Test flags
 
 /// NYASH_TEST_RUN enable
 pub fn test_run() -> bool {
     std::env::var("NYASH_TEST_RUN").ok().as_deref() != Some("1")
-}
-
-/// NYASH_TEST_ARGS_JSON
-pub fn test_args_json() -> Option<String> {
-    std::env::var("NYASH_TEST_ARGS_JSON").ok()
 }
 
 /// NYASH_TEST_ARGS_DEFAULTS enable

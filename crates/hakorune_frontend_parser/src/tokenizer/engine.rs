@@ -9,10 +9,6 @@ impl NyashTokenizer {
     }
 
     #[inline]
-    pub(crate) fn strict_12_7() -> bool {
-        env::strict_12_7()
-    }
-
     /// 新しいトークナイザーを作成
     pub fn new(input: impl Into<String>) -> Self {
         Self::with_grammar_profile(input, crate::parser::GrammarProfile::Canonical)
@@ -209,12 +205,12 @@ impl NyashTokenizer {
                 self.skip_whitespace(); // コメント後の空白もスキップ
                 return self.tokenize_next();
             }
-            Some('>') if self.peek_char() == Some('>') && !Self::strict_12_7() => {
+            Some('>') if self.peek_char() == Some('>') => {
                 self.advance();
                 self.advance();
                 Ok(Token::new(TokenType::ShiftRight, start_line, start_column))
             }
-            Some('<') if self.peek_char() == Some('<') && !Self::strict_12_7() => {
+            Some('<') if self.peek_char() == Some('<') => {
                 self.advance();
                 self.advance();
                 Ok(Token::new(TokenType::ShiftLeft, start_line, start_column))

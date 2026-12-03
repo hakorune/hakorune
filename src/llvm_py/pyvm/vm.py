@@ -241,15 +241,11 @@ class PyVM:
         prev: Optional[int] = None
 
         # Simple block execution loop with step budget to avoid infinite hangs
-        max_steps = 0
-        try:
-            max_steps = int(os.environ.get("NYASH_PYVM_MAX_STEPS", "200000"))
-        except _SAFE_PYVM_EXC:
-            max_steps = 200000
+        max_steps = 200_000
         steps = 0
         while True:
             steps += 1
-            if max_steps and steps > max_steps:
+            if steps > max_steps:
                 raise RuntimeError(f"pyvm: max steps exceeded ({max_steps}) in function {fn.name}")
             block = fn.blocks.get(cur)
             if block is None:

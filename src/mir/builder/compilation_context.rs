@@ -180,7 +180,6 @@ pub(crate) struct CompilationContext {
     pub method_tail_index: super::builder_method_index::MethodTailIndexV1,
 
     /// 🎯 箱理論: 型情報管理の一元化（TypeRegistryBox）
-    /// NYASH_USE_TYPE_REGISTRY=1 で有効化（段階的移行用）
     pub type_registry: TypeRegistry,
 
     /// 関数スコープの SlotRegistry（観測専用）

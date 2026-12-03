@@ -501,7 +501,6 @@ fn resolve_catalog_call_target_v1(
     let resolver = CalleeResolverBox::new(
         &builder.function_state.type_ctx.value_origin_newbox,
         &builder.function_state.type_ctx.value_types,
-        Some(&builder.comp_ctx.type_registry),
     );
     resolver.resolve(target)
 }

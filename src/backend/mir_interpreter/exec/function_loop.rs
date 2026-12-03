@@ -154,14 +154,6 @@ impl MirInterpreter {
                 current, error, self.last_inst
             ));
         }
-        if self.vm_error_loc_enabled {
-            crate::runtime::get_global_ring0().log.debug(&format!(
-                "[vm/error/loc] fn={} bb={:?} last_inst={:?}",
-                self.cur_fn.as_deref().unwrap_or("<unknown>"),
-                current,
-                self.last_inst
-            ));
-        }
     }
 }
 

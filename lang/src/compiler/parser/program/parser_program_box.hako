@@ -68,32 +68,11 @@ static box ParserProgramBox {
     local declaration_evidence = "["
     local declaration_first = 1
     local cont_prog = 1
-    local guard_prog = 0
-    local max_prog = 0
-    {
-      local m = env.get("HAKO_PARSER_PROG_MAX")
-      if m != null {
-        local mv = ParserStringUtilsBox.to_int(m)
-        if mv > 0 { max_prog = mv }
-      }
-    }
-
     loop(cont_prog == 1) {
       i = ParserStringUtilsBox.skip_ws(src, i)
       if i >= n {
         cont_prog = 0
         break
-      }
-
-      if max_prog > 0 {
-        guard_prog = guard_prog + 1
-        if guard_prog > max_prog {
-          if trace == 1 {
-            print("[parser/program2:guard] max iteration reached at pos=" + ("" + i))
-          }
-          cont_prog = 0
-          break
-        }
       }
 
       local skip_statement_parse = 0
@@ -176,7 +155,7 @@ static box ParserProgramBox {
         }
 
         if trace == 1 {
-          print("[parser/trace:program2] i=" + ("" + i) + " stmt_len=" + ("" + s.length()) + " guard=" + ("" + guard_prog))
+          print("[parser/trace:program2] i=" + ("" + i) + " stmt_len=" + ("" + s.length()) + " guard=0")
         }
 
         loop(true) {

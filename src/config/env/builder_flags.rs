@@ -198,10 +198,6 @@ pub fn builder_type_registry_trace() -> bool {
     env_bool("NYASH_TYPE_REGISTRY_TRACE")
 }
 
-pub fn builder_source_file_hint() -> Option<String> {
-    env_string("NYASH_SOURCE_FILE_HINT")
-}
-
 pub fn builder_router_trace() -> bool {
     env_string("NYASH_ROUTER_TRACE")
         .map(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
@@ -232,16 +228,8 @@ pub fn builder_loopform_debug() -> bool {
     env_bool("NYASH_LOOPFORM_DEBUG")
 }
 
-pub fn builder_use_type_registry() -> bool {
-    env_bool("NYASH_USE_TYPE_REGISTRY")
-}
-
 pub fn builder_typefacts_debug() -> bool {
     env_present("NYASH_TYPEFACTS_DEBUG")
-}
-
-pub fn builder_birth_inject_builtins() -> bool {
-    env_bool("NYASH_DEV_BIRTH_INJECT_BUILTINS")
 }
 
 pub fn builder_p3d_debug() -> bool {

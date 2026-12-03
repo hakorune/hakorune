@@ -23,18 +23,12 @@ pub struct MacroEngine {
 
 impl MacroEngine {
     pub fn new() -> Self {
-        let max_passes = crate::config::env::macro_max_passes()
-            .map(|v| v as usize)
-            .unwrap_or(32);
-        let cycle_window = crate::config::env::macro_cycle_window()
-            .map(|v| v as usize)
-            .unwrap_or(8);
         let trace = crate::config::env::macro_trace();
         let measure_ast_bytes =
             trace || crate::config::env::macro_trace_jsonl().is_some_and(|path| !path.is_empty());
         Self {
-            max_passes,
-            cycle_window,
+            max_passes: 32,
+            cycle_window: 8,
             trace,
             measure_ast_bytes,
             default_policy: None,

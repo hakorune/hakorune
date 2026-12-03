@@ -706,7 +706,6 @@ verify_v1_inline_file() {
         for name in \
             HAKO_ABI_ADAPTER \
             HAKO_ABI_ADAPTER_DEV \
-            HAKO_DEV_SILENCE_MISSING_CALLEE \
             HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM \
             HAKO_V1_DISPATCHER_FLOW \
             HAKO_V1_EXTERN_PROVIDER \

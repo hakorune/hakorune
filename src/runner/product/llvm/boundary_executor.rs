@@ -24,13 +24,12 @@ impl BoundaryExecutorBox {
             .map_err(|error| {
                 LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
             })?;
-        let libs = crate::config::env::llvm_exe_libs();
         let fence = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             emit_selected_dynamic(
                 module,
                 bundle.to_string_lossy().as_ref(),
                 Some(nyrt_dir.as_str()),
-                libs.as_deref(),
+                None,
             )
             .map_err(|error| {
                 LlvmRunError::fatal(format!("selected Dynamic Boundary emit-exe error: {error}"))

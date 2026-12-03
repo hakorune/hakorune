@@ -23,10 +23,7 @@ using selfhost.shared.host_bridge.host_bridge as HostBridgeBox
 static box MirIoBox {
   // Internal: provider gate (yyjson)
   _provider_gate_on() {
-    // Accept HAKO_JSON_PROVIDER or NYASH_JSON_PROVIDER (alias). Value: 'yyjson'
-    // Use extern env.local.get to avoid direct field access to `env`.
-    local v = env.get("HAKO_JSON_PROVIDER")
-    if v == null || v == "" { v = env.get("NYASH_JSON_PROVIDER") }
+    local v = env.get("NYASH_JSON_PROVIDER")
     if v == null || v == "" { return 0 }
     if v == "yyjson" || v == "YYJSON" { return 1 }
     return 0

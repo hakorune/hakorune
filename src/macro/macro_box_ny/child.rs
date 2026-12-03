@@ -63,12 +63,6 @@ impl super::super::macro_box::MacroBox for NyIdentityMacroBox {
         self.nm
     }
     fn expand(&self, ast: &ASTNode) -> ASTNode {
-        if crate::config::env::macro_box_ny_identity_roundtrip() {
-            let j = crate::r#macro::ast_json::ast_to_json(ast);
-            if let Some(a2) = crate::r#macro::ast_json::json_to_ast(&j) {
-                return a2;
-            }
-        }
         ast.clone()
     }
 }

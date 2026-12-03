@@ -77,7 +77,6 @@ pub struct MirInterpreter {
     pub(super) vm_trace_phi_enabled: bool,
     pub(super) vm_phi_tolerate_undefined_enabled: bool,
     pub(super) vm_phi_strict_enabled: bool,
-    pub(super) vm_error_loc_enabled: bool,
     pub(super) vm_stats_enabled: bool,
     pub(super) vm_capture_last_inst_enabled: bool,
     // Cached operator-box availability flags (updated when function table is replaced).
@@ -166,7 +165,6 @@ impl MirInterpreter {
             vm_phi_tolerate_undefined_enabled:
                 crate::config::env::vm_phi_tolerate_undefined_enabled(),
             vm_phi_strict_enabled: crate::config::env::vm_phi_strict_enabled(),
-            vm_error_loc_enabled: crate::config::env::vm_error_loc_enabled(),
             vm_stats_enabled: crate::config::env::vm_stats_enabled(),
             vm_capture_last_inst_enabled: crate::config::env::vm_capture_last_inst_enabled(),
             operator_box_caps: OperatorBoxCaps::default(),
@@ -448,10 +446,9 @@ impl MirInterpreter {
         let ret = if func.signature.params.len() == 0 {
             self.execute_function(func)?
         } else {
-            // Build argv from (priority) HEX JSON, normal JSON, or NYASH_ARGV
+            // Prefer hex-encoded arguments over plain JSON.
             // 1) NYASH_SCRIPT_ARGS_HEX_JSON: JSON array of hex-encoded UTF-8 strings
             // 2) NYASH_SCRIPT_ARGS_JSON: JSON array of strings
-            // 3) NYASH_ARGV: JSON array (legacy)
             let mut argv_list: Vec<String> = Vec::new();
             if let Ok(s) = std::env::var("NYASH_SCRIPT_ARGS_HEX_JSON") {
                 if let Ok(v) = serde_json::from_str::<Vec<String>>(&s) {
@@ -465,10 +462,6 @@ impl MirInterpreter {
                     argv_list = out;
                 }
             } else if let Ok(s) = crate::config::env::script_args_json_env() {
-                if let Ok(v) = serde_json::from_str::<Vec<String>>(&s) {
-                    argv_list = v;
-                }
-            } else if let Ok(s) = std::env::var("NYASH_ARGV") {
                 if let Ok(v) = serde_json::from_str::<Vec<String>>(&s) {
                     argv_list = v;
                 }

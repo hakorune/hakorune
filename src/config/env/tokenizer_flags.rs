@@ -9,11 +9,6 @@ pub fn tok_trace() -> bool {
     env_bool("NYASH_TOK_TRACE")
 }
 
-/// Tokenizer vs grammar diff trace (NYASH_GRAMMAR_DIFF=1).
-pub fn grammar_diff() -> bool {
-    env_bool("NYASH_GRAMMAR_DIFF")
-}
-
 pub(crate) fn parser_semicolon_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_PARSER_ALLOW_SEMICOLON")
 }
@@ -26,9 +21,4 @@ pub fn parser_allow_semicolon() -> bool {
         Some(_) => true,
         None => true,
     }
-}
-
-/// Strict 12.7 tokenizer mode (NYASH_STRICT_12_7=1).
-pub fn strict_12_7() -> bool {
-    env_bool("NYASH_STRICT_12_7")
 }

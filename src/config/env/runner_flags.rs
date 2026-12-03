@@ -30,14 +30,6 @@ pub fn modules_env() -> Option<String> {
     env_string("NYASH_MODULES")
 }
 
-pub fn using_path_env() -> Option<String> {
-    env_string("NYASH_USING_PATH")
-}
-
-pub fn aliases_env() -> Option<String> {
-    env_string("NYASH_ALIASES")
-}
-
 pub fn using_resolver_first() -> bool {
     env_bool("HAKO_USING_RESOLVER_FIRST")
 }
@@ -67,10 +59,6 @@ pub fn using_ssot_relative() -> bool {
         .ok()
         .as_deref()
         .is_some_and(super::env_value_is_enabled)
-}
-
-pub fn using_ssot_relative_ambig_first_n() -> Option<usize> {
-    env_string("HAKO_USING_SSOT_RELATIVE_AMBIG_FIRST_N").and_then(|s| s.parse::<usize>().ok())
 }
 
 pub(crate) fn json_only_flag() -> Option<bool> {
@@ -129,13 +117,6 @@ pub fn set_vm_stats(enabled: bool) {
 
 pub fn sched_trace_enabled() -> bool {
     env_bool("NYASH_SCHED_TRACE")
-}
-
-pub fn sched_poll_budget() -> usize {
-    env_string("NYASH_SCHED_POLL_BUDGET")
-        .and_then(|s| s.parse().ok())
-        .filter(|&n: &usize| n > 0)
-        .unwrap_or(1)
 }
 
 /// Whether safepoint bridge should invoke scheduler poll.

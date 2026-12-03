@@ -22,7 +22,6 @@ pub fn is_unified_call_enabled() -> bool {
 /// Convert CallTarget to Callee
 /// Main translation layer between builder and MIR representations
 /// Convert CallTarget to Callee with type resolution
-/// 🎯 TypeRegistry 対応: NYASH_USE_TYPE_REGISTRY=1 で registry 優先
 // DEPRECATED: Moved to CalleeResolverBox::resolve() in resolver.rs
 // This function is kept for reference but should not be used.
 // Use CalleeResolverBox instead for all callee resolution.

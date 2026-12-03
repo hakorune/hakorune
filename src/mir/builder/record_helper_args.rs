@@ -459,12 +459,6 @@ impl MirBuilder {
             return Some(box_name);
         }
 
-        if crate::config::env::builder_use_type_registry() {
-            let inferred = self.comp_ctx.type_registry.infer_class(object_value, None);
-            if inferred != "UnknownBox" {
-                return Some(inferred);
-            }
-        }
 
         if let Some(box_name) = self
             .function_state

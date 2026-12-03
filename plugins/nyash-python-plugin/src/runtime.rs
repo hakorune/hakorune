@@ -55,7 +55,7 @@ pub(super) fn handle_py_runtime(
                 }
                 let argc = pytypes::count_tlv_args(_args, _args_len);
                 let code = if argc == 0 {
-                    std::env::var("NYASH_PY_EVAL_CODE").unwrap_or_else(|_| "".to_string())
+                    String::new()
                 } else {
                     if let Some(s) = read_arg_string(_args, _args_len, 0) {
                         s
