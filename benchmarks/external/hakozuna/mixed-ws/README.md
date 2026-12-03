@@ -32,7 +32,7 @@ THIRD_PARTY_NOTICES.md
 The source was copied from:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem/hakozuna/hz3/bench/bench_mixed_ws.c
+<outside-repo>/hakmem_20260525_extracted/hakmem/hakozuna/hz3/bench/bench_mixed_ws.c
 ```
 
 ## Build

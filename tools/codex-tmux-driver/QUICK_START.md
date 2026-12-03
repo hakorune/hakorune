@@ -1,7 +1,7 @@
 # 🚀 クイックスタート - Claude Code ↔ Codex 双方向通信
 
 ## 前提条件
-- **Claude Code**: `/home/tomoaki/.volta/bin/codex` （Claude APIを使うCodex）
+- **Claude Code**: `$HOME/.volta/bin/codex` （Claude APIを使うCodex）
 - **本物のCodex**: 別途パスを設定（制限解除の引数が必要）
 
 ## 環境設定
@@ -25,7 +25,7 @@ node tools/codex-tmux-driver/hook-server.js
 
 ### 2. Claude Code（c1）起動
 ```bash
-./tools/codex-tmux-driver/start-ai-tmux.sh c1 /home/tomoaki/.volta/bin/codex
+./tools/codex-tmux-driver/start-ai-tmux.sh c1 $HOME/.volta/bin/codex
 ```
 
 ### 3. 本物のCodex（c2）起動

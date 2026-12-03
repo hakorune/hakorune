@@ -26,7 +26,7 @@ THIRD_PARTY_NOTICES.md
 The source was copied from:
 
 ```text
-/home/tomoaki/git/hakmem_20260525_extracted/hakmem
+<outside-repo>/hakmem_20260525_extracted/hakmem
 ```
 
 ## Build
