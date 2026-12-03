@@ -28,7 +28,6 @@ pub mod array_text_loop_session_plan; // MIR-owned proof plans for loop-local ar
 pub mod array_text_loopcarry_plan; // MIR-owned route plans for active array/text loopcarry lane
 pub mod array_text_observer_plan; // MIR-owned route plans for generic array/text read-side observers
 pub mod array_text_observer_region_contract; // Nested executor contract for observer-store regions
-pub mod array_text_residence_session_plan; // MIR-owned residence session route plans
 pub(crate) mod backend_capability; // shared MIR backend capability gate
 pub mod basic_block;
 pub mod boxed_sum_abi_plan; // boxed runtime ABI plans for native enum transport
@@ -125,7 +124,6 @@ pub mod extern_call_route_plan; // MIR-owned extern call route policy plans
 pub mod fastmem_access_plan; // MIR-owned FastMemory layout/table access plans
 pub mod fastmem_layout_contract; // memory-profile FastMemory layout/table contracts
 pub mod fastmem_table_length_fact; // FastMemory-owned table length facts
-pub mod fastpath_required_diagnostic; // source-syntax-free required FastPath diagnostics
 pub mod function;
 pub mod function_emission; // FunctionEmissionBox（MirFunction直編集の発行ヘルパ）
 pub(crate) mod generated; // checked-in generated MIR descriptor tables
@@ -197,7 +195,6 @@ pub(crate) mod source_call_target; // pre-Builder canonical source-call target p
 pub(crate) mod source_core_receiver; // bounded source-only Core receiver representation proof
 pub mod source_packed_array_autouse_pilot; // MIR-owned source PackedArray<T> pilot metadata
 pub mod source_packed_array_direct_read_consumption; // MIR-owned source PackedArray<T> direct-read consumption metadata
-pub mod span_access_plan; // MIR-owned Span no-escape access plans
 mod spanned_instruction;
 pub mod ssot; // Shared helpers (SSOT) for instruction lowering
 pub mod static_data_plan; // MIR-owned static readonly table rows for backend emission
@@ -281,10 +278,6 @@ pub use array_text_loopcarry_plan::{
 };
 pub use array_text_observer_plan::{
     refresh_function_array_text_observer_routes, refresh_module_array_text_observer_routes,
-};
-pub use array_text_residence_session_plan::{
-    refresh_function_array_text_residence_session_routes,
-    refresh_module_array_text_residence_session_routes,
 };
 pub use definitions::Callee; // Unified call definitions
 pub use effect::{Effect, EffectMask};

@@ -33,23 +33,6 @@ fn index(target: ASTNode, idx: ASTNode) -> ASTNode {
     }
 }
 
-fn assign(target: ASTNode, value: ASTNode) -> ASTNode {
-    ASTNode::Assignment {
-        target: Box::new(target),
-        value: Box::new(value),
-        span: span(),
-    }
-}
-
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_string()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: Vec::new(),
-        span: span(),
-    }
-}
-
 fn u16_static_plan() -> StaticDataPlan {
     StaticDataPlan {
         source_name: "SIZE_CLASS".to_string(),
@@ -178,17 +161,6 @@ fn generic_index_lowers_target_then_index_once_through_the_same_port() {
         .expect("generic Index");
 
     assert_eq!(port.events, ["target", "index"]);
-    assert_eq!(
-        builder
-            .function_state
-            .current_function
-            .as_ref()
-            .expect("test function")
-            .metadata
-            .fastmem_index_access_sites
-            .len(),
-        1
-    );
 }
 
 #[test]
@@ -242,64 +214,6 @@ fn index_assignment_prepares_label_and_lowers_children_once_in_order() {
 
     assert_eq!(result, value_value);
     assert_eq!(port.events, ["target", "index", "value"]);
-    let site = &builder
-        .function_state
-        .current_function
-        .as_ref()
-        .expect("test function")
-        .metadata
-        .fastmem_index_access_sites[0];
-    assert_eq!(site.table_id.as_deref(), Some("target"));
-    assert_eq!(site.access_kind, "store");
-}
-
-#[test]
-fn ordinary_index_access_records_site_metadata() {
-    let mut builder = MirBuilder::new();
-    builder.enter_function_for_test("ordinary_index_access/0".to_string());
-    let page_table_id = builder.alloc_value_for_test();
-    builder
-        .function_state
-        .variable_ctx
-        .variable_map
-        .insert("page_table".to_string(), page_table_id);
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(page_table_id, MirType::Box("ArrayBox".to_string()));
-
-    let body = vec![
-        local("key", int_lit(3)),
-        local("loaded", index(var("page_table"), var("key"))),
-        assign(index(var("page_table"), var("key")), int_lit(42)),
-    ];
-
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
-    let function = builder.function_state.current_function.as_ref().unwrap();
-
-    assert_eq!(function.metadata.fastmem_index_access_sites.len(), 2);
-    assert!(function
-        .metadata
-        .fastmem_index_access_sites
-        .iter()
-        .all(|site| site.region.is_none()));
-    assert_eq!(
-        function.metadata.fastmem_index_access_sites[0].required_route,
-        "none"
-    );
-    assert_eq!(
-        function.metadata.fastmem_index_access_sites[0].fallback_policy,
-        "allow_dynamic"
-    );
-    assert_eq!(
-        function.metadata.fastmem_index_access_sites[0].access_kind,
-        "load"
-    );
-    assert_eq!(
-        function.metadata.fastmem_index_access_sites[1].access_kind,
-        "store"
-    );
 }
 
 #[test]

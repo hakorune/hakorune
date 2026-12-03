@@ -628,10 +628,6 @@ pub(super) fn apply_plans(
                     plan.effects,
                 ),
             );
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:substring_len_hii:%{}:%{}",
-                plan.source.0, plan.outer_dst.0
-            ));
             rewritten += 1;
         }
 

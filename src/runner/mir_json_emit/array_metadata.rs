@@ -159,7 +159,7 @@ pub(super) fn insert_array_metadata_json(
     );
     obj.insert(
         "array_text_residence_sessions".to_string(),
-        build_array_text_residence_sessions_json(metadata),
+        json!([]),
     );
     obj.insert(
         "array_text_observer_routes".to_string(),
@@ -263,72 +263,6 @@ fn build_array_text_indexof_const_region_plans_json(
                 "mir_json_export_only": true,
                 "backend_consumer_enabled": false,
             })
-        })
-        .collect::<Vec<_>>())
-}
-
-fn build_array_text_residence_sessions_json(metadata: &FunctionMetadata) -> serde_json::Value {
-    json!(metadata
-        .array_text_residence_sessions
-        .iter()
-        .map(|route| {
-            let mut obj = json!({
-                "begin_block": route.begin_block().as_u32(),
-                "begin_to_header_block": route.begin_to_header_block().as_u32(),
-                "begin_placement": route.begin_placement(),
-                "header_block": route.header_block().as_u32(),
-                "body_block": route.body_block().as_u32(),
-                "exit_block": route.exit_block().as_u32(),
-                "update_block": route.update_block().as_u32(),
-                "update_instruction_index": route.update_instruction_index(),
-                "update_placement": route.update_placement(),
-                "end_block": route.end_block().as_u32(),
-                "end_placement": route.end_placement(),
-                "route_instruction_index": route.route_instruction_index(),
-                "array_value": route.array_value().as_u32(),
-                "index_value": route.index_value().as_u32(),
-                "source_value": route.source_value().as_u32(),
-                "result_len_value": route.result_len_value().as_u32(),
-                "middle_value": route.middle_value().as_u32(),
-                "middle_length": route.middle_length(),
-                "skip_instruction_indices": route.skip_instruction_indices(),
-                "scope": route.scope(),
-                "proof": route.proof(),
-                "consumer_capability": "slot_text_len_store_session",
-                "publication_boundary": "none",
-            });
-            if let Some(contract) = route.executor_contract() {
-                let mut contract_obj = json!({
-                    "execution_mode": contract.execution_mode(),
-                    "proof_region": contract.proof_region(),
-                    "publication_boundary": contract.publication_boundary(),
-                    "carrier": contract.carrier(),
-                    "effects": contract.effects(),
-                    "consumer_capabilities": contract.consumer_capabilities(),
-                    "materialization_policy": contract.materialization_policy(),
-                });
-                if let Some(mapping) = contract.region_mapping() {
-                    contract_obj["region_mapping"] = json!({
-                        "array_root_value": mapping.array_root_value().as_u32(),
-                        "loop_index_phi_value": mapping.loop_index_phi_value().as_u32(),
-                        "loop_index_initial_value": mapping.loop_index_initial_value().as_u32(),
-                        "loop_index_initial_const": mapping.loop_index_initial_const(),
-                        "loop_index_next_value": mapping.loop_index_next_value().as_u32(),
-                        "loop_bound_value": mapping.loop_bound_value().as_u32(),
-                        "loop_bound_const": mapping.loop_bound_const(),
-                        "accumulator_phi_value": mapping.accumulator_phi_value().as_u32(),
-                        "accumulator_initial_value": mapping.accumulator_initial_value().as_u32(),
-                        "accumulator_initial_const": mapping.accumulator_initial_const(),
-                        "accumulator_next_value": mapping.accumulator_next_value().as_u32(),
-                        "exit_accumulator_value": mapping.exit_accumulator_value().as_u32(),
-                        "row_index_value": mapping.row_index_value().as_u32(),
-                        "row_modulus_value": mapping.row_modulus_value().as_u32(),
-                        "row_modulus_const": mapping.row_modulus_const(),
-                    });
-                }
-                obj["executor_contract"] = contract_obj;
-            }
-            obj
         })
         .collect::<Vec<_>>())
 }

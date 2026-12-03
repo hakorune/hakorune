@@ -1,4 +1,4 @@
-use super::super::emit_mir_json_string_for_harness_bin;
+use super::super::{emit_mir_json_string_for_harness_bin, ownership_ssa::build_ownership_ssa_json};
 use crate::mir::ownership_ssa::{
     verify_ownership_ssa_v1, FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1,
     OwnershipFunctionOwnerV1,
@@ -52,13 +52,18 @@ fn ownership_transport_round_trips_with_exact_boxref_witness() {
         vec![MirOwnershipKindV1::Borrowed],
         FunctionResultOwnershipV1::None,
     );
-    function.metadata.ownership_ssa_v1 =
-        Some(verify_ownership_ssa_v1(&function, &abi).expect("seal ownership witness"));
+    let witness = verify_ownership_ssa_v1(&function, &abi).expect("seal ownership witness");
 
     let mut module = MirModule::new("ownership_transport".to_string());
     module.add_function(function);
     let json = emit_mir_json_string_for_harness_bin(&module).expect("emit passive ownership MIR");
-    let emitted: serde_json::Value = serde_json::from_str(&json).expect("parse emitted JSON");
+    let mut emitted: serde_json::Value = serde_json::from_str(&json).expect("parse emitted JSON");
+    let metadata = emitted["functions"][0]["metadata"].as_object_mut().unwrap();
+    assert!(!metadata.contains_key("ownership_ssa_v1"));
+    metadata.insert(
+        "ownership_ssa_v1".to_string(),
+        build_ownership_ssa_json(&witness).expect("encode external ownership witness"),
+    );
     let witness = &emitted["functions"][0]["metadata"]["ownership_ssa_v1"];
     assert_eq!(witness["schema"], "VerifiedOwnershipSsaV1");
     assert_eq!(witness["producer"], "rust_ownership_ssa_verifier_v1");
@@ -71,6 +76,7 @@ fn ownership_transport_round_trips_with_exact_boxref_witness() {
     assert_eq!(witness["operations"][0]["op"], "copy_owned");
     assert_eq!(witness["operations"][1]["op"], "destroy_owned");
 
+    let json = serde_json::to_string(&emitted).expect("serialize external witness fixture");
     let reparsed = crate::runner::mir_json_v0::parse_mir_v0_to_module(&json)
         .expect("reparse exact ownership witness");
     let main = reparsed.get_function("main").expect("main");

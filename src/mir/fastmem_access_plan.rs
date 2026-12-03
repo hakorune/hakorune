@@ -25,13 +25,12 @@ use field::field_plan;
 use free_list::{free_head_plan, local_free_plan, maybe_add_derived_free_head_non_empty_fact};
 use remote::{atomic_remote_head_plan, drain_remote_list_to_local_plan};
 use std::collections::HashMap;
-use table::{table_field_access_links, table_plan};
+use table::{resolve_table_field_proofs, table_plan};
 pub use types::{
     FastMemAccessPlan, FastMemAccessPlanKind, FastMemAccessPlanPayload, FastMemAccessPlanStatus,
     FastMemAtomicRemoteHeadPlan, FastMemDrainRemoteListToLocalPlan, FastMemFieldAccessMode,
     FastMemFieldAccessPlan, FastMemFreeHeadListPlan, FastMemLocalFreeListPlan,
     FastMemResolvedFieldPlan, FastMemTableAccessPlan, FastMemTableAccessProof,
-    FastMemTableFieldAccessLink,
 };
 
 pub fn refresh_function_fastmem_access_plans(function: &mut MirFunction) {
@@ -98,9 +97,8 @@ pub fn refresh_function_fastmem_access_plans(function: &mut MirFunction) {
         }
     }
 
-    let table_field_links = table_field_access_links(&mut plans, &copy_aliases);
+    resolve_table_field_proofs(&mut plans, &copy_aliases);
     function.metadata.fastmem_access_plans = plans;
-    function.metadata.fastmem_table_field_access_links = table_field_links;
     function.metadata.fastmem_free_head_non_empty_facts = free_head_non_empty_facts;
 }
 

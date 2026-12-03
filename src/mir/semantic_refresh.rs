@@ -22,7 +22,6 @@ use super::{
     },
     array_text_loopcarry_plan::refresh_function_array_text_loopcarry_len_store_routes,
     array_text_observer_plan::refresh_function_array_text_observer_routes,
-    array_text_residence_session_plan::refresh_function_array_text_residence_session_routes,
     boxed_sum_abi_plan::refresh_module_boxed_sum_abi_plans,
     direct_array_access_plan::refresh_function_direct_array_access_plans,
     direct_array_extent_fact::refresh_function_direct_array_extent_facts_with_def_map,
@@ -37,11 +36,8 @@ use super::{
     extern_call_route_plan::refresh_function_extern_call_routes,
     fastmem_access_plan::refresh_function_fastmem_access_plans,
     fastmem_table_length_fact::refresh_function_fastmem_table_length_facts,
-    fastpath_required_diagnostic::refresh_function_fastpath_obligations,
     function::ModuleMetadata,
-    generic_method_route_plan::{
-        refresh_function_generic_method_routes, refresh_module_mapstore_i64_key_witnesses,
-    },
+    generic_method_route_plan::refresh_function_generic_method_routes,
     global_call_route_plan::refresh_function_global_call_routes,
     hako_alloc_aligned_small_packed_store_pilot::refresh_module_hako_alloc_aligned_small_packed_store_pilot_plans,
     hako_alloc_huge_page_packed_store_pilot::refresh_module_hako_alloc_huge_page_packed_store_pilot_plans,
@@ -76,7 +72,6 @@ use super::{
     same_module_fusion_plan::refresh_module_same_module_fusion_plans,
     source_packed_array_autouse_pilot::refresh_module_source_packed_array_autouse_pilot_plans,
     source_packed_array_direct_read_consumption::refresh_module_source_packed_array_direct_read_consumption_plans,
-    span_access_plan::refresh_function_span_access_plans,
     string_dead_text_region_plan::refresh_function_string_dead_text_region_plans_with_def_map,
     sum_placement::refresh_function_sum_placement_facts_with_def_map,
     type_contracts::parameter_entry::refresh_function_parameter_entry_contracts,
@@ -147,9 +142,7 @@ fn refresh_function_pre_fixpoint_routes(
     refresh_function_direct_array_extent_facts_with_def_map(function, &def_map);
     refresh_function_direct_array_access_plans(function);
     refresh_function_route_decisions(function);
-    refresh_function_span_access_plans(function);
     refresh_function_record_state_field_access_plans(function, module_metadata);
-    refresh_function_fastpath_obligations(function);
     refresh_function_fastmem_table_length_facts(function);
     refresh_function_fastmem_access_plans(function);
     refresh_function_effect_summaries(function);
@@ -164,7 +157,6 @@ fn refresh_function_pre_fixpoint_routes(
     refresh_function_array_text_loop_session_plans(function);
     refresh_function_array_text_loopcarry_len_store_routes(function);
     refresh_function_array_text_edit_routes(function);
-    refresh_function_array_text_residence_session_routes(function);
     refresh_function_array_text_observer_routes(function);
     refresh_function_array_text_indexof_const_region_plans(function);
     refresh_function_array_text_combined_region_routes(function);
@@ -359,9 +351,7 @@ fn refresh_function_post_fixpoint_consumers(
         refresh_function_direct_array_access_plans(function);
         refresh_function_map_repr_plans(function);
         refresh_function_route_decisions(function);
-        refresh_function_span_access_plans(function);
         refresh_function_record_state_field_access_plans(function, &module_metadata);
-        refresh_function_fastpath_obligations(function);
         refresh_function_fastmem_table_length_facts(function);
         refresh_function_fastmem_access_plans(function);
         refresh_function_effect_summaries(function);
@@ -379,7 +369,6 @@ fn refresh_module_contracts_and_exact_numeric(module: &mut MirModule) {
     refresh_module_typed_object_exact_slot_route_decisions(module);
     refresh_module_exact_seed_backend_routes(module);
     refresh_module_exact_numeric_value_facts(module);
-    refresh_module_mapstore_i64_key_witnesses(module);
     refresh_module_exact_numeric_runtime_check_contracts(module);
 }
 

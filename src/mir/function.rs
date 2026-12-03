@@ -31,15 +31,14 @@ mod tests;
 
 pub(crate) use dynamic_metadata_observation::DynamicV2MetadataPairObservation;
 pub use facts::{
-    CountingLoopFact, DirectArrayExtentFact, DirectArrayExtentProofKind, FastPathObligation,
+    CountingLoopFact, DirectArrayExtentFact, DirectArrayExtentProofKind,
     LoopRangeFact, RangeIndexFact, RangeIndexFactOriginKind, RegionStabilityFact,
-    RegionStabilityProofKind, RequiredFastPathRegion, SpanAccessOp, SpanAccessPlan, SpanBorrowFact,
-    SpanBorrowMutability, SpanElementType,
+    RegionStabilityProofKind,
 };
 pub use fastmem::{
-    FastMemBlockNextFact, FastMemBlockNextProofKind, FastMemBranchConditionFact,
-    FastMemBranchConditionProofKind, FastMemFieldAccessSite, FastMemFreeHeadNonEmptyFact,
-    FastMemFreeHeadNonEmptyProofKind, FastMemIndexAccessSite, FastMemLocalFreeNonEmptyFact,
+    FastMemBlockNextFact, FastMemBlockNextProofKind,
+    FastMemFieldAccessSite, FastMemFreeHeadNonEmptyFact,
+    FastMemFreeHeadNonEmptyProofKind, FastMemLocalFreeNonEmptyFact,
     FastMemLocalFreeNonEmptyProofKind, FastMemRegionMetadata, FastMemRegionOrigin,
     FastMemRemoteOwnerFact, FastMemRemoteOwnerProofKind, FastMemSameOwnerFact,
     FastMemSameOwnerProofKind, FastMemTableLengthFact, FastMemTableLengthPolicyKind,

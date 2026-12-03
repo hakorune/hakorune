@@ -134,7 +134,7 @@ fn make_string_loop_function() -> MirFunction {
 }
 
 #[test]
-fn build_mir_json_root_requires_and_emits_pinned_text_plan_census() {
+fn build_mir_json_root_rejects_pinned_text_op_without_plan() {
     use super::root::build_mir_json_root;
     use crate::mir::pinned_text_access_plan::{
         PinnedTextAccessKindV1, PinnedTextAccessPlanTableV1, PinnedTextRootIdV1,
@@ -146,7 +146,6 @@ fn build_mir_json_root_requires_and_emits_pinned_text_plan_census() {
     let kind = PinnedTextAccessKindV1::ByteLen { root };
     let mut plans = PinnedTextAccessPlanTableV1::new(19);
     let plan = plans.issue(kind);
-    function.metadata.pinned_text_access_plans = plans;
     function
         .blocks
         .get_mut(&BasicBlockId::new(0))
@@ -164,11 +163,8 @@ fn build_mir_json_root_requires_and_emits_pinned_text_plan_census() {
         ]);
     let mut module = MirModule::new("pinned_text_transport".to_owned());
     module.add_function(function);
-    let root = build_mir_json_root(&module).expect("plan census should pass");
-    let instruction = &root["functions"][0]["blocks"][0]["instructions"][0];
-    assert_eq!(instruction["op"], "pinned_text_op");
-    assert_eq!(instruction["plan_stamp"], 19);
-    assert_eq!(instruction["access"]["kind"], "byte_len");
+    let error = build_mir_json_root(&module).expect_err("unpublished plan must be rejected");
+    assert!(error.contains("MissingPlan"));
 }
 
 #[test]

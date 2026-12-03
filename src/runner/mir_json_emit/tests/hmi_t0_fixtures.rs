@@ -236,7 +236,7 @@ fn build_scalar_suite_module() -> MirModule {
     module
 }
 
-fn build_ownership_module() -> MirModule {
+fn build_ownership_fixture() -> String {
     let mut function = MirFunction::new(
         signature(
             "ownership_transport",
@@ -267,18 +267,25 @@ fn build_ownership_module() -> MirModule {
         vec![MirOwnershipKindV1::Borrowed],
         FunctionResultOwnershipV1::None,
     );
-    function.metadata.ownership_ssa_v1 =
-        Some(verify_ownership_ssa_v1(&function, &abi).expect("ownership witness"));
+    let witness = verify_ownership_ssa_v1(&function, &abi).expect("ownership witness");
     let mut module = MirModule::new("hmi_t0_ownership".to_string());
     module.add_function(function);
-    module
+    let mut root = build_mir_json_root(&module).expect("build HMI T0 ownership MIR JSON");
+    root["functions"][0]["metadata"]["ownership_ssa_v1"] =
+        super::super::ownership_ssa::build_ownership_ssa_json(&witness)
+            .expect("encode HMI T0 ownership witness");
+    serialize_fixture(&root)
 }
 
 fn emitted_fixture(module: &MirModule) -> String {
     let root = build_mir_json_root(module).expect("build HMI T0 MIR JSON");
+    serialize_fixture(&root)
+}
+
+fn serialize_fixture(root: &serde_json::Value) -> String {
     format!(
         "{}\n",
-        serde_json::to_string(&root).expect("serialize HMI T0 MIR JSON")
+        serde_json::to_string(root).expect("serialize HMI T0 MIR JSON")
     )
 }
 
@@ -294,7 +301,7 @@ fn regenerate_checked_in_hmi_t0_fixtures() {
     .expect("write scalar HMI T0 fixture");
     std::fs::write(
         root.join("ownership_transport_v1.json"),
-        emitted_fixture(&build_ownership_module()),
+        build_ownership_fixture(),
     )
     .expect("write ownership HMI T0 fixture");
 }
@@ -307,6 +314,6 @@ fn scalar_suite_matches_checked_in_hmi_t0_fixture() {
 
 #[test]
 fn ownership_transport_matches_checked_in_hmi_t0_fixture() {
-    let emitted = emitted_fixture(&build_ownership_module());
+    let emitted = build_ownership_fixture();
     assert_eq!(emitted, OWNERSHIP_FIXTURE);
 }

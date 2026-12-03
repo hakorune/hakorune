@@ -104,10 +104,6 @@ pub(super) fn apply_retained_len_plans(
                     plan.effects,
                 ),
             );
-            function.metadata.optimization_hints.push(format!(
-                "string_corridor_sink:borrowed_slice_len:%{}:%{}",
-                plan.source.0, plan.outer_dst.0
-            ));
             rewritten += 1;
         }
 

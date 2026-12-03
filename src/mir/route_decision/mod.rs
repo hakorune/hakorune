@@ -45,10 +45,7 @@ pub struct RouteDecision {
 }
 
 impl RouteDecision {
-    pub(super) fn from_direct_array_access_plan(
-        plan: &DirectArrayAccessPlan,
-        fallback_policy: &'static str,
-    ) -> Self {
+    pub(super) fn from_direct_array_access_plan(plan: &DirectArrayAccessPlan) -> Self {
         let (semantic_op, access_kind, fallback_route) = match plan.op() {
             DirectArrayAccessOp::Load => (
                 "ArrayGet",
@@ -70,7 +67,7 @@ impl RouteDecision {
             preferred_route: plan.route(),
             selected_route: plan.route(),
             fallback_route,
-            fallback_policy,
+            fallback_policy: "opportunistic",
             proof_ids: plan.proof_ids().to_vec(),
             miss_reason: None,
             source_plan_kind: "DirectArrayAccessPlan",
@@ -85,10 +82,7 @@ impl RouteDecision {
         }
     }
 
-    pub(super) fn from_direct_exact_hotcore_call_plan(
-        plan: &DirectExactHotCoreCallPlan,
-        fallback_policy: &'static str,
-    ) -> Self {
+    pub(super) fn from_direct_exact_hotcore_call_plan(plan: &DirectExactHotCoreCallPlan) -> Self {
         let selected_route = if plan.lowering_consumer_enabled {
             "static_exact_call"
         } else {
@@ -108,7 +102,7 @@ impl RouteDecision {
             preferred_route: "static_exact_call",
             selected_route,
             fallback_route: "generic_method_dispatch",
-            fallback_policy,
+            fallback_policy: "opportunistic",
             proof_ids,
             miss_reason: plan.failure_reason,
             source_plan_kind: "DirectExactHotCoreCallPlan",
@@ -207,13 +201,11 @@ impl RouteDecision {
 }
 
 pub fn refresh_function_route_decisions(function: &mut MirFunction) {
-    let fallback_policy = hotcore::direct_memory_route_policy(function);
-
     let mut decisions = function
         .metadata
         .direct_array_access_plans
         .iter()
-        .map(|plan| RouteDecision::from_direct_array_access_plan(plan, fallback_policy))
+        .map(RouteDecision::from_direct_array_access_plan)
         .collect::<Vec<_>>();
 
     let map_lookup_decisions = function

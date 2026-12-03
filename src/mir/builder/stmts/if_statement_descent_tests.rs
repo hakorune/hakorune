@@ -4,9 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
-use crate::mir::function::{
-    FastMemBranchConditionProofKind, FastMemRegionMetadata, FastMemRegionOrigin,
-};
+use crate::mir::function::{FastMemRegionMetadata, FastMemRegionOrigin};
 use crate::mir::instruction::{FastMemRegionId, MemOpKind};
 use crate::mir::{BasicBlockId, MirBuilder, MirInstruction, ValueId};
 
@@ -463,19 +461,11 @@ fn if_driver_fastmem_failure_requests_no_branch_or_cfg() {
         vec!["syntax", "condition-input", "condition-lower"]
     );
     assert!(terminators(&builder).is_empty());
-    assert!(builder
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .metadata
-        .fastmem_branch_condition_facts
-        .is_empty());
     assert_eq!(builder.recursion_depth, 0);
 }
 
 #[test]
-fn if_driver_fastmem_success_publishes_one_existing_condition_fact() {
+fn if_driver_fastmem_success_branches_on_existing_owner_eq() {
     let input = if_input(vec![int_lit(1)], Some(vec![int_lit(2)]));
     let mut builder = builder("if_driver_fastmem_success/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
@@ -517,21 +507,20 @@ fn if_driver_fastmem_success_publishes_one_existing_condition_fact() {
             "else-lower",
         ]
     );
-    let facts = &builder
-        .function_state
-        .current_function
-        .as_ref()
-        .unwrap()
-        .metadata
-        .fastmem_branch_condition_facts;
-    assert_eq!(facts.len(), 1);
-    assert_eq!(facts[0].region, region);
-    assert_eq!(facts[0].condition_value, condition_value);
-    assert_eq!(
-        facts[0].proof_kind,
-        FastMemBranchConditionProofKind::SourceAssumeOwnerEq
-    );
-    assert!(facts[0].owner_eq_required);
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    let branch_condition = function
+        .blocks
+        .values()
+        .find_map(|block| match block.terminator.as_ref() {
+            Some(MirInstruction::Branch { condition, .. }) => Some(*condition),
+            _ => None,
+        })
+        .expect("a valid FastMem owner comparison must reach a branch");
+    assert!(branch_condition == condition_value
+        || function.blocks.values().any(|block| {
+            block.instructions.iter().any(|instruction| matches!(instruction,
+                MirInstruction::Copy { dst, src } if *dst == branch_condition && *src == condition_value))
+        }));
 }
 
 #[test]

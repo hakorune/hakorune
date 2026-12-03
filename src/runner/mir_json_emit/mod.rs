@@ -19,6 +19,7 @@ mod local_contracts;
 mod metadata;
 mod metadata_seed;
 mod order;
+#[cfg(test)]
 mod ownership_ssa;
 mod parameter_contracts;
 mod placement_effect;

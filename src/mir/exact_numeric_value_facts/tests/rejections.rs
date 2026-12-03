@@ -52,7 +52,6 @@ fn publishes_logical_shift_route_for_exact_unsigned_lhs() {
             declared_type_name: "usize".to_string(),
         }]
     );
-    assert!(metadata.exact_numeric_shift_route_rejections.is_empty());
 }
 
 #[test]
@@ -90,18 +89,6 @@ fn records_select_rejection_for_exact_dynamic_mix() {
 
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(!metadata.exact_numeric_value_facts.contains_key(&selected));
-    assert_eq!(
-        metadata.exact_numeric_value_fact_rejections,
-        vec![ExactNumericValueFactRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 3,
-            dst: selected,
-            site: ExactNumericValueFactMergeSite::Select,
-            kind: ExactNumericValueFactRejectionKind::MixedExactAndDynamic {
-                exact_source_name: "usize".to_string(),
-            },
-        }]
-    );
 }
 
 #[test]
@@ -135,20 +122,6 @@ fn records_binop_add_rejection_for_exact_dynamic_mix() {
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(!metadata.exact_numeric_value_facts.contains_key(&sum));
     assert!(metadata.exact_numeric_binary_op_route_facts.is_empty());
-    assert_eq!(
-        metadata.exact_numeric_binary_op_route_rejections,
-        vec![ExactNumericBinaryOpRouteRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 2,
-            dst: sum,
-            op: BinaryOp::Add,
-            lhs: exact,
-            rhs: dynamic,
-            kind: ExactNumericBinaryOpRouteRejectionKind::MixedExactAndDynamic {
-                exact_source_name: "usize".to_string(),
-            },
-        }]
-    );
 }
 
 #[test]
@@ -182,19 +155,6 @@ fn records_phi_rejection_for_exact_type_mismatch() {
 
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(!metadata.exact_numeric_value_facts.contains_key(&merged));
-    assert_eq!(
-        metadata.exact_numeric_value_fact_rejections,
-        vec![ExactNumericValueFactRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 2,
-            dst: merged,
-            site: ExactNumericValueFactMergeSite::Phi,
-            kind: ExactNumericValueFactRejectionKind::TypeMismatch {
-                left_source_name: "usize".to_string(),
-                right_source_name: "u64".to_string(),
-            },
-        }]
-    );
 }
 
 #[test]
@@ -227,20 +187,6 @@ fn records_compare_rejection_for_exact_dynamic_mix() {
 
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(metadata.exact_numeric_compare_route_facts.is_empty());
-    assert_eq!(
-        metadata.exact_numeric_compare_route_rejections,
-        vec![ExactNumericCompareRouteRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 2,
-            dst: result,
-            op: CompareOp::Ge,
-            lhs: exact,
-            rhs: dynamic,
-            kind: ExactNumericCompareRouteRejectionKind::MixedExactAndDynamic {
-                exact_source_name: "usize".to_string(),
-            },
-        }]
-    );
 }
 
 #[test]
@@ -274,20 +220,6 @@ fn records_logical_shift_rejection_for_exact_signed_lhs() {
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(!metadata.exact_numeric_value_facts.contains_key(&shifted));
     assert!(metadata.exact_numeric_shift_route_facts.is_empty());
-    assert_eq!(
-        metadata.exact_numeric_shift_route_rejections,
-        vec![ExactNumericShiftRouteRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 2,
-            dst: shifted,
-            op: BinaryOp::Shr,
-            lhs: value,
-            rhs: shift,
-            kind: ExactNumericShiftRouteRejectionKind::SignedLogicalShift {
-                source_name: "i64".to_string(),
-            },
-        }]
-    );
 }
 
 #[test]
@@ -323,19 +255,4 @@ fn records_binop_add_rejection_for_exact_type_mismatch() {
     let metadata = &module.get_function("main").unwrap().metadata;
     assert!(!metadata.exact_numeric_value_facts.contains_key(&sum));
     assert!(metadata.exact_numeric_binary_op_route_facts.is_empty());
-    assert_eq!(
-        metadata.exact_numeric_binary_op_route_rejections,
-        vec![ExactNumericBinaryOpRouteRejection {
-            block: BasicBlockId::new(0),
-            instruction_index: 2,
-            dst: sum,
-            op: BinaryOp::Add,
-            lhs: left,
-            rhs: right,
-            kind: ExactNumericBinaryOpRouteRejectionKind::TypeMismatch {
-                left_source_name: "usize".to_string(),
-                right_source_name: "u64".to_string(),
-            },
-        }]
-    );
 }

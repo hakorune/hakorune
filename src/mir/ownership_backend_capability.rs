@@ -22,24 +22,10 @@ pub(crate) fn enforce(module: &MirModule, backend: &str) -> Result<(), String> {
                 function.signature.name
             ));
         }
-        let Some(witness) = function.metadata.ownership_ssa_v1.as_ref() else {
-            return Err(format!(
-                "[freeze:contract][ownership-backend:missing-witness] backend={backend} function={}",
-                function.signature.name
-            ));
-        };
-        if !witness.matches_function(function) {
-            return Err(format!(
-                "[freeze:contract][ownership-backend:stale-witness] backend={backend} function={}",
-                function.signature.name
-            ));
-        }
-        if !witness.owner().is_valid() {
-            return Err(format!(
-                "[freeze:contract][ownership-backend:invalid-owner] function={}",
-                function.signature.name
-            ));
-        }
+        return Err(format!(
+            "[freeze:contract][ownership-backend:missing-witness] backend={backend} function={}",
+            function.signature.name
+        ));
     }
     Ok(())
 }
@@ -47,14 +33,9 @@ pub(crate) fn enforce(module: &MirModule, backend: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::ownership_ssa::{
-        verify_ownership_ssa_v1, FunctionResultOwnershipV1, MirOwnershipKindV1,
-        OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
-    };
     use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType, ValueId};
 
-    fn module_with_owned_copy(install_witness: bool) -> MirModule {
-        let owner = OwnershipFunctionOwnerV1::new(7);
+    fn module_with_owned_copy() -> MirModule {
         let mut function = MirFunction::new(
             FunctionSignature {
                 name: "ownership/1".into(),
@@ -81,28 +62,14 @@ mod tests {
             .get_block_mut(BasicBlockId::new(0))
             .unwrap()
             .set_terminator(MirInstruction::Return { value: None });
-        if install_witness {
-            let abi = OwnershipFunctionAbiV1::new(
-                owner,
-                vec![MirOwnershipKindV1::Borrowed],
-                FunctionResultOwnershipV1::None,
-            );
-            function.metadata.ownership_ssa_v1 =
-                Some(verify_ownership_ssa_v1(&function, &abi).unwrap());
-        }
         let mut module = MirModule::new("ownership".into());
         module.add_function(function);
         module
     }
 
     #[test]
-    fn only_witnessed_llvmlite_object_lane_is_accepted() {
-        let module = module_with_owned_copy(true);
-        assert!(enforce(&module, "llvmlite-obj").is_ok());
-        assert!(
-            crate::mir::backend_capability::enforce_mir_backend_supported(&module, "llvmlite-obj")
-                .is_ok()
-        );
+    fn unsupported_backends_reject_owned_copy() {
+        let module = module_with_owned_copy();
         for backend in ["wasm", "wasm-v2", "pyvm-harness", "ny-llvmc-obj"] {
             assert!(enforce(&module, backend)
                 .unwrap_err()
@@ -117,24 +84,14 @@ mod tests {
 
     #[test]
     fn missing_sealed_witness_is_rejected() {
-        assert!(enforce(&module_with_owned_copy(false), "llvmlite-obj")
-            .unwrap_err()
-            .contains("ownership-backend:missing-witness"));
-    }
-
-    #[test]
-    fn stale_witness_is_rejected_after_control_lifetime_changes() {
-        let mut module = module_with_owned_copy(true);
-        module
-            .get_function_mut("ownership/1")
-            .unwrap()
-            .get_block_mut(BasicBlockId::new(0))
-            .unwrap()
-            .set_terminator(MirInstruction::Return {
-                value: Some(ValueId::new(0)),
-            });
+        let module = module_with_owned_copy();
         assert!(enforce(&module, "llvmlite-obj")
             .unwrap_err()
-            .contains("ownership-backend:stale-witness"));
+            .contains("ownership-backend:missing-witness"));
+        assert!(
+            crate::mir::backend_capability::enforce_mir_backend_supported(&module, "llvmlite-obj")
+                .unwrap_err()
+                .contains("ownership-backend:missing-witness")
+        );
     }
 }

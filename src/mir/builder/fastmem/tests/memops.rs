@@ -279,15 +279,9 @@ fn fastmem_source_records_access_sites() {
     let function = builder.function_state.current_function.as_ref().unwrap();
 
     assert_eq!(function.metadata.fastmem_field_access_sites.len(), 2);
-    assert_eq!(function.metadata.fastmem_index_access_sites.len(), 1);
     assert!(function
         .metadata
         .fastmem_field_access_sites
-        .iter()
-        .all(|site| site.region.is_some()));
-    assert!(function
-        .metadata
-        .fastmem_index_access_sites
         .iter()
         .all(|site| site.region.is_some()));
     assert_eq!(
@@ -295,15 +289,7 @@ fn fastmem_source_records_access_sites() {
         "verified_layout_field"
     );
     assert_eq!(
-        function.metadata.fastmem_index_access_sites[0].required_route,
-        "verified_table_index"
-    );
-    assert_eq!(
         function.metadata.fastmem_field_access_sites[0].fallback_policy,
-        "forbidden"
-    );
-    assert_eq!(
-        function.metadata.fastmem_index_access_sites[0].fallback_policy,
         "forbidden"
     );
 

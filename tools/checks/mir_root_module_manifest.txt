@@ -22,7 +22,6 @@ array_text_loop_session_plan	pub	none
 array_text_loopcarry_plan	pub	none
 array_text_observer_plan	pub	none
 array_text_observer_region_contract	pub	none
-array_text_residence_session_plan	pub	none
 backend_capability	pub(crate)	none
 basic_block	pub	none
 boxed_sum_abi_plan	pub	none
@@ -69,7 +68,6 @@ extern_call_route_plan	pub	none
 fastmem_access_plan	pub	none
 fastmem_layout_contract	pub	none
 fastmem_table_length_fact	pub	none
-fastpath_required_diagnostic	pub	none
 finalized_root_handoff	pub(crate)	none
 function	pub	none
 function_emission	pub	none
@@ -144,7 +142,6 @@ source_call_target	pub(crate)	none
 source_core_receiver	pub(crate)	none
 source_packed_array_autouse_pilot	pub	none
 source_packed_array_direct_read_consumption	pub	none
-span_access_plan	pub	none
 spanned_instruction	private	none
 ssot	pub	none
 static_data_plan	pub	none

@@ -120,118 +120,6 @@ pub struct RegionStabilityFact {
     pub stable_in_region: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpanBorrowMutability {
-    Read,
-    Write,
-}
-
-impl SpanBorrowMutability {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Read => "read",
-            Self::Write => "write",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpanElementType {
-    I64,
-}
-
-impl SpanElementType {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::I64 => "i64",
-        }
-    }
-}
-
-/// No-escape borrow fact for a future Span view.
-///
-/// This is metadata-only until the Span access planner lands. The fact records
-/// the lifetime and storage contract that access plans must consume instead of
-/// deriving Span legality from source spelling.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SpanBorrowFact {
-    pub span_id: u32,
-    pub span_value: ValueId,
-    pub region_value: ValueId,
-    pub owner_value: ValueId,
-    pub mutability: SpanBorrowMutability,
-    pub element_type: SpanElementType,
-    pub start_value: ValueId,
-    pub length_value: ValueId,
-    pub scope_bb: BasicBlockId,
-    pub no_escape: bool,
-    pub owner_stable: bool,
-    pub region_stability_fact_id: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpanAccessOp {
-    Load,
-    Store,
-}
-
-impl SpanAccessOp {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Load => "load",
-            Self::Store => "store",
-        }
-    }
-}
-
-/// Metadata-only Span access plan.
-///
-/// The first real planner will derive this from `SpanBorrowFact` plus the same
-/// range/extent/stability proof vocabulary used by DirectArray.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SpanAccessPlan {
-    pub block: BasicBlockId,
-    pub instruction_index: usize,
-    pub span_id: u32,
-    pub op: SpanAccessOp,
-    pub index_value: ValueId,
-    pub value_value: Option<ValueId>,
-    pub result_value: Option<ValueId>,
-    pub element_type: SpanElementType,
-    pub route: &'static str,
-    pub bounds_policy: &'static str,
-    pub proof_ids: Vec<&'static str>,
-    pub fallback_policy: &'static str,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RequiredFastPathRegion {
-    pub region_id: u32,
-    pub source_kind: &'static str,
-    pub relevant_access_policy: &'static str,
-    pub route_requirement: &'static str,
-    pub bounds_requirement: &'static str,
-    pub fallback_policy: &'static str,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FastPathObligation {
-    pub obligation_id: u32,
-    pub region_id: u32,
-    pub block: BasicBlockId,
-    pub instruction_index: usize,
-    pub access_kind: &'static str,
-    pub op: &'static str,
-    pub expected: &'static str,
-    pub actual_plan_kind: Option<&'static str>,
-    pub actual_route: Option<&'static str>,
-    pub bounds_policy: Option<&'static str>,
-    pub proof_ids: Vec<&'static str>,
-    pub status: &'static str,
-    pub failure_code: Option<&'static str>,
-    pub failure_reason: Option<&'static str>,
-}
-
 /// Lower-bound extent proof for a DirectArray receiver value.
 ///
 /// This is intentionally separate from `RangeIndexFact`: range facts prove the
@@ -258,7 +146,6 @@ mod tests {
             RangeIndexFactOriginKind::ModuloOfRangeIndex.as_str(),
             "modulo_of_range_index"
         );
-        assert_eq!(SpanAccessOp::Store.as_str(), "store");
     }
 
     #[test]

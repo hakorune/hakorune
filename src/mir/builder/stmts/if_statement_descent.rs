@@ -257,11 +257,5 @@ fn prepare_if_statement_condition_value_v1(
         region,
         condition_value,
     )?;
-    builder.add_fastmem_branch_condition_fact(
-        region,
-        condition_value,
-        crate::mir::function::FastMemBranchConditionProofKind::SourceAssumeOwnerEq,
-        true,
-    )?;
     Ok(Some(condition.clone()))
 }

@@ -417,7 +417,8 @@ Contract:
 | `thin_entry_selections` | array | Manifest-bound thin-entry decisions |
 | `inline_plans` | array | InlinePlan rows derived from declaration-local canonical `Inline(prefer/avoid/required)`, compat `Hint(inline/noinline/hot/cold)`, and compat `Lowering(inline_required)` runes; M11c-soft-leaf may consume `request=prefer` for narrow same-module MIR leaf inline, and M13 may consume verified `request=required` for narrow same-module scalar leaf inline before backend emission |
 | `effect_plans` | array | EffectPlan rows derived from live verifier-backed `Contract(no_alloc/no_safepoint)` runes; consumed by the MIR verifier, not by backends |
-| `capability_plans` | array | CapabilityPlan rows derived from metadata-only `uses ...` declarations; profile-derived bundles remain parked unless a later row reopens them |
+| `capability_plans` | array | CapabilityPlan rows derived from `uses ...` declarations. Pure-first preflight and the allocator EXE guard read the plan values |
+| `fastmem_field_access_sites` | array | Source field access sites. The ordinary FieldSet receipt publishes its site after successful instruction emission. |
 | `fastmem_regions` | array | Function-local FastMemory contract region side table. Each row owns region id, contract id, origin/source metadata, layout/pointer-class references, and verifier flags consumed by `MemOp` instructions. Region boundaries are metadata, not executable Begin/End instructions. |
 | `generic_method_routes` | array | MIR-owned method route facts; backend shims consume these instead of reclassifying method strings |
 | `extern_call_routes` | array | MIR-owned route facts for accepted `externcall` sites; pure-first reads these rows instead of classifying helper names locally |
@@ -433,10 +434,16 @@ Contract:
 | `array_rmw_window_routes` | array | Backend-consumable array RMW legality window |
 | `array_string_len_window_routes` | array | Backend-consumable array string length observer window |
 | `array_text_loop_session_plans` | array | Export-only array/text loop-session proof plans; backend consumer/lowering remains disabled until its dedicated row |
-| `array_text_*` | array/object | Array/text loopcarry, edit, residence, observer, combined-region, and state-residence plans |
+| `array_text_*` | array/object | Array/text loopcarry, edit, observer, combined-region, and state-residence plans |
 | `declared_param_decls` / `declared_return_type_name` | array / string or null | Source signature annotation transported without forcing the callable ABI |
-| `exact_numeric_*` | arrays / maps | Exact numeric facts, route facts, rejection rows, and runtime-check contracts |
+| `exact_numeric_*` | arrays / maps | Exact numeric facts, route facts, and runtime-check contracts |
 | `exact_seed_backend_route` | object or null | Selects the verified `string_kernel_plans.loop_payload` for the ASCII substring concat loop |
+
+The retired FastMem index-site and table-to-field reporting arrays are absent.
+The table-to-field analysis still resolves proofs in `fastmem_access_plans`.
+`span_borrow_facts`, `span_access_plans`, `required_fastpath_regions`,
+`fastpath_obligations`, and `array_text_residence_sessions` remain empty
+compatibility arrays. Program V1 emits `line_number` as `null`.
 
 ### `fastmem_regions[]`
 
@@ -572,17 +579,18 @@ not do that as part of route or layout work.
 
 The exhaustive, machine-readable field census is
 [`mir_function_metadata_consumer_manifest_v1.json`](../../../tools/checks/manifests/mir_function_metadata_consumer_manifest_v1.json).
-It covers the 127 stored fields in `FunctionMetadata` at observed revision
-`ce55431e6da0bbd7c220c01eb1afd29f9d9e6c6d`. Each row records the metadata
+It covers all 95 stored fields in `FunctionMetadata` after retirement of 21
+fields from the observed base `2babd5a0df`. Each row records the metadata
 class, producer owner/count, production consumer owner/count, selected-backend
 role and owner/count, Rust reference and non-selected owner/count, JSON egress,
 verification kind, caller state, and `retire_when`.
 
-Counts mean distinct owner files, not call frequency. Anchors are stable sample
-`path:line:token` observations; the manifest is not a semantic authority and
-does not activate a backend. Missing or duplicate rows, source field drift,
-anchor drift, or a producer-only row without an explicit retention/caller-zero
-condition were rejected by the original consumer-manifest guard.
+Counts represent distinct owner files. Anchors sample those files with
+`path:line:token` observations. The consumer-manifest guard checks field
+coverage, anchors, and retention conditions. A `default_carrier` points to a
+stored declaration. The Dynamic v2 admission and A-prime receipt slots use
+test-only setters. Their production observations stay in the catalog because
+the selected Boundary path and invalid-pair refusals are guarded.
 
 ## Drift Guard
 

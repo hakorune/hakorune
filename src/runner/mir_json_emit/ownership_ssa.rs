@@ -1,9 +1,9 @@
-use crate::mir::ownership_ssa::{MirOwnershipKindV1, OwnershipOperationKindV1};
-use crate::mir::MirFunction;
+//! Test fixture encoder for the externally supplied legacy ownership witness.
+
+use crate::mir::ownership_ssa::{MirOwnershipKindV1, OwnershipOperationKindV1, VerifiedOwnershipSsaV1};
 use serde_json::{json, Map, Value};
 
-pub(super) fn build_ownership_ssa_json(function: &MirFunction) -> Option<Value> {
-    let witness = function.metadata.ownership_ssa_v1.as_ref()?;
+pub(super) fn build_ownership_ssa_json(witness: &VerifiedOwnershipSsaV1) -> Option<Value> {
     let value_kinds = witness
         .kinds()
         .map(|(value, kind)| (value.as_u32().to_string(), json!(kind_name(kind))))

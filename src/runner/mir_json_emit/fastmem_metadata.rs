@@ -173,67 +173,12 @@ pub(super) fn insert_fastmem_metadata_json(
         ),
     );
     obj.insert(
-        "fastmem_index_access_sites".to_string(),
-        serde_json::Value::Array(
-            metadata
-                .fastmem_index_access_sites
-                .iter()
-                .map(|site| {
-                    json!({
-                        "site_id": site.site_id,
-                        "source_span": {
-                            "start": site.source_span.start,
-                            "end": site.source_span.end,
-                            "line": site.source_span.line,
-                            "column": site.source_span.column,
-                        },
-                        "region": site.region.map(|region| region.0),
-                        "base_value": site.base_value.as_u32(),
-                        "index_value": site.index_value.as_u32(),
-                        "table_id": site.table_id,
-                        "layout_id": site.layout_id,
-                        "access_kind": site.access_kind,
-                        "required_route": site.required_route,
-                        "fallback_policy": site.fallback_policy,
-                    })
-                })
-                .collect(),
-        ),
-    );
-    obj.insert(
         "fastmem_access_plans".to_string(),
         serde_json::Value::Array(
             metadata
                 .fastmem_access_plans
                 .iter()
                 .map(build_fastmem_access_plan_json)
-                .collect(),
-        ),
-    );
-    obj.insert(
-        "fastmem_table_field_access_links".to_string(),
-        serde_json::Value::Array(
-            metadata
-                .fastmem_table_field_access_links
-                .iter()
-                .map(|link| {
-                    json!({
-                        "table_block": link.table_block.as_u32(),
-                        "table_instruction_index": link.table_instruction_index,
-                        "field_block": link.field_block.as_u32(),
-                        "field_instruction_index": link.field_instruction_index,
-                        "region": link.region.0,
-                        "table_result": link.table_result.as_u32(),
-                        "field_base": link.field_base.as_u32(),
-                        "field_id": link.field_id,
-                        "field_access": link.field_access.as_str(),
-                        "byte_offset": link.byte_offset,
-                        "field_size": link.field_size,
-                        "field_type": link.field_type,
-                        "alignment": link.alignment,
-                        "proof": link.proof,
-                    })
-                })
                 .collect(),
         ),
     );

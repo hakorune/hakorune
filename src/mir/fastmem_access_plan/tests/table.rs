@@ -73,16 +73,6 @@ fn refresh_verifies_page_meta_field_sites_and_rejects_unbounded_table() {
         table.proof.failure_reason.as_deref(),
         Some("table-length-unresolved")
     );
-    assert_eq!(function.metadata.fastmem_table_field_access_links.len(), 2);
-    let owner_link = &function.metadata.fastmem_table_field_access_links[0];
-    assert_eq!(owner_link.table_instruction_index, 0);
-    assert_eq!(owner_link.field_instruction_index, 1);
-    assert_eq!(owner_link.table_result, ValueId::new(10));
-    assert_eq!(owner_link.field_base, ValueId::new(10));
-    assert_eq!(owner_link.field_id, "owner_worker_id");
-    assert_eq!(owner_link.byte_offset, 0);
-    assert_eq!(owner_link.field_size, 8);
-    assert_eq!(owner_link.proof, "table_field_link:0:1");
 }
 
 #[test]
@@ -113,11 +103,11 @@ fn refresh_links_table_index_to_field_sites_through_copy_aliases() {
     refresh_function_fastmem_access_plans(&mut function);
 
     assert_eq!(function.metadata.fastmem_access_plans.len(), 2);
-    assert_eq!(function.metadata.fastmem_table_field_access_links.len(), 1);
-    let link = &function.metadata.fastmem_table_field_access_links[0];
-    assert_eq!(link.table_result, ValueId::new(10));
-    assert_eq!(link.field_base, ValueId::new(12));
-    assert_eq!(link.field_id, "block_size");
+    let FastMemAccessPlanPayload::Table(table) = &function.metadata.fastmem_access_plans[0].payload
+    else {
+        panic!("expected table plan");
+    };
+    assert!(table.proof.field_offset_resolved);
 }
 
 #[test]
@@ -243,13 +233,6 @@ fn refresh_sets_overflow_proof_from_length_bounds_and_table_field_link() {
         function.metadata.fastmem_access_plans[0].failure_reason,
         None
     );
-    assert_eq!(function.metadata.fastmem_table_field_access_links.len(), 1);
-    let link = &function.metadata.fastmem_table_field_access_links[0];
-    assert_eq!(link.field_id, "capacity");
-    assert!(link.byte_offset > 0);
-    assert_eq!(link.field_size, 8);
-    assert_eq!(link.field_access, FastMemFieldAccessMode::Load);
-    assert_eq!(link.proof, "table_field_link:0:1");
 }
 
 #[test]
@@ -316,10 +299,6 @@ fn refresh_does_not_link_field_access_before_table_index() {
         panic!("expected table plan");
     };
     assert!(!table.proof.field_offset_resolved);
-    assert!(function
-        .metadata
-        .fastmem_table_field_access_links
-        .is_empty());
 }
 
 #[test]

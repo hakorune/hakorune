@@ -100,24 +100,6 @@ pub struct FastMemTableAccessPlan {
     pub proof: FastMemTableAccessProof,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FastMemTableFieldAccessLink {
-    pub table_block: BasicBlockId,
-    pub table_instruction_index: usize,
-    pub field_block: BasicBlockId,
-    pub field_instruction_index: usize,
-    pub region: FastMemRegionId,
-    pub table_result: ValueId,
-    pub field_base: ValueId,
-    pub field_id: String,
-    pub field_access: FastMemFieldAccessMode,
-    pub byte_offset: u32,
-    pub field_size: u32,
-    pub field_type: String,
-    pub alignment: u32,
-    pub proof: String,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FastMemResolvedFieldPlan {
     pub layout_id: Option<String>,

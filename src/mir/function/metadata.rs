@@ -3,12 +3,11 @@ mod linear_slot_access;
 
 use super::dynamic_v2_aot_metadata_slot::DynamicV2AotMetadataSlotV1;
 use super::facts::{
-    CountingLoopFact, DirectArrayExtentFact, FastPathObligation, LoopRangeFact, RangeIndexFact,
-    RegionStabilityFact, RequiredFastPathRegion, SpanAccessPlan, SpanBorrowFact,
+    CountingLoopFact, DirectArrayExtentFact, LoopRangeFact, RangeIndexFact, RegionStabilityFact,
 };
 use super::fastmem::{
-    FastMemBlockNextFact, FastMemBranchConditionFact, FastMemFieldAccessSite,
-    FastMemFreeHeadNonEmptyFact, FastMemIndexAccessSite, FastMemLocalFreeNonEmptyFact,
+    FastMemBlockNextFact, FastMemFieldAccessSite,
+    FastMemFreeHeadNonEmptyFact, FastMemLocalFreeNonEmptyFact,
     FastMemRegionMetadata, FastMemRemoteOwnerFact, FastMemSameOwnerFact, FastMemTableLengthFact,
 };
 use super::object_metadata::{RecordStateFieldAccessPlan, WeakFieldWriteContract};
@@ -29,22 +28,18 @@ use crate::mir::{
     array_text_loop_session_plan::{ArrayTextIndexOfConstRegionPlan, ArrayTextLoopSessionPlan},
     array_text_loopcarry_plan::ArrayTextLoopCarryLenStoreRoute,
     array_text_observer_plan::ArrayTextObserverRoute,
-    array_text_residence_session_plan::ArrayTextResidenceSessionRoute,
     direct_array_access_plan::DirectArrayAccessPlan,
     direct_exact_hotcore_call_plan::DirectExactHotCoreCallPlan,
     effect_capability_plan::{CapabilityPlan, EffectPlan},
     effect_summary::EffectSummary,
     exact_numeric_value_facts::{
-        ExactNumericBinaryOpRouteFact, ExactNumericBinaryOpRouteRejection,
-        ExactNumericCompareRouteFact, ExactNumericCompareRouteRejection, ExactNumericConstFact,
-        ExactNumericReturnFact, ExactNumericShiftRouteFact, ExactNumericShiftRouteRejection,
-        ExactNumericValueFact, ExactNumericValueFactRejection,
+        ExactNumericBinaryOpRouteFact, ExactNumericCompareRouteFact, ExactNumericConstFact,
+        ExactNumericShiftRouteFact, ExactNumericValueFact,
     },
     exact_seed_backend_route::ExactSeedBackendRoute,
     extern_call_route_plan::ExternCallRoute,
-    fastmem_access_plan::{FastMemAccessPlan, FastMemTableFieldAccessLink},
+    fastmem_access_plan::FastMemAccessPlan,
     generic_method_route_plan::GenericMethodRoute,
-    generic_method_route_plan::{MapStoreI64KeyFactRejection, MapStoreI64KeyWitness},
     global_call_route_plan::GlobalCallRoute,
     hotcore_method_summary::HotCoreMethodSummary,
     inline_plan::InlinePlan,
@@ -86,11 +81,6 @@ use std::collections::BTreeMap;
 /// should be added here unless they are module-level metadata.
 #[derive(Debug, Clone, Default)]
 pub struct FunctionMetadata {
-    /// Function-local stamped Text leaf plans. JSON export validates that
-    /// every row is emitted exactly once; no backend consumes this table yet.
-    pub(crate) pinned_text_access_plans:
-        crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1,
-
     /// Unpublished Rust-side backend-frame contract. JSON/C transport is a
     /// later strict projection and may not reconstruct this relation.
     pub(crate) pinned_text_backend_frame_contract:
@@ -103,25 +93,12 @@ pub struct FunctionMetadata {
     /// Source file location
     pub source_file: Option<String>,
 
-    /// Line number in source
-    pub line_number: Option<u32>,
-
     /// Whether this function is an entry point
     pub is_entry_point: bool,
-
-    /// Whether this function is pure (no side effects)
-    pub is_pure: bool,
-
-    /// Optimization hints
-    pub optimization_hints: Vec<String>,
 
     /// Optional per-value type map (for builders that annotate ValueId types)
     // Phase 25.1: HashMap -> BTreeMap（決定性確保）
     pub value_types: BTreeMap<ValueId, MirType>,
-
-    /// Sealed function-owned lifetime witness. It is installed only by the
-    /// canonical ownership verifier and remains absent before SSA-I1.
-    pub(crate) ownership_ssa_v1: Option<crate::mir::ownership_ssa::VerifiedOwnershipSsaV1>,
 
     /// Optional per-value origin caller map (diagnostic only)
     pub value_origin_callers: BTreeMap<ValueId, String>,
@@ -160,20 +137,8 @@ pub struct FunctionMetadata {
     /// Region stability facts consumed with range/extent proofs.
     pub region_stability_facts: Vec<RegionStabilityFact>,
 
-    /// No-escape Span borrow facts over stable regions.
-    pub span_borrow_facts: Vec<SpanBorrowFact>,
-
-    /// Metadata-only Span access plans over no-escape Span borrows.
-    pub span_access_plans: Vec<SpanAccessPlan>,
-
     /// Metadata-only record-state candidate field access sites.
     pub record_state_field_access_plans: Vec<RecordStateFieldAccessPlan>,
-
-    /// Required fast-path diagnostic regions.
-    pub required_fastpath_regions: Vec<RequiredFastPathRegion>,
-
-    /// Per-site obligations derived from required fast-path regions.
-    pub fastpath_obligations: Vec<FastPathObligation>,
 
     /// Contract-bound fast-memory source regions.
     ///
@@ -214,30 +179,6 @@ pub struct FunctionMetadata {
     /// These rows are the source-side site table for the current transitional
     /// dedicated lowerer and the future verified-direct route planner.
     pub fastmem_field_access_sites: Vec<FastMemFieldAccessSite>,
-
-    /// Function-local FastMemory index access-site metadata.
-    ///
-    /// These rows are the source-side site table for table/index accesses and
-    /// the future verified-direct route planner.
-    pub fastmem_index_access_sites: Vec<FastMemIndexAccessSite>,
-
-    /// Function-local FastMemory branch-condition proof facts.
-    ///
-    /// These rows record when a FastMemory branch condition is backed by the
-    /// owner-equality proof required by the narrow branch route surface.
-    pub fastmem_branch_condition_facts: Vec<FastMemBranchConditionFact>,
-
-    /// Function-local outbox binding metadata.
-    ///
-    /// This records the narrow Stage1 transfer surface without introducing a
-    /// richer ownership checker.
-    pub outbox_bindings: Vec<String>,
-
-    /// Verified v0 links from TableIndex results to same-block field accesses.
-    ///
-    /// These rows are the explicit source for `field_offset_resolved` in the
-    /// table proof payload. They do not open overflow proof or lowering.
-    pub fastmem_table_field_access_links: Vec<FastMemTableFieldAccessLink>,
 
     /// Metadata-only helper effect summaries.
     ///
@@ -366,14 +307,6 @@ pub struct FunctionMetadata {
     /// shims can emit selected helpers without reclassifying method strings.
     pub generic_method_routes: Vec<GenericMethodRoute>,
 
-    /// Source-backed exact-i64 key witnesses for MapStoreI64 routes. Absence
-    /// leaves the existing derived Integer route behavior unchanged.
-    pub(crate) mapstore_i64_key_witnesses: Vec<MapStoreI64KeyWitness>,
-
-    /// Report-only reasons why a MapStoreI64 route did not produce a hard
-    /// witness. These rows do not reject the existing route behavior.
-    pub(crate) mapstore_i64_key_fact_rejections: Vec<MapStoreI64KeyFactRejection>,
-
     /// Metadata-only DirectArray access plans derived from Array get/set
     /// method routes.  The first slice records checked DirectArrayI64
     /// candidates only; unchecked proofs and backend consumption land later.
@@ -492,12 +425,6 @@ pub struct FunctionMetadata {
     /// consumes them as a single begin-site executor contract.
     pub array_text_combined_regions: Vec<ArrayTextCombinedRegionRoute>,
 
-    /// Backend-consumable array/text residence session plans.
-    /// These are metadata-only until lowering consumes them; they prove where a
-    /// future backend may hold a runtime-private text residence guard without
-    /// asking runtime or `.inc` to rediscover legality.
-    pub array_text_residence_sessions: Vec<ArrayTextResidenceSessionRoute>,
-
     /// Backend-consumable generic array/text observer route plans.
     /// These own read-side observer legality/provenance/consumer facts in MIR;
     /// backend shims may only map the metadata to local helper calls.
@@ -598,41 +525,18 @@ pub struct FunctionMetadata {
     /// backend rows can consume one per-value fact surface.
     pub exact_numeric_const_facts: BTreeMap<ValueId, ExactNumericConstFact>,
 
-    /// Control-merge sites where exact numeric facts could not be propagated
-    /// without mixing exact/dynamic values or mismatched exact source names.
-    pub exact_numeric_value_fact_rejections: Vec<ExactNumericValueFactRejection>,
-
     /// Exact numeric binary-operation route facts. These do not execute or lower
     /// the operation; they only let later VM/backend rows consume MIR-owned
     /// exact operation routes.
     pub exact_numeric_binary_op_route_facts: Vec<ExactNumericBinaryOpRouteFact>,
 
-    /// Binary-operation sites where exact numeric operation routes could not be
-    /// published without mixing exact/dynamic values or mismatched exact source
-    /// names.
-    pub exact_numeric_binary_op_route_rejections: Vec<ExactNumericBinaryOpRouteRejection>,
-
     /// Exact numeric compare route facts. These prove the compare should use
     /// exact numeric ordering while still producing the canonical Bool result.
     pub exact_numeric_compare_route_facts: Vec<ExactNumericCompareRouteFact>,
 
-    /// Compare sites where exact numeric compare routes could not be published
-    /// without mixing exact/dynamic values or mismatched exact source names.
-    pub exact_numeric_compare_route_rejections: Vec<ExactNumericCompareRouteRejection>,
-
     /// Exact numeric logical shift route facts. These require an exact unsigned
     /// left operand and keep the right operand as the dynamic shift count.
     pub exact_numeric_shift_route_facts: Vec<ExactNumericShiftRouteFact>,
-
-    /// Shift sites where exact numeric logical shift routes could not be
-    /// published, currently because the exact left operand is signed.
-    pub exact_numeric_shift_route_rejections: Vec<ExactNumericShiftRouteRejection>,
-
-    /// Function-level exact numeric return annotation fact.
-    ///
-    /// This is advisory metadata only until a later verifier/lowering row
-    /// checks returned values against it.
-    pub exact_numeric_return_fact: Option<ExactNumericReturnFact>,
 
     /// MIR-owned contracts proving that a dynamic value is range-checked before
     /// it is written into an exact numeric field. This is metadata only until

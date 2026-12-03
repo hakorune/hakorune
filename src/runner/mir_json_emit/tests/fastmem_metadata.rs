@@ -3,7 +3,7 @@ use super::make_function;
 use crate::mir::fastmem_access_plan::{
     FastMemAccessPlan, FastMemAccessPlanKind, FastMemAccessPlanPayload, FastMemAccessPlanStatus,
     FastMemFieldAccessMode, FastMemLocalFreeListPlan, FastMemResolvedFieldPlan,
-    FastMemTableAccessPlan, FastMemTableAccessProof, FastMemTableFieldAccessLink,
+    FastMemTableAccessPlan, FastMemTableAccessProof,
 };
 use crate::mir::function::{FastMemTableLengthFact, FastMemTableLengthPolicyKind};
 use crate::mir::instruction::FastMemRegionId;
@@ -85,25 +85,6 @@ fn build_mir_json_root_emits_fastmem_range_bounds_proof() {
                 },
             }),
         });
-    function
-        .metadata
-        .fastmem_table_field_access_links
-        .push(FastMemTableFieldAccessLink {
-            table_block: BasicBlockId::new(0),
-            table_instruction_index: 0,
-            field_block: BasicBlockId::new(0),
-            field_instruction_index: 1,
-            region: FastMemRegionId::new(0),
-            table_result: ValueId::new(10),
-            field_base: ValueId::new(10),
-            field_id: "capacity".to_string(),
-            field_access: FastMemFieldAccessMode::Load,
-            byte_offset: 40,
-            field_size: 8,
-            field_type: "usize".to_string(),
-            alignment: 8,
-            proof: "table_field_link:0:1".to_string(),
-        });
     module
         .functions
         .insert("Main.fastmem/0".to_string(), function);
@@ -125,19 +106,6 @@ fn build_mir_json_root_emits_fastmem_range_bounds_proof() {
         plans[0]["failure_reason"],
         "verified-table-access-proof-incomplete"
     );
-    let links = root["functions"][0]["metadata"]["fastmem_table_field_access_links"]
-        .as_array()
-        .expect("metadata.fastmem_table_field_access_links array");
-    assert_eq!(links.len(), 1);
-    assert_eq!(links[0]["table_instruction_index"], 0);
-    assert_eq!(links[0]["field_instruction_index"], 1);
-    assert_eq!(links[0]["table_result"], 10);
-    assert_eq!(links[0]["field_base"], 10);
-    assert_eq!(links[0]["field_id"], "capacity");
-    assert_eq!(links[0]["field_access"], "load");
-    assert_eq!(links[0]["byte_offset"], 40);
-    assert_eq!(links[0]["field_size"], 8);
-    assert_eq!(links[0]["proof"], "table_field_link:0:1");
 }
 
 #[test]
