@@ -11,7 +11,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1775-MIRBUILDER-NEXT-HAKO-ADOPTION-CANDIDATE-SELECTION-001.md
   - docs/development/current/main/phases/phase-296x/1774-MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-CLOSEOUT-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-blocked-recovery-diagnostic-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_blocked_recovery_diagnostic_guard.sh
 ---
 
 # SOURCE-SELFHOST-BLOCKED-RECOVERY-DIAGNOSTIC-001
@@ -39,7 +38,6 @@ docs/development/current/main/design/fixtures/rust-lifecycle/
 docs/development/current/main/design/fixtures/rust-lifecycle/
   source-selfhost-adoption-plan-v0.json
 lang/generated/rust_derived/hakorune_mir_builder/family_routes.json
-tools/checks/rust_lifecycle_source_selfhost_blocked_recovery_diagnostic_guard.sh
 ```
 
 ## Required Delta

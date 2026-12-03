@@ -26,9 +26,6 @@ docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-slot-reg
 docs/development/current/main/phases/phase-296x/296x-1767-HAKO-SHADOW-PROJECTOR-STAGE-STATE-INVENTORY-001.md
 docs/development/current/main/phases/phase-296x/296x-1748-MIRBUILDER-SLOT-REGISTRY-RELEASE-DERIVED-HAKO-ARTIFACT-001.md
 docs/development/current/main/design/mirbuilder-selfhost-checkpoint-roadmap-ssot.md
-tools/checks/rust_lifecycle_mirbuilder_slot_registry_release_derived_artifact_guard.sh
-tools/checks/rust_lifecycle_hako_shadow_projector_stage_state_inventory_guard.sh
-tools/checks/rust_lifecycle_mirbuilder_slot_registry_release_hako_shadow_promotion_decision_guard.sh
 ```
 
 ## Required Delta
@@ -44,9 +41,6 @@ keep the promotion narrow and stage-scoped
 ## Acceptance
 
 ```text
-bash tools/checks/rust_lifecycle_mirbuilder_slot_registry_release_derived_artifact_guard.sh = green
-bash tools/checks/rust_lifecycle_hako_shadow_projector_stage_state_inventory_guard.sh = green
-bash tools/checks/rust_lifecycle_mirbuilder_slot_registry_release_hako_shadow_promotion_decision_guard.sh = green
 current_stage = HakoShadow
 selected_stage = HakoMainline
 python_oracle_retained = 1

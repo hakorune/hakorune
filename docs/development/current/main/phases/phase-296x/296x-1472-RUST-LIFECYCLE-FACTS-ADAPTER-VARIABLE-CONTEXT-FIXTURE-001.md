@@ -22,7 +22,6 @@ Create:
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-adapter-facts-v0.json
-tools/checks/rust_lifecycle_variable_context_adapter_facts_guard.sh
 ```
 
 The fixture should contain Rust facts only:
@@ -62,7 +61,6 @@ facts in this row. They are not Hako plan choices here.
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-adapter-facts-v0.json
-tools/checks/rust_lifecycle_variable_context_adapter_facts_guard.sh
 ```
 
 ## Result
@@ -106,7 +104,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_variable_context_adapter_facts_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -29,9 +29,7 @@ against the expected `StorageClass` strings.
 
 ## Gate
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_storage_class_classifier_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_storage_class_classifier_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Output contract:
 

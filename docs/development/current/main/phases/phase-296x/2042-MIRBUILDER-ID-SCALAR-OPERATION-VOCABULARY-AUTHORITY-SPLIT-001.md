@@ -95,6 +95,4 @@ runner_semantic_owner = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_id_scalar_operation_vocabulary_authority_split_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_id_scalar_operation_vocabulary_authority_split_guard.sh`(`89ab0e5a73`) は退役済み。

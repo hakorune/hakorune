@@ -19,16 +19,11 @@ and must not rewrap child `err_line` values through dynamic string returns.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_loop_handler_result_map_contract_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_loop_handler_result_map_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Companion probes:
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_expanded_return_parity_gate.sh
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_exit_recipe_dto_loop_body_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_expanded_return_parity_gate.sh`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_exit_recipe_dto_loop_body_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 ## Non-Claims
 

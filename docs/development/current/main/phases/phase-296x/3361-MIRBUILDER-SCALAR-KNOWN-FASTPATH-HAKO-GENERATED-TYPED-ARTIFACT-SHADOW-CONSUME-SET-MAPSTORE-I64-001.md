@@ -33,7 +33,6 @@ generated artifact:
     write_set_mapstore_i64_hako_policy.rs
 
 generator / check source:
-  tools/rust_lifecycle/generate_write_set_mapstore_i64_hako_policy.py
 
 runtime consumer:
   src/mir/generic_method_route_plan/scalar_known_hako_shadow.rs

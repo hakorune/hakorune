@@ -59,9 +59,7 @@ GuardConsolidation:
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_basis_009_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_basis_009_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Output
 

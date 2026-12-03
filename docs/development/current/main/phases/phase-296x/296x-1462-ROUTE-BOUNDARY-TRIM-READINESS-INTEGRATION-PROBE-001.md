@@ -50,7 +50,6 @@ generated_program_execution_claim=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_route_boundary_trim_readiness_probe_guard.sh
 cargo test -q route_boundary_trim_readiness
 cargo check -q --lib
 git diff --check

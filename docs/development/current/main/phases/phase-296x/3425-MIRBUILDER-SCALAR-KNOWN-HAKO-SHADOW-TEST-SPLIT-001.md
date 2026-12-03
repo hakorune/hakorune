@@ -35,9 +35,7 @@ lines, so physical test separation is the unique dependency root for the
 
 Guard:
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_scalar_known_hako_shadow_test_split_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_scalar_known_hako_shadow_test_split_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Acceptance
 

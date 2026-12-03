@@ -153,10 +153,6 @@ transport_notes:
 Gates:
 
 ```text
-python3 tools/rust_lifecycle/convert_mirbuilder_lightweight_facts.py --family core-context --check
-bash tools/checks/rust_lifecycle_core_context_derived_artifact_guard.sh
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 
@@ -228,10 +224,6 @@ Validated with:
 
 ```text
 cargo build --release --bin hakorune
-python3 tools/rust_lifecycle/convert_mirbuilder_lightweight_facts.py --family core-context --check
-bash tools/checks/rust_lifecycle_core_context_derived_artifact_guard.sh
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
 

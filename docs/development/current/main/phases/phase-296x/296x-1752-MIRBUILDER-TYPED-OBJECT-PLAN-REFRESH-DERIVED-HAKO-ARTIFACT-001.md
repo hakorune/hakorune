@@ -87,8 +87,6 @@ TypedObjectPlanRefreshExecutionProjectionV1:
 ## Expected New Surface
 
 ```text
-tools/rust_lifecycle/mirbuilder_typed_object_plan_refresh_artifacts.py
-
 docs/development/current/main/design/fixtures/rust-lifecycle/
   mirbuilder-typed-object-plan-refresh-execution-projection-v0.json
   mirbuilder-typed-object-plan-refresh-derived-hako-oracle-v0.json
@@ -109,14 +107,8 @@ tools/checks/
 ## Acceptance
 
 ```text
-python3 tools/rust_lifecycle/convert_mirbuilder_lightweight_facts.py --family mirbuilder-typed-object-plan-refresh --check = green
-python3 tools/rust_lifecycle/mirbuilder_typed_object_plan_refresh_artifacts.py = green
 Hako shadow projector canonical JSON parity = green
-bash tools/checks/rust_lifecycle_mirbuilder_typed_object_plan_refresh_derived_artifact_guard.sh = green
-bash tools/checks/rust_lifecycle_mirbuilder_minimal_execution_path_semantic_closure_report_guard.sh = green
 bash tools/checks/current_state_pointer_guard.sh = green
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh = green
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh = green
 cargo check --release = green
 git diff --check = green
 ```

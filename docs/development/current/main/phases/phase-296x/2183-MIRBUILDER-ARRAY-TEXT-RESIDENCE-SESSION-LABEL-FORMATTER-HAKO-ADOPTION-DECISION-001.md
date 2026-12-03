@@ -24,7 +24,6 @@ rust_oracle_fixture:
 hako_source:
   lang/src/compiler/lib/array_text_residence_session_label_formatter.hako
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_text_residence_session_label_formatter_parity_gate.sh
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/
     mirbuilder-array-text-residence-session-label-formatter-hako-adoption-decision-v0.json

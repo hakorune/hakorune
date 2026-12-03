@@ -50,7 +50,6 @@ native smoke source:
   apps/tests/phase296x_box_compilation_context_native_min.hako
 
 native guard:
-  tools/checks/rust_mirbuilder_box_compilation_context_native_guard.sh
 ```
 
 ## Acceptance

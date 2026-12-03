@@ -31,9 +31,7 @@ whether and where this bridge chain may approach runtime route authority.
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_compare_boolrecipe_to_mir_compare_branch_closeout_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_boolrecipe_to_mir_compare_branch_closeout_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Closeout
 

@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/296x-658-MIMALLOC-USERBOX-COUNTER-HEAVY-001A-OWNER-RECLASSIFICATION.md
   - docs/development/current/main/design/perf-userbox-link-startup-attribution-ssot.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
-  - tools/allocator/nyrt_startup_floor_bare_entry_ab_probe.sh
   - tools/perf/bench_micro_c_vs_aot_lanes.sh
 ---
 
@@ -90,15 +89,7 @@ nyrt_startup_dominates_total=1
 
 Command:
 
-```bash
-HAKO_NYRT_PLUGIN_HOST=off \
-NYASH_NYRT_RUNTIME_HOOKS=off \
-NYASH_NYRT_MINIMAL_STARTUP=1 \
-NYASH_NYRT_SILENT_RESULT=1 \
-  tools/allocator/nyrt_startup_floor_bare_entry_ab_probe.sh \
-    --out target/nyrt-startup-rerun-20260614/bare_ab_minimal_auto_50.kv \
-    --startup-runs 50
-```
+注記(CD-1): `tools/allocator/nyrt_startup_floor_bare_entry_ab_probe.sh`(`628ea6be17`) は退役済み。
 
 Result:
 
@@ -129,18 +120,7 @@ __strlen_evex
 
 Command:
 
-```bash
-HAKO_NYRT_PLUGIN_HOST=off \
-NYASH_NYRT_RING0_INIT=off \
-NYASH_NYRT_RUNTIME_HOOKS=off \
-NYASH_NYRT_RUNTIME_BUILD=off \
-NYASH_NYRT_ENTRY_PATH_PREP=off \
-NYASH_NYRT_MINIMAL_STARTUP=1 \
-NYASH_NYRT_SILENT_RESULT=1 \
-  tools/allocator/nyrt_startup_floor_bare_entry_ab_probe.sh \
-    --out target/nyrt-startup-rerun-20260614/bare_ab_ring0_off_50.kv \
-    --startup-runs 50
-```
+注記(CD-1): `tools/allocator/nyrt_startup_floor_bare_entry_ab_probe.sh`(`628ea6be17`) は退役済み。
 
 Result:
 

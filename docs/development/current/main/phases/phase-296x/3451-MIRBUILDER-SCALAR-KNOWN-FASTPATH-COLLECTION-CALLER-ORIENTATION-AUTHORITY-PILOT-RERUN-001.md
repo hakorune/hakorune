@@ -10,9 +10,7 @@ the exact policy-row-ID-only Unit boundary and explicit mixed-domain checks.
 ```text
 cargo test -q caller_orientation       # 23 passed
 cargo test -q scalar_known_hako_shadow  # 19 passed
-python3 tools/rust_lifecycle/mirbuilder_scalar_known_fastpath_collection_caller_orientation_authority_pilot.py --check
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_source_selfhost_family_guard.sh
 ```
 
 The rerun must prove exact four-row freshness, explicit receiver-domain checks,

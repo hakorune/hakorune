@@ -56,6 +56,4 @@ new_python_semantic_projector = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_crate_wide_native_owner_seed_capability_survey_rerun_010_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_crate_wide_native_owner_seed_capability_survey_rerun_010_guard.sh`(`89ab0e5a73`) は退役済み。

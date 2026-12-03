@@ -26,9 +26,7 @@ remain zero.
 
 3454 is fixture-backed green through:
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_mapstore_i64_caller_orientation_authority_pilot_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_mapstore_i64_caller_orientation_authority_pilot_guard.sh`(`89ab0e5a73`) は退役済み。
 
 The next owner must be selected only after a focused Fact / Plan / Boundary
 inventory identifies one minimal hard-authority slice. This card intentionally

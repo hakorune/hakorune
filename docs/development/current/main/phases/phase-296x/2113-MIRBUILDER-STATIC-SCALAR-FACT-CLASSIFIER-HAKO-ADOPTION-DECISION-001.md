@@ -32,7 +32,6 @@ hako_source:
   lang/src/compiler/lib/static_scalar_fact_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_static_scalar_fact_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

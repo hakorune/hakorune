@@ -25,9 +25,7 @@ routes and that the remaining blocker is now the statement consumer path.
 
 ## Evidence
 
-```bash
-bash tools/checks/hako_aot_programjson_phase_state_scan_body_local_result_contract_guard.sh
-```
+注記(CD-1): `tools/checks/hako_aot_programjson_phase_state_scan_body_local_result_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Remaining Blocker
 

@@ -13,9 +13,7 @@ Add the Rust-oracle parity gate for the hand-authored
 
 ## Gate
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_region_ref_slot_kind_classifier_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_region_ref_slot_kind_classifier_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 ## Acceptance
 

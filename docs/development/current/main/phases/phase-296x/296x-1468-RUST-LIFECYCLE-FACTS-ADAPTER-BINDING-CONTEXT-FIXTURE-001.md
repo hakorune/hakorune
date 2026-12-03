@@ -23,7 +23,6 @@ Create:
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/binding-context-adapter-facts-v0.json
-tools/checks/rust_lifecycle_binding_context_adapter_facts_guard.sh
 ```
 
 The fixture should contain Rust facts only:
@@ -54,7 +53,6 @@ converter rendering instructions
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/binding-context-adapter-facts-v0.json
-tools/checks/rust_lifecycle_binding_context_adapter_facts_guard.sh
 ```
 
 ## Result
@@ -98,7 +96,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_binding_context_adapter_facts_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1799-SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-DESIGN-STOP-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-wider-route-selection-basis-002-v0.json
   - docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-crate-wide-native-owner-seed-capability-survey-rerun-006-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_wider_route_selection_basis_002_guard.sh
 ---
 
 # SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-BASIS-002

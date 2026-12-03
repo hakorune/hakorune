@@ -89,9 +89,7 @@ Source Selfhost
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_post_verifier_boundary_consultation_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_post_verifier_boundary_consultation_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

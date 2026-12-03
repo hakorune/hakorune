@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/continue_if_with_increment_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_continue_if_with_increment_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

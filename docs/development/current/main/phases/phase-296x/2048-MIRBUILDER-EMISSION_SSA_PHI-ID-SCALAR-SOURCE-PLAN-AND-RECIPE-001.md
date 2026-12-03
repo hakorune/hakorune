@@ -49,6 +49,4 @@ new_python_semantic_projector = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_emission_ssa_phi_id_scalar_source_plan_and_recipe_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_emission_ssa_phi_id_scalar_source_plan_and_recipe_guard.sh`(`89ab0e5a73`) は退役済み。

@@ -7,7 +7,6 @@ Scope: Materialize the explicit mutation API surface selected by
 Related:
   - docs/development/current/main/phases/phase-296x/1790-MIRBUILDER-VARIABLE-CONTEXT-EXPLICIT-MUTATION-SURFACE-SELECTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-explicit-mutation-api-projection-v0.json
-  - tools/checks/rust_lifecycle_variable_context_explicit_mutation_api_projection_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-EXPLICIT-MUTATION-API-PROJECTION-001

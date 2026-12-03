@@ -13,12 +13,13 @@ Run `.hako` EXE parity against the 1-row Rust-oracle fixture.
 ## Acceptance
 
 ```text
-gate = tools/checks/rust_lifecycle_mirbuilder_array_rmw_window_proof_label_formatter_parity_gate.sh
 parity_rows = 1
 parity_status = green
 source_selfhost_claim = 0
 hako_adopted_decision = 0
 ```
+
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_array_rmw_window_proof_label_formatter_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 ## Decision
 

@@ -47,6 +47,4 @@ The intent may classify:
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_compare_rhs_materialization_owner_selection_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_rhs_materialization_owner_selection_guard.sh`(`89ab0e5a73`) は退役済み。

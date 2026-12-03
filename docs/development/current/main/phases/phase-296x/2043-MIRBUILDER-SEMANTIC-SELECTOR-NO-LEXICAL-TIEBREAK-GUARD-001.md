@@ -17,11 +17,7 @@ guarded by an explicit exactly-one candidate check.
 
 ## Active Enforcement Scope
 
-```text
-tools/rust_lifecycle/mirbuilder_id_scalar_source_plan_and_recipe_derivability_resolution_003.py
-tools/rust_lifecycle/mirbuilder_id_scalar_typed_evidence_index_policy.py
-tools/rust_lifecycle/mirbuilder_id_scalar_operation_vocabulary_authority_split.py
-```
+注記(CD-1): `tools/rust_lifecycle/mirbuilder_id_scalar_source_plan_and_recipe_derivability_resolution_003.py`(`89ab0e5a73`)・`tools/rust_lifecycle/mirbuilder_id_scalar_typed_evidence_index_policy.py`(`89ab0e5a73`)・`tools/rust_lifecycle/mirbuilder_id_scalar_operation_vocabulary_authority_split.py`(`89ab0e5a73`) は退役済み。
 
 ## Result
 
@@ -84,6 +80,4 @@ runner_semantic_owner = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_semantic_selector_no_lexical_tiebreak_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_semantic_selector_no_lexical_tiebreak_guard.sh`(`89ab0e5a73`) は退役済み。

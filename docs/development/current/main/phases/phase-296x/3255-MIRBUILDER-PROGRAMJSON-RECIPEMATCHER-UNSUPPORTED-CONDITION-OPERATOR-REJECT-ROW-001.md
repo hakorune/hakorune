@@ -53,6 +53,4 @@ Source Selfhost remains unclaimed.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_unsupported_condition_operator_reject_row_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipematcher_unsupported_condition_operator_reject_row_gate.sh`(`89ab0e5a73`) は退役済み。

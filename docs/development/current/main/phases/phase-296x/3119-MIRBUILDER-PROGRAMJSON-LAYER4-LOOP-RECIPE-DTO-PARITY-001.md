@@ -20,9 +20,7 @@ ProgramJsonLoopRecipeDtoSnapshotV1
 
 Guard:
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_loop_recipe_dto_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Green claims from this guard:
 
@@ -52,10 +50,7 @@ HAKO-AOT-PROGRAMJSON-LAYER4-LOOP-RECIPE-DTO-HEAVY-EXE-READINESS-001
 
 ## Prerequisites
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh
-bash tools/checks/hako_aot_programjson_phase_state_scan_body_local_result_contract_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_layer4_phase_state_aot_call_blocker_guard.sh`(`89ab0e5a73`)・`tools/checks/hako_aot_programjson_phase_state_scan_body_local_result_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 Required state:
 

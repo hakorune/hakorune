@@ -18,7 +18,6 @@ hako_source:
   lang/src/compiler/lib/generic_loop_bool_literal_condition_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_generic_loop_bool_literal_condition_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

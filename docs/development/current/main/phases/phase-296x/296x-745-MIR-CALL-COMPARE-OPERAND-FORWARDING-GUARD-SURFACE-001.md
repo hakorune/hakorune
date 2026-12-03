@@ -6,7 +6,6 @@ Scope: Pin the post-implementation guard surface for MIR-call result compare
   operand forwarding before code changes.
 Related:
   - docs/development/current/main/phases/phase-296x/296x-744-MIR-CALL-COMPARE-OPERAND-FORWARDING-CANDIDATE-PROBE-001.md
-  - tools/allocator/hako_mimalloc_mir_call_compare_operand_forwarding_candidate_probe.py
 ---
 
 # MIR-CALL-COMPARE-OPERAND-FORWARDING-GUARD-SURFACE-001

@@ -61,9 +61,7 @@ This is not a generic `MapBox` publication allowance.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_canonical_loop_facts_input_snapshot_mapbox_publication_bridge_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_canonical_loop_facts_input_snapshot_mapbox_publication_bridge_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

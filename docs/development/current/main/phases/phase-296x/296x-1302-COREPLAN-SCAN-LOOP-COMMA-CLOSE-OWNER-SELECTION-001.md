@@ -50,7 +50,6 @@ Updated the retired scan-v0 guard wording so it no longer claims
 `loop_cond_break_continue` as the current replacement owner:
 
 ```text
-tools/checks/coreplan_scan_v0_retire_guard.sh
 docs/development/current/main/workstreams/compiler-foundation-current.md
 ```
 
@@ -79,9 +78,7 @@ pass
 
 Retire guard:
 
-```bash
-bash tools/checks/coreplan_scan_v0_retire_guard.sh
-```
+注記(CD-1): `tools/checks/coreplan_scan_v0_retire_guard.sh`(`e75dffb406`) は退役済み。
 
 Result:
 

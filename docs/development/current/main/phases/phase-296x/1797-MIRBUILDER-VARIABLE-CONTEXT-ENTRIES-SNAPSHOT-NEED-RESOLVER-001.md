@@ -9,7 +9,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1795-MIRBUILDER-VARIABLE-CONTEXT-REFERENCE-PROJECTION-CONTRACT-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-bounded-native-surface-readiness-resolution-v0.json
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-reference-projection-contract-v0.json
-  - tools/checks/rust_lifecycle_variable_context_entries_snapshot_need_resolver_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-ENTRIES-SNAPSHOT-NEED-RESOLVER-001

@@ -26,7 +26,6 @@ code_or_guard_delta_required = 1
 ```text
 lang/generated/rust_derived/hakorune_mir_builder/family_routes.json
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-route-matrix-closeout-v0.json
-tools/checks/rust_lifecycle_variable_context_route_matrix_closeout_guard.sh
 docs/development/current/main/design/mirbuilder-selfhost-checkpoint-roadmap-ssot.md
 ```
 
@@ -43,7 +42,6 @@ keep the next HakoAdopted candidate selection machine-derived
 ## Acceptance
 
 ```text
-bash tools/checks/rust_lifecycle_variable_context_route_matrix_closeout_guard.sh = green
 route matrix fixture verifies the selected/denied row set
 family_state = Parked
 selected_mainline_routes = 4

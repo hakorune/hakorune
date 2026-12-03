@@ -7,7 +7,6 @@ Scope: Select explicit mutation APIs as the replacement policy for
 Related:
   - docs/development/current/main/phases/phase-296x/1789-SOURCE-SELFHOST-POST-VARIABLE-CONTEXT-OWNED-SNAPSHOT-RESOLUTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-explicit-mutation-surface-selection-v0.json
-  - tools/checks/rust_lifecycle_variable_context_explicit_mutation_surface_selection_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-EXPLICIT-MUTATION-SURFACE-SELECTION-001

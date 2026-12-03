@@ -22,9 +22,7 @@ is now at `_scan_body_rec/8`.
 
 ## Evidence
 
-```bash
-bash tools/checks/hako_aot_programjson_phase_state_rune_attrs_result_map_contract_guard.sh
-```
+注記(CD-1): `tools/checks/hako_aot_programjson_phase_state_rune_attrs_result_map_contract_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Remaining Blocker
 

@@ -19,7 +19,6 @@ hako_source:
   lang/src/compiler/lib/builder_value_kind_parameter_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_builder_value_kind_parameter_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

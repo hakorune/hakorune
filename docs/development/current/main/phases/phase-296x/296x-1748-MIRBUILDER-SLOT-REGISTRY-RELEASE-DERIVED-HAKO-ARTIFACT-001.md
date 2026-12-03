@@ -27,7 +27,6 @@ MirBuilderSlotRegistryReleasePlanV1
 Implemented surface:
 
 ```text
-tools/rust_lifecycle/mirbuilder_slot_registry_release_artifacts.py
 lang/generated/rust_derived/hakorune_mir_builder/mirbuilder_slot_registry_release.hako
 lang/generated/rust_derived/hakorune_mir_builder/mirbuilder_slot_registry_release.artifact.json
 docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-slot-registry-release-execution-projection-v0.json
@@ -42,14 +41,7 @@ expansion.
 ## Acceptance
 
 ```text
-python3 tools/rust_lifecycle/convert_mirbuilder_lightweight_facts.py --family mirbuilder-slot-registry-release --check = green
-python3 tools/rust_lifecycle/mirbuilder_slot_registry_release_artifacts.py = green
-python3 tools/rust_lifecycle/mirbuilder_minimal_execution_path_semantic_closure_report.py --check-reference --drift-probes = green
-bash tools/checks/rust_lifecycle_mirbuilder_slot_registry_release_derived_artifact_guard.sh = green
-bash tools/checks/rust_lifecycle_mirbuilder_minimal_execution_path_semantic_closure_report_guard.sh = green
 bash tools/checks/current_state_pointer_guard.sh = green
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh = green
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh = green
 cargo check --release = green
 git diff --check = green
 ```

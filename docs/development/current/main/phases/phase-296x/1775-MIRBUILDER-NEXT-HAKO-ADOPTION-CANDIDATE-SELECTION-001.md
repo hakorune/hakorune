@@ -27,7 +27,6 @@ lang/generated/rust_derived/hakorune_mir_builder/family_routes.json
 docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-route-matrix-closeout-v0.json
 docs/development/current/main/design/mirbuilder-selfhost-checkpoint-roadmap-ssot.md
 docs/development/current/main/design/mirbuilder-rust-to-hako-converter-task-order-ssot.md
-tools/checks/rust_lifecycle_next_hako_adoption_candidate_selection_guard.sh
 ```
 
 ## Required Delta
@@ -43,7 +42,6 @@ keep the next concrete owner machine-derived
 ## Acceptance
 
 ```text
-bash tools/checks/rust_lifecycle_next_hako_adoption_candidate_selection_guard.sh = green
 candidate_pool_state = Blocked
 eligible_candidate_count = 0
 manual_next_owner_selection = 0

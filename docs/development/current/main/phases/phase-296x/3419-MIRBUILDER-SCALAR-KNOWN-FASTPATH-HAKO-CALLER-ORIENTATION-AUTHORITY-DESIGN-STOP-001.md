@@ -101,6 +101,4 @@ manual_surface_selection = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_hako_caller_orientation_authority_design_stop_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_hako_caller_orientation_authority_design_stop_guard.sh`(`89ab0e5a73`) は退役済み。

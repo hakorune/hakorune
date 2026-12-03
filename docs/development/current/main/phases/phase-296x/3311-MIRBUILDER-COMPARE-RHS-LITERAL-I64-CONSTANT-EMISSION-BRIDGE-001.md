@@ -48,6 +48,4 @@ emission::constant::emit_integer
 - Source Selfhost: `0`
 
 ## Guard
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_compare_rhs_literal_i64_constant_emission_bridge_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_compare_rhs_literal_i64_constant_emission_bridge_gate.sh`(`89ab0e5a73`) は退役済み。

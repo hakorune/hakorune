@@ -36,9 +36,7 @@ error_transport = ResultPropagatedByQuestionMark
 
 ## Artifacts
 
-- `tools/rust_lifecycle/mirbuilder_all_functions_phi_materialization.py`
 - `docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-all-functions-phi-materialization-plan-v0.json`
-- `tools/checks/rust_lifecycle_mirbuilder_all_functions_phi_materialization_guard.sh`
 
 ## Derived Frontier Result
 
@@ -71,11 +69,6 @@ source_selfhost_claim = 0
 ## Acceptance
 
 ```text
-python3 -m py_compile tools/rust_lifecycle/mirbuilder_all_functions_phi_materialization.py tools/rust_lifecycle/mirbuilder_minimal_execution_path_selection.py
-bash tools/checks/rust_lifecycle_mirbuilder_all_functions_phi_materialization_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_minimal_execution_path_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh
 cargo check --release
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh
 ```

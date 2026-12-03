@@ -31,15 +31,12 @@ Selected route evidence:
 
 ```text
 lang/generated/rust_derived/hakorune_mir_builder/family_routes.json
-tools/checks/rust_lifecycle_box_compilation_context_derived_route_selection_guard.sh
-tools/checks/rust_mirbuilder_box_compilation_context_native_guard.sh
 ```
 
 Native source owner evidence:
 
 ```text
 apps/lib/hakorune_mir_builder/box_compilation_context.hako
-tools/checks/rust_mirbuilder_box_compilation_context_native_guard.sh
 ```
 
 ## Acceptance

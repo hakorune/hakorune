@@ -57,9 +57,7 @@ STOP if any claim other than expanded DTO coverage parity becomes necessary.
 
 ## Evidence
 
-```bash
-bash tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_verifier_boundary_expanded_dto_coverage_parity_gate.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_programjson_recipebodies_verifier_boundary_expanded_dto_coverage_parity_gate.sh`(`89ab0e5a73`) は退役済み。
 
 Expected result:
 

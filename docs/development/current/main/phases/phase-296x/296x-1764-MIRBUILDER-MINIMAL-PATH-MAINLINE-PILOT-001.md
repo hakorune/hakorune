@@ -95,7 +95,6 @@ Evidence:
 ```text
 lang/generated/rust_derived/hakorune_mir_builder/family_routes.json
 docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-minimal-path-mainline-pilot-v0.json
-tools/checks/rust_lifecycle_mirbuilder_minimal_path_mainline_pilot_guard.sh
 ```
 
 Boundary:

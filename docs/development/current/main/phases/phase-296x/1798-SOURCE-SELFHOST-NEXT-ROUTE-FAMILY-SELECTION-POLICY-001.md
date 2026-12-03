@@ -11,7 +11,6 @@ Related:
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-explicit-mutation-api-hako-adoption-decision-v0.json
   - docs/development/current/main/design/derived-to-native-hako-artifact-model-ssot.md
   - docs/development/current/main/design/mirbuilder-selfhost-checkpoint-roadmap-ssot.md
-  - tools/checks/rust_lifecycle_source_selfhost_next_route_family_selection_policy_guard.sh
 ---
 
 # SOURCE-SELFHOST-NEXT-ROUTE-FAMILY-SELECTION-POLICY-001

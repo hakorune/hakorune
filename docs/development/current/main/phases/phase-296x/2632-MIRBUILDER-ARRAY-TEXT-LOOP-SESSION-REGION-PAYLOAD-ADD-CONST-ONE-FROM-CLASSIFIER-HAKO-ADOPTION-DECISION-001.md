@@ -20,7 +20,6 @@ hako_source:
   lang/src/compiler/lib/array_text_loop_session_region_payload_add_const_one_from_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_array_text_loop_session_region_payload_add_const_one_from_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-array-text-loop-session-region-payload-add-const-one-from-classifier-hako-adoption-decision-v0.json

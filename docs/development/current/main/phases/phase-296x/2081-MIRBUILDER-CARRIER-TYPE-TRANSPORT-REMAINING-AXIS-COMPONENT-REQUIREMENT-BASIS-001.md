@@ -65,9 +65,7 @@ ScalarKnownTransportAxis:
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_carrier_type_transport_remaining_axis_component_requirement_basis_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_carrier_type_transport_remaining_axis_component_requirement_basis_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Output
 

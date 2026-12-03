@@ -19,7 +19,6 @@ hako_source:
   lang/src/compiler/lib/basic_block_terminated_classifier.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_basic_block_terminated_classifier_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-basic-block-terminated-classifier-hako-adoption-decision-v0.json

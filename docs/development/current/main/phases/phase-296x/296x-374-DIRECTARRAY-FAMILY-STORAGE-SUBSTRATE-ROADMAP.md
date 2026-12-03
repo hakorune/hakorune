@@ -6,7 +6,6 @@ Blocker: DIRECTARRAY-FAMILY-STORAGE-SUBSTRATE-ROADMAP-296X-001
 Related:
   - docs/development/current/main/phases/phase-296x/296x-373-ARRAYBOX-PUBLIC-SEMANTICS-AND-DIRECTARRAY-SPLIT-SSOT.md
   - crates/nyash_kernel/src/plugin/array_direct_i64_buffer.rs
-  - tools/checks/k2_wide_phase296x_directarray_family_storage_substrate_roadmap_guard.sh
 ---
 
 # 296x-374 DirectArray Family Storage Substrate Roadmap
@@ -324,6 +323,4 @@ LLVM ABI truth.
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_phase296x_directarray_family_storage_substrate_roadmap_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_phase296x_directarray_family_storage_substrate_roadmap_guard.sh`(`628ea6be17`) は退役済み。

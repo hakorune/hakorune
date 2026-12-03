@@ -47,9 +47,7 @@ lowering_enabled = 0
 
 ## Artifacts
 
-- `tools/rust_lifecycle/mirbuilder_direct_state_plan_refresh.py`
 - `docs/development/current/main/design/fixtures/rust-lifecycle/mirbuilder-direct-state-plan-refresh-plan-v0.json`
-- `tools/checks/rust_lifecycle_mirbuilder_direct_state_plan_refresh_guard.sh`
 
 ## Derived Frontier Result
 
@@ -86,11 +84,6 @@ mainline_selected = 0
 ## Acceptance
 
 ```text
-python3 -m py_compile tools/rust_lifecycle/mirbuilder_direct_state_plan_refresh.py tools/rust_lifecycle/mirbuilder_minimal_execution_path_selection.py
-bash tools/checks/rust_lifecycle_mirbuilder_direct_state_plan_refresh_guard.sh
-bash tools/checks/rust_lifecycle_mirbuilder_minimal_execution_path_selection_guard.sh
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/checks/rust_lifecycle_no_silent_hardcode_guard.sh
 cargo check --release
-bash tools/checks/rust_mirbuilder_converter_matrix_guard.sh
 ```

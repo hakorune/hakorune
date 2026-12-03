@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1799-SOURCE-SELFHOST-WIDER-ROUTE-SELECTION-DESIGN-STOP-001.md
   - docs/development/current/main/design/source-selfhost-runner-and-route-task-breakdown-ssot.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/source-selfhost-runner-and-route-task-breakdown-v0.json
-  - tools/checks/rust_lifecycle_source_selfhost_runner_and_route_task_breakdown_guard.sh
 ---
 
 # SOURCE-SELFHOST-RUNNER-AND-ROUTE-TASK-BREAKDOWN-001

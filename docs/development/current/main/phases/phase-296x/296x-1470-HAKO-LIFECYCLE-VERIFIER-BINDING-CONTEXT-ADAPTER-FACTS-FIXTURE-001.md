@@ -24,7 +24,6 @@ Create:
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/binding-context-adapter-verifier-result-v0.json
-tools/checks/rust_lifecycle_binding_context_adapter_verifier_guard.sh
 ```
 
 The fixture must verify:
@@ -43,7 +42,6 @@ target-neutral adapter facts stay policy-free
 
 ```text
 docs/development/current/main/design/fixtures/rust-lifecycle/binding-context-adapter-verifier-result-v0.json
-tools/checks/rust_lifecycle_binding_context_adapter_verifier_guard.sh
 ```
 
 ## Result
@@ -83,7 +81,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_binding_context_adapter_verifier_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -32,7 +32,6 @@ hako_source:
   lang/src/compiler/lib/string_corridor_name_vocabulary.hako
 
 parity_gate:
-  tools/checks/rust_lifecycle_mirbuilder_string_corridor_name_vocabulary_parity_gate.sh
 
 adoption_fixture:
   docs/development/current/main/design/fixtures/rust-lifecycle/

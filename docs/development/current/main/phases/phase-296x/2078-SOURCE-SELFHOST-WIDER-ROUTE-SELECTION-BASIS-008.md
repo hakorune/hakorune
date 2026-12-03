@@ -50,10 +50,7 @@ nearest_unexhausted_parent_lane_basis_selected = 1
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_domain_object_id_lane_guard.sh \
-  post_domain_object_id_exhaustion_wider_selection
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_domain_object_id_lane_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Output
 

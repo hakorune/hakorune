@@ -113,6 +113,4 @@ selected_next_action=add_type_abi_route_descriptor_report_boundary_without_chang
 
 ## Guard
 
-```bash
-bash tools/checks/k2_wide_phase296x_mimalloc_source_level_owner_refresh_guard.sh
-```
+注記(CD-1): `tools/checks/k2_wide_phase296x_mimalloc_source_level_owner_refresh_guard.sh`(`628ea6be17`) は退役済み。

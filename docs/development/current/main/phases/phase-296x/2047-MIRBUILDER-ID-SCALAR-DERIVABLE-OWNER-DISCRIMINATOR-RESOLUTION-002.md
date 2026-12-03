@@ -54,6 +54,4 @@ source_selfhost_claim = 0
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_id_scalar_derivable_owner_discriminator_resolution_002_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_id_scalar_derivable_owner_discriminator_resolution_002_guard.sh`(`89ab0e5a73`) は退役済み。

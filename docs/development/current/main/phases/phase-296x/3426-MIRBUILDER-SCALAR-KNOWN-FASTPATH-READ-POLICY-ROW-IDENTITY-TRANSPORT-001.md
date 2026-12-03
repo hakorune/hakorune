@@ -54,9 +54,7 @@ selected_next_card =
 
 ## Guard
 
-```text
-tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_read_policy_row_identity_transport_guard.sh
-```
+注記(CD-1): `tools/checks/rust_lifecycle_mirbuilder_scalar_known_fastpath_read_policy_row_identity_transport_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Result
 

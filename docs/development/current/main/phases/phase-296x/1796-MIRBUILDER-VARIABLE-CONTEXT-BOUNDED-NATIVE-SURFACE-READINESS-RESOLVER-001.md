@@ -6,7 +6,6 @@ Scope: Resolve whether the adopted VariableContext native surface is ready for b
 Related:
   - docs/development/current/main/phases/phase-296x/1795-MIRBUILDER-VARIABLE-CONTEXT-REFERENCE-PROJECTION-CONTRACT-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-bounded-native-surface-readiness-resolution-v0.json
-  - tools/checks/rust_lifecycle_variable_context_bounded_native_surface_readiness_guard.sh
 ---
 
 # MIRBUILDER-VARIABLE-CONTEXT-BOUNDED-NATIVE-SURFACE-READINESS-RESOLVER-001

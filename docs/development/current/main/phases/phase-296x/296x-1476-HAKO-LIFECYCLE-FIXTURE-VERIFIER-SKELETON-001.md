@@ -39,10 +39,7 @@ variable-context-adapter-verifier-result-v0.json
 
 ## Output
 
-```text
-tools/rust_lifecycle/verify_lifecycle_fixture.py
-tools/checks/rust_lifecycle_fixture_verifier_skeleton_guard.sh
-```
+注記(CD-1): `tools/rust_lifecycle/verify_lifecycle_fixture.py`(`89ab0e5a73`)・`tools/checks/rust_lifecycle_fixture_verifier_skeleton_guard.sh`(`89ab0e5a73`) は退役済み。
 
 ## Result
 
@@ -83,7 +80,6 @@ backend_behavior_changed=0
 Checks:
 
 ```bash
-bash tools/checks/rust_lifecycle_fixture_verifier_skeleton_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

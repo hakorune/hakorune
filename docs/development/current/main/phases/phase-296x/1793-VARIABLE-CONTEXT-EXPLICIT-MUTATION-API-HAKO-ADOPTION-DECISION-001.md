@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-296x/1792-MIRBUILDER-VARIABLE-CONTEXT-ROUTE-MATRIX-RERUN-002.md
   - docs/development/current/main/phases/phase-296x/1791-MIRBUILDER-VARIABLE-CONTEXT-EXPLICIT-MUTATION-API-PROJECTION-001.md
   - docs/development/current/main/design/fixtures/rust-lifecycle/variable-context-explicit-mutation-api-hako-adoption-decision-v0.json
-  - tools/checks/rust_lifecycle_variable_context_explicit_mutation_api_hako_adoption_decision_guard.sh
 ---
 
 # VARIABLE-CONTEXT-EXPLICIT-MUTATION-API-HAKO-ADOPTION-DECISION-001
@@ -40,10 +39,6 @@ Native source owner evidence:
 ```text
 apps/lib/hakorune_mir_builder/variable_context.hako
 apps/lib/hakorune_mir_builder/carrier_info.hako
-tools/checks/rust_mirbuilder_variable_context_native_simple_map_guard.sh
-tools/checks/rust_mirbuilder_variable_context_native_snapshot_restore_guard.sh
-tools/checks/rust_mirbuilder_carrier_info_native_snapshot_guard.sh
-tools/checks/rust_lifecycle_variable_context_explicit_mutation_api_projection_guard.sh
 ```
 
 ## Decision
