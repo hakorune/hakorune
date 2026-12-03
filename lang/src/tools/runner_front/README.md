@@ -6,7 +6,6 @@ Purpose
 
 Notes (AOT / Single‑EXE)
 - 本モジュールは将来、単一の hakorune.exe に内蔵（AOT）され、同一プロセス内で呼び出されます。
-- 開発時は tools/front_exe/runner_front.sh をゲートONで差し替え可能（1行契約の互換を維持）。
 
 Responsibilities
 - Parse CLI/ENV relevant to backend/mode/entry.

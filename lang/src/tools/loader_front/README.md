@@ -24,4 +24,3 @@ TTL
 
 Notes (AOT / Single‑EXE)
 - 将来的に単一exeに内蔵（AOT）され、ENV反映→通常ロード継続を同一プロセスで行います。
-- 開発時は tools/front_exe/loader_front.sh をゲートONで差し替え可能です。

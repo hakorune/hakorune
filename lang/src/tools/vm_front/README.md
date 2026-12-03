@@ -9,7 +9,6 @@ Responsibilities
 
 Notes (AOT / Single‑EXE)
 - 将来的に単一exeに内蔵（AOT）され、同一プロセスで前段整流を行います。
-- 開発時は tools/front_exe/vm_front.sh をゲートONで差し替え可能です。
 
 Inputs/Outputs
 - Input: small JSON describing callsite/callee
