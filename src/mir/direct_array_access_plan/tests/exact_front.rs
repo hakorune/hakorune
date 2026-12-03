@@ -14,7 +14,7 @@ fn refresh_records_checked_load_and_store_plans_from_array_routes() {
     block.add_instruction(method_call(Some(5), "ArrayBox", "get", 2, vec![1]));
     block.add_instruction(array_set(1, Some(6), 2, 1, 3));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(&mut function, array_get_i64_key(0, 1, 2, 1, 5));
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 2);
     let load = &function.metadata.direct_array_access_plans[0];
@@ -65,7 +65,18 @@ fn refresh_records_checked_load_and_store_plans_from_direct_array_i64_routes() {
     block.add_instruction(method_call(Some(5), "DirectArrayI64", "get", 2, vec![1]));
     block.add_instruction(array_set(1, Some(6), 2, 1, 3));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(
+        &mut function,
+        array_get(
+            "DirectArrayI64",
+            GenericMethodKeyRoute::I64Const,
+            0,
+            1,
+            2,
+            1,
+            5,
+        ),
+    );
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 2);
     let load = &function.metadata.direct_array_access_plans[0];

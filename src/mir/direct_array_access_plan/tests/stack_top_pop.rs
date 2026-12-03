@@ -44,7 +44,18 @@ fn refresh_records_stack_top_pop_load_and_store_as_branchless_proved_unchecked_p
     body.add_instruction(method_call(Some(14), "ArrayBox", "get", 3, vec![13]));
     body.add_instruction(array_set(1, Some(15), 4, 14, 5));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(
+        &mut function,
+        array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            1,
+            2,
+            3,
+            13,
+            14,
+        ),
+    );
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 2);
     let load = &function.metadata.direct_array_access_plans[0];
@@ -118,7 +129,18 @@ fn refresh_records_stack_top_pop_load_after_zero_lt_top_guard() {
     });
     body.add_instruction(method_call(Some(14), "ArrayBox", "get", 3, vec![13]));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(
+        &mut function,
+        array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            1,
+            2,
+            3,
+            13,
+            14,
+        ),
+    );
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 1);
     let load = &function.metadata.direct_array_access_plans[0];
@@ -175,7 +197,18 @@ fn refresh_reads_branch_instruction_when_terminator_is_absent() {
     });
     body.add_instruction(method_call(Some(14), "ArrayBox", "get", 3, vec![13]));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(
+        &mut function,
+        array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            1,
+            2,
+            3,
+            13,
+            14,
+        ),
+    );
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 1);
     let load = &function.metadata.direct_array_access_plans[0];
@@ -242,7 +275,18 @@ fn refresh_records_stack_top_pop_load_from_phi_guard() {
     });
     body.add_instruction(method_call(Some(27), "ArrayBox", "get", 3, vec![26]));
 
-    refresh_direct_array_plans(&mut function);
+    refresh_direct_array_plans_with_load(
+        &mut function,
+        array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            2,
+            3,
+            3,
+            26,
+            27,
+        ),
+    );
 
     assert_eq!(function.metadata.direct_array_access_plans.len(), 1);
     let load = &function.metadata.direct_array_access_plans[0];

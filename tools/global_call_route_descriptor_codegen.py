@@ -70,6 +70,16 @@ def parse_global_call_proof_rows() -> list[dict[str, str]]:
                 ],
             }
         )
+    # Older MIR JSON can still carry this proof. Keep the C reader's descriptor
+    # even though the Rust planner no longer produces it.
+    compatibility_row = {
+        "variant": "BoxTypeInspectorDescribe",
+        "proof": "typed_global_call_box_type_inspector_describe",
+        "result_origin": "map_birth",
+        "origin_kind": "ORG_MAP_BIRTH",
+        "definition_owner": "uniform_mir",
+    }
+    rows.insert(variants.index("MirSchemaMapConstructor") + 1, compatibility_row)
     return rows
 
 

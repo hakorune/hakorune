@@ -43,7 +43,6 @@ use crate::mir::{
     global_call_route_plan::GlobalCallRoute,
     hotcore_method_summary::HotCoreMethodSummary,
     inline_plan::InlinePlan,
-    map_lookup_fusion_plan::MapLookupFusionRoute,
     map_repr_plan::{
         LocalI64MapDirectStoragePlan, LocalI64MapEntryValueTrackingPlan,
         LocalMapStorageRealizationPlan, MapReprPlan,
@@ -339,11 +338,6 @@ pub struct FunctionMetadata {
     /// function call; backends must consume this metadata instead of
     /// rediscovering user-box method semantics from raw names.
     pub user_box_method_routes: Vec<UserBoxMethodRoute>,
-
-    /// Metadata-only MapGet/MapHas same-key fusion preflight routes.
-    /// These are derived from `generic_method_routes` and do not change
-    /// lowering; they only pin the exact pair a future plan may consume.
-    pub map_lookup_fusion_routes: Vec<MapLookupFusionRoute>,
 
     /// Backend-consumable same-module helper fusion plans.
     ///

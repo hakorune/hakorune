@@ -79,7 +79,6 @@ mod box_type_inspector_describe;
 mod builder_registry_dispatch;
 mod core;
 mod generic_i64;
-mod hostbridge;
 mod jsonfrag_normalizer;
 mod mir_schema_map_constructor;
 mod pattern_util_local_value_probe;

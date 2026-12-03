@@ -2,10 +2,10 @@ use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::direct_array_access_plan::refresh_function_direct_array_access_plans;
 use crate::mir::function::{
-    DirectStateFieldPlan, DirectStatePlan, TypedObjectFieldPlan,
-    TypedObjectFieldStorage, TypedObjectPlan,
+    DirectStateFieldPlan, DirectStatePlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
+    TypedObjectPlan,
 };
-use crate::mir::generic_method_route_plan::refresh_function_generic_method_routes;
+use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::{
     BasicBlock, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
     MirModule, MirType, ValueId,
@@ -57,10 +57,6 @@ fn direct_exact_hotcore_call_plan() -> DirectExactHotCoreCallPlan {
         summary: "ok",
         failure_reason: None,
     }
-}
-
-fn map_lookup_fusion_route() -> MapLookupFusionRoute {
-    crate::mir::map_lookup_fusion_plan::test_support::same_key_nonzero_json_fixture()
 }
 
 fn typed_object_route_plan() -> TypedObjectPlan {
@@ -137,7 +133,17 @@ fn route_decision_reports_direct_array_selected_route() {
     block.set_terminator(MirInstruction::Return { value: None });
     function.add_block(block);
 
-    refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes = vec![
+        crate::mir::generic_method_route_plan::test_support::array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            0,
+            0,
+            2,
+            1,
+            5,
+        ),
+    ];
     refresh_function_direct_array_access_plans(&mut function);
     refresh_function_route_decisions(&mut function);
 
@@ -151,107 +157,6 @@ fn route_decision_reports_direct_array_selected_route() {
     assert_eq!(decision.fallback_policy, "opportunistic");
     assert_eq!(decision.miss_reason, None);
     assert_eq!(decision.source_plan_kind, "DirectArrayAccessPlan");
-}
-
-#[test]
-fn route_decision_reports_map_lookup_selected_route() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    function
-        .metadata
-        .map_lookup_fusion_routes
-        .push(map_lookup_fusion_route());
-
-    refresh_function_route_decisions(&mut function);
-
-    assert_eq!(function.metadata.route_decisions.len(), 2);
-    let get_decision = &function.metadata.route_decisions[0];
-    assert_eq!(get_decision.site_id, "b4.i10");
-    assert_eq!(get_decision.semantic_op, "MapGet");
-    assert_eq!(get_decision.access_kind, "map_lookup_same_key_get");
-    assert_eq!(get_decision.preferred_route, "map_lookup_const_fold");
-    assert_eq!(get_decision.selected_route, "map_lookup_const_fold");
-    assert_eq!(get_decision.fallback_route, "generic_map_get_helper");
-    assert_eq!(get_decision.fallback_policy, "opportunistic");
-    assert_eq!(get_decision.miss_reason, None);
-    assert_eq!(get_decision.source_plan_kind, "MapLookupFusionRoute");
-    assert_eq!(get_decision.selected_i64_const, Some(7));
-    assert_eq!(get_decision.selected_bool_const, None);
-    assert_eq!(
-        get_decision.proof_ids,
-        vec![
-            "same_receiver_same_i64_key_scalar_get_has",
-            "scalar_i64_nonzero"
-        ]
-    );
-
-    let has_decision = &function.metadata.route_decisions[1];
-    assert_eq!(has_decision.site_id, "b4.i12");
-    assert_eq!(has_decision.semantic_op, "MapHas");
-    assert_eq!(has_decision.access_kind, "map_lookup_same_key_has");
-    assert_eq!(has_decision.preferred_route, "map_lookup_const_fold");
-    assert_eq!(has_decision.selected_route, "map_lookup_const_fold");
-    assert_eq!(has_decision.fallback_route, "generic_map_has_helper");
-    assert_eq!(has_decision.fallback_policy, "opportunistic");
-    assert_eq!(has_decision.miss_reason, None);
-    assert_eq!(has_decision.source_plan_kind, "MapLookupFusionRoute");
-    assert_eq!(has_decision.selected_i64_const, None);
-    assert_eq!(has_decision.selected_bool_const, Some(true));
-}
-
-#[test]
-fn route_decision_reports_map_missing_empty_selected_route() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    let mut block = BasicBlock::new(BasicBlockId::new(0));
-    block.add_instruction(MirInstruction::NewBox {
-        dst: ValueId::new(1),
-        target: crate::mir::ConstructionTarget::Named("MapBox".to_string()),
-        args: vec![],
-    });
-    block.add_instruction(MirInstruction::Const {
-        dst: ValueId::new(2),
-        value: ConstValue::Integer(0),
-    });
-    block.add_instruction(method_call(Some(3), "RuntimeDataBox", "get", 1, vec![2]));
-    function.add_block(block);
-
-    refresh_function_generic_method_routes(&mut function);
-    refresh_function_route_decisions(&mut function);
-
-    assert_eq!(function.metadata.route_decisions.len(), 1);
-    let decision = &function.metadata.route_decisions[0];
-    assert_eq!(decision.site_id, "b0.i2");
-    assert_eq!(decision.semantic_op, "MapGet");
-    assert_eq!(decision.access_kind, "map_missing_empty_get");
-    assert_eq!(decision.preferred_route, "map_get_missing_empty_const_zero");
-    assert_eq!(decision.selected_route, "map_get_missing_empty_const_zero");
-    assert_eq!(decision.fallback_route, "generic_map_runtime_data_load_any");
-    assert_eq!(decision.fallback_policy, "opportunistic");
-    assert_eq!(decision.miss_reason, None);
-    assert_eq!(decision.source_plan_kind, "MapMissingEmptyRoute");
-    assert_eq!(decision.selected_i64_const, Some(0));
-    assert_eq!(decision.selected_bool_const, None);
-    assert_eq!(decision.receiver_box_name.as_deref(), Some("MapBox"));
-    assert!(decision.proof_ids.contains(&"receiver_birth_is_new_mapbox"));
-    assert!(decision.proof_ids.contains(&"i64_const_key"));
-    assert!(decision
-        .proof_ids
-        .contains(&"runtime_data_facade_missing_shape"));
 }
 
 #[test]

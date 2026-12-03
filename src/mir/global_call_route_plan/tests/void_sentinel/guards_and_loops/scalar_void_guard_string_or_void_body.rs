@@ -8,47 +8,6 @@ fn refresh_module_global_call_routes_accepts_scalar_void_guard_in_string_or_void
         Some(ValueId::new(40)),
         vec![ValueId::new(1)],
     );
-    let mut parser = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.read_bool/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(10),
-    );
-    parser.params = vec![ValueId::new(1)];
-    let parser_entry = parser.blocks.get_mut(&BasicBlockId::new(10)).unwrap();
-    parser_entry.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(2),
-        value: ConstValue::Bool(true),
-    });
-    parser_entry.set_terminator(MirInstruction::Branch {
-        condition: ValueId::new(2),
-        then_bb: BasicBlockId::new(11),
-        else_bb: BasicBlockId::new(12),
-        then_edge_args: None,
-        else_edge_args: None,
-    });
-    let mut parser_scalar = BasicBlock::new(BasicBlockId::new(11));
-    parser_scalar.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(3),
-        value: ConstValue::Integer(1),
-    });
-    parser_scalar.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(3)),
-    });
-    let mut parser_null = BasicBlock::new(BasicBlockId::new(12));
-    parser_null.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(4),
-        value: ConstValue::Void,
-    });
-    parser_null.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(4)),
-    });
-    parser.blocks.insert(BasicBlockId::new(11), parser_scalar);
-    parser.blocks.insert(BasicBlockId::new(12), parser_null);
-
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.lower_bool/1".to_string(),
@@ -61,18 +20,23 @@ fn refresh_module_global_call_routes_accepts_scalar_void_guard_in_string_or_void
     callee.params = vec![ValueId::new(1)];
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.extend([
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(2)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "Helper.read_bool/1".to_string(),
-            ))),
-            args: vec![ValueId::new(1)],
-            effects: EffectMask::PURE,
+        MirInstruction::Const {
+            dst: ValueId::new(11),
+            value: ConstValue::Bool(true),
+        },
+        MirInstruction::Const {
+            dst: ValueId::new(12),
+            value: ConstValue::Integer(1),
         },
         MirInstruction::Const {
             dst: ValueId::new(3),
             value: ConstValue::Void,
+        },
+        MirInstruction::Select {
+            dst: ValueId::new(2),
+            cond: ValueId::new(11),
+            then_val: ValueId::new(12),
+            else_val: ValueId::new(3),
         },
         MirInstruction::Compare {
             dst: ValueId::new(4),
@@ -148,9 +112,6 @@ fn refresh_module_global_call_routes_accepts_scalar_void_guard_in_string_or_void
     callee.blocks.insert(BasicBlockId::new(4), false_block);
 
     module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.read_bool/1".to_string(), parser);
     module
         .functions
         .insert("Helper.lower_bool/1".to_string(), callee);

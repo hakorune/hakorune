@@ -136,6 +136,24 @@ pub(crate) fn runtime_data_map_get_mixed_i64_key(
     key: u32,
     result: u32,
 ) -> GenericMethodRoute {
+    runtime_data_map_get_mixed_key(
+        block,
+        instruction_index,
+        receiver,
+        key,
+        result,
+        GenericMethodKeyRoute::I64Const,
+    )
+}
+
+pub(crate) fn runtime_data_map_get_mixed_key(
+    block: u32,
+    instruction_index: usize,
+    receiver: u32,
+    key: u32,
+    result: u32,
+    key_route: GenericMethodKeyRoute,
+) -> GenericMethodRoute {
     route(FixtureSpec {
         block,
         instruction_index,
@@ -143,7 +161,7 @@ pub(crate) fn runtime_data_map_get_mixed_i64_key(
         method: "get",
         arity: 1,
         receiver_origin_box: Some("MapBox"),
-        key_route: Some(GenericMethodKeyRoute::I64Const),
+        key_route: Some(key_route),
         receiver,
         key: Some(key),
         result,
@@ -428,14 +446,34 @@ pub(crate) fn array_get_i64_key(
     key: u32,
     result: u32,
 ) -> GenericMethodRoute {
+    array_get(
+        "ArrayBox",
+        GenericMethodKeyRoute::I64Const,
+        block,
+        instruction_index,
+        receiver,
+        key,
+        result,
+    )
+}
+
+pub(crate) fn array_get(
+    box_name: &str,
+    key_route: GenericMethodKeyRoute,
+    block: u32,
+    instruction_index: usize,
+    receiver: u32,
+    key: u32,
+    result: u32,
+) -> GenericMethodRoute {
     route(FixtureSpec {
         block,
         instruction_index,
-        box_name: "ArrayBox",
+        box_name,
         method: "get",
         arity: 1,
-        receiver_origin_box: Some("ArrayBox"),
-        key_route: Some(GenericMethodKeyRoute::I64Const),
+        receiver_origin_box: Some(box_name),
+        key_route: Some(key_route),
         receiver,
         key: Some(key),
         result,

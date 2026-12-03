@@ -1,11 +1,11 @@
 {
  "schema_version": 1,
  "kind": "MirFunctionMetadataConsumerManifestV1",
- "observed_revision": "2babd5a0dfb01ef73f045350fb5d2672eb418d0b",
+ "observed_revision": "2d8557362a18241dbd61b1ed1b9515ba736d384b",
  "source": {
   "path": "src/mir/function/metadata.rs",
   "anchor": "pub struct FunctionMetadata",
-  "field_count": 95
+  "field_count": 94
  },
  "boundary": {
   "start": "src/mir/function/metadata.rs::FunctionMetadata stored fields",
@@ -345,7 +345,6 @@
      "src/mir/builder/types/map_value.rs",
      "src/mir/builder/utils/boxcall_emit.rs",
      "src/mir/extern_call_route_plan/route.rs",
-     "src/mir/global_call_route_plan/box_type_inspector_describe_body.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/global_call_route_plan/value_type_publish.rs",
      "src/mir/passes/callsite_canonicalize/pass.rs",
@@ -369,7 +368,7 @@
      "src/mir/builder/array_element_write.rs:118:value_types",
      "src/mir/builder/calls/guard.rs:28:value_types"
     ],
-    "count": 41,
+    "count": 40,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -434,7 +433,6 @@
      "src/mir/extern_call_route_plan/route.rs",
      "src/mir/generic_method_route_facts.rs",
      "src/mir/generic_method_route_plan/origin_inference.rs",
-     "src/mir/global_call_route_plan/box_type_inspector_describe_body.rs",
      "src/mir/global_call_route_plan/generic_i64_body/refine.rs",
      "src/mir/global_call_route_plan/generic_i64_body/value_class.rs",
      "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs",
@@ -476,7 +474,7 @@
      "src/mir/array_receiver_proof.rs:132:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 97
+    "count": 96
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -747,7 +745,7 @@
      "src/runner/mir_json_emit/route_metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/route_metadata.rs:83:same_module_definition_plans"
+     "src/runner/mir_json_emit/route_metadata.rs:74:same_module_definition_plans"
     ],
     "count": 1
    },
@@ -1784,7 +1782,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:208:direct_exact_hotcore_call_plans"
+     "src/mir/function/metadata.rs:207:direct_exact_hotcore_call_plans"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2134,20 +2132,17 @@
    "class": "SemanticFacts",
    "producer": {
     "owners": [
-     "src/mir/generic_method_route_plan/flow_origin.rs",
      "src/mir/global_call_route_plan/generic_string_corridor.rs",
      "src/mir/string_corridor.rs"
     ],
     "anchors": [
-     "src/mir/generic_method_route_plan/flow_origin.rs:118:string_corridor_facts",
      "src/mir/global_call_route_plan/generic_string_corridor.rs:37:string_corridor_facts"
     ],
-    "count": 3,
+    "count": 2,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
-     "src/mir/generic_method_route_plan/flow_origin.rs",
      "src/mir/global_call_route_plan/generic_string_corridor.rs",
      "src/mir/passes/string_corridor_sink/retained_len.rs",
      "src/mir/passes/string_corridor_sink/shared.rs",
@@ -2158,10 +2153,9 @@
      "src/mir/string_corridor_relation.rs"
     ],
     "anchors": [
-     "src/mir/generic_method_route_plan/flow_origin.rs:83:string_corridor_facts",
      "src/mir/global_call_route_plan/generic_string_corridor.rs:37:string_corridor_facts"
     ],
-    "count": 9
+    "count": 8
    },
    "backend_consumer": {
     "role": "none",
@@ -2265,7 +2259,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:241:string_corridor_relations"
+     "src/mir/function/metadata.rs:240:string_corridor_relations"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -2972,7 +2966,7 @@
      "src/mir/user_box_method_route_plan/value_type_publish.rs"
     ],
     "anchors": [
-     "src/mir/generic_method_route_plan.rs:249:generic_method_routes"
+     "src/mir/generic_method_route_plan.rs:131:generic_method_routes"
     ],
     "count": 5,
     "kind": "observed_mutation"
@@ -2989,8 +2983,6 @@
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/global_call_route_plan/void_side_effect_body.rs",
      "src/mir/hotcore_method_summary.rs",
-     "src/mir/map_lookup_fusion_plan.rs",
-     "src/mir/map_missing_empty_route_plan.rs",
      "src/mir/map_repr_plan/candidates.rs",
      "src/mir/map_repr_plan/refresh.rs",
      "src/mir/same_module_body_shape.rs",
@@ -3003,7 +2995,7 @@
      "src/mir/array_element_write.rs:124:generic_method_routes",
      "src/mir/direct_array_access_plan.rs:7:generic_method_routes"
     ],
-    "count": 19
+    "count": 17
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3074,7 +3066,7 @@
     ],
     "anchors": [
      "src/mir/direct_array_access_plan.rs:456:direct_array_access_plans",
-     "src/mir/route_decision/mod.rs:206:direct_array_access_plans"
+     "src/mir/route_decision/mod.rs:120:direct_array_access_plans"
     ],
     "count": 3
    },
@@ -3126,7 +3118,7 @@
     ],
     "anchors": [
      "src/mir/route_decision/hotcore.rs:12:route_decisions",
-     "src/mir/route_decision/mod.rs:251:route_decisions"
+     "src/mir/route_decision/mod.rs:134:route_decisions"
     ],
     "count": 3,
     "kind": "observed_mutation"
@@ -3139,7 +3131,7 @@
     ],
     "anchors": [
      "src/mir/route_decision/hotcore.rs:10:route_decisions",
-     "src/mir/route_decision/mod.rs:251:route_decisions"
+     "src/mir/route_decision/mod.rs:134:route_decisions"
     ],
     "count": 3
    },
@@ -3262,7 +3254,7 @@
     ],
     "anchors": [
      "src/host_providers/mir_builder.rs:484:global_call_routes",
-     "src/mir/generic_method_route_plan/flow_origin.rs:465:global_call_routes"
+     "src/mir/generic_method_route_plan/flow_origin.rs:241:global_call_routes"
     ],
     "count": 6,
     "kind": "observed_mutation"
@@ -3285,7 +3277,7 @@
     ],
     "anchors": [
      "src/host_providers/mir_builder.rs:484:global_call_routes",
-     "src/mir/generic_method_route_plan/flow_origin.rs:131:global_call_routes"
+     "src/mir/generic_method_route_plan/flow_origin.rs:191:global_call_routes"
     ],
     "count": 13
    },
@@ -3336,7 +3328,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:551:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:540:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3348,7 +3340,7 @@
     ],
     "anchors": [
      "src/mir/global_call_route_plan/value_type_publish.rs:100:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:551:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:540:builtin_global_call_routes"
     ],
     "count": 2
    },
@@ -3419,7 +3411,7 @@
     ],
     "anchors": [
      "src/mir/direct_exact_hotcore_call_plan.rs:8:user_box_method_routes",
-     "src/mir/generic_method_route_plan/flow_origin.rs:449:user_box_method_routes"
+     "src/mir/generic_method_route_plan/flow_origin.rs:225:user_box_method_routes"
     ],
     "count": 13
    },
@@ -3457,65 +3449,6 @@
      "src/runner/mir_json_emit/route_metadata.rs:50:user_box_method_routes"
     ],
     "count": 2
-   },
-   "verification_kind": "static_owner_file",
-   "caller_state": "live",
-   "retire_when": "retain until the owning production consumer is retired or replaced with parity and caller-zero evidence"
-  },
-  {
-   "field": "map_lookup_fusion_routes",
-   "class": "LoweringRoutes",
-   "producer": {
-    "owners": [
-     "src/mir/map_lookup_fusion_plan.rs"
-    ],
-    "anchors": [
-     "src/mir/map_lookup_fusion_plan.rs:254:map_lookup_fusion_routes"
-    ],
-    "count": 1,
-    "kind": "observed_mutation"
-   },
-   "production_consumer": {
-    "owners": [
-     "src/mir/map_lookup_fusion_plan.rs",
-     "src/mir/route_decision/mod.rs"
-    ],
-    "anchors": [
-     "src/mir/map_lookup_fusion_plan.rs:254:map_lookup_fusion_routes",
-     "src/mir/route_decision/mod.rs:213:map_lookup_fusion_routes"
-    ],
-    "count": 2
-   },
-   "backend_consumer": {
-    "role": "selected_observed",
-    "evidence": {
-     "owners": [
-      "lang/c-abi/shims/hako_llvmc_ffi_map_lookup_fusion_metadata.inc"
-     ],
-     "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_map_lookup_fusion_metadata.inc:159:map_lookup_fusion_routes"
-     ],
-     "count": 1
-    }
-   },
-   "reference_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "non_selected_consumer": {
-    "owners": [],
-    "anchors": [],
-    "count": 0
-   },
-   "egress": {
-    "owners": [
-     "src/runner/mir_json_emit/route_metadata.rs"
-    ],
-    "anchors": [
-     "src/runner/mir_json_emit/route_metadata.rs:60:map_lookup_fusion_routes"
-    ],
-    "count": 1
    },
    "verification_kind": "static_owner_file",
    "caller_state": "live",
@@ -3570,7 +3503,7 @@
      "src/runner/mir_json_emit/route_metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/route_metadata.rs:70:same_module_fusion_plans"
+     "src/runner/mir_json_emit/route_metadata.rs:61:same_module_fusion_plans"
     ],
     "count": 1
    },
@@ -5675,7 +5608,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:544:exact_numeric_runtime_check_contracts"
+     "src/mir/function/metadata.rs:538:exact_numeric_runtime_check_contracts"
     ],
     "count": 1,
     "kind": "default_carrier"
@@ -5734,7 +5667,7 @@
      "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/mir/function/metadata.rs:548:exact_numeric_field_contract_proofs"
+     "src/mir/function/metadata.rs:542:exact_numeric_field_contract_proofs"
     ],
     "count": 1,
     "kind": "default_carrier"

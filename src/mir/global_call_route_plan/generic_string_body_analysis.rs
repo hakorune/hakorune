@@ -1,21 +1,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
+use crate::mir::{Callee, MirFunction, MirInstruction, ValueId};
 
 use super::generic_string_facts::{
     update_generic_pure_string_return_param_values, GenericPureValueClass,
 };
 use super::generic_string_reject::GenericPureStringReject;
-use super::model::{GlobalCallTargetFacts, GlobalCallTargetShapeReason};
+use super::model::GlobalCallTargetShapeReason;
 
-mod call_transfer;
 mod value_transfer;
 
 pub(super) struct GenericPureStringAnalysisContext<'a> {
     pub(super) function: &'a MirFunction,
-    pub(super) block: BasicBlockId,
-    pub(super) instruction_index: usize,
-    pub(super) targets: &'a BTreeMap<String, GlobalCallTargetFacts>,
     pub(super) values: &'a mut BTreeMap<ValueId, GenericPureValueClass>,
     pub(super) has_string_surface: &'a mut bool,
     pub(super) has_void_sentinel_const: &'a mut bool,
@@ -25,10 +21,7 @@ pub(super) struct GenericPureStringAnalysisContext<'a> {
 
 pub(super) fn generic_pure_string_instruction_reject_reason(
     function: &MirFunction,
-    block: BasicBlockId,
-    instruction_index: usize,
     instruction: &MirInstruction,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
     values: &mut BTreeMap<ValueId, GenericPureValueClass>,
     return_param_values: &mut BTreeSet<ValueId>,
     has_string_surface: &mut bool,
@@ -39,9 +32,6 @@ pub(super) fn generic_pure_string_instruction_reject_reason(
     update_generic_pure_string_return_param_values(instruction, return_param_values, changed);
     let mut ctx = GenericPureStringAnalysisContext {
         function,
-        block,
-        instruction_index,
-        targets,
         values,
         has_string_surface,
         has_void_sentinel_const,
@@ -64,9 +54,21 @@ pub(super) fn generic_pure_string_instruction_reject_reason(
                 instruction,
             )
         }
-        MirInstruction::LegacyCallV0 { .. } => {
-            call_transfer::generic_pure_string_call_reject_reason(&mut ctx, instruction)
-        }
+        MirInstruction::LegacyCallV0 {
+            callee: Some(Callee::Extern(_)),
+            ..
+        } => Some(GenericPureStringReject::new(
+            GlobalCallTargetShapeReason::GenericStringUnsupportedExternCall,
+        )),
+        MirInstruction::LegacyCallV0 {
+            callee: Some(Callee::Method { .. }),
+            ..
+        } => Some(GenericPureStringReject::new(
+            GlobalCallTargetShapeReason::GenericStringUnsupportedMethodCall,
+        )),
+        MirInstruction::LegacyCallV0 { .. } => Some(GenericPureStringReject::new(
+            GlobalCallTargetShapeReason::GenericStringUnsupportedCall,
+        )),
         MirInstruction::Branch { .. }
         | MirInstruction::Jump { .. }
         | MirInstruction::Return { .. }

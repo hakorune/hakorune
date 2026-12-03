@@ -2356,7 +2356,7 @@ Bounded reader checkpoint (static inspection at the Step1 substrate):
 | Published static view / V4 | Static view currently stops the two new forms before artifact; V4 `physical_program_json.rs` returns instruction-unsupported. v2 C admission/emission remains open. |
 | Interpreter / WASM | Named-only NewBox arm excludes IntrinsicMap; unsupported-instruction terminal handles it and the new write. No backend expansion. |
 | Map content observation | `value_representation_fact.rs` invalidates receiver-origin collection facts at a write, including aliases; focused mutation evidence belongs to the substrate commit. |
-| Named origin observers | `map_missing_empty_route_plan.rs` requires Named MapBox; ordered-map and generic flow origins retain Named/metadata logic. These are not intrinsic admission authorities; stale plans and metadata-fed consumers still require cutover validation. |
+| Named origin observers | Ordered-map and generic flow origins retain Named/metadata logic. These are not intrinsic admission authorities; stale plans and metadata-fed consumers still require cutover validation. |
 
 This checkpoint covers the listed product/reader edges only. It does not close
 every wildcard observer, stale compatibility plan, C region shortcut or exported

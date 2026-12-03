@@ -1,8 +1,5 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
-use crate::mir::global_call_route_plan::{
-    GlobalCallRoute, GlobalCallRouteSite, GlobalCallTargetFacts, GlobalCallTargetShape,
-};
 use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType};
 
 fn method_call(
@@ -58,31 +55,6 @@ fn make_function() -> MirFunction {
     )
 }
 
-fn route_for<'a>(
-    function: &'a MirFunction,
-    box_name: &str,
-    method: &str,
-    result: Option<u32>,
-) -> &'a GenericMethodRoute {
-    let result_value = result.map(ValueId::new);
-    function
-            .metadata
-            .generic_method_routes
-            .iter()
-            .find(|route| {
-                route.box_name() == box_name
-                    && route.method() == method
-                    && route.result_value() == result_value
-            })
-            .unwrap_or_else(|| {
-                panic!(
-                    "missing generic method route box={box_name} method={method} result={result_value:?}"
-                )
-            })
-}
-
 mod core_routes;
 mod map_set_routes;
-mod scalar_proof;
-mod string_routes;
 mod tail;

@@ -1,13 +1,7 @@
 use super::*;
 
 #[test]
-fn refresh_module_global_call_routes_accepts_unknown_return_void_sentinel_body() {
-    let mut module = MirModule::new("global_call_unknown_return_void_sentinel_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.slice_or_null/1",
-        Some(ValueId::new(20)),
-        vec![ValueId::new(1)],
-    );
+fn return_profile_recognizes_unknown_return_void_sentinel() {
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.slice_or_null/1".to_string(),
@@ -85,26 +79,10 @@ fn refresh_module_global_call_routes_accepts_unknown_return_void_sentinel_body()
     });
     callee.blocks.insert(BasicBlockId::new(1), void_block);
     callee.blocks.insert(BasicBlockId::new(2), text_block);
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.slice_or_null/1".to_string(), callee);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
+    assert!(
+        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &callee,
+            &std::collections::BTreeMap::new(),
+        )
     );
-    assert_eq!(route.target_shape_reason(), None);
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_generic_string_or_void_sentinel"
-    );
-    assert_eq!(route.return_shape(), Some("string_handle_or_null"));
 }

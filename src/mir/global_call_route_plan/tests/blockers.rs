@@ -71,6 +71,7 @@ fn refresh_module_global_call_routes_propagates_return_child_blocker_transitivel
     wrapper_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId::new(1)),
     });
+    crate::mir::global_call_route_plan::test_support::add_void_return_alternative(&mut wrapper);
     let map = MirFunction::new(
         FunctionSignature {
             name: "Helper.map/0".to_string(),
@@ -422,6 +423,22 @@ fn refresh_module_global_call_routes_accepts_same_module_map_get_return() {
         .insert("Helper.lookup/2".to_string(), lookup);
 
     crate::mir::generic_method_route_plan::refresh_module_generic_method_routes(&mut module);
+    module
+        .functions
+        .get_mut("OrderedMapBox.get/1")
+        .unwrap()
+        .metadata
+        .generic_method_routes
+        .push(
+            crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_mixed_key(
+                0,
+                1,
+                2,
+                1,
+                3,
+                crate::mir::generic_method_route_facts::GenericMethodKeyRoute::UnknownAny,
+            ),
+        );
     refresh_module_global_call_routes(&mut module);
     crate::mir::user_box_method_route_plan::refresh_module_user_box_method_routes(&mut module);
 
@@ -455,8 +472,20 @@ fn refresh_module_global_call_routes_accepts_same_module_map_get_return() {
 #[test]
 fn refresh_module_global_call_routes_accepts_map_handle_child_field_get_string_body() {
     let mut module = MirModule::new("global_call_map_child_field_get_string_test".to_string());
-    let caller =
+    let mut caller =
         make_function_with_global_call_args("Helper.get_value/0", Some(ValueId::new(7)), vec![]);
+
+    caller
+        .blocks
+        .get_mut(&BasicBlockId::new(0))
+        .unwrap()
+        .add_instruction(MirInstruction::Call(
+            crate::mir::definitions::MirCall::global(
+                Some(ValueId::new(8)),
+                crate::mir::test_global_target("Helper.make_map/0".to_string()),
+                vec![],
+            ),
+        ));
 
     let mut make_map = MirFunction::new(
         FunctionSignature {
@@ -491,17 +520,11 @@ fn refresh_module_global_call_routes_accepts_map_handle_child_field_get_string_b
         .value_types
         .insert(ValueId::new(2), MirType::String);
     let get_value_entry = get_value.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    get_value_entry
-        .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(1)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "Helper.make_map/0".to_string(),
-            ))),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
+    get_value_entry.add_instruction(MirInstruction::NewBox {
+        dst: ValueId::new(1),
+        target: crate::mir::ConstructionTarget::Named("MapBox".to_string()),
+        args: vec![],
+    });
     get_value_entry.instructions.push(MirInstruction::FieldGet {
         dst: ValueId::new(2),
         base: ValueId::new(1),
@@ -522,7 +545,7 @@ fn refresh_module_global_call_routes_accepts_map_handle_child_field_get_string_b
 
     refresh_module_global_call_routes(&mut module);
 
-    let child_route = module.functions["Helper.get_value/0"]
+    let child_route = module.functions["main"]
         .metadata
         .global_call_routes
         .iter()

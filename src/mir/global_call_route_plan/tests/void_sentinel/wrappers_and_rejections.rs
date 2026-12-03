@@ -1,18 +1,12 @@
 use super::*;
 
 #[test]
-fn void_or_string_wrappers_preserve_return_shape() {
+fn void_or_string_wrappers_profile_preserves_passthrough() {
     for (case_name, module_name, return_type) in [
 ("refresh_module_global_call_routes_accepts_unknown_return_string_or_void_wrapper", "global_call_unknown_return_string_or_void_test", MirType::Unknown),
 ("refresh_module_global_call_routes_accepts_string_typed_string_or_void_passthrough_wrapper", "global_call_string_typed_string_or_void_wrapper_test", MirType::String),
 ] {
 println!("case: {case_name}");
-let mut module = MirModule::new(module_name.to_string());
-let caller = make_function_with_global_call_args(
-    "Helper.methodize/1",
-    Some(ValueId::new(20)),
-    vec![ValueId::new(1)],
-);
 let mut callee = MirFunction::new(
     FunctionSignature {
         name: "Helper.methodize/1".to_string(),
@@ -79,47 +73,14 @@ callee.blocks.insert(BasicBlockId::new(2), child_or_null);
 callee.blocks.insert(BasicBlockId::new(3), child_return);
 callee.blocks.insert(BasicBlockId::new(4), void_return);
 
-let mut child = MirFunction::new(
-    FunctionSignature {
-        name: "Helper.child/1".to_string(),
-        params: vec![MirType::Unknown],
-        return_type: MirType::String,
-        effects: EffectMask::PURE,
-    },
-    BasicBlockId::new(0),
-);
-child.params = vec![ValueId::new(1)];
-let child_block = child.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-child_block.instructions.push(MirInstruction::Const {
-    dst: ValueId::new(2),
-    value: ConstValue::String("ok".to_string()),
-});
-child_block.set_terminator(MirInstruction::Return {
-    value: Some(ValueId::new(2)),
-});
-
-module.functions.insert("main".to_string(), caller);
-module
-    .functions
-    .insert("Helper.methodize/1".to_string(), callee);
-module.functions.insert("Helper.child/1".to_string(), child);
-
-refresh_module_global_call_routes(&mut module);
-
-let route = &module.functions["main"].metadata.global_call_routes[0];
-assert_eq!(
-    route.target_shape(),
-    None,
-    "reason={:?} blocker={:?}/{:?}",
-    route.target_shape_reason(),
-    route.target_shape_blocker_symbol(),
-    route.target_shape_blocker_reason()
-);
-assert_eq!(
-    route.proof(),
-    "typed_global_call_generic_string_or_void_sentinel"
-);
-assert_eq!(route.return_shape(), Some("string_handle_or_null"));
+assert!(crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+    &callee,
+    &std::collections::BTreeMap::from([(
+        "Helper.child/1".to_string(),
+        crate::mir::global_call_route_plan::test_support::target_facts("Helper.child/1", 1, MirType::String, crate::mir::global_call_route_plan::test_support::Target::String),
+    )]),
+));
+assert!(!crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(&callee, &std::collections::BTreeMap::new()));
 }
 }
 
@@ -267,7 +228,7 @@ fn refresh_module_global_call_routes_accepts_bool_not_in_string_or_void_body() {
 }
 
 #[test]
-fn refresh_module_global_call_routes_accepts_string_concat_loop_with_env_set() {
+fn refresh_module_global_call_routes_accepts_string_concat_loop() {
     let mut module = MirModule::new("global_call_string_concat_loop_profile_test".to_string());
     let caller = make_function_with_global_call_args(
         "Helper.concat_loop_or_null/0",
@@ -285,21 +246,6 @@ fn refresh_module_global_call_routes_accepts_string_concat_loop_with_env_set() {
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.extend([
-        MirInstruction::Const {
-            dst: ValueId::new(1),
-            value: ConstValue::String("HAKO_STAGEB_USING_DEPTH".to_string()),
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(2),
-            value: ConstValue::String("0".to_string()),
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(3)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern("env.set/2".to_string())),
-            args: vec![ValueId::new(1), ValueId::new(2)],
-            effects: EffectMask::IO,
-        },
         MirInstruction::Const {
             dst: ValueId::new(4),
             value: ConstValue::String(String::new()),

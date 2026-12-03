@@ -1,124 +1,89 @@
 use super::*;
 
-
 #[test]
 fn void_sentinel_route_reports_the_blocking_child() {
-    for (case_name, module_name, blocker_symbol, condition, when_true, check_tier) in [
-        (
-            "refresh_module_global_call_routes_marks_void_sentinel_child_blocker",
-            "global_call_void_sentinel_child_test",
-            "Helper.flag/0",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(1)),
-                func: ValueId::INVALID,
-                callee: Some(Callee::Global(crate::mir::test_global_target(
-                    "Helper.flag/0".to_string(),
-                ))),
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
-            MirInstruction::Const {
-                dst: ValueId::new(2),
-                value: ConstValue::String("ok".to_string()),
-            },
-            true,
-        ),
-        (
-            "refresh_module_global_call_routes_marks_void_sentinel_return_child_blocker",
-            "global_call_void_sentinel_return_child_test",
-            "Helper.pending/0",
-            MirInstruction::Const {
-                dst: ValueId::new(1),
-                value: ConstValue::Bool(true),
-            },
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(2)),
-                func: ValueId::INVALID,
-                callee: Some(Callee::Global(crate::mir::test_global_target(
-                    "Helper.pending/0".to_string(),
-                ))),
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
-            false,
-        ),
-    ] {
-        println!("case: {case_name}");
-        let mut module = MirModule::new(module_name.to_string());
-        let caller = make_function_with_global_call_args(
-            "Helper.maybe_text/0",
-            Some(ValueId::new(7)),
-            vec![],
-        );
-        let mut callee = MirFunction::new(
-            FunctionSignature {
-                name: "Helper.maybe_text/0".to_string(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        );
-        let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-        entry.instructions.push(condition);
-        entry.set_terminator(MirInstruction::Branch {
-            condition: ValueId::new(1),
-            then_bb: BasicBlockId::new(1),
-            else_bb: BasicBlockId::new(2),
-            then_edge_args: None,
-            else_edge_args: None,
-        });
-        let mut text_block = BasicBlock::new(BasicBlockId::new(1));
-        text_block.instructions.push(when_true);
-        text_block.set_terminator(MirInstruction::Return {
-            value: Some(ValueId::new(2)),
-        });
-        let mut void_block = BasicBlock::new(BasicBlockId::new(2));
-        void_block.instructions.push(MirInstruction::Const {
-            dst: ValueId::new(3),
-            value: ConstValue::Void,
-        });
-        void_block.set_terminator(MirInstruction::Return {
-            value: Some(ValueId::new(3)),
-        });
-        let pending = MirFunction::new(
-            FunctionSignature {
-                name: blocker_symbol.to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        );
-        callee.blocks.insert(BasicBlockId::new(1), text_block);
-        callee.blocks.insert(BasicBlockId::new(2), void_block);
-        module.functions.insert("main".to_string(), caller);
-        module.functions.insert(blocker_symbol.to_string(), pending);
-        module
-            .functions
-            .insert("Helper.maybe_text/0".to_string(), callee);
+    let module_name = "global_call_void_sentinel_return_child_test";
+    let blocker_symbol = "Helper.pending/0";
+    let condition = MirInstruction::Const {
+        dst: ValueId::new(1),
+        value: ConstValue::Bool(true),
+    };
+    let when_true = MirInstruction::LegacyCallV0 {
+        dst: Some(ValueId::new(2)),
+        func: ValueId::INVALID,
+        callee: Some(Callee::Global(crate::mir::test_global_target(
+            blocker_symbol.to_string(),
+        ))),
+        args: vec![],
+        effects: EffectMask::PURE,
+    };
+    let mut module = MirModule::new(module_name.to_string());
+    let caller =
+        make_function_with_global_call_args("Helper.maybe_text/0", Some(ValueId::new(7)), vec![]);
+    let mut callee = MirFunction::new(
+        FunctionSignature {
+            name: "Helper.maybe_text/0".to_string(),
+            params: vec![],
+            return_type: MirType::Void,
+            effects: EffectMask::PURE,
+        },
+        BasicBlockId::new(0),
+    );
+    let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
+    entry.instructions.push(condition);
+    entry.set_terminator(MirInstruction::Branch {
+        condition: ValueId::new(1),
+        then_bb: BasicBlockId::new(1),
+        else_bb: BasicBlockId::new(2),
+        then_edge_args: None,
+        else_edge_args: None,
+    });
+    let mut text_block = BasicBlock::new(BasicBlockId::new(1));
+    text_block.instructions.push(when_true);
+    text_block.set_terminator(MirInstruction::Return {
+        value: Some(ValueId::new(2)),
+    });
+    let mut void_block = BasicBlock::new(BasicBlockId::new(2));
+    void_block.instructions.push(MirInstruction::Const {
+        dst: ValueId::new(3),
+        value: ConstValue::Void,
+    });
+    void_block.set_terminator(MirInstruction::Return {
+        value: Some(ValueId::new(3)),
+    });
+    let pending = MirFunction::new(
+        FunctionSignature {
+            name: blocker_symbol.to_string(),
+            params: vec![],
+            return_type: MirType::Integer,
+            effects: EffectMask::PURE,
+        },
+        BasicBlockId::new(0),
+    );
+    callee.blocks.insert(BasicBlockId::new(1), text_block);
+    callee.blocks.insert(BasicBlockId::new(2), void_block);
+    module.functions.insert("main".to_string(), caller);
+    module.functions.insert(blocker_symbol.to_string(), pending);
+    module
+        .functions
+        .insert("Helper.maybe_text/0".to_string(), callee);
 
-        refresh_module_global_call_routes(&mut module);
+    refresh_module_global_call_routes(&mut module);
 
-        let route = &module.functions["main"].metadata.global_call_routes[0];
-        assert!(route.target_exists());
-        assert_eq!(route.target_symbol(), Some("Helper.maybe_text/0"));
-        assert_eq!(route.target_return_type(), Some("void".to_string()));
-        assert_eq!(route.target_shape(), None);
-        assert_eq!(
-            route.target_shape_reason(),
-            Some("generic_string_global_target_shape_unknown")
-        );
-        assert_eq!(route.target_shape_blocker_symbol(), Some(blocker_symbol));
-        assert_eq!(
-            route.target_shape_blocker_reason(),
-            Some("generic_string_no_string_surface")
-        );
-        if check_tier {
-            assert_eq!(route.tier(), "Unsupported");
-            assert_eq!(route.reason(), Some("missing_multi_function_emitter"));
-        }
-    }
+    let route = &module.functions["main"].metadata.global_call_routes[0];
+    assert!(route.target_exists());
+    assert_eq!(route.target_symbol(), Some("Helper.maybe_text/0"));
+    assert_eq!(route.target_return_type(), Some("void".to_string()));
+    assert_eq!(route.target_shape(), None);
+    assert_eq!(
+        route.target_shape_reason(),
+        Some("generic_string_global_target_shape_unknown")
+    );
+    assert_eq!(route.target_shape_blocker_symbol(), Some(blocker_symbol));
+    assert_eq!(
+        route.target_shape_blocker_reason(),
+        Some("generic_string_no_string_surface")
+    );
 }
 
 #[test]
@@ -268,137 +233,60 @@ fn string_return_blocker_ignores_direct_string_child_targets() {
 }
 
 #[test]
-fn refresh_module_global_call_routes_uses_direct_child_route_over_void_metadata() {
-    let mut module =
-        MirModule::new("global_call_direct_child_route_over_void_metadata_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.resolve/1",
-        Some(ValueId::new(30)),
-        vec![ValueId::new(1)],
-    );
-
-    let mut child = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.child/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    let child_entry = child.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    child_entry.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(1),
-        value: ConstValue::Bool(true),
-    });
-    child_entry.set_terminator(MirInstruction::Branch {
-        condition: ValueId::new(1),
-        then_bb: BasicBlockId::new(1),
-        else_bb: BasicBlockId::new(2),
-        then_edge_args: None,
-        else_edge_args: None,
-    });
-    let mut child_text_block = BasicBlock::new(BasicBlockId::new(1));
-    child_text_block.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(2),
-        value: ConstValue::String("body".to_string()),
-    });
-    child_text_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(2)),
-    });
-    let mut child_void_block = BasicBlock::new(BasicBlockId::new(2));
-    child_void_block.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(3),
-        value: ConstValue::Void,
-    });
-    child_void_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(3)),
-    });
-    child.blocks.insert(BasicBlockId::new(1), child_text_block);
-    child.blocks.insert(BasicBlockId::new(2), child_void_block);
-
+fn return_profile_follows_copied_child_contract_despite_void_metadata() {
     let mut parent = MirFunction::new(
         FunctionSignature {
-            name: "Helper.resolve/1".to_string(),
-            params: vec![MirType::Unknown],
+            name: "Helper.resolve/0".to_string(),
+            params: vec![],
             return_type: MirType::Unknown,
             effects: EffectMask::PURE,
         },
         BasicBlockId::new(0),
     );
-    parent.params = vec![ValueId::new(10)];
-    let parent_entry = parent.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    parent_entry.instructions.extend([
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(11)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "Helper.child/0".to_string(),
-            ))),
-            args: vec![],
-            effects: EffectMask::PURE,
-        },
-        MirInstruction::Copy {
-            dst: ValueId::new(12),
-            src: ValueId::new(11),
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(13),
-            value: ConstValue::Void,
-        },
-        MirInstruction::Compare {
-            dst: ValueId::new(14),
-            op: CompareOp::Ne,
-            lhs: ValueId::new(12),
-            rhs: ValueId::new(13),
-        },
-    ]);
-    parent_entry.set_terminator(MirInstruction::Branch {
-        condition: ValueId::new(14),
-        then_bb: BasicBlockId::new(1),
-        else_bb: BasicBlockId::new(2),
-        then_edge_args: None,
-        else_edge_args: None,
+    let child = "Helper.child/0";
+    let result = ValueId::new(1);
+    let copied = ValueId::new(2);
+    parent.metadata.value_types.insert(result, MirType::Void);
+    parent.metadata.value_types.insert(copied, MirType::Void);
+    let entry = parent.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
+    entry.add_instruction(MirInstruction::LegacyCallV0 {
+        dst: Some(result),
+        func: ValueId::INVALID,
+        callee: Some(Callee::Global(crate::mir::test_global_target(
+            child.to_string(),
+        ))),
+        args: vec![],
+        effects: EffectMask::PURE,
     });
-    let mut parent_child_block = BasicBlock::new(BasicBlockId::new(1));
-    parent_child_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(12)),
+    entry.add_instruction(MirInstruction::Copy {
+        dst: copied,
+        src: result,
     });
-    let mut parent_fallback_block = BasicBlock::new(BasicBlockId::new(2));
-    parent_fallback_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(10)),
+    entry.set_terminator(MirInstruction::Return {
+        value: Some(copied),
     });
-    parent
-        .blocks
-        .insert(BasicBlockId::new(1), parent_child_block);
-    parent
-        .blocks
-        .insert(BasicBlockId::new(2), parent_fallback_block);
-    parent
-        .metadata
-        .value_types
-        .insert(ValueId::new(11), MirType::Void);
-    parent
-        .metadata
-        .value_types
-        .insert(ValueId::new(12), MirType::Void);
 
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert("Helper.child/0".to_string(), child);
-    module
-        .functions
-        .insert("Helper.resolve/1".to_string(), parent);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(
-        route.target_shape_reason(),
-        Some("generic_string_return_not_string"),
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
+    let facts = |target| {
+        std::collections::BTreeMap::from([(
+            child.to_string(),
+            crate::mir::global_call_route_plan::test_support::target_facts(
+                child,
+                0,
+                MirType::Void,
+                target,
+            ),
+        )])
+    };
+    assert!(
+        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &parent,
+            &facts(crate::mir::global_call_route_plan::test_support::Target::StringOrVoid)
+        )
+    );
+    assert!(
+        !crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &parent,
+            &facts(crate::mir::global_call_route_plan::test_support::Target::Void)
+        )
     );
 }

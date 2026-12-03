@@ -149,23 +149,25 @@ fn refresh_module_global_call_routes_keeps_integer_leaf_on_i64_path() {
 }
 
 #[test]
-fn refresh_module_global_call_routes_does_not_skip_integer_hostbridge_surface() {
-    let mut module = MirModule::new("integer_hostbridge_surface_precheck_test".to_string());
-    let caller =
-        make_function_with_global_call_args("Helper.hostbridge/0", Some(ValueId::new(7)), vec![]);
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert(
-        "Helper.hostbridge/0".to_string(),
-        integer_with_hostbridge_surface(),
+fn integer_hostbridge_surface_retains_string_or_void_return_profile() {
+    let function = integer_with_hostbridge_surface();
+    let no_targets = BTreeMap::new();
+    assert!(
+        super::super::string_return_profile::generic_string_void_sentinel_profile_may_apply(
+            &function,
+            &no_targets,
+        )
     );
-    crate::mir::extern_call_route_plan::refresh_module_extern_call_routes(&mut module);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_generic_string_or_void_sentinel"
+    assert!(
+        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &function,
+            &no_targets
+        )
     );
-    assert_eq!(route.return_shape(), Some("string_handle_or_null"));
+    assert!(
+        !crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
+            &integer_leaf("Helper.count/0", 42),
+            &no_targets
+        )
+    );
 }

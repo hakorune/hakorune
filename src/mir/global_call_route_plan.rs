@@ -13,7 +13,6 @@ use crate::mir::generic_method_route_facts::receiver_origin_box_name;
 use crate::mir::value_origin::build_value_def_map;
 use std::collections::{BTreeMap, BTreeSet};
 
-mod box_type_inspector_describe_body;
 mod builder_registry_dispatch_body;
 mod generic_i64_body;
 mod generic_string_abi;
@@ -39,10 +38,6 @@ mod type_label;
 mod value_type_publish;
 mod void_side_effect_body;
 
-use box_type_inspector_describe_body::{
-    box_type_inspector_describe_body_reject_reason, box_type_inspector_describe_classification,
-    is_box_type_inspector_describe_body_candidate,
-};
 use builder_registry_dispatch_body::{
     builder_registry_dispatch_body_reject_reason, is_builder_registry_dispatch_body_candidate,
 };
@@ -246,12 +241,6 @@ fn classify_global_call_target_shape(
             GlobalCallProof::StaticStringArray,
             GlobalCallReturnContract::ArrayHandle,
         );
-    }
-    if is_box_type_inspector_describe_body_candidate(function) {
-        if let Some(reject) = box_type_inspector_describe_body_reject_reason(function) {
-            return GlobalCallTargetClassification::unknown(reject.reason);
-        }
-        return box_type_inspector_describe_classification();
     }
     if is_mir_schema_map_constructor_body_candidate(function, targets) {
         if let Some(reject) = mir_schema_map_constructor_body_reject_reason(function, targets) {
@@ -597,5 +586,7 @@ fn lookup_global_call_target<'a>(
     targets.get(&canonical)
 }
 
+#[cfg(test)]
+pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;

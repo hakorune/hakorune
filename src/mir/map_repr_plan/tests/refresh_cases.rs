@@ -98,6 +98,9 @@ fn refresh_function_map_repr_plans_emits_local_i64_key_map_shadow_rows() {
     function.add_block(body);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 3, 1, 12, 20),
+    );
     refresh_function_map_repr_plans(&mut function);
 
     let shadow_plans: Vec<_> = function
@@ -177,6 +180,10 @@ fn refresh_function_map_repr_plans_joins_set_receiver_alias_and_later_public_rea
         src: ValueId::new(3),
     });
     entry.add_instruction(method_call(Some(15), "MapBox", "set", 14, vec![3, 12, 13]));
+    entry.add_instruction(MirInstruction::Const {
+        dst: ValueId::new(31),
+        value: ConstValue::String("other key".to_string()),
+    });
 
     let mut body = BasicBlock::new(body_id);
     body.predecessors.insert(entry_id);
@@ -186,10 +193,16 @@ fn refresh_function_map_repr_plans_joins_set_receiver_alias_and_later_public_rea
 
     let mut exit = BasicBlock::new(exit_id);
     exit.predecessors.insert(body_id);
-    exit.add_instruction(method_call(Some(30), "MapBox", "get", 3, vec![12]));
+    exit.add_instruction(method_call(Some(30), "MapBox", "get", 3, vec![31]));
     function.add_block(exit);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 0, 3, 12, 20),
+    );
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::map_get_unknown_key(2, 0, 3, 31, 30),
+    );
     refresh_function_map_repr_plans(&mut function);
 
     let direct_storage_plans = &function.metadata.local_i64_map_direct_storage_plans;
@@ -242,6 +255,9 @@ fn local_fastpath_fact_aggregator_emits_map_scalar_no_publication_get_fact() {
     function.add_block(body);
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.push(
+        crate::mir::generic_method_route_plan::test_support::runtime_data_map_get_scalar_i64_same_key(1, 0, 1, 2, 20),
+    );
     refresh_function_map_repr_plans(&mut function);
     crate::mir::local_fastpath_fact::refresh_function_local_fastpath_facts(&mut function);
 

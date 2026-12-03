@@ -5,6 +5,7 @@ use crate::mir::fastmem_access_plan::{
     FastMemAccessPlan, FastMemAccessPlanKind, FastMemAccessPlanPayload, FastMemAccessPlanStatus,
     FastMemTableAccessPlan, FastMemTableAccessProof,
 };
+use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::{BasicBlockId, Callee, EffectMask, MirInstruction, MirModule, ValueId};
 
@@ -50,6 +51,18 @@ fn build_mir_json_root_emits_direct_array_proof_envelopes() {
     });
 
     crate::mir::generic_method_route_plan::refresh_function_generic_method_routes(&mut function);
+    function.metadata.generic_method_routes.insert(
+        0,
+        crate::mir::generic_method_route_plan::test_support::array_get(
+            "ArrayBox",
+            GenericMethodKeyRoute::UnknownAny,
+            0,
+            0,
+            2,
+            1,
+            5,
+        ),
+    );
     refresh_function_direct_array_access_plans(&mut function);
 
     let mut module = MirModule::new("json_direct_array_proof_envelope_test".to_string());

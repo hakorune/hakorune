@@ -146,8 +146,6 @@ pub(crate) mod local_slot_backend_capability; // exact-numeric local-slot backen
 pub mod loop_api; // Minimal LoopBuilder facade (adapter-ready)
 pub(crate) mod loop_recipe_contract; // Builder-free recursive Loop recipe wire
 pub(crate) mod loop_structural_facts; // resolved source -> portable Loop source binding
-pub mod map_lookup_fusion_plan; // MIR-owned MapGet/MapHas same-key fusion metadata
-pub mod map_missing_empty_route_plan; // MIR-owned local empty MapGet missing-route metadata
 pub mod map_repr_plan; // MIR-owned MapBox representation plan family
 pub(crate) mod module_invocation_identity;
 #[cfg(test)]
@@ -294,9 +292,6 @@ pub use generic_method_route_plan::{
 pub use instruction::{
     ArrayElementWriteKind, ArrayReadSiteId, ArrayWriteProducerKind, ArrayWriteSiteId,
     ConstructionTarget, MirInstruction, WeakFieldWriteSiteId,
-};
-pub use map_lookup_fusion_plan::{
-    refresh_function_map_lookup_fusion_routes, refresh_module_map_lookup_fusion_routes,
 };
 pub use map_repr_plan::{refresh_function_map_repr_plans, refresh_module_map_repr_plans};
 pub use optimizer::MirOptimizer;
