@@ -11,7 +11,6 @@ golden="$root/tools/test/golden/macro/array_prepend_zero.expanded.json"
 export NYASH_MACRO_BOX_NY=1
 export NYASH_MACRO_BOX_CHILD_RUNNER=0
 export NYASH_MACRO_BOX_NY_PATHS="apps/macros/examples/array_prepend_zero_macro.hako"
-export NYASH_ENABLE_ARRAY_LITERAL=1
 export NYASH_MACRO_BOX=1
 
 out=$("$bin" --dump-expanded-ast-json "$src")

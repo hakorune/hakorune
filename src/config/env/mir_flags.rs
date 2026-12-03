@@ -19,10 +19,6 @@ pub fn phi_global_debug_enabled() -> bool {
 }
 
 // ---- Optimizer diagnostics ----
-pub fn opt_debug() -> bool {
-    std::env::var("NYASH_OPT_DEBUG").is_ok()
-}
-
 pub fn opt_diag() -> bool {
     std::env::var("NYASH_OPT_DIAG").is_ok()
 }
@@ -85,25 +81,17 @@ pub fn null_missing_box_enabled() -> bool {
     std::env::var("NYASH_NULL_MISSING_BOX").ok().as_deref() == Some("1")
 }
 
-/// Strict null policy for operators (when enabled): null in arithmetic/compare is an error.
-/// Default: OFF (null propagates). Effective only when `null_missing_box_enabled()` is true.
-pub fn null_strict() -> bool {
-    std::env::var("NYASH_NULL_STRICT").ok().as_deref() == Some("1")
-}
-
 // ---- Phase 12: Nyash ABI (vtable) toggles ----
-pub fn abi_vtable() -> bool {
-    std::env::var("NYASH_ABI_VTABLE").ok().as_deref() == Some("1")
-}
-
-/// ABI strict diagnostics: missing vtable methods become errors when enabled.
-pub fn abi_strict() -> bool {
-    std::env::var("NYASH_ABI_STRICT").ok().as_deref() == Some("1")
-}
-
 // ---- GC/Runtime tracing (execution-affecting visibility) ----
+pub(crate) fn gc_trace_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_GC_TRACE")
+}
+
 pub fn gc_trace() -> bool {
-    env_bool("NYASH_GC_TRACE")
+    gc_trace_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 pub fn runtime_checkpoint_trace() -> bool {
@@ -116,7 +104,7 @@ pub fn gc_barrier_strict() -> bool {
 
 /// Return 0 (off) to 3 (max) for `NYASH_GC_TRACE`.
 pub fn gc_trace_level() -> u8 {
-    match std::env::var("NYASH_GC_TRACE").ok().as_deref() {
+    match gc_trace_env().ok().as_deref() {
         Some("1") => 1,
         Some("2") => 2,
         Some("3") => 3,

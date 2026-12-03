@@ -13,17 +13,7 @@ pub fn debug_verify_phi_inputs(
 ) {
     use std::collections::HashSet;
     // Always compute when env toggle is set; otherwise no-op in release use.
-    let verify_on = std::env::var("HAKO_PHI_VERIFY")
-        .ok()
-        .map(|v| v.to_ascii_lowercase())
-        .map(|v| v == "1" || v == "true" || v == "on")
-        .unwrap_or(false)
-        || std::env::var("NYASH_PHI_VERIFY")
-            .ok()
-            .map(|v| v.to_ascii_lowercase())
-            .map(|v| v == "1" || v == "true" || v == "on")
-            .unwrap_or(false);
-    if !verify_on {
+    if !crate::config::env::phi_verify_enabled() {
         return;
     }
 

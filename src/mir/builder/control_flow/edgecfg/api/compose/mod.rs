@@ -60,7 +60,7 @@ pub(super) fn merge_block_params(
     incoming: BTreeMap<BasicBlockId, BlockParams>,
     context: &str,
 ) -> Result<(), String> {
-    let strict = env::joinir_strict_enabled() || env::joinir_dev_enabled();
+    let strict = env::joinir_dev::strict_enabled() || env::joinir_dev_enabled();
     for (block, params) in incoming {
         if target.contains_key(&block) {
             if strict {

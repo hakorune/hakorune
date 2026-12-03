@@ -16,11 +16,9 @@ require_env || exit 2
 
 code='static box Main { method main(args) { local i=0; loop(true){ i=i+1 } return i } }'
 # Allow fallback path for this heavy-loop canary to reduce flakiness in Stage‑B entry
-export HAKO_STAGEB_ALLOW_FALLBACK=1
 json=$(stageb_compile_to_json "$code") || { echo "[FAIL] core_budget_exceeded_gatec_vm (emit failed)" >&2; exit 1; }
 
 set +e
-NYASH_GATE_C_CORE=1 HAKO_GATE_C_CORE=1 \
   HAKO_VM_MAX_STEPS=10 NYASH_VM_MAX_STEPS=10 \
   NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 NYASH_NYRT_SILENT_RESULT=1 \
   "$NYASH_BIN" --json-file "$json" >/dev/null 2>&1

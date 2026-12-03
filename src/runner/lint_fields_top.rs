@@ -141,7 +141,7 @@ pub(crate) fn lint_fields_top(code: &str, strict: bool, verbose: bool) -> Result
         }
         return Err(msg);
     }
-    if verbose || crate::config::env::env_bool("NYASH_RESOLVE_TRACE") {
+    if verbose || crate::config::env::resolve_trace() {
         for (lno, fld, bx) in violations {
             eprintln!(
                 "[lint] fields-top: line {} in box {} -> {}",

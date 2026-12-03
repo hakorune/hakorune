@@ -134,14 +134,14 @@ pub(super) fn build_stage1_args(groups: &CliGroups) -> Stage1Args {
     };
 
     // Forward script args provided to the parent process (via -- arg1 arg2 ...)
-    if let Ok(json) = std::env::var("NYASH_SCRIPT_ARGS_JSON") {
+    if let Ok(json) = crate::config::env::script_args_json_env() {
         if let Ok(mut extras) = serde_json::from_str::<Vec<String>>(&json) {
             args.append(&mut extras);
         }
     }
 
     // Also pass args via env to guarantee argv is well-defined in the stub.
-    let env_script_args = if std::env::var("NYASH_SCRIPT_ARGS_JSON").is_err() {
+    let env_script_args = if crate::config::env::script_args_json_env().is_err() {
         serde_json::to_string(&args).ok()
     } else {
         None

@@ -15,8 +15,8 @@ impl NyashRunner {
         // This function is only called after plugin initialization has already occurred.
 
         // Quiet mode for child pipelines (e.g., selfhost compiler JSON emit)
-        let quiet_pipe = crate::config::env::env_bool("NYASH_JSON_ONLY");
-        let emit_trace = std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() == Some("1");
+        let quiet_pipe = crate::config::env::json_only_enabled();
+        let emit_trace = crate::config::env::emit_mir_trace();
         if emit_trace {
             let ring0 = crate::runtime::ring0::get_global_ring0();
             ring0.log.info(&format!(
@@ -74,13 +74,13 @@ impl NyashRunner {
             // Phase 21.4: Deprecation warnings for old ENV variables
             // No longer auto-setting NYASH_USE_PLUGIN_BUILTINS or NYASH_PLUGIN_OVERRIDE_TYPES
             // Use NYASH_BOX_FACTORY_POLICY and NYASH_FILEBOX_MODE instead
-            if std::env::var("NYASH_USE_PLUGIN_BUILTINS").is_ok() {
+            if crate::config::env::use_plugin_builtins_env().is_ok() {
                 if !quiet_pipe {
                     let ring0 = crate::runtime::ring0::get_global_ring0();
                     ring0.log.warn("[vm] warn: NYASH_USE_PLUGIN_BUILTINS is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.");
                 }
             }
-            if std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES").is_ok() {
+            if crate::config::env::plugin_override_types_env().is_ok() {
                 if !quiet_pipe {
                     let ring0 = crate::runtime::ring0::get_global_ring0();
                     ring0.log.warn("[vm] warn: NYASH_PLUGIN_OVERRIDE_TYPES is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.");
@@ -94,8 +94,7 @@ impl NyashRunner {
             );
         }
 
-        let trace = crate::config::env::cli_verbose()
-            || crate::config::env::env_bool("NYASH_RESOLVE_TRACE");
+        let trace = crate::config::env::cli_verbose() || crate::config::env::resolve_trace();
 
         let prepared = match crate::runner::modes::common_util::vm_source_prepare::prepare_vm_source(
             self, filename,
@@ -199,7 +198,7 @@ impl NyashRunner {
         }
 
         // Optional: dump AST statement kinds for quick diagnostics
-        if std::env::var("NYASH_AST_DUMP").ok().as_deref() == Some("1") {
+        if crate::config::env::ast_dump_enabled() {
             let ring0 = crate::runtime::ring0::get_global_ring0();
             ring0.log.debug("[ast] dump start (vm)");
             if let ASTNode::Program { statements, .. } = &ast_combined {

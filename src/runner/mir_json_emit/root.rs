@@ -74,8 +74,8 @@ impl JsonEgressProfile {
     pub(crate) fn from_env() -> Result<Self, String> {
         Self::from_values(
             std::env::var("NYASH_JSON_SCHEMA_V1").ok().as_deref(),
-            std::env::var("NYASH_MIR_UNIFIED_CALL").ok().as_deref(),
-            std::env::var("HAKO_MIR_BUILDER_METHODIZE").ok().as_deref(),
+            crate::config::env::builder_unified_call_mode().as_deref(),
+            crate::config::env::builder_methodize_env().ok().as_deref(),
         )
     }
 

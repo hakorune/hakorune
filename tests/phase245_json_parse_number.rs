@@ -9,7 +9,6 @@ fn json_parser_min_runs_via_joinir_loop_break_path() {
         .arg("--backend")
         .arg("vm")
         .arg("apps/tests/json_parser_min.hako")
-        .env("NYASH_JOINIR_CORE", "1")
         .env("NYASH_DISABLE_PLUGINS", "1")
         .output()
         .expect("failed to run hakorune");

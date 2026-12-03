@@ -63,11 +63,26 @@ pub fn set_using_ssot_invoking(value: Option<&str>) {
 }
 
 pub fn using_ssot_relative() -> bool {
-    env_bool("HAKO_USING_SSOT_RELATIVE")
+    using_ssot_relative_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 pub fn using_ssot_relative_ambig_first_n() -> Option<usize> {
     env_string("HAKO_USING_SSOT_RELATIVE_AMBIG_FIRST_N").and_then(|s| s.parse::<usize>().ok())
+}
+
+pub(crate) fn json_only_flag() -> Option<bool> {
+    super::env_flag("NYASH_JSON_ONLY")
+}
+
+pub(crate) fn json_only_enabled() -> bool {
+    json_only_flag().unwrap_or(false)
+}
+
+pub(crate) fn using_ssot_relative_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_USING_SSOT_RELATIVE")
 }
 
 pub fn emit_mir_trace() -> bool {
@@ -109,12 +124,6 @@ pub fn set_gc_mode(mode: &str) {
 pub fn set_vm_stats(enabled: bool) {
     if enabled {
         std::env::set_var("NYASH_VM_STATS", "1");
-    }
-}
-
-pub fn set_vm_stats_json(enabled: bool) {
-    if enabled {
-        std::env::set_var("NYASH_VM_STATS_JSON", "1");
     }
 }
 

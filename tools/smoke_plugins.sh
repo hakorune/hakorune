@@ -23,8 +23,6 @@ build_plugin plugins/nyash-console-plugin
 build_plugin plugins/nyash-math-plugin
 
 export NYASH_CLI_VERBOSE=1
-export NYASH_PLUGIN_STRICT=1
-export NYASH_MIR_PLUGIN_INVOKE=1
 unset NYASH_USE_PLUGIN_BUILTINS
 unset NYASH_PLUGIN_OVERRIDE_TYPES
 

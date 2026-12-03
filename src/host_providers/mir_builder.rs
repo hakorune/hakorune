@@ -14,12 +14,10 @@ use handoff::Stage1ProgramJsonInput;
 use handoff::{SourceProgramJsonAuthority, Stage1ProgramJsonModuleHandoff};
 
 pub(crate) const FAILFAST_TAG: &str = "[freeze:contract][hako_mirbuilder]";
-#[cfg(test)]
-pub(crate) const TRACE_ENV: &str = "HAKO_STAGE1_MODULE_DISPATCH_TRACE";
 
 #[cfg(test)]
 pub(crate) fn trace_enabled() -> bool {
-    std::env::var(TRACE_ENV).ok().as_deref() == Some("1")
+    crate::config::env::stage1::module_dispatch_trace_enabled()
 }
 
 #[cfg(test)]

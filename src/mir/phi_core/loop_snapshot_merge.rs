@@ -83,7 +83,7 @@ impl LoopSnapshotMergeBox {
     ) -> Result<BTreeMap<String, Vec<(BasicBlockId, ValueId)>>, String> {
         let mut result: BTreeMap<String, Vec<(BasicBlockId, ValueId)>> = BTreeMap::new();
 
-        let debug = std::env::var("NYASH_OPTION_C_DEBUG").is_ok();
+        let debug = crate::config::env::builder_option_c_debug();
 
         let definitions = build_definitions(header_id, header_vals, exit_snapshots);
         if debug {

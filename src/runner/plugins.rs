@@ -42,12 +42,12 @@ impl NyashRunner {
         }
 
         // Deprecation warnings for old ENV variables
-        if std::env::var("NYASH_USE_PLUGIN_BUILTINS").is_ok() {
+        if crate::config::env::use_plugin_builtins_env().is_ok() {
             crate::runtime::get_global_ring0().log.warn(
                 "[warn] NYASH_USE_PLUGIN_BUILTINS is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.",
             );
         }
-        if std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES").is_ok() {
+        if crate::config::env::plugin_override_types_env().is_ok() {
             crate::runtime::get_global_ring0().log.warn(
                 "[warn] NYASH_PLUGIN_OVERRIDE_TYPES is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.",
             );

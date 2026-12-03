@@ -92,7 +92,7 @@ pub(super) fn try_handle_object_fields(
                     }
                 }
             }
-            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::vm_trace_requested() {
                 let rk = match this.reg_load(actual_box_val) {
                     Ok(VMValue::BoxRef(ref b)) => format!("BoxRef({})", b.type_name()),
                     Ok(VMValue::Integer(_)) => "Integer".to_string(),
@@ -134,7 +134,7 @@ pub(super) fn try_handle_object_fields(
                         this.write_result(dst, value);
                         return Ok(true);
                     }
-                    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                    if crate::config::env::vm_trace_requested() {
                         crate::runtime::get_global_ring0().log.debug(&format!(
                             "[vm-trace] getField instance class={}",
                             inst.class_name
@@ -158,7 +158,7 @@ pub(super) fn try_handle_object_fields(
                     // First: prefer fields_ng (NyashValue) when present
                     if let Some(nv) = inst.get_field_ng(&fname) {
                         // Dev trace: JsonToken field get
-                        if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1")
+                        if crate::config::env::vm_trace_requested()
                             && inst.class_name == "JsonToken"
                         {
                             crate::runtime::get_global_ring0().log.debug(&format!(
@@ -179,7 +179,7 @@ pub(super) fn try_handle_object_fields(
                                 | crate::value::NyashValue::WeakBox(_)
                         );
                         if !is_missing {
-                            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                            if crate::config::env::vm_trace_requested() {
                                 crate::runtime::get_global_ring0().log.debug(&format!(
                                     "[vm-trace] getField internal {}.{} -> {:?}",
                                     inst.class_name, fname, nv
@@ -226,8 +226,7 @@ pub(super) fn try_handle_object_fields(
                                     _ => None,
                                 };
                                 if let Some(v) = def {
-                                    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1")
-                                    {
+                                    if crate::config::env::vm_trace_requested() {
                                         crate::runtime::get_global_ring0().log.debug(&format!(
                                             "[vm-trace] getField default JsonScanner.{} -> {:?}",
                                             fname, v
@@ -249,7 +248,7 @@ pub(super) fn try_handle_object_fields(
                                 _ => None,
                             };
                             if let Some(v) = def {
-                                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                                if crate::config::env::vm_trace_requested() {
                                     crate::runtime::get_global_ring0().log.debug(&format!("[vm-trace] getField default(JsonScanner missing) {} -> {:?}", fname, v));
                                 }
                                 this.write_result(dst, v.clone());
@@ -290,7 +289,7 @@ pub(super) fn try_handle_object_fields(
                 let guard_on =
                     std::env::var("NYASH_VM_SCANNER_DEFAULTS").ok().as_deref() == Some("1");
                 let fn_ctx = this.cur_fn.as_deref().unwrap_or("");
-                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::vm_trace_requested() {
                     crate::runtime::get_global_ring0().log.debug(&format!(
                         "[vm-trace] getField guard_check ctx={} guard_on={} name={}",
                         fn_ctx, guard_on, fname
@@ -317,9 +316,7 @@ pub(super) fn try_handle_object_fields(
                                         _ => None,
                                     };
                                     if let Some(val) = fallback {
-                                        if std::env::var("NYASH_VM_TRACE").ok().as_deref()
-                                            == Some("1")
-                                        {
+                                        if crate::config::env::vm_trace_requested() {
                                             crate::runtime::get_global_ring0().log.debug(&format!(
                                                 "[vm-trace] getField final_default {} -> {:?}",
                                                 fname, val
@@ -339,7 +336,7 @@ pub(super) fn try_handle_object_fields(
                                 _ => None,
                             };
                             if let Some(val2) = fallback2 {
-                                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                                if crate::config::env::vm_trace_requested() {
                                     crate::runtime::get_global_ring0().log.debug(&format!("[vm-trace] getField final_default(class-agnostic) {} -> {:?}", fname, val2));
                                 }
                                 v = val2;
@@ -348,7 +345,7 @@ pub(super) fn try_handle_object_fields(
                     }
                 }
             }
-            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::vm_trace_requested() {
                 if let VMValue::BoxRef(b) = &v {
                     crate::runtime::get_global_ring0().log.debug(&format!(
                         "[vm-trace] getField fallback {} -> BoxRef({})",
@@ -449,7 +446,7 @@ pub(super) fn try_handle_object_fields(
             };
             let valv = this.reg_load(args[1])?;
             // Dev trace: JsonToken field set
-            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::vm_trace_requested() {
                 if let VMValue::BoxRef(bref) = this.reg_load(actual_box_val)? {
                     if let Some(inst) = bref
                         .as_any()

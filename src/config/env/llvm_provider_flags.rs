@@ -12,12 +12,18 @@ pub fn ny_llvm_compiler_path() -> Option<String> {
 
 /// Enable LLVM C-API provider (NYASH_LLVM_USE_CAPI=1).
 pub fn llvm_use_capi() -> bool {
-    env_bool("NYASH_LLVM_USE_CAPI")
+    llvm_use_capi_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 /// Enable external provider C-ABI (HAKO_V1_EXTERN_PROVIDER_C_ABI=1).
 pub fn extern_provider_c_abi() -> bool {
-    env_bool("HAKO_V1_EXTERN_PROVIDER_C_ABI")
+    extern_provider_c_abi_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 /// Provider selector for MIR→obj compat keeps (HAKO_LLVM_EMIT_PROVIDER=llvmlite|ny-llvmc).
@@ -41,9 +47,30 @@ pub fn aot_use_ffi_env() -> Option<String> {
     std::env::var("HAKO_AOT_USE_FFI").ok()
 }
 
+pub(crate) fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
+    backend_compile_recipe_os_env()
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
+pub(crate) fn backend_compat_replay_env() -> Result<String, std::env::VarError> {
+    backend_compat_replay_os_env()
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
+pub(crate) fn capi_pure_env() -> Result<String, std::env::VarError> {
+    capi_pure_os_env()
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
 /// Backend compile recipe selector (HAKO_BACKEND_COMPILE_RECIPE).
 pub fn backend_compile_recipe() -> Option<String> {
-    std::env::var("HAKO_BACKEND_COMPILE_RECIPE")
+    backend_compile_recipe_env()
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -51,7 +78,7 @@ pub fn backend_compile_recipe() -> Option<String> {
 
 /// Backend compat replay selector (HAKO_BACKEND_COMPAT_REPLAY).
 pub fn backend_compat_replay() -> Option<String> {
-    std::env::var("HAKO_BACKEND_COMPAT_REPLAY")
+    backend_compat_replay_env()
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -98,7 +125,10 @@ pub fn backend_codegen_request_defaults(
 /// Pure-first compile request for the current backend recipe.
 /// Recipe-aware callers may bind an explicit pure-first FFI export from this.
 pub fn backend_recipe_requests_pure_first() -> bool {
-    let legacy_capi_pure = env_bool("HAKO_CAPI_PURE");
+    let legacy_capi_pure = capi_pure_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled);
     if legacy_capi_pure {
         warn_alias_once("HAKO_CAPI_PURE", "HAKO_BACKEND_COMPILE_RECIPE=pure-first");
     }
@@ -113,6 +143,40 @@ pub fn aot_ldflags() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+fn backend_compile_recipe_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE")
+}
+
+fn backend_compat_replay_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY")
+}
+
+fn capi_pure_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("HAKO_CAPI_PURE")
+}
+
+fn llvm_link_whole_archive_env() -> Result<String, std::env::VarError> {
+    llvm_link_whole_archive_os_env()
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
+fn llvm_link_whole_archive_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE")
+}
+
+fn llvm_link_gc_sections_env() -> Result<String, std::env::VarError> {
+    llvm_link_gc_sections_os_env()
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
+fn llvm_link_gc_sections_os_env() -> Option<std::ffi::OsString> {
+    std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS")
+}
+
 /// Whether ny-llvmc links libnyash_kernel.a with `--whole-archive`.
 ///
 /// Env:
@@ -120,7 +184,7 @@ pub fn aot_ldflags() -> Option<String> {
 /// - `NYASH_LLVM_LINK_WHOLE_ARCHIVE=0` links the runtime archive normally,
 ///   which is useful for perf/startup probes that want smaller executables.
 pub fn aot_link_whole_archive() -> bool {
-    match std::env::var("NYASH_LLVM_LINK_WHOLE_ARCHIVE")
+    match llvm_link_whole_archive_env()
         .ok()
         .as_deref()
         .map(|v| v.trim().to_ascii_lowercase())
@@ -144,7 +208,7 @@ pub fn aot_link_whole_archive() -> bool {
 /// - `NYASH_LLVM_LINK_GC_SECTIONS=1` enables linker garbage collection.
 /// - `NYASH_LLVM_LINK_GC_SECTIONS=0` keeps the default link shape.
 pub fn aot_link_gc_sections() -> bool {
-    match std::env::var("NYASH_LLVM_LINK_GC_SECTIONS")
+    match llvm_link_gc_sections_env()
         .ok()
         .as_deref()
         .map(|v| v.trim().to_ascii_lowercase())
@@ -160,6 +224,76 @@ pub fn aot_link_gc_sections() -> bool {
             std::process::exit(1);
         }
     }
+}
+
+pub(crate) fn tlv_shim_disabled() -> bool {
+    std::env::var("HAKO_TLV_SHIM").as_deref() != Ok("1")
+}
+
+pub(crate) fn extern_provider_enabled() -> bool {
+    extern_provider_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
+}
+
+pub(crate) fn call_trace_filter_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_CALL_TRACE_FILTER")
+}
+
+pub(crate) fn llvm_use_capi_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_LLVM_USE_CAPI")
+}
+
+pub(crate) fn extern_provider_c_abi_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
+}
+
+pub(crate) fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_EMIT_EXE_NYRT")
+}
+
+pub(crate) fn call_trace_enabled() -> bool {
+    std::env::var("HAKO_CALL_TRACE").as_deref() == Ok("1")
+}
+
+pub(crate) fn llvm_exe_libs() -> Option<String> {
+    super::env_string("NYASH_LLVM_EXE_LIBS")
+}
+
+pub(crate) fn compat_capi_link_enabled() -> bool {
+    llvm_use_capi_env().as_deref() == Ok("1") && extern_provider_c_abi_env().as_deref() == Ok("1")
+}
+
+fn extern_provider_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_V1_EXTERN_PROVIDER")
+}
+
+pub(crate) fn extern_provider_literal_enabled() -> bool {
+    extern_provider_env().as_deref() == Ok("1")
+}
+
+pub(crate) fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
+    std::env::var("SMOKES_USE_PYVM")
+}
+
+pub(crate) fn llvm_pyvm_requested() -> bool {
+    llvm_pyvm_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
+}
+
+pub(crate) fn llc_tool_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_NY_LLVM_LLC_TOOL")
+}
+
+pub(crate) fn opt_tool_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_NY_LLVM_OPT_TOOL")
+}
+
+pub(crate) fn llc_flags_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_NY_LLVM_LLC_FLAGS")
 }
 
 /// C-ABI trace (HAKO_CABI_TRACE=1).
@@ -243,14 +377,14 @@ mod tests {
     fn backend_codegen_request_defaults_fills_missing_from_env() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::set_var("HAKO_BACKEND_COMPILE_RECIPE", "pure-first");
         std::env::set_var("HAKO_BACKEND_COMPAT_REPLAY", "harness");
@@ -264,14 +398,14 @@ mod tests {
     fn backend_owner_bridge_fields_ignore_empty_values() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
 
         std::env::set_var(
@@ -302,14 +436,14 @@ mod tests {
     fn backend_recipe_requests_pure_first_ignores_legacy_alias() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::remove_var("HAKO_BACKEND_COMPILE_RECIPE");
         std::env::set_var("HAKO_CAPI_PURE", "1");
@@ -321,14 +455,14 @@ mod tests {
     fn aot_link_whole_archive_defaults_to_enabled() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::remove_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE");
         assert!(super::aot_link_whole_archive());
@@ -338,14 +472,14 @@ mod tests {
     fn aot_link_whole_archive_accepts_disable_aliases() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::set_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE", "0");
         assert!(!super::aot_link_whole_archive());
@@ -355,14 +489,14 @@ mod tests {
     fn aot_link_gc_sections_defaults_to_disabled() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::remove_var("NYASH_LLVM_LINK_GC_SECTIONS");
         assert!(!super::aot_link_gc_sections());
@@ -372,14 +506,14 @@ mod tests {
     fn aot_link_gc_sections_accepts_enable_aliases() {
         let _guard = env_lock();
         let _restore = EnvRestore {
-            compile_recipe: std::env::var_os("HAKO_BACKEND_COMPILE_RECIPE"),
-            compat_replay: std::env::var_os("HAKO_BACKEND_COMPAT_REPLAY"),
+            compile_recipe: backend_compile_recipe_os_env(),
+            compat_replay: backend_compat_replay_os_env(),
             acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
             transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
             legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: std::env::var_os("HAKO_CAPI_PURE"),
-            link_whole_archive: std::env::var_os("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            link_gc_sections: std::env::var_os("NYASH_LLVM_LINK_GC_SECTIONS"),
+            legacy_capi_pure: capi_pure_os_env(),
+            link_whole_archive: llvm_link_whole_archive_os_env(),
+            link_gc_sections: llvm_link_gc_sections_os_env(),
         };
         std::env::set_var("NYASH_LLVM_LINK_GC_SECTIONS", "1");
         assert!(super::aot_link_gc_sections());

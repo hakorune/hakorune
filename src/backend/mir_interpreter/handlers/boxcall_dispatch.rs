@@ -78,14 +78,14 @@ pub(super) fn dispatch_box_call_handlers(
         trace_dispatch!(method, "path_box");
         return Ok(true);
     }
-    if crate::config::env::env_bool("NYASH_VM_TRACE") && method == "trim" {
+    if crate::config::env::vm_trace_requested() && method == "trim" {
         get_global_ring0()
             .log
             .debug("[vm-trace] dispatch trying boxes_string");
     }
     if super::boxes_string::try_handle_string_box(this, dst, box_val, method, args)? {
         trace_dispatch!(method, "string_box");
-        if crate::config::env::env_bool("NYASH_VM_TRACE") && method == "trim" {
+        if crate::config::env::vm_trace_requested() && method == "trim" {
             get_global_ring0()
                 .log
                 .debug("[vm-trace] dispatch handled by boxes_string");

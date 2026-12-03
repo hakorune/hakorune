@@ -32,7 +32,7 @@ JSON
 
 set +e
 # Try Hako v1 dispatcher for phi (strict); default profiles will still fallback to Core
-HAKO_VERIFY_PRIMARY=hakovm HAKO_V1_ALLOW_PHI_EXPERIMENT=1 HAKO_V1_DISPATCHER_FLOW=1 verify_mir_rc "$tmp_json" >/dev/null 2>&1
+HAKO_VERIFY_PRIMARY=hakovm HAKO_V1_DISPATCHER_FLOW=1 verify_mir_rc "$tmp_json" >/dev/null 2>&1
 rc=$?
 set -e
 rm -f "$tmp_json" || true

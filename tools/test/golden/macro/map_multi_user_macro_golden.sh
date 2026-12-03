@@ -11,7 +11,6 @@ golden="$root/tools/test/golden/macro/map_multi.expanded.json"
 export NYASH_MACRO_BOX_NY=1
 export NYASH_MACRO_BOX_CHILD_RUNNER=0
 export NYASH_MACRO_BOX_NY_PATHS="apps/macros/examples/map_insert_tag_macro.hako"
-export NYASH_ENABLE_MAP_LITERAL=1
 export NYASH_MACRO_BOX=1
 
 out=$("$bin" --dump-expanded-ast-json "$src")

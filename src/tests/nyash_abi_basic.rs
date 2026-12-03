@@ -53,7 +53,6 @@ mod tests {
         };
 
         // Enable vtable-preferred path
-        std::env::set_var("NYASH_ABI_VTABLE", "1");
 
         // Program: m = new MapBox(); m.set("k","v"); h = m.has("k"); g = m.get("k"); return g
         let mut m = MirModule::new("nyash_abi_map_get".into());

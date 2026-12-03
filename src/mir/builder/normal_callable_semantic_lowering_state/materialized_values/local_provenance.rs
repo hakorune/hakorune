@@ -263,7 +263,7 @@ impl LocalProvenanceV1 {
         result: ValueId,
     ) -> Result<&[(BasicBlockId, MirInstruction)], String> {
         if !self.matches(binding, value) {
-            if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+            if crate::config::env::builder_debug_local_calls() {
                 eprintln!("[local-call-bindings] copy-root expected=({binding:?},{value:?}) actual=({:?},{:?}) result={result:?} purpose={:?} backtrace={}",
                     self.root, self.root_value, self.purpose, std::backtrace::Backtrace::force_capture());
             }

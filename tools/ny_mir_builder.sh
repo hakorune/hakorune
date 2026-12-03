@@ -132,9 +132,6 @@ case "$EMIT" in
     [[ "$QUIET" == "0" ]] && echo "OK json:$OUT"
     ;;
   ll)
-    # Ask nyash harness to dump LLVM IR (if supported via env)
-    export NYASH_LLVM_DUMP_LL=1
-    export NYASH_LLVM_LL_OUT="$OUT"
     if [[ "$VERIFY" == "1" ]]; then export NYASH_LLVM_VERIFY=1; fi
     HAKORUNE_BIN="./target/release/hakorune"
     LEGACY_NYASH_BIN="./target/release/nyash"

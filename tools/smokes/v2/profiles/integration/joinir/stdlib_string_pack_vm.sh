@@ -44,7 +44,6 @@ run_case_script() {
     if ! timeout "${SMOKES_DEFAULT_TIMEOUT:-120}" env \
         HAKO_JOINIR_STRICT=0 \
         NYASH_JOINIR_STRICT=0 \
-        HAKO_JOINIR_DEV=0 \
         NYASH_JOINIR_DEV=0 \
         NYASH_DISABLE_PLUGINS=0 \
         NYASH_ALLOW_USING_FILE=1 \

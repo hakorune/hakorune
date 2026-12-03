@@ -2,9 +2,6 @@ use super::map_key_codec::{map_key_string_from_any, map_key_string_from_i64};
 use super::map_probe::{map_probe_contains_any, map_probe_contains_i64};
 use super::map_slot_load::map_slot_load_str;
 use super::map_slot_store::{map_slot_store_any, map_slot_store_i64_any};
-use std::sync::OnceLock;
-
-static DEBUG_ENABLED: OnceLock<bool> = OnceLock::new();
 
 // entry_count_h / size_h: historical alias pair.
 crate::nyash_export_i64_alias!(nyash_map_entry_count_h, "nyash.map.entry_count_h", (handle: i64), {
@@ -19,7 +16,7 @@ crate::nyash_export_i64_alias!(nyash_map_size_h, "nyash.map.size_h", (handle: i6
 // get_h: (map_handle, key_i64) -> value_handle
 #[export_name = "nyash.map.get_h"]
 pub extern "C" fn nyash_map_get_h(handle: i64, key: i64) -> i64 {
-    let enabled = crate::env_flags::flag_on_cached(&DEBUG_ENABLED, "NYASH_LLVM_MAP_DEBUG");
+    let enabled = crate::env_flags::llvm_map_debug_enabled();
     if enabled {
         eprintln!("[MAP] get_h(handle={}, key={})", handle, key);
     }
@@ -34,7 +31,7 @@ pub extern "C" fn nyash_map_get_h(handle: i64, key: i64) -> i64 {
 // get_hh: (map_handle, key_handle) -> value_handle
 #[export_name = "nyash.map.get_hh"]
 pub extern "C" fn nyash_map_get_hh(handle: i64, key_any: i64) -> i64 {
-    let enabled = crate::env_flags::flag_on_cached(&DEBUG_ENABLED, "NYASH_LLVM_MAP_DEBUG");
+    let enabled = crate::env_flags::llvm_map_debug_enabled();
     if enabled {
         eprintln!("[MAP] get_hh(handle={}, key_any={})", handle, key_any);
     }
@@ -49,7 +46,7 @@ pub extern "C" fn nyash_map_get_hh(handle: i64, key_any: i64) -> i64 {
 // set_h: (map_handle, key_i64, val) -> i64 (ignored/0)
 #[export_name = "nyash.map.set_h"]
 pub extern "C" fn nyash_map_set_h(handle: i64, key: i64, val: i64) -> i64 {
-    let enabled = crate::env_flags::flag_on_cached(&DEBUG_ENABLED, "NYASH_LLVM_MAP_DEBUG");
+    let enabled = crate::env_flags::llvm_map_debug_enabled();
     if enabled {
         eprintln!("[MAP] set_h(handle={}, key={}, val={})", handle, key, val);
     }

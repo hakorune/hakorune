@@ -6,7 +6,6 @@ fn vtable_map_keys_values_delete_clear() {
         BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
         MirModule, MirType,
     };
-    std::env::set_var("NYASH_ABI_VTABLE", "1");
 
     // keys/values size check
     let sig = FunctionSignature {
@@ -245,7 +244,6 @@ fn vtable_method_callee_map_set_get_roundtrip() {
         MirInstruction, MirModule, MirType, ValueId,
     };
 
-    std::env::set_var("NYASH_ABI_VTABLE", "1");
 
     // Canonical callsite path: Call(callee=Method) should support MapBox set/get via slot dispatch.
     let sig = FunctionSignature {
@@ -343,7 +341,6 @@ fn vtable_method_callee_map_setfield_getfield_roundtrip() {
         MirInstruction, MirModule, MirType, ValueId,
     };
 
-    std::env::set_var("NYASH_ABI_VTABLE", "1");
 
     let sig = FunctionSignature {
         name: "main".into(),

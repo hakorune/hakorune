@@ -314,7 +314,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
                 observed.0,
                 &observed.1,
             )? {
-                if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                if crate::config::env::builder_debug_local_calls() {
                     let proof = match &self.proof {
                         PrefixPhysicalProofV1::Loop(_) => "loop",
                         PrefixPhysicalProofV1::SharedInitializer(_) => "shared-initializer",

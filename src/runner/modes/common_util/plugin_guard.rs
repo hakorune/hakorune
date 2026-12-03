@@ -23,7 +23,7 @@ pub fn gather_core_required_providers() -> Vec<String> {
 /// - If env `NYASH_PLUGIN_OVERRIDE_TYPES` is set, use it (comma-separated).
 /// - Otherwise, return a conservative default set used in VM paths.
 pub fn gather_required_providers() -> Vec<String> {
-    if let Ok(list) = std::env::var("NYASH_PLUGIN_OVERRIDE_TYPES") {
+    if let Ok(list) = crate::config::env::plugin_override_types_env() {
         let mut v: Vec<String> = list
             .split(',')
             .map(|s| s.trim().to_string())

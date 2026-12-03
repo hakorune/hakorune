@@ -149,12 +149,7 @@ pub(crate) fn link_object(
             extra.as_deref().unwrap_or("<none>")
         ),
     );
-    if std::env::var("NYASH_LLVM_USE_CAPI").ok().as_deref() != Some("1")
-        || std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
-            .ok()
-            .as_deref()
-            != Some("1")
-    {
+    if !crate::config::env::compat_capi_link_enabled() {
         let result = Err("env.codegen.link_object: C-API route disabled".to_string());
         trace_result("link_object", &result);
         return result;
@@ -183,11 +178,10 @@ pub(crate) fn optional_codegen_text(text: String) -> Option<String> {
 fn codegen_opts(out: Option<PathBuf>) -> crate::host_providers::llvm_codegen::Opts {
     crate::host_providers::llvm_codegen::Opts {
         out,
-        nyrt: std::env::var("NYASH_EMIT_EXE_NYRT").ok().map(PathBuf::from),
-        opt_level: std::env::var("HAKO_LLVM_OPT_LEVEL")
+        nyrt: crate::config::env::emit_exe_nyrt_env()
             .ok()
-            .or_else(|| std::env::var("NYASH_LLVM_OPT_LEVEL").ok())
-            .or(Some("0".to_string())),
+            .map(PathBuf::from),
+        opt_level: crate::config::env::llvm_compat_opt_level_env().or(Some("0".to_string())),
         timeout_ms: None,
         compile_recipe: Some("pure-first".to_string()),
         compat_replay: Some("none".to_string()),
@@ -199,11 +193,10 @@ fn codegen_opts(out: Option<PathBuf>) -> crate::host_providers::llvm_codegen::Op
 fn compat_harness_codegen_opts(out: Option<PathBuf>) -> crate::host_providers::llvm_codegen::Opts {
     crate::host_providers::llvm_codegen::Opts {
         out,
-        nyrt: std::env::var("NYASH_EMIT_EXE_NYRT").ok().map(PathBuf::from),
-        opt_level: std::env::var("HAKO_LLVM_OPT_LEVEL")
+        nyrt: crate::config::env::emit_exe_nyrt_env()
             .ok()
-            .or_else(|| std::env::var("NYASH_LLVM_OPT_LEVEL").ok())
-            .or(Some("0".to_string())),
+            .map(PathBuf::from),
+        opt_level: crate::config::env::llvm_compat_opt_level_env().or(Some("0".to_string())),
         timeout_ms: None,
         compile_recipe: Some("pure-first".to_string()),
         compat_replay: Some("harness".to_string()),
@@ -230,7 +223,7 @@ fn patch_mir_json_version(s: &str) -> String {
 }
 
 fn trace_enabled() -> bool {
-    std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1")
+    crate::config::env::cabi_trace()
 }
 
 fn trace_call(route: &str, detail: String) {

@@ -60,7 +60,6 @@ static box Main {{
         .arg("vm")
         .arg(&test_file)
         .env("NYASH_FEATURES", "stage3")
-        .env("NYASH_JOINIR_CORE", "1")
         .env("NYASH_DISABLE_PLUGINS", "1")
         .output()
         .expect("Failed to run hakorune");

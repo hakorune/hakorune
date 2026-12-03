@@ -131,34 +131,25 @@ fn load_toml_content(path: &Path) -> Result<String, UsingError> {
 }
 
 fn should_skip_workspace_member_scan() -> bool {
-    let is_stage1_child = std::env::var("NYASH_STAGE1_CLI_CHILD")
+    let is_stage1_child = crate::config::env::stage1_cli_child_env()
         .map(|v| v == "1")
         .unwrap_or(false);
     if !is_stage1_child {
         return false;
     }
 
-    let apply_usings_enabled =
-        first_non_empty_env(&["HAKO_STAGE1_APPLY_USINGS", "HAKO_STAGEB_APPLY_USINGS"])
-            .map(|v| matches!(v.trim(), "1" | "true" | "TRUE" | "True"))
-            .unwrap_or(false);
+    let apply_usings_enabled = crate::config::env::stage1::apply_usings_hint()
+        .map(|v| matches!(v.trim(), "1" | "true" | "TRUE" | "True"))
+        .unwrap_or(false);
     if apply_usings_enabled {
         return false;
     }
 
-    first_non_empty_env(&["HAKO_STAGE1_MODULES_LIST", "HAKO_STAGEB_MODULES_LIST"]).is_some()
-}
-
-fn first_non_empty_env(names: &[&str]) -> Option<String> {
-    names.iter().find_map(|name| {
-        std::env::var(name)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-    })
+    crate::config::env::stage1::modules_list_hint().is_some()
 }
 
 fn read_stage1_modules_list_from_env() -> Vec<(String, String)> {
-    let raw = match first_non_empty_env(&["HAKO_STAGE1_MODULES_LIST", "HAKO_STAGEB_MODULES_LIST"]) {
+    let raw = match crate::config::env::stage1::modules_list_hint() {
         Some(v) => v,
         None => return Vec::new(),
     };
@@ -180,10 +171,7 @@ fn read_stage1_modules_list_from_env() -> Vec<(String, String)> {
 }
 
 fn read_stage1_module_roots_list_from_env() -> Vec<(String, String)> {
-    let raw = match first_non_empty_env(&[
-        "HAKO_STAGE1_MODULE_ROOTS_LIST",
-        "HAKO_STAGEB_MODULE_ROOTS_LIST",
-    ]) {
+    let raw = match crate::config::env::stage1::module_roots_list_hint() {
         Some(v) => v,
         None => return Vec::new(),
     };

@@ -101,7 +101,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                     binding,
                     root,
                 })? else {
-                if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+                if crate::config::env::builder_debug_field_text_append() {
                     eprintln!("[field-text-append] owner={:?} reason=text-entry-read-unavailable read={:?}", input.owner(), original.site());
                 }
                 return Ok(Err("text-entry-read-unavailable"));
@@ -120,7 +120,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         &mut |site| locals.current_scalar_read_v1(site, calls).map(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::Original), field_request)? {
             Ok(qualified) => qualified,
             Err(reason) => {
-                if std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some() {
+                if crate::config::env::builder_debug_field_text_append() {
                     eprintln!("[field-text-append] owner={:?} reason=evaluation-qualification-missing:{reason}", input.owner());
                 }
                 return Ok(Err(reason));

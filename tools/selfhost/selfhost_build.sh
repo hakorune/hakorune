@@ -24,7 +24,6 @@
 #   Env:
 #     NYASH_BIN: path to hakorune/nyash binary (auto-detected if omitted)
 #     NYASH_ROOT: repo root (auto-detected)
-#     NYASH_JOINIR_CORE: Deprecated (常時 ON のため無視・警告のみ)
 #     NYASH_JOINIR_STRICT: Set to 1 for Strict mode
 #
 set -euo pipefail

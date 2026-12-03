@@ -75,11 +75,8 @@ impl MirInterpreter {
         func_name: &str,
         args: &[ValueId],
     ) -> Result<VMValue, VMError> {
-        let stage1_trace = std::env::var("HAKO_STAGE1_MODULE_DISPATCH_TRACE")
-            .ok()
-            .as_deref()
-            == Some("1")
-            || std::env::var("STAGE1_CLI_DEBUG").ok().as_deref() == Some("1");
+        let stage1_trace = crate::config::env::stage1::module_dispatch_trace_enabled()
+            || crate::config::env::stage1::debug();
         if stage1_trace && func_name.contains("MirBuilderBox.emit_from_program_json_v0") {
             eprintln!(
                 "[stage1/call_shape] execute_global_function raw={} argc={}",
@@ -249,12 +246,7 @@ impl MirInterpreter {
             "env.codegen.link_object" | "env.codegen.link_object/3" => {
                 // C-API route only; args[2] is expected to be an ArrayBox
                 // [obj_path, exe_out?, extra_ldflags?].
-                if std::env::var("NYASH_LLVM_USE_CAPI").ok().as_deref() != Some("1")
-                    || std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
-                        .ok()
-                        .as_deref()
-                        != Some("1")
-                {
+                if !crate::config::env::compat_capi_link_enabled() {
                     return Err(self.err_invalid("env.codegen.link_object: C-API route disabled"));
                 }
                 if args.len() < 3 {

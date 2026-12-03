@@ -178,7 +178,7 @@ fn configured_max_steps() -> u64 {
 }
 
 fn trace_log_path() -> Option<String> {
-    std::env::var("NYASH_VM_TRACE_LOG").ok().map(|value| {
+    crate::config::env::vm_trace_log_env().ok().map(|value| {
         let trimmed = value.trim();
         if trimmed.is_empty() || trimmed == "1" {
             "__mir__.log".to_string()

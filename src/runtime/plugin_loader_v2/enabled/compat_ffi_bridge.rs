@@ -63,7 +63,7 @@ pub(super) fn maybe_probe_c_core(
 }
 
 pub(super) fn maybe_trace_call(box_type: &str, method_name: &str) {
-    if env::var("HAKO_CALL_TRACE").ok().as_deref() != Some("1") {
+    if !crate::config::env::call_trace_enabled() {
         return;
     }
     if should_trace_call(box_type, method_name) {
@@ -77,7 +77,7 @@ pub(super) fn maybe_trace_tlv_shim(box_type: &str, method_name: &str, argc: usiz
     if env::var("HAKO_TLV_SHIM_TRACE").ok().as_deref() != Some("1") {
         return;
     }
-    if env::var("HAKO_TLV_SHIM").ok().as_deref() != Some("1") {
+    if crate::config::env::tlv_shim_disabled() {
         return;
     }
     if !should_trace_tlv_shim(box_type, method_name) {
@@ -109,7 +109,7 @@ fn should_trace_cwrap(box_type: &str, method: &str) -> bool {
 }
 
 fn should_trace_call(target: &str, method: &str) -> bool {
-    if let Ok(flt) = env::var("HAKO_CALL_TRACE_FILTER") {
+    if let Ok(flt) = crate::config::env::call_trace_filter_env() {
         return matches_filter_or_key(&flt, target, method);
     }
     true

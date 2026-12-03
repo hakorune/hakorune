@@ -53,8 +53,12 @@ fn compile_ir_to_object(ir: &str, out: &Path) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn llc_tool_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_NY_LLVM_LLC_TOOL")
+}
+
 fn resolve_llc() -> Option<String> {
-    if let Ok(configured) = std::env::var("NYASH_NY_LLVM_LLC_TOOL") {
+    if let Ok(configured) = llc_tool_env() {
         if !configured.is_empty() && tool_runs(&configured) {
             return Some(configured);
         }

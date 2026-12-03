@@ -14,7 +14,7 @@ require_env || exit 2
 bad="/tmp/gatec_bad_$$.json"
 echo '{"bad":1}' > "$bad"
 set +e
-NYASH_GATE_C_CORE=1 "$NYASH_BIN" --nyvm-json-file "$bad" >/dev/null 2>&1
+"$NYASH_BIN" --nyvm-json-file "$bad" >/dev/null 2>&1
 rc=$?
 set -e
 rm -f "$bad"

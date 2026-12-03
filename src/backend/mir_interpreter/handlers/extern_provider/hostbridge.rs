@@ -6,7 +6,7 @@ impl MirInterpreter {
         &mut self,
         args: &[ValueId],
     ) -> Result<VMValue, VMError> {
-        if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::cabi_trace() {
             crate::runtime::get_global_ring0()
                 .log
                 .debug("[hb:entry:provider] hostbridge.extern_invoke");
@@ -33,7 +33,7 @@ impl MirInterpreter {
                 _ => first_arg_str = Some(v.to_string()),
             }
         }
-        if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::cabi_trace() {
             crate::runtime::get_global_ring0()
                 .log
                 .debug(&format!("[hb:dispatch:provider] {} {}", name, method));
@@ -84,9 +84,7 @@ impl MirInterpreter {
                                 let idx0: Box<dyn NyashBox> =
                                     Box::new(crate::box_trait::IntegerBox::new(0));
                                 let elem0 = ab.get(idx0);
-                                if std::env::var("NYASH_BOX_INTROSPECT_TRACE").ok().as_deref()
-                                    == Some("1")
-                                {
+                                if crate::config::env::box_introspect_trace_enabled() {
                                     crate::runtime::get_global_ring0().log.debug(&format!(
                                         "[box_introspect:extern] using ArrayBox[0] value_type={}",
                                         elem0.type_name()
@@ -94,9 +92,7 @@ impl MirInterpreter {
                                 }
                                 collected.push(elem0);
                             } else {
-                                if std::env::var("NYASH_BOX_INTROSPECT_TRACE").ok().as_deref()
-                                    == Some("1")
-                                {
+                                if crate::config::env::box_introspect_trace_enabled() {
                                     crate::runtime::get_global_ring0().log.debug(&format!(
                                         "[box_introspect:extern] using BoxRef({}) directly",
                                         b.type_name()
@@ -106,9 +102,7 @@ impl MirInterpreter {
                             }
                         }
                         other => {
-                            if std::env::var("NYASH_BOX_INTROSPECT_TRACE").ok().as_deref()
-                                == Some("1")
-                            {
+                            if crate::config::env::box_introspect_trace_enabled() {
                                 crate::runtime::get_global_ring0().log.debug(&format!(
                                     "[box_introspect:extern] non-box arg kind={:?}",
                                     other
@@ -137,7 +131,7 @@ impl MirInterpreter {
                 }
             }
             _ => {
-                if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::cabi_trace() {
                     crate::runtime::get_global_ring0()
                         .log
                         .debug(&format!("[hb:unsupported:provider] {}.{}", name, method));

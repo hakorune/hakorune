@@ -59,7 +59,6 @@ apply_selfhost_env() {
   export NYASH_PLUGIN_PATH="${NYASH_PLUGIN_PATH:-$ROOT/target/release}"
   export NYASH_PLUGIN_PATHS="${NYASH_PLUGIN_PATHS:-$NYASH_PLUGIN_PATH}"
   # Phase 80/81: JoinIR Core/Strict mode propagation
-  # NYASH_JOINIR_CORE は常時 ON のため no-op（警告のみ）。STRICT は互換のため通す。
   if [ -n "${NYASH_JOINIR_STRICT:-}" ]; then
     export NYASH_JOINIR_STRICT
   fi

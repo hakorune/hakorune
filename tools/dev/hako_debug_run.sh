@@ -24,7 +24,6 @@ CODE=""
 FILE=""
 USE_INTERNAL=0
 USE_DELEGATE=0
-USE_CORE=0
 PRINT_ENV=0
 USE_RAW=1
 NO_COMPILER=0
@@ -41,7 +40,7 @@ while [[ $# -gt 0 ]]; do
     --delegate)
       USE_DELEGATE=1; shift ;;
     --core)
-      USE_CORE=1; shift ;;
+      shift ;;
     --raw)
       USE_RAW=1; shift ;;
     --safe)
@@ -77,7 +76,6 @@ fi
 
 if [[ "$USE_INTERNAL" -eq 1 ]]; then export HAKO_MIR_BUILDER_INTERNAL=1; fi
 if [[ "$USE_DELEGATE" -eq 1 ]]; then export HAKO_MIR_BUILDER_DELEGATE=1; fi
-if [[ "$USE_CORE" -eq 1 ]]; then export NYASH_GATE_C_CORE=1; export HAKO_GATE_C_CORE=1; fi
 
 if [[ "$PRINT_ENV" -eq 1 ]]; then
   echo "[ENV] NYASH_BIN=$NYASH_BIN"

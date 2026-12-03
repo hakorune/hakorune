@@ -38,7 +38,7 @@ impl ProviderFactory for BuiltinFileBoxFactory {
 pub fn register_builtin_filebox() {
     register_provider_factory(Arc::new(BuiltinFileBoxFactory));
 
-    let quiet_pipe = crate::config::env::env_bool("NYASH_JSON_ONLY");
+    let quiet_pipe = crate::config::env::json_only_enabled();
     if !quiet_pipe {
         crate::runtime::get_global_ring0()
             .log

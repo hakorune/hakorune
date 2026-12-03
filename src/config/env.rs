@@ -247,31 +247,20 @@ pub fn bootstrap_from_toml_env() {
 
 /// Generic boolean env parser: accepts 1/true/on (case-insensitive) as true.
 pub fn env_bool(key: &str) -> bool {
-    match std::env::var(key).ok() {
-        Some(v) => {
-            let lv = v.to_ascii_lowercase();
-            lv == "1" || lv == "true" || lv == "on"
-        }
-        None => false,
-    }
+    env_flag(key).unwrap_or(false)
 }
 
 /// Generic boolean env parser with default when unset.
 pub fn env_bool_default(key: &str, default: bool) -> bool {
-    match std::env::var(key).ok() {
-        Some(v) => {
-            let lv = v.to_ascii_lowercase();
-            lv == "1" || lv == "true" || lv == "on"
-        }
-        None => default,
-    }
+    env_flag(key).unwrap_or(default)
 }
 
 pub(crate) fn env_flag(var: &str) -> Option<bool> {
-    std::env::var(var).ok().map(|v| {
-        let lv = v.to_ascii_lowercase();
-        lv == "1" || lv == "true" || lv == "on"
-    })
+    std::env::var(var).ok().as_deref().map(env_value_is_enabled)
+}
+
+fn env_value_is_enabled(value: &str) -> bool {
+    value == "1" || value.eq_ignore_ascii_case("true") || value.eq_ignore_ascii_case("on")
 }
 
 /// Boolean env parser with a deprecated alias.

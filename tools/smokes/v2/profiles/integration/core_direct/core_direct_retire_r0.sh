@@ -27,7 +27,7 @@ run_case() {
   set +e
   (
     cd "$TMP_DIR"
-    env -u HAKO_CORE_DIRECT_INPROC -u NYASH_CORE_DIRECT_INPROC \
+    env \
       HAKO_CORE_DIRECT=1 NYASH_CORE_DIRECT=0 \
       NYASH_NYRT_SILENT_RESULT=1 "$@" "$BIN" --mir-json-file "$fixture" \
       >"$stdout_file" 2>"$stderr_file"

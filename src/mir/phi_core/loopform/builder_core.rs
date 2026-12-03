@@ -133,7 +133,7 @@ impl LoopFormBuilder {
     ) -> Result<(), String> {
         ops.set_current_block(exit_id)?;
 
-        let debug = std::env::var("NYASH_LOOPFORM_DEBUG").is_ok();
+        let debug = crate::config::env::builder_loopform_debug();
         if debug {
             crate::runtime::get_global_ring0()
                 .log

@@ -13,7 +13,7 @@ run_direct_mir_json_file_route() {
 
 run_compat_program_json_v0_route() {
     local json_path="$1"
-    NYASH_GATE_C_CORE=1 HAKO_GATE_C_CORE=1 "$NYASH_BIN" --json-file "$json_path" >/dev/null 2>&1
+    "$NYASH_BIN" --json-file "$json_path" >/dev/null 2>&1
     return $?
 }
 
@@ -73,7 +73,7 @@ static box Main { method main(args) {
 HCODE
 )
           code="${code/__MIR_JSON__/$json_literal}"
-          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_USING_AST=1 NYASH_RESOLVE_FIX_BRACES=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
+          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_USING_AST=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
         }
         build_and_run_driver_include() {
           local inc_path="$1"
@@ -88,7 +88,7 @@ static box Main { method main(args) {
 HCODE
 )
           code="${code/__MIR_JSON__/$json_literal}"
-          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_PREINCLUDE=1 NYASH_RESOLVE_FIX_BRACES=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
+          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_PREINCLUDE=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
         }
         # Try alias header first; fallback to dev-file header; final fallback: include+preinclude
         local out
@@ -197,7 +197,6 @@ emit_mir_json_via_min_runner() {
     HAKO_ROUTE_HAKOVM=1 \
     NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 \
     NYASH_USING_AST=1 \
-    NYASH_RESOLVE_FIX_BRACES=1 \
     NYASH_DISABLE_NY_COMPILER=1 \
     NYASH_FEATURES="${NYASH_FEATURES:-stage3}" \
     NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 \
@@ -502,7 +501,6 @@ apply_verify_program_via_builder_common_env() {
     export NYASH_ENABLE_USING=1
     export HAKO_ENABLE_USING=1
     export NYASH_USING_AST=1
-    export NYASH_RESOLVE_FIX_BRACES=1
     export NYASH_DISABLE_NY_COMPILER=1
     export NYASH_FEATURES=stage3
     export NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1

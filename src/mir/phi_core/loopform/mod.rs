@@ -62,7 +62,6 @@
 // Core modules
 pub mod builder_core;
 pub mod passes;
-pub mod utils;
 pub mod variable_models;
 
 // Re-export main types for backward compatibility
@@ -70,4 +69,3 @@ pub use builder_core::{LoopFormBuilder, LoopFormOps};
 pub use variable_models::{CarrierVariable, PinnedVariable};
 
 // Re-export utility functions
-pub use utils::is_loopform_debug_enabled;

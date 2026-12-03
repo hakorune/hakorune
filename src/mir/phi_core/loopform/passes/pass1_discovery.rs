@@ -47,7 +47,7 @@ pub fn prepare_structure<O: LoopFormOps>(
     ops: &mut O,
     current_vars: &BTreeMap<String, ValueId>,
 ) -> Result<(), String> {
-    let debug_enabled = std::env::var("NYASH_LOOPFORM_DEBUG").is_ok();
+    let debug_enabled = crate::config::env::builder_loopform_debug();
 
     // Step 5-2: Save preheader snapshot for ValueId comparison in seal_phis()
     builder.preheader_vars = current_vars.clone();

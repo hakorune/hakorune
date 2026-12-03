@@ -32,7 +32,7 @@ if [ "$rc" -ne 1 ]; then echo "$out" >&2; echo "[FAIL] varvar_delegate_core (emi
 echo "$out" | jq -e . > "$tmp_json" || { echo "$out" >&2; echo "[FAIL] varvar_delegate_core (no MIR)" >&2; rm -f "$tmp_hako" "$tmp_json"; exit 1; }
 
 set +e
-NYASH_GATE_C_CORE=1 HAKO_GATE_C_CORE=1 "$NYASH_BIN" --json-file "$tmp_json" >/dev/null 2>&1
+"$NYASH_BIN" --json-file "$tmp_json" >/dev/null 2>&1
 rc2=$?
 set -e
 rm -f "$tmp_hako" "$tmp_json" || true

@@ -1,4 +1,3 @@
-use std::env;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -48,8 +47,8 @@ fn ensure_python() -> Result<()> {
 }
 
 fn propagate_opt_level(cmd: &mut Command) {
-    let hako = env::var("HAKO_LLVM_OPT_LEVEL").ok();
-    let nyash = env::var("NYASH_LLVM_OPT_LEVEL").ok();
+    let hako = crate::boundary_driver_ffi::hako_opt_level_env().ok();
+    let nyash = crate::boundary_driver_ffi::nyash_opt_level_env().ok();
     let level = nyash.clone().or(hako.clone());
     if let Some(level) = level {
         if hako.is_some() && nyash.is_none() {

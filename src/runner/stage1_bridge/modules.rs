@@ -34,34 +34,26 @@ pub(super) struct Stage1ModuleEnvLists {
 impl Stage1ModuleEnvLists {
     pub(super) fn apply_to_command_if_missing(&self, cmd: &mut Command) {
         let modules_value =
-            first_non_empty_env(&[HAKO_STAGE1_MODULES_LIST, HAKO_STAGEB_MODULES_LIST])
-                .or_else(|| self.modules_list.clone());
+            crate::config::env::stage1::modules_list_hint().or_else(|| self.modules_list.clone());
         if let Some(modules) = modules_value.as_ref() {
-            set_if_missing(cmd, HAKO_STAGE1_MODULES_LIST, modules);
-            set_if_missing(cmd, HAKO_STAGEB_MODULES_LIST, modules);
+            if crate::config::env::stage1_modules_list_env().is_err() {
+                cmd.env(HAKO_STAGE1_MODULES_LIST, modules);
+            }
+            if crate::config::env::stageb_modules_list_env().is_err() {
+                cmd.env(HAKO_STAGEB_MODULES_LIST, modules);
+            }
         }
 
-        let roots_value =
-            first_non_empty_env(&[HAKO_STAGE1_MODULE_ROOTS_LIST, HAKO_STAGEB_MODULE_ROOTS_LIST])
-                .or_else(|| self.module_roots_list.clone());
+        let roots_value = crate::config::env::stage1::module_roots_list_hint()
+            .or_else(|| self.module_roots_list.clone());
         if let Some(roots) = roots_value.as_ref() {
-            set_if_missing(cmd, HAKO_STAGE1_MODULE_ROOTS_LIST, roots);
-            set_if_missing(cmd, HAKO_STAGEB_MODULE_ROOTS_LIST, roots);
+            if crate::config::env::stage1_module_roots_list_env().is_err() {
+                cmd.env(HAKO_STAGE1_MODULE_ROOTS_LIST, roots);
+            }
+            if crate::config::env::stageb_module_roots_list_env().is_err() {
+                cmd.env(HAKO_STAGEB_MODULE_ROOTS_LIST, roots);
+            }
         }
-    }
-}
-
-fn first_non_empty_env(names: &[&str]) -> Option<String> {
-    names.iter().find_map(|name| {
-        std::env::var(name)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-    })
-}
-
-fn set_if_missing(cmd: &mut Command, name: &str, value: &str) {
-    if std::env::var(name).is_err() {
-        cmd.env(name, value);
     }
 }
 

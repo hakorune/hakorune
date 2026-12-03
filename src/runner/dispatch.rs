@@ -132,7 +132,7 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
     }
 
     // Backend selection
-    if std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() == Some("1") {
+    if crate::config::env::emit_mir_trace() {
         eprintln!(
             "[dispatch] backend={} file={} path=backend-select",
             groups.backend.backend, filename

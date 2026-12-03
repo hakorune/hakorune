@@ -3,10 +3,14 @@
 //! This module groups all parser and language feature flags.
 //! Use this for IDE autocomplete to discover parser flags easily.
 
-use super::warn_alias_once;
+use super::{env_flag, warn_alias_once};
+
+pub(crate) fn parser_features_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_FEATURES")
+}
 
 fn nyash_features_list() -> Option<Vec<String>> {
-    let raw = std::env::var("NYASH_FEATURES").ok()?;
+    let raw = parser_features_env().ok()?;
     let list: Vec<String> = raw
         .split(',')
         .filter_map(|s| {
@@ -73,11 +77,12 @@ pub fn parser_metadata_annotations_enabled() -> bool {
     parser_rune_enabled() || parser_opt_annotations_enabled()
 }
 
-fn env_flag(var: &str) -> Option<bool> {
-    std::env::var(var).ok().map(|v| {
-        let lv = v.to_ascii_lowercase();
-        lv == "1" || lv == "true" || lv == "on"
-    })
+pub(crate) fn nyash_parser_stage3_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_PARSER_STAGE3")
+}
+
+pub(crate) fn hako_parser_stage3_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_PARSER_STAGE3")
 }
 
 /// Core (Rust) parser syntax-3 gate (default ON).
@@ -89,11 +94,19 @@ pub fn parser_stage3_enabled() -> bool {
     if feature_stage3_enabled() {
         return true;
     }
-    if let Some(v) = env_flag("NYASH_PARSER_STAGE3") {
+    if let Some(v) = nyash_parser_stage3_env()
+        .ok()
+        .as_deref()
+        .map(super::env_value_is_enabled)
+    {
         warn_alias_once("NYASH_PARSER_STAGE3", "NYASH_FEATURES=stage3");
         return v;
     }
-    if let Some(v) = env_flag("HAKO_PARSER_STAGE3") {
+    if let Some(v) = hako_parser_stage3_env()
+        .ok()
+        .as_deref()
+        .map(super::env_value_is_enabled)
+    {
         warn_alias_once("HAKO_PARSER_STAGE3", "NYASH_FEATURES=stage3");
         return v;
     }
@@ -118,13 +131,21 @@ pub fn parser_try_compat_enabled() -> bool {
 /// a single `catch (...) { ... }` and/or `finally { ... }`, which is folded into
 /// ASTNode::TryCatch with the preceding block as the try body.
 pub fn block_postfix_catch() -> bool {
-    std::env::var("NYASH_BLOCK_CATCH").ok().as_deref() == Some("1") || parser_stage3_enabled()
+    block_catch_enabled()
+}
+
+pub(crate) fn block_catch_enabled() -> bool {
+    std::env::var("NYASH_BLOCK_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
 }
 
 /// Parser gate for method-level postfix catch/finally acceptance on method definitions.
 /// Enabled when either NYASH_METHOD_CATCH=1 or syntax-3 gate is on.
 pub fn method_catch() -> bool {
-    std::env::var("NYASH_METHOD_CATCH").ok().as_deref() == Some("1") || parser_stage3_enabled()
+    method_catch_enabled()
+}
+
+pub(crate) fn method_catch_enabled() -> bool {
+    std::env::var("NYASH_METHOD_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
 }
 
 /// Parser gate for expression-level postfix catch/cleanup acceptance.
@@ -173,9 +194,13 @@ pub fn macro_selfhost_pre_expand() -> Option<String> {
     std::env::var("NYASH_MACRO_SELFHOST_PRE_EXPAND").ok()
 }
 
+pub(crate) fn scopebox_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_SCOPEBOX_ENABLE")
+}
+
 /// ScopeBox enable flag (NYASH_SCOPEBOX_ENABLE=1).
 pub fn scopebox_enable() -> bool {
-    std::env::var("NYASH_SCOPEBOX_ENABLE").ok().as_deref() == Some("1")
+    scopebox_env().ok().as_deref() == Some("1")
 }
 
 /// Static box parser trace gate (NYASH_PARSER_TRACE_STATIC=1).
@@ -198,12 +223,14 @@ pub fn parser_static_init_strict_enabled() -> bool {
     env_flag("NYASH_PARSER_STATIC_INIT_STRICT").unwrap_or(false)
 }
 
-/// Strict static box method parameter gate.
-pub fn parser_method_param_strict_enabled() -> bool {
-    env_flag("NYASH_PARSER_METHOD_PARAM_STRICT").unwrap_or(false)
+pub(crate) fn parser_method_body_strict_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_PARSER_METHOD_BODY_STRICT")
 }
 
 /// Strict static box method body gate.
 pub fn parser_method_body_strict_enabled() -> bool {
-    env_flag("NYASH_PARSER_METHOD_BODY_STRICT").unwrap_or(false)
+    parser_method_body_strict_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }

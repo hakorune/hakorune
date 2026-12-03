@@ -13,7 +13,7 @@ pub(super) fn try_handle_instance_box(
         VMValue::BoxRef(b) => b.share_box(),
         other => other.to_nyash_box(),
     };
-    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") && method == "toString" {
+    if crate::config::env::vm_trace_requested() && method == "toString" {
         crate::runtime::get_global_ring0().log.debug(&format!(
             "[vm-trace] instance-check recv_box_any.type={} args_len={}",
             recv_box_any.type_name(),
@@ -51,7 +51,7 @@ pub(super) fn try_handle_instance_box(
         }
         // JsonNodeInstance narrow bridges removed: rely on builder rewrite and instance dispatch
         // birth: do not short-circuit; allow dispatch to lowered function "Class.birth/arity"
-        if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") && method == "toString" {
+        if crate::config::env::vm_trace_requested() && method == "toString" {
             crate::runtime::get_global_ring0().log.debug(&format!(
                 "[vm-trace] instance-check downcast=ok class={} stringify_present={{class:{}, alt:{}}}",
                 inst.class_name,
@@ -96,7 +96,7 @@ pub(super) fn try_handle_instance_box(
             (None, None)
         };
 
-        if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::vm_trace_requested() {
             crate::runtime::get_global_ring0().log.debug(&format!(
                 "[vm-trace] instance-dispatch class={} method={} arity={} candidates=[{}, {}, {}]",
                 inst.class_name,
@@ -124,7 +124,7 @@ pub(super) fn try_handle_instance_box(
         .or_else(|| this.functions.get(&static_variant).cloned());
 
         if let Some(func) = func_opt {
-            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::vm_trace_requested() {
                 crate::runtime::get_global_ring0().log.debug(&format!(
                     "[vm-trace] instance-dispatch hit -> {}",
                     func.signature.name
@@ -148,7 +148,7 @@ pub(super) fn try_handle_instance_box(
                 true
             };
 
-            if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+            if crate::config::env::vm_trace_requested() {
                 crate::runtime::get_global_ring0().log.debug(&format!(
                     "[vm-trace] instance-dispatch param-check: expected={} with_me={} without_me={} include_me={}",
                     expected_params, call_arity_with_me, call_arity_without_me, include_me
@@ -195,7 +195,7 @@ pub(super) fn try_handle_instance_box(
                     .collect();
                 if filtered.len() == 1 {
                     let fname = &filtered[0];
-                    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                    if crate::config::env::vm_trace_requested() {
                         crate::runtime::get_global_ring0().log.debug(&format!(
                             "[vm-trace] instance-dispatch fallback (scoped) -> {}",
                             fname
@@ -240,13 +240,13 @@ pub(super) fn try_handle_instance_box(
                         return Ok(true);
                     }
                 } else if filtered.len() > 1 {
-                    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                    if crate::config::env::vm_trace_requested() {
                         crate::runtime::get_global_ring0().log.debug(&format!("[vm-trace] instance-dispatch multiple candidates after narrowing: {:?}", filtered));
                     }
                     // Ambiguous: do not dispatch cross-class
                 } else {
                     // No same-class candidate: do not dispatch cross-class
-                    if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                    if crate::config::env::vm_trace_requested() {
                         crate::runtime::get_global_ring0().log.debug(&format!(
                             "[vm-trace] instance-dispatch no same-class candidate for tail .{}{}",
                             method,

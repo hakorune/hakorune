@@ -8,7 +8,7 @@ impl MirInterpreter {
     ) -> Result<VMValue, VMError> {
         let name = "env.codegen";
         let method = "dispatch";
-        if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::cabi_trace() {
             crate::runtime::get_global_ring0()
                 .log
                 .debug("[hb:entry:provider] hostbridge.codegen dispatch");
@@ -35,7 +35,7 @@ impl MirInterpreter {
                 _ => first_arg_str = Some(v.to_string()),
             }
         }
-        if std::env::var("HAKO_CABI_TRACE").ok().as_deref() == Some("1") {
+        if crate::config::env::cabi_trace() {
             crate::runtime::get_global_ring0()
                 .log
                 .debug(&format!("[hb:dispatch:provider] {} {}", iface, method_name));
@@ -187,7 +187,7 @@ impl MirInterpreter {
     ) -> Result<VMValue, VMError> {
         match extern_name {
             "env.codegen.emit_object" => {
-                if std::env::var("HAKO_V1_EXTERN_PROVIDER").ok().as_deref() == Some("1") {
+                if crate::config::env::extern_provider_literal_enabled() {
                     return Ok(VMValue::String(String::new()));
                 }
                 if args.is_empty() {
@@ -210,7 +210,7 @@ impl MirInterpreter {
                 }
             }
             "env.codegen.emit_object_compat_harness" => {
-                if std::env::var("HAKO_V1_EXTERN_PROVIDER").ok().as_deref() == Some("1") {
+                if crate::config::env::extern_provider_literal_enabled() {
                     return Ok(VMValue::String(String::new()));
                 }
                 if args.is_empty() {
@@ -232,7 +232,7 @@ impl MirInterpreter {
                 }
             }
             "env.codegen.compile_ll_text" => {
-                if std::env::var("HAKO_V1_EXTERN_PROVIDER").ok().as_deref() == Some("1") {
+                if crate::config::env::extern_provider_literal_enabled() {
                     return Ok(VMValue::String(String::new()));
                 }
                 let ll_text = match args.get(0) {
@@ -286,7 +286,7 @@ impl MirInterpreter {
     }
 
     fn trace_hostbridge_link_object_args(&mut self, args: &[ValueId]) {
-        if std::env::var("HAKO_CABI_TRACE").ok().as_deref() != Some("1") {
+        if !crate::config::env::cabi_trace() {
             return;
         }
         if let Some(a2) = args.get(2) {

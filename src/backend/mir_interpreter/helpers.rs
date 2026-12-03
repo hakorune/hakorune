@@ -253,8 +253,8 @@ impl MirInterpreter {
         match self.reg_peek_resolved(id).cloned() {
             Some(v) => Ok(v),
             None => {
-                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1")
-                    || std::env::var("NYASH_VM_TRACE_EXEC").ok().as_deref() == Some("1")
+                if crate::config::env::vm_trace_requested()
+                    || crate::config::env::vm_trace_exec_requested()
                 {
                     let keys: Vec<String> = self.regs.keys().map(|k| format!("{:?}", k)).collect();
                     crate::runtime::get_global_ring0().log.debug(&format!(
@@ -393,7 +393,7 @@ impl MirInterpreter {
             (Shl, Integer(x), Integer(y)) => Integer(x.wrapping_shl(y as u32)),
             (Shr, Integer(x), Integer(y)) => Integer(x.wrapping_shr(y as u32)),
             (opk, va, vb) => {
-                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::vm_trace_requested() {
                     crate::runtime::get_global_ring0().log.debug(&format!(
                         "[vm-trace] binop error fn={:?} op={:?} a={:?} b={:?} last_block={:?} last_inst={:?}",
                         self.cur_fn, opk, va, vb, self.last_block, self.last_inst
@@ -496,7 +496,7 @@ impl MirInterpreter {
             (Gt, VMValue::String(ref s), VMValue::String(ref t)) => s > t,
             (Ge, VMValue::String(ref s), VMValue::String(ref t)) => s >= t,
             (opk, va, vb) => {
-                if std::env::var("NYASH_VM_TRACE").ok().as_deref() == Some("1") {
+                if crate::config::env::vm_trace_requested() {
                     crate::runtime::get_global_ring0().log.debug(&format!(
                         "[vm-trace] compare error fn={:?} op={:?} a={:?} b={:?} last_block={:?} last_inst={:?}",
                         self.cur_fn, opk, va, vb, self.last_block, self.last_inst

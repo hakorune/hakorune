@@ -5,8 +5,7 @@ use super::map_slot_load::{map_scalar_load_i64, map_slot_load_str};
 use super::map_slot_mutate::{map_slot_clear, map_slot_delete_any};
 use super::map_slot_store::{map_slot_store_any, map_slot_store_i64_any};
 pub(super) fn map_entry_count_raw(handle: i64) -> i64 {
-    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let enabled = crate::env_flags::flag_on_cached(&ENABLED, "NYASH_LLVM_MAP_DEBUG");
+    let enabled = crate::env_flags::llvm_map_debug_enabled();
     if enabled {
         eprintln!("[MAP] entry_count_i64(handle={})", handle);
     }

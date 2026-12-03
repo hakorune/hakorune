@@ -32,8 +32,7 @@ impl NyashRunner {
             }
         };
 
-        let trace = crate::config::env::cli_verbose()
-            || crate::config::env::env_bool("NYASH_RESOLVE_TRACE");
+        let trace = crate::config::env::cli_verbose() || crate::config::env::resolve_trace();
 
         // Unified using/prelude handling (SSOT, parity with vm.rs):
         // - resolve_prelude_paths_profiled で preludes を発見
@@ -124,7 +123,7 @@ impl NyashRunner {
         // No AST preludes (text path or no using) → use the parsed main AST as-is
         let ast_combined = main_ast;
         // Optional: dump AST statement kinds for quick diagnostics
-        if std::env::var("NYASH_AST_DUMP").ok().as_deref() == Some("1") {
+        if crate::config::env::ast_dump_enabled() {
             use nyash_rust::ast::ASTNode;
             get_global_ring0()
                 .log
@@ -175,7 +174,7 @@ impl NyashRunner {
         // Centralized plugin guard (non-strict by default on fallback route)
         crate::runner::modes::common_util::plugin_guard::check_and_report(
             false,
-            crate::config::env::env_bool("NYASH_JSON_ONLY"),
+            crate::config::env::json_only_enabled(),
             "vm-fallback",
         );
         let module_vm = compile.module.clone();

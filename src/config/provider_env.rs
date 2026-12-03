@@ -34,14 +34,14 @@ pub fn provider_policy_from_env() -> ProviderPolicy {
 
 /// Read FileBox mode from environment variables
 pub fn filebox_mode_from_env() -> FileBoxMode {
-    match std::env::var("NYASH_FILEBOX_MODE")
+    match crate::config::env::filebox_mode_env()
         .unwrap_or_else(|_| "auto".to_string())
         .as_str()
     {
         "core-ro" => FileBoxMode::CoreRo,
         "plugin-only" => FileBoxMode::PluginOnly,
         _ => {
-            if std::env::var("NYASH_DISABLE_PLUGINS").as_deref() == Ok("1") {
+            if crate::config::env::disable_plugins_env().as_deref() == Ok("1") {
                 FileBoxMode::CoreRo
             } else {
                 FileBoxMode::Auto

@@ -47,8 +47,6 @@ run_case() {
   export HAKO_QUIET=1
   export NYASH_CLI_VERBOSE=0
   export NYASH_NYRT_SILENT_RESULT=1
-  export NYASH_NYVM_CORE=1
-  export HAKO_NYVM_CORE=1
 
   # Debug stdout for env (optional)
   if [ "${SMOKES_DEBUG:-0}" = "1" ]; then

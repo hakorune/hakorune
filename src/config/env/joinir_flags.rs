@@ -3,44 +3,9 @@
 //! This module groups all JoinIR feature flags and environment variable controls.
 //! Use this for IDE autocomplete to discover JoinIR flags easily.
 
-use super::{env_bool, env_flag, warn_alias_once};
+use super::{env_bool, warn_alias_once};
 
 // ---- Phase 29/30 JoinIR toggles ----
-/// JoinIR experiment mode. Required for JoinIR-related experimental paths.
-/// Set NYASH_JOINIR_EXPERIMENT=1 to enable.
-pub fn joinir_experiment_enabled() -> bool {
-    env_bool("NYASH_JOINIR_EXPERIMENT")
-}
-
-/// JoinIR core policy: **always ON** after LoopBuilder removal.
-/// - `NYASH_JOINIR_CORE` is deprecated（0 を指定しても警告して無視する）
-/// - JoinIR を OFF にするモードは提供しない（Fail-Fast 原則、フォールバックなし）
-pub fn joinir_core_enabled() -> bool {
-    if let Some(v) = env_flag("NYASH_JOINIR_CORE") {
-        if !v {
-            warn_joinir_core_off_ignored();
-        }
-    }
-    true
-}
-
-fn warn_joinir_core_off_ignored() {
-    use std::sync::Once;
-    static WARNED_JOINIR_CORE_OFF: Once = Once::new();
-    WARNED_JOINIR_CORE_OFF.call_once(|| {
-        let ring0 = crate::runtime::ring0::get_global_ring0();
-        ring0.log.warn(
-            "[deprecate/env] NYASH_JOINIR_CORE=0 is ignored; JoinIR core is always on (LoopBuilder is removed)"
-        );
-    });
-}
-
-/// JoinIR strict mode: when enabled, JoinIR 対象のフォールバックを禁止する。
-/// 既定OFF。NYASH_JOINIR_STRICT=1 のときのみ有効。
-pub fn joinir_strict_enabled() -> bool {
-    env_flag("NYASH_JOINIR_STRICT").unwrap_or(false)
-}
-
 /// Phase 33-8: JoinIR debug log level (0-3)
 /// - 0: No logs (default)
 /// - 1: Basic logs (which functions were lowered)
@@ -88,33 +53,4 @@ pub fn loopform_normalize() -> bool {
 /// Legacy alias: `NYASH_JOINIR_DEBUG` (deprecated).
 pub fn is_joinir_debug() -> bool {
     joinir_debug_level() > 0
-}
-
-/// JoinIR structure-only routing mode (Phase 196+).
-///
-/// When enabled (default), routes loops based purely on structure analysis,
-/// skipping the legacy function name whitelist.
-///
-/// - Default: ON (structure_only = true) - all loops use JoinIR route-shape analysis
-/// - To revert to whitelist-only: `NYASH_JOINIR_STRUCTURE_ONLY=0` or `=off`
-///
-/// # Compatibility
-///
-/// - `NYASH_JOINIR_STRUCTURE_ONLY=0` or `=off` → false
-/// - Any other value (including unset) → true
-///
-/// # Usage
-///
-/// ```rust
-/// if joinir_structure_only_enabled() {
-///     // Route all loops through JoinIR route-shape analysis
-/// } else {
-///     // Use legacy whitelist routing
-/// }
-/// ```
-pub fn joinir_structure_only_enabled() -> bool {
-    match std::env::var("NYASH_JOINIR_STRUCTURE_ONLY").ok().as_deref() {
-        Some("0") | Some("off") => false,
-        _ => true,
-    }
 }

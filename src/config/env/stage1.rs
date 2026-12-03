@@ -14,13 +14,22 @@ pub enum NyrtAutoOffMode {
 pub fn enabled() -> bool {
     env_bool("NYASH_USE_STAGE1_CLI")
         || env_bool("HAKO_STAGE1_ENABLE")
-        || env_bool("HAKO_EMIT_PROGRAM_JSON")
-        || env_bool("HAKO_EMIT_MIR_JSON")
+        || emit_program_json_env()
+            .ok()
+            .as_deref()
+            .is_some_and(super::env_value_is_enabled)
+        || emit_mir_json_env()
+            .ok()
+            .as_deref()
+            .is_some_and(super::env_value_is_enabled)
 }
 
 /// Recursion guard when the phase-1 compatibility stub calls back into the runner.
 pub fn child_invocation() -> bool {
-    env_bool("NYASH_STAGE1_CLI_CHILD")
+    stage1_cli_child_env()
+        .ok()
+        .as_deref()
+        .is_some_and(super::env_value_is_enabled)
 }
 
 /// NyRT exact-EXE / phase-1 compatibility shared result-line toggle.
@@ -140,19 +149,19 @@ pub fn nyrt_ring0_init_mode() -> Result<NyrtAutoOffMode, String> {
 
 /// Phase-1 compatibility mode hint (emit-program / emit-mir / run).
 pub fn mode() -> Option<String> {
-    if let Some(m) = std::env::var("HAKO_STAGE1_MODE")
+    if let Some(m) = hako_stage1_mode_env()
         .ok()
-        .or_else(|| std::env::var("NYASH_STAGE1_MODE").ok())
+        .or_else(|| nyash_stage1_mode_env().ok())
     {
         let trimmed = m.trim();
         if !trimmed.is_empty() {
             return Some(trimmed.to_ascii_lowercase().replace('_', "-"));
         }
     }
-    if std::env::var("HAKO_EMIT_PROGRAM_JSON").ok().as_deref() == Some("1") {
+    if emit_program_json_env().ok().as_deref() == Some("1") {
         return Some("emit-program".into());
     }
-    if std::env::var("HAKO_EMIT_MIR_JSON").ok().as_deref() == Some("1") {
+    if emit_mir_json_env().ok().as_deref() == Some("1") {
         return Some("emit-mir".into());
     }
     if std::env::var("STAGE1_EMIT_PROGRAM_JSON").ok().as_deref() == Some("1") {
@@ -180,41 +189,154 @@ pub fn emit_mir_json() -> bool {
     matches!(mode().as_deref(), Some("emit-mir" | "emit-mir-json"))
 }
 
+pub(crate) fn nyash_stage1_input_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_STAGE1_INPUT")
+}
+
+pub(crate) fn hako_stage1_input_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGE1_INPUT")
+}
+
+pub(crate) fn stage1_input_env() -> Result<String, std::env::VarError> {
+    std::env::var("STAGE1_INPUT")
+}
+
+pub(crate) fn hako_stage1_mode_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGE1_MODE")
+}
+
+pub(crate) fn nyash_stage1_mode_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_STAGE1_MODE")
+}
+
+pub(crate) fn stage1_cli_child_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_STAGE1_CLI_CHILD")
+}
+
+pub(crate) fn emit_mir_json_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_EMIT_MIR_JSON")
+}
+
+pub(crate) fn emit_program_json_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_EMIT_PROGRAM_JSON")
+}
+
+pub(crate) fn stage1_apply_usings_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGE1_APPLY_USINGS")
+}
+
+pub(crate) fn stageb_apply_usings_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGEB_APPLY_USINGS")
+}
+
+pub(crate) fn stage1_modules_list_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGE1_MODULES_LIST")
+}
+
+pub(crate) fn stageb_modules_list_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGEB_MODULES_LIST")
+}
+
+pub(crate) fn stage1_module_roots_list_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGE1_MODULE_ROOTS_LIST")
+}
+
+pub(crate) fn stageb_module_roots_list_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_STAGEB_MODULE_ROOTS_LIST")
+}
+
+pub(crate) fn apply_usings_hint() -> Option<String> {
+    non_empty_env(stage1_apply_usings_env()).or_else(|| non_empty_env(stageb_apply_usings_env()))
+}
+
+pub(crate) fn modules_list_hint() -> Option<String> {
+    non_empty_env(stage1_modules_list_env()).or_else(|| non_empty_env(stageb_modules_list_env()))
+}
+
+pub(crate) fn module_roots_list_hint() -> Option<String> {
+    non_empty_env(stage1_module_roots_list_env())
+        .or_else(|| non_empty_env(stageb_module_roots_list_env()))
+}
+
+fn non_empty_env(value: Result<String, std::env::VarError>) -> Option<String> {
+    value.ok().filter(|value| !value.trim().is_empty())
+}
+
+pub(crate) fn module_dispatch_trace_enabled() -> bool {
+    std::env::var("HAKO_STAGE1_MODULE_DISPATCH_TRACE").as_deref() == Ok("1")
+}
+
 /// Input source path passed to the phase-1 compatibility stub (aliases included).
 pub fn input_path() -> Option<String> {
-    std::env::var("HAKO_STAGE1_INPUT")
+    hako_stage1_input_env()
         .ok()
-        .or_else(|| std::env::var("NYASH_STAGE1_INPUT").ok())
+        .or_else(|| nyash_stage1_input_env().ok())
         .or_else(|| std::env::var("STAGE1_SOURCE").ok())
-        .or_else(|| std::env::var("STAGE1_INPUT").ok())
+        .or_else(|| stage1_input_env().ok())
+}
+
+pub(crate) fn nyash_stage1_program_json_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_STAGE1_PROGRAM_JSON")
 }
 
 /// Program(JSON v0) path for phase-1 compatibility emit-mir mode (aliases included).
 pub fn program_json_path() -> Option<String> {
     std::env::var("HAKO_STAGE1_PROGRAM_JSON")
         .ok()
-        .or_else(|| std::env::var("NYASH_STAGE1_PROGRAM_JSON").ok())
+        .or_else(|| nyash_stage1_program_json_env().ok())
         .or_else(|| std::env::var("STAGE1_PROGRAM_JSON").ok())
+}
+
+pub(crate) fn nyash_stage1_backend_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_STAGE1_BACKEND")
+}
+
+pub(crate) fn stage1_backend_env() -> Result<String, std::env::VarError> {
+    std::env::var("STAGE1_BACKEND")
 }
 
 /// Backend hint for phase-1 compatibility run mode (aliases included).
 pub fn backend_hint() -> Option<String> {
     std::env::var("HAKO_STAGE1_BACKEND")
         .ok()
-        .or_else(|| std::env::var("NYASH_STAGE1_BACKEND").ok())
-        .or_else(|| std::env::var("STAGE1_BACKEND").ok())
+        .or_else(|| nyash_stage1_backend_env().ok())
+        .or_else(|| stage1_backend_env().ok())
+}
+
+pub(crate) fn stage1_cli_entry_env() -> Result<String, std::env::VarError> {
+    std::env::var("STAGE1_CLI_ENTRY")
+}
+
+pub(crate) fn hakorune_stage1_entry_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKORUNE_STAGE1_ENTRY")
+}
+
+pub(crate) fn entry_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_ENTRY")
 }
 
 /// Optional override for phase-1 compatibility CLI entry path.
 pub fn entry_override() -> Option<String> {
-    std::env::var("STAGE1_CLI_ENTRY")
+    stage1_cli_entry_env()
         .ok()
-        .or_else(|| std::env::var("HAKORUNE_STAGE1_ENTRY").ok())
+        .or_else(|| hakorune_stage1_entry_env().ok())
+}
+
+pub fn program_json_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_PROGRAM_JSON")
+}
+
+pub fn program_json_file_env() -> Result<String, std::env::VarError> {
+    std::env::var("HAKO_PROGRAM_JSON_FILE")
+}
+
+pub(crate) fn script_args_json_env() -> Result<String, std::env::VarError> {
+    std::env::var("NYASH_SCRIPT_ARGS_JSON")
 }
 
 /// Optional phase-1 compatibility child args (passed through to stub).
 pub fn child_args_env() -> Option<String> {
-    std::env::var("NYASH_SCRIPT_ARGS_JSON").ok()
+    script_args_json_env().ok()
 }
 
 /// Phase-1 compatibility debug flag (verbose child stderr).

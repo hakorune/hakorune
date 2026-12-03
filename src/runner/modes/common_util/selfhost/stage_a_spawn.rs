@@ -54,26 +54,27 @@ pub(crate) fn build_stage_a_child_env(raw_source: &str) -> Vec<(String, String)>
     envs.push(("NYASH_PARSER_ALLOW_SEMICOLON".to_string(), "1".to_string()));
     envs.push((
         "NYASH_FEATURES".to_string(),
-        std::env::var("NYASH_FEATURES").unwrap_or_else(|_| "stage3,no-try-compat".to_string()),
+        crate::config::env::parser_features_env()
+            .unwrap_or_else(|_| "stage3,no-try-compat".to_string()),
     ));
     envs.push((
         "HAKO_JOINIR_STRICT".to_string(),
-        std::env::var("HAKO_JOINIR_STRICT").unwrap_or_else(|_| "1".to_string()),
+        crate::config::env::strict_alias_env().unwrap_or_else(|_| "1".to_string()),
     ));
     envs.push((
         "HAKO_JOINIR_PLANNER_REQUIRED".to_string(),
-        std::env::var("HAKO_JOINIR_PLANNER_REQUIRED").unwrap_or_else(|_| "1".to_string()),
+        crate::config::env::planner_required_env().unwrap_or_else(|_| "1".to_string()),
     ));
     envs.push(("NYASH_QUIET".to_string(), "1".to_string()));
     envs.push(("HAKO_QUIET".to_string(), "1".to_string()));
     envs.push(("NYASH_CLI_VERBOSE".to_string(), "0".to_string()));
 
-    if let Ok(modules) = std::env::var("HAKO_STAGEB_MODULES_LIST") {
+    if let Ok(modules) = crate::config::env::stageb_modules_list_env() {
         if !modules.trim().is_empty() {
             envs.push(("HAKO_STAGEB_MODULES_LIST".to_string(), modules));
         }
     }
-    if let Ok(module_roots) = std::env::var("HAKO_STAGEB_MODULE_ROOTS_LIST") {
+    if let Ok(module_roots) = crate::config::env::stageb_module_roots_list_env() {
         if !module_roots.trim().is_empty() {
             envs.push(("HAKO_STAGEB_MODULE_ROOTS_LIST".to_string(), module_roots));
         }

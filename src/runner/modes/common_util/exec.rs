@@ -48,7 +48,7 @@ fn ambient_skip_nyrt_precheck() -> bool {
 }
 
 fn default_nyrt_dir() -> String {
-    std::env::var("NYASH_EMIT_EXE_NYRT")
+    crate::config::env::emit_exe_nyrt_env()
         .ok()
         .or_else(|| crate::config::env::hako_root().map(|r| format!("{}/target/release", r)))
         .unwrap_or_else(|| "target/release".to_string())
@@ -248,10 +248,14 @@ fn validate_selected_dynamic_boundary_route_values(
 #[cfg(feature = "llvm-boundary")]
 pub(crate) fn validate_selected_dynamic_boundary_route_request() -> Result<(), String> {
     validate_selected_dynamic_boundary_route_values(
-        std::env::var("HAKO_BACKEND_COMPILE_RECIPE").ok().as_deref(),
-        std::env::var("HAKO_BACKEND_COMPAT_REPLAY").ok().as_deref(),
+        crate::config::env::backend_compile_recipe_env()
+            .ok()
+            .as_deref(),
+        crate::config::env::backend_compat_replay_env()
+            .ok()
+            .as_deref(),
         std::env::var("HAKO_LLVM_EMIT_PROVIDER").ok().as_deref(),
-        std::env::var("HAKO_CAPI_PURE").ok().as_deref(),
+        crate::config::env::capi_pure_env().ok().as_deref(),
     )
 }
 

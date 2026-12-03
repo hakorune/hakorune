@@ -87,7 +87,6 @@ pub(super) fn run_vm_hako_driver(filename: &str, payload_json: &str) -> Result<i
         .env("HAKO_JOINIR_PLANNER_REQUIRED", "0")
         .env("NYASH_PREINCLUDE", "1")
         .env("NYASH_USING_AST", "1")
-        .env("NYASH_RESOLVE_FIX_BRACES", "1")
         .env("NYASH_FEATURES", "stage3")
         .env("NYASH_PARSER_ALLOW_SEMICOLON", "1")
         .env("NYASH_PARSER_SEAM_TOLERANT", "1")
@@ -121,7 +120,7 @@ pub(super) fn run_vm_hako_driver(filename: &str, payload_json: &str) -> Result<i
 }
 
 fn maybe_dump_payload_trace(payload_json: &str) {
-    if std::env::var("NYASH_EMIT_MIR_TRACE").ok().as_deref() != Some("1") {
+    if !crate::config::env::emit_mir_trace() {
         return;
     }
     let dump_path = std::env::temp_dir().join(format!(

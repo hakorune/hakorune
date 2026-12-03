@@ -444,7 +444,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .iter()
                 .filter(|recorded| recorded.matches_source(site));
             let Some(group) = matching.next() else {
-                if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                if crate::config::env::builder_debug_local_calls() {
                     eprintln!(
                         "[local-call-bindings] missing={:?} recorded={:?}",
                         site.site(),
@@ -457,7 +457,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("local-call-binding-sequence"));
             };
             if matching.next().is_some() {
-                if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+                if crate::config::env::builder_debug_local_calls() {
                     eprintln!("[local-call-bindings] duplicate={:?}", site.site());
                 }
                 return Err(freeze("local-call-binding-sequence"));
@@ -498,7 +498,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     || group.bindings().is_empty() && !group.permits_empty_bindings_v1(self)
             })
         {
-            if std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some() {
+            if crate::config::env::builder_debug_local_calls() {
                 eprintln!(
                     "[local-call-bindings] validation expected={} actual={}",
                     expected.len(),

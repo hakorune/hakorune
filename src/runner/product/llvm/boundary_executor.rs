@@ -5,8 +5,6 @@
 //! the existing process runner until the feature recut is complete.
 
 use super::error::LlvmRunError;
-#[cfg(feature = "llvm-boundary")]
-use crate::config::env;
 use nyash_rust::mir::MirModule;
 
 /// Boundary executor for the selected Dynamic artifact lane.
@@ -26,7 +24,7 @@ impl BoundaryExecutorBox {
             .map_err(|error| {
                 LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
             })?;
-        let libs = env::env_string("NYASH_LLVM_EXE_LIBS");
+        let libs = crate::config::env::llvm_exe_libs();
         let fence = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             emit_selected_dynamic(
                 module,

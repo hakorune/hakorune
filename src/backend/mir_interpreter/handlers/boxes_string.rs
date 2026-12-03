@@ -3,7 +3,6 @@ use super::string_method_helpers::{
 };
 use super::*;
 use crate::boxes::string_ops;
-use crate::config::env;
 use crate::config::env::string_codepoint_mode;
 use crate::runtime::get_global_ring0;
 
@@ -14,7 +13,7 @@ pub(super) fn try_handle_string_box(
     method: &str,
     args: &[ValueId],
 ) -> Result<bool, VMError> {
-    if env::env_bool("NYASH_VM_TRACE") {
+    if crate::config::env::vm_trace_requested() {
         get_global_ring0().log.debug(&format!(
             "[vm-trace] try_handle_string_box(method={})",
             method
@@ -22,7 +21,7 @@ pub(super) fn try_handle_string_box(
     }
     let recv = this.reg_load(box_val)?;
     // Ultra-fast path: raw VM string receiver for length/size (no boxing at all)
-    if (method == "length" || method == "size") && env::env_bool("NYASH_VM_FAST") {
+    if (method == "length" || method == "size") && crate::config::env::vm_fast_enabled() {
         if let VMValue::String(ref raw) = recv {
             let use_cp = string_codepoint_mode();
             let n = if use_cp {
@@ -71,7 +70,7 @@ pub(super) fn try_handle_string_box(
     match method {
         "length" | "size" => {
             // Bench/profile fast path: return VMValue::Integer directly (avoid boxing overhead)
-            if env::env_bool("NYASH_VM_FAST") {
+            if crate::config::env::vm_fast_enabled() {
                 let use_cp = string_codepoint_mode();
                 let n = if use_cp {
                     sb_norm.value.chars().count() as i64

@@ -39,7 +39,7 @@ pub fn encode_args(args: &[Box<dyn NyashBox>]) -> Vec<u8> {
 ///   the encoded TLV buffer is passed through `nyash-tlv` identity round‑trip.
 /// - Otherwise, returns the original buffer unchanged.
 pub fn maybe_tlv_roundtrip(buf: Vec<u8>) -> Vec<u8> {
-    if std::env::var("HAKO_TLV_SHIM").ok().as_deref() != Some("1") {
+    if crate::config::env::tlv_shim_disabled() {
         return buf;
     }
     #[cfg(feature = "tlv-shim")]

@@ -6,7 +6,6 @@ use crate::boxes::array::ArrayBox;
 #[ignore = "MIR13 parity: MapBox TLV vs TypeBox under unified BoxCall/TypeOp pending"]
 fn mapbox_get_set_size_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("MapBox");
     let out_tlv = with_host(|h| {
         inv_void(
@@ -21,7 +20,6 @@ fn mapbox_get_set_size_tlv_vs_typebox() {
         (sz.to_string_box().value, gv.to_string_box().value)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("MapBox");
     let out_tb = with_host(|h| {
         inv_void(
@@ -43,7 +41,6 @@ fn mapbox_get_set_size_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: ArrayBox len/get under unified ops pending"]
 fn arraybox_set_get_len_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("ArrayBox");
     let out_tlv = with_host(|h| {
         inv_void(
@@ -58,7 +55,6 @@ fn arraybox_set_get_len_tlv_vs_typebox() {
         (ln.to_string_box().value, gv.to_string_box().value)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("ArrayBox");
     let out_tb = with_host(|h| {
         inv_void(
@@ -82,7 +78,6 @@ fn arraybox_set_get_len_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: StringBox length/concat under unified ops pending"]
 fn stringbox_len_concat_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("StringBox");
     let out_tlv = with_host(|h| {
         inv_void(h, &bt1, "concat", id1, &[Box::new(StringBox::new("ab"))]);
@@ -90,7 +85,6 @@ fn stringbox_len_concat_tlv_vs_typebox() {
         ln.to_string_box().value
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("StringBox");
     let out_tb = with_host(|h| {
         inv_void(h, &bt2, "concat", id2, &[Box::new(StringBox::new("ab"))]);
@@ -107,7 +101,6 @@ fn stringbox_len_concat_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: IntegerBox get/set under unified ops pending"]
 fn integerbox_get_set_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("IntegerBox");
     let out_tlv = with_host(|h| {
         inv_void(h, &bt1, "set", id1, &[Box::new(IntegerBox::new(123))]);
@@ -115,7 +108,6 @@ fn integerbox_get_set_tlv_vs_typebox() {
         gv.to_string_box().value
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("IntegerBox");
     let out_tb = with_host(|h| {
         inv_void(h, &bt2, "set", id2, &[Box::new(IntegerBox::new(123))]);
@@ -132,7 +124,6 @@ fn integerbox_get_set_tlv_vs_typebox() {
 #[ignore = "Plugin host not configured in CI by default; println parity covered elsewhere"]
 fn consolebox_println_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("ConsoleBox");
     let out_tlv_is_none = with_host(|h| {
         let rv = h
@@ -141,7 +132,6 @@ fn consolebox_println_tlv_vs_typebox() {
         rv.is_none()
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("ConsoleBox");
     let out_tb_is_none = with_host(|h| {
         let rv = h
@@ -159,7 +149,6 @@ fn consolebox_println_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: MathBox basic ops under unified ops pending"]
 fn mathbox_basic_ops_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("MathBox");
     let out_tlv = with_host(|h| {
         let s1 = inv_some(h, &bt1, "sqrt", id1, &[Box::new(IntegerBox::new(9))]);
@@ -174,7 +163,6 @@ fn mathbox_basic_ops_tlv_vs_typebox() {
         )
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("MathBox");
     let out_tb = with_host(|h| {
         let s1 = inv_some(h, &bt2, "sqrt", id2, &[Box::new(IntegerBox::new(9))]);
@@ -205,7 +193,6 @@ fn encodingbox_base64_hex_tlv_vs_typebox() {
         Box::new(arr) as Box<dyn NyashBox>
     };
 
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("EncodingBox");
     let out_tlv = with_host(|h| {
         let b64 = inv_some(
@@ -219,7 +206,6 @@ fn encodingbox_base64_hex_tlv_vs_typebox() {
         (b64.to_string_box().value, hex.to_string_box().value)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("EncodingBox");
     let out_tb = with_host(|h| {
         let b64 = inv_some(
@@ -242,7 +228,6 @@ fn encodingbox_base64_hex_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: RegexBox match/find under unified ops pending"]
 fn regexbox_is_match_find_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("RegexBox");
     let out_tlv = with_host(|h| {
         inv_void(h, &bt1, "compile", id1, &[Box::new(StringBox::new("h.+o"))]);
@@ -257,7 +242,6 @@ fn regexbox_is_match_find_tlv_vs_typebox() {
         (m.to_string_box().value, f.to_string_box().value)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("RegexBox");
     let out_tb = with_host(|h| {
         inv_void(h, &bt2, "compile", id2, &[Box::new(StringBox::new("h.+o"))]);
@@ -281,7 +265,6 @@ fn regexbox_is_match_find_tlv_vs_typebox() {
 #[ignore = "MIR13 parity: PathBox ops under unified ops pending"]
 fn pathbox_ops_tlv_vs_typebox() {
     ensure_host();
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("PathBox");
     let out_tlv = with_host(|h| {
         let j = inv_some(
@@ -323,7 +306,6 @@ fn pathbox_ops_tlv_vs_typebox() {
         )
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("PathBox");
     let out_tb = with_host(|h| {
         let j = inv_some(
@@ -376,7 +358,6 @@ fn tomlbox_parse_get_tojson_tlv_vs_typebox() {
     ensure_host();
     let toml_text = "[package]\nname=\"nyash\"\n[deps]\nregex=\"1\"\n";
 
-    let _g = EnvGuard::set("NYASH_DISABLE_TYPEBOX", "1");
     let (bt1, id1, _hold1) = create_plugin_instance("TOMLBox");
     let out_tlv = with_host(|h| {
         inv_void(
@@ -397,7 +378,6 @@ fn tomlbox_parse_get_tojson_tlv_vs_typebox() {
         (name.to_string_box().value, json.to_string_box().value)
     });
 
-    let _g2 = EnvGuard::remove("NYASH_DISABLE_TYPEBOX");
     let (bt2, id2, _hold2) = create_plugin_instance("TOMLBox");
     let out_tb = with_host(|h| {
         inv_void(

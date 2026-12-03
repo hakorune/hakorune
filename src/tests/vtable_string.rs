@@ -6,7 +6,6 @@ fn vtable_string_substring_concat() {
         BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
         MirModule, MirType,
     };
-    std::env::set_var("NYASH_ABI_VTABLE", "1");
 
     // substring: "hello".substring(1,4) == "ell"
     let sig = FunctionSignature {

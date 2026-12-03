@@ -50,7 +50,7 @@ fn gated_sink(cat: &str) -> Option<String> {
         }
     }
     // Optional sampling: emit every N events (default 1 = no sampling)
-    let sample_every = env::env_string("NYASH_DEBUG_SAMPLE_EVERY")
+    let sample_every = crate::config::env::debug_sample_every_env()
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(1);
     if sample_every > 1 {

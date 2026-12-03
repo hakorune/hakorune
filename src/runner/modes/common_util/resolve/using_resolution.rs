@@ -47,7 +47,7 @@ impl<'a> UsingResolutionBox<'a> {
         let using_ctx = runner.init_using_context();
         let config = UsingConfig {
             prod: crate::config::env::using_is_prod(),
-            strict: crate::config::env::env_bool("NYASH_USING_STRICT"),
+            strict: crate::config::env::using_strict(),
             verbose: crate::config::env::cli_verbose() || crate::config::env::resolve_trace(),
             allow_file_using: crate::config::env::allow_using_file(),
         };

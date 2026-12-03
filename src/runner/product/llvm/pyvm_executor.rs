@@ -23,7 +23,7 @@ impl PyVmExecutorBox {
     /// Returns Ok(exit_code) on success, Err(LlvmRunError) on failure.
     /// If SMOKES_USE_PYVM is not set, returns Err with a special "not requested" message.
     pub fn try_execute(module: &MirModule) -> Result<i32, LlvmRunError> {
-        if std::env::var("SMOKES_USE_PYVM").ok().as_deref() != Some("1") {
+        if crate::config::env::llvm_pyvm_env().ok().as_deref() != Some("1") {
             return Err(LlvmRunError::new(0, "PyVM not requested"));
         }
 

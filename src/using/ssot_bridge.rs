@@ -49,7 +49,11 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
     }
     code.push_str("    local ctx = new MapBox()\n    ctx.set(\"modules\", modules)\n");
     // relative_hint: opt-in via parent env HAKO_USING_SSOT_RELATIVE=1
-    if std::env::var("HAKO_USING_SSOT_RELATIVE").ok().as_deref() == Some("1") {
+    if crate::config::env::using_ssot_relative_env()
+        .ok()
+        .as_deref()
+        == Some("1")
+    {
         code.push_str("    ctx.set(\\\"relative_hint\\\", \\\"1\\\")\\n");
     }
     // using_paths

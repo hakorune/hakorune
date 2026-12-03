@@ -2,7 +2,7 @@ use super::*;
 
 impl MirInterpreter {
     pub(super) fn box_trace_enabled() -> bool {
-        std::env::var("NYASH_BOX_TRACE").ok().as_deref() == Some("1")
+        crate::config::env::vm_box_trace_enabled()
     }
 
     fn box_trace_filter_match(class_name: &str) -> bool {
