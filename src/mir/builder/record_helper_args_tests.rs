@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::*;
 use crate::ast::LiteralValue;
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
@@ -161,7 +162,7 @@ impl MethodCallArgumentDescentV1 for RecordingHelperDescent {
                 if self.fail == Some("expression") {
                     return Err("injected helper expression failure".to_string());
                 }
-                RawLegacyChildLoweringPortV1.lower_expression(builder, expression)
+                with_raw_script_port(|raw_port| raw_port.lower_expression(builder, expression))
             }
         }
     }

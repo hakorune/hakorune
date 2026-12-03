@@ -14533,11 +14533,11 @@
       "token": "local_default"
     },
     {
-      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:539:uninitialized_local",
+      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:540:uninitialized_local",
       "evidence": "builder.enter_function_for_test(\"typed_local_uninitialized\".to_string());",
       "evidence_kind": "uninitialized_local",
       "family": "local_default",
-      "line": 539,
+      "line": 540,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -14545,11 +14545,11 @@
       "token": "uninitialized_local"
     },
     {
-      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:551:uninitialized_local",
+      "control_flow_evidence_id": "control.local_default.src/mir/builder/stmts/variable_stmt.rs:552:uninitialized_local",
       "evidence": "assert!(error.contains(\"[type/local_contract_uninitialized_forbidden]\"));",
       "evidence_kind": "uninitialized_local",
       "family": "local_default",
-      "line": 551,
+      "line": 552,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16621,11 +16621,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/instance_method_draft_preparation_tests.rs:18:mir_return",
-      "evidence": "ASTNode::Return {",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/instance_method_draft_preparation_tests.rs:138:mir_return",
+      "evidence": "block.add_instruction(MirInstruction::Return { value: if index == 1 && change == 2 {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 18,
+      "line": 138,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16633,11 +16633,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/instance_method_draft_preparation_tests.rs:223:mir_return",
-      "evidence": "block.add_instruction(MirInstruction::Return { value: if index == 1 && change == 2 {",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/instance_method_draft_preparation_tests.rs:17:mir_return",
+      "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 223,
+      "line": 17,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16837,11 +16837,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:335:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:336:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 335,
+      "line": 336,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16849,11 +16849,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:349:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/fastmem/tests/memops.rs:350:mir_return",
       "evidence": ".any(|block| matches!(block.terminator, Some(MirInstruction::Return { .. }))));",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 349,
+      "line": 350,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16897,11 +16897,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/module_lifecycle.rs:371:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/module_lifecycle.rs:368:mir_return",
       "evidence": "block.add_instruction(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 371,
+      "line": 368,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18001,11 +18001,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:176:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:177:mir_return",
       "evidence": "|| matches!(block.terminator, Some(MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 176,
+      "line": 177,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18013,11 +18013,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:246:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:247:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 246,
+      "line": 247,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18025,11 +18025,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:46:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:47:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 46,
+      "line": 47,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18037,11 +18037,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:57:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/record_helper_args_tests.rs:58:mir_return",
       "evidence": "let wrapper = [ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 57,
+      "line": 58,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18253,11 +18253,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:176:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:174:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 176,
+      "line": 174,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18265,11 +18265,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:328:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:326:mir_return",
       "evidence": "matches!(block.terminator, Some(MirInstruction::Return { .. })),",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 328,
+      "line": 326,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18277,11 +18277,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:679:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_descent_tests.rs:677:mir_return",
       "evidence": ".filter(|term| matches!(term, MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 679,
+      "line": 677,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18289,11 +18289,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:129:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:130:mir_return",
       "evidence": "matches!(block.terminator, Some(MirInstruction::Return { .. })),",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 129,
+      "line": 130,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18301,11 +18301,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:333:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/if_statement_raw_tests.rs:336:mir_return",
       "evidence": "MirInstruction::Return { value: None }",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 333,
+      "line": 336,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18361,63 +18361,39 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_parity_tests.rs:103:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_raw_tests.rs:49:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 103,
+      "line": 49,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/mir/builder/stmts/return_statement_parity_tests.rs",
+      "source_path": "src/mir/builder/stmts/return_statement_raw_tests.rs",
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_parity_tests.rs:130:mir_return",
-      "evidence": "let ASTNode::Return { value, .. } = expression else {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 130,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/stmts/return_statement_parity_tests.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_parity_tests.rs:137:mir_return",
-      "evidence": "let input = RawLegacyValueReturnInputV1::new(ASTNode::Return {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 137,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/stmts/return_statement_parity_tests.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_parity_tests.rs:160:mir_return",
-      "evidence": "let ASTNode::Return { value, .. } = expression else {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 160,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/stmts/return_statement_parity_tests.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_parity_tests.rs:96:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_raw_tests.rs:56:mir_return",
       "evidence": "ASTNode::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 96,
+      "line": 56,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/mir/builder/stmts/return_statement_parity_tests.rs",
+      "source_path": "src/mir/builder/stmts/return_statement_raw_tests.rs",
+      "token": "mir_return"
+    },
+    {
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/stmts/return_statement_raw_tests.rs:88:mir_return",
+      "evidence": "Some(MirInstruction::Return { value }) => value,",
+      "evidence_kind": "mir_return",
+      "family": "return_unit",
+      "line": 88,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/stmts/return_statement_raw_tests.rs",
       "token": "mir_return"
     },
     {

@@ -739,7 +739,6 @@
   "src/mir/builder/raw_ordinary_new_claim/result_claim_trace.rs": "builder/raw_ordinary_new_claim/",
   "src/mir/builder/raw_ordinary_new_claim/terminal_call.rs": "builder/raw_ordinary_new_claim/",
   "src/mir/builder/raw_source_projection.rs": "builder/top: raw_* (misc)",
-  "src/mir/builder/raw_static_main_compat_batch.rs": "builder/top: raw_root_* + raw_static_main",
   "src/mir/builder/raw_structured_child_scope.rs": "builder/top: raw_* (misc)",
   "src/mir/builder/raw_structured_child_scope_tests.rs": "builder/top: raw_* (misc)",
   "src/mir/builder/raw_structured_direct_call.rs": "builder/top: raw_* (misc)",

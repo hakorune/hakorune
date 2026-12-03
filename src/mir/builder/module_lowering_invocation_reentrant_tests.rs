@@ -14,9 +14,9 @@ use crate::mir::builder::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawInvocationSourceTransportV1,
     RawSourceTransportPortV1,
 };
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RawBoxMethodChildPortV1, RawInvocationChildPortV1,
-    RawLegacyChildLoweringPortV1,
 };
 use crate::mir::{
     BasicBlockId, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirInstruction, MirType,
@@ -568,11 +568,11 @@ fn located_enum_match_lowers_only_the_exact_scrutinee_and_keeps_result_shape() {
     // to the same original expression lowered directly, not an enum oracle.
     let mut direct = MirBuilder::new();
     direct.enter_function_for_test("reentrant_parent/0".to_owned());
-    let direct_result = drive_legacy_expression_v1(
+    let direct_result = with_raw_script_port(|raw_port| drive_legacy_expression_v1(
         &mut direct,
-        &mut RawLegacyChildLoweringPortV1,
+        raw_port,
         original_scrutinee,
-    )
+    ))
     .expect("current original scrutinee oracle");
     assert_eq!(result, direct_result);
     assert_eq!(
@@ -656,14 +656,9 @@ fn raw_loop_without_checked_source_refuses_before_emission() {
         }],
         span: Span::unknown(),
     };
-    let mut legacy = MirBuilder::new();
-    legacy.enter_function_for_test("reentrant_parent/0".to_owned());
-    let before = sorted_instruction_debug(&legacy);
-    let legacy_result =
-        drive_legacy_expression_v1(&mut legacy, &mut RawLegacyChildLoweringPortV1, node.clone());
-
     let mut selected = MirBuilder::new();
     let mut invocation = seeded(&mut selected);
+    let before = invocation.with_header_port(|builder, _| sorted_instruction_debug(builder));
     let selected_result = invocation.with_module_port(|builder, module_port| {
         lower_located_loop(
             builder,
@@ -672,13 +667,11 @@ fn raw_loop_without_checked_source_refuses_before_emission() {
         )
     });
     let selected_rows = invocation.with_header_port(|builder, _| sorted_instruction_debug(builder));
-    for error in [selected_result.unwrap_err(), legacy_result.unwrap_err()] {
-        assert!(
-            error.contains("[raw-loop-child-entry/checked-source-route-unavailable]"),
-            "{error}"
-        );
-        assert!(error.contains("function=reentrant_parent/0"), "{error}");
-    }
+    let error = selected_result.unwrap_err();
+    assert!(
+        error.contains("[raw-loop-child-entry/checked-source-route-unavailable]"),
+        "{error}"
+    );
+    assert!(error.contains("function=reentrant_parent/0"), "{error}");
     assert_eq!(selected_rows, before);
-    assert_eq!(sorted_instruction_debug(&legacy), before);
 }

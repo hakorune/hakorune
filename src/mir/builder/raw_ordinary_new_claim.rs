@@ -167,37 +167,6 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
 }
 
 
-impl RawOrdinaryNewClaimPortV1 for super::RawLegacyChildLoweringPortV1 {
-    fn complete_ordinary_new_expression(
-        &mut self,
-        _class: &str,
-        _value: crate::mir::ValueId,
-    ) -> Result<(), String> {
-        Ok(())
-    }
-    fn named_array_field_provider_recording(
-        &mut self,
-    ) -> Result<
-        Option<(
-            crate::mir::resolved_semantics::SourceExprSiteV1,
-            hakorune_mir_defs::CanonicalFieldRefV1,
-        )>,
-        String,
-    > {
-        Ok(None)
-    }
-    fn try_take_ordinary_new_claim(
-        &mut self,
-        _class: &str,
-        _argument_count: usize,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::OrdinaryNewAdmissionClaimV1>,
-        String,
-    > {
-        Ok(None)
-    }
-}
-
 #[path = "raw_ordinary_new_claim/invocation.rs"]
 mod invocation;
 

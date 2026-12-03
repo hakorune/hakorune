@@ -273,7 +273,7 @@
      "src/mir/builder/module_lifecycle.rs"
     ],
     "anchors": [
-     "src/mir/builder/module_lifecycle.rs:329:is_entry_point"
+     "src/mir/builder/module_lifecycle.rs:326:is_entry_point"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -283,7 +283,7 @@
      "src/mir/builder/module_lifecycle.rs"
     ],
     "anchors": [
-     "src/mir/builder/module_lifecycle.rs:329:is_entry_point"
+     "src/mir/builder/module_lifecycle.rs:326:is_entry_point"
     ],
     "count": 1
    },

@@ -166,13 +166,4 @@ impl MirBuilder {
         self.finalize_function_draft_with_body_sources_v1(prepared.returns_value, Some(headers), prepared.result_source.as_ref(), prepared.implicit_end.as_ref())
     }
 
-    /// Complete an ordinary Legacy callable through the existing finalizer
-    /// facade after the port-aware body descent has released its port.
-    pub(in crate::mir::builder) fn finalize_port_aware_draft_for_legacy_v1(
-        &mut self,
-        prepared: PortAwarePreparedDraftBodyV1,
-    ) -> Result<MirFunction, String> {
-        prepared.validate_result_owner_v1()?;
-        self.finalize_function_draft_with_sources_v1(prepared.returns_value, prepared.result_source.as_ref(), prepared.implicit_end.as_ref())
-    }
 }

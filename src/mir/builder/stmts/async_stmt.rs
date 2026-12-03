@@ -94,7 +94,7 @@ where
 mod tests {
     use super::*;
     use crate::ast::{LiteralValue, Span};
-    use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
 
     #[test]
@@ -102,36 +102,36 @@ mod tests {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("nowait_owner_receipt/0".to_owned());
         builder.comp_ctx.current_slot_registry = Some(FunctionSlotRegistry::new());
-        let mut port = RawLegacyChildLoweringPortV1;
+        with_raw_script_port(|port| {
+            let future = build_nowait_statement_with_port_v1(
+                &mut builder,
+                port,
+                "pending".to_owned(),
+                ASTNode::Literal {
+                    value: LiteralValue::Integer(17),
+                    span: Span::unknown(),
+                },
+            )
+            .unwrap();
 
-        let future = build_nowait_statement_with_port_v1(
-            &mut builder,
-            &mut port,
-            "pending".to_owned(),
-            ASTNode::Literal {
-                value: LiteralValue::Integer(17),
-                span: Span::unknown(),
-            },
-        )
-        .unwrap();
-
-        assert_eq!(
-            builder
-                .function_state
-                .variable_ctx
-                .variable_map
-                .get("pending"),
-            Some(&future)
-        );
-        assert!(matches!(
-            builder.function_state.type_ctx.value_types.get(&future),
-            Some(MirType::Future(inner)) if **inner == MirType::Integer
-        ));
-        assert!(builder
-            .comp_ctx
-            .current_slot_registry
-            .as_ref()
-            .and_then(|registry| registry.iter_slots().find(|slot| slot.name == "pending"))
-            .is_some());
+            assert_eq!(
+                builder
+                    .function_state
+                    .variable_ctx
+                    .variable_map
+                    .get("pending"),
+                Some(&future)
+            );
+            assert!(matches!(
+                builder.function_state.type_ctx.value_types.get(&future),
+                Some(MirType::Future(inner)) if **inner == MirType::Integer
+            ));
+            assert!(builder
+                .comp_ctx
+                .current_slot_registry
+                .as_ref()
+                .and_then(|registry| registry.iter_slots().find(|slot| slot.name == "pending"))
+                .is_some());
+        })
     }
 }

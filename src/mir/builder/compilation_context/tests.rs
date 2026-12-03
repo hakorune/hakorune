@@ -22,11 +22,12 @@ fn test_static_box_mode() {
     assert!(builder.comp_ctx.current_static_box.is_none());
 
     let error = builder
-        .with_legacy_function_lowering_session_typed("Main.method/0", |child| {
+        .capture_legacy_function_pending_session_v1("Main.method/0", |child| {
             assert_eq!(child.comp_ctx.current_static_box.as_deref(), Some("Main"));
             Err("end static-box fixture without publication".to_owned())
         })
-        .expect_err("fixture stops before publication");
+        .err()
+        .expect("fixture stops before publication");
     assert!(error.to_string().contains("end static-box fixture without publication"));
     assert_eq!(builder.comp_ctx.current_static_box.as_deref(), None);
 }

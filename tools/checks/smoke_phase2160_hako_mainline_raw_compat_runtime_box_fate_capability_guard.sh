@@ -120,7 +120,6 @@ if recursive.count("runtime_box_fate: self.runtime_box_fate.reborrow()") != 1:
 if recursive.count("fn take_runtime_box_fate_v1") < 3:
     raise SystemExit("default, inherent, and production fate consumers are not all present")
 for rel in (
-    "src/mir/builder/recursive_child_lowering/legacy_port.rs",
     "src/mir/builder/normal_callable_semantic_loan_port.rs",
     "src/mir/builder/program_root_work_plan/raw_compatibility.rs",
     "src/mir/builder/raw_compatibility_child_terminal.rs",

@@ -1,6 +1,6 @@
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::*;
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::mir::instruction::MemOpKind;
 use crate::mir::MirInstruction;
 
@@ -27,7 +27,7 @@ fn fastmem_source_lowers_to_region_metadata_and_memops() {
         },
     ];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
     assert_eq!(function.metadata.fastmem_regions.len(), 1);
     let region = &function.metadata.fastmem_regions[0];
@@ -73,34 +73,34 @@ fn port_aware_fastmem_body_error_restores_the_outer_region() {
         .register_fastmem_region("OuterV0".to_owned(), span(), 0)
         .expect("outer region");
     builder.push_fastmem_region(outer);
-    let mut port = RawLegacyChildLoweringPortV1;
+    with_raw_script_port(|port| {
+        let error = build_fastmem_region_with_port_v1(
+            &mut builder,
+            port,
+            "InnerV0".to_owned(),
+            vec![var("missing_fastmem_child")],
+            span(),
+        )
+        .expect_err("missing FastMem child must reject");
 
-    let error = build_fastmem_region_with_port_v1(
-        &mut builder,
-        &mut port,
-        "InnerV0".to_owned(),
-        vec![var("missing_fastmem_child")],
-        span(),
-    )
-    .expect_err("missing FastMem child must reject");
-
-    assert!(
-        error.contains("Undefined variable: missing_fastmem_child"),
-        "{error}"
-    );
-    assert_eq!(builder.current_fastmem_region(), Some(outer));
-    assert_eq!(
-        builder
-            .function_state
-            .current_function
-            .as_ref()
-            .expect("function")
-            .metadata
-            .fastmem_regions
-            .len(),
-        2,
-        "typed failure retains candidate-local metadata until candidate discard"
-    );
+        assert!(
+            error.contains("Undefined variable: missing_fastmem_child"),
+            "{error}"
+        );
+        assert_eq!(builder.current_fastmem_region(), Some(outer));
+        assert_eq!(
+            builder
+                .function_state
+                .current_function
+                .as_ref()
+                .expect("function")
+                .metadata
+                .fastmem_regions
+                .len(),
+            2,
+            "typed failure retains candidate-local metadata until candidate discard"
+        );
+    })
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn fastmem_layout_table_source_preserves_symbolic_access_ids() {
         },
     ];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
     let access_entries: Vec<(MemOpKind, Option<String>, Option<String>)> = function
         .blocks

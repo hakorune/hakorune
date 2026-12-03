@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, LiteralValue, Span, UnaryOperator};
 use crate::mir::{ConstValue, MirInstruction, MirType, WeakRefOp};
@@ -125,10 +126,10 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("literal_negative/0".to_string());
 
-    let value = RawLegacyChildLoweringPortV1.lower_expression(
+    let value = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
-    )
+    ))
     .unwrap();
 
     assert_eq!(
@@ -144,10 +145,10 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
 #[test]
 fn folded_negative_integer_failure_has_no_caller_postpublication() {
     let mut builder = MirBuilder::new();
-    assert!(RawLegacyChildLoweringPortV1.lower_expression(
+    assert!(with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
-    )
+    ))
     .is_err());
     assert!(builder.function_state.type_ctx.value_types.is_empty());
     assert!(builder.function_state.type_ctx.string_literals.is_empty());
@@ -163,10 +164,10 @@ fn weak_unary_lowers_operand_once_before_weak_completion() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary/0".to_string());
 
-    let result = RawLegacyChildLoweringPortV1.lower_expression(
+    let result = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, literal(LiteralValue::Integer(9))),
-    )
+    ))
     .unwrap();
     let instructions = builder
         .function_state
@@ -196,10 +197,10 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary_failure/0".to_string());
 
-    let failure = RawLegacyChildLoweringPortV1.lower_expression(
+    let failure = with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, variable("missing")),
-    )
+    ))
     .unwrap_err();
     assert!(failure.contains("Undefined variable"));
     assert!(builder
@@ -211,7 +212,7 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
         .values()
         .all(|block| block.instructions.is_empty()));
     let recovered =
-        RawLegacyChildLoweringPortV1.lower_expression(&mut builder, literal(LiteralValue::Integer(3))).unwrap();
+        with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, literal(LiteralValue::Integer(3)))).unwrap();
     assert_eq!(
         emitted_consts(&builder),
         vec![(recovered, ConstValue::Integer(3))]

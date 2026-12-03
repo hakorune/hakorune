@@ -29,11 +29,7 @@
 //! **AND semantics**: LHS==true → eval RHS, LHS==false → skip (result=false)
 //! **OR semantics**: LHS==true → skip (result=true), LHS==false → eval RHS
 
-#[cfg(test)]
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
 use super::super::{MirBuilder, ValueId};
-#[cfg(test)]
-use crate::ast::ASTNode;
 use crate::ast::BinaryOperator;
 use crate::mir::loop_api::LoopBuilderApi; // for current_block()
 use crate::mir::MirType;
@@ -90,29 +86,6 @@ fn retain_append(
         .ok_or_else(|| "[freeze:contract][logical-shortcircuit/append-truncated]".to_owned())?;
     bindings.extend(suffix.iter().chain(block.terminator.iter()).cloned().map(|row| (cursor.0, row)));
     Ok(())
-}
-
-/// Lower logical && / || with proper short-circuit semantics.
-///
-/// **Result**: Bool value (PHI of 3 paths)
-/// **RHS evaluation**: Only if needed (short-circuit)
-///
-/// **Phase 29bq+ Option 2: 1-join 構造（3-predecessor merge）**
-#[cfg(test)]
-pub(in crate::mir::builder) fn build_logical_shortcircuit_pre_sc0_i0_reference_v1(
-    builder: &mut MirBuilder,
-    left: ASTNode,
-    operator: BinaryOperator,
-    right: ASTNode,
-) -> Result<ValueId, String> {
-    let lhs_val0 = RawLegacyChildLoweringPortV1.lower_expression(builder, left)?;
-    build_logical_shortcircuit_after_lhs_recorded_v1(
-        builder,
-        operator,
-        lhs_val0,
-        move |builder| RawLegacyChildLoweringPortV1.lower_expression(builder, right),
-    )
-    .map(|completed| completed.value())
 }
 
 /// Short-circuit CFG/PHI emission after the LHS has been lowered.
@@ -308,7 +281,9 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::{LiteralValue, Span};
+    use crate::ast::{ASTNode, LiteralValue, Span};
+    use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::builder::MirBuilder;
 
     fn bool_lit(value: bool) -> ASTNode {
@@ -323,12 +298,17 @@ mod tests {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("shortcircuit_lhs_pin_lifetime".to_string());
 
-        build_logical_shortcircuit_pre_sc0_i0_reference_v1(
-            &mut builder,
-            bool_lit(false),
-            BinaryOperator::And,
-            bool_lit(true),
-        )
+        with_raw_script_port(|port| {
+            port.lower_expression(
+                &mut builder,
+                ASTNode::BinaryOp {
+                    operator: BinaryOperator::And,
+                    left: Box::new(bool_lit(false)),
+                    right: Box::new(bool_lit(true)),
+                    span: Span::unknown(),
+                },
+            )
+        })
         .expect("short-circuit lower");
 
         assert!(

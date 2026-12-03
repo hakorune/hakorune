@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::*;
 use crate::mir::function::{FastMemBlockNextProofKind, FastMemRemoteOwnerProofKind};
 use crate::mir::instruction::FastMemRegionId;
@@ -120,7 +121,7 @@ fn fastmem_source_emits_ordered_list_memops() {
             body: region_body,
             span: span(),
         });
-        RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+        with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
         let function = builder.function_state.current_function.as_ref().unwrap();
         assert_eq!(emitted_memop_kinds(function), expected_memops);
     }
@@ -148,7 +149,7 @@ fn fastmem_source_emits_numeric_binary_memops() {
         },
     ];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
 
     assert!(emitted_memop_kinds(function).is_empty());
@@ -219,7 +220,7 @@ fn fastmem_source_records_local_free_precondition_facts() {
         },
     ];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
     assert_eq!(function.metadata.fastmem_same_owner_facts.len(), 1);
     assert_eq!(function.metadata.fastmem_remote_owner_facts.len(), 1);
@@ -275,7 +276,7 @@ fn fastmem_source_records_access_sites() {
         },
     ];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
 
     assert_eq!(function.metadata.fastmem_field_access_sites.len(), 2);
@@ -340,7 +341,7 @@ fn fastmem_source_shared_shell_accepts_local_without_initializer_and_return() {
         span: span(),
     }];
 
-    RawLegacyChildLoweringPortV1.lower_body(&mut builder, body).unwrap();
+    with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, body)).unwrap();
     let function = builder.function_state.current_function.as_ref().unwrap();
 
     assert!(function

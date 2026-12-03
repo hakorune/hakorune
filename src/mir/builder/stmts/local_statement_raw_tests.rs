@@ -1,4 +1,5 @@
-use crate::mir::builder::recursive_child_lowering::{RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, FieldDecl, LiteralValue, Span};
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
 use crate::mir::{MirBuilder, MirInstruction};
@@ -49,7 +50,7 @@ fn raw_local_typed_array_reuses_specialized_claim_before_appends() {
     let mut builder = builder("lcl0_raw_typed_array/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
 
-    RawLegacyChildLoweringPortV1.lower_expression(
+    with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         local(
             &["xs"],
@@ -59,7 +60,7 @@ fn raw_local_typed_array_reuses_specialized_claim_before_appends() {
             }))],
             vec![Some("Array<u8>")],
         ),
-    )
+    ))
     .unwrap();
 
     let rows = instructions(&builder);
@@ -92,7 +93,7 @@ fn raw_local_record_initializer_reuses_existing_constructor_owner() {
     );
     let _scope = LexicalScopeGuard::new(&mut builder);
 
-    RawLegacyChildLoweringPortV1.lower_expression(
+    with_raw_script_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         local(
             &["pair"],
@@ -105,7 +106,7 @@ fn raw_local_record_initializer_reuses_existing_constructor_owner() {
             }))],
             vec![None],
         ),
-    )
+    ))
     .unwrap();
 
     assert!(builder.function_state.binding_ctx.contains("pair"));

@@ -131,23 +131,19 @@ mod block_driver_tests;
 #[cfg(test)]
 mod if_statement_descent_tests;
 #[cfg(test)]
-mod if_statement_parity_tests;
-#[cfg(test)]
 mod if_statement_raw_tests;
 #[cfg(test)]
 mod local_statement_descent_tests;
 #[cfg(test)]
-mod local_statement_parity_tests;
+mod local_statement_failure_tests;
 #[cfg(test)]
 mod local_statement_raw_tests;
 #[cfg(test)]
 mod return_statement_descent_tests;
 #[cfg(test)]
-mod return_statement_parity_tests;
+mod return_statement_raw_tests;
 #[cfg(test)]
 mod variable_assignment_descent_tests;
-#[cfg(test)]
-mod variable_assignment_parity_tests;
 #[cfg(test)]
 mod variable_assignment_raw_tests;
 

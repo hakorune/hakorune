@@ -7,22 +7,13 @@
 use crate::ast::ASTNode;
 
 use super::raw_invocation_source_transport::RawSourceTransportPortV1;
-use super::recursive_child_lowering::{RawInvocationChildPortV1, RawLegacyChildLoweringPortV1};
+use super::recursive_child_lowering::{RawInvocationChildPortV1};
 
 pub(in crate::mir::builder) trait RecordLiteralSourceDemandPortV1 {
     fn record_literal_explicit_field_count_v1(
         &self,
         literal: &ASTNode,
     ) -> Result<Option<u32>, String>;
-}
-
-impl RecordLiteralSourceDemandPortV1 for RawLegacyChildLoweringPortV1 {
-    fn record_literal_explicit_field_count_v1(
-        &self,
-        _literal: &ASTNode,
-    ) -> Result<Option<u32>, String> {
-        Ok(None)
-    }
 }
 
 impl RecordLiteralSourceDemandPortV1 for RawInvocationChildPortV1<'_, '_> {

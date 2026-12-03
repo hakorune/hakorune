@@ -461,7 +461,7 @@ pub(in crate::mir::builder) fn build_me_expression(
 mod local_contract_tests {
     use super::*;
     use crate::ast::{LiteralValue, Span};
-    use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::builder::stmts::{drive_local_statement_v1, RawLegacyLocalInputV1};
     use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
     use crate::mir::function::LocalContractWriteKind;
@@ -479,8 +479,9 @@ mod local_contract_tests {
             return Err("local contract fixture requires Local".to_string());
         }
         let input = RawLegacyLocalInputV1::new(node);
-        let mut port = RawLegacyChildLoweringPortV1;
-        drive_local_statement_v1(builder, &mut port, input)
+        with_raw_script_port(|port| {
+            drive_local_statement_v1(builder, port, input)
+        })
     }
 
     #[test]
@@ -579,61 +580,62 @@ mod local_contract_tests {
         let slot =
             crate::mir::LocalSlotId::from(builder.function_state.binding_ctx.lookup("xs").unwrap());
 
-        let mut port = RawLegacyChildLoweringPortV1;
-        let replacement = builder
-            .build_array_literal_with_port_v1(&mut port, vec![integer(3)])
-            .unwrap();
-        builder
-            .build_assignment_from_value("xs".to_string(), replacement)
-            .unwrap();
+        with_raw_script_port(|port| {
+            let replacement = builder
+                .build_array_literal_with_port_v1(port, vec![integer(3)])
+                .unwrap();
+            builder
+                .build_assignment_from_value("xs".to_string(), replacement)
+                .unwrap();
 
-        let function = builder.function_state.current_function.as_ref().unwrap();
-        let instructions = function
-            .blocks
-            .values()
-            .flat_map(|block| block.instructions.iter())
-            .collect::<Vec<_>>();
-        let first_claim = instructions
-            .iter()
-            .position(|instruction| {
-                matches!(instruction, MirInstruction::ArrayStateContractClaim { .. })
-            })
-            .unwrap();
-        let first_append = instructions
-            .iter()
-            .position(|instruction| {
-                matches!(
-                    instruction,
-                    MirInstruction::ArrayElementWrite {
-                        kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
-                        ..
+            let function = builder.function_state.current_function.as_ref().unwrap();
+            let instructions = function
+                .blocks
+                .values()
+                .flat_map(|block| block.instructions.iter())
+                .collect::<Vec<_>>();
+            let first_claim = instructions
+                .iter()
+                .position(|instruction| {
+                    matches!(instruction, MirInstruction::ArrayStateContractClaim { .. })
+                })
+                .unwrap();
+            let first_append = instructions
+                .iter()
+                .position(|instruction| {
+                    matches!(
+                        instruction,
+                        MirInstruction::ArrayElementWrite {
+                            kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
+                            ..
+                        }
+                    )
+                })
+                .unwrap();
+            assert!(first_claim < first_append);
+
+            let local_sources = function
+                .metadata
+                .typed_array_contract_sources
+                .iter()
+                .filter_map(|source| match source.source_identity {
+                    crate::mir::function::TypedArrayContractSourceIdentity::LocalSlot(source_slot) => {
+                        Some((source.boundary, source_slot))
                     }
-                )
-            })
-            .unwrap();
-        assert!(first_claim < first_append);
-
-        let local_sources = function
-            .metadata
-            .typed_array_contract_sources
-            .iter()
-            .filter_map(|source| match source.source_identity {
-                crate::mir::function::TypedArrayContractSourceIdentity::LocalSlot(source_slot) => {
-                    Some((source.boundary, source_slot))
-                }
-                _ => None,
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(local_sources.len(), 2);
-        assert!(local_sources
-            .iter()
-            .all(|(_, source_slot)| *source_slot == slot));
-        assert!(local_sources.iter().any(|(boundary, _)| {
-            *boundary == crate::mir::function::TypedArrayContractBoundary::LocalInit
-        }));
-        assert!(local_sources.iter().any(|(boundary, _)| {
-            *boundary == crate::mir::function::TypedArrayContractBoundary::LocalReassign
-        }));
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(local_sources.len(), 2);
+            assert!(local_sources
+                .iter()
+                .all(|(_, source_slot)| *source_slot == slot));
+            assert!(local_sources.iter().any(|(boundary, _)| {
+                *boundary == crate::mir::function::TypedArrayContractBoundary::LocalInit
+            }));
+            assert!(local_sources.iter().any(|(boundary, _)| {
+                *boundary == crate::mir::function::TypedArrayContractBoundary::LocalReassign
+            }));
+        })
     }
 
     #[test]

@@ -2,9 +2,8 @@ use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 use super::super::raw_structured_child_scope::PreparedRawChildSourceV1;
-use super::super::recursive_child_lowering::{
-    RawLegacyChildLoweringPortV1, RecursiveChildLoweringPortV1,
-};
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::call_argument_descent::CallArgumentDescentPortV1;
 use super::method_call_descent::{
     lower_method_call_argument_v1, lower_method_call_arguments_v1, lower_method_call_receiver_v1,
@@ -44,13 +43,13 @@ fn raw_method_input_exposes_one_borrowed_syntax_view() {
         "substring".to_string(),
         vec![integer(1), integer(2)],
     );
-    let port = RawLegacyChildLoweringPortV1;
-
-    let view = port.method_call_syntax(&input).unwrap();
-    assert!(matches!(view.receiver(), ASTNode::Variable { name, .. } if name == "text"));
-    assert_eq!(view.method(), "substring");
-    assert_eq!(view.arguments().len(), 2);
-    assert_eq!(port.call_arguments_input(&input).unwrap().len(), 2);
+    with_raw_script_port(|port| {
+        let view = port.method_call_syntax(&input).unwrap();
+        assert!(matches!(view.receiver(), ASTNode::Variable { name, .. } if name == "text"));
+        assert_eq!(view.method(), "substring");
+        assert_eq!(view.arguments().len(), 2);
+        assert_eq!(port.call_arguments_input(&input).unwrap().len(), 2);
+    })
 }
 
 #[test]
@@ -61,9 +60,10 @@ fn raw_method_input_receiver_source_hook_is_optional() {
         Vec::new(),
         PreparedRawChildSourceV1::Preserve,
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let observed = port.with_receiver_expression_source_v1(&input, |_port| 7);
-    assert_eq!(observed, 7);
+    with_raw_script_port(|port| {
+        let observed = port.with_receiver_expression_source_v1(&input, |_port| 7);
+        assert_eq!(observed, 7);
+    })
 }
 
 #[test]
@@ -73,27 +73,28 @@ fn raw_receiver_and_arguments_use_existing_e0_and_arg0_ports() {
         "method".to_string(),
         vec![integer(8), integer(9)],
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = MirBuilder::new();
-    builder.enter_function_for_test("method_call_descent/0".to_string());
+    with_raw_script_port(|port| {
+        let mut builder = MirBuilder::new();
+        builder.enter_function_for_test("method_call_descent/0".to_string());
 
-    let receiver = lower_method_call_receiver_v1(&mut builder, &mut port, &input).unwrap();
-    let arguments = lower_method_call_arguments_v1(&mut builder, &mut port, &input).unwrap();
+        let receiver = lower_method_call_receiver_v1(&mut builder, port, &input).unwrap();
+        let arguments = lower_method_call_arguments_v1(&mut builder, port, &input).unwrap();
 
-    let integer_rows = instructions(&builder)
-        .into_iter()
-        .filter_map(|instruction| match instruction {
-            MirInstruction::Const {
-                dst,
-                value: crate::mir::ConstValue::Integer(value),
-            } => Some((dst, value)),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(integer_rows.len(), 3);
-    assert_eq!(integer_rows[0], (receiver, 7));
-    assert_eq!(integer_rows[1], (arguments[0], 8));
-    assert_eq!(integer_rows[2], (arguments[1], 9));
+        let integer_rows = instructions(&builder)
+            .into_iter()
+            .filter_map(|instruction| match instruction {
+                MirInstruction::Const {
+                    dst,
+                    value: crate::mir::ConstValue::Integer(value),
+                } => Some((dst, value)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(integer_rows.len(), 3);
+        assert_eq!(integer_rows[0], (receiver, 7));
+        assert_eq!(integer_rows[1], (arguments[0], 8));
+        assert_eq!(integer_rows[2], (arguments[1], 9));
+    })
 }
 
 struct DistinctArgumentsInput(Vec<ASTNode>);
@@ -147,7 +148,7 @@ impl RecursiveChildLoweringPortV1 for DistinctMethodCallPort {
                 syntax
             }
         };
-        RawLegacyChildLoweringPortV1.lower_expression(builder, syntax)
+        with_raw_script_port(|raw_port| raw_port.lower_expression(builder, syntax))
     }
 }
 
@@ -216,27 +217,28 @@ fn raw_single_argument_descent_skips_syntax_only_neighbors() {
         "log".to_string(),
         vec![integer(10), integer(11), integer(12)],
     );
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut builder = MirBuilder::new();
-    builder.enter_function_for_test("method_argument_range/0".to_string());
+    with_raw_script_port(|port| {
+        let mut builder = MirBuilder::new();
+        builder.enter_function_for_test("method_argument_range/0".to_string());
 
-    let value = lower_method_call_argument_v1(&mut builder, &mut port, &input, 1).unwrap();
-    let integer_values = instructions(&builder)
-        .into_iter()
-        .filter_map(|instruction| match instruction {
-            MirInstruction::Const {
-                value: crate::mir::ConstValue::Integer(value),
-                ..
-            } => Some(value),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
+        let value = lower_method_call_argument_v1(&mut builder, port, &input, 1).unwrap();
+        let integer_values = instructions(&builder)
+            .into_iter()
+            .filter_map(|instruction| match instruction {
+                MirInstruction::Const {
+                    value: crate::mir::ConstValue::Integer(value),
+                    ..
+                } => Some(value),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
 
-    assert_eq!(integer_values, vec![11]);
-    assert!(instructions(&builder).iter().any(|instruction| matches!(
-        instruction,
-        MirInstruction::Const { dst, .. } if *dst == value
-    )));
+        assert_eq!(integer_values, vec![11]);
+        assert!(instructions(&builder).iter().any(|instruction| matches!(
+            instruction,
+            MirInstruction::Const { dst, .. } if *dst == value
+        )));
+    })
 }
 
 #[test]

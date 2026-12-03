@@ -2,7 +2,7 @@ use crate::ast::{ASTNode, Span};
 use crate::mir::function::{FunctionSignature, MirFunction, MirModule};
 use crate::mir::{BasicBlockId, Callee, EffectMask, MirInstruction, MirType};
 
-use super::super::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use super::member_route_descent_testkit::{
     builder, integer, variable, RouteInput, RoutePort,
 };
@@ -143,72 +143,73 @@ fn property_completion_uses_selected_catalog_child_but_raw_terminal() {
 
     let mut builder = builder("property_completion/0");
     let receiver = crate::mir::builder::emission::constant::emit_integer(&mut builder, 11).unwrap();
-    let mut port = RawLegacyChildLoweringPortV1;
-    let mut completion = PropertyGetterCompletionV1::new(&mut port);
+    with_raw_script_port(|port| {
+        let mut completion = PropertyGetterCompletionV1::new(port);
 
-    assert!(completion.lower_all(&mut builder).unwrap().is_empty());
-    assert_eq!(
-        completion.lower_index(&mut builder, 0).unwrap_err(),
-        "[property-getter-descent/indexed-argument] index=0 arity=0"
-    );
-    let catalog_value = completion
-        .lower_catalog_helper_child(&mut builder, CatalogHelperChildV1::Expression(integer(12)))
-        .unwrap();
-    let result = completion
-        .finish_standard_value_terminal(
-            &mut builder,
-            receiver,
-            "propertyGetter".to_string(),
-            Vec::new(),
-        )
-        .unwrap();
+        assert!(completion.lower_all(&mut builder).unwrap().is_empty());
+        assert_eq!(
+            completion.lower_index(&mut builder, 0).unwrap_err(),
+            "[property-getter-descent/indexed-argument] index=0 arity=0"
+        );
+        let catalog_value = completion
+            .lower_catalog_helper_child(&mut builder, CatalogHelperChildV1::Expression(integer(12)))
+            .unwrap();
+        let result = completion
+            .finish_standard_value_terminal(
+                &mut builder,
+                receiver,
+                "propertyGetter".to_string(),
+                Vec::new(),
+            )
+            .unwrap();
 
-    let function = builder.function_state.current_function.as_ref().unwrap();
-    let instructions = function
-        .blocks
-        .values()
-        .flat_map(|block| &block.instructions)
-        .collect::<Vec<_>>();
-    assert!(instructions.iter().any(|instruction| matches!(
-        instruction,
-        MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(12) }
-            if *dst == catalog_value
-    )));
-    let calls = instructions
-        .iter()
-        .filter_map(|instruction| match instruction {
-            MirInstruction::Call(call)
-                if call.dst == Some(result)
-                    && matches!(&call.callee, Callee::Method { method, receiver: Some(_), .. }
-                        if method == "propertyGetter") =>
-            {
-                Some((result, call.args.len()))
-            }
-            MirInstruction::LegacyCallV0 {
-                dst: Some(dst),
-                callee:
-                    Some(Callee::Method {
-                        method,
-                        receiver: Some(_),
-                        ..
-                    }),
-                args,
-                ..
-            } if method == "propertyGetter" => Some((*dst, args.len())),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(calls, [(result, 0)]);
-    assert_eq!(
-        builder.function_state.type_ctx.value_types.get(&result),
-        None
-    );
-    assert_eq!(
-        builder
-            .function_state
-            .type_ctx
-            .value_origin_newbox
-            .get(&result),
-        None
-    );
+        let function = builder.function_state.current_function.as_ref().unwrap();
+        let instructions = function
+            .blocks
+            .values()
+            .flat_map(|block| &block.instructions)
+            .collect::<Vec<_>>();
+        assert!(instructions.iter().any(|instruction| matches!(
+            instruction,
+            MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(12) }
+                if *dst == catalog_value
+        )));
+        let calls = instructions
+            .iter()
+            .filter_map(|instruction| match instruction {
+                MirInstruction::Call(call)
+                    if call.dst == Some(result)
+                        && matches!(&call.callee, Callee::Method { method, receiver: Some(_), .. }
+                            if method == "propertyGetter") =>
+                {
+                    Some((result, call.args.len()))
+                }
+                MirInstruction::LegacyCallV0 {
+                    dst: Some(dst),
+                    callee:
+                        Some(Callee::Method {
+                            method,
+                            receiver: Some(_),
+                            ..
+                        }),
+                    args,
+                    ..
+                } if method == "propertyGetter" => Some((*dst, args.len())),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(calls, [(result, 0)]);
+        assert_eq!(
+            builder.function_state.type_ctx.value_types.get(&result),
+            None
+        );
+        assert_eq!(
+            builder
+                .function_state
+                .type_ctx
+                .value_origin_newbox
+                .get(&result),
+            None
+        );
+    })
 }

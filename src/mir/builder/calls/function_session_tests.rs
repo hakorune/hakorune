@@ -1,10 +1,16 @@
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
 use crate::ast::{ASTNode, DeclarationAttrs, Span};
 use crate::mir::builder::compilation_context::RecordLocalFieldValue;
 use crate::mir::builder::control_flow::edgecfg::api::{EdgeStub, ExitKind, Frag};
-use crate::mir::builder::recursive_child_lowering::RawLegacyChildLoweringPortV1;
+use crate::mir::builder::module_draft_collector::{CompletedDraftSignatureViewV1, ModuleDraftCollectorV1};
+use crate::mir::builder::module_lowering_invocation::ModuleLoweringPortV1;
+use crate::mir::builder::raw_invocation_source_transport::{
+    RawInvocationSourceTransportV1, RawSourceTransportPortV1,
+};
+use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
 use crate::mir::builder::MirBuilder;
 use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::function::{MirFunction, MirModule};
@@ -416,26 +422,27 @@ fn run_injected_checkpoint(
         if checkpoint == InjectedCheckpoint::AfterParameters {
             return Err("injected:after_parameters".into());
         }
-        let mut port = RawLegacyChildLoweringPortV1;
-        let program = ASTNode::Program {
-            statements: body.clone(),
-            span: Span::unknown(),
-        };
-        let _ = builder.build_expression_impl_with_port_v1(&mut port, program)?;
-        if checkpoint == InjectedCheckpoint::AfterBody {
-            return Err("injected:after_body".into());
-        }
-        let draft = builder.finalize_function_draft_with_sources_v1(false, None, None)?;
-        assert!(builder
-            .current_module
-            .as_ref()
-            .unwrap()
-            .get_function("Injected.run/0")
-            .is_none());
-        if checkpoint == InjectedCheckpoint::AfterFinalize {
-            return Err("injected:after_finalize".into());
-        }
-        Ok(draft)
+        with_raw_script_port(|port| {
+            let program = ASTNode::Program {
+                statements: body.clone(),
+                span: Span::unknown(),
+            };
+            let _ = builder.build_expression_impl_with_port_v1(port, program)?;
+            if checkpoint == InjectedCheckpoint::AfterBody {
+                return Err("injected:after_body".into());
+            }
+            let draft = builder.finalize_function_draft_with_sources_v1(false, None, None)?;
+            assert!(builder
+                .current_module
+                .as_ref()
+                .unwrap()
+                .get_function("Injected.run/0")
+                .is_none());
+            if checkpoint == InjectedCheckpoint::AfterFinalize {
+                return Err("injected:after_finalize".into());
+            }
+            Ok(draft)
+        })
     })
 }
 
@@ -479,69 +486,60 @@ fn primary_and_cleanup_errors_are_both_preserved() {
 }
 
 #[test]
-fn static_and_instance_drafts_commit_only_after_caller_restore() {
+fn collecting_static_and_instance_drafts_restores_the_caller() {
     let mut builder = seeded_builder();
-    builder
-        .lower_static_method_as_function(
-            "Fixture.static/0".into(),
-            Vec::new(),
-            Vec::new(),
-            None,
-            Vec::new(),
-            Vec::new(),
-            DeclarationAttrs::default(),
-            None,
-        )
-        .unwrap();
-    assert_outer_state(&builder);
-    assert!(builder
-        .current_module
-        .as_ref()
-        .unwrap()
-        .get_function("Fixture.static/0")
-        .is_some());
+    let mut collector = ModuleDraftCollectorV1::default();
+    let mut module_port = ModuleLoweringPortV1::from_collector(&mut collector);
+    let mut port = RawInvocationChildPortV1::new(&mut module_port);
 
-    builder
-        .lower_method_as_function(
-            "Fixture.run/0".into(),
-            "Fixture".into(),
-            Vec::new(),
-            Vec::new(),
-            None,
-            Vec::new(),
-            Vec::new(),
-            DeclarationAttrs::default(),
-            None,
-        )
-        .unwrap();
-    assert_outer_state(&builder);
-    assert!(builder
-        .current_module
-        .as_ref()
-        .unwrap()
-        .get_function("Fixture.run/0")
-        .is_some());
+    let static_symbol = "Fixture.static/0".to_owned();
+    port.with_source_transport_v1(
+        RawInvocationSourceTransportV1::script_root(()),
+        |port, ()| {
+            let pending = port
+                .capture_static_box_method_pending_v1(
+                    &mut builder,
+                    static_symbol.clone(),
+                    Vec::new(),
+                    Vec::new(),
+                    None,
+                    Vec::new(),
+                    Vec::new(),
+                    DeclarationAttrs::default(),
+                    None,
+                )
+                .unwrap();
+            port.commit_legacy_nested_box_method_symbol_pending_v1(pending, static_symbol.clone(), 0)
+                .unwrap();
+            assert_outer_state(&builder);
+            port.with_headers(|headers| assert!(headers.contains_symbol(&static_symbol)));
 
-    builder
-        .lower_method_as_function(
-            "Fixture.birth/0".into(),
-            "Fixture".into(),
-            Vec::new(),
-            Vec::new(),
-            None,
-            Vec::new(),
-            Vec::new(),
-            DeclarationAttrs::default(),
-            None,
-        )
-        .unwrap();
-    assert_outer_state(&builder);
-    assert!(builder
-        .current_module
-        .as_ref()
-        .unwrap()
-        .get_function("Fixture.birth/0")
-        .is_some());
+            for symbol in ["Fixture.run/0", "Fixture.birth/0"] {
+                let pending = port
+                    .capture_normalized_instance_box_method_pending_v1(
+                        &mut builder,
+                        symbol.into(),
+                        "Fixture".into(),
+                        Vec::new(),
+                        Vec::new(),
+                        None,
+                        Vec::new(),
+                        Vec::new(),
+                        DeclarationAttrs::default(),
+                        None,
+                    )
+                    .unwrap();
+                port.commit_legacy_nested_box_method_symbol_pending_v1(pending, symbol.into(), 1)
+                    .unwrap();
+                assert_outer_state(&builder);
+                port.with_headers(|headers| assert!(headers.contains_symbol(symbol)));
+            }
+        },
+    );
+    for symbol in [static_symbol.as_str(), "Fixture.run/0", "Fixture.birth/0"] {
+        assert!(collector.contains_symbol(symbol));
+        assert!(builder.current_module.as_ref().unwrap().get_function(symbol).is_none());
+    }
 }
 
 #[test]
