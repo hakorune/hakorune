@@ -43,7 +43,6 @@ use super::{
     hako_alloc_huge_page_packed_store_pilot::refresh_module_hako_alloc_huge_page_packed_store_pilot_plans,
     hotcore_method_summary::refresh_function_hotcore_method_summaries,
     local_fastpath_fact::refresh_function_local_fastpath_facts,
-    map_lookup_fusion_plan::refresh_function_map_lookup_fusion_routes,
     map_repr_plan::refresh_function_map_repr_plans,
     placement_effect::refresh_function_placement_effect_routes,
     range_index_fact::refresh_function_range_index_facts_with_def_map,
@@ -151,7 +150,6 @@ fn refresh_function_pre_fixpoint_routes(
     refresh_function_global_call_routes(function);
     refresh_function_user_box_method_routes(function);
     refresh_function_hotcore_method_summaries(function);
-    refresh_function_map_lookup_fusion_routes(function);
     refresh_function_array_rmw_window_routes(function);
     refresh_function_array_string_len_window_routes(function);
     refresh_function_array_text_loop_session_plans(function);

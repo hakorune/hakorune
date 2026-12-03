@@ -14,7 +14,6 @@ pub use typed_object::refresh_module_typed_object_exact_slot_route_decisions;
 
 use crate::mir::direct_array_access_plan::{DirectArrayAccessOp, DirectArrayAccessPlan};
 use crate::mir::direct_exact_hotcore_call_plan::DirectExactHotCoreCallPlan;
-use crate::mir::map_lookup_fusion_plan::MapLookupFusionRoute;
 use crate::mir::map_missing_empty_route_plan::{
     collect_function_map_missing_empty_routes, MapMissingEmptyRoute,
 };
@@ -117,63 +116,6 @@ impl RouteDecision {
         }
     }
 
-    fn from_map_lookup_fusion_route(
-        plan: &MapLookupFusionRoute,
-        fallback_policy: &'static str,
-        access_kind: &'static str,
-        fallback_route: &'static str,
-        instruction_index: usize,
-        semantic_op: &'static str,
-    ) -> Self {
-        let selected_route = if plan.stored_value_proof_tag() != "unknown_scalar" {
-            "map_lookup_const_fold"
-        } else {
-            fallback_route
-        };
-        let mut proof_ids = vec![plan.proof_tag()];
-        if plan.stored_value_proof_tag() != "unknown_scalar" {
-            proof_ids.push(plan.stored_value_proof_tag());
-        }
-        Self {
-            site_id: format!("b{}.i{}", plan.block().as_u32(), instruction_index),
-            block: plan.block(),
-            instruction_index,
-            semantic_op,
-            access_kind,
-            preferred_route: "map_lookup_const_fold",
-            selected_route,
-            fallback_route,
-            fallback_policy,
-            proof_ids,
-            miss_reason: if selected_route == "map_lookup_const_fold" {
-                None
-            } else {
-                Some("stored_value_proof_missing")
-            },
-            source_plan_kind: "MapLookupFusionRoute",
-            selected_i64_const: if selected_route == "map_lookup_const_fold"
-                && semantic_op == "MapGet"
-            {
-                plan.stored_value_const()
-            } else {
-                None
-            },
-            selected_bool_const: if selected_route == "map_lookup_const_fold"
-                && semantic_op == "MapHas"
-            {
-                Some(true)
-            } else {
-                None
-            },
-            selected_lowering_form: None,
-            selected_bridge_symbol: None,
-            selected_slot: None,
-            selected_storage: None,
-            receiver_box_name: None,
-            field_id: None,
-        }
-    }
-
     fn from_map_missing_empty_route(plan: &MapMissingEmptyRoute) -> Self {
         Self {
             site_id: format!("b{}.i{}", plan.block().as_u32(), plan.instruction_index()),
@@ -208,31 +150,6 @@ pub fn refresh_function_route_decisions(function: &mut MirFunction) {
         .map(RouteDecision::from_direct_array_access_plan)
         .collect::<Vec<_>>();
 
-    let map_lookup_decisions = function
-        .metadata
-        .map_lookup_fusion_routes
-        .iter()
-        .flat_map(|plan| {
-            [
-                RouteDecision::from_map_lookup_fusion_route(
-                    plan,
-                    "opportunistic",
-                    "map_lookup_same_key_get",
-                    "generic_map_get_helper",
-                    plan.get_instruction_index(),
-                    "MapGet",
-                ),
-                RouteDecision::from_map_lookup_fusion_route(
-                    plan,
-                    "opportunistic",
-                    "map_lookup_same_key_has",
-                    "generic_map_has_helper",
-                    plan.has_instruction_index(),
-                    "MapHas",
-                ),
-            ]
-        });
-    decisions.extend(map_lookup_decisions);
     let map_missing_empty_routes = collect_function_map_missing_empty_routes(function);
     decisions.extend(
         map_missing_empty_routes

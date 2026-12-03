@@ -424,7 +424,7 @@ Contract:
 | `extern_call_routes` | array | MIR-owned route facts for accepted `externcall` sites; pure-first reads these rows instead of classifying helper names locally |
 | `global_call_routes` | array | MIR-owned global-call route / unsupported route facts |
 | `user_box_method_routes` | array | MIR-owned typed user-box method route facts |
-| `map_lookup_fusion_routes` | array | Metadata-only Map get/has same-key fusion preflight rows |
+| `map_lookup_fusion_routes` | array | Compatibility key emitted as an empty array after retirement of the LegacyCallV0 producer |
 | `lowering_plan` | array | Flattened backend route entries derived from explicit route facts, including `extern_call_routes`; backends consume these entries as lowering decisions, not as semantic discovery |
 | `sum_placement_facts` | array | Observed sum objectization / local-aggregate facts |
 | `sum_placement_selections` | array | Selected sum path (`local_aggregate` vs compat fallback) |
@@ -579,8 +579,8 @@ not do that as part of route or layout work.
 
 The exhaustive, machine-readable field census is
 [`mir_function_metadata_consumer_manifest_v1.json`](../../../tools/checks/manifests/mir_function_metadata_consumer_manifest_v1.json).
-It covers all 95 stored fields in `FunctionMetadata` after retirement of 21
-fields from the observed base `2babd5a0df`. Each row records the metadata
+It covers all 94 stored fields in `FunctionMetadata` after retirement of
+`map_lookup_fusion_routes` from base `2d8557362a`. Each row records the metadata
 class, producer owner/count, production consumer owner/count, selected-backend
 role and owner/count, Rust reference and non-selected owner/count, JSON egress,
 verification kind, caller state, and `retire_when`.
