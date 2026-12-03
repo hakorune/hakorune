@@ -62,7 +62,7 @@ Bridge‑B (Ny/Core 直行)
   Gate‑C(Core) 直行（`NYASH_GATE_C_CORE=1`）は JSON→Core Interpreter 実行なのでこの問題の影響を受けない。
 
 Toggles and Canaries
-- Core canaries (quick profile): enable with `SMOKES_ENABLE_CORE_CANARY=1`.
+- Core canaries (quick profile; 以前の opt-in env は読み手が無く退役、2026-12-03):
   - Emit→nyvm(Core) scripts: `tools/smokes/v2/profiles/quick/core/canary_emit_nyvm_core_{return,binop,if}_vm.sh`
   - Gate‑C(Core, json→Core 直行) canaries: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_{file,pipe}_vm.sh`（既定OFF）
   - Gate‑C(Core) array sequence: `tools/smokes/v2/profiles/quick/core/canary_gate_c_core_array_mixed_vm.sh`（push→set→get をログで検証）
@@ -131,9 +131,8 @@ Core Direct Toggle
 - Gate‑C Core route: set `NYASH_GATE_C_CORE=1` (or `HAKO_GATE_C_CORE=1`) to
   execute MIR(JSON v0) directly via Core (interpreter path; quiet; exit code mirrors return).
   - Env: `NYASH_CORE_MAX_ITERS` or `HAKO_CORE_MAX_ITERS` overrides the Core dispatcher loop cap (default 10000).
-  - Plugins: when `HAKO_GATE_C_ENABLE_PLUGINS=1` is set, the runner normalizes
-    Array/Map core methods through HostHandleRouter (`HAKO_ARRAY_FORCE_HOST=1`,
-    `HAKO_MAP_FORCE_HOST=1`) to keep value/return semantics stable. Plugins が OFF のときは
+  - Plugins: Gate‑C(Core) で plugins を有効にする env と、HostHandleRouter を強制する env は
+    読み手が無く退役した（2026-12-03）。Plugins が OFF のときは
     ビルトインの `ArrayBox` / `MapBox` にフォールバックする。Map の `len()/size()` は extern adapter が
     ビルトイン `MapBox` の内部データ長を返すフォールバックを持つため（plugins=OFF でも）0 固定にはならない。
 - Errors: VM 実行/JSON読込エラー時は非0で終了（Fail‑Fast）。
@@ -181,7 +180,7 @@ Deprecations
   - `NYASH_GATE_C_DIRECT` は移行中の互換トグル（TTL）だよ。将来は Gate‑C(Core)
   直行（`HAKO_GATE_C_CORE=1`）に統一予定。新しい導線では Core の実行仕様（数値=rc,
   安定化した診断タグ）が適用されるよ。
-  - 互換トグルを使うと起動時に警告が出るよ（`HAKO_GATE_C_DIRECT_SILENCE=1` で抑止可）。
+  - 互換トグルを使うと起動時に警告が出るよ。
   - Stage‑B fallback TTL: 既定OFF（撤退方針）。必要な場合はテスト内限定で `HAKO_STAGEB_ALLOW_FALLBACK=1` を付与する。
 
 Diagnostics (stable tags)

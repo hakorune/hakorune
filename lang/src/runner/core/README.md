@@ -5,7 +5,7 @@ Scope
 - No I/O or process execution here. Rust (Floor) applies the plan.
 
 Status
-- Phase 20.26‑C scaffold. Opt‑in via `HAKO_RUNNER_PLAN=1` once wired.
+- Phase 20.26‑C scaffold. 予定していた opt‑in env は、配線されないまま退役した（読み手なし、2026-12-03）。
 
 Contract (MVP)
 - Provide `RunnerPlanBuilder.build(args)` that returns a small JSON object with a minimal set of fields:

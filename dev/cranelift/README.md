@@ -14,10 +14,7 @@ Quick AOT Smoke
 Useful env toggles
 
 - `NYASH_JIT_DUMP=1`: show JIT lowering summary
-- `NYASH_JIT_TRACE_LOCAL=1`: trace local slot loads/stores
-- `NYASH_JIT_TRACE_RET=1`: trace return path
 - `NYASH_JIT_TRACE_LEN=1`: trace string/any len thunks
-- `NYASH_JIT_DISABLE_LEN_CONST=1`: disable early const‑fold for String.length
 
 Notes
 

@@ -13,7 +13,7 @@ Inputs/Outputs
 - Output: one-line verdict (short) + exit code
 
 ENV (planned; default OFF)
-- HAKO_LOADER_USE_SCRIPT_EXE=1 (alias NYASH_*) — enable loader front EXE
+- loader front EXE を有効にする env は、配線されないまま退役した（読み手なし、2026-12-03）。
 - HAKO_QUIET=1 — quiet mode adherence
 
 Non‑Goals

@@ -12,6 +12,6 @@ Non-Responsibilities
 - Global CFG rewrites, SSA rebuild, or MIR semantics changes.
 
 Gates
-- Runner uses HAKO_AOT_PREP=1 to save “prepared” MIR sidecar after emit‑exe.
+- emit‑exe の後に “prepared” MIR sidecar を保存する Runner の env gate は、読み手が無く退役した（2026-12-03）。
 - Later we may switch compile input behind a dedicated flag once stable.
 
