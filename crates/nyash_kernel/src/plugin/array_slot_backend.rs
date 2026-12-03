@@ -17,7 +17,11 @@ use super::array_direct_i64_buffer::{direct_array_i64_load_i64, direct_array_i64
 use super::array_handle_cache::{array_get_index_encoded_i64, with_array_box};
 use super::handle_cache::valid_handle_idx;
 
-const ARRAY_SLOT_STORE_ENV: &str = "HAKO_ARRAY_SLOT_STORE";
+pub(crate) const ARRAY_SLOT_STORE_ENV: &str = "HAKO_ARRAY_SLOT_STORE";
+
+pub(crate) fn array_slot_store_env() -> Result<String, std::env::VarError> {
+    std::env::var(ARRAY_SLOT_STORE_ENV)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ArraySlotBackend {
@@ -41,7 +45,7 @@ struct ArraySlotCacheEntry {
 }
 
 fn selected_backend() -> ArraySlotBackend {
-    cached_env_choice(&BACKEND, ARRAY_SLOT_STORE_ENV, |value| match value {
+    cached_env_choice(&BACKEND, array_slot_store_env, |value| match value {
         None | Some("") | Some("safe_rwlock") => ArraySlotBackend::SafeRwLock,
         Some("single_thread_exact") => ArraySlotBackend::SingleThreadExact,
         Some("direct_array_i64_exact") => ArraySlotBackend::DirectArrayI64Exact,
@@ -173,7 +177,7 @@ mod tests {
 
     #[test]
     fn direct_array_i64_exact_backend_allocates_storage_without_helper_route() {
-        if std::env::var(ARRAY_SLOT_STORE_ENV).ok().as_deref() != Some("direct_array_i64_exact") {
+        if array_slot_store_env().ok().as_deref() != Some("direct_array_i64_exact") {
             eprintln!("skip: set HAKO_ARRAY_SLOT_STORE=direct_array_i64_exact");
             return;
         }

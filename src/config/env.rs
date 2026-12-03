@@ -307,6 +307,15 @@ pub fn env_present_with_alias(primary: &str, alias: &str) -> bool {
     false
 }
 
+fn unicode_env_value(
+    value: Option<std::ffi::OsString>,
+) -> Result<String, std::env::VarError> {
+    value
+        .ok_or(std::env::VarError::NotPresent)?
+        .into_string()
+        .map_err(std::env::VarError::NotUnicode)
+}
+
 /// Generic env string fetch.
 pub fn env_string(key: &str) -> Option<String> {
     std::env::var(key).ok()

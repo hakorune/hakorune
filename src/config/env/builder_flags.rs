@@ -217,10 +217,7 @@ pub(crate) fn builder_debug_field_text_append() -> bool {
 }
 
 pub(crate) fn builder_methodize_env() -> Result<String, std::env::VarError> {
-    builder_methodize_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(builder_methodize_os_env())
 }
 
 fn builder_methodize_os_env() -> Option<std::ffi::OsString> {

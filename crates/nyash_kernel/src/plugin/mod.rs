@@ -10,7 +10,7 @@ mod array_handle_cache;
 pub(crate) use array_handle_cache::with_array_box_direct;
 mod array_runtime_aliases;
 mod array_slot_append;
-mod array_slot_backend;
+pub(crate) mod array_slot_backend;
 mod array_slot_capacity;
 mod array_slot_insert;
 mod array_slot_load;

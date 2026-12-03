@@ -1,10 +1,18 @@
 // Runtime/GC exports.
 
+use super::typed_object_store_backend::{typed_object_store_env, TYPED_OBJECT_STORE_ENV};
+use crate::plugin::array_slot_backend::{array_slot_store_env, ARRAY_SLOT_STORE_ENV};
+
 const REQUIRE_TYPED_OBJECT_DIRECT_SLOT_EXACT: i64 = 1;
 const REQUIRE_ARRAY_DIRECT_I64_EXACT: i64 = 2;
 
-fn backend_mode_env_error(context: &str, key: &str, expected: &str) -> Option<String> {
-    match std::env::var(key) {
+fn backend_mode_env_error(
+    context: &str,
+    key: &str,
+    expected: &str,
+    value: Result<String, std::env::VarError>,
+) -> Option<String> {
+    match value {
         Ok(actual) if actual == expected => None,
         Ok(actual) => Some(format!(
             "[freeze:contract][direct-exact/runtime-mode] {context} expected {key}={expected} got={actual}"
@@ -37,8 +45,9 @@ fn backend_modes_error(flags: i64) -> Option<String> {
     if flags & REQUIRE_TYPED_OBJECT_DIRECT_SLOT_EXACT != 0 {
         if let Some(message) = backend_mode_env_error(
             "typed_object_store",
-            "HAKO_TYPED_OBJECT_STORE",
+            TYPED_OBJECT_STORE_ENV,
             "direct_slot_exact",
+            typed_object_store_env(),
         ) {
             return Some(message);
         }
@@ -46,8 +55,9 @@ fn backend_modes_error(flags: i64) -> Option<String> {
     if flags & REQUIRE_ARRAY_DIRECT_I64_EXACT != 0 {
         if let Some(message) = backend_mode_env_error(
             "array_slot_store",
-            "HAKO_ARRAY_SLOT_STORE",
+            ARRAY_SLOT_STORE_ENV,
             "direct_array_i64_exact",
+            array_slot_store_env(),
         ) {
             return Some(message);
         }

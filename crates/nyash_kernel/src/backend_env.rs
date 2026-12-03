@@ -8,11 +8,11 @@ use std::sync::OnceLock;
 
 pub(crate) fn cached_env_choice<T: Copy>(
     cache: &'static OnceLock<T>,
-    env_key: &'static str,
+    read: impl FnOnce() -> Result<String, std::env::VarError>,
     resolve: impl FnOnce(Option<&str>) -> T,
 ) -> T {
     *cache.get_or_init(|| {
-        let value = std::env::var(env_key).ok();
+        let value = read().ok();
         resolve(value.as_deref())
     })
 }
@@ -29,13 +29,13 @@ pub(crate) fn panic_unsupported_env_value(
 /// owner. Invalid/non-Unicode settings do not initialize it or panic across C.
 pub(crate) fn try_cached_env_choice<T: Copy>(
     cache: &'static OnceLock<T>,
-    env_key: &'static str,
+    read: impl FnOnce() -> Result<String, std::env::VarError>,
     resolve: impl FnOnce(Option<&str>) -> Result<T, ()>,
 ) -> Result<T, ()> {
     if let Some(value) = cache.get() {
         return Ok(*value);
     }
-    let value = match std::env::var(env_key) {
+    let value = match read() {
         Ok(value) => Some(value),
         Err(std::env::VarError::NotPresent) => None,
         Err(std::env::VarError::NotUnicode(_)) => return Err(()),

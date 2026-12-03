@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn unknown_checked_profile_rejects_without_initializing_storage() {
     const UNKNOWN: &str = "fault-test-unknown-profile";
-    if std::env::var(TYPED_OBJECT_STORE_ENV).as_deref() == Ok(UNKNOWN) {
+    if typed_object_store_env().as_deref() == Ok(UNKNOWN) {
         assert_eq!(
             new_checked_indexed(TypedObjectStoreBackend::SafeMutex, 901, &[]),
             Err(CheckedStorageError::ProfileMismatch)

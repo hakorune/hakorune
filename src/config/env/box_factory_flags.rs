@@ -12,10 +12,7 @@ const BOX_FACTORY_POLICY_MODE_UNSET: u8 = u8::MAX;
 static BOX_FACTORY_POLICY_MODE_CACHE: AtomicU8 = AtomicU8::new(BOX_FACTORY_POLICY_MODE_UNSET);
 
 pub(crate) fn box_factory_policy_env() -> Result<String, std::env::VarError> {
-    box_factory_policy_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(box_factory_policy_os_env())
 }
 
 fn box_factory_policy_os_env() -> Option<std::ffi::OsString> {

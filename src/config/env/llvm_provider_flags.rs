@@ -48,24 +48,15 @@ pub fn aot_use_ffi_env() -> Option<String> {
 }
 
 pub(crate) fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
-    backend_compile_recipe_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(backend_compile_recipe_os_env())
 }
 
 pub(crate) fn backend_compat_replay_env() -> Result<String, std::env::VarError> {
-    backend_compat_replay_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(backend_compat_replay_os_env())
 }
 
 pub(crate) fn capi_pure_env() -> Result<String, std::env::VarError> {
-    capi_pure_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(capi_pure_os_env())
 }
 
 /// Backend compile recipe selector (HAKO_BACKEND_COMPILE_RECIPE).
@@ -156,10 +147,7 @@ fn capi_pure_os_env() -> Option<std::ffi::OsString> {
 }
 
 fn llvm_link_whole_archive_env() -> Result<String, std::env::VarError> {
-    llvm_link_whole_archive_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(llvm_link_whole_archive_os_env())
 }
 
 fn llvm_link_whole_archive_os_env() -> Option<std::ffi::OsString> {
@@ -167,10 +155,7 @@ fn llvm_link_whole_archive_os_env() -> Option<std::ffi::OsString> {
 }
 
 fn llvm_link_gc_sections_env() -> Result<String, std::env::VarError> {
-    llvm_link_gc_sections_os_env()
-        .ok_or(std::env::VarError::NotPresent)?
-        .into_string()
-        .map_err(std::env::VarError::NotUnicode)
+    super::unicode_env_value(llvm_link_gc_sections_os_env())
 }
 
 fn llvm_link_gc_sections_os_env() -> Option<std::ffi::OsString> {

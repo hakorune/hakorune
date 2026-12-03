@@ -19,7 +19,7 @@ use super::typed_object_pinned_arena::DirectSlotObjectV0Box;
 #[cfg(test)]
 use super::typed_object_store_backend::new_typed_object as backend_new_typed_object;
 #[cfg(test)]
-use super::typed_object_store_backend::TYPED_OBJECT_STORE_ENV;
+use super::typed_object_store_backend::typed_object_store_env;
 
 #[cfg(test)]
 mod tests {
@@ -37,7 +37,7 @@ mod tests {
     }
 
     fn require_direct_slot_exact() -> bool {
-        if std::env::var(TYPED_OBJECT_STORE_ENV).ok().as_deref() != Some("direct_slot_exact") {
+        if typed_object_store_env().ok().as_deref() != Some("direct_slot_exact") {
             eprintln!("skip: set HAKO_TYPED_OBJECT_STORE=direct_slot_exact");
             return false;
         }
