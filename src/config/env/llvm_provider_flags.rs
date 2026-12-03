@@ -288,7 +288,11 @@ pub fn cabi_trace() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::backend_codegen_request_defaults;
+    use super::{
+        backend_codegen_request_defaults, backend_compat_replay_os_env,
+        backend_compile_recipe_os_env, capi_pure_os_env, llvm_link_gc_sections_os_env,
+        llvm_link_whole_archive_os_env,
+    };
     use std::ffi::OsString;
     use std::sync::{Mutex, OnceLock};
 
@@ -308,6 +312,21 @@ mod tests {
         legacy_capi_pure: Option<OsString>,
         link_whole_archive: Option<OsString>,
         link_gc_sections: Option<OsString>,
+    }
+
+    impl EnvRestore {
+        fn capture() -> Self {
+            Self {
+                compile_recipe: backend_compile_recipe_os_env(),
+                compat_replay: backend_compat_replay_os_env(),
+                acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
+                transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
+                legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
+                legacy_capi_pure: capi_pure_os_env(),
+                link_whole_archive: llvm_link_whole_archive_os_env(),
+                link_gc_sections: llvm_link_gc_sections_os_env(),
+            }
+        }
     }
 
     impl Drop for EnvRestore {
@@ -361,16 +380,7 @@ mod tests {
     #[test]
     fn backend_codegen_request_defaults_fills_missing_from_env() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::set_var("HAKO_BACKEND_COMPILE_RECIPE", "pure-first");
         std::env::set_var("HAKO_BACKEND_COMPAT_REPLAY", "harness");
 
@@ -382,16 +392,7 @@ mod tests {
     #[test]
     fn backend_owner_bridge_fields_ignore_empty_values() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
 
         std::env::set_var(
             "HAKO_BACKEND_ACCEPTANCE_CASE",
@@ -420,16 +421,7 @@ mod tests {
     #[test]
     fn backend_recipe_requests_pure_first_ignores_legacy_alias() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::remove_var("HAKO_BACKEND_COMPILE_RECIPE");
         std::env::set_var("HAKO_CAPI_PURE", "1");
 
@@ -439,16 +431,7 @@ mod tests {
     #[test]
     fn aot_link_whole_archive_defaults_to_enabled() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::remove_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE");
         assert!(super::aot_link_whole_archive());
     }
@@ -456,16 +439,7 @@ mod tests {
     #[test]
     fn aot_link_whole_archive_accepts_disable_aliases() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::set_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE", "0");
         assert!(!super::aot_link_whole_archive());
     }
@@ -473,16 +447,7 @@ mod tests {
     #[test]
     fn aot_link_gc_sections_defaults_to_disabled() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::remove_var("NYASH_LLVM_LINK_GC_SECTIONS");
         assert!(!super::aot_link_gc_sections());
     }
@@ -490,16 +455,7 @@ mod tests {
     #[test]
     fn aot_link_gc_sections_accepts_enable_aliases() {
         let _guard = env_lock();
-        let _restore = EnvRestore {
-            compile_recipe: backend_compile_recipe_os_env(),
-            compat_replay: backend_compat_replay_os_env(),
-            acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-            legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            legacy_capi_pure: capi_pure_os_env(),
-            link_whole_archive: llvm_link_whole_archive_os_env(),
-            link_gc_sections: llvm_link_gc_sections_os_env(),
-        };
+        let _restore = EnvRestore::capture();
         std::env::set_var("NYASH_LLVM_LINK_GC_SECTIONS", "1");
         assert!(super::aot_link_gc_sections());
     }
