@@ -9,7 +9,6 @@ Related:
   - apps/hako-alloc-abandoned-reclaim-inventory-proof/main.hako
   - tools/checks/k2_wide_mimalloc_remote_abandoned_owner_policy_guard.sh
   - tools/checks/k2_wide_hako_alloc_abandoned_reclaim_inventory_guard.sh
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_contract_refresh_guard.sh
 ---
 
 # 295x-215 Abandoned Heap Stress Contract Refresh
@@ -79,7 +78,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_contract_refresh_guard.sh
 bash tools/checks/k2_wide_mimalloc_remote_abandoned_owner_policy_guard.sh
 bash tools/checks/k2_wide_hako_alloc_abandoned_reclaim_inventory_guard.sh
 git diff --check

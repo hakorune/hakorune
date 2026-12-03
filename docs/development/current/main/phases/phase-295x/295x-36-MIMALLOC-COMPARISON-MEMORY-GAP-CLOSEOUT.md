@@ -5,7 +5,6 @@ Scope: close RSS gap attribution pack.
 Blocker: MIMALLOC-COMPARISON-MEMORY-GAP-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-35-MIMALLOC-COMPARISON-MEMORY-GAP-INCREMENTAL.md
-  - tools/checks/k2_wide_phase295x_memory_gap_closeout_guard.sh
 ---
 
 # 295x-36 Mimalloc Comparison Memory Gap Closeout
@@ -64,7 +63,6 @@ replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_memory_gap_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

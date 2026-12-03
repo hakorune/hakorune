@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-FOOTPRINT
 Related:
   - docs/development/current/main/phases/phase-295x/295x-225-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-HOST-SUBSTAGE-DIAGNOSTIC.md
   - docs/development/current/main/phases/phase-295x/295x-227-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-FOOTPRINT-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_loadset_footprint_selection_guard.sh
 ---
 
 # 295x-226 Abandoned Heap Stress NyRT Plugin Load-Set Footprint Selection
@@ -51,7 +50,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_loadset_footprint_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

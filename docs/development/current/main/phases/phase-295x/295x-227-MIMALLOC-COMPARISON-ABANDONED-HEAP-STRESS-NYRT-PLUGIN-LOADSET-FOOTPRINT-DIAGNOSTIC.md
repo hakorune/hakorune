@@ -5,7 +5,6 @@ Scope: phase-295x plugin load-set RSS diagnostic on the abandoned-heap stress pa
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-FOOTPRINT-DIAGNOSTIC-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-226-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-FOOTPRINT-SELECTION.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_loadset_footprint_diagnostic_guard.sh
 ---
 
 # 295x-227 Abandoned Heap Stress NyRT Plugin Load-Set Footprint Diagnostic
@@ -22,9 +21,7 @@ Run a generated-config load-set diagnostic for the no-output exact-EXE.
 
 The diagnostic uses:
 
-```text
-tools/allocator/nyrt_plugin_loadset_footprint.py
-```
+注記(CD-1): `tools/allocator/nyrt_plugin_loadset_footprint.py`(`628ea6be17`) は退役済み。
 
 ## Interpretation
 
@@ -120,7 +117,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_nyrt_plugin_loadset_footprint_diagnostic_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

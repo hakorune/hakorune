@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-MALLOC-LARGE-EMPTY-EXE-FOOTPRINT-DIAGNOSTIC-295X-00
 Related:
   - docs/development/current/main/phases/phase-295x/295x-194-MIMALLOC-COMPARISON-MALLOC-LARGE-BASELINE-BREAKDOWN-SELECTION.md
   - tools/allocator/mimalloc_hako_empty_exe_footprint.py
-  - tools/checks/k2_wide_phase295x_malloc_large_empty_exe_footprint_diagnostic_guard.sh
 ---
 
 # 295x-195 Malloc-Large Empty EXE Footprint Diagnostic
@@ -78,7 +77,6 @@ page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_empty_exe_footprint_diagnostic_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

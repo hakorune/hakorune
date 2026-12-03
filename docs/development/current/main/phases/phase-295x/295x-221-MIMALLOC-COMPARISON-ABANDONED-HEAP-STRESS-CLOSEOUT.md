@@ -5,8 +5,6 @@ Scope: close the abandoned-heap stress empty exact-EXE footprint diagnostic and 
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-CLOSEOUT-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-220-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-EMPTY-EXE-FOOTPRINT-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_empty_exe_footprint_diagnostic_guard.sh
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_closeout_guard.sh
 ---
 
 # 295x-221 Abandoned Heap Stress Closeout
@@ -67,7 +65,6 @@ stress, OSVM page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_closeout_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/phases/phase-295x/295x-191-MIMALLOC-COMPARISON-MALLOC-LARGE-MEMORY-GAP-BASELINE.md
   - docs/development/current/main/phases/phase-295x/295x-34-MIMALLOC-COMPARISON-MEMORY-GAP-BASELINE.md
   - docs/development/current/main/phases/phase-295x/295x-35-MIMALLOC-COMPARISON-MEMORY-GAP-INCREMENTAL.md
-  - tools/checks/k2_wide_phase295x_malloc_large_memory_gap_attribution_selection_guard.sh
 ---
 
 # 295x-190 Malloc-Large Memory Gap Attribution Selection
@@ -68,7 +67,6 @@ page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_memory_gap_attribution_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

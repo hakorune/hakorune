@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-MIXED-SIZE-WORKLOAD-SEAM-SELECTION-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-19-MIMALLOC-COMPARISON-REALLOC-ALIGNED-CLOSEOUT.md
   - docs/development/current/main/phases/phase-294x/294x-53-MIMALLOC-COMPARISON-VERTICAL-SLICE-WORKLOAD-PACK.md
-  - tools/checks/k2_wide_phase295x_mixed_size_workload_seam_selection_guard.sh
 ---
 
 # 295x-20 Mimalloc Comparison Mixed-Size Workload Seam Selection
@@ -82,7 +81,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mixed_size_workload_seam_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

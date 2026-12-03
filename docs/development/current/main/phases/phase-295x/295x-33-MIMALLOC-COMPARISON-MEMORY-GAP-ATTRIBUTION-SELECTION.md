@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-MEMORY-GAP-ATTRIBUTION-SELECTION-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-32-MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PRESENTATION.md
   - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - tools/checks/k2_wide_phase295x_memory_gap_attribution_selection_guard.sh
 ---
 
 # 295x-33 Mimalloc Comparison Memory Gap Attribution Selection
@@ -58,7 +57,6 @@ page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_memory_gap_attribution_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

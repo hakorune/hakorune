@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-C-RUNNER-EVIDENCE-CONTRACT-REFRESH-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-01-MIMALLOC-COMPARISON-EXECUTION-ROW-SELECTION.md
   - docs/development/current/main/phases/phase-294x/294x-268-MIMALLOC-COMPARISON-VSLICE-PAGE-HEAP-USIZE-REFRESH.md
-  - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_page_heap_usize_refresh_guard.sh
   - tools/checks/k2_wide_hako_alloc_allocator_comparison_c_mimalloc_explicit_runner_execution_pilot_guard.sh
 ---
 
@@ -70,7 +69,6 @@ benchmark matrix.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_c_mimalloc_runner_evidence_refresh_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

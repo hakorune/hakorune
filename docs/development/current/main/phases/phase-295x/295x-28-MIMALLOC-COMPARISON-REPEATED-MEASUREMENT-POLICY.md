@@ -6,7 +6,6 @@ Blocker: MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-POLICY-295X-001
 Related:
   - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
   - docs/development/current/main/phases/phase-295x/295x-27-MIMALLOC-COMPARISON-HUGE-ISH-CLOSEOUT.md
-  - tools/checks/k2_wide_phase295x_repeated_measurement_policy_guard.sh
 ---
 
 # 295x-28 Mimalloc Comparison Repeated Measurement Policy
@@ -65,7 +64,6 @@ OSVM page-source parity, or native allocator replacement claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_repeated_measurement_policy_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

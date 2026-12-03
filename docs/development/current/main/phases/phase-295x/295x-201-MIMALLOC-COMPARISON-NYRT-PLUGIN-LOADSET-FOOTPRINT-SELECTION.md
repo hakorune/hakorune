@@ -5,7 +5,6 @@ Scope: phase-295x plugin load-set footprint selection on the external malloc-lar
 Blocker: MIMALLOC-COMPARISON-NYRT-PLUGIN-LOADSET-FOOTPRINT-SELECTION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-200-MIMALLOC-COMPARISON-NYRT-PLUGIN-HOST-SUBSTAGE-DIAGNOSTIC.md
-  - tools/checks/k2_wide_phase295x_malloc_large_nyrt_plugin_loadset_footprint_selection_guard.sh
 ---
 
 # 295x-201 NyRT Plugin Load-Set Footprint Selection
@@ -49,7 +48,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_nyrt_plugin_loadset_footprint_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

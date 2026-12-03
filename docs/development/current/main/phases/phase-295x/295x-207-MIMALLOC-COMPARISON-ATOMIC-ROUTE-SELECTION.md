@@ -5,7 +5,6 @@ Scope: phase-295x allocator atomic seam selection on the comparison lane
 Blocker: MIMALLOC-COMPARISON-ATOMIC-ROUTE-SELECTION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-206-MIMALLOC-COMPARISON-WORKER-TLS-SELECTION.md
-  - tools/checks/k2_wide_mimalloc_allocator_atomic_route_guard.sh
 ---
 
 # 295x-207 Atomic Route Selection
@@ -37,7 +36,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_mimalloc_allocator_atomic_route_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

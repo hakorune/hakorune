@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/phases/phase-295x/295x-11-MIMALLOC-COMPARISON-REPEATED-RUN-CLOSEOUT.md
   - tools/allocator/hako_exe_memory_runner.sh
   - tools/allocator/mimalloc_comparison_memory_report.py
-  - tools/checks/k2_wide_phase295x_count_evidence_selection_guard.sh
 ---
 
 # 295x-12 Mimalloc Comparison Count Evidence Selection
@@ -51,7 +50,6 @@ This row does not:
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_count_evidence_selection_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

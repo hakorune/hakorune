@@ -5,7 +5,6 @@ Scope: phase-295x plugin-host substage RSS diagnostic on the external `malloc-la
 Blocker: MIMALLOC-COMPARISON-NYRT-PLUGIN-HOST-SUBSTAGE-DIAGNOSTIC-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-199-MIMALLOC-COMPARISON-NYRT-PLUGIN-HOST-BASELINE-SELECTION.md
-  - tools/checks/k2_wide_phase295x_malloc_large_nyrt_plugin_host_substage_diagnostic_guard.sh
 ---
 
 # 295x-200 NyRT Plugin Host Substage Diagnostic
@@ -69,7 +68,6 @@ claims.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_malloc_large_nyrt_plugin_host_substage_diagnostic_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

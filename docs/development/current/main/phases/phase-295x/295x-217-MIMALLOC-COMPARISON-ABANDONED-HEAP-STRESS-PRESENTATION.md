@@ -5,9 +5,6 @@ Scope: phase-295x abandoned-heap stress presentation on the comparison lane
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-PRESENTATION-295X-002
 Related:
   - docs/development/current/main/phases/phase-295x/295x-216-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-EVIDENCE.md
-  - tools/allocator/mimalloc_abandoned_heap_stress_evidence_runner.py
-  - tools/allocator/mimalloc_abandoned_heap_stress_presentation.py
-  - tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_presentation_guard.sh
 ---
 
 # 295x-217 Abandoned Heap Stress Presentation
@@ -78,7 +75,6 @@ parity claims unless this card explicitly says so.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_mimalloc_abandoned_heap_stress_presentation_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```

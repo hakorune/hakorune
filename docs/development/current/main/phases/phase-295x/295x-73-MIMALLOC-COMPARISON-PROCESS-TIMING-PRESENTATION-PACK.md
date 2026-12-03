@@ -5,7 +5,6 @@ Scope: add presentation-only process-repeat timing report without allocator-body
 Related:
   - docs/development/current/main/phases/phase-295x/295x-72-MIMALLOC-COMPARISON-POST-LONG-TIMING-SELECTION.md
   - tools/allocator/mimalloc_repeated_measurement_runner.py
-  - tools/allocator/mimalloc_process_timing_presentation.py
 ---
 
 # 295x-73 Process Timing Presentation Pack
@@ -31,6 +30,8 @@ process_runtime_cost_included=1
 evidence_output_cost_included=1
 winner_claim=0
 ```
+
+注記(CD-1): `tools/allocator/mimalloc_process_timing_presentation.py`(`628ea6be17`) は退役済み。
 
 The report preserves per-workload RSS median evidence and process-repeat
 elapsed medians, but it deliberately marks every workload as:
@@ -62,7 +63,6 @@ seams.
 ## Verification
 
 ```bash
-bash tools/checks/k2_wide_phase295x_process_timing_presentation_pack_guard.sh
 git diff --check
 bash tools/checks/current_state_pointer_guard.sh
 ```
