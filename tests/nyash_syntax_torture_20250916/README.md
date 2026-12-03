@@ -10,13 +10,8 @@ Each test is **one phenomenon per file**, tiny and deterministic.
 # 1) Run all modes and compare outputs
 bash run_spec_smoke.sh
 
-# 2) PURE mode (surface MIR violations):
-NYASH_MIR_CORE13_PURE=1 bash run_spec_smoke.sh
-
-# 3) Extra logging when a case fails:
-NYASH_VM_STATS=1 NYASH_VM_STATS_JSON=1 NYASH_VM_DEBUG_BOXCALL=1 bash run_spec_smoke.sh
-# For LLVM diagnostics (when applicable):
-# NYASH_LLVM_VINVOKE_TRACE=1 NYASH_LLVM_VINVOKE_PREFER_I64=1 bash run_spec_smoke.sh
+# 2) Extra logging when a case fails:
+NYASH_VM_STATS=1 NYASH_VM_STATS_JSON=1 bash run_spec_smoke.sh
 ```
 
 ## Expected outputs (goldens)

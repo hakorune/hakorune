@@ -21,7 +21,7 @@ Inputs/Outputs (contract)
 - Exit codes: 0=adopt/noop, 1=fail
 
 ENV (planned; default OFF)
-- HAKO_RUNNER_USE_SCRIPT_EXE=1 (alias NYASH_*) — enable front EXE adoption
+- front EXE の採用を有効にする env は、配線されないまま退役した（読み手なし、2026-12-03）。
 - HAKO_QUIET=1 — silence noisy logs (front adheres to quiet)
 
 Non‑Goals

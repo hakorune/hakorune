@@ -10,7 +10,7 @@
 ### 基本動作テスト
 - **ny-llvm-smoke/** - ArrayBox基本操作（push/get）+ print
   - 現在の問題: ArrayBoxプラグインの引数エンコーディング問題で "Invalid arguments"
-  - 状態: NYASH_LLVM_ARRAY_SMOKE=0でデフォルトスキップ
+  - 状態: 旧smokeではデフォルトスキップだった
 
 - **ny-array-llvm-ret/** - ArrayBox戻り値テスト（printなし）
   - 目的: print依存を排除して安定性向上
@@ -18,7 +18,7 @@
 
 - **ny-echo-lite/** - 最小echo実装
   - 目的: 標準入力/出力の基本動作確認
-  - 状態: NYASH_LLVM_ECHO_SMOKE=0でデフォルトスキップ
+  - 状態: 旧smokeではデフォルトスキップだった
 
 ### プラグイン呼び出しテスト
 - **ny-map-llvm-smoke/** - MapBoxプラグイン基本テスト
@@ -40,19 +40,7 @@
 
 ## CIスモークテストでの使用
 
-旧LLVM手動smokeは退役済み（実装はGit履歴参照）。以下は当時の環境変数であり、現行CIの実行方法ではありません：
-
-```bash
-# 基本テスト（問題があるためデフォルトOFF）
-NYASH_LLVM_ARRAY_SMOKE=1    # ny-llvm-smoke
-NYASH_LLVM_ARRAY_RET_SMOKE=1 # ny-array-llvm-ret
-NYASH_LLVM_ECHO_SMOKE=1      # ny-echo-lite
-
-# プラグインテスト（安定）
-NYASH_LLVM_MAP_SMOKE=1       # ny-map-llvm-smoke
-NYASH_LLVM_VINVOKE_SMOKE=1   # ny-vinvoke-smoke
-NYASH_LLVM_VINVOKE_RET_SMOKE=1 # ny-vinvoke-llvm-ret + ny-vinvoke-llvm-ret-size
-```
+旧LLVM手動smokeは退役済み（実装はGit履歴参照）。各プログラムを選んでいた当時の環境変数も、読み手が無く退役した（2026-12-03）。
 
 ## 既知の問題
 

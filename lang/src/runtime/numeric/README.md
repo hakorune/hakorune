@@ -27,7 +27,7 @@ Scope: Phase 21.6+ / 21.8 / 25 で導入する **数値コア箱（numeric core 
   - AotPrep / builder で `BoxCall(MatI64, ...)` / `BoxCall(IntArrayCore, ...)` を **numeric core 関数への通常 `Call`** に変換する設計を導入する（BoxCall を LLVM まで持ち込まない）。
 - このディレクトリはそのための **Ring1 numeric runtime の定位置**として扱う。
   - 本番やベンチでは、AOT 済み stdlib（例: `stdlib.hbc`）から `nyash.core.numeric.*` モジュールをロードする embedded モードを使用。
-  - 開発時には、`NYASH_STDLIB_MODE=source`（候補）などで埋め込み stdlib を無効化し、このディレクトリ配下の `.hako` を直接コンパイルして挙動を確認する運用を想定。
+  - 開発時には、source モード（Phase 25 の設計案。未実装）などで埋め込み stdlib を無効化し、このディレクトリ配下の `.hako` を直接コンパイルして挙動を確認する運用を想定。
 
 ## IntArrayCore Box API（設計メモ）
 

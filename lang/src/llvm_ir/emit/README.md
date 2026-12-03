@@ -22,7 +22,6 @@ Tags (Fail‑Fast, stable)
 Toggles (default OFF)
 - `HAKO_LLVM_EMIT_PROVIDER=ny-llvmc|llvmlite` — select provider
 - `HAKO_LLVM_OPT_LEVEL=0..3` — optimization level (provider‑side)
-- `HAKO_LLVM_TIMEOUT_MS=60000` — process timeout (provider‑side)
 
 Notes
 - Box‑First: keep provider behind a single Plugin v2 method `LLVMCodegenBox.emit_object/2`.

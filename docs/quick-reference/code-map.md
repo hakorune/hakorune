@@ -16,7 +16,6 @@ Purpose: Make it obvious where to look without reading everything.
 - `src/mir/optimizer.rs`: DCE/CSE/順序調整 + 未lowering検知（is/as 系）。
 
 ## Useful env flags
-- `NYASH_VM_DEBUG_BOXCALL=1`: BoxCallの受け手/引数/結果型をstderrに出力。
 - `NYASH_VM_STATS=1` (`NYASH_VM_STATS_JSON=1`): 実行統計を表示（JSON可）。
 - `NYASH_VERIFY_BARRIER_STRICT=1`: Barrierの軽い文脈診断を有効化。
 - `NYASH_OPT_DIAG_FAIL=1`: Optimizerの未lowering検知でエラー終了（CI向け）。

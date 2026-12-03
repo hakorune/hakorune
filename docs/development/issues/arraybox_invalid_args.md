@@ -43,4 +43,4 @@ Plan
 
 Workarounds
 
-- Keep `NYASH_LLVM_ARRAY_SMOKE=0` in CI until fixed.
+- CI kept the ArrayBox LLVM smoke OFF until fixed. That smoke and its env toggle are retired (2026-12-03).
