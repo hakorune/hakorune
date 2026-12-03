@@ -77,6 +77,7 @@
   - `--backend vm|llvm` （既定 vm）
   - self-host 経路は env `NYASH_USE_STAGE1_CLI=1` で有効化（既定 OFF）
   - 現状の stage1_main は argv 依存を外し、env だけを見る仕様（NYASH_USE_STAGE1_CLI + STAGE1_*）。Void 返りの数値変換は `NYASH_TO_I64_FORCE_ZERO=1` で明示的に潰す（stage1_debug.sh でセット済み）。
+    - 注: `NYASH_TO_I64_FORCE_ZERO` は効かない（読み手なし、2026-12-03）。上の Void→0 の潰し方は今は使えない。
 
 ## （ドラフト）Stage‑1 CLI パイプライン図（文書向け簡略版）
 ```

@@ -7,10 +7,6 @@ Runtime/VM
   - Global relaxation switch; when set to 0/false, paired legacy guards may allow otherwise fail‑fast paths.
   - Use only for diagnosis; keep OFF in CI.
 
-- NYASH_LEGACY_FIELDS_ENABLE=1
-  - Materialize legacy InstanceBox shared fields map for compatibility with older code paths.
-  - Default: OFF. Dev/compat only; safe to keep disabled in CI and normal runs.
-
 - NYASH_JSON_ONLY=1
   - When tools/wrappers set this, Stage‑B and related emitters print only JSON to stdout. Auxiliary logs should be routed to stderr.
   - Smokes expect single‑line JSON on stdout for Program(JSON) and MIR(JSON) producers.
@@ -121,10 +117,6 @@ Provider path (delegate)
 
 - HAKO_MIR_NORMALIZE_ARRAY=1
   - AotPrep の正規化パス（.hako）を有効化して、`array_get/array_set`（および一部の `map_get/map_set`）を `boxcall get/set` に書き換える（CFG 不変、best-effort）。CollectionsHot の前処理として有効。既定 OFF。
-
-- NYASH_AOT_INDEX_WINDOW=1
-  - AotPrep(CollectionsHot 内部) の index 共有をブロック境界をまたいだ短窓で行う実験的トグル（デフォルト OFF）。
-  - 窓はバイト数で固定（2048）。誤共有のリスクがあるため初期はベンチ限定で使用。
 
 - NYASH_VERIFY_RET_PURITY=1
   - Ret ブロック純化の Fail-Fast トグル。Return の直前に `Const`・`Copy`・`Phi`・`Nop` 以外があると MIR/VM 実行が失敗するようにする開発ガード。既定 OFF。

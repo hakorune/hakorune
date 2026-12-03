@@ -64,6 +64,7 @@ From WSL (cross-compile):
 # Use the bash script even for Windows targets
 NYASH_TARGET=windows ./tools/build_aot.sh program.hako -o myapp.exe
 ```
+注: `NYASH_TARGET` は効かない（読み手なし、2026-12-03）。この cross-compile 手順は今は成り立たない。
 
 ## 🎯 AOT Compilation Pipeline
 

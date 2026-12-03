@@ -796,9 +796,6 @@ impl EntryResolverConfig {
             allow_toplevel_main: std::env::var("NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN")
                 .map(|v| v == "1" || v.to_lowercase() == "true")
                 .unwrap_or(false),
-            strict_main_signature: std::env::var("NYASH_ENTRY_STRICT_SIGNATURE")
-                .map(|v| v == "1" || v.to_lowercase() == "true")
-                .unwrap_or(true),
             fallback_to_first_function: std::env::var("NYASH_ENTRY_FALLBACK_FIRST")
                 .map(|v| v == "1" || v.to_lowercase() == "true")
                 .unwrap_or(false),
@@ -885,7 +882,6 @@ class EnhancedPyVM:
 
 # 設定による動作変更テスト
 NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 ./tools/test/phase2/toplevel_main_test.sh
-NYASH_ENTRY_STRICT_SIGNATURE=0 ./tools/test/phase2/relaxed_signature_test.sh
 
 # 期待する成功例
 # Main.main() パターン

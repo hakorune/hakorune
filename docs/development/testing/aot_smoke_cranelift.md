@@ -18,13 +18,7 @@ Prerequisites
 - Unix (optional): system linker (`ld`), or `lld`/`mold`, and `tools/aot_smoke_cranelift.sh`.
 
 Environment toggles
-- `NYASH_CLIF_ARRAY_SMOKE=1`: run array smoke (simple Result check).
-- `NYASH_CLIF_ARRAY_RET_SMOKE=1`: run “return value” array smoke.
-- `NYASH_CLIF_ECHO_SMOKE=1`: run echo smoke (stdin → stdout).
-- `NYASH_CLIF_VINVOKE_SMOKE=1`: run variable‑length invoke smoke (plugins required).
-- `NYASH_CLIF_VINVOKE_RET_SMOKE=1`: run vinvoke return/size smokes (plugins required).
 - `NYASH_DISABLE_PLUGINS=1`: disable plugin‑dependent smokes.
-- `NYASH_LINK_VERBOSE=1`: print final link command.
 
 Pseudo run
 - Script: `tools/aot_smoke_cranelift.sh` / `tools/aot_smoke_cranelift.ps1`
@@ -41,10 +35,6 @@ Pseudo output (example)
 [clif-aot-smoke] running app_clif.exe ...
 [clif-aot-smoke] output: Result: 3
 [clif-aot-smoke] OK: core smoke passed
-
-[clif-aot-smoke] skipping array smoke (set NYASH_CLIF_ARRAY_SMOKE=1 to enable)
-[clif-aot-smoke] skipping echo smoke (set NYASH_CLIF_ECHO_SMOKE=1 to enable)
-[clif-aot-smoke] skipping vinvoke smokes (set NYASH_CLIF_VINVOKE_SMOKE=1 / NYASH_CLIF_VINVOKE_RET_SMOKE=1)
 ```
 
 What the script does (intended)
@@ -72,6 +62,6 @@ Exit codes
 
 Future alignment with LinkerBox
 - This smoke is the acceptance test for LinkerBox’s AOT path on Cranelift:
-  - Same entrypoint (`nyash_main`), runtime linkage (`nyrt.lib`/`libnyrt.a`), and CLI env (`NYASH_LINKER`, `NYASH_LINK_FLAGS`, `NYASH_LINK_VERBOSE`).
+  - Same entrypoint (`nyash_main`), runtime linkage (`nyrt.lib`/`libnyrt.a`), and CLI env (`NYASH_LINKER`, `NYASH_LINK_FLAGS`).
   - When LinkerBox becomes default, keep CLI stable and swap implementation behind it.
 

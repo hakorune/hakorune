@@ -21,7 +21,6 @@ Status: completed（ControlForm 導線統合＋レガシー縮退／挙動は不
   - `src/mir/loop_builder.rs`:
     - LoopForm v2 経路（`build_loop_with_loopform`）の出口で `LoopShape` → `ControlForm::Loop` を生成・トレース。
     - `lower_if_in_loop` の merge 部分で `IfShape` → `ControlForm::If` を生成・トレース。
-    - `NYASH_CONTROL_FORM_TRACE`（未設定=ON, 0/false=OFF）でトレース ON/OFF 切り替え可能。
   - Conservative PHI:
     - If 用: `src/mir/builder/phi.rs` / `src/mir/phi_core/if_phi.rs`（Conservative PHI Box 実装）。
     - Loop 用: `src/mir/phi_core/loopform_builder.rs`（LoopForm v2 の Exit PHI / Carrier/Pinned 対応）。

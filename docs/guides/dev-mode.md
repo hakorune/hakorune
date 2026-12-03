@@ -25,13 +25,8 @@ Defaults mapping
 - Development (`--dev`)
   - using: AST merge ON (SSOT + AST prelude enabled by default).
   - Operator Boxes: observe ON (stringify/compare/add calls visible; results not adopted → output is stable).
-  - Traces: OFF by default; can enable selectively via `NYASH_TRACE` (to be introduced) or legacy flags.
+  - Traces: OFF by default; can enable selectively via legacy flags.
   - Duplicate `using`: error (with line numbers).
-
-Flag consolidation (mid‑term)
-- `NYASH_OPERATOR_BOXES=all|none|comma-list` → expands to legacy flags.
-- `NYASH_TRACE=all|vm,box,print,if,loop` → expands to legacy trace flags.
-- Old flags remain; new keys take precedence; final resolved state is logged when `NYASH_CLI_VERBOSE=1`.
 
 hako.toml profiles (long‑term)
 - Example:

@@ -63,9 +63,6 @@ Formatting (nyfmt guidance)
   ```
 - Suggest factoring when chains exceed N steps; prefer naming a scope helper.
 
-Observability (design only)
-- `NYASH_FLOW_TRACE=1` prints the desugared steps (`t0=...; t1=...;`).
-
 Constraints (MVP)
 - No new closures; anonymous blocks inline when capture-free.
 - Recursion not required; focus on linear/branching chains.

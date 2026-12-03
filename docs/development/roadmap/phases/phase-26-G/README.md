@@ -10,6 +10,7 @@ Status: planning
   を緑にする。
 - 26-F で用意した差し替え口（MirScanExitLiveness）に、use/def ベースの liveness を実装する。
 - `NYASH_EXIT_LIVE_ENABLE=1` で MIR スキャン版を有効化し、デフォルトは従来挙動のまま安全側。
+- 注: `NYASH_EXIT_LIVE_ENABLE` は効かない（読み手なし、2026-12-03）。この README のコマンドと受け入れ条件のこの env は今は成り立たない。
 
 ## スコープ（このフェーズでやること）
 

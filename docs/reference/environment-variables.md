@@ -199,8 +199,6 @@ Throw surface policy:
 | `NYASH_WASM_ROUTE_POLICY=default\|legacy\|legacy-wasm-rust` | `default` | WASM (`--backend wasm`) | WASM 出力 route policy。`default`/`legacy-wasm-rust` のみ受理し、無効値は fail-fast（`[freeze:contract][wasm/route-policy]`）。 |
 | `NYASH_WASM_ROUTE_TRACE=1` | OFF | WASM (`--backend wasm`) | route 決定時に1行の観測ログを出す（`[wasm/route-trace] policy=<...> plan=<...> shape_id=<...>`）。 |
 | `NYASH_JSON_V0_IMPORT_TRACE=1` | OFF | Runner / Program(JSON v0) compat loader | `--json-file` compat umbrella intake の import-bundle 合流時に安定トレースを出す。summary は info-level で default-visible（`phase=<enter|skip|merge.done|fail>`）、詳細は `NYASH_RING0_LOG_LEVEL=DEBUG` でのみ出る（`phase=merge.begin|guard.set|restore`）。mainline MIR route trace ではなく、compat loader の hot/cold 切り分け専用。 |
-| `NYASH_VM_USE_PY=1` | Removed (no-op) | Historical only | runtime/selfhost route 分岐は撤去済み。必要なら `tools/historical/pyvm/pyvm_runner.py` を直接使う |
-| `NYASH_PIPE_USE_PYVM=1` | Removed (no-op) | Historical only | `--ny-parser-pipe` 分岐は撤去済み。必要なら historical スクリプトの direct route を使う |
 | `NYASH_VM_PLUGIN_STRICT=1` | OFF | Any | 必須プラグイン欠如で fail-fast |
 | `NYASH_FAIL_FAST=0` | ON | Any | フォールバックを許容（既定は拒否） |
 | `NYASH_LLVM_USE_CAPI=1` | OFF | LLVM / backend-zero | LLVM C-API provider を有効化。`phase-29ck` runtime proof では pinned keep env。 |
@@ -509,7 +507,6 @@ LoopBuilder は物理削除済みで、JoinIR を OFF にするモードは存�
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `NYASH_JOINIR_EXPERIMENT` | OFF | JoinIR 実験メイントグル。 |
-| ~~`NYASH_HAKO_CHECK_JOINIR`~~ | 削除済み | **Phase 124 で削除**: hako_check は JoinIR 専用化。環境変数不要。 |
 
 補足: JoinIR VM bridge Route B は退役済み。通常VMがMIR実行の唯一ownerであり、
 `NYASH_JOINIR_EXPERIMENT` はVM実行を切り替えない。旧Stage1/StageB LowerOnly
@@ -577,7 +574,6 @@ env NYASH_FEATURES=stage3 ./target/release/hakorune program.hako
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
 | `NYASH_PHI_TYPE_DEBUG=1` | OFF | Any | `PhiTypeResolver` の詳細トレース（`[phi/type] ...`） |
-| `NYASH_PHI_META_DEBUG=1` | OFF | Any | PHI metadata の伝播トレース（PHI dst / incoming の追跡） |
 | `NYASH_PHI_GLOBAL_DEBUG=1` | OFF | Any | PHI 型再推論のグローバルトレース（`[lifecycle/phi-*] ...`） |
 
 ---

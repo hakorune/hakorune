@@ -30,7 +30,7 @@ Status: 完了（Stage‑B fib defs canary 緑／2025-11 時点）
   - `defs` に `TestBox.fib` / `Main.main` が入り、`TestBox.fib.body.body[*]` に `Loop` ノードが含まれる状態を固定。
 - Stage‑B 本線の整理:
   - `StageBDriverBox.main`: main 本文は `{…}` で包んだ block パーサ優先で JSON 化し、defs 側は `{"type":"Block","body":[…]}` に構造化して注入。
-  - `StageBFuncScannerBox._scan_methods`: block パーサ優先に揃え、Program パーサは `HAKO_STAGEB_FUNC_SCAN_PROG_FALLBACK=1` の opt-in 時だけ使う安全側トグルに変更（skip_ws 崩れの再発防止）。
+  - `StageBFuncScannerBox._scan_methods`: block パーサ優先に揃え、Program パーサは opt-in 時だけ使う安全側トグルに変更（skip_ws 崩れの再発防止）。
 - Rust 層は無改変（LoopForm v2 / LoopSnapshotMergeBox の SSOT をそのまま利用）。
 
 ## JSON v0 フロントと AOT ルートの契約（Phase 25.3 時点）
@@ -44,9 +44,6 @@ Status: 完了（Stage‑B fib defs canary 緑／2025-11 時点）
   - Rust 側 LoopForm v2 / JSON v0 Bridge: Program(JSON v0) → MIR/AOT まで（Loop/PHI/SSA の SSOT）。
 - Stage‑B トグル整理（抜粋）:
   - `HAKO_STAGEB_FUNC_SCAN=1`（既定）: defs を常に埋める。`0` で Stage‑B からの defs 注入を無効化。
-  - `HAKO_STAGEB_PROGRAM_PARSE_FALLBACK=1`: main 本文で Program パーサ fallback を有効化（既定は OFF、block パーサ優先）。
-  - `HAKO_STAGEB_FUNC_SCAN_PROG_FALLBACK=1`: FuncScanner 側で Program パーサ fallback を有効化（既定は OFF）。  
-    通常の開発・CI ではいずれも OFF にしておき、VM/パーサ調査時だけ opt‑in で使う想定。
 
 ## すでに前提としている状態
 
@@ -136,7 +133,7 @@ FuncScanner / Stage‑B のデバッグ時には、`scan_all_boxes` のループ
   - `StageBFuncScannerBox` のロジックを、可能な範囲で `FuncScannerBox` と共有・委譲する方向に寄せる。
     - `_find_matching_brace` などはすでに FuncScannerBox に委譲済みなので、
       残りのスキャンロジックも「同じアルゴリズム / 同じ境界条件」で動くように整理する。
-  - `HAKO_STAGEB_FUNCSCAN_TEST=1` で `StageBFuncScannerBox.test_fib_scan()` を走らせ、
+  - `StageBFuncScannerBox.test_fib_scan()` を走らせ、
     - `brace1/brace2` の close_idx が正しく取れること。
     - `defs_len > 0` となり、`TestBox.fib` / `Main.main` がログに出ること。
   - そのうえで `StageBDriverBox.main` が `StageBFuncScannerBox.scan_all_boxes(src)` の結果を

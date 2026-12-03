@@ -39,7 +39,7 @@ Plan
 1) Confirm lowering branch for BoxCall(ArrayBox.get/set) always selects NyRT shims under LLVM, regardless of by-name flag.
 2) If by-name fallback is unavoidable in current scenario, ensure integer index/value are encoded/tagged correctly (tag=3 for i64) and receiver is a handle.
 3) Add a targeted smoke (OFF by default) that calls only `get/set/length` and prints deterministic result.
-4) Optional: Add debug env `NYASH_PLUGIN_TLV_DUMP=1` to print decoded TLV for failing invokes to speed diagnosis.
+4) Optional: Add a debug env to print decoded TLV for failing invokes to speed diagnosis.
 
 Workarounds
 

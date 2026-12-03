@@ -17,6 +17,8 @@ Related:
 Remove the disabled `HAKO_STAGEB_FUNCSCAN_TEST` no-op harness from the Stage-B
 entry.
 
+注: `HAKO_STAGEB_FUNCSCAN_TEST` は効かない（読み手なし、2026-12-03）。この card はその env を退役させた記録として名前を残す。
+
 This is BoxShape-only. It removes an entry-local detour and does not change
 `BuildBox` source -> Program(JSON v0) authority.
 

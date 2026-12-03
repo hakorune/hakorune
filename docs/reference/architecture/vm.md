@@ -30,7 +30,6 @@ nyash --backend vm --vm-stats --vm-stats-json program.hako
 ```bash
 NYASH_VM_STATS=1 ./target/debug/nyash --backend vm program.hako
 NYASH_VM_STATS=1 NYASH_VM_STATS_JSON=1 ./target/debug/nyash --backend vm program.hako
-# 代替: NYASH_VM_STATS_FORMAT=json
 ```
 
 出力は `total`（総命令数）, `elapsed_ms`（経過時間）, `counts`（命令種別→回数）, `top20`（上位20種）を含みます。
@@ -69,7 +68,6 @@ NYASH_VM_STATS=1 NYASH_VM_STATS_JSON=1 ./target/debug/nyash --backend vm program
 環境変数（デバッグ）:
 ```bash
 NYASH_VM_DEBUG_BOXCALL=1   # BoxCallの入出力と処理経路を出力
-NYASH_VM_PIC_DEBUG=1       # PICヒットのしきい値通過時にログ
 ```
 
 今後の拡張:

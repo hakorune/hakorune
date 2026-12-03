@@ -13,6 +13,7 @@
 ## Plan (Incremental)
 1) Disable Switch (Now)
 - Add `NYASH_DISABLE_BUILTINS=1` to skip registering builtin box factory.
+  - 注: `NYASH_DISABLE_BUILTINS` は効かない（読み手なし、2026-12-03）。下の受け入れ条件と手順のこの env も同じ。
 - Keep off by default; use in CI lanes and targeted tests.
 
 2) Constructor Delegation (Now → Next)

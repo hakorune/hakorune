@@ -17,9 +17,6 @@ LinkerBox 仕様（Phase 15 準備 / Windows優先）
 環境変数（LinkerBox が解釈）
 - `NYASH_LINKER`: 使用リンカーを強制。`link` | `lld-link` | `cc`（未指定は OS/環境から自動推定）
 - `NYASH_LINK_FLAGS`: 追加フラグ（空白区切り）。
-- `NYASH_LINK_VERBOSE=1`: 実コマンドラインを表示。
-- `NYASH_LINK_ENTRY=<symbol>`: エントリポイントを明示的に指定（既定は未指定で NyRT の `main` を使用）。
-- `NYASH_LINK_OUT=<path>`: 出力先を明示的に指定（CLI引数 `-o` が優先）。
 
 Windows（MSVC / lld-link）
 - 既定探索順: `link.exe` → `lld-link`。

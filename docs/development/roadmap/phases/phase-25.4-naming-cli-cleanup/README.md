@@ -49,7 +49,6 @@ static box Stage1CliConfigBox {
 static box Stage1CliConfigBox {
   // Debug & dev toggles
   debug: Integer           // STAGE1_CLI_DEBUG: 1=verbose logging
-  to_i64_force_zero: Integer  // NYASH_TO_I64_FORCE_ZERO: 1=force 0 on Void (dev workaround)
 }
 ```
 
@@ -65,7 +64,6 @@ static box Stage1CliConfigBox {
 | `STAGE1_SOURCE_TEXT` | `source_text` | 直接ソース（テスト用） | - |
 | `STAGE1_PROGRAM_JSON` | `program_json_path` | Program JSONパス | - |
 | `STAGE1_CLI_DEBUG` | `debug` | デバッグログ | 0 (無効) |
-| `NYASH_TO_I64_FORCE_ZERO` | `to_i64_force_zero` | Void→0強制化（dev用） | 0 (無効) |
 
 ### Mode 決定ロジック
 
@@ -96,7 +94,6 @@ method from_env() {
 
   // Flags
   cfg.set("debug", env.get("STAGE1_CLI_DEBUG"))
-  cfg.set("to_i64_force_zero", env.get("NYASH_TO_I64_FORCE_ZERO"))
 
   return cfg
 }

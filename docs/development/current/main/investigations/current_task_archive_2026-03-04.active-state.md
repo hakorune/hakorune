@@ -532,7 +532,7 @@ status (2026-03-02):
 - contract-smoke(min1) added: `apps/tests/phase21_5_concat3_assoc_contract.hako`
 - gate script added: `tools/smokes/v2/profiles/integration/apps/phase21_5_concat3_assoc_contract_vm.sh`
 - Rust/MIR pass added: `src/mir/passes/concat3_canonicalize.rs`（left/right assoc chain を `Extern(nyash.string.concat3_hhh)` へ正規化）
-- optimizer hook added: `src/mir/optimizer.rs` Pass 6.6（`NYASH_MIR_CONCAT3_CANON=1` のときのみ有効）
+- optimizer hook added: `src/mir/optimizer.rs` Pass 6.6（env opt-in のときのみ有効）
 - runtime/lowering sync:
   - VM extern fallback: `src/backend/mir_interpreter/handlers/calls/externs.rs`
   - LLVM extern signature: `src/llvm_py/instructions/externcall.py`
@@ -542,7 +542,7 @@ status (2026-03-02):
    - `.hako` と Rust の両経路で「`(a+b)+c` / `a+(b+c)` は `concat3_hhh` に収束」を docs/test で先に固定する。
    - ここでは実装を増やさず、契約と gate だけ同期する。
 2. Rust/MIR 実装（先行）:
-   - done (opt-in): MIR 側 `concat3` 正規化を実装済み。現状は perf parity 観測中のため `NYASH_MIR_CONCAT3_CANON=1` で有効化する。
+   - done (opt-in): MIR 側 `concat3` 正規化を実装済み。現状は perf parity 観測中のため env opt-in で有効化する。
    - acceptance: `tools/checks/dev_gate.sh quick` + `bash tools/smokes/v2/profiles/integration/apps/phase21_5_concat3_assoc_contract_vm.sh`。
 3. `.hako` 実装追従（後行）:
    - Rust と同じ契約に合わせて `.hako` 側を追従実装し、差分は最小コミットで分離する。

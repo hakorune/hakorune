@@ -34,7 +34,7 @@
 性能レール
 - ディスパッチ順: vtable直行 → PIC(最大4) → 汎用。
 - AOT/JIT: `len()` hoist、境界チェック併合、純関数/no_throw の軽量inline。
-- メトリクス: ICヒット率/ガード失敗率/レイテンシを収集（`NYASH_ABI_TRACE=1`）。
+- メトリクス: ICヒット率/ガード失敗率/レイテンシを収集。
 
 “全部Box”統一ポイント
 - ユーザー/プラグイン/内蔵 = 同じ `InstanceHeader + NyVTable`。

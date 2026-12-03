@@ -41,7 +41,7 @@
 6. Batch-B (archive isolation) done:
    - moved orphan-heavy families to `tools/smokes/v2/profiles/integration/apps/archive/`
    - families: `phase100`, `phase103`, `phase104`, `phase107`, `phase118` (21 files)
-   - inventory default now excludes archive (`SMOKE_INVENTORY_INCLUDE_ARCHIVE=0`)
+   - inventory default now excludes archive
 7. Batch-C (archive isolation, selective) done:
    - moved 18 additional orphan scripts to archive after zero-inbound-ref check
    - families: `phase143` (P2 bc/cb), `phase145` (P2 compound expr), `phase252` (p0 break cond), `phase275` (eq/plus), `phase284` (p1 return), `phase286` (pattern1/2 frag)

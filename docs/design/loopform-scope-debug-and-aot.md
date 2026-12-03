@@ -29,7 +29,6 @@ Events & Hub (single sink)
     - `NYASH_DEBUG_ENABLE=1` (master gate)
     - `NYASH_DEBUG_KINDS=resolve,ssa[,op,aot]`
     - `NYASH_DEBUG_SINK=tmp/nyash_debug.jsonl`
-    - `NYASH_DEBUG_RATE=1000/s` (optional), `NYASH_DEBUG_SAMPLE=0.1` (optional)
 
 Inspectors (boxes/components)
 - ResolveInspector (method resolution)
@@ -111,7 +110,7 @@ Acceptance (PoC)
 - 既存PASSケースは挙動不変（既定OFF）
 
 Risks & Mitigations
-- Log volume: kinds/level filters, sampling (`NYASH_DEBUG_SAMPLE`), rate limit (`NYASH_DEBUG_RATE`)
+- Log volume: kinds/level filters, sampling, rate limit
 - Observation changing meaning: emit after values are finalized; keep zero‑cost OFF
 - Scope drift: single Hub + 3 inspectors; optional boxes are late‑binding and dev‑only
 

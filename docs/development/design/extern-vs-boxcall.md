@@ -12,7 +12,7 @@ ExternCall vs BoxCall: 分離設計の理由（要約）
   - JIT: 同じCシンボル群を直接リンクすることで一致挙動を確保。
 
 - STRICT（厳格モード）
-  - `NYASH_ABI_STRICT=1` または `NYASH_EXTERN_STRICT=1` で未登録/未対応を明確なエラーに。
+  - `NYASH_ABI_STRICT=1` で未登録/未対応を明確なエラーに。
   - vtable側は TypeRegistry に基づき未対応メソッドを検出。
   - ExternCall側は Host/Loader が未登録なら明確な診断を返す。
 

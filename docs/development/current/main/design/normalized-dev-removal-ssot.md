@@ -58,11 +58,11 @@ Goal:
 
 Work:
 - `JoinIrMode::{NormalizedDev, NormalizedCanonical}` を撤去または historical-only 化する。
-- `NYASH_JOINIR_NORMALIZED_DEV_RUN` を `src/config/env` の公開 helper から外し、removal-lane 内部に閉じ込める。
+- normalized dev-run の env gate を `src/config/env` の公開 helper から外し、removal-lane 内部に閉じ込める。
 - `join_ir_vm_bridge/mod.rs` の normalized bridge export を撤去する。
 
 Accept:
-- `rg -n "NormalizedDev|NormalizedCanonical|NYASH_JOINIR_NORMALIZED_DEV_RUN" src/config src/mir/join_ir_runner src/mir/join_ir_vm_bridge`
+- `rg -n "NormalizedDev|NormalizedCanonical" src/config src/mir/join_ir_runner src/mir/join_ir_vm_bridge`
   - historical note / archive を除き runtime entry で 0件
 
 ### Phase R3: Module Removal
@@ -105,7 +105,7 @@ Accept:
 Verification (2026-03-06):
 - `rg -n '#\\[cfg\\((not\\()?feature = "normalized_dev"' src`
   - 0件
-- `rg -n 'feature *= *"normalized_dev"|normalized_dev|NYASH_JOINIR_NORMALIZED_DEV_RUN' Cargo.toml src tests`
+- `rg -n 'feature *= *"normalized_dev"|normalized_dev' Cargo.toml src tests`
   - 0件
 - ungated `ownership/ast_analyzer` helpers (`core/node_analysis/loop_helper/tests`) were synced to the always-on lane
   - `pub(super)` sibling visibility restored

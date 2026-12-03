@@ -212,7 +212,6 @@
 
 | 変数名 | 型 | デフォルト | 目的 | 使用頻度 |
 |--------|------|----------|------|----------|
-| `NYASH_VM_USE_PY` | bool | false | Removed no-op（runtime/pipe では未使用、historical direct route 参照用） | 低 |
 | `NYASH_VM_BACKEND` | enum | ? | VM backend | 低 |
 | `NYASH_VM_JIT` | bool | false | Enable JIT | 低 |
 
