@@ -113,7 +113,25 @@ pub fn format_instruction(
         MirInstruction::Invoke { .. }
         | MirInstruction::InvokeNormalResult { .. }
         | MirInstruction::FaultFrameEnter { .. }
-        | MirInstruction::ReturnFault { .. } => instruction.to_string(),
+        | MirInstruction::ReturnFault { .. }
+        | MirInstruction::Return { .. }
+        | MirInstruction::CheckedCallOutEnd { .. }
+        | MirInstruction::CheckedCallOutFault { .. }
+        | MirInstruction::KeepAlive { .. }
+        | MirInstruction::ReleaseStrong { .. }
+        | MirInstruction::CopyOwned { .. }
+        | MirInstruction::StringLength { .. }
+        | MirInstruction::StringIndexOf { .. }
+        | MirInstruction::StringCompare { .. }
+        | MirInstruction::ArrayResidenceRelease { .. }
+        | MirInstruction::DestroyOwned { .. } => instruction.to_string(),
+        // Retain the diagnostic printer's spelling for this invalid operand pair.
+        MirInstruction::StringResidenceInstall {
+            value,
+            replaces: Some(_),
+            returning: true,
+        } => format!("string_residence_install {} returning", value),
+        MirInstruction::StringResidenceInstall { .. } => instruction.to_string(),
         MirInstruction::Const { dst, value } => {
             format!("{} const {}", format_dst(dst, types), value)
         }
@@ -441,14 +459,6 @@ pub fn format_instruction(
             format!("br label {}", target)
         }
 
-        MirInstruction::Return { value } => {
-            if let Some(value) = value {
-                format!("ret {}", value)
-            } else {
-                "ret void".to_string()
-            }
-        }
-
         MirInstruction::CheckedCallOut {
             site_id,
             receiver,
@@ -471,19 +481,6 @@ pub fn format_instruction(
                 format_dst(dst, types),
                 site_id.as_u32()
             )
-        }
-
-        MirInstruction::CheckedCallOutEnd {
-            site_id,
-            lease_slot,
-        } => format!(
-            "checked_callout.end site={} lease={}",
-            site_id.as_u32(),
-            lease_slot.as_u32()
-        ),
-
-        MirInstruction::CheckedCallOutFault { site_id } => {
-            format!("checked_callout.fault site={}", site_id.as_u32())
         }
 
         MirInstruction::PinnedTextResidenceEnter {
@@ -540,38 +537,6 @@ pub fn format_instruction(
                 .join(", ");
             format!("{} new {}({})", format_dst(dst, types), box_type, args_str)
         }
-
-        // Phase 287: Lifecycle management
-        MirInstruction::KeepAlive { values } => {
-            let mut s = "keepalive".to_string();
-            for v in values {
-                s.push(' ');
-                s.push_str(&format!("{}", v));
-            }
-            s
-        }
-
-        MirInstruction::ReleaseStrong { values } => {
-            let mut s = "release_strong".to_string();
-            for v in values {
-                s.push(' ');
-                s.push_str(&format!("{}", v));
-            }
-            s
-        }
-        MirInstruction::CopyOwned { dst, src } => format!("{} = copy_owned {}", dst, src),
-        MirInstruction::StringLength { dst, value } => format!("{} = string_length {:?}", dst, value),
-        MirInstruction::StringIndexOf { dst, value, needle } => format!("{} = string_index_of {:?}, {:?}", dst, value, needle),
-        MirInstruction::StringCompare { dst, op, left, right } => format!("{} = string_compare {:?} {:?}, {:?}", dst, op, left, right),
-        MirInstruction::StringResidenceInstall { value, returning: true, .. } => format!("string_residence_install {} returning", value),
-        MirInstruction::StringResidenceInstall { value, replaces, returning: false } => match replaces {
-            Some(previous) => format!("string_residence_install {} replaces {}", value, previous),
-            None => format!("string_residence_install {}", value),
-        },
-        MirInstruction::ArrayResidenceRelease { value } => {
-            format!("array_residence_release {}", value)
-        }
-        MirInstruction::DestroyOwned { value } => format!("destroy_owned {}", value),
 
         MirInstruction::TypeOp { dst, op, value, ty } => {
             let op_str = match op {
