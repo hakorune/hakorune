@@ -9,6 +9,8 @@ Related:
 
 # Build Crate Split Plan SSOT
 
+> **注意(2026-12-04、メンテナ決定):** MIR の crate の目標の地図は、[MirBuilder の設計図](mirbuilder-blueprint.md) の 27 節へ移った。MIR の crate について食い違う時は、設計図が勝つ(frontend・backend・box-core の分割の記録は、この文書のまま)。
+
 ## Problem
 
 The main `nyash-rust` crate is too large to compile efficiently.

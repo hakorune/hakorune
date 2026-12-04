@@ -20,6 +20,7 @@ Related:
 - 今の code は、まだこの設計図の形になっていない(12 節)。進め方は 14 節。
 - **作り方の決まりは 21 節(再帰で書く。形を見分けて道を作らない)。監査で数える物と、やめる線は 22 節。**
 - **断ってよい理由の正本は 23 節(拒否の表)。表に無い拒否は、道と一緒に消す。**
+- **MIR の crate の目標の地図は 27 節(8 crate と依存の向き、今の crate の行き先、剥がす順)。**
 
 ## 0. この文書の位置
 
@@ -705,3 +706,85 @@ ChatGPT Pro に相談した。目的は、行を減らす事ではなく、構�
 - **片付けの順**(2026-11-23): DYR-1b → CL-1(戻り値の確定)→ CL-2(静的な入力の準備)→ CL-3(初期化と再代入の右辺)。古い道を消すのに要ると分かった時だけ、`id(id(v))` を独立した機能の回として入れる。`pick` は後。
 - **大きさの判断**: CL-3 で位置ごとの層を 1 組消せるか、その次に loop の古い道を 1 本退役できるかを測る。その実測で、組み替えのまま ADR-003 の目標に届くかを、もう一度判断する。test を別の file に移した分は、減った実績に数えない。
 - **道案内**: 触った操作ごとに、route guide に 1 行を残す(意味を決める関数 / MIR を書く関数 / 独立に照らす関数 / 今回消した古い入口)。
+
+## 27. crate の完成図(目標の地図。メンテナ OK 2026-12-04。設計相談)
+
+2026-12-04 の設計相談の答えを、MIR の crate の**目標の地図**として採った。今の crate が、もうこの形だという意味ではない。
+
+- 境目の中心は 2 節と同じ: 「この式が何を意味するか」(段 1・2)と、「その意味をどの MIR 命令で実現するか」(段 3・4)の間。完成した MIR を確かめる側(段 5)は、書く側から独立させる。依存の向きから「どこで決め、どこで書き、どこで確かめるか」を読めるようにする。
+- **crate の新設・改名・廃止は、中身(書き手と読み手)を実際に移せる回ごとに決める。** 名目だけの移動のために、公開の作る口を開けない。
+- **crate の数は、成果の物差しにしない。** 毎回数えるのは、同じ規則の実装数・切れた逆向きの依存(元→先)・増減した公開の作る口。物理の境目が変わる回だけ、同じ集計器で最大の強連結成分(module 数・本体の行)を測り直す。
+- 段の順・prepare/commit・1 回だけの公開・backend の側の検査の順は、crate の移動で変えない(`mirbuilder-final-pipeline-ssot.md`)。
+
+### 27.1 図
+
+```text
+実行の順(↓)                              Cargo の主な依存(→ 使う先)
+frontend の元の宣言・本体
+          ↓
+[resolve  ①宣言の表 → ②確定した関数]          resolve → defs
+          ↓ 同じ関数を読み取りで渡す
+[builder  ③MIR を書く → ④出口を閉じる]        builder → resolve, ir
+          ↓ 閉じた MIR + source との対応
+[verify   ⑤元の期待と実際の命令を照合・まとめて公開]  verify → resolve, ir
+          ↓ 公開済みの view
+[runner / backend] ─ DTO → [json_emit]       runner  → verify, json_emit
+                                             ir      → core, defs
+外側の最適化 [opt] は IR を読み書きする。        opt     → ir
+書き換えた版は、要る検証を経て公開する。
+```
+
+### 27.2 8 つの crate
+
+名前は `hakorune_mir_` を省く。`X → Y` は「X が Y の型・処理を使う」。root の driver(frontend・各段・backend を順に呼ぶ。設定・ログ・入出力)と、今の backend は、8 つに数えない。
+
+| crate | 段 | 持つ物 | 持たない物 | 依存 |
+|---|---|---|---|---|
+| `defs` | — | 宣言を指す共通の語彙(callable key、object・field の識別子)。宣言の表と MIR が同じ型を使う | 宣言が実在するか、どの呼び出しがそこを指すかの正本(`resolve`) | なし(今の `defs → core` は切る。27.4) |
+| `core` | — | SSA の値・block の ID、MIR の型・効果・辺の引数(`EdgeArgs`)など、単独で読める物理の語彙 | ある関数で実際に出した値・辺(関数の MIR が持つ)。source の意味 | なし |
+| `ir` | — | 命令・block・関数・module の表現と、完成した CFG を読む計算。取得・移転・終了と、Copy/PHI をたどった値の出所の正本 | source 由来の命令を作る権限(発行者に残す)。metadata の表(持ち主へ戻す) | `ir → core, defs` |
+| `resolve` | 1・2 | 宣言の module(同一性・明示の署名・名前空間・別名)と、意味の module(関数ごとの束縛・式の型・呼び先・評価の順・所有と失敗の規則)。拒否はここだけ | 物理の命令・block を作る事 | `resolve → defs` と frontend の source |
+| `builder` | 3・4 | 確定した関数を借りて、普通の再帰で 1 度書く。関数ごとの作業場は 1 つ(束縛→値、PHI と block、source の site→命令・辺の対応)。Seal は同じ作業場を消費して、出口・cleanup・未完成の物を閉じる | 意味を決め直す事。2 つ目の可変な関数の表 | `builder → resolve, ir` |
+| `verify` | 5 | 凍結した MIR と段 2 の期待を照らす(形・所有・source との対応)。全部の関数が通った版だけを、まとめて公開する | builder の作業場や判定の関数を呼ぶ事。直す事 | `verify → resolve, ir` |
+| `opt` | 外 | 最適化の解析・書き換えと、それが作る派生の事実。結果は対象の関数・版に結ぶ | 受理の判断。書き換えた後に、古い版の公開の許可を使い回す事 | `opt → ir` |
+| `json_emit` | 外 | 公開用の DTO と、その JSON の表記 | 公開の合否・言語の意味。欠けた事実の推定 | runner の adapter が、公開済みの view を DTO に写す |
+
+段 2 の pre-effect の計画の検査は、契約を確定する所。段 5 は、書いた後の実際の MIR の検査。段 3 の対応の記録の受け渡しには、共有の site・物理の位置の読み取りの型を使う。
+
+### 27.3 公開 API で守る 2 つの境目
+
+**段 2 → 3 の保証は、crate の名前ではなく、公開 API で決まる。**
+- `VerifiedResolvedFunctionV1`(`src/mir/resolved_semantics/product.rs`)の field・seal・部品から作る口は、`resolve` の中に閉じる。builder と verify には、同じ owner の不変の借りだけを渡す。
+- 今ある `ResolvedFunctionLoweringInputV1`(`src/mir/compiler/function_input.rs`)の owner・本体の照合と、子の関数に親の callable index を貸さない規則を使う。
+- driver が解決済みの入力を渡す。Lower の入口は、source を解決し直す resolver や、可変の宣言の表を取らない。
+- 名前と arity から作れる key(`crates/hakorune_mir_defs/src/callable_key.rs`)は、宣言を指す語彙である。検査済みの関数の代わりにならない。
+
+**段 5 → 使う側も同じ。**
+- 公開 API は、検証した版の読み取りの view を渡す(今の例: `src/mir/compiler/normal_default_pipeline/published_backend_view.rs`)。生の `MirModule` は、今は可変のデータを公開している(`src/mir/function/types.rs`)。この型を再公開しても、公開済みの証明にならない。
+- source との対応は、書き手の自己申告で通さない。期待は段 2 から、実際は完成した MIR から読む(9 節)。
+
+### 27.4 今ある 6 crate の行き先
+
+| 今 | 行き先 |
+|---|---|
+| `core` | **続ける。** `ValueId`・`BasicBlockId`・`EdgeArgs` は、ここが合う。同居する source の `BindingId` など、段 2 が要る共通の識別子は、要る時に定義ごと `defs` へ。旧名のために 2 つ目の ID を作らない |
+| `defs` | **続けて、中身を絞る。** `MirCall`(物理の `ValueId` を使う)と physical callable lane(`MirType` を使う)を、使い手と一緒に `ir` へ。これで `defs → core` が切れて、段 2 が物理の層を背負わない |
+| `builder` | **続けて、今の実装をここへ寄せる。** 今は context 群と lowering の事実が中心。root の関数の作業場(`src/mir/builder/function_lowering_state.rs`)と発行者を 1 つずつつないで、古い書き手を消す。改名も、2 つ目の builder も要らない |
+| `plans` | **持ち主ごとに分けて、最適化だけになったら `opt` に改名。** 明示された field の物理の格納の語彙は `ir`、最適化の range・表現の候補は `opt`、source の期待が本当にあれば `resolve`。使い中の表を一括で廃止しない。書き手と読み手を移して、古い入口を閉じる |
+| `joinir` | **退役。** checkout の中に Rust の使い手は無く、root の `Cargo.toml` の依存だけが残る。公開の利用・guard・test の契約を確かめて、依存ごと外す。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |
+| `json_emit` | **そのまま使う。** 公開 MIR を読む adapter と、旧 JSON から MIR を書く互換の入口は、別の使い手として追う |
+
+### 27.5 剥がす順
+
+| 順 | 中身 | 今 |
+|---|---|---|
+| 1 | CR-3/4: `EdgeArgs` を `core` へ。CFG の読み取りの解析(predecessor・dominator・到達性)を `src/mir/function/cfg.rs` へ(将来の `ir`)。Catch を含む到達性と、通常の successor の支配の差は保つ(9 節) | 済 |
+| 2 | 塊 A を `ir` の始まりにする。source の権限が要らない operand・命令の語彙を、今の caller ごと移して、中の重複を 1 つ消す。Dynamic 呼び出しは本物の loan からだけ作れる事、pinned Text の ID が owner・frame の対応を保つ事が、全部の A を移す条件。満たすまでは、具体の型を元の発行者と同居させる | 次 |
+| 3 | metadata の表を、1 つずつ持ち主へ戻す(backend の frame の契約、source と比較命令の対応、使い切りの receipt は、寿命も書き手も違う)。関数の field ごと物理の層へ運ばない(依存の輪まで移る) | 後 |
+| 4 | 関数の本体(塊 B)を `ir` へ。残った関数が下の層だけで閉じたら、段 2 の読み口 → 段 3・4 の作業場 → 段 5 の独立した公開口、の順に caller を切り替える | 後 |
+
+### 27.6 地図に入らない処理の見つけ方
+
+- 境目ごとに具体例を 1 つ選び、「何を入力に、誰が決めるか / 誰が書くか / 完成の後に、何を独立に確かめるか」を、source で 1 往復する。候補: Lower が名前から呼び先を選び直す所、同じ確定済みの入力を何層も包み直す所、JSON が欠けた事実を推定する所。
+- CLI・ログ・最適化・旧い入力の変換のように、段の外の正当な使い手もある。段の番号が付かない事だけを、消す理由にしない。
+- 二重の正本を見つけたら、**その caller を移す回で**古い判定を消す。完了は、古い書き手の caller 0、同じ規則の正本 1、逆向きの依存と検査の無い公開口の増加 0。

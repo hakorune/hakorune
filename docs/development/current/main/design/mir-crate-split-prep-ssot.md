@@ -1,5 +1,7 @@
 # MIR Crate Split Prep SSOT
 
+> **注意(2026-12-04、メンテナ決定):** MIR の crate の目標の地図は、[MirBuilder の設計図](mirbuilder-blueprint.md) の 27 節へ移った。下の候補の crate と拒否の境目は、その前の記録として読む。食い違う時は、設計図が勝つ。
+
 Status: provisional
 Date: 2026-03-22
 Scope: `src/mir/` の crate split を始める前の boundary inventory と entry-map tightening.
