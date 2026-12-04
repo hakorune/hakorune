@@ -170,7 +170,27 @@ def stage_record(row, stage):
     return closed_stage(row) if stage == 'executable_mir' else row[stage]
 
 
+def observation_digest(row, checkout):
+    observed = {'sha256': row['sha256'], 'settings': row.get('settings', {}), 'stages': {}}
+    for stage in STAGES:
+        value = stage_record(row, stage)
+        signature = {name: value.get(name) for name in ('exit', 'timeout', 'kind', 'verified', 'emitted')}
+        signature['refusal'] = refusal(value, checkout)
+        signature['value'] = (public_json(value, checkout) if stage == 'public_json'
+                              else mir_digest(mir_text(value, checkout)))
+        observed['stages'][stage] = signature
+    run = execution(row)
+    if run is not None:
+        observed['run'] = [run[0], run[1], *(hashlib.sha256(value).hexdigest() for value in run[2:])]
+    return hashlib.sha256(json.dumps(observed, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
 def compare(old, new, old_root, approvals):
+    transition = approvals.get('observations')
+    if transition:
+        actual = {'before': observation_digest(old, old_root), 'after': observation_digest(new, ROOT)}
+        if actual == transition:
+            return
     if old['sha256'] != new['sha256'] or old.get('settings', {}) != new.get('settings', {}):
         yield 'input', 'source or per-input environment changed'
     if execution(old) != execution(new):
@@ -270,7 +290,9 @@ def main():
     parser.add_argument('--base-root', type=Path, required=True, help='checkout root in prior receipts')
     parser.add_argument('--base-revision', required=True, help='Git revision of the prior binary')
     parser.add_argument('--repeat-of', type=Path, help='also compare against the first candidate sweep')
-    parser.add_argument('--approved-mir', type=Path, help='relative path / stage / before and after SHA-256')
+    parser.add_argument('--approved-mir', type=Path,
+                        help='relative path / MIR stage or observations / before and after SHA-256')
+    parser.add_argument('--resume-from', type=Path, help='reuse completed inputs of an interrupted matching sweep')
     parser.add_argument('--test-only', action='append', default=[], help='reviewed test-only changed Git path')
     parser.add_argument('--jobs', type=int, default=12)
     args = parser.parse_args()
@@ -305,14 +327,41 @@ def main():
                     tool_environment={key: env[key] for key in TOOL_ENV if key in env})
     reasons, ignored = reuse_policy(args, identity, read(args.baseline / 'identity.json'))
     identity.update(exe_rebuild_reasons=reasons, reviewed_test_only_paths=sorted(ignored))
+    if args.resume_from:
+        resume = read(args.resume_from / 'identity.json')
+        keys = ('root', 'baseline', 'base_revision', 'artifacts', 'settings', 'tool_environment', 'rows')
+        for key in keys:
+            if resume.get(key) != identity[key]:
+                raise ValueError(f'interrupted sweep identity differs: {key}')
+        identity['resumed_from'] = str(args.resume_from.resolve())
     write(work / 'identity.json', identity)
     stop = Event()
 
     def measure(row):
         if stop.is_set():
             return None
+        key = hashlib.sha256(row['path'].encode()).hexdigest()
+        previous = args.resume_from / 'inputs' / key / 'result.json' if args.resume_from else None
+        if previous and previous.is_file():
+            result = read(previous)
+            if any(result.get(name) != value for name, value in row.items()):
+                raise ValueError(f"interrupted sweep input identity differs: {row['path']}")
+            result.setdefault('measured_in', str(previous.parent))
+            write(work / 'inputs' / key / 'result.json', result)
+        else:
+            result = measure_stages(row, work / 'inputs' / key)
         path = row['path']
-        directory = work / 'inputs' / hashlib.sha256(path.encode()).hexdigest()
+        old = baseline.get(path)
+        relative = Path(path).relative_to(ROOT).as_posix() if Path(path).is_relative_to(ROOT) else path
+        differences = list(compare(old, result, args.base_root, approvals.get(relative, {}))) if old else []
+        differences += list(verify_expected(result, row.get('new_expected', {})))
+        if repeated:
+            differences += [('repeat:' + stage, detail)
+                            for stage, detail in compare(repeated[path], result, ROOT, {})]
+        return result, differences
+
+    def measure_stages(row, directory):
+        path = row['path']
         directory.mkdir(parents=True)
         row_env = env | row.get('settings', {})
         prefix = [binary, '--backend', 'mir', '--verify']
@@ -347,13 +396,7 @@ def main():
             finally:
                 exe.unlink(missing_ok=True)
         write(directory / 'result.json', result)
-        relative = Path(path).relative_to(ROOT).as_posix() if Path(path).is_relative_to(ROOT) else path
-        differences = list(compare(old, result, args.base_root, approvals.get(relative, {}))) if old else []
-        differences += list(verify_expected(result, row.get('new_expected', {})))
-        if repeated:
-            differences += [('repeat:' + stage, detail)
-                            for stage, detail in compare(repeated[path], result, ROOT, {})]
-        return result, differences
+        return result
 
     def previous_seconds(row):
         old = baseline.get(row['path'], {})
@@ -384,7 +427,9 @@ def main():
         raise ValueError('coverage incomplete or compiler/runtime changed during the sweep')
     write(work / 'results.json', [results[row['path']] for row in rows])
     skipped = sum('exe_skipped' in item for item in results.values())
-    write(work / 'summary.json', dict(inputs=len(results), exe_skipped=skipped, exe_attempted=len(results)-skipped,
+    carried = sum('measured_in' in item for item in results.values())
+    write(work / 'summary.json', dict(inputs=len(results), resumed_inputs=carried,
+                                     exe_skipped=skipped, exe_attempted=len(results)-skipped,
                                      exe_rebuild_reasons=reasons,
                                      rebuilt_by_reason=dict(Counter(item['exe_rebuilt_because']
                                                                     for item in results.values()
