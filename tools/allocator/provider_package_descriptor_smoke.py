@@ -7,11 +7,12 @@ import argparse
 import ctypes
 from pathlib import Path
 
-from provider_package_load_only_smoke import resolve_binary_path, sha256_file
 from provider_package_metadata_preflight import (
     DESCRIPTOR_EXPORT_NAME,
     fail,
     load_manifest,
+    resolve_binary_path,
+    sha256_file,
     validate_manifest,
 )
 

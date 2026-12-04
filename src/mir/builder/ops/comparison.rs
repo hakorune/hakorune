@@ -41,6 +41,7 @@ impl super::super::MirBuilder {
         lhs: ValueId,
         rhs: ValueId,
         plan: Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>,
+        carriers: crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers,
     ) -> Result<Arc<CompletedOrdinaryComparisonV1>, String> {
         if plan.is_some_and(|plan| plan.operator() != op) {
             return Err("[freeze:contract][bool-condition/operator-kind]".into());
@@ -85,7 +86,7 @@ impl super::super::MirBuilder {
         // Finalize compare operands in current block via LocalSSA
         let mut lhs2 = lhs2_raw;
         let mut rhs2 = rhs2_raw;
-        crate::mir::builder::ssa::local::finalize_compare(self, &mut lhs2, &mut rhs2)?;
+        crate::mir::builder::ssa::local::finalize_compare_with_carriers(self, &mut lhs2, &mut rhs2, carriers)?;
         let original = match plan {
             Some(plan) => crate::mir::builder::emission::compare::emit_planned_recorded(
                 self, plan, dst, lhs2, rhs2,

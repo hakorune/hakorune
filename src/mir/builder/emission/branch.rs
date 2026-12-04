@@ -160,14 +160,6 @@ pub fn emit_conditional_edgecfg(
         return Err("[emit_conditional_edgecfg] current_function is None".to_string());
     }
 
-    crate::mir::builder::ssa::local::checked_compare::observe_branch(
-        b,
-        pre_branch_bb,
-        condition_val,
-        then_block,
-        else_block,
-    )?;
-
     Ok(())
 }
 
@@ -203,7 +195,5 @@ pub(in crate::mir::builder) fn emit_carriers_only_conditional_v2(
             (Some(empty()), Some(empty())),
         )
         .map_err(|error| error.to_string())?;
-    crate::mir::builder::ssa::local::checked_compare::observe_branch(
-        builder, from, condition, targets.0, targets.1,
-    )
+    Ok(())
 }

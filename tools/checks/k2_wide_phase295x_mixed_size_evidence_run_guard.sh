@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-mixed-size-evidence-run"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-22-MIMALLOC-COMPARISON-MIXED-SIZE-EVIDENCE-RUN.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-21-MIMALLOC-COMPARISON-MIXED-SIZE-CONTRACT-REFRESH.md"
@@ -34,7 +35,7 @@ c_out="$tmp_dir/c.out"
 report_out="$tmp_dir/report.out"
 
 bash "$HAKO_RUNNER" --app "$APP" --workload representative-mixed-small-v0 --out "$hako_out"
-bash "$C_RUNNER" --out "$c_out" --allow-ldconfig-discovery --workload representative-mixed-small-v0
+bash "$C_RUNNER" --out "$c_out" --library "$library_path" --workload representative-mixed-small-v0
 python3 "$NORMALIZER" --hako "$hako_out" --c "$c_out" --out "$report_out"
 
 rg -F -q 'mimalloc_comparison_memory_report=1' "$report_out"

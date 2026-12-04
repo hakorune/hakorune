@@ -17,6 +17,18 @@ guard_require_command() {
     fi
 }
 
+guard_require_mimalloc_library() {
+    local tag="$1"
+    shift
+    if [[ "$#" != 2 || "$1" != --c-library ]]; then
+        guard_fail "$tag" "prerequisite missing: pass --c-library PATH (tools/allocator/build_pinned_mimalloc.sh)"
+    fi
+    if [[ ! -f "$2" ]]; then
+        guard_fail "$tag" "prerequisite missing: libmimalloc.so.2 at $2"
+    fi
+    printf '%s\n' "$(realpath -s -- "$2")"
+}
+
 guard_find_mimalloc_library() {
     local tag="$1"
     guard_require_command "$tag" ldconfig

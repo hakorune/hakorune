@@ -72,17 +72,26 @@ Stage axis is for buildability, proof, and distribution reading only.
   - first daily `.hako substrate`
   - first concrete pilot is `RawArray`
   - acceptance lock:
-    - Rust/kernel RawArray acceptance tests:
+    - `nyash_kernel` RawArray acceptance tests:
       - `runtime_data_invalid_handle_returns_zero`
       - `runtime_data_array_round_trip_keeps_rawarray_contract`
-      - `runtime_data_array_has_keeps_runtime_facade_fail_safe_contract`
+      - `runtime_data_array_has_keeps_route_fail_safe_contract`
       - `runtime_data_array_non_i64_keys_keep_fail_safe_fallback_contract`
-      - `runtime_data_scalar_handle_keeps_facade_only_contract`
-      - `legacy_set_h_returns_zero_but_applies_value`
-      - `hi_hii_aliases_keep_fail_safe_contract`
-      - `slot_load_store_raw_aliases_keep_contract`
-      - `slot_append_raw_alias_keeps_contract`
-      - `slot_reserve_and_grow_raw_aliases_keep_length_and_expand_capacity`
+      - `runtime_data_scalar_handle_keeps_route_only_contract`
+      - `array_set_h_compat_return_code_contract`
+      - `array_runtime_data_route_hi_contract_roundtrip`
+      - `array_runtime_data_route_hii_contract_roundtrip`
+      - `array_runtime_data_route_hh_contract_roundtrip`
+      - `runtime_v0_slice_invalid_handle_contract`
+      - `array_get_hi_bool_returns_i64_contract`
+      - `primitive_append_callers_return_committed_lengths_and_preserve_types`
+      - `rawarray_aliases_reject_invalid_index_and_handle`
+      - `rawarray_reserve_and_grow_preserve_length_and_value`
+    - `nyash-rust` ArrayBox lane acceptance tests:
+      - `slot_store_bool_births_inline_bool_lane`
+      - `slot_store_box_preserves_inline_bool_lane_for_bool_values`
+      - `slot_store_f64_births_inline_f64_lane`
+      - `slot_store_box_preserves_inline_f64_lane_for_float_values`
     - lowering/manifest drift pack:
       - `test_runtime_data_dispatch_policy`
       - `test_collection_method_call`

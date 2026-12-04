@@ -8,11 +8,11 @@ type Binding = (BasicBlockId, MirInstruction);
 type Literal = integer_literal::BorrowedCompareIntegerLiteralMaterializationV1;
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn record_borrowed_compare_literal_consumers_v1<'a>(
+    pub(in crate::mir) fn record_borrowed_compare_literal_consumers_v1<T: std::borrow::Borrow<Rc<Literal>>>(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
-        observations: impl Iterator<Item = (&'a Rc<Literal>, Vec<Binding>)>,
+        observations: impl Iterator<Item = (T, Vec<Binding>)>,
     ) -> Result<(), String> {
         let observations: Vec<_> = observations.collect();
         let mut entries = self.borrowed_entry_values.borrow_mut();
@@ -28,6 +28,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut consumers = BTreeMap::new();
         for (record, copies) in observations {
+            let record = record.borrow();
             if record.owner() != owner
                 || entry
                     .integer_literals
@@ -93,61 +94,44 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(entry) = entries.get(&owner) else {
             return Ok(());
         };
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .and_then(|s| s.as_ref().ok());
-        let definition = match source {
-            Some(source) => self.checked_borrowed_compare_definition_v1(source, owner)?,
-            None => None,
-        };
         let mut used = std::collections::BTreeSet::new();
         for compare in entry.comparisons.values() {
-            let Some(definition) = definition else {
-                return Err(freeze("borrowed-literal/source-missing"));
+            let Some((site, integer)) = compare.source().literal() else {
+                continue;
             };
-            for row in &definition.uses {
-                let super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand { binary, source } = &row.kind else { continue; };
-                let Some((site, integer)) = source.integer_literal() else {
-                    continue;
-                };
-                if binary != compare.source().site() {
-                    continue;
-                }
-                let (left, right) = compare.source().operand_sites();
-                let (child, side) = if site == left {
-                    (compare.children().0, 0)
-                } else if site == right {
-                    (compare.children().1, 1)
-                } else {
-                    return Err(freeze("borrowed-literal/operand-site"));
-                };
-                let record = entry
-                    .integer_literals
-                    .get(&child)
-                    .ok_or_else(|| freeze("borrowed-literal/operand-root-missing"))?;
-                if record.owner() != owner
-                    || record.binary() != binary
-                    || record.site() != site
-                    || !matches!(&record.original().1, MirInstruction::Const { value: crate::mir::ConstValue::Integer(value), .. } if *value == integer)
-                {
-                    return Err(freeze("borrowed-literal/operand-source"));
-                }
-                let consumers = staged
-                    .or(entry.literal_consumers.as_ref())
-                    .ok_or_else(|| freeze("borrowed-literal/handoff-missing"))?;
-                if !consumers.keys().eq(entry.integer_literals.keys()) {
-                    return Err(freeze("borrowed-literal/reuse-coverage"));
-                }
-                let original = project(record.original())?;
-                let copies = consumers[&child]
-                    .iter()
-                    .map(&mut project)
-                    .collect::<Result<Vec<_>, _>>()?;
-                let compare_binding = project(compare.original())?;
-                check_literal_group(geometry, &original, &copies, &compare_binding, side)?;
-                used.insert(child);
+            let (left, right) = compare.source().operand_sites();
+            let (child, side) = if site == left {
+                (compare.children().0, 0)
+            } else if site == right {
+                (compare.children().1, 1)
+            } else {
+                return Err(freeze("borrowed-literal/operand-site"));
+            };
+            let record = entry
+                .integer_literals
+                .get(&child)
+                .ok_or_else(|| freeze("borrowed-literal/operand-root-missing"))?;
+            if record.owner() != owner
+                || record.binary() != compare.source().site()
+                || record.site() != site
+                || !matches!(&record.original().1, MirInstruction::Const { value: crate::mir::ConstValue::Integer(value), .. } if *value == integer)
+            {
+                return Err(freeze("borrowed-literal/operand-source"));
             }
+            let consumers = staged
+                .or(entry.literal_consumers.as_ref())
+                .ok_or_else(|| freeze("borrowed-literal/handoff-missing"))?;
+            if !consumers.keys().eq(entry.integer_literals.keys()) {
+                return Err(freeze("borrowed-literal/reuse-coverage"));
+            }
+            let original = project(record.original())?;
+            let copies = consumers[&child]
+                .iter()
+                .map(&mut project)
+                .collect::<Result<Vec<_>, _>>()?;
+            let compare_binding = project(compare.original())?;
+            check_literal_group(geometry, &original, &copies, &compare_binding, side)?;
+            used.insert(child);
         }
         if !used.iter().eq(entry.integer_literals.keys()) {
             return Err(freeze("borrowed-literal/operand-coverage"));

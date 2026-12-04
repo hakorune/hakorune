@@ -1,8 +1,8 @@
 schema_version = 1
 state = "accepted"
 profile = "quick"
-test_command = ["cargo", "test", "--profile", "quick", "--lib", "--", "--test-threads=1"]
-list_command = ["cargo", "test", "--profile", "quick", "--lib", "--", "--list"]
+test_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "--lib", "--", "--test-threads=1"]
+list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "--lib", "--", "--list"]
 environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
 expected_status = "FAILED"
 expected_exit_code = 101

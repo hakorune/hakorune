@@ -78,7 +78,7 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
             }
             let (ledger, owner, site) = fixture(&condition.replace('>', spelling));
             let loan = ledger
-                .prepare_borrowed_compare_source_v1(owner, &site, Some(op))
+                .comparison_operands_at_site_v1(owner, &site, Some(op))
                 .unwrap()
                 .unwrap();
             assert_eq!(
@@ -107,24 +107,19 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
                 assert!(std::ptr::eq(original, witness.envelope));
             }
             let (completed, children) = completed(ast.clone());
-            ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
-            let mut count = 0;
-            ledger
-                .with_borrowed_ordinary_compares_v1(owner, |loan, raw, original, _| {
-                    assert_eq!(loan.site(), &site);
-                    assert_eq!(raw, children);
-                    assert_eq!(original, completed.comparison_original().unwrap());
-                    count += 1;
-                    Ok(())
-                })
-                .unwrap();
-            assert_eq!(count, 1, "two borrowed rows share one actual append");
+            ledger.observe_comparison_append_v1(loan, &completed).unwrap();
+            let records = ledger.borrowed_compare_producers(owner);
+            assert_eq!(records.len(), 1, "two borrowed rows share one actual append");
+            let record = &records[0];
+            assert_eq!(record.source().site(), &site);
+            assert_eq!(record.children(), children);
+            assert_eq!(record.original(), completed.comparison_original().unwrap());
             let duplicate = ledger
-                .prepare_borrowed_compare_source_v1(owner, &site, Some(op))
+                .comparison_operands_at_site_v1(owner, &site, Some(op))
                 .unwrap()
                 .unwrap();
             assert!(ledger
-                .record_borrowed_compare_v1(duplicate, &completed)
+                .observe_comparison_append_v1(duplicate, &completed)
                 .unwrap_err()
                 .contains("duplicate-materialization"));
         }
@@ -142,32 +137,32 @@ fn borrowed_compare_source_requires_exact_operator_owner_and_entry() {
     let object_site = object_source.source_definition_for(formal.owner).unwrap().uses.iter()
         .find_map(|row| match &row.kind { Use::CompareOperand { binary, .. } => Some(binary.clone()), _ => None }).unwrap();
     assert!(!object_source.candidate_integer_agreement(formal.parameters[0].binding));
-    assert!(object_ledger.prepare_borrowed_compare_source_v1(formal.owner, &object_site, Some(CompareOp::Eq))
+    assert!(object_ledger.comparison_operands_at_site_v1(formal.owner, &object_site, Some(CompareOp::Eq))
         .unwrap_err().contains("integer-source-unproved"), "Object identity must not become Integer equality");
     let (ledger, owner, site) = fixture("p > q");
     assert!(ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Le))
+        .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le))
         .is_err());
     assert!(ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, None)
+        .comparison_operands_at_site_v1(owner, &site, None)
         .is_err());
     let unrelated = OwnedExprSiteV1::new(
         owner,
         crate::mir::resolved_semantics::SourcePathV1::root_body(99).expr(),
     );
     assert!(ledger
-        .prepare_borrowed_compare_source_v1(owner, &unrelated, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &unrelated, Some(CompareOp::Gt))
         .unwrap()
         .is_none());
     let mut issuer =
         crate::mir::resolved_semantics::FunctionOwnerIssuerV1::new_for_compilation().unwrap();
     let foreign = OwnedExprSiteV1::new(issuer.issue().unwrap(), site.site().clone());
     assert!(ledger
-        .prepare_borrowed_compare_source_v1(owner, &foreign, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &foreign, Some(CompareOp::Gt))
         .is_err());
     ledger.borrowed_entry_values.borrow_mut().remove(&owner);
     assert!(ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
         .unwrap_err()
         .contains("entry-values-missing"));
 }
@@ -180,23 +175,23 @@ fn borrowed_compare_rejects_arithmetic_wrong_operator_and_missing_entry_completi
     ] {
         let (ledger, owner, site) = fixture("p > q");
         let loan = ledger
-            .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+            .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
             .unwrap()
             .unwrap();
         let (completed, _) = completed(operator);
-        assert!(ledger.record_borrowed_compare_v1(loan, &completed).is_err());
+        assert!(ledger.observe_comparison_append_v1(loan, &completed).is_err());
         assert!(ledger.borrowed_entry_values.borrow()[&owner]
             .comparisons
             .is_empty());
     }
     let (ledger, owner, site) = fixture("p > q");
     let loan = ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
         .unwrap()
         .unwrap();
     ledger.borrowed_entry_values.borrow_mut().remove(&owner);
     let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
-    assert!(ledger.record_borrowed_compare_v1(loan, &completed).is_err());
+    assert!(ledger.observe_comparison_append_v1(loan, &completed).is_err());
 }
 
 #[test]
@@ -204,11 +199,11 @@ fn borrowed_compare_changed_source_receipt_and_physical_operator_refuse_before_v
     for change_source in [true, false] {
         let (ledger, owner, site) = fixture("p > q");
         let loan = ledger
-            .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+            .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
             .unwrap()
             .unwrap();
         let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
-        ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
+        ledger.observe_comparison_append_v1(loan, &completed).unwrap();
         let mut entries = ledger.borrowed_entry_values.borrow_mut();
         let record = entries
             .get_mut(&owner)
@@ -229,7 +224,7 @@ fn borrowed_compare_changed_source_receipt_and_physical_operator_refuse_before_v
         let record = Rc::clone(&entries[&owner].comparisons[&completed.value()]);
         drop(entries);
         assert!(ledger
-            .verify_borrowed_compare_reuse_v1(owner, std::iter::once(&record))
+            .require_comparison_observations_v1(owner, std::iter::once(&record))
             .is_err());
     }
 }
@@ -239,20 +234,20 @@ fn borrowed_compare_reuse_coverage_requires_original_source_and_same_records() {
     let (ledger, owner, site) = fixture("p > q");
     // Missing both observation and installed consumer must not erase source demand.
     assert!(ledger
-        .verify_borrowed_compare_reuse_v1(owner, std::iter::empty())
+        .require_comparison_observations_v1(owner, std::iter::empty())
         .unwrap_err()
         .contains("reuse-coverage"));
     let loan = ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
         .unwrap()
         .unwrap();
     let (completed, _) = completed(crate::ast::BinaryOperator::Greater);
-    let record = ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
+    let record = ledger.observe_comparison_append_v1(loan, &completed).unwrap();
     ledger
-        .verify_borrowed_compare_reuse_v1(owner, std::iter::once(&record))
+        .require_comparison_observations_v1(owner, std::iter::once(&record))
         .unwrap();
     assert!(ledger
-        .verify_borrowed_compare_reuse_v1(owner, std::iter::empty())
+        .require_comparison_observations_v1(owner, std::iter::empty())
         .unwrap_err()
         .contains("reuse-coverage"));
     ledger
@@ -263,11 +258,11 @@ fn borrowed_compare_reuse_coverage_requires_original_source_and_same_records() {
         .comparisons
         .clear();
     assert!(ledger
-        .verify_borrowed_compare_reuse_v1(owner, std::iter::once(&record))
+        .require_comparison_observations_v1(owner, std::iter::once(&record))
         .unwrap_err()
         .contains("reuse-coverage"));
     assert!(ledger
-        .verify_borrowed_compare_reuse_v1(owner, std::iter::empty())
+        .require_comparison_observations_v1(owner, std::iter::empty())
         .unwrap_err()
         .contains("reuse-coverage"));
 }
@@ -277,7 +272,7 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
     use crate::mir::{EffectMask, FunctionSignature, MirFunction, MirType};
     let (ledger, owner, site) = fixture("p > q");
     let loan = ledger
-        .prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
         .unwrap()
         .unwrap();
     let loans = ledger.borrow_compare_carrier_operands_v1(&loan).unwrap();
@@ -291,7 +286,7 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
             children.1,
         )
         .unwrap();
-    let record = ledger.record_borrowed_compare_v1(loan, &completed).unwrap();
+    let record = ledger.observe_comparison_append_v1(loan, &completed).unwrap();
     let mut function = MirFunction::new(
         FunctionSignature {
             name: "consumer_groups/0".into(),
@@ -416,14 +411,14 @@ fn mixed_instance_compare_shares_original_body_source_qualification() {
         if missing_guard {
             ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().guarded_actuals.clear();
         } else {
-            let missing_entry = ledger.prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Le)).unwrap_err();
+            let missing_entry = ledger.comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le)).unwrap_err();
             assert!(missing_entry.contains("borrowed-entry/entry-values-missing"));
             let contract = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap();
             ledger.record_borrowed_ordinary_entry_values_v1(owner, Ok(contract.parameters.iter()
                 .map(|row| (row.ordinal, row.binding, ValueId(70 + row.ordinal)))
                 .collect::<Vec<_>>().into_boxed_slice())).unwrap();
         }
-        let loan = ledger.prepare_borrowed_compare_source_v1(owner, &site, Some(CompareOp::Le));
+        let loan = ledger.comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le));
         if missing_guard {
             assert!(loan.unwrap_err().contains("borrowed-compare/source-only-entry"));
         } else {

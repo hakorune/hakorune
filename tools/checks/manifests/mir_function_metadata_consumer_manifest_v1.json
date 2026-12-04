@@ -38,7 +38,7 @@
      "src/mir/builder/ops/comparison.rs"
     ],
     "anchors": [
-     "src/mir/builder/ops/comparison.rs:162:borrowed_integer_comparisons"
+     "src/mir/builder/ops/comparison.rs:163:borrowed_integer_comparisons"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5380,7 +5380,7 @@
      "src/mir/builder/literal_lowering.rs"
     ],
     "anchors": [
-     "src/mir/builder/literal_lowering.rs:86:exact_numeric_const_facts"
+     "src/mir/builder/literal_lowering.rs:85:exact_numeric_const_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5391,7 +5391,7 @@
      "src/mir/exact_numeric_value_facts.rs"
     ],
     "anchors": [
-     "src/mir/builder/literal_lowering.rs:86:exact_numeric_const_facts",
+     "src/mir/builder/literal_lowering.rs:85:exact_numeric_const_facts",
      "src/mir/exact_numeric_value_facts.rs:144:exact_numeric_const_facts"
     ],
     "count": 2

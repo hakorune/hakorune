@@ -171,8 +171,9 @@ where
     fn complete_ordinary_binary_expression_v1(
         &mut self,
         completed: &super::ops::CompletedOrdinaryBinaryV1,
+        comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
-        self.child.complete_ordinary_binary_expression_v1(completed)
+        self.child.complete_ordinary_binary_expression_v1(completed, comparison)
     }
 
     fn observe_borrowed_field_write_guard_binary_v1(&mut self, builder: &mut MirBuilder,
@@ -248,8 +249,10 @@ where
         self.child.emit_borrowed_integer_comparison(builder, source, children)
     }
 
-    fn comparison_execution_plan_v1(&mut self) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>, String> {
-        self.child.comparison_execution_plan_v1()
+    fn comparison_source_v1(
+        &mut self, operator: &crate::ast::BinaryOperator,
+    ) -> Result<super::ops::ComparisonSourceV1, String> {
+        self.child.comparison_source_v1(operator)
     }
 
     fn prepare_ordinary_scalar_source_v1(
@@ -268,36 +271,14 @@ where
         self.child.complete_ordinary_scalar_source_v1(source, children, relations, completed, index, function)
     }
 
-    fn prepare_borrowed_compare_source_v1(
-        &mut self,
-        operator: &crate::ast::BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
-        self.child.prepare_borrowed_compare_source_v1(operator)
-    }
-
     fn prepare_borrowed_compare_operands_v1(
         &mut self,
         builder: &mut MirBuilder,
         source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         children: (ValueId, ValueId),
-    ) -> Result<(), String> {
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         self.child
             .prepare_borrowed_compare_operands_v1(builder, source, children)
-    }
-
-    fn complete_borrowed_compare_source_v1(
-        &mut self,
-        loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        completed: &super::ops::CompletedOrdinaryBinaryV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
-        String,
-    > {
-        self.child
-            .complete_borrowed_compare_source_v1(loan, completed)
     }
 
     fn prepare_borrowed_mul_source_v1(

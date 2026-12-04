@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
+source tools/checks/lib/guard_common.sh
+TAG="row176-mir-owner"
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-296x/296x-176-OBJECT-LIFECYCLE-MIR-BODY-OWNER-SELECTION.md"
 PREV_CARD="docs/development/current/main/phases/phase-296x/296x-175-OBJECT-LIFECYCLE-BODY-TIMING-GAP-TAXONOMY.md"
@@ -40,7 +43,7 @@ attr_report="$tmp_dir/attr.out"
 selection_report="$tmp_dir/selection.out"
 
 bash "$HAKO_RUNNER" --app "$APP" --workload representative-object-lifecycle-small-block-v0 --runtime-config empty --operation-repeat 1 --out "$hako_report" >/dev/null
-bash "$C_RUNNER" --out "$c_report" --allow-ldconfig-discovery --workload representative-object-lifecycle-small-block-v0 --in-process-repeat 8192 --operation-repeat 1 >/dev/null
+bash "$C_RUNNER" --out "$c_report" --library "$library_path" --workload representative-object-lifecycle-small-block-v0 --in-process-repeat 8192 --operation-repeat 1 >/dev/null
 python3 "$PAIR_ADAPTER" --hako-report "$hako_report" --c-report "$c_report" --out "$pair_report"
 python3 "$TAXONOMY" --input "$pair_report" --out "$taxonomy_report"
 

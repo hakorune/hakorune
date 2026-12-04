@@ -118,7 +118,7 @@ fn compare_fixture_for(
         })
         .unwrap();
     let compare = ledger
-        .prepare_borrowed_compare_source_v1(owner, &binary, Some(crate::mir::CompareOp::Gt))
+        .comparison_operands_at_site_v1(owner, &binary, Some(crate::mir::CompareOp::Gt))
         .unwrap()
         .unwrap();
     (ledger, owner, compare)

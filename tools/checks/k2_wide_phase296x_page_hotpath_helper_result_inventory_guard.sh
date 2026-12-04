@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
+source tools/checks/lib/guard_common.sh
+TAG="page-hotpath-result-inventory"
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-296x/296x-674-PAGE-HOTPATH-HELPER-RESULT-MATERIALIZATION-INVENTORY-001.md"
 PREV_CARD="docs/development/current/main/phases/phase-296x/296x-673-POST-FIELD-GET-ALIAS-KEEPER-OWNER-REFRESH-001.md"
@@ -53,7 +56,7 @@ bash tools/allocator/hako_exe_memory_runner.sh \
   --out "$hako_report" >/dev/null
 bash tools/allocator/c_mimalloc_explicit_runner.sh \
   --out "$c_report" \
-  --allow-ldconfig-discovery \
+  --library "$library_path" \
   --workload representative-object-lifecycle-small-block-v0 \
   --in-process-repeat 8192 \
   --operation-repeat 1 >/dev/null

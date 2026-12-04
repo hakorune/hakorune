@@ -114,7 +114,7 @@ use crate::ast::BinaryOperator;
 pub(super) mod arithmetic;
 mod binary_expression_descent;
 pub(in crate::mir::builder) use binary_expression_descent::{
-    drive_ordinary_binary_expression_v1, BinaryExpressionDescentPortV1, RawLegacyBinaryInputV1,
+    drive_ordinary_binary_expression_v1, BinaryExpressionDescentPortV1, ComparisonSourceV1, RawLegacyBinaryInputV1,
 };
 #[cfg(test)]
 mod binary_expression_descent_tests;
@@ -169,7 +169,7 @@ impl super::MirBuilder {
             }
             // Comparison operations
             BinaryOpType::Comparison(op) => self
-                .build_comparison_op_recorded(op, lhs_raw, rhs_raw, None)
+                .build_comparison_op_recorded(op, lhs_raw, rhs_raw, None, [None, None])
                 .map(CompletedOrdinaryBinaryV1::Comparison),
         }
     }

@@ -863,8 +863,6 @@
   "src/mir/builder/ssa/binding/tests.rs": "builder/ssa/binding/",
   "src/mir/builder/ssa/local.rs": "builder/ssa/local/",
   "src/mir/builder/ssa/local/checked_compare.rs": "builder/ssa/local/",
-  "src/mir/builder/ssa/local/checked_compare_carrier.rs": "builder/ssa/local/",
-  "src/mir/builder/ssa/local/checked_compare_literal.rs": "builder/ssa/local/",
   "src/mir/builder/ssa/local/checked_compare_tests.rs": "builder/ssa/local/",
   "src/mir/builder/ssa/local/checked_mul.rs": "builder/ssa/local/",
   "src/mir/builder/ssa/local/copy_type.rs": "builder/ssa/local/",

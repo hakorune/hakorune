@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-hako-count-evidence-refresh"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-13-MIMALLOC-COMPARISON-HAKO-COUNT-EVIDENCE-REFRESH.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-12-MIMALLOC-COMPARISON-COUNT-EVIDENCE-SELECTION.md"
@@ -48,7 +49,7 @@ c_out="$tmp_dir/c.out"
 report_out="$tmp_dir/report.out"
 
 bash "$H_RUNNER" --app "$APP" --workload representative-small-block-v0 --out "$hako_out"
-bash "$C_RUNNER" --out "$c_out" --allow-ldconfig-discovery
+bash "$C_RUNNER" --out "$c_out" --library "$library_path"
 python3 "$NORMALIZER" --hako "$hako_out" --c "$c_out" --out "$report_out"
 
 rg -F -q 'allocation_count=64' "$hako_out"

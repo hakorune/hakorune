@@ -105,10 +105,13 @@ impl
         let contract = row.contract();
         let crate::mir::resolved_semantics::NamedArrayRequirementV1::FieldResidence(requirement) =
             contract.named_array_requirement()?
-        else { return None; };
+        else {
+            return None;
+        };
         (contract.owner() == site.owner()
             && contract.call_site() == site.site()
-            && contract.target().schema() == crate::mir::resolved_semantics::CoreMethodHomeSchemaV1::ArrayIntegerAppend)
+            && contract.target().schema()
+                == crate::mir::resolved_semantics::CoreMethodHomeSchemaV1::ArrayIntegerAppend)
             .then(|| Rc::clone(requirement))
     }
 
@@ -198,9 +201,14 @@ impl
         receiver: BindingRefV1,
         field: &str,
     ) -> Result<bool, OrdinaryNewCoSealIssueV1> {
-        terminal_home::argument_integer_field(
-            self.constructors, &[], site, self.receiver, receiver, field,
-        ).map(|field| field.is_some())
+        terminal_home::receiver_scalar_field(
+            self.constructors,
+            self.receiver,
+            site,
+            receiver,
+            field,
+        )
+        .map(|field| field.is_some())
     }
     fn argument_i64_field(
         &mut self,

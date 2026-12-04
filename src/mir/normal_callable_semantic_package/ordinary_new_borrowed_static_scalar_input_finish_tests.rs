@@ -154,7 +154,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             _ => None,
         }).unwrap();
         assert!(ledger
-            .prepare_borrowed_compare_source_v1(owner, &compare, Some(crate::mir::CompareOp::Le))
+            .comparison_operands_at_site_v1(owner, &compare, Some(crate::mir::CompareOp::Le))
             .unwrap()
             .is_some());
         assert!(ledger
@@ -163,7 +163,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             .is_some());
         assert!(
             ledger
-                .verify_borrowed_compare_reuse_v1(owner, std::iter::empty())
+                .require_comparison_observations_v1(owner, std::iter::empty())
                 .unwrap_err()
                 .contains("reuse-coverage"),
             "completed source requires the original comparison append"
@@ -176,7 +176,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             .owner;
         let foreign = OwnedExprSiteV1::new(other, compare.site().clone());
         assert!(ledger
-            .prepare_borrowed_compare_source_v1(owner, &foreign, Some(crate::mir::CompareOp::Le))
+            .comparison_operands_at_site_v1(owner, &foreign, Some(crate::mir::CompareOp::Le))
             .unwrap_err()
             .contains("source-owner"));
         let removed = cohort[0].call.clone();
@@ -302,7 +302,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             .unwrap_err()
             .contains("source-only-entry"));
         assert!(ledger
-            .prepare_borrowed_compare_source_v1(owner, &compare, Some(crate::mir::CompareOp::Le))
+            .comparison_operands_at_site_v1(owner, &compare, Some(crate::mir::CompareOp::Le))
             .unwrap_err()
             .contains("source-only-entry"));
         assert!(ledger
@@ -311,7 +311,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             .contains("source-only-entry"));
         assert!(
             ledger
-                .prepare_borrowed_compare_source_v1(owner, &mul, Some(crate::mir::CompareOp::Le))
+                .comparison_operands_at_site_v1(owner, &mul, Some(crate::mir::CompareOp::Le))
                 .unwrap()
                 .is_none(),
             "unrelated source site stays unarmed even without its cohort"

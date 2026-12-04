@@ -8,10 +8,11 @@ pub(in crate::mir) use correspondence::{LocalSsaPhysicalIndexV1, LocalSsaPhysica
 mod copy_type;
 mod error;
 mod finalize;
+pub(in crate::mir::builder) use finalize::finalize_compare_with_carriers;
 mod materialize;
 mod post_success;
 use error::{LocalSsaFailurePolicyV1, LocalSsaMaterializationErrorV1};
-pub use finalize::{finalize_args, finalize_branch_cond, finalize_compare};
+pub use finalize::{finalize_args, finalize_branch_cond};
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum LocalKind {
@@ -110,12 +111,7 @@ fn ensure_inner_with_policy(
     selected_scalar: bool,
 ) -> Result<ValueId, String> {
     let checked = require_checked
-        || builder.function_state.checked_compare_reuse.contains(v)
-        || (kind == LocalKind::CompareOperand
-            && builder
-                .function_state
-                .checked_compare_reuse
-                .contains_operand(v));
+        || builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v);
     let result = materialize::materialize_local_v1(
         builder,
         v,
@@ -328,7 +324,7 @@ pub(in crate::mir::builder) fn try_cond(
     builder: &mut MirBuilder,
     v: ValueId,
 ) -> Result<ValueId, String> {
-    if builder.function_state.checked_compare_reuse.contains(v) {
+    if builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v) {
         ensure_inner(builder, v, LocalKind::Cond, false)
     } else {
         Ok(cond(builder, v))
@@ -357,7 +353,7 @@ pub(in crate::mir::builder) fn try_cmp_operand(
     if builder
         .function_state
         .checked_compare_reuse
-        .contains_operand(v)
+        .contains(&builder.function_state.local_ssa_correspondence, v)
         || builder
             .function_state
             .local_ssa_correspondence

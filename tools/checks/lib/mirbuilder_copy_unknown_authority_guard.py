@@ -80,7 +80,7 @@ def main() -> None:
     )
     require_count(
         local,
-        "fn try_materialize_local_v1(",
+        "fn ensure_inner_with_policy(",
         1,
         "checked materialization entry",
     )
@@ -91,14 +91,20 @@ def main() -> None:
         "checked policy consumers (selected reuse and explicit checked entry)",
     )
 
-    # Selected carrier reuse preserves stored type through the same Copy owner.
-    carrier = production_source(read(root, "src/mir/builder/ssa/local/checked_compare_carrier.rs"))
+    # The scoped carrier now forwards the formal and stored type to the
+    # shared original-value Copy writer. Check each boundary directly.
+    comparison = read(root, "src/mir/builder/ssa/local/checked_compare.rs")
+    carrier = comparison.split("fn copy_resolved_operand(", 1)[-1]
+    copy_writer = comparison.split("fn copy_in_current_block(", 1)[-1].split("#[cfg(test)]", 1)[0]
+    roles = comparison.split("fn comparison_carriers(", 1)[-1].split("fn copy_resolved_operand(", 1)[0]
     require_count(carrier, "LocalSsaSourceTypeEntryV1::classify(", 1, "carrier stored-type consumer")
-    require_count(carrier, "PreparedLocalSsaPhysicalCopyTypeV1::prepare(", 1, "carrier Copy decision")
-    require_count(carrier, "prepared.commit(", 1, "carrier Copy commit")
-    require_count(carrier, "src: loan.value()", 1, "direct original-carrier Copy")
+    require_count(carrier, "value != loan.value()", 1, "exact original carrier")
+    require_count(carrier, "copy_in_current_block(builder, value, value", 1, "carrier uses the original-value Copy writer")
     require_absent(carrier, "MirType::Integer", "carrier Integer inference")
-    require_count(carrier, "!sites.insert(", 1, "input-batch carrier duplicate refusal")
+    require_count(copy_writer, "PreparedLocalSsaPhysicalCopyTypeV1::prepare(", 1, "shared original-value Copy decision")
+    require_count(copy_writer, "prepared_type.commit(", 1, "shared original-value Copy commit")
+    require_count(copy_writer, "src: root", 1, "direct original-value Copy")
+    require_count(roles, "roles[side].is_some()", 1, "input-batch carrier duplicate refusal")
 
     require_count(
         post_success,

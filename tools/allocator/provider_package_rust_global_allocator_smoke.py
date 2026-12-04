@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 from provider_package_api_bind_smoke import run
-from provider_package_load_only_smoke import sha256_file
+from provider_package_metadata_preflight import sha256_file
 from provider_package_rust_global_allocator_smoke_source import RUST_SOURCE
 
 
