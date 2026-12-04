@@ -12,6 +12,13 @@ type Binding = (BasicBlockId, MirInstruction);
 pub(crate) enum OwnedArrayAppendCandidateV1 {
     Null(Binding),
     Call(Rc<EmittedLexicalCallProjectionV1>),
+    TextExpression(
+        Box<
+            ExpressionEmissionV1<
+                Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
+            >,
+        >,
+    ),
     DynamicExpression(
         crate::mir::normal_callable_semantic_package::LexicalCallArgumentProjectionV1,
     ),
@@ -19,7 +26,7 @@ pub(crate) enum OwnedArrayAppendCandidateV1 {
 #[derive(Debug)]
 pub(crate) struct EmittedOwnedArrayAppendV1 {
     source: OwnedArrayAppendSourceLoanV1,
-    receiver: ExactLexicalReadV1,
+    receiver: Rc<ExactLexicalReadV1>,
     candidate: OwnedArrayAppendCandidateV1,
     invoke: Binding,
     continuation: Binding,
@@ -59,6 +66,9 @@ impl EmittedOwnedArrayAppendV1 {
         match &self.candidate {
             OwnedArrayAppendCandidateV1::Null(binding) => binding,
             OwnedArrayAppendCandidateV1::Call(packet) => packet.invoke_binding(),
+            OwnedArrayAppendCandidateV1::TextExpression(packet) => {
+                packet.entry.as_ref().expect("checked Text append entry")
+            }
             OwnedArrayAppendCandidateV1::DynamicExpression(packet) => packet
                 .dynamic_carrier_append_entry_binding_v1()
                 .expect("validated Dynamic carrier append packet"),
@@ -76,7 +86,7 @@ impl EmittedOwnedArrayAppendV1 {
     ) -> Result<Self, String> {
         let packet = Self {
             source,
-            receiver,
+            receiver: Rc::new(receiver),
             candidate,
             invoke,
             continuation,
@@ -85,6 +95,163 @@ impl EmittedOwnedArrayAppendV1 {
         packet.check_raw_v1(ledger, function)?;
         Ok(packet)
     }
+    pub(in crate::mir) fn new_text(
+        source: OwnedArrayAppendSourceLoanV1,
+        receiver: Rc<ExactLexicalReadV1>,
+        body: crate::mir::builder::EmittedExpressionBodyV1,
+        invoke: Binding,
+        continuation: Binding,
+        ledger: &OrdinaryNewClaimLedgerV1,
+        function: &MirFunction,
+    ) -> Result<Self, String> {
+        let frame = Rc::clone(
+            source
+                .text_evaluation_v1()
+                .ok_or_else(|| freeze("array-append/text-source"))?,
+        );
+        let original = super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
+            body.bindings.clone(),
+            body.reference_reads.values(),
+        )?;
+        let candidate = Box::new(ExpressionEmissionV1::from_body(
+            frame,
+            body,
+            Some(invoke.clone()),
+            Some(continuation.clone()),
+        ));
+        let packet = Self {
+            source,
+            receiver,
+            invoke,
+            continuation,
+            original,
+            candidate: OwnedArrayAppendCandidateV1::TextExpression(candidate),
+        };
+        packet.check_raw_v1(ledger, function)?;
+        Ok(packet)
+    }
+
+    pub(crate) fn text_marker_v1(
+        &self,
+        requirement: &crate::mir::resolved_semantics::NamedArrayConstructionRequirementV1,
+        receiver: &Rc<ExactLexicalReadV1>,
+        allocation: ValueId,
+    ) -> Result<crate::mir::named_array_obligation::NamedArrayWriteMarkerV1, String> {
+        if !Rc::ptr_eq(receiver, &self.receiver)
+            || requirement.owner() != self.source.site().owner()
+            || requirement.call() != self.source.site().site()
+            || requirement.argument() != self.source.candidate().site()
+            || requirement.binding() != self.source.holder()
+            || !matches!(self.source.append_observation_v1(),
+                Some(crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, .. })
+                    if source.construction_site() == requirement.construction())
+        {
+            return Err(freeze("array-append/text-marker-source"));
+        }
+        let MirInstruction::Invoke {
+            operation:
+                InvokeOperation::ArrayElementWrite {
+                    site_id,
+                    receiver,
+                    kind: crate::mir::ArrayElementWriteKind::Push,
+                    producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                    index: None,
+                    value: value @ crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
+                },
+            ..
+        } = &self.invoke.1
+        else {
+            return Err(freeze("array-append/text-invoke-missing"));
+        };
+        if *receiver != allocation {
+            return Err(freeze("array-append/text-marker-receiver"));
+        }
+        Ok(
+            crate::mir::named_array_obligation::NamedArrayWriteMarkerV1 {
+                owner: self.source.site().owner(),
+                allocation:
+                    crate::mir::named_array_obligation::NamedArrayAllocationRefV1::LocalValue(
+                        allocation,
+                    ),
+                receiver: *receiver,
+                argument: value.clone(),
+                write: *site_id,
+            },
+        )
+    }
+
+    pub(crate) fn validate_text_marker_v1(
+        &self,
+        function: &MirFunction,
+        marker: &crate::mir::named_array_obligation::NamedArrayWriteMarkerV1,
+    ) -> Result<(), String> {
+        if self.source.text_evaluation_v1().is_none()
+            || marker.owner != self.source.site().owner()
+            || marker.allocation
+                != crate::mir::named_array_obligation::NamedArrayAllocationRefV1::LocalValue(
+                    marker.receiver,
+                )
+        {
+            return Err(freeze("array-append/text-marker-source"));
+        }
+        let MirInstruction::Invoke {
+            operation:
+                expected @ InvokeOperation::ArrayElementWrite {
+                    site_id,
+                    receiver,
+                    value,
+                    ..
+                },
+            ..
+        } = &self.invoke.1
+        else {
+            return Err(freeze("array-append/text-invoke-missing"));
+        };
+        if *site_id != marker.write || *receiver != marker.receiver || *value != marker.argument {
+            return Err(freeze("array-append/text-marker-drift"));
+        }
+        let mut count = 0;
+        for row in function
+            .blocks
+            .values()
+            .flat_map(|block| block.all_instructions())
+        {
+            match row {
+                MirInstruction::Invoke {
+                    operation: actual @ InvokeOperation::ArrayElementWrite { site_id, .. },
+                    ..
+                } if *site_id == marker.write && actual == expected => count += 1,
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::ArrayElementWrite { site_id, .. },
+                    ..
+                }
+                | MirInstruction::ArrayElementWrite { site_id, .. }
+                    if *site_id == marker.write =>
+                {
+                    return Err(freeze("array-append/text-marker-operation"));
+                }
+                _ => {}
+            }
+        }
+        if count != 1 {
+            return Err(freeze("array-append/text-marker-cardinality"));
+        }
+        Ok(())
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn text_expression_v1(
+        &self,
+    ) -> Option<&ExpressionEmissionV1<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>> {
+        match &self.candidate {
+            OwnedArrayAppendCandidateV1::TextExpression(packet) => Some(packet),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn original_bindings_v1(&self) -> &[Binding] {
+        &self.original
+    }
+
     pub(super) fn validate_recorded(
         &self,
         bindings: &[Binding],
@@ -164,6 +331,33 @@ impl EmittedOwnedArrayAppendV1 {
         else {
             return Err(freeze("array-append/invoke-missing"));
         };
+        if let OwnedArrayAppendCandidateV1::TextExpression(packet) = &self.candidate {
+            if source
+                .text_evaluation_v1()
+                .is_none_or(|exact| !Rc::ptr_eq(exact, &packet.contract))
+                || !matches!((operation, packet.values.first()),
+                    (InvokeOperation::ArrayElementWrite {
+                        kind: crate::mir::ArrayElementWriteKind::Push,
+                        producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                        receiver, index: None, value: crate::mir::instruction::ArrayElementWriteValueV1::Text(value), ..
+                    }, Some(Some(result))) if *receiver == array && value.is_text() && result.as_operand().is_ok_and(|result| result == value))
+            {
+                return Err(freeze("array-append/text-source-drift"));
+            }
+            let expression = packet.expression();
+            let covered = expression.validate_continuation_v1(
+                context,
+                function,
+                projection,
+                &packet.terminal,
+                &packet.continuation,
+                ExpressionContinuationPolicyV1::default(),
+            )?;
+            if projection.is_none() {
+                packet.validate_binding_write_scope_v1(context, function, &covered, None, None)?;
+            }
+            return Ok(());
+        }
         let dynamic_carrier = source.dynamic_carrier_source().is_some();
         let (observed, candidate) = match (operation, dynamic_carrier) {
             (
@@ -208,6 +402,7 @@ impl EmittedOwnedArrayAppendV1 {
         }
         let homes = ledger.owned_array_append_unwind_v1(source)?;
         let cancellation = match &self.candidate {
+            OwnedArrayAppendCandidateV1::TextExpression(_) => unreachable!("checked Text append"),
             OwnedArrayAppendCandidateV1::Null(original) => {
                 let null = map(original)?;
                 if dynamic_carrier
@@ -250,7 +445,11 @@ impl EmittedOwnedArrayAppendV1 {
                     projection,
                     None,
                     Some(argument_source),
-                    &original.cancellation_operations_v1(candidate),
+                    &original
+                        .cancellation_operations_v1(candidate)
+                        .into_iter()
+                        .map(HomeCleanupActionV1::from)
+                        .collect::<Vec<_>>(),
                 )?;
                 let call = map(packet.invoke_binding())?;
                 let normal = map(packet.outer_bindings()?.1)?;
@@ -273,6 +472,7 @@ impl EmittedOwnedArrayAppendV1 {
                 let fault_operations: Vec<_> = packet
                     .deferred_argument_ends_v1(context)?
                     .into_iter()
+                    .map(HomeCleanupActionV1::from)
                     .chain(homes.iter().cloned())
                     .collect();
                 super::super::root_cleanup_graph::ordered_paths::pending_operations(
@@ -314,7 +514,11 @@ impl EmittedOwnedArrayAppendV1 {
                 vec![InvokeOperation::DynamicCarrierEnd { carrier: value }]
             }
         };
-        let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
+        let unwind: Vec<_> = cancellation
+            .into_iter()
+            .map(HomeCleanupActionV1::from)
+            .chain(homes)
+            .collect();
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
@@ -406,6 +610,9 @@ impl EmittedOwnedArrayAppendV1 {
     ) -> Result<(), String> {
         match &self.candidate {
             OwnedArrayAppendCandidateV1::Null(_) => Ok(()),
+            OwnedArrayAppendCandidateV1::TextExpression(packet) => {
+                packet.expression().visit_i64_origins_v1(visit)
+            }
             OwnedArrayAppendCandidateV1::Call(packet) => packet.visit_i64_origins_v1(visit),
             OwnedArrayAppendCandidateV1::DynamicExpression(argument) => {
                 argument.visit_i64_origins_v1(visit)

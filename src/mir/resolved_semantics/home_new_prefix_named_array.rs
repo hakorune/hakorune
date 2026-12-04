@@ -21,6 +21,7 @@ pub(crate) enum NamedArrayHomeObservationV1 {
         source: NamedArrayHolderSourceLoanV1,
         call: OwnedExprSiteV1,
         candidate: OwnedExprSiteV1,
+        text_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
         availability: Result<(), HomePrefixUnavailableV1>,
         prior_homes: Box<[LiveHomeV1]>,
         covered_statements: Box<[SourceStmtSiteV1]>,
@@ -61,6 +62,9 @@ pub(super) fn observe_initializer<E>(
         BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding),
     )?;
     let Some(response) = response else {
+        if crate::config::env::builder_debug_enabled() {
+            eprintln!("[named-array-initializer] no holder for {site:?}");
+        }
         return Ok(false);
     };
     let BorrowedCallArgumentsV1::NamedArrayHolderSource(source) = response else {
@@ -172,10 +176,35 @@ pub(super) fn observe_append<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     }
+    let text_evaluation = if source.is_text_copy_v1() && unavailable.is_none() {
+        let evaluation = match crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(input, original, 0) {
+            Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
+                super::expression_plan::qualify_text_evaluation_v1(
+                    input, plan, &call, locals, homes, calls, borrow, None,
+                )?
+            }
+            Ok(_) => Err("argument-site-drift"),
+            Err(_) => Err("argument-plan-missing"),
+        };
+        if let Err(reason) = evaluation.as_ref() {
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!("[named-array-append] {call:?}: {reason}");
+            }
+        }
+        evaluation.ok()
+    } else {
+        None
+    };
+    if source.is_text_copy_v1() && text_evaluation.is_none() {
+        unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
+            statement.site().clone(),
+        ));
+    }
     let observation = NamedArrayHomeObservationV1::Append {
         source,
         call,
         candidate,
+        text_evaluation,
         availability: unavailable.as_ref().cloned().map_or(Ok(()), Err),
         // Match expression/Call source order; the unwind owner reverses once.
         prior_homes: homes.to_vec().into_boxed_slice(),

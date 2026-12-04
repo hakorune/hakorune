@@ -228,9 +228,9 @@ impl FinalizedRootSourceHandoffV1 {
 }
 
 impl FinalizedRootSourceHandoffV1 {
-    /// Borrow original field-Push packets through the same finalized group and
-    /// field residence emissions. Neither opcode shape nor a symbol selects it.
-    pub(in crate::mir) fn finished_field_array_appends_v1(
+    /// Borrow original Push packets through the finalized group and its Array
+    /// emission. Neither opcode shape nor a symbol selects the packet.
+    pub(in crate::mir) fn finished_named_array_appends_v1(
         &self, module: &crate::mir::MirModule, function: &MirFunction,
         arrays: &[EmittedNamedArrayRequirementV1],
     ) -> Result<Vec<Binding>, String> {
@@ -240,20 +240,35 @@ impl FinalizedRootSourceHandoffV1 {
         let mut result = Vec::new();
         for (owner, groups) in &self.local_calls {
             let groups = super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups);
-            if !groups.iter().any(|group| group.field_array_append().is_some()) { continue; }
+            if !groups.iter().any(|group| {
+                group.field_array_append().is_some()
+                    || group
+                        .owned_array_append()
+                        .is_some_and(|packet| packet.source().text_evaluation_v1().is_some())
+            }) {
+                continue;
+            }
             self.ledger.with_finished_projection(*owner, |symbol, projection| {
                 if symbol != function.signature.name { return Ok(()); }
                 for group in groups {
-                    let Some(packet) = group.field_array_append() else { continue };
+                    let field = group.field_array_append();
+                    let local = group.owned_array_append().filter(|packet| packet.source().text_evaluation_v1().is_some());
+                    let (site, original) = match (field, local) {
+                        (Some(packet), None) => (packet.source().site(), packet.invoke_binding()),
+                        (None, Some(packet)) => (packet.source().site(), packet.invoke_binding()),
+                        (None, None) => continue,
+                        _ => return Err(freeze("finished-field-append/source-owner")),
+                    };
                     group.require_sealed_condition_v1()?;
-                    if packet.source().site().owner() != *owner || group.site() != packet.source().site() {
+                    if site.owner() != *owner || group.site() != site {
                         return Err(freeze("finished-field-append/source-owner"));
                     }
                     group.validate_recorded_in_context(CallValidationContextV1::Finalized(self), function, Some(projection))?;
                     let mut emissions = arrays.iter().filter(|row| matches!(row,
                         EmittedNamedArrayRequirementV1::Write(write)
-                            if write.borrows_append_source_v1(packet.source())
-                                && write.borrows_checked_field_append_v1(packet)));
+                            if field.is_some_and(|packet| write.borrows_append_source_v1(packet.source())
+                                && write.borrows_checked_field_append_v1(packet))
+                                || local.is_some_and(|packet| write.borrows_checked_local_append_v1(packet))));
                     let emitted = emissions.next().ok_or_else(|| freeze("finished-field-append/residence-missing"))?;
                     if emissions.next().is_some() || emitted.owner() != *owner || emitted.validate(module)? != symbol {
                         return Err(freeze("finished-field-append/residence-membership"));
@@ -261,7 +276,6 @@ impl FinalizedRootSourceHandoffV1 {
                     // Invoke has no dst: use its canonical block/landing
                     // projection, then require exact retained census and one
                     // final coordinate. Scalar relations use relation_binding.
-                    let original = packet.invoke_binding();
                     let finished = projection.binding(original.0, &original.1)?
                         .ok_or_else(|| freeze("finished-field-append/invoke-removed"))?;
                     let count = function.blocks.iter().flat_map(|(block, body)|

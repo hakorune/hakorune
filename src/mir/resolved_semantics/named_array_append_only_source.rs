@@ -39,6 +39,7 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     receiver: SourceExprSiteV1,
     candidate: SourceExprSiteV1,
     null_candidate: bool,
+    text_copy: bool,
 }
 impl NamedArrayAppendSourceV1 {
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -102,6 +103,10 @@ impl NamedArrayAppendOnlySourceV1 {
         !self.appends.is_empty()
     }
 
+    pub(crate) fn is_text_copy(&self) -> bool {
+        self.has_appends() && self.appends.iter().all(|append| append.text_copy)
+    }
+
     pub(crate) fn append_candidate_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
         self.appends
             .iter()
@@ -131,18 +136,22 @@ impl NamedArrayAppendOnlySourceV1 {
             brands,
             Some(read),
             None,
+            &|_| None,
         )
     }
 
     /// Complete original uses for a named Array even when it has no Get.
     /// This is source membership only; Dynamic result ownership is checked at
     /// the candidate's canonical producer and physical consumer.
-    pub(crate) fn issue_for_construction_v1(
+    pub(crate) fn issue_for_construction_v1<'row>(
         ledger: &CallableSemanticSourceLedgerView<'_>,
         construction: NamedArrayConstructionSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
         body_shape: &super::VerifiedResolvedBodyShapeInventoryV1,
+        text_requirement: &impl Fn(
+            &SourceExprSiteV1,
+        ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         Self::issue_for_construction_with_read_v1(
             ledger,
@@ -151,16 +160,20 @@ impl NamedArrayAppendOnlySourceV1 {
             brands,
             None,
             Some(body_shape),
+            text_requirement,
         )
     }
 
-    fn issue_for_construction_with_read_v1(
+    fn issue_for_construction_with_read_v1<'row>(
         ledger: &CallableSemanticSourceLedgerView<'_>,
         construction: NamedArrayConstructionSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
         required_read: Option<&VerifiedResolvedMethodCallSourceV1>,
         body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>,
+        text_requirement: &impl Fn(
+            &SourceExprSiteV1,
+        ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         use NamedArrayAppendOnlySourceIssueV1 as E;
         if construction.owner() != ledger.owner()
@@ -261,12 +274,21 @@ impl NamedArrayAppendOnlySourceV1 {
                     {
                         return Err(E::SourceOrder);
                     }
+                    let text_copy = text_requirement(site).is_some_and(|proof| {
+                        proof.owner() == construction.owner()
+                            && proof.construction() == construction.construction()
+                            && proof.binding() == construction.binding()
+                            && proof.call() == site
+                            && proof.argument() == argument.site()
+                    });
                     let null_candidate = match (
+                        text_copy,
                         ledger.literal_source(argument.site()),
                         ledger.method_call(argument.site()),
                     ) {
-                        (Some(ResolvedLiteralSourceV1::Null), None) => true,
-                        (None, Some(child)) if child.receiver() != call.receiver() => false,
+                        (true, _, _) => false,
+                        (false, Some(ResolvedLiteralSourceV1::Null), None) => true,
+                        (false, None, Some(child)) if child.receiver() != call.receiver() => false,
                         _ => return Err(E::CandidateSource),
                     };
                     appends.push(NamedArrayAppendSourceV1 {
@@ -274,6 +296,7 @@ impl NamedArrayAppendOnlySourceV1 {
                         receiver: call.receiver_site().clone(),
                         candidate: argument.site().clone(),
                         null_candidate,
+                        text_copy,
                     });
                 }
                 CoreMethodOp::ArrayGet => {
@@ -331,6 +354,11 @@ impl NamedArrayAppendOnlySourceV1 {
         }
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {
             return Err(E::UnsupportedUse);
+        }
+        if appends.iter().any(|append| append.text_copy)
+            && (appends.iter().any(|append| !append.text_copy) || !returned_values.is_empty())
+        {
+            return Err(E::CandidateSource);
         }
         // Deterministic source-site identity order only. This is neither
         // runtime append order nor dominance or a lower bound on array length.

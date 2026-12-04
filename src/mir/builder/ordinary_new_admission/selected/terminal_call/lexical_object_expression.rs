@@ -43,8 +43,22 @@ pub(in crate::mir::builder) fn emit(
     let result = builder.next_value_id();
     let cancellation = packet.cancellation_operations_v1(result);
     let (fault, cleanup) = lexical_i64::prepare_argument_cleanup_v1(
-        builder, ledger, &prepared, frame, outward, ledger.owned_array_append_unwind_v1(source)?, &cancellation, bindings)?;
-    if let Some(read) = stored { prepared = prepared.with_stored_receiver(read)?; }
+        builder,
+        ledger,
+        &prepared,
+        frame,
+        outward,
+        ledger.owned_array_append_unwind_v1(source)?,
+        &cancellation
+            .iter()
+            .cloned()
+            .map(HomeCleanupActionV1::from)
+            .collect::<Vec<_>>(),
+        bindings,
+    )?;
+    if let Some(read) = stored {
+        prepared = prepared.with_stored_receiver(read)?;
+    }
     let call = prepared.materialize_with_ledger(site.owner(), &row, arguments, ledger)?;
     let normal = builder.next_block_id();
     let (invoke, projection) = emit_call_normal(

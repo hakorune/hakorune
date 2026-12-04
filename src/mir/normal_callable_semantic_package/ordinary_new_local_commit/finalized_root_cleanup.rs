@@ -163,8 +163,7 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                     for origin in origins {
                         let emitted = origin.binding();
-                        if !matches!(&emitted.1, MirInstruction::Invoke { operation, .. }
-                        if operation == origin.origin().operation())
+                        if !origin.origin().operation().matches_instruction(&emitted.1)
                             || bindings
                                 .iter()
                                 .filter(|binding| **binding == emitted)
@@ -508,8 +507,13 @@ impl FinalizedRootSourceHandoffV1 {
                     let Some(LocalCommitV1::OwnedArray(array)) = rows.get(&site) else {
                         return Err(freeze("array-construction/source-row-missing"));
                     };
+                    let text_array = array.text_copy_local();
                     for original in array.checked_bindings()? {
-                        if !is_array_operation(&original.1) {
+                        if !is_array_operation(&original.1)
+                            && !(text_array.is_some() && matches!(&original.1, MirInstruction::Invoke {
+                                operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew, ..
+                            }))
+                        {
                             continue;
                         }
                         let binding = projection
@@ -520,6 +524,18 @@ impl FinalizedRootSourceHandoffV1 {
                         }
                         if !result.contains(&binding) {
                             result.push(binding);
+                        }
+                    }
+                    if let Some(array) = text_array {
+                        // The finalized owner has checked the exact allocation and
+                        // recorded cleanup groups, including expression Fault and
+                        // Loop exits that do not occur in the root exit packet.
+                        for binding in projection.recorded().iter().filter(|(_, row)|
+                            matches!(row, MirInstruction::ArrayResidenceRelease { value } if *value == array))
+                        {
+                            if !result.contains(binding) {
+                                result.push(binding.clone());
+                            }
                         }
                     }
                     Ok(())

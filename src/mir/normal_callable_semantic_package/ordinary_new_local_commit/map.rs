@@ -485,7 +485,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
         installed: usize,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let flow = self.map_flow(site)?;
         let rows = self.local_commits.borrow();
         let mut operations = Vec::new();

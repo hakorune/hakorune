@@ -1,7 +1,7 @@
 //! Resolved exits use one ordered Home cleanup plan.
 //! No root Return identity, execution permission or second Home registry.
 use super::*;
-use crate::mir::instruction::InvokeOperation;
+
 use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use std::rc::Rc;
@@ -12,7 +12,7 @@ pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
     full: Vec<(
         LiveHomeV1,
         super::super::RootHomeReleaseSubjectV1,
-        InvokeOperation,
+        HomeCleanupActionV1,
     )>,
     normal: Vec<usize>,
     residuals: Vec<Vec<usize>>,
@@ -20,7 +20,11 @@ pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
 impl<Exit> SourceCleanupPlanV2<Exit> {
     fn new(
         exit: Exit,
-        full: Vec<(LiveHomeV1, super::super::RootHomeReleaseSubjectV1, InvokeOperation)>,
+        full: Vec<(
+            LiveHomeV1,
+            super::super::RootHomeReleaseSubjectV1,
+            HomeCleanupActionV1,
+        )>,
         normal: Vec<usize>,
     ) -> Result<Self, String> {
         // The Normal continuation can retain an outer Home, while Fault
@@ -42,13 +46,13 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             .collect::<Result<_, _>>()?;
         Ok(Self { exit, full, normal, residuals })
     }
-    pub(in crate::mir) fn normal_operations(&self) -> Vec<InvokeOperation> {
+    pub(in crate::mir) fn normal_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.normal
             .iter()
             .map(|index| self.full[*index].2.clone())
             .collect()
     }
-    pub(in crate::mir) fn fault_operations(&self) -> Vec<InvokeOperation> {
+    pub(in crate::mir) fn fault_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.full.iter().map(|row| row.2.clone()).collect()
     }
     pub(in crate::mir) fn residuals(&self) -> &[Vec<usize>] {
@@ -65,7 +69,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         entry: BasicBlockId,
         continuation: BasicBlockId,
         frame: Option<ValueId>,
-        resolve: &mut impl FnMut(BasicBlockId, &InvokeOperation) -> Result<InvokeOperation, String>,
+        resolve: &mut impl FnMut(
+            BasicBlockId,
+            &HomeCleanupActionV1,
+        ) -> Result<HomeCleanupActionV1, String>,
     ) -> Result<(), String> {
         let residuals = self
             .residuals

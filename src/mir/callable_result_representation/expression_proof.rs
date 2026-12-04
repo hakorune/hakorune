@@ -322,8 +322,9 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                 )?;
                 // Both subtrees have been visited. A known normal String result
                 // never removes RHS evaluation or its final source call row.
-                if *operator == BinaryOperator::Add
-                    && matches!(left, I64ExpressionFactV1::ExactString)
+                if matches!(left, I64ExpressionFactV1::ExactString)
+                    && crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::from(operator)
+                        .text_left_returns_text()
                 {
                     return Ok(I64ExpressionFactV1::ExactString);
                 }

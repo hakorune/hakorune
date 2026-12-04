@@ -109,7 +109,7 @@ impl super::super::MirBuilder {
         tagged: ValueId,
         children: (ValueId, ValueId),
         frame: ValueId,
-        unwind: Vec<crate::mir::instruction::InvokeOperation>,
+        unwind: Vec<crate::mir::normal_callable_semantic_package::HomeCleanupActionV1>,
     ) -> Result<Arc<CompletedOrdinaryComparisonV1>, String> {
         use crate::mir::builder::ordinary_new_admission::selected::{
             emit_scalar_operation_to_landing_v1,

@@ -1,7 +1,7 @@
 //! Retain original exit obligations across the existing affine root progress.
 //! Sequence membership uses exact source origins, never emitted MIR discovery.
 use super::{
-    freeze, CallValidationContextV1, FunctionOwnerIdV1, RootHomeExitProgress,
+    freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, RootHomeExitProgress,
     RootHomeReleaseOriginV1, SourceStmtSiteV1, TerminalRelationV1, TerminalReturnedSourceV1,
     ValueId,
 };
@@ -68,7 +68,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_plans_v1
         Vec<(
             LiveHomeV1,
             super::RootHomeReleaseSubjectV1,
-            crate::mir::instruction::InvokeOperation,
+            HomeCleanupActionV1,
         )>,
     >,
     String,
@@ -86,6 +86,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_plans_v1
     for binding in homes {
         let plans = if let Some(plans) = ledger.take_entry_home_end_plan_v1(binding)? {
             plans
+                .into_iter()
+                .map(|(subject, op)| (subject, op.into()))
+                .collect()
         } else {
             let home =
                 super::installed_source_home(rows, binding).map_err(|error| match error {
@@ -151,7 +154,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_selectio
         Vec<(
             LiveHomeV1,
             super::RootHomeReleaseSubjectV1,
-            crate::mir::instruction::InvokeOperation,
+            HomeCleanupActionV1,
         )>,
         Vec<usize>,
     )>,
@@ -342,7 +345,7 @@ impl RootHomeCleanupOrderV1 {
 
     pub(in crate::mir) fn result_cancellation_v1(
         &self,
-    ) -> Result<Vec<crate::mir::instruction::InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         super::RootHomeFaultSequencesV1::result_cancellation_from_sources_v1(
             &self.full,
             &self.acquisition_fault,
@@ -526,13 +529,15 @@ mod direct_result;
 impl super::RootHomeFaultSequencesV1 {
     /// The result is acquired only on Call Normal. Its source-issued prefix
     /// precedes the unchanged acquisition-Fault Home suffix on cleanup Fault.
-    pub(in crate::mir) fn result_cancellation_v1(&self) -> Result<Vec<InvokeOperation>, String> {
+    pub(in crate::mir) fn result_cancellation_v1(
+        &self,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         Self::result_cancellation_from_sources_v1(&self.full, &self.acquisition)
     }
     pub(super) fn result_cancellation_from_sources_v1(
         full: &[RootHomeReleaseOriginV1],
         acquisition: &[usize],
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let split = full
             .len()
             .checked_sub(acquisition.len())

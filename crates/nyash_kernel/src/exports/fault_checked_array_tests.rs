@@ -669,3 +669,91 @@ fn checked_array_c_header_constants_and_signatures_compile() {
         String::from_utf8_lossy(&result.stderr)
     );
 }
+
+#[test]
+fn checked_text_array_copies_concat_and_substring_before_ending_their_leases() {
+    use crate::exports::fault::checked_string::{self, Operand, OwnedText};
+
+    let _guard = crate::test_support::handle_registry_test_lock();
+    let mut frame = FaultFrame::new();
+    let array = OwnedArray::new(&mut frame);
+    let frame_ptr = pointer(&mut frame);
+    let empty = Operand {
+        kind: 1,
+        reserved: 0,
+        bytes: std::ptr::null(),
+        len: 0,
+        handle: 0,
+        token: 0,
+        integer: 0,
+    };
+    let prefix = Operand {
+        bytes: b"k".as_ptr(),
+        len: 1,
+        ..empty
+    };
+    let source = Operand {
+        bytes: b"kitten".as_ptr(),
+        len: 6,
+        ..empty
+    };
+    let mut output = OwnedText {
+        handle: 0,
+        token: 0,
+    };
+    for index in 0..2 {
+        let rhs = Operand {
+            kind: 3,
+            integer: index,
+            ..empty
+        };
+        assert_eq!(
+            unsafe { checked_string::add(frame_ptr, 20, &prefix, &rhs, &mut output) },
+            0
+        );
+        let lease = Operand {
+            kind: 2,
+            handle: output.handle,
+            token: output.token,
+            ..empty
+        };
+        assert_eq!(unsafe { wire::text(frame_ptr, 21, array.0, &lease) }, 0);
+        assert_eq!(
+            unsafe { checked_string::end(frame_ptr, 22, output.handle, output.token) },
+            0
+        );
+        assert_eq!(unsafe { wire::text(frame_ptr, 23, array.0, &lease) }, 2);
+    }
+    assert_eq!(
+        unsafe { checked_string::substring(frame_ptr, 24, &source, 0, 1, &mut output) },
+        0
+    );
+    let lease = Operand {
+        kind: 2,
+        handle: output.handle,
+        token: output.token,
+        ..empty
+    };
+    assert_eq!(unsafe { wire::text(frame_ptr, 25, array.0, &lease) }, 0);
+    assert_eq!(
+        unsafe { checked_string::end(frame_ptr, 26, output.handle, output.token) },
+        0
+    );
+    assert_eq!(array.values(), ["k0", "k1", "k"]);
+
+    let mut fault = FaultFrame::new();
+    let fault_array = OwnedArray::new(&mut fault);
+    let fault_ptr = pointer(&mut fault);
+    let tagged_null = Operand { kind: 4, ..empty };
+    let old_output = output;
+    assert_eq!(
+        unsafe { checked_string::add(fault_ptr, 27, &prefix, &tagged_null, &mut output) },
+        1
+    );
+    assert_eq!(primary(&fault), (302, 27, [0, 0]));
+    assert_eq!(output, old_output);
+    assert!(fault_array.values().is_empty());
+    assert_eq!(unsafe { wire::text_end(fault_ptr, 28, fault_array.0) }, 0);
+    assert_eq!(primary(&fault), (302, 27, [0, 0]));
+    std::mem::forget(fault_array);
+}

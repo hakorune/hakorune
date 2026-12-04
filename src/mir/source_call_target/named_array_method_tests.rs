@@ -5,7 +5,7 @@ use crate::mir::resolved_semantics::{
 use crate::parser::NyashParser;
 
 fn source(body: &str) -> String {
-    format!("static box Main {{ run(s) {{ local arr = new ArrayBox() local i = 0 loop(i < 1) {{ {body} i = i + 1 }} return 0 }} }}")
+    format!("static box Main {{ run(s) {{ local text = \"seed\" local arr = new ArrayBox() local i = 0 loop(i < 1) {{ {body} i = i + 1 }} return 0 }} }}")
 }
 
 fn rows(
@@ -48,7 +48,7 @@ fn rows(
 
 #[test]
 fn nested_text_producer_and_array_obligation_share_source_sites() {
-    let rows = rows(&source("arr.push(s.substring(0, 1))")).unwrap();
+    let rows = rows(&source("arr.push(text.substring(0, 1))")).unwrap();
     assert_eq!(rows.len(), 2);
     let push = rows
         .iter()
@@ -183,7 +183,7 @@ fn array_target_without_constructor_obligation_cannot_issue_source_contract() {
 #[test]
 fn foreign_text_owner_cannot_satisfy_nested_argument_obligation() {
     use crate::mir::resolved_semantics::*;
-    let text = source("arr.push(s.substring(0, 1))");
+    let text = source("arr.push(text.substring(0, 1))");
     let foreign = rows(&text).unwrap();
     let foreign_text = foreign
         .iter()
@@ -210,9 +210,9 @@ fn foreign_text_owner_cannot_satisfy_nested_argument_obligation() {
                             call,
                             batch.ordinary_box_coverage(),
                             &brands,
-                            Some(foreign_text),
+                            &|_| Some(foreign_text),
                         ),
-                        Err(NamedArrayRequirementIssueV1::ForeignTextSource)
+                        Err(NamedArrayRequirementIssueV1::TextSourceMissing)
                     ));
                 })
                 .unwrap();

@@ -39,6 +39,11 @@ pub(crate) enum ResolvedBinaryOperatorV1 {
 }
 
 impl ResolvedBinaryOperatorV1 {
+    /// A known Text left operand fixes the result class on successful Add.
+    pub(crate) const fn text_left_returns_text(self) -> bool {
+        matches!(self, Self::Add)
+    }
+
     /// The one table from a comparison operator to its published compare; every
     /// other operator answers `None`.
     pub(crate) const fn compare_op(self) -> Option<crate::mir::CompareOp> {
@@ -468,7 +473,7 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
                     site.clone(),
                     ResolvedBinaryExpressionSourceV1 {
                         site,
-                        operator: map_binary_operator(operator),
+                        operator: operator.into(),
                         lhs: path.child(SourcePathSegmentV1::Lhs).expr(),
                         rhs: path.child(SourcePathSegmentV1::Rhs).expr(),
                     },
@@ -645,26 +650,28 @@ fn map_unary_operator(operator: &UnaryOperator) -> ResolvedUnaryOperatorV1 {
     }
 }
 
-fn map_binary_operator(operator: &BinaryOperator) -> ResolvedBinaryOperatorV1 {
-    match operator {
-        BinaryOperator::Add => ResolvedBinaryOperatorV1::Add,
-        BinaryOperator::Subtract => ResolvedBinaryOperatorV1::Subtract,
-        BinaryOperator::Multiply => ResolvedBinaryOperatorV1::Multiply,
-        BinaryOperator::Divide => ResolvedBinaryOperatorV1::Divide,
-        BinaryOperator::Modulo => ResolvedBinaryOperatorV1::Modulo,
-        BinaryOperator::BitAnd => ResolvedBinaryOperatorV1::BitAnd,
-        BinaryOperator::BitOr => ResolvedBinaryOperatorV1::BitOr,
-        BinaryOperator::BitXor => ResolvedBinaryOperatorV1::BitXor,
-        BinaryOperator::Shl => ResolvedBinaryOperatorV1::Shl,
-        BinaryOperator::Shr => ResolvedBinaryOperatorV1::Shr,
-        BinaryOperator::Equal => ResolvedBinaryOperatorV1::Equal,
-        BinaryOperator::NotEqual => ResolvedBinaryOperatorV1::NotEqual,
-        BinaryOperator::Less => ResolvedBinaryOperatorV1::Less,
-        BinaryOperator::Greater => ResolvedBinaryOperatorV1::Greater,
-        BinaryOperator::LessEqual => ResolvedBinaryOperatorV1::LessEqual,
-        BinaryOperator::GreaterEqual => ResolvedBinaryOperatorV1::GreaterEqual,
-        BinaryOperator::And => ResolvedBinaryOperatorV1::And,
-        BinaryOperator::Or => ResolvedBinaryOperatorV1::Or,
+impl From<&BinaryOperator> for ResolvedBinaryOperatorV1 {
+    fn from(operator: &BinaryOperator) -> Self {
+        match operator {
+            BinaryOperator::Add => ResolvedBinaryOperatorV1::Add,
+            BinaryOperator::Subtract => ResolvedBinaryOperatorV1::Subtract,
+            BinaryOperator::Multiply => ResolvedBinaryOperatorV1::Multiply,
+            BinaryOperator::Divide => ResolvedBinaryOperatorV1::Divide,
+            BinaryOperator::Modulo => ResolvedBinaryOperatorV1::Modulo,
+            BinaryOperator::BitAnd => ResolvedBinaryOperatorV1::BitAnd,
+            BinaryOperator::BitOr => ResolvedBinaryOperatorV1::BitOr,
+            BinaryOperator::BitXor => ResolvedBinaryOperatorV1::BitXor,
+            BinaryOperator::Shl => ResolvedBinaryOperatorV1::Shl,
+            BinaryOperator::Shr => ResolvedBinaryOperatorV1::Shr,
+            BinaryOperator::Equal => ResolvedBinaryOperatorV1::Equal,
+            BinaryOperator::NotEqual => ResolvedBinaryOperatorV1::NotEqual,
+            BinaryOperator::Less => ResolvedBinaryOperatorV1::Less,
+            BinaryOperator::Greater => ResolvedBinaryOperatorV1::Greater,
+            BinaryOperator::LessEqual => ResolvedBinaryOperatorV1::LessEqual,
+            BinaryOperator::GreaterEqual => ResolvedBinaryOperatorV1::GreaterEqual,
+            BinaryOperator::And => ResolvedBinaryOperatorV1::And,
+            BinaryOperator::Or => ResolvedBinaryOperatorV1::Or,
+        }
     }
 }
 

@@ -129,7 +129,7 @@ impl RootHomeCleanupOrderV1 {
             .into_iter()
             .map(|(subject, operation)| RootHomeReleaseOriginV1 {
                 subject,
-                operation,
+                operation: operation.into(),
                 exit: source.exit().clone().into(),
             })
             .collect();
@@ -284,7 +284,7 @@ impl RootHomeCleanupOrderV1 {
                 .iter()
                 .zip(expected.iter())
                 .all(|(origin, (subject, operation))| {
-                    origin.subject() == subject && origin.operation() == operation
+                    origin.subject() == subject && origin.operation() == &operation.clone().into()
                 })
             || self
                 .normal()

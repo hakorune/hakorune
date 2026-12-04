@@ -105,7 +105,7 @@ pub(super) fn emit_array_append(
         let ends = text_carrier_ends(&claims, &state, product.call_text_carriers_v2(&site)?,
             &evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
         claims.record_loop_call_text_carrier_ends_v2(site.clone(), product.source.condition.prior_homes().len(),
-            ends.into_iter().map(|(_, end)| end).collect())?;
+            ends.into_iter().map(|(_, end)| end.into()).collect())?;
         let (receiver, emission) = state.take_source_array_push(site.site(), original.selector(), original.arity())?
             .ok_or_else(|| freeze("array-append-source-missing"))?;
         let (source, receiver_read) = emission.field_append_source_v1(&claims)?;
@@ -226,8 +226,13 @@ fn text_carrier_ends(
                 _ => continue,
             },
             Producer::Residence(acquisition) if !homes.contains(&binding) => {
-                let operations = claims.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                let [end] = operations.as_slice() else { return Err(freeze("loop-text-carrier/end")); };
+                let operations =
+                    claims.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
+                let [crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::Invoke(end)] =
+                    operations.as_slice()
+                else {
+                    return Err(freeze("loop-text-carrier/end"));
+                };
                 end.clone()
             }
             Producer::Residence(_) => continue,
@@ -258,10 +263,21 @@ pub(super) fn emit_call(
         // The Call's Fault unwind also owes the live Text carriers' Ends.
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
         let state = state.borrow();
-        let ends = text_carrier_ends(&claims, &state, product.call_text_carriers_v2(observation.site())?,
-            &observation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
-        claims.record_loop_call_text_carrier_ends_v2(observation.site().clone(),
-            product.source.condition.prior_homes().len(), ends.into_iter().map(|(_, end)| end).collect())?;
+        let ends = text_carrier_ends(
+            &claims,
+            &state,
+            product.call_text_carriers_v2(observation.site())?,
+            &observation
+                .prior_homes()
+                .iter()
+                .map(|home| home.binding())
+                .collect::<Vec<_>>(),
+        )?;
+        claims.record_loop_call_text_carrier_ends_v2(
+            observation.site().clone(),
+            product.source.condition.prior_homes().len(),
+            ends.into_iter().map(|(_, end)| end.into()).collect(),
+        )?;
     }
         let value = if let Some((declaration, binding)) = observation.local_binding() {
         let SourceBindingSiteV1::Local { statement: original_statement, ordinal } = declaration

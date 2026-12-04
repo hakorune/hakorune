@@ -17304,6 +17304,87 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/local-array-text-copy/concat.hako",
+      "sha256": "212a6bbbba99bb21cbb0bc05dec601b1115c0b297884fbdaeed2f7639cb0c185",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/foreign-text.hako",
+      "sha256": "fa65622d9ab0691f9bc6aad0a957350dd4add80dbff1477cae04a57eb39fdfdc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/null-concat.hako",
+      "sha256": "43a848be942c1c72daee20594fa62d2879a30a5954c4990c33810ac8f82a385f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/reassigned-substring.hako",
+      "sha256": "c42fe07d91f5ef8b1719b5626eecaf6bd50e5a19571fe99abe90fe012cf41cc0",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/substring.hako",
+      "sha256": "f25ef4971944b02223f681c33e6fc0a17c427c1889d64813bb3f86152b25ac96",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/unknown-substring.hako",
+      "sha256": "5a69038e232bfd2e380fc1480af396bc45befdc2e0bad2d55a0d2f8fdf91eede",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
       "path": "apps/tests/corpus/loop-after/i-0.hako",
       "sha256": "80f84d8878d3a07bd2d69f8e6173731e65d707ab732170ff8fcb059e0777740d",
       "groups": [

@@ -188,7 +188,7 @@ fn emit_shared_initializer_common_v1(
     prior_homes: Box<[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]>,
     descriptor: crate::mir::instruction::SharedDescriptorV1,
     payload: ValueId,
-    unwind: Vec<InvokeOperation>,
+    unwind: Vec<HomeCleanupActionV1>,
     is_clone: bool,
 ) -> Result<PendingInitializerExpressionV1, String> {
     let frame = state.borrow_fault_frame(builder)?;

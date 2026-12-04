@@ -9,7 +9,7 @@ pub(super) enum NewEmissionProgress {
         progress: UnavailableLocalProgress,
     },
     Prepared {
-        operands: Vec<InvokeOperation>,
+        operands: Vec<HomeCleanupActionV1>,
         reclaim: Option<ReclaimUnpublishedOriginV1>,
     },
     Emitting,

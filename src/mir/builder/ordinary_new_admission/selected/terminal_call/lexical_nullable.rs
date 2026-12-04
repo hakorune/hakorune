@@ -236,7 +236,18 @@ fn emit_object(
     // Argument temporaries end before prior Homes on Call Fault. Only Normal
     // cleanup Fault may cancel the newly acquired object result.
     let (fault_landing, cleanup) = lexical_i64::prepare_argument_cleanup_v1(
-        builder, ledger, &prepared, frame, outward, unwind, &cancellation, &mut bindings,
+        builder,
+        ledger,
+        &prepared,
+        frame,
+        outward,
+        unwind,
+        &cancellation
+            .iter()
+            .cloned()
+            .map(HomeCleanupActionV1::from)
+            .collect::<Vec<_>>(),
+        &mut bindings,
     )?;
     let call = prepared.materialize_with_ledger(owner, &row, source_arguments, ledger)?;
     let (invoke, projection) = emit_call_normal(

@@ -5,7 +5,7 @@ type Binding = (BasicBlockId, MirInstruction);
 use crate::mir::normal_callable_semantic_package::{StoredReceiverReadV1, StoredReceiverFaultV1};
 
 pub(super) enum Fault<'a> {
-    Call(&'a [InvokeOperation]),
+    Call(&'a [HomeCleanupActionV1]),
     Return(&'a crate::mir::resolved_semantics::SourceStmtSiteV1),
     Constructor { frame: ValueId, landing: BasicBlockId },
 }

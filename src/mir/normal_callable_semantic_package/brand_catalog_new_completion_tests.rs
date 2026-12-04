@@ -1,5 +1,6 @@
 //! Source-issued New/Home progress and finishing coverage, including multiple Homes.
 use super::issue_with_brand_catalog;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 #[test]
@@ -81,7 +82,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
             prior
                 .iter()
                 .map(|operation| match operation {
-                    crate::mir::instruction::InvokeOperation::HomeRelease { value, .. } => *value,
+                    HomeCleanupActionV1::Invoke(crate::mir::instruction::InvokeOperation::HomeRelease { value, .. }) => *value,
                     _ => panic!("ordinary Home end operation changed"),
                 })
                 .collect::<Vec<_>>(),
@@ -222,7 +223,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
         origins
             .iter()
             .map(|origin| match origin.operation() {
-                crate::mir::instruction::InvokeOperation::HomeRelease { value, .. } => *value,
+                HomeCleanupActionV1::Invoke(crate::mir::instruction::InvokeOperation::HomeRelease { value, .. }) => *value,
                 _ => panic!("ordinary Home end operation changed"),
             })
             .collect::<Vec<_>>(),
@@ -275,8 +276,11 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
         } else {
             crate::mir::BasicBlockId(71 + index as u32)
         };
+        let HomeCleanupActionV1::Invoke(operation) = origin.operation() else {
+            panic!("ordinary Home end operation changed");
+        };
         let instruction = crate::mir::MirInstruction::Invoke {
-            operation: origin.operation().clone(),
+            operation: operation.clone(),
             fault_frame: ValueId(100),
             normal_landing: normal,
             fault_landing: fault,
@@ -288,7 +292,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
         if index > 0 {
             let pending_id = crate::mir::BasicBlockId(70 + index as u32);
             let pending = crate::mir::MirInstruction::Invoke {
-                operation: origin.operation().clone(),
+                operation: operation.clone(),
                 fault_frame: ValueId(100),
                 normal_landing: fault,
                 fault_landing: fault,

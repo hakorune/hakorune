@@ -65,7 +65,7 @@ enum TransientPrefixOriginV1<'a> {
     NewArguments {
         current: &'a crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1,
         earlier: &'a [crate::mir::normal_callable_semantic_package::EmittedNewArgumentV1],
-        inherited: &'a [InvokeOperation],
+        inherited: &'a [HomeCleanupActionV1],
         state_before: Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionOwnershipStateV1>>,
     },
     Emitted {
@@ -171,7 +171,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
         current: &'a crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1,
         earlier: &'a [crate::mir::normal_callable_semantic_package::EmittedNewArgumentV1],
         rows: &[crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1],
-        inherited: &'a [InvokeOperation],
+        inherited: &'a [HomeCleanupActionV1],
         context: CallValidationContextV1<'_>,
     ) -> Result<Self, String> {
         let crate::mir::normal_callable_semantic_package::SelectedNewArgumentKindV1::Expression { evaluation } = current.kind()
@@ -359,9 +359,10 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
         sites
     }
 
-    fn operations(&self) -> Result<Vec<InvokeOperation>, String> {
+    fn operations(&self) -> Result<Vec<HomeCleanupActionV1>, String> {
         let end = |value| {
             InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value })
+                .into()
         };
         let mut operations: Vec<_> = match &self.origin {
             TransientPrefixOriginV1::NewArguments { earlier, inherited, .. } => {
@@ -373,9 +374,11 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 operations
             }
             TransientPrefixOriginV1::Emitted { live, .. }
-            | TransientPrefixOriginV1::EvaluatedDynamic { live, .. } => {
-                live.iter().rev().map(|temporary| temporary.end_operation()).collect::<Result<Vec<_>, _>>()?
-            }
+            | TransientPrefixOriginV1::EvaluatedDynamic { live, .. } => live
+                .iter()
+                .rev()
+                .map(|temporary| temporary.end_operation().map(Into::into))
+                .collect::<Result<Vec<_>, _>>()?,
             TransientPrefixOriginV1::Evaluation { acquired, .. } => acquired
                 .iter()
                 .rev()
@@ -386,7 +389,12 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             } => {
                 let mut operations = Vec::new();
                 for argument in earlier.iter().rev() {
-                    operations.extend(argument.pre_entry_end_operations_v1(call.site(), *context)?);
+                    operations.extend(
+                        argument
+                            .pre_entry_end_operations_v1(call.site(), *context)?
+                            .into_iter()
+                            .map(HomeCleanupActionV1::from),
+                    );
                 }
                 operations
             }
@@ -399,9 +407,13 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
         // overlapping stack: that would hide a double owner and alter faults.
         let mut seen = std::collections::BTreeSet::new();
         for operation in &operations {
-            if let InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value })
+            if let HomeCleanupActionV1::Invoke(
+                InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End {
+                    value,
+                })
                 | InvokeOperation::DynamicCarrierEnd { carrier: value }
-                | InvokeOperation::HomeRelease { value, .. } = operation
+                | InvokeOperation::HomeRelease { value, .. },
+            ) = operation
             {
                 if !seen.insert(*value) {
                     return Err(freeze("argument-expression/prefix-duplicate-acquisition"));
@@ -413,7 +425,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     pub(in crate::mir) fn unwind_for_taken_new_v1(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let TransientPrefixOriginV1::Arguments { call, ordinal, .. } = &self.origin else {
             return Err(freeze("taken-argument/prefix-position"));
         };
@@ -429,7 +441,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
 
     fn unwind_at_source_point_v1(
         &self, original: &OwnedExprSiteV1, homes: &[LiveHomeV1], point: &OwnedExprSiteV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         if self.prior_homes() != homes || !self.contains(original)? {
             return Err(freeze("expression-call/context-drift"));
         }
@@ -438,13 +450,13 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     }
     pub(in crate::mir) fn unwind_for_call(
         &self, site: &OwnedExprSiteV1, homes: &[LiveHomeV1],
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         self.unwind_at_source_point_v1(site, homes, site)
     }
     pub(in crate::mir) fn for_argument(
         &self,
         frame: &CheckedExpressionEvaluationV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let point = frame.ownership_v1().first_site().cloned().unwrap_or_else(||
             OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone()));
         if let TransientPrefixOriginV1::NewArguments { current, .. } = &self.origin {

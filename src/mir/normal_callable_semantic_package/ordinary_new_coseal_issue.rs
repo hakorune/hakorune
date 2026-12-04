@@ -439,7 +439,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                             || source.original_dynamic_return_request_v1(owner)));
                 requests.require(ScanRequestV1::TextReturn, borrowed_formal_source.as_ref().is_ok_and(|source| source.requires_text_return_walk_v1(input, &borrowed_i64_results)));
                 requests.require(ScanRequestV1::NamedArrayResidence, source_core_calls.is_some_and(|rows| rows.values()
-                    .any(|row| row.contract().named_array_requirement().and_then(|row| row.residence()).is_some())));
+                    .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
+                        app_main.is_some() || requirement.residence().is_some()))));
                 requests.require(ScanRequestV1::DirectCallOwnerLoan, owner_loan.is_some());
                 requests.require(ScanRequestV1::ObjectCallReturn, callable_result_classes.has_object_call_return(owner) || walk_triggers::has_nullable_result_v1(&callable_result_classes, selected, batch_slot));
                 // S3b-R2: the one decision of this function's ownership route.
@@ -534,10 +535,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         ), &mut |site, actuals| {
                             source_claims::source_call_arguments_v1(
                                 input, brands, batch, selected, instance_constructors, receiver_proof, entry_home,
-                                &callable_result_classes, &field_write_claims, &lexical_source_targets, dynamic_source_calls,
+                                &callable_result_classes, &field_write_claims, &lexical_source_targets, dynamic_source_calls, source_core_calls,
                                 parameter_contracts, &candidates, &borrowed_formal_source, &static_source_sites,
                                 &mut borrowed_formal_actuals, &borrowed_i64_results, &receiver_call_observations,
-                                &seeds, site, actuals, true,
+                                &seeds, site, actuals, true, app_main.is_some(),
                             )
                         }, &mut source_claims::dominated_view_use_consult_v1(
                             &borrowed_formal_source, input, &borrowed_i64_results, &array_i64_field_sets,

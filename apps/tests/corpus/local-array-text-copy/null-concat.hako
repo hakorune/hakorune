@@ -1,0 +1,19 @@
+static box Main {
+  main() {
+    return Main.forward(null)
+  }
+
+  forward(value): i64 {
+    return Main.collect(value, 1)
+  }
+
+  collect(value, n: i64): i64 {
+    local out = new ArrayBox()
+    local i = 0
+    loop(i < n) {
+      out.push("k" + value)
+      i = i + 1
+    }
+    return i
+  }
+}

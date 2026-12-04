@@ -10,17 +10,17 @@ use crate::mir::instruction::StringInvokeOperation as Operation;
 /// `acquisition` names the entries a Fault of the guarded operation itself closes.
 #[derive(Debug, Clone, Default)]
 pub(in crate::mir::builder) struct FaultCleanupPlanV1 {
-    normal: Vec<InvokeOperation>,
-    fault: Vec<InvokeOperation>,
+    normal: Vec<HomeCleanupActionV1>,
+    fault: Vec<HomeCleanupActionV1>,
     after_normal: Vec<Vec<usize>>,
     acquisition: Vec<usize>,
 }
 
 impl FaultCleanupPlanV1 {
-    pub(in crate::mir::builder) fn normal(&self) -> &[InvokeOperation] {
+    pub(in crate::mir::builder) fn normal(&self) -> &[HomeCleanupActionV1] {
         &self.normal
     }
-    pub(in crate::mir::builder) fn fault(&self) -> &[InvokeOperation] {
+    pub(in crate::mir::builder) fn fault(&self) -> &[HomeCleanupActionV1] {
         &self.fault
     }
     pub(in crate::mir::builder) fn after_normal(&self) -> &[Vec<usize>] {
@@ -33,20 +33,23 @@ impl FaultCleanupPlanV1 {
     /// S3b-R5a: temporaries of an expression newest first, then the Homes that stay owed.
     pub(in crate::mir::builder) fn owed_operations(
         temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
-        homes: &[InvokeOperation],
-    ) -> Result<Vec<InvokeOperation>, String> {
+        homes: &[HomeCleanupActionV1],
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let mut seen = std::collections::BTreeSet::new();
         if temporaries.iter().any(|(node, _)| !seen.insert(*node)) {
             return Err(freeze("expression/temporary-order"));
         }
-        let mut pending = temporaries.iter().rev().map(|(_, temporary)| temporary.end_operation())
+        let mut pending = temporaries
+            .iter()
+            .rev()
+            .map(|(_, temporary)| temporary.end_operation().map(Into::into))
             .collect::<Result<Vec<_>, _>>()?;
         pending.extend(homes.iter().cloned());
         Ok(pending)
     }
 
     /// A Fault-only suffix: no Normal End, and a Fault of the guarded operation closes every entry.
-    pub(in crate::mir::builder) fn unwind(operations: Vec<InvokeOperation>) -> Self {
+    pub(in crate::mir::builder) fn unwind(operations: Vec<HomeCleanupActionV1>) -> Self {
         let acquisition = (0..operations.len()).collect();
         Self::from_residuals(Vec::new(), operations, Vec::new(), acquisition)
     }
@@ -54,7 +57,7 @@ impl FaultCleanupPlanV1 {
     /// The Fault-only suffix in front of one fallible operation of an expression.
     pub(in crate::mir::builder) fn pending(
         temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
-        homes: &[InvokeOperation],
+        homes: &[HomeCleanupActionV1],
     ) -> Result<Self, String> {
         Ok(Self::unwind(Self::owed_operations(temporaries, homes)?))
     }
@@ -63,7 +66,7 @@ impl FaultCleanupPlanV1 {
     /// temporaries and then the Homes. `entry_fault` adds the Fault of the statement's own Invoke.
     pub(in crate::mir::builder) fn temporaries_then_homes(
         temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
-        homes: &[InvokeOperation],
+        homes: &[HomeCleanupActionV1],
         entry_fault: bool,
     ) -> Result<Self, String> {
         let normal = Self::owed_operations(temporaries, &[])?;
@@ -75,9 +78,13 @@ impl FaultCleanupPlanV1 {
     /// and the unwind; a Fault after Normal also closes the cancellation of the result.
     pub(in crate::mir::builder) fn operation(
         normal_ends: Vec<InvokeOperation>,
-        cancellation: &[InvokeOperation],
-        unwind: Vec<InvokeOperation>,
+        cancellation: &[HomeCleanupActionV1],
+        unwind: Vec<HomeCleanupActionV1>,
     ) -> Result<Self, String> {
+        let normal_ends: Vec<_> = normal_ends
+            .into_iter()
+            .map(HomeCleanupActionV1::from)
+            .collect();
         let mut fault = normal_ends.clone();
         fault.extend_from_slice(cancellation);
         fault.extend(unwind);
@@ -90,8 +97,11 @@ impl FaultCleanupPlanV1 {
         let mut seen = std::collections::BTreeSet::new();
         for action in &self.fault {
             let value = match action {
-                InvokeOperation::String(Operation::End { value })
-                | InvokeOperation::DynamicCarrierEnd { carrier: value } => value,
+                HomeCleanupActionV1::Invoke(
+                    InvokeOperation::String(Operation::End { value })
+                    | InvokeOperation::DynamicCarrierEnd { carrier: value },
+                )
+                | HomeCleanupActionV1::ArrayRelease(value) => value,
                 _ => continue,
             };
             if !seen.insert(*value) {
@@ -104,14 +114,17 @@ impl FaultCleanupPlanV1 {
     /// An expression body: Normal Ends plus a replaced Home that the replacement owes first
     /// (S3b-R5). `fault` is the full list; the Fault of the guarded operation closes nothing extra.
     pub(in crate::mir::builder) fn body(
-        mut normal: Vec<InvokeOperation>,
-        mut fault: Vec<InvokeOperation>,
+        mut normal: Vec<HomeCleanupActionV1>,
+        mut fault: Vec<HomeCleanupActionV1>,
         displaced: Option<InvokeOperation>,
     ) -> Result<Self, String> {
         let mut normal_indices: Vec<_> = (0..normal.len()).collect();
         let displaced_after = if let Some(old) = displaced {
             let residuals = crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
-                &mut fault, &mut normal_indices, &old, true,
+                &mut fault,
+                &mut normal_indices,
+                &old.into(),
+                true,
             )?;
             normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();
             residuals
@@ -129,10 +142,18 @@ impl FaultCleanupPlanV1 {
 
     /// The arguments of a `new`: the object's own cleanup first, then the argument Ends, then the Homes.
     pub(in crate::mir::builder) fn new_arguments(
-        mut object_cleanup: Vec<InvokeOperation>,
+        object_cleanup: Vec<InvokeOperation>,
         normal_ends: Vec<InvokeOperation>,
-        home_unwind: Vec<InvokeOperation>,
+        home_unwind: Vec<HomeCleanupActionV1>,
     ) -> Result<Self, String> {
+        let normal_ends: Vec<_> = normal_ends
+            .into_iter()
+            .map(HomeCleanupActionV1::from)
+            .collect();
+        let mut object_cleanup: Vec<_> = object_cleanup
+            .into_iter()
+            .map(HomeCleanupActionV1::from)
+            .collect();
         let first = object_cleanup.len();
         object_cleanup.extend(normal_ends.iter().cloned());
         object_cleanup.extend(home_unwind);
@@ -147,8 +168,8 @@ impl FaultCleanupPlanV1 {
     /// A plan whose residual Fault entries were already derived from the original source
     /// (the package derives them for a source loop; this builder does not recompute them).
     pub(in crate::mir::builder) fn from_residuals(
-        normal: Vec<InvokeOperation>,
-        fault: Vec<InvokeOperation>,
+        normal: Vec<HomeCleanupActionV1>,
+        fault: Vec<HomeCleanupActionV1>,
         after_normal: Vec<Vec<usize>>,
         acquisition: Vec<usize>,
     ) -> Self {
@@ -156,7 +177,11 @@ impl FaultCleanupPlanV1 {
     }
 
     /// `normal` is a prefix of `fault`; S3b-R6a: each step leaves the entries after it.
-    fn from_normal_prefix(normal: Vec<InvokeOperation>, fault: Vec<InvokeOperation>, acquisition: Option<Vec<usize>>) -> Result<Self, String> {
+    fn from_normal_prefix(
+        normal: Vec<HomeCleanupActionV1>,
+        fault: Vec<HomeCleanupActionV1>,
+        acquisition: Option<Vec<usize>>,
+    ) -> Result<Self, String> {
         let indices: Vec<_> = (0..normal.len()).collect();
         let after_normal = (0..normal.len())
             .map(|step| crate::mir::normal_callable_semantic_package::fault_indices_after_normal_step_v2(

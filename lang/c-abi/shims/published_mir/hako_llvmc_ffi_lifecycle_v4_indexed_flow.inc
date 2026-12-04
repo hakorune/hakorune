@@ -1,5 +1,5 @@
 /* Exact physical obligations on supplied CFG edges. Not a source Home. */
-enum { LV4_INDEXED_SAFE_MUTEX = 1, LV4_LIVE = 1 };
+enum { LV4_INDEXED_SAFE_MUTEX = 1, LV4_LIVE = 1, LV4_LOCAL_TEXT_ARRAY_LIVE = 515 };
 enum { LV4_FLOW_RECEIVER_MISMATCH = -2, LV4_CONDITIONAL_OBJECT = 260 };
 _Static_assert(LV4_CONDITIONAL_OBJECT < LV4_TRANSFER_BASE, "Mixed/Map states overlap");
 
@@ -122,10 +122,10 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
               lv4_u(op, "object_id"), 1))) return 0;
       for (size_t role = 0; role < hako_physical_string_operand_count(op); role++) {
         yyjson_val* operand = hako_physical_string_operand_at(op, role);
-        int original_tagged_compare = lv4_is(op, "kind", "string_compare") &&
-            lv4_is(operand, "kind", "tagged_dynamic");
+        int original_tagged_read = lv4_is(operand, "kind", "tagged_dynamic") &&
+            (lv4_is(op, "kind", "string_compare") || (role == 1 && lv4_is(op, "kind", "string_add")));
         int integer_index = lv4_is(op, "kind", "string_substring") && role > 0;
-        if (!(integer_index || original_tagged_compare ? lv4_string_indexed_integer_operand(fn, operand) :
+        if (!(integer_index || original_tagged_read ? lv4_string_indexed_integer_operand(fn, operand) :
             lv4_string_indexed_operand(fn, operand, state))) return 0;
       }
       if (lv4_is(op, "kind", "map_field_install_indexed")) {
@@ -326,7 +326,8 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     } else if (lv4_is(op, "kind", "dynamic_array_get")) {
       hako_lv4_value* index = lv4_index_value(fn, lv4_u(op, "index"));
       if ((fi && !ordinary && !birth) || birth || faulted || state[bi] ||
-          !lv4_field_array_readable(in, fn, lv4_u(op, "array"), state, lv4_u(block, "id")) ||
+          (!lv4_field_array_readable(in, fn, lv4_u(op, "array"), state, lv4_u(block, "id")) &&
+              !lv4_local_text_array_live(fn, lv4_u(op, "array"), state)) ||
           !index || index->kind != LV4_I64) return 0;
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_invoke")) {
@@ -380,11 +381,15 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
          function) issues a live handle lease; a following field store
          moves it into the object slot or a release discharges it. */
       if ((fi && !ordinary && !birth) || faulted || state[bi]) return 0;
-      normal[bi] = LV4_LIVE;
+      int text = lv4_local_text_array_origin(fn, (ptrdiff_t)bi);
+      if (birth && text) return 0;
+      normal[bi] = text ? LV4_LOCAL_TEXT_ARRAY_LIVE : LV4_LIVE;
     } else if (lv4_is(op, "kind", "array_append")) {
+      int text = hako_physical_array_text_append(op);
       if (faulted || birth ||
-          !lv4_field_array_readable(in, fn, lv4_u(op, "array"), state, lv4_u(block, "id"))) return 0;
-      if (hako_physical_array_text_append(op)) {
+          (!lv4_field_array_readable(in, fn, lv4_u(op, "array"), state, lv4_u(block, "id")) &&
+              !(text && lv4_local_text_array_live(fn, lv4_u(op, "array"), state)))) return 0;
+      if (text) {
         if (!lv4_string_indexed_operand(fn, yyjson_obj_get(op, "value"), state)) return 0;
       } else {
         hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));

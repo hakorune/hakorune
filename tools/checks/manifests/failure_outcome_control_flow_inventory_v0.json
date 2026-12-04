@@ -1177,11 +1177,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:130:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:143:cleanup",
       "evidence": "/// The arguments of a `new`: the object's own cleanup first, then the argument Ends, then the Homes.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 130,
+      "line": 143,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -1201,11 +1201,23 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/source_loop_cleanup.rs:104:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/source_loop_cleanup.rs:108:cleanup",
       "evidence": "(Err(primary), Err(restore)) => Err(format!(\"{primary} [cleanup-restore: {restore}]\")),",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 104,
+      "line": 108,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/source_loop_cleanup.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/source_loop_cleanup.rs:132:cleanup",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-operand-relation\"))?;",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 132,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2029,11 +2041,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:226:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:225:cleanup",
       "evidence": "/// same source cleanup and finished-binding correspondence checks.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 226,
+      "line": 225,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2041,11 +2053,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:347:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:346:cleanup",
       "evidence": "// The retained final pool also owns Call-Fault cleanup groups.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 347,
+      "line": 346,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2053,11 +2065,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:418:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:417:cleanup",
       "evidence": "// cleanup. Lend its actual End rows to the same physical census.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 418,
+      "line": 417,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2070,6 +2082,18 @@
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 45,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_cleanup.rs:531:cleanup",
+      "evidence": "// recorded cleanup groups, including expression Fault and",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 531,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2377,11 +2401,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_acquisition_paths.rs:393:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_acquisition_paths.rs:398:cleanup",
       "evidence": "return if ends.is_empty() { Ok(covered) } else { Err(freeze(\"dynamic-expression/cleanup-continuation\")) };",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 393,
+      "line": 398,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2389,11 +2413,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_acquisition_paths.rs:397:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_acquisition_paths.rs:402:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"dynamic-expression/cleanup-continuation\"))?,",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 397,
+      "line": 402,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2430,6 +2454,18 @@
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 1,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_terminal_cleanup.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_terminal_cleanup.rs:471:cleanup",
+      "evidence": "return Err(freeze(\"expression/normal-cleanup-kind\"));",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 471,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2533,11 +2569,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/initializer_home_publication.rs:454:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/initializer_home_publication.rs:466:cleanup",
       "evidence": "/// Each incoming source must place the joined End at the same cleanup",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 454,
+      "line": 466,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2545,11 +2581,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:205:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:206:cleanup",
       "evidence": "Some(cleanup) => Ok(&cleanup.continuation),",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 205,
+      "line": 206,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2557,11 +2593,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:503:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:505:cleanup",
       "evidence": ".and_then(|completion| completion.cleanup().root_flow())",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 503,
+      "line": 505,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2569,11 +2605,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:664:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_argument_projection.rs:666:cleanup",
       "evidence": "Some(cleanup) => cleanup.continuation.clone(),",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 664,
+      "line": 666,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2629,44 +2665,8 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:115:cleanup",
-      "evidence": "let Some(cleanup) = &self.argument_cleanup else { return Ok(None); };",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 115,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:116:cleanup",
-      "evidence": "let Some(fault) = cleanup.root_fault_suffix else { return Ok(None); };",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 116,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:117:cleanup",
-      "evidence": "let MirInstruction::Jump { target: normal, edge_args: None } = cleanup.continuation.1",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 117,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:118:cleanup",
-      "evidence": "else { return Err(freeze(\"call-argument/cleanup-delimiters\")); };",
+      "evidence": "let Some(cleanup) = &self.argument_cleanup else { return Ok(None); };",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 118,
@@ -2677,11 +2677,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:131:cleanup",
-      "evidence": "if let Some(cleanup) = &self.argument_cleanup {",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:119:cleanup",
+      "evidence": "let Some(fault) = cleanup.root_fault_suffix else { return Ok(None); };",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 131,
+      "line": 119,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2689,11 +2689,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:132:cleanup",
-      "evidence": "for original in std::iter::once(&cleanup.ingress)",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:120:cleanup",
+      "evidence": "let MirInstruction::Jump { target: normal, edge_args: None } = cleanup.continuation.1",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 132,
+      "line": 120,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2701,11 +2701,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:133:cleanup",
-      "evidence": ".chain(&cleanup.normal)",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:121:cleanup",
+      "evidence": "else { return Err(freeze(\"call-argument/cleanup-delimiters\")); };",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 133,
+      "line": 121,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2714,7 +2714,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:134:cleanup",
-      "evidence": ".chain(std::iter::once(&cleanup.continuation))",
+      "evidence": "if let Some(cleanup) = &self.argument_cleanup {",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 134,
@@ -2725,11 +2725,47 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:210:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:135:cleanup",
+      "evidence": "for original in std::iter::once(&cleanup.ingress)",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 135,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:136:cleanup",
+      "evidence": ".chain(&cleanup.normal)",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 136,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:137:cleanup",
+      "evidence": ".chain(std::iter::once(&cleanup.continuation))",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 137,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:213:cleanup",
       "evidence": "if let Some(cleanup) = &self.argument_cleanup {",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 210,
+      "line": 213,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2737,11 +2773,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:211:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:214:cleanup",
       "evidence": "ordered.extend_from_slice(&cleanup.normal);",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 211,
+      "line": 214,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2749,11 +2785,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:250:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:253:cleanup",
       "evidence": "Some(cleanup) => match cleanup.continuation.1 {",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 250,
+      "line": 253,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2761,11 +2797,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:493:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:504:cleanup",
       "evidence": "return Err(freeze(\"call-argument/unexpected-cleanup\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 493,
+      "line": 504,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2773,11 +2809,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:561:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:583:cleanup",
       "evidence": "return Err(freeze(\"call-argument/cleanup-delimiters\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 561,
+      "line": 583,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2785,11 +2821,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:566:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:588:cleanup",
       "evidence": "return Err(freeze(\"call-argument/cleanup-delimiters\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 566,
+      "line": 588,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2797,11 +2833,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:571:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:593:cleanup",
       "evidence": "return Err(freeze(\"call-argument/unexpected-cleanup\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 571,
+      "line": 593,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2809,11 +2845,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:575:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:597:cleanup",
       "evidence": "let cleanup = self",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 575,
+      "line": 597,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2821,59 +2857,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:578:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:600:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"call-argument/cleanup-missing\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 578,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:579:cleanup",
-      "evidence": "if cleanup.normal.len() != ends.len()",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 579,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:580:cleanup",
-      "evidence": "|| !matches!(&self.invoke.1, MirInstruction::Invoke { normal_landing, .. } if *normal_landing == cleanup.ingress.0)",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 580,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:582:cleanup",
-      "evidence": "return Err(freeze(\"call-argument/cleanup-delimiters\"));",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 582,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:584:cleanup",
-      "evidence": "for delimiter in [&cleanup.ingress, &cleanup.continuation] {",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 584,
+      "line": 600,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2882,7 +2870,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:601:cleanup",
-      "evidence": "None => return Err(freeze(\"call-argument/cleanup-delimiters\")),",
+      "evidence": "if cleanup.normal.len() != ends.len()",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 601,
@@ -2893,8 +2881,32 @@
       "token": "cleanup"
     },
     {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:602:cleanup",
+      "evidence": "|| !matches!(&self.invoke.1, MirInstruction::Invoke { normal_landing, .. } if *normal_landing == cleanup.ingress.0)",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 602,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:604:cleanup",
+      "evidence": "return Err(freeze(\"call-argument/cleanup-delimiters\"));",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 604,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:606:cleanup",
-      "evidence": ".destination(cleanup.continuation.0)",
+      "evidence": "for delimiter in [&cleanup.ingress, &cleanup.continuation] {",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 606,
@@ -2905,11 +2917,35 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:608:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:623:cleanup",
+      "evidence": "None => return Err(freeze(\"call-argument/cleanup-delimiters\")),",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 623,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:628:cleanup",
+      "evidence": ".destination(cleanup.continuation.0)",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 628,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:630:cleanup",
       "evidence": "None => cleanup.continuation.0,",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 608,
+      "line": 630,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2917,11 +2953,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:613:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:635:cleanup",
       "evidence": "let observed = mapped(&cleanup.normal[index])?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 613,
+      "line": 635,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2929,11 +2965,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:89:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/lexical_normal_projection.rs:92:cleanup",
       "evidence": "return Err(freeze(\"call-argument/cleanup-delimiters\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 89,
+      "line": 92,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3217,11 +3253,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/shared_initializer_projection.rs:114:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/shared_initializer_projection.rs:140:cleanup",
       "evidence": "let Some(flow) = self.completion_for_owner(owner).and_then(|completion| completion.cleanup().root_flow()) else { return Ok(None); };",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 114,
+      "line": 140,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3229,11 +3265,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:122:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:129:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-product-missing\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 122,
+      "line": 129,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3241,23 +3277,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:124:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:131:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-product-drift\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 124,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:130:cleanup",
-      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-port\"))?;",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 130,
+      "line": 131,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3266,10 +3290,22 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:137:cleanup",
-      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-end-unavailable\"))?;",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-port\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 137,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:144:cleanup",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-end-unavailable\"))?;",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 144,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3289,11 +3325,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:37:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup.rs:41:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/retained-text-order-unavailable\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 37,
+      "line": 41,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3374,7 +3410,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:169:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-invoke\"));",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-invoke-drift\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 169,
@@ -3385,11 +3421,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:177:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-invoke-drift\"));",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:188:cleanup",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-ingress\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 177,
+      "line": 188,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3397,11 +3433,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:196:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-ingress\"));",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:192:cleanup",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-normal-census\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 196,
+      "line": 192,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3422,7 +3458,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:200:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-normal-census\"));",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-normal-origin\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 200,
@@ -3433,23 +3469,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:208:cleanup",
-      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-normal-origin\"))?;",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 208,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:210:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:202:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-normal-origin\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 210,
+      "line": 202,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3457,11 +3481,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:222:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:215:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-terminal-repeat\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 222,
+      "line": 215,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3469,11 +3493,23 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:233:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:228:cleanup",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-array-release\"));",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 228,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:235:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-terminal-repeat\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 233,
+      "line": 235,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3481,11 +3517,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:239:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:241:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-prefix-owner\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 239,
+      "line": 241,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3493,11 +3529,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:249:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:251:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-mapped-terminal\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 249,
+      "line": 251,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3505,11 +3541,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:257:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:259:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-prefix-missing\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 257,
+      "line": 259,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3517,23 +3553,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:264:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:266:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-invoke-census\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 264,
-      "pending_reason": "PrecedenceContractPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs",
-      "token": "cleanup"
-    },
-    {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:279:cleanup",
-      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-block\"))?;",
-      "evidence_kind": "cleanup",
-      "family": "cleanup_precedence",
-      "line": 279,
+      "line": 266,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3542,7 +3566,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:281:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-prefix-sequence\"));",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-block\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 281,
@@ -3553,11 +3577,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:292:cleanup",
-      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-origin\"))?;",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:283:cleanup",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-prefix-sequence\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 292,
+      "line": 283,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -3566,7 +3590,7 @@
     },
     {
       "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:294:cleanup",
-      "evidence": "return Err(freeze(\"source-loop/cleanup-source-operation\"));",
+      "evidence": ".ok_or_else(|| freeze(\"source-loop/cleanup-origin\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
       "line": 294,
@@ -3577,11 +3601,23 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:300:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:296:cleanup",
+      "evidence": "return Err(freeze(\"source-loop/cleanup-source-operation\"));",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 296,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_cleanup_validation.rs:302:cleanup",
       "evidence": "return Err(freeze(\"source-loop/cleanup-unconsumed-invoke\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 300,
+      "line": 302,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4105,11 +4141,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:188:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:197:cleanup",
       "evidence": "// an obligation owned by this cleanup graph.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 188,
+      "line": 197,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4117,11 +4153,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:392:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:401:cleanup",
       "evidence": "// The Plain entry is an original source continuation, unlike cleanup nodes.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 392,
+      "line": 401,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4129,15 +4165,27 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:412:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs:421:cleanup",
       "evidence": ".expect(\"source prefix is outside the cleanup instruction owner\");",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 412,
+      "line": 421,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
       "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs",
+      "token": "cleanup"
+    },
+    {
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_paths.rs:189:cleanup",
+      "evidence": "// exists in the MIR. Keep the Array origins named by the retained cleanup plan.",
+      "evidence_kind": "cleanup",
+      "family": "cleanup_precedence",
+      "line": 189,
+      "pending_reason": "PrecedenceContractPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_paths.rs",
       "token": "cleanup"
     },
     {
@@ -4189,11 +4237,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:106:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:109:cleanup",
       "evidence": "return Err(freeze(\"field-end/anchor-cleanup-order\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 106,
+      "line": 109,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4201,11 +4249,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:165:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:168:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/duplicate-home\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 165,
+      "line": 168,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4213,11 +4261,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:173:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:176:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"root-cleanup-order/foreign-home\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 173,
+      "line": 176,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4225,11 +4273,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:175:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:178:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/home-order\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 175,
+      "line": 178,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4237,11 +4285,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:200:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:203:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/duplicate-subject\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 200,
+      "line": 203,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4249,11 +4297,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:219:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:222:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"root-cleanup-order/normal-step\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 219,
+      "line": 222,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4261,11 +4309,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:300:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:303:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/duplicate-subject\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 300,
+      "line": 303,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4273,11 +4321,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:306:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:309:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/foreign-exit\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 306,
+      "line": 309,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4285,11 +4333,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:315:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:318:cleanup",
       "evidence": ".ok_or_else(|| freeze(\"root-cleanup-order/foreign-origin\"))?;",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 315,
+      "line": 318,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4297,11 +4345,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:317:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:320:cleanup",
       "evidence": "return Err(freeze(\"root-cleanup-order/sequence-order\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 317,
+      "line": 320,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4309,11 +4357,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:414:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:417:cleanup",
       "evidence": "/// A completed pending Return result transfers only after prior cleanup.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 414,
+      "line": 417,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4321,11 +4369,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:421:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:424:cleanup",
       "evidence": "return Err(freeze(\"result-cleanup/empty-plan\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 421,
+      "line": 424,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4333,11 +4381,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:459:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:462:cleanup",
       "evidence": "return Err(freeze(\"result-cleanup/order-drift\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 459,
+      "line": 462,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -4345,11 +4393,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:528:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_cleanup_order.rs:531:cleanup",
       "evidence": "/// precedes the unchanged acquisition-Fault Home suffix on cleanup Fault.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 528,
+      "line": 531,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5245,11 +5293,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/control_flow/plan/lowerer/source_loop_frames.rs:258:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/control_flow/plan/lowerer/source_loop_frames.rs:263:fault_surface",
       "evidence": "// The Call's Fault unwind also owes the live Text carriers' Ends.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 258,
+      "line": 263,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5785,30 +5833,6 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:105:fault_surface",
-      "evidence": "/// (S3b-R5). `fault` is the full list; the Fault of the guarded operation closes nothing extra.",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 105,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:108:fault_surface",
-      "evidence": "mut fault: Vec<InvokeOperation>,",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 108,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:10:fault_surface",
       "evidence": "/// `acquisition` names the entries a Fault of the guarded operation itself closes.",
       "evidence_kind": "fault_surface",
@@ -5821,11 +5845,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:114:fault_surface",
-      "evidence": "&mut fault, &mut normal_indices, &old, true,",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:115:fault_surface",
+      "evidence": "/// (S3b-R5). `fault` is the full list; the Fault of the guarded operation closes nothing extra.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 114,
+      "line": 115,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5833,11 +5857,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:116:fault_surface",
-      "evidence": "normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:118:fault_surface",
+      "evidence": "mut fault: Vec<HomeCleanupActionV1>,",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 116,
+      "line": 118,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5846,7 +5870,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:124:fault_surface",
-      "evidence": "crate::mir::normal_callable_semantic_package::fault_indices_after_normal_step_v2(fault.len(), &normal_indices, step))",
+      "evidence": "&mut fault,",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 124,
@@ -5857,11 +5881,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:127:fault_surface",
-      "evidence": "Ok(Self::from_residuals(normal, fault, after_normal, Vec::new()))",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:129:fault_surface",
+      "evidence": "normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 127,
+      "line": 129,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5869,11 +5893,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:147:fault_surface",
-      "evidence": "/// A plan whose residual Fault entries were already derived from the original source",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:137:fault_surface",
+      "evidence": "crate::mir::normal_callable_semantic_package::fault_indices_after_normal_step_v2(fault.len(), &normal_indices, step))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 147,
+      "line": 137,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:140:fault_surface",
+      "evidence": "Ok(Self::from_residuals(normal, fault, after_normal, Vec::new()))",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 140,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5882,7 +5918,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:14:fault_surface",
-      "evidence": "fault: Vec<InvokeOperation>,",
+      "evidence": "fault: Vec<HomeCleanupActionV1>,",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 14,
@@ -5893,11 +5929,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:151:fault_surface",
-      "evidence": "fault: Vec<InvokeOperation>,",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:168:fault_surface",
+      "evidence": "/// A plan whose residual Fault entries were already derived from the original source",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 151,
+      "line": 168,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5905,11 +5941,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:155:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:172:fault_surface",
+      "evidence": "fault: Vec<HomeCleanupActionV1>,",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 172,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:176:fault_surface",
       "evidence": "Self { normal, fault, after_normal, acquisition }",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 155,
+      "line": 176,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5917,11 +5965,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:158:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:179:fault_surface",
       "evidence": "/// `normal` is a prefix of `fault`; S3b-R6a: each step leaves the entries after it.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 158,
+      "line": 179,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5929,11 +5977,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:159:fault_surface",
-      "evidence": "fn from_normal_prefix(normal: Vec<InvokeOperation>, fault: Vec<InvokeOperation>, acquisition: Option<Vec<usize>>) -> Result<Self, String> {",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:182:fault_surface",
+      "evidence": "fault: Vec<HomeCleanupActionV1>,",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 159,
+      "line": 182,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5941,11 +5989,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:163:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:188:fault_surface",
       "evidence": "fault.len(), &indices, step))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 163,
+      "line": 188,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5953,11 +6001,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:165:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:190:fault_surface",
       "evidence": "let acquisition = acquisition.unwrap_or_else(|| (0..fault.len()).collect());",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 165,
+      "line": 190,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5965,11 +6013,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:166:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:191:fault_surface",
       "evidence": "Ok(Self::from_residuals(normal, fault, after_normal, acquisition))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 166,
+      "line": 191,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -5990,7 +6038,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:23:fault_surface",
-      "evidence": "pub(in crate::mir::builder) fn fault(&self) -> &[InvokeOperation] {",
+      "evidence": "pub(in crate::mir::builder) fn fault(&self) -> &[HomeCleanupActionV1] {",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 23,
@@ -6025,11 +6073,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:48:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:51:fault_surface",
       "evidence": "/// A Fault-only suffix: no Normal End, and a Fault of the guarded operation closes every entry.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 48,
+      "line": 51,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6037,11 +6085,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:54:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:57:fault_surface",
       "evidence": "/// The Fault-only suffix in front of one fallible operation of an expression.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 54,
+      "line": 57,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6049,11 +6097,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:62:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:65:fault_surface",
       "evidence": "/// An expression statement: the temporaries end on the Normal edge; a Fault closes the",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 62,
+      "line": 65,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6061,11 +6109,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:63:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:66:fault_surface",
       "evidence": "/// temporaries and then the Homes. `entry_fault` adds the Fault of the statement's own Invoke.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 63,
+      "line": 66,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6073,23 +6121,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:70:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:73:fault_surface",
       "evidence": "let fault = Self::owed_operations(temporaries, homes)?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 70,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:71:fault_surface",
-      "evidence": "Self::from_normal_prefix(normal, fault, if entry_fault { None } else { Some(Vec::new()) })",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 71,
+      "line": 73,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6098,7 +6134,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:74:fault_surface",
-      "evidence": "/// S3b-R6: Normal Ends over one operation. A Fault of the operation closes the Normal Ends",
+      "evidence": "Self::from_normal_prefix(normal, fault, if entry_fault { None } else { Some(Vec::new()) })",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 74,
@@ -6109,11 +6145,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:75:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:77:fault_surface",
+      "evidence": "/// S3b-R6: Normal Ends over one operation. A Fault of the operation closes the Normal Ends",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 77,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:78:fault_surface",
       "evidence": "/// and the unwind; a Fault after Normal also closes the cancellation of the result.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 75,
+      "line": 78,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6121,11 +6169,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:81:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:88:fault_surface",
       "evidence": "let mut fault = normal_ends.clone();",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 81,
+      "line": 88,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6133,47 +6181,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:82:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:89:fault_surface",
       "evidence": "fault.extend_from_slice(cancellation);",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 82,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:83:fault_surface",
-      "evidence": "fault.extend(unwind);",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 83,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:84:fault_surface",
-      "evidence": "let acquisition = (0..normal_ends.len()).chain((normal_ends.len() + cancellation.len())..fault.len()).collect();",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 84,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:85:fault_surface",
-      "evidence": "Self::from_normal_prefix(normal_ends, fault, Some(acquisition))",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 85,
+      "line": 89,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6193,11 +6205,47 @@
       "token": "fault_surface"
     },
     {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:90:fault_surface",
+      "evidence": "fault.extend(unwind);",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 90,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:91:fault_surface",
-      "evidence": "for action in &self.fault {",
+      "evidence": "let acquisition = (0..normal_ends.len()).chain((normal_ends.len() + cancellation.len())..fault.len()).collect();",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 91,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:92:fault_surface",
+      "evidence": "Self::from_normal_prefix(normal_ends, fault, Some(acquisition))",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 92,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/builder/ordinary_new_admission/selected/fault_cleanup_plan.rs:98:fault_surface",
+      "evidence": "for action in &self.fault {",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 98,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6697,6 +6745,18 @@
       "token": "fault_surface"
     },
     {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:104:fault_surface",
+      "evidence": "found.ok_or_else(|| fault(\"compiled-entry-array-coordinate-missing\"))",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 104,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs",
+      "token": "fault_surface"
+    },
+    {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:19:fault_surface",
       "evidence": "return Err(fault(\"compiled-entry-array-definition\"));",
       "evidence_kind": "fault_surface",
@@ -6745,11 +6805,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:44:fault_surface",
-      "evidence": "}, .. } = &binding.1 else { return Err(fault(\"compiled-entry-field-array-shape\")); };",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:58:fault_surface",
+      "evidence": "return Err(fault(\"compiled-entry-field-array-shape\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 44,
+      "line": 58,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6757,11 +6817,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:55:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:71:fault_surface",
       "evidence": "_ => return Err(fault(\"compiled-entry-field-array-shape\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 55,
+      "line": 71,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6769,11 +6829,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:65:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:81:fault_surface",
       "evidence": "return Err(fault(\"compiled-entry-array-duplicate-coordinate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 65,
+      "line": 81,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6781,11 +6841,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:77:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:93:fault_surface",
       "evidence": "let index = u32::try_from(index).map_err(|_| fault(\"compiled-entry-array-function-index\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 77,
+      "line": 93,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6793,23 +6853,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:82:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:98:fault_surface",
       "evidence": "return Err(fault(\"compiled-entry-array-coordinate-duplicate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 82,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/array_writes.rs:88:fault_surface",
-      "evidence": "found.ok_or_else(|| fault(\"compiled-entry-array-coordinate-missing\"))",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 88,
+      "line": 98,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11677,11 +11725,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:459:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:463:fault_surface",
       "evidence": "return Err(fault(\"function-block-membership\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 459,
+      "line": 463,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11689,11 +11737,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:470:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:474:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"block-terminator-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 470,
+      "line": 474,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11701,11 +11749,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:505:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:509:fault_surface",
       "evidence": "fault(\"array-set-unsupported\"), function.signature.name, role.wire_name(), block.id));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 505,
+      "line": 509,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11713,11 +11761,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:589:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:593:fault_surface",
       "evidence": "return Err(fault(\"ordinary-call-membership\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 589,
+      "line": 593,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11725,11 +11773,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:594:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:598:fault_surface",
       "evidence": "return Err(fault(\"ordinary-call-membership\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 594,
+      "line": 598,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11737,11 +11785,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:640:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:644:fault_surface",
       "evidence": "Err(fault(\"script-instruction-unsupported\"))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 640,
+      "line": 644,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11749,11 +11797,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:712:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:716:fault_surface",
       "evidence": "Err(fault(\"instruction-unsupported\"))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 712,
+      "line": 716,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11761,11 +11809,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:717:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:721:fault_surface",
       "evidence": "u32::try_from(value).map_err(|_| fault(reason))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 717,
+      "line": 721,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -11773,11 +11821,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:720:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:724:fault_surface",
       "evidence": "fn fault(reason: &str) -> String {",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 720,
+      "line": 724,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -17605,11 +17653,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected.rs:114:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected.rs:115:mir_return",
       "evidence": "/// object value is the `Return { value }` operand the claim stands for \u2014",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 114,
+      "line": 115,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -17641,11 +17689,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected/root_graph.rs:359:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected/root_graph.rs:431:mir_return",
       "evidence": "writer.append_terminated(builder, return_block, MirInstruction::Return { value: return_value }, &mut bindings)?;",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 359,
+      "line": 431,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -17653,11 +17701,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected/root_graph.rs:56:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ordinary_new_admission/selected/root_graph.rs:64:mir_return",
       "evidence": "MirInstruction::Return { .. }",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 56,
+      "line": 64,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18985,11 +19033,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:101:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:102:mir_return",
       "evidence": "*returned = MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 101,
+      "line": 102,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -18997,11 +19045,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:120:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:121:mir_return",
       "evidence": "physical.terminator = Some(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 120,
+      "line": 121,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19009,11 +19057,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:311:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:312:mir_return",
       "evidence": ".find(|(_, instruction)| matches!(instruction, MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 311,
+      "line": 312,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19021,11 +19069,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:314:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:315:mir_return",
       "evidence": "*instruction = MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 314,
+      "line": 315,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19033,11 +19081,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:335:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:336:mir_return",
       "evidence": "physical.terminator = Some(MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 335,
+      "line": 336,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19045,11 +19093,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:418:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:419:mir_return",
       "evidence": ".find(|(_, instruction)| matches!(instruction, MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 418,
+      "line": 419,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19057,11 +19105,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:527:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:528:mir_return",
       "evidence": "let replacement = MirInstruction::Return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 527,
+      "line": 528,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19069,11 +19117,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:555:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:556:mir_return",
       "evidence": ".filter(|instruction| matches!(instruction, MirInstruction::Return { value: Some(value) } if value == result)).count(), 1);",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 555,
+      "line": 556,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19081,11 +19129,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:98:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:99:mir_return",
       "evidence": ".find(|(_, i)| matches!(i, MirInstruction::Return { .. }))",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 98,
+      "line": 99,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19105,11 +19153,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_fresh_return.rs:334:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_fresh_return.rs:339:mir_return",
       "evidence": "MirInstruction::Return { value } => Some(value),",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 334,
+      "line": 339,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,

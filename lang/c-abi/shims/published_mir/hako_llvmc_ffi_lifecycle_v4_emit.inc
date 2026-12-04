@@ -254,7 +254,11 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       } else if (lv4_is(ins, "op", "string_residence_install")) {
         /* Validated lifecycle handoff preserves the existing handle/token pair. */
       } else if (lv4_is(ins, "op", "array_residence_release")) {
-        if (!in->native && lv4_array_result_root(&in->index[fi], lv4_u(ins, "value"), "map_field_keys")) {
+        hako_lv4_function_index* fn = !in->native ? &in->index[fi] : NULL;
+        uint32_t array = lv4_u(ins, "value");
+        hako_lv4_value* local = fn ? lv4_array_result_root(fn, array, "array_new") : NULL;
+        if ((fn && lv4_array_result_root(fn, array, "map_field_keys")) ||
+            (local && lv4_local_text_array_origin(fn, local->origin))) {
           /* Nonfallible Text End: a broken physical contract traps and never
            * manufactures a source Fault. The prior Fault frame is retained. */
           fprintf(f,

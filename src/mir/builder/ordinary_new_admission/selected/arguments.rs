@@ -27,7 +27,7 @@ pub(super) fn materialize_arguments(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
-    inherited: &[crate::mir::instruction::InvokeOperation],
+    inherited: &[crate::mir::normal_callable_semantic_package::HomeCleanupActionV1],
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
 ) -> Result<Vec<EmittedNewArgumentV1>, String> {
     validate_argument_rows_v1(site.owner(), site, arity, rows)?;

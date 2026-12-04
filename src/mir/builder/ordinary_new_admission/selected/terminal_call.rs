@@ -328,7 +328,12 @@ pub(in crate::mir::builder) fn emit_local(
     // returns the Fault, exactly as `emit_local_lexical` does for its receiver.
     let unwind = ledger.prior_home_unwind_for(relation.prior_homes())?;
     // Map Homes keep their own lane; only object Homes are unwound here.
-    if unwind.iter().any(|operation| matches!(operation, InvokeOperation::Map(_))) {
+    if unwind.iter().any(|operation| {
+        matches!(
+            operation,
+            HomeCleanupActionV1::Invoke(InvokeOperation::Map(_))
+        )
+    }) {
         return Err(freeze("local-call-prior-homes-unsupported"));
     }
     let result_kind = row.result().ok_or_else(|| freeze("direct-call-result-missing"))?;

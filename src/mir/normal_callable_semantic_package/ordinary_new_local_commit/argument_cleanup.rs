@@ -7,14 +7,14 @@ pub(in crate::mir) struct NewArgumentCleanupV1 {
     allocation: Binding,
     birth: Option<Binding>,
     continuation: BasicBlockId,
-    inherited: Box<[InvokeOperation]>,
+    inherited: Box<[HomeCleanupActionV1]>,
 }
 impl NewArgumentCleanupV1 {
     pub(in crate::mir) fn new(
         allocation: Binding,
         birth: Option<Binding>,
         continuation: BasicBlockId,
-        inherited: Box<[InvokeOperation]>,
+        inherited: Box<[HomeCleanupActionV1]>,
     ) -> Self {
         Self {
             allocation,
@@ -24,7 +24,7 @@ impl NewArgumentCleanupV1 {
         }
     }
 
-    pub(in super::super) fn inherited(&self) -> &[InvokeOperation] {
+    pub(in super::super) fn inherited(&self) -> &[HomeCleanupActionV1] {
         &self.inherited
     }
     /// Lend the same Normal acquisition prefix to the enclosing expression.
@@ -114,6 +114,7 @@ impl NewArgumentCleanupV1 {
         let pending: Vec<_> = ends
             .iter()
             .cloned()
+            .map(HomeCleanupActionV1::from)
             .chain(self.inherited.iter().cloned())
             .chain(prior)
             .collect();
@@ -213,7 +214,13 @@ impl NewArgumentCleanupV1 {
             let pending: Vec<_> = candidate
                 .iter()
                 .cloned()
-                .chain(ends[step + 1..].iter().cloned())
+                .map(HomeCleanupActionV1::from)
+                .chain(
+                    ends[step + 1..]
+                        .iter()
+                        .cloned()
+                        .map(HomeCleanupActionV1::from),
+                )
                 .chain(self.inherited.iter().cloned())
                 .chain(homes.iter().cloned())
                 .collect();

@@ -76,7 +76,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
         value: ValueId,
-        inherited: &[InvokeOperation],
+        inherited: &[HomeCleanupActionV1],
     ) -> Result<(), String> {
         let rows = self.local_commits.borrow();
         let Some(LocalCommitV1::Result(row)) = rows.get(site) else {

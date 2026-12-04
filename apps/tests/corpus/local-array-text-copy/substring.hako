@@ -1,0 +1,17 @@
+static box Main {
+  main() {
+    return Main.collect(2)
+  }
+
+  collect(n: i64): i64 {
+    local s = "kitten"
+    local out = new ArrayBox()
+    local i = 0
+    loop(i < n) {
+      local p = s.substring(0, 1)
+      out.push(p)
+      i = i + 1
+    }
+    return i
+  }
+}

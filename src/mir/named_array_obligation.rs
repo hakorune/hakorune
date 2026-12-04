@@ -116,19 +116,29 @@ pub(crate) fn validate_array_allocation(
     match allocation {
         NamedArrayAllocationRefV1::LocalValue(allocation) => {
             let mut allocation_count = 0;
-            for instruction in function
-                .blocks
-                .values()
-                .flat_map(|block| block.all_instructions())
-            {
-                if let MirInstruction::NewBox { dst, target, args } = instruction {
-                    if *dst == *allocation {
-                        if !matches!(target, ConstructionTarget::Named(name) if name == "ArrayBox")
-                            || !args.is_empty()
-                        {
-                            return Err(fault("allocation-drift"));
+            for (block, body) in &function.blocks {
+                for instruction in body.all_instructions() {
+                    match instruction {
+                        MirInstruction::NewBox { dst, target, args } if *dst == *allocation => {
+                            if !matches!(target, ConstructionTarget::Named(name) if name == "ArrayBox")
+                                || !args.is_empty()
+                            {
+                                return Err(fault("allocation-drift"));
+                            }
+                            allocation_count += 1;
                         }
-                        allocation_count += 1;
+                        MirInstruction::InvokeNormalResult { dst, invoke_block }
+                            if *dst == *allocation =>
+                        {
+                            if !matches!(function.blocks.get(invoke_block).and_then(|origin| origin.terminator.as_ref()),
+                                Some(MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew, normal_landing, .. })
+                                    if normal_landing == block)
+                            {
+                                return Err(fault("allocation-drift"));
+                            }
+                            allocation_count += 1;
+                        }
+                        _ => {}
                     }
                 }
             }

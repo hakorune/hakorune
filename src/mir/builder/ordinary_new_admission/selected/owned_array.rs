@@ -14,6 +14,7 @@ pub(in crate::mir::builder) fn emit_construction(
     if state.owner() != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
+    let text_copy = source.text_copy_source().is_some();
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.has_typed_recipe().then(|| source.descriptor());
     ledger.begin_owned_array_construction(source)?;
@@ -34,39 +35,41 @@ pub(in crate::mir::builder) fn emit_construction(
     )?
     .0
     .ok_or_else(|| freeze("owned-array-allocation-result"))?;
-    // A failed Claim has no owned-slot state. Release only its acquired outer
-    // storage, then unwind the original prior Homes in source-issued order.
-    let claim_fault = builder.next_block_id();
-    let release = MirInstruction::ArrayResidenceRelease { value: array };
-    bindings.push((claim_fault, release.clone()));
-    append_block(
-        builder,
-        claim_fault,
-        MirInstruction::Jump {
-            target: allocation_fault,
-            edge_args: None,
-        },
-        &mut bindings,
-    )?;
-    builder
-        .function_state
-        .current_function
-        .as_mut()
-        .ok_or_else(|| freeze("no-function"))?
-        .blocks
-        .get_mut(&claim_fault)
-        .expect("fresh cleanup block")
-        .add_instruction(release);
-    let claim = match (carrier_profile, descriptor) {
-        (true, None) => InvokeOperation::DynamicCarrierArray(
-            crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Claim { array },
-        ),
-        (false, Some(descriptor)) => {
-            InvokeOperation::OwnedArray(Array::Claim { array, descriptor })
-        }
-        _ => return Err(freeze("owned-array-profile-drift")),
-    };
-    super::invoke_operation::emit(builder, frame, claim, claim_fault, &mut bindings)?;
+    if !text_copy {
+        // A failed Claim has no owned-slot state. Release only its acquired outer
+        // storage, then unwind the original prior Homes in source-issued order.
+        let claim_fault = builder.next_block_id();
+        let release = MirInstruction::ArrayResidenceRelease { value: array };
+        bindings.push((claim_fault, release.clone()));
+        append_block(
+            builder,
+            claim_fault,
+            MirInstruction::Jump {
+                target: allocation_fault,
+                edge_args: None,
+            },
+            &mut bindings,
+        )?;
+        builder
+            .function_state
+            .current_function
+            .as_mut()
+            .ok_or_else(|| freeze("no-function"))?
+            .blocks
+            .get_mut(&claim_fault)
+            .expect("fresh cleanup block")
+            .add_instruction(release);
+        let claim = match (carrier_profile, descriptor) {
+            (true, None) => InvokeOperation::DynamicCarrierArray(
+                crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Claim { array },
+            ),
+            (false, Some(descriptor)) => {
+                InvokeOperation::OwnedArray(Array::Claim { array, descriptor })
+            }
+            _ => return Err(freeze("owned-array-profile-drift")),
+        };
+        super::invoke_operation::emit(builder, frame, claim, claim_fault, &mut bindings)?;
+    }
     builder
         .function_state
         .type_ctx
@@ -204,6 +207,44 @@ pub(in crate::mir::builder) fn emit_append(
         return Err(freeze("array-append/owner"));
     }
     let array = ledger.live_owned_array_append_value_v1(&source)?;
+    if let Some(evaluation) = source.text_evaluation_v1() {
+        let (value, emission) = state
+            .take_source_array_push(source.site().site(), "push", 1)?
+            .ok_or_else(|| freeze("array-append/text-core-source-missing"))?;
+        if value != array {
+            return Err(freeze("array-append/text-marker-receiver"));
+        }
+        let receiver = emission.text_append_receiver_v1()?;
+        let mut expression = super::expression_value::emit(
+            builder,
+            state,
+            ledger,
+            evaluation,
+            &mut |_, _, _, _, _, _| Err(freeze("array-append/text-source-call")),
+        )?;
+        let (invoke, continuation) = expression.finish_text_array_append(builder, array)?;
+        let function = builder
+            .function_state
+            .current_function
+            .as_mut()
+            .ok_or_else(|| freeze("no-function"))?;
+        let packet = Rc::new(EmittedOwnedArrayAppendV1::new_text(
+            source,
+            receiver,
+            expression.body,
+            invoke,
+            continuation,
+            ledger,
+            function,
+        )?);
+        let marker = emission.record_text_append_v1(Rc::clone(&packet))?;
+        ledger.record_owned_array_append_bindings_v1(
+            Rc::clone(&packet),
+            packet.original_bindings_v1().to_vec(),
+        )?;
+        function.metadata.named_array_write_obligations.push(marker);
+        return Ok(packet);
+    }
     // Receiver is evaluated before the candidate; no AST child is re-lowered.
     let receiver = state
         .take_exact_lexical_read(
@@ -301,6 +342,7 @@ pub(in crate::mir::builder) fn emit_append(
     }
     let unwind = cancellation
         .into_iter()
+        .map(HomeCleanupActionV1::from)
         .chain(ledger.owned_array_append_unwind_v1(&source)?)
         .collect();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;

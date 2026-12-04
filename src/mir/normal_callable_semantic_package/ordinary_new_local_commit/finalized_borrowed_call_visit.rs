@@ -341,11 +341,19 @@ impl FinalizedRootSourceHandoffV1 {
             )?;
             context.with_local_call_group_tree_v2(owner, |groups| {
                 for group in groups {
-                    let Some(packet) = group.initializer() else { continue; };
-                    group.validate_recorded_in_context(context, function, Some(projection))?;
-                    packet.visit_tagged_read_operands_v1(
-                        context, function, projection, &mut project_operand,
-                    )?;
+                    if let Some(packet) = group.initializer() {
+                        group.validate_recorded_in_context(context, function, Some(projection))?;
+                        packet.visit_tagged_read_operands_v1(
+                            context, function, projection, &mut project_operand,
+                        )?;
+                    } else if let Some(packet) = group.owned_array_append()
+                        .and_then(|append| append.text_expression_v1())
+                    {
+                        group.validate_recorded_in_context(context, function, Some(projection))?;
+                        packet.visit_tagged_read_operands_v1(
+                            context, function, projection, &mut project_operand,
+                        )?;
+                    }
                 }
                 Ok(())
             })

@@ -32,7 +32,14 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, from: crate::mir::resolved_semantics::BindingRefV1,
         acquisition: &OwnedExprSiteV1,
         prior: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-    ) -> Result<(crate::mir::instruction::SharedDescriptorV1, ValueId, Vec<InvokeOperation>), String> {
+    ) -> Result<
+        (
+            crate::mir::instruction::SharedDescriptorV1,
+            ValueId,
+            Vec<HomeCleanupActionV1>,
+        ),
+        String,
+    > {
         let mut matching = prior.iter().filter(|home| home.binding() == from);
         let home = matching.next().ok_or_else(|| freeze("shared-initializer/prior-home-missing"))?;
         if matching.next().is_some() { return Err(freeze("shared-initializer/prior-home-duplicate")); }
@@ -42,9 +49,14 @@ impl OrdinaryNewClaimLedgerV1 {
             if !row.end_available() || rows.get(acquisition).is_none_or(|original| !std::ptr::eq(original, row)) {
                 return Err(freeze("shared-initializer/payload-source-drift"));
             }
-            let object = row.ordinary_object().ok_or_else(|| freeze("shared-initializer/payload-not-ordinary"))?;
-            let payload = row.local().ok_or_else(|| freeze("shared-initializer/payload-not-installed"))?;
-            if !matches!(row.end_operations().as_slice(), [InvokeOperation::HomeRelease { object: actual, value }] if *actual == object && *value == payload) {
+            let object = row
+                .ordinary_object()
+                .ok_or_else(|| freeze("shared-initializer/payload-not-ordinary"))?;
+            let payload = row
+                .local()
+                .ok_or_else(|| freeze("shared-initializer/payload-not-installed"))?;
+            if !matches!(row.end_operations().as_slice(), [HomeCleanupActionV1::Invoke(InvokeOperation::HomeRelease { object: actual, value })] if *actual == object && *value == payload)
+            {
                 return Err(freeze("shared-initializer/payload-end-not-supported"));
             }
             (crate::mir::instruction::SharedDescriptorV1 { payload: object,
@@ -56,7 +68,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn prepare_shared_clone_handle_v1(
         &self, from: crate::mir::resolved_semantics::BindingRefV1, acquisition: &OwnedExprSiteV1,
         prior: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-    ) -> Result<(crate::mir::instruction::SharedDescriptorV1, ValueId, Vec<InvokeOperation>), String> {
+    ) -> Result<
+        (
+            crate::mir::instruction::SharedDescriptorV1,
+            ValueId,
+            Vec<HomeCleanupActionV1>,
+        ),
+        String,
+    > {
         let mut matching = prior.iter().filter(|home| home.binding() == from);
         let home = matching.next().ok_or_else(|| freeze("shared-clone/prior-home-missing"))?;
         if matching.next().is_some() { return Err(freeze("shared-clone/prior-home-duplicate")); }
@@ -78,7 +97,14 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1, shared_site: &OwnedExprSiteV1,
         binding: crate::mir::resolved_semantics::BindingRefV1,
         prior: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-    ) -> Result<(crate::mir::instruction::SharedDescriptorV1, ValueId, Vec<InvokeOperation>), String> {
+    ) -> Result<
+        (
+            crate::mir::instruction::SharedDescriptorV1,
+            ValueId,
+            Vec<HomeCleanupActionV1>,
+        ),
+        String,
+    > {
         use crate::mir::resolved_semantics::home_new_prefix::ResultNewPurposeV1;
         let (descriptor, payload, end) = {
             let rows = self.local_commits.borrow();
@@ -100,7 +126,7 @@ impl OrdinaryNewClaimLedgerV1 {
             (crate::mir::instruction::SharedDescriptorV1 { payload: row.object,
                 end: vec![crate::mir::instruction::ObjectEndStepV1::ReleaseOuter].into_boxed_slice() }, *result, end)
         };
-        let mut unwind = end;
+        let mut unwind: Vec<_> = end.into_iter().map(HomeCleanupActionV1::from).collect();
         unwind.extend(self.prior_home_unwind_for(prior)?);
         Ok((descriptor, payload, unwind))
     }

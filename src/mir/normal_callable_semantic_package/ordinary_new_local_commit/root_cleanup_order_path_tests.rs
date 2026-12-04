@@ -1,10 +1,19 @@
 use super::super::super::super::root_cleanup_graph::ordered_paths;
 use super::super::super::super::root_home::RootHomeExitEntry;
 use super::{origin, RootHomeCleanupOrderV1};
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
+use crate::mir::instruction::InvokeOperation;
 use crate::mir::{
     BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
     ValueId,
 };
+
+fn invoke_end(action: &HomeCleanupActionV1) -> InvokeOperation {
+    let HomeCleanupActionV1::Invoke(operation) = action else {
+        panic!("Invoke End expected");
+    };
+    operation.clone()
+}
 
 fn fixture() -> (
     RootHomeCleanupOrderV1,
@@ -47,7 +56,7 @@ fn fixture() -> (
         (
             BasicBlockId(3),
             MirInstruction::Invoke {
-                operation: full[0].operation().clone(),
+                operation: invoke_end(full[0].operation()),
                 fault_frame: ValueId(9),
                 normal_landing: BasicBlockId(2),
                 fault_landing: BasicBlockId(2),
@@ -56,7 +65,7 @@ fn fixture() -> (
         (
             BasicBlockId(4),
             MirInstruction::Invoke {
-                operation: full[1].operation().clone(),
+                operation: invoke_end(full[1].operation()),
                 fault_frame: ValueId(9),
                 normal_landing: BasicBlockId(1),
                 fault_landing: BasicBlockId(3),
@@ -119,9 +128,9 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             (BasicBlockId(3), residuals[0][0].clone()),
         ] {
             let actual = if localized {
-                let crate::mir::instruction::InvokeOperation::Map(
+                let InvokeOperation::Map(
                     crate::mir::instruction::MapInvokeOperation::End { map },
-                ) = &source
+                ) = invoke_end(&source)
                 else {
                     panic!("source End");
                 };
@@ -131,7 +140,7 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
                     },
                 )
             } else {
-                source.clone()
+                invoke_end(&source)
             };
             let MirInstruction::Invoke { operation, .. } = loop_function
                 .blocks
@@ -144,9 +153,9 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
                 panic!("Invoke");
             };
             *operation = actual.clone();
-            loans.insert(id, (source, actual));
+            loans.insert(id, (source, HomeCleanupActionV1::from(actual)));
         }
-        let mut resolve = |id, source: &crate::mir::instruction::InvokeOperation| {
+        let mut resolve = |id, source: &HomeCleanupActionV1| {
             let (original, actual) = loans.get(&id).ok_or_else(|| "foreign origin".to_owned())?;
             if original != source {
                 return Err("foreign source End".to_owned());
@@ -237,7 +246,7 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
         else {
             panic!("fault End");
         };
-        *operation = loans[&BasicBlockId(4)].1.clone();
+        *operation = invoke_end(&loans[&BasicBlockId(4)].1);
         assert!(ordered_paths::validate_to_continuation_v2(
             &loop_function,
             BasicBlockId(0),
@@ -297,8 +306,8 @@ fn root_ordered_paths_reject_normal_substitution_fault_retry_and_wrong_outcome()
             panic!("invoke")
         };
         match mutation {
-            0 => *operation = order.full()[0].operation().clone(),
-            1 => *operation = order.full()[1].operation().clone(),
+            0 => *operation = invoke_end(order.full()[0].operation()),
+            1 => *operation = invoke_end(order.full()[1].operation()),
             2 => *normal_landing = BasicBlockId(1),
             _ => unreachable!(),
         }

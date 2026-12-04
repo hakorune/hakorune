@@ -5,7 +5,7 @@
 //! issuer session. This module only co-seals those authorities; it does not
 //! select by name, issue Recipe keys, or observe MIR/physical identity.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
 use crate::mir::core_method_op::CoreMethodOp;
@@ -14,10 +14,9 @@ use crate::mir::core_method_result_kind::{
     CoreMethodManifestRowRefV2, CORE_METHOD_MANIFEST_BRAND_V2,
 };
 use crate::mir::resolved_semantics::{
-    BindingRefV1, CallableSemanticSourceLedgerView, CoreMethodHomeResultRelationV1,
-    CoreMethodInstanceTargetIssuerV1, CoreMethodInstanceTargetRejectV1,
-    ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
-    ResolvedLoopPlacementV1, ResolvedLoopRegionLookupErrorV1, ResolvedMethodCallReceiverSourceV1,
+    CallableSemanticSourceLedgerView, CoreMethodInstanceTargetIssuerV1,
+    CoreMethodInstanceTargetRejectV1, ResolvedLexicalRefV1, ResolvedLoopPlacementV1,
+    ResolvedLoopRegionLookupErrorV1, ResolvedMethodCallReceiverSourceV1,
     ResolverCoreMethodCallableContractIssuerV1, ResolverCoreMethodCallableContractRejectV1,
     SourceExprSiteV1, VerifiedResolvedMethodCallSourceV1,
     VerifiedResolverCoreMethodCallableContractV1,
@@ -95,7 +94,7 @@ pub(crate) fn issue_source_bound_core_method_calls_with_dynamic_sources_v1(
             continue;
         }
         if manifest_row.op == CoreMethodOp::StringSubstring
-            && !substring_body_source_is_text_v1(ledger, call, &rows)
+            && !receiver_has_text_evidence(ledger, call, &rows)
         {
             continue;
         }
@@ -200,7 +199,9 @@ fn index_of_has_text_evidence(
     let [needle] = call.arguments() else {
         return false;
     };
-    text_source_at(ledger, needle.site(), rows, &mut BTreeSet::new(), 0)
+    ledger.text_source_at(needle.site(), &|site| {
+        rows.get(site).map(|row| row.contract())
+    })
 }
 
 /// Bounded receiver text evidence shared by the gated placements: the
@@ -220,100 +221,10 @@ fn receiver_has_text_evidence(
     else {
         return false;
     };
-    if binding.owner() != ledger.owner()
-        || ledger.variable_ref(call.receiver_site())
-            != Some(ResolvedLexicalRefV1::Local(binding))
-        || binding_has_rebind(ledger, binding)
-    {
-        return false;
-    }
-    let Some(initializer_site) = single_initializer_site(ledger, binding) else {
-        return false;
-    };
-    text_source_at(ledger, &initializer_site, rows, &mut BTreeSet::new(), 0)
-}
-
-fn substring_body_source_is_text_v1(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-    call: &VerifiedResolvedMethodCallSourceV1,
-    rows: &BTreeMap<SourceExprSiteV1, VerifiedSourceBoundCoreMethodCallV1>,
-) -> bool {
-    receiver_has_text_evidence(ledger, call, rows)
-        || ledger.method_calls().any(|(_, parent)| {
-            lookup_core_method_result_row_v2("ArrayBox", parent.selector(), parent.arity())
-                .is_some_and(|row| row.op == CoreMethodOp::ArrayPush)
-                && parent.arguments().iter().any(|argument| {
-                    call.site()
-                        .node()
-                        .segments()
-                        .starts_with(argument.site().node().segments())
-                })
+    ledger.variable_ref(call.receiver_site()) == Some(ResolvedLexicalRefV1::Local(binding))
+        && ledger.text_source_at(call.receiver_site(), &|site| {
+            rows.get(site).map(|row| row.contract())
         })
-}
-
-fn single_initializer_site(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-    binding: BindingRefV1,
-) -> Option<SourceExprSiteV1> {
-    let mut initializers = ledger
-        .initializer_relations()
-        .filter(|row| row.binding() == binding);
-    let initializer = initializers.next()?;
-    if initializers.next().is_some() {
-        return None;
-    }
-    initializer.initializer_site().cloned()
-}
-
-fn binding_has_rebind(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-    binding: BindingRefV1,
-) -> bool {
-    ledger.assignment_targets().any(|(_, target)| {
-        matches!(target, ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding)
-    })
-}
-
-const TEXT_SOURCE_DEPTH: u32 = 8;
-
-/// Bounded text-source proof over exact resolver rows: a string literal,
-/// a `TextToCaller` contract minted at this site in the same issuance, or
-/// a local binding whose single initializer is text-producing and which
-/// is never rebound. Everything else — integers, bools, handles, unknown
-/// calls — is foreign to this family and leaves the call unarmed.
-fn text_source_at(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
-    site: &SourceExprSiteV1,
-    rows: &BTreeMap<SourceExprSiteV1, VerifiedSourceBoundCoreMethodCallV1>,
-    visited: &mut BTreeSet<BindingRefV1>,
-    depth: u32,
-) -> bool {
-    if depth > TEXT_SOURCE_DEPTH {
-        return false;
-    }
-    if matches!(
-        ledger.literal_source(site),
-        Some(ResolvedLiteralSourceV1::String(_))
-    ) {
-        return true;
-    }
-    if let Some(row) = rows.get(site) {
-        return row.contract().target().result()
-            == CoreMethodHomeResultRelationV1::TextToCaller;
-    }
-    let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(site) else {
-        return false;
-    };
-    if !visited.insert(binding) {
-        return true;
-    }
-    if binding_has_rebind(ledger, binding) {
-        return false;
-    }
-    let Some(initializer_site) = single_initializer_site(ledger, binding) else {
-        return false;
-    };
-    text_source_at(ledger, &initializer_site, rows, visited, depth + 1)
 }
 
 /// Bounded Loop placements admitted for one (op, arity) row. A member of

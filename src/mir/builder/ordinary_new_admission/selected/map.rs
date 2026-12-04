@@ -308,7 +308,7 @@ fn map_fault(
     tail: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let mut operations = vec![InvokeOperation::Map(Map::End { map })];
+    let mut operations = vec![InvokeOperation::Map(Map::End { map }).into()];
     operations.extend(ledger.map_outer_operations(site, installed)?);
     cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(operations), tail, bindings)
 }

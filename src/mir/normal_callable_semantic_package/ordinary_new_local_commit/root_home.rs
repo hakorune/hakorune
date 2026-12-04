@@ -122,6 +122,40 @@ pub(crate) enum RootHomeReleaseSubjectV1 {
     LoopTextCarrier(BindingRefV1),
 }
 
+/// Internal cleanup action lowered to existing MIR at the chosen exit.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum HomeCleanupActionV1 {
+    Invoke(InvokeOperation),
+    ArrayRelease(ValueId),
+}
+
+impl From<InvokeOperation> for HomeCleanupActionV1 {
+    fn from(operation: InvokeOperation) -> Self {
+        Self::Invoke(operation)
+    }
+}
+
+impl HomeCleanupActionV1 {
+    pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
+        match self {
+            Self::Invoke(operation) => operation.rewrite_values(rewrite),
+            Self::ArrayRelease(value) => rewrite(value),
+        }
+    }
+
+    pub(crate) fn matches_instruction(&self, instruction: &MirInstruction) -> bool {
+        match (self, instruction) {
+            (Self::Invoke(expected), MirInstruction::Invoke { operation, .. }) => {
+                expected == operation
+            }
+            (Self::ArrayRelease(expected), MirInstruction::ArrayResidenceRelease { value }) => {
+                expected == value
+            }
+            _ => false,
+        }
+    }
+}
+
 /// One source-issued root Home obligation after its existing local value has
 /// been physically bound. The source binding and explicit return stay intact;
 /// neither block identity nor an emitted instruction issues this origin.
@@ -129,7 +163,7 @@ pub(crate) enum RootHomeReleaseSubjectV1 {
 pub(crate) struct RootHomeReleaseOriginV1 {
     subject: RootHomeReleaseSubjectV1,
     exit: RootHomeExitKeyV1,
-    operation: InvokeOperation,
+    operation: HomeCleanupActionV1,
 }
 
 impl RootHomeReleaseOriginV1 {
@@ -153,7 +187,7 @@ impl RootHomeReleaseOriginV1 {
         &self.exit
     }
 
-    pub(crate) fn operation(&self) -> &InvokeOperation {
+    pub(crate) fn operation(&self) -> &HomeCleanupActionV1 {
         &self.operation
     }
 }
@@ -367,10 +401,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some((normal, _)) = self.expression_root_cleanup_v1(frame)? else {
             return Ok(false);
         };
-        Ok(
-            matches!(&continuation.1, MirInstruction::Invoke { operation, .. }
-            if normal.first().is_some_and(|origin| origin.operation() == operation)),
-        )
+        Ok(normal
+            .first()
+            .is_some_and(|origin| origin.operation().matches_instruction(&continuation.1)))
     }
 
     pub(crate) fn root_home_fault_sequences(
@@ -411,7 +444,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .map(|(binding, operation)| RootHomeReleaseOriginV1 {
                 subject: RootHomeReleaseSubjectV1::LoopTextCarrier(binding),
                 exit: exit.clone(),
-                operation,
+                operation: operation.into(),
             })
             .collect();
         if self
@@ -429,7 +462,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         call: OwnedExprSiteV1,
         prior_len: usize,
-        ends: Vec<InvokeOperation>,
+        ends: Vec<HomeCleanupActionV1>,
     ) -> Result<(), String> {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[loop-call-ends] record call={call:?} prior_len={prior_len} ends={ends:?}");
@@ -456,7 +489,7 @@ impl OrdinaryNewClaimLedgerV1 {
         call: &OwnedExprSiteV1,
         original: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
         current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        unwind: &mut Vec<InvokeOperation>,
+        unwind: &mut Vec<HomeCleanupActionV1>,
     ) -> Result<(), String> {
         let recorded = self.loop_call_text_ends.borrow();
         let Some((prior_len, ends)) = recorded.get(call) else {
@@ -488,8 +521,8 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        override_unwind: Option<&[InvokeOperation]>,
-    ) -> Result<Vec<InvokeOperation>, String> {
+        override_unwind: Option<&[HomeCleanupActionV1]>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         if current
             .iter()
             .any(|home| !frame.prior_homes().contains(home))

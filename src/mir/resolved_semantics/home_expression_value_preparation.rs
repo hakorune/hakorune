@@ -77,9 +77,37 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1;
         initial.push((0, CheckedExpressionReferenceV1::FiniteEntry { read, exclusion: None }));
     }
+    let text_append = match source.root() {
+        crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. } =>
+            locals.available_named_array_holder(call.receiver_site()).is_some_and(|holder|
+                holder.is_text_copy_v1() && holder.append_candidate(purpose_site).is_some_and(|candidate|
+                    source.nodes().first().is_some_and(|root| root.site() == candidate.site()))),
+        _ => false,
+    };
     for (node, original) in source.nodes().iter().enumerate() {
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
+        }
+        if text_append
+            && source.nodes().iter().any(|parent| {
+                parent.binary().is_some_and(|binary| {
+                    binary.operator().text_left_returns_text() && binary.rhs() == original.site()
+                })
+            })
+        {
+            if let Some((binding, root)) = crate::mir::resolved_semantics::home_new_prefix::argument_expression::entry_formal_reference(
+                input, locals, original.site())
+            {
+                use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, CheckedExpressionReferenceV1};
+                if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = actuals(purpose_site,
+                    BorrowedCallActualRequestV1::DynamicEntryRead {
+                        input, plan: &source, read: original.site(), binding, root, integer_order: None,
+                    })?
+                {
+                    initial.push((node, CheckedExpressionReferenceV1::DynamicEntry(read)));
+                    continue;
+                }
+            }
         }
         let Some((binding, root)) =
             crate::mir::resolved_semantics::home_new_prefix::argument_expression::text_reference(

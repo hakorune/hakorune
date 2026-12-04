@@ -41,3 +41,22 @@ static int lv4_field_array_readable(const hako_lv4_input* in,
   return lv4_field_borrow_suffix(fn, lv4_u(array->definition_block, "id"), born, base, object, field) &&
       lv4_field_borrow_suffix(fn, use, born, base, object, field);
 }
+
+/* A checked Text append distinguishes a local Array from an empty provider
+ * allocation. Only its exact allocation origin can enter this storage state.
+ * All copy, read, mutation and End paths below still require that origin live. */
+static int lv4_local_text_array_origin(hako_lv4_function_index* fn, ptrdiff_t origin) {
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+    if (!hako_physical_array_text_append(op)) continue;
+    hako_lv4_value* root = lv4_array_result_root(fn, lv4_u(op, "array"), "array_new");
+    if (root && root->origin == origin) return 1;
+  }
+  return 0;
+}
+
+static int lv4_local_text_array_live(hako_lv4_function_index* fn, uint32_t id,
+    const hako_lv4_state* state) {
+  hako_lv4_value* root = lv4_array_result_root(fn, id, "array_new");
+  return root && state[root->origin] == LV4_LOCAL_TEXT_ARRAY_LIVE;
+}

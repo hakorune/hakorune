@@ -51,6 +51,10 @@ impl OwnedArrayLocalProgress {
             _ => None,
         }
     }
+    pub(super) fn text_copy_local(&self) -> Option<ValueId> {
+        self.source.text_copy_source()?;
+        self.local()
+    }
     pub(super) fn local(&self) -> Option<ValueId> {
         match self.progress {
             Progress::Emitted {
@@ -106,15 +110,18 @@ impl OwnedArrayLocalProgress {
             _ => Err(freeze("owned-array-unchecked")),
         }
     }
-    pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, InvokeOperation)]> {
+    pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
-        let operation = if self.source.uses_dynamic_carrier_array_abi() {
-            InvokeOperation::DynamicCarrierArray(CarrierArray::End { array })
+        let operation = if self.source.text_copy_source().is_some() {
+            HomeCleanupActionV1::ArrayRelease(array)
+        } else if self.source.uses_dynamic_carrier_array_abi() {
+            InvokeOperation::DynamicCarrierArray(CarrierArray::End { array }).into()
         } else {
             InvokeOperation::OwnedArray(Array::End {
                 array,
                 descriptor: self.descriptor(),
             })
+            .into()
         };
         Box::new([(RootHomeReleaseSubjectV1::Binding(self.binding()), operation)])
     }
@@ -125,7 +132,8 @@ impl OrdinaryNewClaimLedgerV1 {
             .borrow()
             .values()
             .any(|r| r.owner() == site.owner() && r.construction() == site.site())
-            || self.named_dynamic_carrier_array_source_v1(site).is_some()
+            || self.named_append_array_source_v1(site, false).is_some()
+            || self.named_append_array_source_v1(site, true).is_some()
             || self.named_empty_transfer_array_source_v1(site).is_some()
     }
     pub(crate) fn owned_array_initializer_matches(
@@ -137,9 +145,10 @@ impl OrdinaryNewClaimLedgerV1 {
         matches!(self.local_commits.borrow().get(site), Some(LocalCommitV1::OwnedArray(row))
             if row.binding() == binding && row.initializer() == Some(value))
     }
-    fn named_dynamic_carrier_array_source_v1(
+    fn named_append_array_source_v1(
         &self,
         site: &OwnedExprSiteV1,
+        text_copy: bool,
     ) -> Option<(
         NamedArrayHolderSourceLoanV1,
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
@@ -153,7 +162,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 source, prefix,
             } if source.binding().owner() == site.owner()
                 && source.construction().site() == site.site()
-                && source.is_dynamic_carrier_append_only_v1()
+                && (if text_copy { source.is_text_copy_v1() } else { source.is_dynamic_carrier_append_only_v1() })
                 && prefix.is_ok() => Some((source.clone(), prefix.as_ref().ok()?.clone())),
             _ => None,
         });
@@ -201,7 +210,10 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        if let Some((source, _)) = self.named_dynamic_carrier_array_source_v1(site) {
+        if let Some((source, _)) = self.named_append_array_source_v1(site, true) {
+            return PreparedOwnedArrayConstructionV1::for_text_copy_v1(source, relation).map(Some);
+        }
+        if let Some((source, _)) = self.named_append_array_source_v1(site, false) {
             return PreparedOwnedArrayConstructionV1::for_dynamic_carrier_v1(source, relation).map(Some);
         }
         let Some((source, _)) = self.named_empty_transfer_array_source_v1(site) else {
@@ -214,9 +226,16 @@ impl OrdinaryNewClaimLedgerV1 {
         source: PreparedOwnedArrayConstructionV1,
     ) -> Result<(), String> {
         let site = source.site();
-        if let Some(carrier) = source.dynamic_carrier_source() {
+        if let Some(text) = source.text_copy_source() {
             if self
-                .named_dynamic_carrier_array_source_v1(&site)
+                .named_append_array_source_v1(&site, true)
+                .is_none_or(|(original, _)| original != *text)
+            {
+                return Err(freeze("owned-array-foreign-text-source"));
+            }
+        } else if let Some(carrier) = source.dynamic_carrier_source() {
+            if self
+                .named_append_array_source_v1(&site, false)
                 .is_none_or(|(original, _)| original != *carrier)
             {
                 return Err(freeze("owned-array-foreign-carrier-source"));
@@ -256,16 +275,19 @@ impl OrdinaryNewClaimLedgerV1 {
     fn owned_array_construction_unwind_for(
         &self,
         source: &PreparedOwnedArrayConstructionV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         // The original New prefix is already newest-first. The existing lender
         // consumes oldest-first live sets and reverses exactly once.
-        let prior_homes: Vec<_> = if source.dynamic_carrier_source().is_some() {
-            let Some((original, prefix)) =
-                self.named_dynamic_carrier_array_source_v1(&source.site())
+        let append = source
+            .text_copy_source()
+            .or_else(|| source.dynamic_carrier_source());
+        let prior_homes: Vec<_> = if let Some(append) = append {
+            let Some((original, prefix)) = self
+                .named_append_array_source_v1(&source.site(), source.text_copy_source().is_some())
             else {
                 return Err(freeze("owned-array-carrier-prefix-missing"));
             };
-            if Some(&original) != source.dynamic_carrier_source() {
+            if &original != append {
                 return Err(freeze("owned-array-carrier-prefix-drift"));
             }
             prefix.prior_homes().to_vec()
@@ -295,7 +317,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn owned_array_construction_unwind(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let rows = self.local_commits.borrow();
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(site) else {
             return Err(freeze("owned-array-progress-missing"));
@@ -372,7 +394,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     fault_landing,
                 } if matches!(operation,
                     InvokeOperation::OwnedArray(Array::Claim { array: actual, descriptor })
-                        if !row.source.uses_dynamic_carrier_array_abi()
+                        if row.source.has_typed_recipe()
                             && actual == array && *descriptor == row.descriptor())
                     || matches!(operation,
                     InvokeOperation::DynamicCarrierArray(CarrierArray::Claim { array: actual })
@@ -391,24 +413,31 @@ impl OrdinaryNewClaimLedgerV1 {
                         | InvokeOperation::DynamicCarrierArray(CarrierArray::Claim { .. }),
                     ..
                 } => {
-                    if claim.is_some() {
-                        return Err(freeze("owned-array-claim-drift"));
-                    }
+                    return Err(freeze("owned-array-claim-drift"));
                 }
                 _ => {}
             }
         }
         let (origin, frame, acquired, allocation_fault) =
             allocation.ok_or_else(|| freeze("owned-array-allocation-missing"))?;
-        let (claim_origin, claim_frame, _claimed, claim_fault) =
-            claim.ok_or_else(|| freeze("owned-array-claim-missing"))?;
-        if acquired != claim_origin || frame != claim_frame || bindings.iter().filter(|(block, i)| matches!(i,
+        if bindings.iter().filter(|(block, i)| matches!(i,
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *block == acquired && *invoke_block == origin && dst == array)).count() != 1 {
             return Err(freeze("owned-array-normal-projection-drift"));
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
-        check_fault_chain(bindings, claim_fault, frame, Some(*array), &expected)?;
+        if row.source.text_copy_source().is_some() {
+            if claim.is_some() {
+                return Err(freeze("owned-array-claim-drift"));
+            }
+        } else {
+            let (claim_origin, claim_frame, _, claim_fault) =
+                claim.ok_or_else(|| freeze("owned-array-claim-missing"))?;
+            if acquired != claim_origin || frame != claim_frame {
+                return Err(freeze("owned-array-normal-projection-drift"));
+            }
+            check_fault_chain(bindings, claim_fault, frame, Some(*array), &expected)?;
+        }
         Ok(())
     }
 }
@@ -419,7 +448,7 @@ pub(super) fn check_fault_chain(
     mut at: BasicBlockId,
     frame: ValueId,
     unclaimed: Option<ValueId>,
-    expected: &[InvokeOperation],
+    expected: &[HomeCleanupActionV1],
 ) -> Result<(), String> {
     // The common root writer gives each cleanup outcome its own Jump landing.
     // Follow only recorded empty forwarding blocks, then compare the common
@@ -470,16 +499,27 @@ pub(super) fn check_fault_chain(
             .filter(|(b, _)| *b == at)
             .map(|(_, i)| i)
             .collect();
-        let [MirInstruction::Invoke {
-            operation,
+        if let [release @ MirInstruction::ArrayResidenceRelease { .. }, MirInstruction::Jump {
+            target,
+            edge_args: None,
+        }] = block.as_slice()
+        {
+            if !expected.matches_instruction(release) {
+                return Err(freeze("owned-array-unwind-step"));
+            }
+            at = *target;
+            continue;
+        }
+        let [invoke @ MirInstruction::Invoke {
             fault_frame,
             normal_landing,
             fault_landing,
+            ..
         }] = block.as_slice()
         else {
             return Err(freeze("owned-array-unwind-step"));
         };
-        if operation != expected
+        if !expected.matches_instruction(invoke)
             || *fault_frame != frame
             || skip(*normal_landing)? != skip(*fault_landing)?
         {
@@ -522,10 +562,10 @@ impl OrdinaryNewClaimLedgerV1 {
             return self.live_owned_array_recipe_value_v1(recipe);
         }
         let observation = source
-            .dynamic_carrier_observation()
+            .append_observation_v1()
             .ok_or_else(|| freeze("owned-array-append-source-missing"))?;
         let current = self
-            .named_dynamic_carrier_array_append_v1(source.site())?
+            .named_append_array_observation_v1(source.site())?
             .ok_or_else(|| freeze("owned-array-append-source-missing"))?;
         if &current != observation {
             return Err(freeze("owned-array-append-source-drift"));
@@ -553,7 +593,12 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(&construction) else {
             return Err(freeze("owned-array-holder-not-claimed"));
         };
-        if row.source.dynamic_carrier_source() != Some(holder) {
+        if row
+            .source
+            .dynamic_carrier_source()
+            .or_else(|| row.source.text_copy_source())
+            != Some(holder)
+        {
             return Err(freeze("owned-array-holder-drift"));
         }
         row.local()
@@ -570,11 +615,9 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Ok(true);
         }
-        Ok(self
-            .named_dynamic_carrier_array_append_v1(site)?
-            .is_some())
+        Ok(self.named_append_array_observation_v1(site)?.is_some())
     }
-    pub(crate) fn named_dynamic_carrier_array_append_v1(
+    pub(crate) fn named_append_array_observation_v1(
         &self,
         site: &OwnedExprSiteV1,
     ) -> Result<
@@ -592,7 +635,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
                     source, call, ..
                 } if call == site && source.binding().owner() == site.owner()
-                    && source.is_dynamic_carrier_append_only_v1())
+                    && (source.is_text_copy_v1() || source.is_dynamic_carrier_append_only_v1()))
         });
         let Some(observation) = matches.next() else {
             return Ok(None);
@@ -625,7 +668,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn owned_array_append_unwind_v1(
         &self,
         source: &crate::mir::normal_callable_semantic_package::OwnedArrayAppendSourceLoanV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         self.live_owned_array_append_value_v1(source)?;
         // All Call/Append inputs retain acquisition order. The existing unwind
         // owner alone converts that source order to newest-first execution.
@@ -682,7 +725,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         call: &OwnedExprSiteV1,
         read: &crate::mir::normal_callable_semantic_package::OwnedArrayReadSourceLoanV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let observation = self
             .lexical_i64_call_source(call)
             .ok_or_else(|| freeze("owned-array-read-call-source-missing"))?;

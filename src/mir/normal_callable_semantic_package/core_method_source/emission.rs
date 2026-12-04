@@ -4,6 +4,7 @@ use super::SelectedSourceCoreMethodCallV1;
 use crate::mir::named_array_obligation::{
     fault, validate_physical_marker, NamedArrayAllocationRefV1, NamedArrayWriteMarkerV1,
 };
+use crate::mir::normal_callable_semantic_package::EmittedOwnedArrayAppendV1;
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, NamedArrayRequirementV1, SourceExprSiteV1,
 };
@@ -31,6 +32,7 @@ impl NamedArrayWriteSourceV1 {
 pub(crate) struct EmittedNamedArrayWriteV1 {
     source: NamedArrayWriteSourceV1,
     marker: NamedArrayWriteMarkerV1,
+    checked_local: Option<std::rc::Rc<EmittedOwnedArrayAppendV1>>,
     checked: Option<std::rc::Rc<crate::mir::normal_callable_semantic_package::EmittedFieldArrayAppendV1>>,
 }
 
@@ -112,17 +114,20 @@ impl NamedArrayEmissionDraftV1 {
             return Err(fault("write-source-mismatch"));
         }
         let allocation = self.allocation.clone();
-        Ok(EmittedNamedArrayRequirementV1::Write(EmittedNamedArrayWriteV1 {
-            source: NamedArrayWriteSourceV1::Selected(self.source),
-            checked: None,
-            marker: NamedArrayWriteMarkerV1 {
-                owner,
-                allocation,
-                receiver,
-                argument: crate::mir::instruction::ArrayElementWriteValueV1::Scalar(argument),
-                write,
+        Ok(EmittedNamedArrayRequirementV1::Write(
+            EmittedNamedArrayWriteV1 {
+                source: NamedArrayWriteSourceV1::Selected(self.source),
+                checked_local: None,
+                checked: None,
+                marker: NamedArrayWriteMarkerV1 {
+                    owner,
+                    allocation,
+                    receiver,
+                    argument: crate::mir::instruction::ArrayElementWriteValueV1::Scalar(argument),
+                    write,
+                },
             },
-        }))
+        ))
     }
 }
 
@@ -134,6 +139,15 @@ impl EmittedNamedArrayWriteV1 {
     ) -> bool {
         self.checked.as_ref().is_some_and(|original| std::ptr::eq(original.as_ref(), packet))
     }
+    pub(in crate::mir) fn borrows_checked_local_append_v1(
+        &self,
+        packet: &EmittedOwnedArrayAppendV1,
+    ) -> bool {
+        self.checked_local
+            .as_ref()
+            .is_some_and(|original| std::ptr::eq(original.as_ref(), packet))
+    }
+
     /// Compare the original residence loan without issuing a replacement.
     pub(in crate::mir) fn borrows_field_residence_v1(
         &self, requirement: &std::rc::Rc<crate::mir::resolved_semantics::NamedArrayFieldResidenceRequirementV1>,
@@ -166,16 +180,39 @@ impl EmittedNamedArrayWriteV1 {
         packet: std::rc::Rc<crate::mir::normal_callable_semantic_package::EmittedFieldArrayAppendV1>,
     ) -> Result<EmittedNamedArrayRequirementV1, String> {
         let source = packet.source();
-        let frame = source.text_frame().ok_or_else(|| fault("checked-source-mismatch"))?;
-        let crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::ArrayElementWrite {
-            site_id, receiver, value: value @ crate::mir::instruction::ArrayElementWriteValueV1::Text(_), .. }, .. } = &packet.invoke_binding().1
-            else { return Err(fault("checked-source-mismatch")) };
-        let marker = NamedArrayWriteMarkerV1 { owner: source.site().owner(),
-            allocation: NamedArrayAllocationRefV1::FieldResidence { field: frame.source().field(),
-                provider_caller: frame.source().provider().clone(), provider_site: frame.source().provider_site().clone() },
-            receiver: *receiver, argument: value.clone(), write: *site_id };
-        Ok(EmittedNamedArrayRequirementV1::Write(Self { source: NamedArrayWriteSourceV1::FieldAppend(source.clone()),
-            marker, checked: Some(packet) }))
+        let frame = source
+            .text_frame()
+            .ok_or_else(|| fault("checked-source-mismatch"))?;
+        let crate::mir::MirInstruction::Invoke {
+            operation:
+                crate::mir::instruction::InvokeOperation::ArrayElementWrite {
+                    site_id,
+                    receiver,
+                    value: value @ crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
+                    ..
+                },
+            ..
+        } = &packet.invoke_binding().1
+        else {
+            return Err(fault("checked-source-mismatch"));
+        };
+        let marker = NamedArrayWriteMarkerV1 {
+            owner: source.site().owner(),
+            allocation: NamedArrayAllocationRefV1::FieldResidence {
+                field: frame.source().field(),
+                provider_caller: frame.source().provider().clone(),
+                provider_site: frame.source().provider_site().clone(),
+            },
+            receiver: *receiver,
+            argument: value.clone(),
+            write: *site_id,
+        };
+        Ok(EmittedNamedArrayRequirementV1::Write(Self {
+            source: NamedArrayWriteSourceV1::FieldAppend(source.clone()),
+            marker,
+            checked_local: None,
+            checked: Some(packet),
+        }))
     }
 
     pub(crate) fn marker(&self) -> NamedArrayWriteMarkerV1 {
@@ -196,7 +233,14 @@ impl EmittedNamedArrayWriteV1 {
         if function.signature.name != symbol {
             return Err(fault("physical-caller-drift"));
         }
-        if let Some(packet) = &self.checked {
+        if let Some(packet) = &self.checked_local {
+            packet.validate_text_marker_v1(function, &self.marker)?;
+            crate::mir::named_array_obligation::validate_array_allocation(
+                module,
+                function,
+                &self.marker.allocation,
+            )?;
+        } else if let Some(packet) = &self.checked {
             if !self.borrows_append_source_v1(packet.source()) { return Err(fault("checked-source-mismatch")); }
             packet.validate_marker(function, &self.marker)?;
             crate::mir::named_array_obligation::validate_array_allocation(module, function, &self.marker.allocation)?;
@@ -403,6 +447,57 @@ impl NamedArrayWriteEmissionPortV1 {
         let receiver = draft.receiver_read.as_ref().ok_or_else(|| fault("receiver-read-missing"))?;
         Ok((source, std::rc::Rc::clone(receiver)))
     }
+    pub(crate) fn text_append_receiver_v1(
+        &self,
+    ) -> Result<std::rc::Rc<crate::mir::builder::ExactLexicalReadV1>, String> {
+        let state = self.0.borrow();
+        let WriteState::Pending(draft) = &*state else {
+            return Err(fault("duplicate-physical-write"));
+        };
+        if !matches!(
+            draft.source.contract().named_array_requirement(),
+            Some(NamedArrayRequirementV1::Construction(_))
+        ) {
+            return Err(fault("checked-source-mismatch"));
+        }
+        draft
+            .receiver_read
+            .clone()
+            .ok_or_else(|| fault("receiver-read-missing"))
+    }
+
+    pub(crate) fn record_text_append_v1(
+        &self,
+        packet: std::rc::Rc<EmittedOwnedArrayAppendV1>,
+    ) -> Result<NamedArrayWriteMarkerV1, String> {
+        let mut state = self.0.borrow_mut();
+        let WriteState::Pending(draft) = std::mem::replace(&mut *state, WriteState::Taken) else {
+            return Err(fault("duplicate-physical-write"));
+        };
+        let Some(NamedArrayRequirementV1::Construction(source)) =
+            draft.source.contract().named_array_requirement()
+        else {
+            return Err(fault("checked-source-mismatch"));
+        };
+        let NamedArrayAllocationRefV1::LocalValue(allocation) = draft.allocation else {
+            return Err(fault("allocation-ref-mismatch"));
+        };
+        let receiver = draft
+            .receiver_read
+            .as_ref()
+            .ok_or_else(|| fault("receiver-read-missing"))?;
+        let marker = packet.text_marker_v1(source, receiver, allocation)?;
+        *state = WriteState::Emitted(EmittedNamedArrayRequirementV1::Write(
+            EmittedNamedArrayWriteV1 {
+                source: NamedArrayWriteSourceV1::Selected(draft.source),
+                marker: marker.clone(),
+                checked_local: Some(packet),
+                checked: None,
+            },
+        ));
+        Ok(marker)
+    }
+
     pub(crate) fn record_write(
         &self,
         write: ArrayWriteSiteId,

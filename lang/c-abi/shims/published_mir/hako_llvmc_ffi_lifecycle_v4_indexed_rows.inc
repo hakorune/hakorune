@@ -5,7 +5,8 @@ static int lv4_handle_alias_readable(const hako_lv4_input* in,
     uint32_t use) {
   return lv4_nullable_field_loan_readable(in, fn, value->id, state, use, 0, 0) ||
       lv4_owned_array_holder_live(fn, value->id, state) ||
-      lv4_carrier_array_holder_live(fn, value->id, state);
+      lv4_carrier_array_holder_live(fn, value->id, state) ||
+      lv4_local_text_array_live(fn, value->id, state);
 }
 
 /* A Normal result remains readable only for the exact live carrier origin. */
@@ -80,6 +81,11 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
     } else if (lv4_is(ins, "op", "array_residence_release")) {
       hako_lv4_value* root = lv4_array_result_root(fn, lv4_u(ins, "value"), "script_arguments_new");
       if (!root) root = lv4_array_result_root(fn, lv4_u(ins, "value"), "map_field_keys");
+      if (!root && lv4_local_text_array_live(fn, lv4_u(ins, "value"), state)) {
+        root = lv4_array_result_root(fn, lv4_u(ins, "value"), "array_new");
+        state[root->origin] = 0;
+        continue;
+      }
       if (!root) {
         root = lv4_owned_array_root(fn, lv4_u(ins, "value"));
         if (!root || (!lv4_owned_array_claim(fn, root) &&
@@ -291,7 +297,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
                   ? state[value->origin] != LV4_DYNAMIC_CARRIER_LIVE
                   : value->kind == LV4_SHARED_BORROW
                       ? state[value->origin] != LV4_SHARED_BORROW_LIVE
-                  : state[value->origin] != LV4_LIVE))) return 0;
+                  : state[value->origin] != LV4_LIVE && !lv4_local_text_array_live(fn, value->id, state)))) return 0;
       if (value->kind == LV4_MIXED_OBJECT &&
           !lv4_mixed_result_readable(in, fn, value, state, lv4_u(block, "id"))) return 0;
       if (value->kind == LV4_BORROWED_OBJECT &&

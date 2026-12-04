@@ -54,8 +54,11 @@ pub(in crate::mir::builder) fn emit(
 }
 
 /// Sole checked field-Push/cleanup graph for both source argument kinds.
-fn emit_push(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
-    operations: Vec<InvokeOperation>, pinned_receiver: ValueId,
+fn emit_push(
+    builder: &mut MirBuilder,
+    state: &mut CallableSemanticLoweringState,
+    operations: Vec<HomeCleanupActionV1>,
+    pinned_receiver: ValueId,
     payload: crate::mir::instruction::ArrayElementWriteValueV1,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<((BasicBlockId, MirInstruction), (BasicBlockId, MirInstruction), Vec<(BasicBlockId, MirInstruction)>), String> {

@@ -1,0 +1,15 @@
+static box Main {
+  main() {
+    return Main.collect(2)
+  }
+
+  collect(n: i64): i64 {
+    local out = new ArrayBox()
+    local i = 0
+    loop(i < n) {
+      out.push("k" + i)
+      i = i + 1
+    }
+    return i
+  }
+}

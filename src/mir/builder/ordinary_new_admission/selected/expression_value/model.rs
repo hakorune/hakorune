@@ -21,7 +21,7 @@ pub(in crate::mir) struct EmittedExpressionBodyV1 {
     pub(in crate::mir) reference_reads:
         std::collections::BTreeMap<usize, ExpressionReferenceReadV1>,
     pub(in crate::mir) temporaries: Vec<(usize, ExpressionOwnedTemporaryV1)>,
-    pub(in crate::mir) homes: Vec<InvokeOperation>,
+    pub(in crate::mir) homes: Vec<HomeCleanupActionV1>,
     pub(in crate::mir) fault_frame: Option<ValueId>,
     pub(in crate::mir) entry: Option<Binding>,
     pub(in crate::mir) inline_range: Option<(BasicBlockId, usize, usize, bool)>,

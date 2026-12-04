@@ -85,7 +85,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
-    source: &super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1,
+    source: Option<&super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1>,
+    core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
 ) -> Result<
@@ -101,11 +102,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
             "[freeze:contract][array-holder/source-membership]".into(),
         ));
     }
-    if let Some(loan) = source
-        .named_array_holder_source_v1(site, binding, true)
-        .map_err(&refuse)?
-    {
-        return Ok(Some(loan));
+    if let Some(source) = source {
+        if let Some(loan) = source
+            .named_array_holder_source_v1(site, binding, true)
+            .map_err(&refuse)?
+        {
+            return Ok(Some(loan));
+        }
     }
     let Some(brands) = brands else {
         return Ok(None);
@@ -164,6 +167,10 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
             batch.ordinary_box_coverage(),
             brands,
             body_shape,
+            &|call| match core_methods?.get(call)?.contract().named_array_requirement()? {
+                crate::mir::resolved_semantics::NamedArrayRequirementV1::Construction(requirement) => Some(requirement),
+                _ => None,
+            },
         ) {
             Ok(source) if source.has_appends() => {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(

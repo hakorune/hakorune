@@ -162,6 +162,90 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.expression_source().initializers()
     }
 
+    /// Text on Normal completion, using this owner's original expression rows.
+    /// The operand contracts and lifetime are discharged during evaluation.
+    pub(crate) fn text_source_at<'row>(
+        &self,
+        site: &SourceExprSiteV1,
+        core_method: &impl Fn(
+            &SourceExprSiteV1,
+        )
+            -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+    ) -> bool {
+        self.text_source_reaches(site, core_method, &mut Default::default())
+            .unwrap_or(false)
+    }
+
+    fn text_source_reaches<'row>(
+        &self,
+        site: &SourceExprSiteV1,
+        core_method: &impl Fn(
+            &SourceExprSiteV1,
+        )
+            -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+        visiting: &mut std::collections::BTreeSet<BindingRefV1>,
+    ) -> Option<bool> {
+        use super::source_value_flow::SourceValueOriginV1;
+        use super::{CoreMethodHomeResultRelationV1, ResolvedLiteralSourceV1};
+
+        if !self.source_site_inventory().contains_expression(site) {
+            return None;
+        }
+        if let Some(value) = self.literal_source(site) {
+            return Some(matches!(value, ResolvedLiteralSourceV1::String(_)));
+        }
+        if let Some(contract) = core_method(site) {
+            return Some(
+                contract.owner() == self.owner()
+                    && contract.call_site() == site
+                    && contract.result_site() == site
+                    && self
+                        .method_call_source_v1(site)
+                        .is_some_and(|source| std::sync::Arc::ptr_eq(source, contract.source()))
+                    && contract.target().result() == CoreMethodHomeResultRelationV1::TextToCaller,
+            );
+        }
+        if let Some(binary) = self.binary_source(site) {
+            let [left, right] =
+                crate::mir::resolved_value_profile::expression_children::binary_children_v1(
+                    site, binary,
+                )?;
+            return Some(
+                binary.operator().text_left_returns_text()
+                    && self.source_site_inventory().contains_expression(right)
+                    && self.text_source_reaches(left, core_method, visiting)?,
+            );
+        }
+
+        let ResolvedLexicalRefV1::Local(binding) = self.variable_ref(site)? else {
+            return None;
+        };
+        if !self.uncaptured_binding(binding)
+            || self.assignment_targets().any(|(_, target)| {
+                matches!(target,
+                ResolvedAssignmentTargetV1::BindingRebind(assigned) if *assigned == binding)
+            })
+            || !visiting.insert(binding)
+        {
+            return None;
+        }
+        let result = (|| {
+            let expressions = self.function.expression_source();
+            let initializer = expressions.sole_initializer(binding)?.initializer_site()?;
+            let flow = expressions.value_flow()?;
+            let value = flow.read(site, binding)?;
+            let SourceValueOriginV1::Expression(origin) = flow.origin(value)? else {
+                return None;
+            };
+            if origin != initializer {
+                return None;
+            }
+            self.text_source_reaches(initializer, core_method, visiting)
+        })();
+        visiting.remove(&binding);
+        result
+    }
+
     #[cfg(test)]
     pub(crate) fn conditional_expression_sources(
         &self,

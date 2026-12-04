@@ -119,11 +119,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     {
                         return Err(freeze("root-exit-origin-drift"));
                     }
-                    if !matches!(
-                        &emitted.instruction,
-                        MirInstruction::Invoke { operation, .. }
-                            if operation == emitted.origin.operation()
-                    ) {
+                    if !emitted
+                        .origin
+                        .operation()
+                        .matches_instruction(&emitted.instruction)
+                    {
                         return Err(freeze("root-exit-operation-drift"));
                     }
                     if bindings
@@ -143,13 +143,9 @@ impl OrdinaryNewClaimLedgerV1 {
                         None => (emitted.block, emitted.instruction.clone()),
                     };
                     if !function.blocks.get(&actual_block).is_some_and(|block| {
-                        block.all_instructions().any(|actual| {
-                            matches!(
-                                actual,
-                                MirInstruction::Invoke { operation, .. }
-                                    if operation == emitted.origin.operation()
-                            )
-                        })
+                        block
+                            .all_instructions()
+                            .any(|actual| emitted.origin.operation().matches_instruction(actual))
                     }) {
                         return Err(freeze("root-exit-operation-drift"));
                     }

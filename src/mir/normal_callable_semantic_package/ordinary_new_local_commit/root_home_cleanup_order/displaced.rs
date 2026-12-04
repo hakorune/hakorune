@@ -1,13 +1,13 @@
 //! Order the ended Home and its replacement in an expression exit.
-use super::{freeze, InvokeOperation};
+use super::freeze;
 
 /// `normal` selects the temporary Ends out of the acquired Fault sequence.
 /// Give the displaced Home the first Normal End, preserving the Fault
 /// residuals for that End itself and for every later temporary End.
-pub(crate) fn order_displaced_home_v2(
-    full: &mut Vec<InvokeOperation>,
+pub(crate) fn order_displaced_home_v2<T: Clone + PartialEq>(
+    full: &mut Vec<T>,
     normal: &mut Vec<usize>,
-    old: &InvokeOperation,
+    old: &T,
     replacement_installed: bool,
 ) -> Result<Option<Vec<Vec<usize>>>, String> {
     let index = full.iter().position(|operation| operation == old)
@@ -37,8 +37,8 @@ pub(crate) fn order_displaced_home_v2(
 /// displaced Home's slot among those homes. A Fault of the displaced End itself
 /// keeps acquisition order (replacement first); once it succeeded, the
 /// replacement holds the displaced slot, so younger homes unwind before it.
-fn replacement_fault_residuals(
-    full: &mut Vec<InvokeOperation>,
+fn replacement_fault_residuals<T: Clone>(
+    full: &mut Vec<T>,
     normal_len: usize,
     old_position: usize,
 ) -> Result<Vec<Vec<usize>>, String> {

@@ -8,7 +8,7 @@ pub(super) fn emit_string_value(
     node: usize,
     fault_frame: ValueId,
     temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
-    homes: &[InvokeOperation],
+    homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
 ) -> Result<Operand, String> {
     let (value, result) = emit_string_operation_v1(
@@ -39,7 +39,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_string_ope
     node: usize,
     fault_frame: ValueId,
     temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
-    homes: &[InvokeOperation],
+    homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
 ) -> Result<(ValueId, crate::mir::instruction::InvokeNormalResultKind), String> {
     let pending = FaultCleanupPlanV1::pending(temporaries, homes)?;
@@ -283,7 +283,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_dynamic_wi
     operation: InvokeOperation,
     fault_frame: ValueId,
     ends: Vec<InvokeOperation>,
-    unwind: Vec<InvokeOperation>,
+    unwind: Vec<HomeCleanupActionV1>,
     bindings: &mut Vec<Binding>,
 ) -> Result<(ValueId, [Binding; 2], Option<(BasicBlockId, Vec<Binding>)>), String> {
     use crate::mir::instruction::InvokeNormalResultKind as Kind;
@@ -304,7 +304,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_dynamic_wi
     let normal = writer.reserve_block(builder)?;
     let continuation = writer.reserve_block(builder)?;
     let plan = FaultCleanupPlanV1::operation(
-        ends, &[InvokeOperation::DynamicCarrierEnd { carrier: value }], unwind,
+        ends,
+        &[InvokeOperation::DynamicCarrierEnd { carrier: value }.into()],
+        unwind,
     )?;
     plan.reject_duplicate_acquisition()?;
     let graph = root_graph::emit_cleanup_suffixes_with_writer(

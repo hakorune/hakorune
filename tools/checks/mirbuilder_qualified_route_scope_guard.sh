@@ -261,7 +261,7 @@ rg -q 'non_resident_get_stays_unarmed' "$CORE_METHOD_PACKAGE_TESTS"
 # reuses the existing Integer consumer mapping.
 SOURCE_ISSUER="$ROOT_DIR/src/mir/source_call_target/core_method.rs"
 rg -q 'fn index_of_has_text_evidence' "$SOURCE_ISSUER"
-rg -q 'fn text_source_at' "$SOURCE_ISSUER"
+rg -q 'fn text_source_at' "$ROOT_DIR/src/mir/resolved_semantics/callable_source_ledger.rs"
 rg -q 'TextParameter' "$CORE_METHOD_TARGET"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$SOURCE_ISSUER"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$CONTRACT_ISSUER"
