@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-mimalloc-abandoned-heap-stress-nyrt-plugin-loadset-smaller-default-set-evidence"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-229-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-SMALLER-DEFAULT-SET-EVIDENCE.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-228-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-CLOSEOUT.md"
@@ -53,7 +54,7 @@ python3 "$RUNNER" \
   --warmup-count 1 \
   --workload representative-small-block-v0 \
   --hako-runtime-config empty \
-  --allow-ldconfig-discovery >/dev/null
+  --c-library "$library_path" >/dev/null
 
 python3 "$RUNNER" \
   --out "$root_out" \
@@ -61,7 +62,7 @@ python3 "$RUNNER" \
   --warmup-count 1 \
   --workload representative-small-block-v0 \
   --hako-runtime-config root \
-  --allow-ldconfig-discovery >/dev/null
+  --c-library "$library_path" >/dev/null
 
 python3 - "$empty_out" "$root_out" <<'PY'
 import sys

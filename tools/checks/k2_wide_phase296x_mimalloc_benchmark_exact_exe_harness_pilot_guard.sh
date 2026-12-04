@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase296x-mimalloc-benchmark-exact-exe-harness-pilot"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD_04="docs/development/current/main/phases/phase-296x/296x-04-MIMALLOC-BENCHMARK-HAKOZUNA-COMPARE-LOG-ADAPTER.md"
 CARD_05="docs/development/current/main/phases/phase-296x/296x-05-MIMALLOC-BENCHMARK-EXACT-EXE-HARNESS-PILOT.md"
@@ -32,7 +33,6 @@ guard_expect_fixed_in_file "$TAG" 'MIMALLOC-BENCHMARK-EXACT-EXE-HARNESS-PILOT-29
 guard_expect_fixed_in_file "$TAG" 'MIMALLOC-BENCHMARK-EXTERNAL-CORPUS-CLOSEOUT-296X-001' "$CARD_05" "exact-exe harness card must select corpus closeout next"
 guard_expect_fixed_in_file "$TAG" "$SELF_SCRIPT" "$INDEX" "check index must list this guard"
 
-library_path="$(guard_find_mimalloc_library "$TAG")"
 tmp_dir="$(mktemp -d /tmp/hakorune_phase296x_exact_exe_harness.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 out="$tmp_dir/repeated.out"

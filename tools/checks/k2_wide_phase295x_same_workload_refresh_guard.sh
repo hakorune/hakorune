@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-same-workload-refresh"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-07-MIMALLOC-COMPARISON-SAME-WORKLOAD-REFRESH.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-06-MIMALLOC-COMPARISON-RESULT-LEDGER-CLOSEOUT.md"
@@ -60,7 +61,7 @@ c_out="$tmp_dir/c.out"
 report_out="$tmp_dir/report.out"
 
 bash "$H_RUNNER" --app "$APP" --workload representative-small-block-v0 --out "$hako_out"
-bash "$C_RUNNER" --out "$c_out" --allow-ldconfig-discovery
+bash "$C_RUNNER" --out "$c_out" --library "$library_path"
 python3 "$NORMALIZER" --hako "$hako_out" --c "$c_out" --out "$report_out"
 
 rg -F -q 'mimalloc_comparison_memory_report=1' "$report_out"

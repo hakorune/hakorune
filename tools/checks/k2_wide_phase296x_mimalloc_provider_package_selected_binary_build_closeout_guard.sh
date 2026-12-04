@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase296x-mimalloc-provider-package-selected-binary-build-closeout"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD_27="docs/development/current/main/phases/phase-296x/296x-27-MIMALLOC-PROVIDER-PACKAGE-SELECTED-BINARY-BUILD-CONTRACT-PILOT.md"
 CARD_28="docs/development/current/main/phases/phase-296x/296x-28-MIMALLOC-PROVIDER-PACKAGE-SELECTED-BINARY-BUILD-CLOSEOUT.md"
@@ -84,7 +85,6 @@ python3 "$DESCRIPTOR_TOOL" --manifest "$pkg/hakorune_provider.json" --out "$desc
 python3 "$API_BIND_TOOL" --manifest "$pkg/hakorune_provider.json" --out "$api_bind_out"
 python3 "$MEASURE_TOOL" --manifest "$pkg/hakorune_provider.json" --out "$provider_out" --sample-count 3 --warmup-count 1 --operation-repeat 128 --size 32 --align 8
 
-library_path="$(guard_find_mimalloc_library "$TAG")"
 python3 "$REPEATED_RUNNER" \
   --out "$hako_c_out" \
   --workload representative-small-block-v0 \

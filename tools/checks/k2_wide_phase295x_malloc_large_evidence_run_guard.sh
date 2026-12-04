@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-malloc-large-evidence-run"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-188-MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-EVIDENCE-RUN.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-187-MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-WORKLOAD-CONTRACT.md"
@@ -70,7 +71,7 @@ python3 "$EXTERNAL_BENCH" \
   --test-repeats 1
 python3 "$EXTERNAL_ADAPTER" --in "$external_benchres" --out "$external_report"
 bash "$HAKO_RUNNER" --app "$HUGE_APP" --workload representative-huge-ish-v0 --out "$hako_out"
-bash "$C_RUNNER" --out "$c_out" --allow-ldconfig-discovery --workload representative-huge-ish-v0
+bash "$C_RUNNER" --out "$c_out" --library "$library_path" --workload representative-huge-ish-v0
 python3 "$NORMALIZER" --hako "$hako_out" --c "$c_out" --out "$report_out"
 
 rg -F -q 'output_contract=hakmem-external-benchres-adapter-v0' "$external_report"

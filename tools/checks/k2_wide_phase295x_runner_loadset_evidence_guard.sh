@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-phase295x-runner-loadset-evidence"
 cd "$ROOT_DIR"
 source tools/checks/lib/guard_common.sh
+library_path="$(guard_require_mimalloc_library "$TAG" "$@")"
 
 CARD="docs/development/current/main/phases/phase-295x/295x-58-MIMALLOC-COMPARISON-RUNNER-LOADSET-EVIDENCE.md"
 PREV_CARD="docs/development/current/main/phases/phase-295x/295x-57-MIMALLOC-COMPARISON-PLUGIN-LOADSET-PREFLIGHT-CLOSEOUT.md"
@@ -33,7 +34,6 @@ guard_expect_in_file "$TAG" "$SELF_SCRIPT" "$INDEX" "check script index must lis
 tmp_dir="$(mktemp -d /tmp/hakorune_phase295x_runner_loadset_evidence.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 out="$tmp_dir/repeated.out"
-library_path="$(guard_find_mimalloc_library "$TAG")"
 
 python3 "$RUNNER" \
   --out "$out" \
