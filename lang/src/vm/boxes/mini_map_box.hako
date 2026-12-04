@@ -59,5 +59,3 @@ box MiniMap {
   // Compatibility: hv1 helpers expect getField/setField
   getField(key) { return me.get(key) }
 }
-
-static box MiniMapMain { method main(args){ return 0 } }

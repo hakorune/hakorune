@@ -3,7 +3,7 @@
 // by existing PhiDecodeBox/PhiApplyBox if needed. Currently acts as a
 // pass-through for pairs [value, bb]. Kept as a place-holder for future needs.
 
-box V1PhiAdapterBox {
+static box V1PhiAdapterBox {
   // Pick value register id from a phi object segment for a given predecessor bb id.
   // seg: JSON object text for one phi instruction
   // prev_bb: integer predecessor block id
@@ -66,5 +66,3 @@ box V1PhiAdapterBox {
     return null
   }
 }
-
-static box V1PhiAdapterMain { method main(args) { return 0 } }
