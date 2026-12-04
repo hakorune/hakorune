@@ -8,7 +8,6 @@
 use super::super::{Effect, EffectMask, ValueId};
 use crate::mir::definitions::{Callee, MirCall};
 use crate::mir::instruction::MirInstruction;
-use crate::mir::instruction_kinds as inst_meta;
 use crate::mir::types::{BarrierOp, WeakRefOp};
 
 impl MirInstruction {
@@ -74,9 +73,6 @@ impl MirInstruction {
     pub fn effects(&self) -> EffectMask {
         if matches!(self, MirInstruction::Compare { op, .. } if op.reads_dynamic()) {
             return EffectMask::READ;
-        }
-        if let Some(eff) = inst_meta::effects_via_meta(self) {
-            return eff;
         }
         match self {
             // Pure operations
@@ -194,9 +190,6 @@ impl MirInstruction {
 
     /// Get the destination ValueId if this instruction produces a value
     pub fn dst_value(&self) -> Option<ValueId> {
-        if let Some(dst) = inst_meta::dst_via_meta(self) {
-            return Some(dst);
-        }
         match self {
             MirInstruction::Invoke { .. } | MirInstruction::ReturnFault { .. } => None,
             MirInstruction::InvokeNormalResult { dst, .. }
@@ -273,61 +266,8 @@ impl MirInstruction {
 
     /// Get all ValueIds used by this instruction
     pub fn used_values(&self) -> Vec<ValueId> {
-        // Handle Call instructions here (not through generic metadata) so the
-        // Callee projection remains the single source of truth for operands.
-        match self {
-            MirInstruction::Call(call) => {
-                let mut used = Vec::new();
-                call.for_each_value_operand(|value| used.push(value));
-                return used;
-            }
-            MirInstruction::LegacyCallV0 {
-                callee, func, args, ..
-            } => {
-                let mut used = Vec::new();
-                if let Some(callee) = callee {
-                    callee.for_each_value_operand(|value| used.push(value));
-                } else {
-                    // Legacy path: func ValueId is the callable.
-                    used.push(*func);
-                }
-                used.extend(args.iter().copied());
-                return used;
-            }
-            _ => {}
-        }
-
-        match self {
-            MirInstruction::Branch {
-                condition,
-                then_edge_args,
-                else_edge_args,
-                ..
-            } => {
-                let mut used = vec![*condition];
-                if let Some(args) = then_edge_args {
-                    used.extend(args.values.iter().copied());
-                }
-                if let Some(args) = else_edge_args {
-                    used.extend(args.values.iter().copied());
-                }
-                return used;
-            }
-            MirInstruction::Jump { edge_args, .. } => {
-                return edge_args
-                    .as_ref()
-                    .map(|args| args.values.clone())
-                    .unwrap_or_default();
-            }
-            _ => {}
-        }
-
-        if let Some(used) = inst_meta::used_via_meta(self) {
-            return used;
-        }
         match self {
             MirInstruction::Const { .. }
-            | MirInstruction::Jump { .. }
             | MirInstruction::CheckedCallOutNormalResult { .. }
             | MirInstruction::CheckedCallOutEnd { .. }
             | MirInstruction::CheckedCallOutFault { .. }
@@ -443,13 +383,45 @@ impl MirInstruction {
                 ..
             } => vec![*cond, *then_val, *else_val],
 
-            MirInstruction::Branch { condition, .. } => vec![*condition],
+            MirInstruction::Branch {
+                condition,
+                then_edge_args,
+                else_edge_args,
+                ..
+            } => {
+                let mut used = vec![*condition];
+                if let Some(args) = then_edge_args {
+                    used.extend(args.values.iter().copied());
+                }
+                if let Some(args) = else_edge_args {
+                    used.extend(args.values.iter().copied());
+                }
+                used
+            }
+            MirInstruction::Jump { edge_args, .. } => edge_args
+                .as_ref()
+                .map(|args| args.values.clone())
+                .unwrap_or_default(),
 
             MirInstruction::Return { value } => value.map(|v| vec![v]).unwrap_or_default(),
 
-            // Call is handled by early return above (single source of truth)
-            MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => {
-                unreachable!("Call should be handled by early return in used_values()")
+            MirInstruction::Call(call) => {
+                let mut used = Vec::new();
+                call.for_each_value_operand(|value| used.push(value));
+                used
+            }
+            MirInstruction::LegacyCallV0 {
+                callee, func, args, ..
+            } => {
+                let mut used = Vec::new();
+                if let Some(callee) = callee {
+                    callee.for_each_value_operand(|value| used.push(value));
+                } else {
+                    // Legacy path: func ValueId is the callable.
+                    used.push(*func);
+                }
+                used.extend(args.iter().copied());
+                used
             }
             MirInstruction::NewClosure { captures, me, .. } => {
                 let mut used: Vec<ValueId> = Vec::new();

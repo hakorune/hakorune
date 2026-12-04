@@ -83,7 +83,6 @@ inline_plan	pub	none
 instance_constructor_abi	pub(crate)	none
 instruction	pub	none
 instruction_introspection	pub	none
-instruction_kinds	pub	none
 join_ir	pub	none
 join_ir_ops	pub	none
 linear_metadata_slot	pub(crate)	none
