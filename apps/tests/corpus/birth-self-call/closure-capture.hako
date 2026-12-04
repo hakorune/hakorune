@@ -1,0 +1,22 @@
+box Counter {
+    n: i64
+
+    birth() {
+        me.n = 4
+        me.touch()
+    }
+
+    touch() {
+        local alias = me
+        local captured = fn() {
+            return alias
+        }
+    }
+}
+
+static box Main {
+    main() {
+        local box_value = new Counter()
+        return box_value.n
+    }
+}
