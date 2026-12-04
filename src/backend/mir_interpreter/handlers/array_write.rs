@@ -29,7 +29,7 @@ impl MirInterpreter {
         index: Option<ValueId>,
         value: ValueId,
     ) -> Result<(), VMError> {
-        crate::mir::array_element_write::validate_shape(kind, index)
+        kind.validate_shape(index)
             .map_err(|reason| self.err_invalid(reason))?;
         let (method, args) = match kind {
             ArrayElementWriteKind::LiteralAppend | ArrayElementWriteKind::Push => {
