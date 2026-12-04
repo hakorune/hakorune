@@ -147,97 +147,43 @@ impl BasicBlock {
         self.successors = self.successors_from_terminator();
     }
 
-    /// Compute successors from the terminator (SSOT for CFG verification)
+    /// Compute the unique CFG targets from the terminator.
     pub fn successors_from_terminator(&self) -> BTreeSet<BasicBlockId> {
-        let mut successors = BTreeSet::new();
-
-        if let Some(ref terminator) = self.terminator {
-            match terminator {
-                MirInstruction::Branch {
-                    then_bb, else_bb, ..
-                } => {
-                    successors.insert(*then_bb);
-                    successors.insert(*else_bb);
-                }
-                MirInstruction::Jump { target, .. } => {
-                    successors.insert(*target);
-                }
-                MirInstruction::Return { .. } => {
-                    // No successors for return
-                }
-                MirInstruction::ReturnFault { .. } => {}
-                MirInstruction::Invoke {
-                    normal_landing,
-                    fault_landing,
-                    ..
-                } => {
-                    successors.insert(*normal_landing);
-                    successors.insert(*fault_landing);
-                }
-                MirInstruction::Throw { .. } => {
-                    // No normal successors for throw - control goes to exception handlers
-                    // Exception edges are handled separately from normal control flow
-                }
-                MirInstruction::CheckedCallOutFault { .. } => {
-                    // A checked-call Fault is a canonical fail-stop terminal.
-                    // It deliberately has no normal successor; the backend
-                    // must not invent a rejoin edge or route it through After.
-                }
-                MirInstruction::PinnedTextResidenceTrap { .. } => {
-                    // Residence Enter failure is a physical fail-stop.  The
-                    // terminal has no normal successor and cannot rejoin the
-                    // admitted body.
-                }
-                MirInstruction::CheckedCallOut {
-                    normal_landing,
-                    fault_landing,
-                    ..
-                } => {
-                    successors.insert(*normal_landing);
-                    successors.insert(*fault_landing);
-                }
-                MirInstruction::PinnedTextResidenceEnter {
-                    normal_landing,
-                    trap_landing,
-                    ..
-                } => {
-                    successors.insert(*normal_landing);
-                    successors.insert(*trap_landing);
-                }
-                _ => unreachable!("Non-terminator instruction in terminator position"),
-            }
+        if self
+            .terminator
+            .as_ref()
+            .is_some_and(|instruction| !self.is_terminator(instruction))
+        {
+            unreachable!("Non-terminator instruction in terminator position");
         }
-
-        successors
+        self.out_edge_operands().map(|(target, _)| target).collect()
     }
 
-    /// Enumerate all outgoing CFG edges
+    /// Enumerate all outgoing CFG edges in terminator operand order.
     pub fn out_edges(&self) -> Vec<OutEdge> {
-        match self.terminator {
+        self.out_edge_operands()
+            .map(|(target, args)| OutEdge {
+                target,
+                args: args.cloned(),
+            })
+            .collect()
+    }
+
+    fn out_edge_operands(&self) -> impl Iterator<Item = (BasicBlockId, Option<&EdgeArgs>)> {
+        let edges = match &self.terminator {
             Some(MirInstruction::Branch {
                 then_bb,
                 else_bb,
-                ref then_edge_args,
-                ref else_edge_args,
+                then_edge_args,
+                else_edge_args,
                 ..
-            }) => vec![
-                OutEdge {
-                    target: then_bb,
-                    args: then_edge_args.clone(),
-                },
-                OutEdge {
-                    target: else_bb,
-                    args: else_edge_args.clone(),
-                },
+            }) => [
+                Some((*then_bb, then_edge_args.as_ref())),
+                Some((*else_bb, else_edge_args.as_ref())),
             ],
-            Some(MirInstruction::Jump {
-                target,
-                ref edge_args,
-                ..
-            }) => vec![OutEdge {
-                target,
-                args: edge_args.clone(), // Phase 260 P2: No fallback, terminator SSOT
-            }],
+            Some(MirInstruction::Jump { target, edge_args }) => {
+                [Some((*target, edge_args.as_ref())), None]
+            }
             Some(MirInstruction::CheckedCallOut {
                 normal_landing,
                 fault_landing,
@@ -247,32 +193,17 @@ impl BasicBlock {
                 normal_landing,
                 fault_landing,
                 ..
-            }) => vec![
-                OutEdge {
-                    target: normal_landing,
-                    args: None,
-                },
-                OutEdge {
-                    target: fault_landing,
-                    args: None,
-                },
-            ],
-            Some(MirInstruction::PinnedTextResidenceEnter {
+            })
+            | Some(MirInstruction::PinnedTextResidenceEnter {
                 normal_landing,
-                trap_landing,
+                trap_landing: fault_landing,
                 ..
-            }) => vec![
-                OutEdge {
-                    target: normal_landing,
-                    args: None,
-                },
-                OutEdge {
-                    target: trap_landing,
-                    args: None,
-                },
-            ],
-            _ => Vec::new(),
-        }
+            }) => [Some((*normal_landing, None)), Some((*fault_landing, None))],
+            // Throw's exception flow is separate. Return and fail-stop
+            // terminals have no outgoing CFG edge.
+            _ => [None, None],
+        };
+        edges.into_iter().flatten()
     }
 
     /// Set Return environment metadata (Return-specific)
