@@ -156,7 +156,6 @@ hakorune-mir-core = { path = "crates/hakorune_mir_core" }
 hakorune-mir-defs = { path = "crates/hakorune_mir_defs" }
 hakorune-mir-ir = { path = "crates/hakorune_mir_ir" }
 hakorune-mir-builder = { path = "crates/hakorune_mir_builder" }
-hakorune-mir-joinir = { path = "crates/hakorune_mir_joinir" }
 hakorune-mir-plans = { path = "crates/hakorune_mir_plans" }
 hakorune-mir-json-emit = { path = "crates/hakorune_mir_json_emit" }
 hakorune-frontend-ast = { path = "crates/hakorune_frontend_ast" }

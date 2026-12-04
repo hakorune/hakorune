@@ -771,7 +771,7 @@ frontend の元の宣言・本体
 | `defs` | **続けて、中身を絞る。** `MirCall`(物理の `ValueId` を使う)と physical callable lane(`MirType` を使う)を、使い手と一緒に `ir` へ。これで `defs → core` が切れて、段 2 が物理の層を背負わない |
 | `builder` | **続けて、今の実装をここへ寄せる。** 今は context 群と lowering の事実が中心。root の関数の作業場(`src/mir/builder/function_lowering_state.rs`)と発行者を 1 つずつつないで、古い書き手を消す。改名も、2 つ目の builder も要らない |
 | `plans` | **持ち主ごとに分けて、最適化だけになったら `opt` に改名。** 明示された field の物理の格納の語彙は `ir`、最適化の range・表現の候補は `opt`、source の期待が本当にあれば `resolve`。使い中の表を一括で廃止しない。書き手と読み手を移して、古い入口を閉じる |
-| `joinir` | **退役。** checkout の中に Rust の使い手は無く、root の `Cargo.toml` の依存だけが残る。公開の利用・guard・test の契約を確かめて、依存ごと外す。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |
+| `joinir`（旧） | **CR-5 で退役済。** Rust の使い手がなく、root の依存ごと外した。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |
 | `json_emit` | **そのまま使う。** 公開 MIR を読む adapter と、旧 JSON から MIR を書く互換の入口は、別の使い手として追う |
 
 ### 27.5 剥がす順

@@ -24,7 +24,7 @@ Scope: `src/mir/` の crate split を始める前の boundary inventory と entr
 - `hakorune_mir_builder` package: `type_context.rs`
 - `hakorune_mir_builder` package: `variable_context.rs`
 - `hakorune_mir_builder` package: `metadata_context.rs`
-- `hakorune_mir_joinir` package: `join_ir/ownership/types.rs`
+- `join_ir/ownership/types.rs` was packaged separately. CR-5 retired that package at caller-zero.
 - `src/mir/join_ir/ownership/analyzer/` now groups the ProgramJSON analysis
   core as `mod.rs` / `core.rs` / `node_analysis.rs`
 - `compilation_context.rs` is parked: mixed ownership (`ASTNode` / `FunctionSlotRegistry` / `TypeRegistry`)
@@ -94,9 +94,9 @@ Already packaged:
 - `type_context.rs`
 - `variable_context.rs`
 
-### `hakorune-mir-joinir`
+### Former JoinIR package（retired in CR-5）
 
-Keep:
+Subtree inventory at the time:
 
 - `join_ir/`
 - `join_ir_ops.rs`
@@ -213,7 +213,7 @@ MIR or wire surface changes. Pure owner-preserving movement records
 
 - `src/mir/README.md` links back to this doc.
 - `src/mir/builder/README.md`, `src/mir/passes/README.md`, and `src/mir/join_ir/README.md` name their future crate candidates.
-- `src/mir/join_ir/ownership/types.rs` is now a thin re-export wrapper to `hakorune_mir_joinir`.
+- The former ownership-types wrapper and its detached crate are retired. Current crate boundaries are in blueprint §27.
 - The first builder packaging slice is already landed.
 - The next builder packaging order is `scope_context.rs` (blocked) -> `compilation_context.rs` (parked).
 - `scope_context.rs` remains blocked on the `MirFunction` / lexical-scope seam and is not a safe move yet.

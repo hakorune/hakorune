@@ -2531,10 +2531,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hakorune-mir-joinir"
-version = "0.1.0"
-
-[[package]]
 name = "hakorune-mir-json-emit"
 version = "0.1.0"
 dependencies = [
@@ -3640,7 +3636,6 @@ dependencies = [
  "hakorune-mir-core",
  "hakorune-mir-defs",
  "hakorune-mir-ir",
- "hakorune-mir-joinir",
  "hakorune-mir-json-emit",
  "hakorune-mir-plans",
  "image 0.25.9",
