@@ -156,8 +156,8 @@ def load_manifest(path: Path) -> BaselineSpec:
         raise BaselineError("baseline manifest must be schema_version=1 and state=accepted")
     test_command = _require_command(table, "test_command")
     list_command = _require_command(table, "list_command")
-    expected_test = ("cargo", "test", "--profile", "quick", "--lib", "--", "--test-threads=1")
-    expected_list = ("cargo", "test", "--profile", "quick", "--lib", "--", "--list")
+    expected_test = ("cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "--lib", "--", "--test-threads=1")
+    expected_list = ("cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "--lib", "--", "--list")
     if test_command != expected_test or list_command != expected_list:
         raise BaselineError("baseline commands are not the fixed quick --lib commands")
     environment = table.get("environment")
