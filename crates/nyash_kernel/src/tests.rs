@@ -392,6 +392,47 @@ fn runtime_v0_slice_invalid_handle_contract() {
 }
 
 #[test]
+fn rawarray_aliases_reject_invalid_index_and_handle() {
+    use nyash_rust::boxes::array::ArrayBox;
+
+    let _guard = handle_registry_test_lock();
+    let handle = handles::to_handle_arc(Arc::new(ArrayBox::new())) as i64;
+    assert_eq!(nyash_array_slot_len_h_alias(0), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(handle, 0, 44), 1);
+    assert_eq!(nyash_array_slot_len_h_alias(handle), 1);
+    assert_eq!(nyash_array_get_hi_alias(handle, 3), 0);
+    assert_eq!(nyash_array_has_hi_alias(handle, 3), 0);
+    assert_eq!(nyash_array_set_hii_alias(handle, 3, 9), 0);
+    assert_eq!(nyash_array_slot_load_hi_alias(handle, 3), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(handle, 3, 9), 0);
+    assert_eq!(nyash_array_slot_len_h_alias(handle), 1);
+    assert_eq!(nyash_array_slot_load_hi_alias(handle, 0), 44);
+    handles::drop_handle(handle as u64);
+}
+
+#[test]
+fn rawarray_reserve_and_grow_preserve_length_and_value() {
+    use nyash_rust::boxes::array::ArrayBox;
+
+    let _guard = handle_registry_test_lock();
+    let handle = handles::to_handle_arc(Arc::new(ArrayBox::new())) as i64;
+    assert_eq!(nyash_array_slot_store_hii_alias(handle, 0, 41), 1);
+
+    let additional = nyash_array_slot_cap_h_alias(handle) + 8;
+    assert_eq!(nyash_array_slot_reserve_hi_alias(handle, additional), 1);
+    let reserved = nyash_array_slot_cap_h_alias(handle);
+    assert!(reserved > additional);
+    assert_eq!(nyash_array_slot_len_h_alias(handle), 1);
+
+    let target = reserved + 32;
+    assert_eq!(nyash_array_slot_grow_hi_alias(handle, target), 1);
+    assert!(nyash_array_slot_cap_h_alias(handle) >= target);
+    assert_eq!(nyash_array_slot_len_h_alias(handle), 1);
+    assert_eq!(nyash_array_slot_load_hi_alias(handle, 0), 41);
+    handles::drop_handle(handle as u64);
+}
+
+#[test]
 fn runtime_data_dispatch_map_set_get_has() {
     use nyash_rust::{box_trait::IntegerBox, boxes::map_box::MapBox};
 
