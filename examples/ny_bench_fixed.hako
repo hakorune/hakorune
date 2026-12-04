@@ -2,7 +2,7 @@
 // How to run:
 //  - Interpreter:           ./target/release/hakorune examples/ny_bench_fixed.hako
 //  - VM:                    ./target/release/hakorune --backend vm examples/ny_bench_fixed.hako
-//  - VM+JIT (fast path!):   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 ./target/release/hakorune --backend vm examples/ny_bench_fixed.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 local ITER
 ITER = 100000  // change for heavier runs

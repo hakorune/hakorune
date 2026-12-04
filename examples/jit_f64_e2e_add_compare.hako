@@ -1,7 +1,7 @@
 // f64 E2E demo (Cranelift JIT)
 // Build: cargo build --release --features cranelift-jit
-// Run:   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1 \
-//        ./target/release/nyash --backend vm examples/jit_f64_e2e_add_compare.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 static box Main {
   main() {

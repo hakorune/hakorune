@@ -1,5 +1,5 @@
 // JitStatsBox.top5 demo (JSON array)
-// Enable: NYASH_JIT_STATS=1 NYASH_JIT_THRESHOLD=1
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 static box Main {
   main() {

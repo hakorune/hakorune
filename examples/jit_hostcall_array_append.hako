@@ -1,5 +1,5 @@
 // Fallback case: Array.append/push is mutating; with read-only policy it should fallback
-// Run: NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 ./target/release/hakorune --backend vm examples/jit_hostcall_array_append.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 static box Main {
   main() {

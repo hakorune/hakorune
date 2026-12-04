@@ -19,7 +19,7 @@ class TmuxPerfectBridge extends EventEmitter {
     console.log('🚀 Starting Perfect Bridge...');
     
     // Codexを起動
-    await this.startSession(this.codexSession, '/home/tomoaki/.volta/bin/codex');
+    await this.startSession(this.codexSession, process.env.CODEX_REAL_BIN || 'codex');
     
     // Claudeを起動（仮のコマンド）
     // await this.startSession(this.claudeSession, 'claude');
@@ -34,7 +34,7 @@ class TmuxPerfectBridge extends EventEmitter {
     await this.exec('tmux', ['kill-session', '-t', sessionName]).catch(() => {});
     
     // 新規セッション作成
-    await this.exec('tmux', ['new-session', '-d', '-s', sessionName, command]);
+    await this.exec('tmux', ['new-session', '-d', '-s', sessionName, 'env', command]);
     console.log(`📺 Started ${sessionName}`);
     
     // 起動待ち

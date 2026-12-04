@@ -21,7 +21,7 @@ fi
 
 # tmuxセッションを作成（Codexを起動）
 echo "📺 tmuxセッション '$SESSION_NAME' を作成しています..."
-tmux new-session -d -s $SESSION_NAME /home/tomoaki/.volta/bin/codex
+tmux new-session -d -s $SESSION_NAME env "${CODEX_REAL_BIN:-codex}"
 
 echo ""
 echo "✅ 完了！"

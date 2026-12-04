@@ -1,4 +1,5 @@
 #!/bin/bash
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # AI Trinity クイックスタート - Claude×2 + Codex を一発起動
 
 echo "🤖 AI Trinity (Claude×2 + Codex) 起動スクリプト"
@@ -31,12 +32,12 @@ done
 # Claude Code 1を起動
 echo ""
 echo "🚀 Claude Code #1 を起動中..."
-./start-ai-tmux.sh claude1-8770 /home/tomoaki/.volta/bin/codex
+bash "$SCRIPT_DIR/start-ai-tmux.sh" claude1-8770 codex
 sleep 2
 
 # Claude Code 2を起動
 echo "🚀 Claude Code #2 を起動中..."
-./start-ai-tmux.sh claude2-8770 /home/tomoaki/.volta/bin/codex
+bash "$SCRIPT_DIR/start-ai-tmux.sh" claude2-8770 codex
 sleep 2
 
 # Codexを起動（実際のパスは環境に応じて変更必要）
@@ -46,14 +47,14 @@ if [ -z "$REAL_CODEX_PATH" ]; then
     echo "💡 export REAL_CODEX_PATH=/path/to/real/codex"
     echo "   スキップします..."
 else
-    ./start-ai-tmux.sh codex-8770 "$REAL_CODEX_PATH" --ask-for-approval never --sandbox danger-full-access
+    bash "$SCRIPT_DIR/start-ai-tmux.sh" codex-8770 "$REAL_CODEX_PATH" --ask-for-approval never --sandbox danger-full-access
 fi
 
 # 状態表示
 echo ""
 echo "==============================================="
 echo "📊 最終状態:"
-./manage-ai-sessions.sh status
+bash "$SCRIPT_DIR/manage-ai-sessions.sh" status
 
 echo ""
 echo "🎯 次のステップ:"

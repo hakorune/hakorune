@@ -1,8 +1,9 @@
 #!/bin/bash
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # 複数AI セッション管理スクリプト
 
 # デフォルト設定
-CLAUDE_BIN=${CLAUDE_BIN:-"/home/tomoaki/.volta/bin/codex"}
+CLAUDE_BIN=${CLAUDE_BIN:-"codex"}
 CODEX_BIN=${REAL_CODEX_BIN:-"/path/to/real/codex"}
 HOOK_PORT=${HOOK_SERVER_PORT:-8770}
 
@@ -36,16 +37,16 @@ function show_usage() {
 
 function start_claude_sessions() {
     echo -e "${BLUE}🚀 Claude Code セッションを起動中...${NC}"
-    ./start-ai-tmux.sh claude1-8770 "$CLAUDE_BIN"
+    bash "$SCRIPT_DIR/start-ai-tmux.sh" claude1-8770 "$CLAUDE_BIN"
     sleep 1
-    ./start-ai-tmux.sh claude2-8770 "$CLAUDE_BIN"
+    bash "$SCRIPT_DIR/start-ai-tmux.sh" claude2-8770 "$CLAUDE_BIN"
     echo -e "${GREEN}✅ Claude Code 2つ起動完了！${NC}"
 }
 
 function start_codex_session() {
     echo -e "${BLUE}🚀 本物のCodexを起動中...${NC}"
     # Codexには制限解除のための引数が必要
-    ./start-ai-tmux.sh codex-8770 "$CODEX_BIN" --ask-for-approval never --sandbox danger-full-access
+    bash "$SCRIPT_DIR/start-ai-tmux.sh" codex-8770 "$CODEX_BIN" --ask-for-approval never --sandbox danger-full-access
     echo -e "${GREEN}✅ Codex起動完了！${NC}"
 }
 

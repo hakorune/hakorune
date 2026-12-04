@@ -25,7 +25,6 @@ NYASH_DISABLE_PLUGINS = "1"
 - NYASH_JIT_EXEC: JIT 実行（"1" で有効）
 - NYASH_JIT_HOSTCALL: ホストコール経路の有効化
 - NYASH_JIT_PHI_MIN: PHI(min) 合流の最適化ヒント
-- NYASH_JIT_NATIVE_F64: f64 のネイティブ ABI 利用（実験的）
 - NYASH_JIT_NATIVE_BOOL: bool のネイティブ ABI 利用（実験的）
 - NYASH_JIT_ABI_B1: B1 返り値 ABI を要求（実験的）
 - NYASH_JIT_RET_B1: bool 返り値ヒント（実験的）

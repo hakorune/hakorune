@@ -1,6 +1,6 @@
 // JIT stats + boolean return hint demo
-// Enable: NYASH_JIT_THRESHOLD=1 NYASH_JIT_DUMP=1
-// Optional: NYASH_JIT_EXEC=1 (Cranelift未有効でもVM結果は不変)
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 static box Main {
   main() {

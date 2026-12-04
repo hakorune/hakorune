@@ -19,12 +19,13 @@ class TmuxCodexController {
     await this.exec('tmux', ['kill-session', '-t', this.sessionName]).catch(() => {});
     
     // 新しいセッションでCodexを起動（対話モード！）
+    const codex = process.env.CODEX_REAL_BIN || 'codex';
     const cmd = [
-      'new-session', '-d', '-s', this.sessionName,
-      `export CODEX_REAL_BIN=/home/tomoaki/.volta/bin/codex && ` +
-      `export CODEX_HOOK_SERVER=${this.hookServerUrl} && ` +
-      `export CODEX_HOOK_BANNER=false && ` +
-      `/home/tomoaki/.volta/bin/codex`  // 直接codexを起動（対話モード）
+      'new-session', '-d', '-s', this.sessionName, 'env',
+      `CODEX_REAL_BIN=${codex}`,
+      `CODEX_HOOK_SERVER=${this.hookServerUrl}`,
+      'CODEX_HOOK_BANNER=false',
+      codex
     ];
     
     await this.exec('tmux', cmd);

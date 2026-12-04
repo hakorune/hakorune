@@ -1,5 +1,5 @@
 // Mixed f64 compare demo (int vs float)
-// Enable: NYASH_JIT_THRESHOLD=1 NYASH_JIT_NATIVE_F64=1
+// The historical Cranelift JIT instructions require the archived toolchain.
 
 static box Main {
   main() {

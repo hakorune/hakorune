@@ -976,9 +976,9 @@ provenance_binaries = [
     "target/quick/hakorune SHA-256 60478a605aa65407a9d671bf98ddc9d5743b693b1365a25fb3d140f131053b03; mtime 2026-08-29 10:34:50 +0900.",
 ]
 provenance_commands = [
-    "Direct probe: cd <clean-worktree>; env -u NYASH_MACRO_DISABLE -u HAKO_MACRO_DISABLE -u NYASH_MACRO_ENABLE NYASH_ROOT=<clean-worktree> /home/tomoaki/git/hakorune-selfhost/target/{quick,release}/hakorune --emit-mir-json <fresh-output> <clean-worktree>/lang/src/runner/stage1_cli_env.hako.",
-    "Direct probe: cd <clean-worktree>; env -u HAKO_MACRO_DISABLE -u NYASH_MACRO_ENABLE NYASH_MACRO_DISABLE=1 NYASH_ROOT=<clean-worktree> /home/tomoaki/git/hakorune-selfhost/target/{quick,release}/hakorune --emit-mir-json <fresh-output> <clean-worktree>/lang/src/runner/stage1_cli_env.hako.",
-    "Full wrapper: NYASH_BIN=/home/tomoaki/git/hakorune-selfhost/target/release/hakorune NYASH_ROOT=<clean-worktree> tools/selfhost/mainline/build_stage1.sh --artifact-kind stage1-cli --entry <clean-worktree>/lang/src/runner/stage1_cli_env.hako --out <fresh-path> --force-rebuild --timeout-secs 900.",
+    "Direct probe: cd <clean-worktree>; env -u NYASH_MACRO_DISABLE -u HAKO_MACRO_DISABLE -u NYASH_MACRO_ENABLE NYASH_ROOT=<clean-worktree> ./target/{quick,release}/hakorune --emit-mir-json <fresh-output> <clean-worktree>/lang/src/runner/stage1_cli_env.hako.",
+    "Direct probe: cd <clean-worktree>; env -u HAKO_MACRO_DISABLE -u NYASH_MACRO_ENABLE NYASH_MACRO_DISABLE=1 NYASH_ROOT=<clean-worktree> ./target/{quick,release}/hakorune --emit-mir-json <fresh-output> <clean-worktree>/lang/src/runner/stage1_cli_env.hako.",
+    "Full wrapper: NYASH_BIN=./target/release/hakorune NYASH_ROOT=<clean-worktree> tools/selfhost/mainline/build_stage1.sh --artifact-kind stage1-cli --entry <clean-worktree>/lang/src/runner/stage1_cli_env.hako --out <fresh-path> --force-rebuild --timeout-secs 900.",
 ]
 provenance_matrix = [
     "quick/default (all macro switches unset): rc=1; no MIR artifact; first terminal ExactSourceChanged(RootPreservation(CompatibilityLoss)).",
@@ -1171,7 +1171,7 @@ finite_inventory = [
     "C3: C2 + LowerMethodArrayGetSet, one all-four confirmation; stop after C3",
 ]
 matrix_evidence = [
-    "All rows used detached worktrees at base commit c8bd68f4dfc152454d49dcfc1d89db0463d6c4bf, the existing quick binary SHA-256 60478a605aa65407a9d671bf98ddc9d5743b693b1365a25fb3d140f131053b03, the entry SHA-256 8681091f8a13124ca4af06810d277c7079abf4315ad503ecd2d92945ea38b9d7, cwd/import-root equal to the row worktree, explicit env NYASH_MACRO_DISABLE=1, and the exact command `NYASH_MACRO_DISABLE=1 /home/tomoaki/git/hakorune-selfhost/target/quick/hakorune --emit-mir-json <fresh-temp> <row-worktree>/lang/src/runner/stage1_cli_env.hako`; every row returned rc=1 with no fresh artifact.",
+    "All rows used detached worktrees at base commit c8bd68f4dfc152454d49dcfc1d89db0463d6c4bf, the existing quick binary SHA-256 60478a605aa65407a9d671bf98ddc9d5743b693b1365a25fb3d140f131053b03, the entry SHA-256 8681091f8a13124ca4af06810d277c7079abf4315ad503ecd2d92945ea38b9d7, cwd/import-root equal to the row worktree, explicit env NYASH_MACRO_DISABLE=1, and the exact command `NYASH_MACRO_DISABLE=1 ./target/quick/hakorune --emit-mir-json <fresh-temp> <row-worktree>/lang/src/runner/stage1_cli_env.hako`; every row returned rc=1 with no fresh artifact.",
     "B0 unchanged: five-method ResolverDeferred/UnsupportedExpression baseline (PatternUtilBox.find_local_bool_before, JsonNumberCanonicalBox.canonicalize_f64, both JsonFrag owners, LowerMethodArrayGetSetBox.try_lower).",
     "S-P PatternUtil only (changed file SHA-256 02466020c9fc26a2294d7842e2689c795fc3ad1af0467638723d377f65da977c): first terminal ResolverDeferred, with JsonNumber, both JsonFrag owners, and LowerMethodArrayGetSet remaining.",
     "S-N JsonNumber only (changed file SHA-256 cf80031a3f65ccb2218b8597517cd07f096901343c60ba4fe8a22a25e124ccd0): first terminal ResolverDeferred, with PatternUtil, both JsonFrag owners, and LowerMethodArrayGetSet remaining.",

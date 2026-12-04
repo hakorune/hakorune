@@ -2,7 +2,7 @@
 // Goal: show fallback on read_only, then allow after whitelist.
 // Run (Cranelift enabled recommended):
 //   cargo build --release -j32 --features cranelift-jit
-//   NYASH_JIT_HOSTCALL=1 ./target/release/nyash --backend vm examples/jit_policy_whitelist_demo.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
 // Check events file:
 //   cat policy_events.jsonl  # contains phase=lower/execute decisions
 

@@ -17,7 +17,13 @@ const fs = require('fs');
 
 // 設定
 // 実バイナリは環境変数で上書き可能。未設定かつ存在しない場合はエラーにする。
-const REAL_CODEX = process.env.CODEX_REAL_BIN || '/home/tomoaki/.volta/tools/image/packages/@openai/codex/lib/node_modules/@openai/codex/bin/codex-x86_64-unknown-linux-musl';
+const requestedBinary = process.env.CODEX_REAL_BIN || 'codex';
+const REAL_CODEX = require('./resolve-real-binary')(requestedBinary, __filename);
+if (!REAL_CODEX) {
+  console.error(`FATAL: Cannot resolve executable: ${requestedBinary}`);
+  console.error('Set CODEX_REAL_BIN to the real Codex binary path.');
+  process.exit(1);
+}
 const HOOK_SERVER = process.env.CODEX_HOOK_SERVER || 'ws://localhost:8770';
 const LOG_FILE = process.env.CODEX_LOG_FILE || '/tmp/codex-hook.log';
 const ENTER_MODE = (process.env.CODEX_HOOK_ENTER || 'crlf').toLowerCase(); // lf|cr|crlf
@@ -68,12 +74,6 @@ function log(type, data) {
 }
 
 // Codexプロセス起動
-if (!fs.existsSync(REAL_CODEX)) {
-  console.error(`FATAL: REAL_CODEX not found: ${REAL_CODEX}`);
-  console.error('Set CODEX_REAL_BIN to the real Codex binary path.');
-  process.exit(1);
-}
-
 // 引数決定（無指定時は既定コマンドを許可）
 let userArgs = process.argv.slice(2);
 const DEFAULT_CMD = process.env.CODEX_WRAPPER_DEFAULT_CMD; // 例: "exec --ask-for-approval never"

@@ -1,7 +1,7 @@
 // Allow case: math.sin expects f64; JIT records sig_ok (allow) and VM executes (thin bridge)
 // Run:
-//   NYASH_JIT_EXEC=1 NYASH_JIT_THRESHOLD=1 NYASH_JIT_EVENTS=1 \
-//     ./target/release/hakorune --backend vm examples/jit_hostcall_math_sin_allow_float.hako
+// The historical Cranelift JIT instructions require the archived toolchain.
+//
 
 static box Main {
   main() {

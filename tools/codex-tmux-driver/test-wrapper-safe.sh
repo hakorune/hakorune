@@ -6,10 +6,10 @@ echo ""
 
 # 1. バイナリ確認
 echo "1️⃣ Checking Codex binary..."
-REAL_CODEX=/home/tomoaki/.volta/bin/codex
-if [ -f "$REAL_CODEX" ]; then
+REAL_CODEX="${CODEX_REAL_BIN:-codex}"
+if command -v -- "$REAL_CODEX" >/dev/null; then
     echo "✅ Found: $REAL_CODEX"
-    $REAL_CODEX --version
+    "$REAL_CODEX" --version
 else
     echo "❌ Not found: $REAL_CODEX"
     exit 1
@@ -19,7 +19,7 @@ echo ""
 echo "2️⃣ Testing wrapper (hook disabled)..."
 export CODEX_REAL_BIN=$REAL_CODEX
 export CODEX_HOOK_ENABLE=false
-cd $(dirname "$0")
+cd "$(dirname "$0")" || exit 1
 node codex-hook-wrapper.js --version
 
 echo ""

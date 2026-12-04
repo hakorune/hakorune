@@ -17,7 +17,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SOURCE = Path("/home/tomoaki/git/hakmem_20260525_extracted/hakmem")
+DEFAULT_SOURCE = ROOT.parent / "hakmem_20260525_extracted" / "hakmem"
 DEFAULT_TARGET = ROOT / "target" / "hakmem-bench"
 DEFAULT_BENCHES = ["cfrac"]
 DEFAULT_ALLOCATORS = ["sys", "mimalloc"]

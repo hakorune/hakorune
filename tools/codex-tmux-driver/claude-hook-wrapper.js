@@ -15,7 +15,13 @@ try {
 const fs = require('fs');
 
 // 設定
-const REAL_CLAUDE = process.env.CLAUDE_REAL_BIN || '/home/tomoaki/.volta/tools/image/node/22.16.0/bin/claude';
+const requestedBinary = process.env.CLAUDE_REAL_BIN || 'claude';
+const REAL_CLAUDE = require('./resolve-real-binary')(requestedBinary, __filename);
+if (!REAL_CLAUDE) {
+  console.error(`FATAL: Cannot resolve executable: ${requestedBinary}`);
+  console.error('Set CLAUDE_REAL_BIN to the real Claude binary path.');
+  process.exit(1);
+}
 const HOOK_SERVER = process.env.CLAUDE_HOOK_SERVER || 'ws://localhost:8770';
 const LOG_FILE = process.env.CLAUDE_LOG_FILE || '/tmp/claude-hook.log';
 const ENABLE_HOOK = process.env.CLAUDE_HOOK_ENABLE !== 'false';
@@ -57,12 +63,6 @@ function log(type, data) {
 }
 
 // Claudeプロセス起動
-if (!fs.existsSync(REAL_CLAUDE)) {
-  console.error(`FATAL: REAL_CLAUDE not found: ${REAL_CLAUDE}`);
-  console.error('Set CLAUDE_REAL_BIN to the real Claude binary path.');
-  process.exit(1);
-}
-
 // 引数を渡してClaude起動
 const userArgs = process.argv.slice(2);
 
