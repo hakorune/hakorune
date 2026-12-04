@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from provider_package_load_only_smoke import sha256_file
+from provider_package_metadata_preflight import sha256_file
 
 
 def emit_report(

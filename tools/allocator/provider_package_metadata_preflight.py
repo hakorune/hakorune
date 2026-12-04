@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -46,6 +47,18 @@ def require_hex64_value(key: str, value: str) -> str:
     if HEX64_RE.fullmatch(value) is None:
         fail(f"{key} must be 64 hex characters")
     return value
+
+
+def resolve_binary_path(manifest_path: Path, binary: str) -> Path:
+    return (manifest_path.parent / binary).resolve()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as binary:
+        for chunk in iter(lambda: binary.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
