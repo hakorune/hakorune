@@ -369,12 +369,8 @@ fn array_set_is_local_v1(
     array_field: impl Fn(&SourceExprSiteV1) -> Option<()>,
 ) -> bool {
     use crate::mir::core_method_op::CoreMethodOp;
-    if !crate::mir::core_method_result_kind::lookup_core_method_result_row_v2(
-        "ArrayBox",
-        call.selector(),
-        call.arity(),
-    )
-    .is_some_and(|row| row.op == CoreMethodOp::ArraySet)
+    if crate::mir::resolved_semantics::named_array_core_method_op_v1(call)
+        != Some(CoreMethodOp::ArraySet)
     {
         return false;
     }

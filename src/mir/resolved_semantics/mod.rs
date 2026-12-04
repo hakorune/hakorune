@@ -31,6 +31,7 @@ mod enum_variant_demand;
 mod explicit_extern_call;
 mod expression_source;
 mod named_array_append_only_source;
+pub(in crate::mir) use named_array_append_only_source::named_array_core_method_op_v1;
 pub(crate) use named_array_append_only_source::{
     NamedArrayAppendOnlySourceIssueV1, NamedArrayAppendOnlySourceV1,
     NamedArrayEmptyTransferSourceV1,
