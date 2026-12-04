@@ -506,7 +506,6 @@ mir::a_prime_i64_physical_receipt::tests::rejects_transport_shape_drift
 mir::a_prime_i64_physical_receipt::tests::rejects_wrong_lane
 mir::a_prime_i64_physical_receipt::tests::validates_complete_receipt
 mir::agg_local_scalarization::tests::refresh_function_collects_folded_agg_local_routes
-mir::array_element_write::tests::owner_enforces_kind_index_shape
 mir::array_element_write::tests::owner_projects_one_validated_write_to_one_legacy_call
 mir::array_element_write::tests::residual_legacy_array_push_call_rejects_instead_of_upgrading
 mir::array_element_write::tests::typed_array_contract_vetoes_legacy_call_projection
@@ -2181,8 +2180,6 @@ mir::contracts::backend_core_ops::tests::removed_tags_include_legacy_and_retired
 mir::contracts::backend_core_ops::tests::vm_allowlist_accepts_typeop
 mir::contracts::backend_core_ops::tests::vm_allowlist_rejects_call_without_callee
 mir::contracts::backend_core_ops::tests::vm_terminator_allowlist_rejects_throw
-mir::contracts::fastmem_ops::tests::fastmem_v0_memop_kind_count_is_intentional
-mir::contracts::fastmem_ops::tests::fastmem_v0_memop_kinds_are_named
 mir::contracts::fastmem_ops::tests::free_list_memops_are_transport_only_until_lowering_row
 mir::contracts::fastmem_ops::tests::llvm_open_memops_are_json_and_llvm_supported
 mir::contracts::fastmem_ops::tests::remote_free_memops_are_transport_only_until_lowering_row
