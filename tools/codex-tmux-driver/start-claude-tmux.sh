@@ -8,7 +8,7 @@ if [ $# -ge 2 ]; then
     shift 2
     ADDITIONAL_ARGS="$@"
 else
-    CLAUDE_BINARY="/home/tomoaki/.volta/tools/image/node/22.16.0/bin/claude"
+    CLAUDE_BINARY="claude"
     shift 1
     ADDITIONAL_ARGS=""
 fi

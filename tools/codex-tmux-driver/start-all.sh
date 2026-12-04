@@ -1,17 +1,18 @@
 #!/bin/bash
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # すべてのコンポーネントを起動
 
 echo "🚀 双方向通信システム起動中..."
 
 # 1. Hook Serverを起動（バックグラウンド）
 echo "1️⃣ Hook Server起動中..."
-HOOK_SERVER_PORT=8770 node tools/codex-tmux-driver/hook-server.js > /tmp/hook-server.log 2>&1 &
+HOOK_SERVER_PORT=8770 node "$SCRIPT_DIR/hook-server.js" > /tmp/hook-server.log 2>&1 &
 echo "   PID: $!"
 sleep 2
 
 # 2. Claude Code を起動
 echo "2️⃣ Claude Code 起動中..."
-./tools/codex-tmux-driver/start-ai-tmux.sh claude /home/tomoaki/.volta/bin/codex
+bash "$SCRIPT_DIR/start-ai-tmux.sh" claude codex
 sleep 2
 
 # 3. 本物のCodex を起動
@@ -23,7 +24,7 @@ if [ ! -f "$REAL_CODEX" ]; then
     echo "   export REAL_CODEX_PATH=/path/to/real/codex"
     echo "   本物のCodexをスキップします..."
 else
-    ./tools/codex-tmux-driver/start-ai-tmux.sh codex "$REAL_CODEX" --ask-for-approval never --sandbox danger-full-access
+    bash "$SCRIPT_DIR/start-ai-tmux.sh" codex "$REAL_CODEX" --ask-for-approval never --sandbox danger-full-access
 fi
 sleep 2
 

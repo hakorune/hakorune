@@ -79,8 +79,8 @@ import { Common } from "../common/helpers.ny"
 # パッケージ名（nyash_modules/から）
 import { Logger } from "awesome-logger"
 
-# 絶対パス（非推奨、移植性のため）
-import { Config } from "/home/user/project/config.ny"
+# プロジェクト内の設定ファイル
+import { Config } from "./project/config.ny"
 ```
 
 ### 解決順序

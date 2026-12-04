@@ -4,7 +4,8 @@
 # corpus. It is for workload/schema alignment only. It is not phase-295x
 # repeated measurement evidence.
 
-dataset_root = "/home/tomoaki/git/hakmem_20260525_extracted/hakmem"
+# Relative to the repository root.
+dataset_root = "../hakmem_20260525_extracted/hakmem"
 dataset_role = "external-historical-benchmark-corpus"
 winner_claim = 0
 provider_activation = 0
