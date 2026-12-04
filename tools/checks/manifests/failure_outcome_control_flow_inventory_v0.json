@@ -16789,30 +16789,6 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/joinir_id_remapper.rs:519:mir_return",
-      "evidence": "Return { value } => Return {",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 519,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/joinir_id_remapper.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/joinir_id_remapper_values.rs:133:mir_return",
-      "evidence": "Return { value } => value.iter().copied().collect(),",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 133,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/joinir_id_remapper_values.rs",
-      "token": "mir_return"
-    },
-    {
       "control_flow_evidence_id": "control.return_unit.src/mir/builder/module_lifecycle.rs:368:mir_return",
       "evidence": "block.add_instruction(MirInstruction::Return {",
       "evidence_kind": "mir_return",
@@ -18049,18 +18025,6 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ssa/analysis.rs:95:mir_return",
-      "evidence": "MirInstruction::Return { .. } => \"Return\",",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 95,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ssa/analysis.rs",
-      "token": "mir_return"
-    },
-    {
       "control_flow_evidence_id": "control.return_unit.src/mir/builder/ssa/binding/mir_adapter_tests.rs:78:mir_return",
       "evidence": ".set_terminator(MirInstruction::Return { value });",
       "evidence_kind": "mir_return",
@@ -18082,18 +18046,6 @@
       "resolution": "Pending",
       "site_ref": null,
       "source_path": "src/mir/builder/ssa/local/checked_mul.rs",
-      "token": "mir_return"
-    },
-    {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/ssa/local/finalize.rs:51:mir_return",
-      "evidence": "MirInstruction::Return { .. } => \"Return\",",
-      "evidence_kind": "mir_return",
-      "family": "return_unit",
-      "line": 51,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/builder/ssa/local/finalize.rs",
       "token": "mir_return"
     },
     {

@@ -350,14 +350,14 @@ account for each touched match; unresolved reclassification blocks cutover.
 | instruction.rs; control_flow/plan/effect.rs | One target vocabulary in both existing products; intrinsic args empty. |
 | control_flow/plan/lowerer/effect_emission.rs | Copy target unchanged. Existing known-array push branch emits ArrayElementWrite; materialized Script Loop remains a separate source Stop. |
 | control_flow/verify/verifier/effect_validators.rs; normalizer/cond_lowering_freshen/remapper.rs | Validate target-specific shape; remap values, not identity. |
-| builder/joinir_id_remapper.rs and joinir_id_remapper_values.rs | Preserve target and remap destination/args only. |
+| instruction/methods.rs (`rewrite_value_uses`) | Rewrite value uses with the construction target and destination intact. |
 | function/published_backend_view_intrinsic_array_tests.rs | Current value-remapping and physical consumers preserve IntrinsicArray identity without a provider name. The optional Core13-pure rewrite was retired in cleanup 5. |
 | array_element_write.rs; array_receiver_proof.rs | Recognize intrinsic allocation directly; do not promote Named Array compatibility evidence into builtin identity. |
 | generic_method_route_facts; generic_method_route_plan origin_inference/flow_origin | Separate type observation from named authority. |
 | user_box_method_route_plan target_collection/origin_inference/origin_route_flow; typed_object_plan; storage_inference; route_decision/typed_object | Intrinsic cannot re-enter user named target selection. |
 | exact_numeric value/field facts; type_contracts/weak_field; ordered_map_origin_plan; record_helper_args; same_module body/fusion | Explicitly classify target-sensitive observations; preserve their existing scope. |
 | array getset/string-store/rmw/window/indexof and userbox/global helper shape recognizers | Explicit Named/intrinsic applicability; no blanket name projection. |
-| instruction_kinds metadata view | dst/args/effect-only observation needs no duplicate target storage. |
+| instruction/methods.rs (`dst_value`, `used_values`, `effects`) | Observe destination, operands and effects directly. |
 | builder/module_lifecycle.rs | Do not require named birth for intrinsic allocation. Printer/builder diagnostics show the distinction. |
 | runner/mir_json_v0/module.rs; json_v0_bridge call_ops/globals | Old type string input/production remains Named; no implicit intrinsic promotion. |
 | VM handler dispatch; WASM instruction dispatch | Mechanical enum handling must not route Intrinsic through named factory. Until separately selected, explicit unsupported rather than new backend parity. |
