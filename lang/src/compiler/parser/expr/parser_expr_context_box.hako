@@ -9,7 +9,7 @@ static box ParserExprContextBox {
   }
 
   record_literal_allowed(expr_context) {
-    if expr_context == me.general() { return 1 }
+    if expr_context == 1 { return 1 }
     return 0
   }
 }
