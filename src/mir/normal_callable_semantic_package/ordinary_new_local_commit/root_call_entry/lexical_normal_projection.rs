@@ -626,41 +626,25 @@ impl EmittedLexicalCallProjectionV1 {
                 .ok_or_else(|| freeze("call-argument/continuation-removed"))?,
             None => cleanup.continuation.0,
         };
-        let mut normal = normal_landing;
-        for (index, operation) in ends.iter().enumerate() {
-            normal = paths::skip_until(function, normal, Some(stop))?;
-            let observed = mapped(&cleanup.normal[index])?;
-            if observed.0 != normal
-                || !super::super::super::physical_boundary::check_binding(
-                    function,
-                    None,
-                    observed.0,
-                    &observed.1,
-                )?
-            {
-                return Err(freeze("call-argument/normal-end-origin"));
-            }
-            let (next, fault) = paths::release(function, normal, operation, Some(fault_frame))?;
-            covered.insert(normal);
-            let after_fault: Vec<_> = ends[index + 1..]
-                .iter()
-                .cloned()
-                .map(HomeCleanupActionV1::from)
-                .chain(normal_fault_cancellation.iter().cloned())
-                .chain(entered_suffix.iter().cloned())
-                .collect();
-            covered.extend(paths::pending_operations(
-                function,
-                fault,
-                &after_fault,
-                Some(fault_frame),
-                &text_arrays,
-            )?);
-            normal = next;
-        }
-        if paths::skip_until(function, normal, Some(stop))? != stop {
-            return Err(freeze("call-argument/normal-continuation"));
-        }
+        let normal_ends: Vec<_> = ends.into_iter().map(HomeCleanupActionV1::from).collect();
+        let residuals = (1..=normal_ends.len()).map(|next| {
+            normal_ends[next..].iter().chain(normal_fault_cancellation)
+                .chain(&entered_suffix).cloned().collect()
+        }).collect::<Vec<_>>();
+        covered.extend(paths::validate_to_continuation_v2(
+            function, normal_landing, stop, &normal_ends, &residuals, Some(fault_frame),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays,
+            &mut |index, normal, _| {
+                let observed = mapped(&cleanup.normal[index])?;
+                if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
+                    function, None, observed.0, &observed.1,
+                )? {
+                    return Err(freeze("call-argument/normal-end-origin"));
+                }
+                Ok(true)
+            },
+            Some("call-argument/normal-continuation"),
+        )?);
         Ok(covered)
     }
 }

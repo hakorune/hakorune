@@ -208,37 +208,20 @@ impl NewArgumentCleanupV1 {
                 .ok_or_else(|| freeze("emission-binding-drift"))?,
             None => self.continuation,
         };
-        let mut normal = normal;
         let (_, candidate) = ledger.new_argument_object_cleanup_v1(site, result)?;
         let homes = ledger.new_argument_home_unwind_v1(site, true)?;
-        for (step, operation) in ends.iter().enumerate() {
-            normal = paths::skip_until(function, normal, Some(stop))?;
-            let (next, fault) = paths::release(function, normal, operation, Some(fault_frame))?;
-            let pending: Vec<_> = candidate
-                .iter()
-                .cloned()
-                .map(HomeCleanupActionV1::from)
-                .chain(
-                    ends[step + 1..]
-                        .iter()
-                        .cloned()
-                        .map(HomeCleanupActionV1::from),
-                )
+        let normal_ends: Vec<_> = ends.into_iter().map(HomeCleanupActionV1::from).collect();
+        let residuals = (1..=normal_ends.len()).map(|next| {
+            candidate.iter().cloned().map(HomeCleanupActionV1::from)
+                .chain(normal_ends[next..].iter().cloned())
                 .chain(self.inherited.iter().cloned())
-                .chain(homes.iter().cloned())
-                .collect();
-            covered.extend(paths::pending_operations(
-                function,
-                fault,
-                &pending,
-                Some(fault_frame),
-                &text_arrays,
-            )?);
-            normal = next;
-        }
-        if paths::skip_until(function, normal, Some(stop))? != stop {
-            return Err(freeze("emission-binding-drift"));
-        }
+                .chain(homes.iter().cloned()).collect()
+        }).collect::<Vec<_>>();
+        covered.extend(paths::validate_to_continuation_v2(
+            function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays,
+            &mut |_, _, _| Ok(false), Some("emission-binding-drift"),
+        )?);
         Ok(covered)
     }
 }

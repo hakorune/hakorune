@@ -94,6 +94,8 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             frame,
             resolve,
             text_arrays,
+            &mut |_, _, _| Ok(true),
+            None,
         ).map(drop)
     }
 }

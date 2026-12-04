@@ -172,6 +172,8 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             Some(ValueId(9)),
             &mut resolve,
             &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap();
         assert!(ordered_paths::validate_to_continuation_v2(
@@ -183,6 +185,8 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             Some(ValueId(9)),
             &mut resolve,
             &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .is_err());
         assert!(ordered_paths::validate_to_continuation_v2(
@@ -194,6 +198,8 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             Some(ValueId(9)),
             &mut resolve,
             &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("early-continuation"));
@@ -238,6 +244,8 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             Some(ValueId(9)),
             &mut resolve,
             &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("fault-continuation"));
@@ -261,6 +269,8 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             Some(ValueId(9)),
             &mut resolve,
             &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("ordered-path/operation"));

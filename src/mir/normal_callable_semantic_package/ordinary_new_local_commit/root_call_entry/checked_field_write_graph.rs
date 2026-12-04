@@ -232,29 +232,24 @@ impl CheckedFieldWriteGraphV1 {
                 }
             };
             if origins.len() != deferred.len() { return Err(freeze("borrowed-field-write/invoke-operands")); }
-            let mut normal = *normal_landing;
-            for (index, operation) in deferred.iter().enumerate() {
-                use super::super::super::root_cleanup_graph::ordered_paths as paths;
-                normal = paths::skip_until(function, normal, Some(stop))?;
-                let observed = map(&origins[index])?;
-                if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
-                    function, None, observed.0, &observed.1)? {
-                    return Err(freeze("borrowed-field-write/invoke-operands"));
-                }
-                let (next, fault) =
-                    paths::release(function, normal, operation, Some(*fault_frame))?;
-                let residual = deferred[index + 1..]
-                    .iter()
-                    .cloned()
-                    .map(HomeCleanupActionV1::from)
-                    .chain(prior.iter().cloned())
-                    .collect::<Vec<_>>();
-                paths::pending_operations(function, fault, &residual, Some(*fault_frame), text_arrays)?;
-                normal = next;
-            }
-            if super::super::super::root_cleanup_graph::ordered_paths::skip_until(function, normal, Some(stop))? != stop {
-                return Err(freeze("borrowed-field-write/invoke-operands"));
-            }
+            use super::super::super::root_cleanup_graph::ordered_paths as paths;
+            let normal_ends: Vec<_> = deferred.iter().cloned().map(HomeCleanupActionV1::from).collect();
+            let residuals = (1..=normal_ends.len()).map(|next| {
+                normal_ends[next..].iter().chain(&prior).cloned().collect()
+            }).collect::<Vec<_>>();
+            paths::validate_to_continuation_v2(
+                function, *normal_landing, stop, &normal_ends, &residuals, Some(*fault_frame),
+                &mut |_, operation| Ok(operation.clone()), text_arrays,
+                &mut |index, normal, _| {
+                    let observed = map(&origins[index])?;
+                    if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
+                        function, None, observed.0, &observed.1)? {
+                        return Err(freeze("borrowed-field-write/invoke-operands"));
+                    }
+                    Ok(true)
+                },
+                Some("borrowed-field-write/invoke-operands"),
+            )?;
         }
         let operations = deferred
             .iter()

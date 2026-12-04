@@ -126,6 +126,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         None,
         &planned_arrays,
         &mut |_, operation| Ok(operation.clone()),
+        &mut |_, _, _| Ok(true),
     )?;
     clean = cleanup_terminal(function, cursor, None, &planned_arrays)?;
     if terminal(function, clean)? != &(MirInstruction::Return { value: result }) {
@@ -368,18 +369,22 @@ fn normal_steps_with_resolver_v2(
     stop: Option<BasicBlockId>,
     planned_arrays: &BTreeSet<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
+    check_normal: &mut impl FnMut(usize, BasicBlockId, &HomeCleanupActionV1) -> Result<bool, String>,
 ) -> Result<(CleanupCursor, BTreeSet<BasicBlockId>), String> {
     if normal.len() != residuals.len() { return Err(fault("ordered-path/residual-census")); }
     let mut covered = BTreeSet::new();
     let mut cursor = CleanupCursor::at(clean);
-    for (expected, residual) in normal.iter().zip(residuals) {
+    for (step, (expected, residual)) in normal.iter().zip(residuals).enumerate() {
         cursor = cursor.skip_forwarding(function, stop, planned_arrays)?;
         if Some(cursor.block) == stop && cursor.next_release(function, planned_arrays)?.is_none() {
             return Err(fault("ordered-path/early-continuation"));
         }
+        let cover = check_normal(step, cursor.block, expected)?;
         let operation = resolve(cursor.block, expected)?;
         let (next, fault_edge) = cleanup_step(function, cursor, &operation, frame, planned_arrays)?;
-        covered.insert(cursor.block);
+        if cover {
+            covered.insert(cursor.block);
+        }
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(
                 function, fault_edge, residual, frame, stop, planned_arrays, resolve,
@@ -399,13 +404,15 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     frame: Option<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
     text_arrays: &BTreeSet<crate::mir::ValueId>,
+    check_normal: &mut impl FnMut(usize, BasicBlockId, &HomeCleanupActionV1) -> Result<bool, String>,
+    continuation_error: Option<&str>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
     let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
     let (clean, covered) = normal_steps_with_resolver_v2(
-        function, entry, normal, residuals, frame, Some(continuation), &planned_arrays, resolve,
+        function, entry, normal, residuals, frame, Some(continuation), &planned_arrays, resolve, check_normal,
     )?;
     if cleanup_terminal(function, clean, Some(continuation), &planned_arrays)? != continuation {
-        return Err(fault("ordered-path/normal-continuation"));
+        return Err(continuation_error.map_or_else(|| fault("ordered-path/normal-continuation"), freeze));
     }
     Ok(covered)
 }

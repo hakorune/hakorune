@@ -426,6 +426,8 @@ fn validate_dynamic_invoke_cleanup_v1(
         Some(fault_frame),
         &mut |_, operation| Ok(operation.clone()),
         text_arrays,
+        &mut |_, _, _| Ok(true),
+        None,
     )?);
     Ok(covered)
 }
