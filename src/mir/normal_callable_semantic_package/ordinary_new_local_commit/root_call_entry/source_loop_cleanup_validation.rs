@@ -160,18 +160,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                 }
             }
             let actual = effect(&loan.binding)?;
-            let MirInstruction::Invoke {
-                operation,
-                fault_frame,
-                ..
-            } = &actual.1
-            else {
-                return Err(freeze("source-loop/cleanup-invoke"));
-            };
-            if operation != &rewritten
-                || *fault_frame != frame
+            if !rewritten.matches_instruction(&actual.1)
+                || matches!(&actual.1, MirInstruction::Invoke { fault_frame, .. } if *fault_frame != frame)
                 || mapped_operations
-                    .insert(actual.0, (index, loan.original.clone(), operation.clone()))
+                    .insert(actual.0, (index, loan.original.clone(), rewritten))
                     .is_some()
             {
                 return Err(freeze("source-loop/cleanup-invoke-drift"));
@@ -211,6 +203,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             }
         }
         let mut terminals: Vec<Binding> = Vec::new();
+        let mut release_blocks = BTreeSet::new();
         let mut original_terminals = BTreeSet::new();
         let mut prefix = Vec::new();
         for row in emitted.bindings.iter().skip(1) {
@@ -227,6 +220,15 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                         }
                         None => Some(effect(row)?),
                     }
+                }
+                MirInstruction::ArrayResidenceRelease { .. } => {
+                    if !emitted.operations.iter().any(|loan| &loan.binding == row)
+                        || !release_blocks.insert(effect(row)?.0)
+                    {
+                        return Err(freeze("source-loop/cleanup-array-release"));
+                    }
+                    prefix.push(row.clone());
+                    None
                 }
                 MirInstruction::Invoke { .. } | MirInstruction::ReturnFault { .. } => {
                     if !original_terminals.insert(row.0) {
@@ -260,7 +262,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             .iter()
             .filter(|row| matches!(row.1, MirInstruction::Invoke { .. }))
             .count();
-        if invokes != mapped_operations.len() {
+        if invokes + release_blocks.len() != mapped_operations.len() {
             return Err(freeze("source-loop/cleanup-invoke-census"));
         }
         if finishing.is_none() {

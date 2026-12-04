@@ -279,8 +279,22 @@ fn emit_lexical_i64_call(
         _ => Vec::new(),
     };
     let (fault_landing, cleanup) = prepare_argument_cleanup_v1(
-        builder, ledger, &prepared, frame, outward, entered_unwind, &cancellation, bindings)?;
-    if let Some(read) = stored_read { prepared = prepared.with_stored_receiver(read)?; }
+        builder,
+        ledger,
+        &prepared,
+        frame,
+        outward,
+        entered_unwind,
+        &cancellation
+            .iter()
+            .cloned()
+            .map(HomeCleanupActionV1::from)
+            .collect::<Vec<_>>(),
+        bindings,
+    )?;
+    if let Some(read) = stored_read {
+        prepared = prepared.with_stored_receiver(read)?;
+    }
     let call = prepared.materialize_using(owner, row, sealed_arguments, Some(ledger))?;
     let packet = if let Some(result) = result {
         let carrier = result_type(kind, None)?;
@@ -302,9 +316,14 @@ pub(super) type ArgumentCleanupV1 = super::super::root_graph::OperationCleanupV1
 
 /// The same Call argument stack ends on Normal and before prior Homes on Fault.
 pub(super) fn prepare_argument_cleanup_v1(
-    builder: &mut MirBuilder, ledger: &OrdinaryNewClaimLedgerV1, prepared: &PreparedCall,
-    frame: ValueId, outward: BasicBlockId, unwind: Vec<InvokeOperation>,
-    normal_fault_cancellation: &[InvokeOperation], bindings: &mut Vec<Binding>,
+    builder: &mut MirBuilder,
+    ledger: &OrdinaryNewClaimLedgerV1,
+    prepared: &PreparedCall,
+    frame: ValueId,
+    outward: BasicBlockId,
+    unwind: Vec<HomeCleanupActionV1>,
+    normal_fault_cancellation: &[HomeCleanupActionV1],
+    bindings: &mut Vec<Binding>,
 ) -> Result<(BasicBlockId, Option<ArgumentCleanupV1>), String> {
     let normal_ends = prepared.deferred_argument_ends_v1(CallValidationContextV1::Lowering(ledger))?;
     super::super::root_graph::prepare_operation_cleanup_v1(

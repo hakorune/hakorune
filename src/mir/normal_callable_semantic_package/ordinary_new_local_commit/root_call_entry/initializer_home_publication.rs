@@ -145,12 +145,17 @@ impl OrdinaryNewClaimLedgerV1 {
         if operations.len() != 1
             || !matches!(
                 operations[0],
-                InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { .. })
+                HomeCleanupActionV1::Invoke(InvokeOperation::String(
+                    crate::mir::instruction::StringInvokeOperation::End { .. }
+                ))
             )
         {
             return Err(freeze("rebind-expression/old-text-end"));
         }
-        Ok(operations.into_iter().next())
+        Ok(operations.into_iter().find_map(|action| match action {
+            HomeCleanupActionV1::Invoke(operation) => Some(operation),
+            _ => None,
+        }))
     }
     fn published_expression_home_v1<T>(
         &self,
@@ -229,7 +234,7 @@ impl OrdinaryNewClaimLedgerV1 {
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         read: &crate::mir::builder::BindingValueObservationV2,
         function: &MirFunction,
-    ) -> Result<(InvokeOperation, Vec<InvokeOperation>), String> {
+    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
         self.loop_text_rebind_unwind_v2(
             frame,
             product,
@@ -248,7 +253,7 @@ impl OrdinaryNewClaimLedgerV1 {
         context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<(InvokeOperation, Vec<InvokeOperation>), String> {
+    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
         use crate::mir::instruction::StringInvokeOperation as Op;
         use crate::mir::resolved_semantics::home_new_prefix::{
             SourceLoopTextProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer,
@@ -294,9 +299,11 @@ impl OrdinaryNewClaimLedgerV1 {
                 let [old] = operations.as_slice() else {
                     return Err(freeze("rebind-expression/old-text-end"));
                 };
-                if !matches!(old, InvokeOperation::String(Op::End { .. })) {
+                let HomeCleanupActionV1::Invoke(old @ InvokeOperation::String(Op::End { .. })) =
+                    old
+                else {
                     return Err(freeze("rebind-expression/old-text-end"));
-                }
+                };
                 old.clone()
             }
             Producer::BranchNormal(source)
@@ -308,7 +315,12 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             _ => return Err(freeze("rebind-expression/old-text-end")),
         };
-        if unwind.iter().filter(|operation| **operation == old).count() != 1 {
+        if unwind
+            .iter()
+            .filter(|operation| **operation == HomeCleanupActionV1::from(old.clone()))
+            .count()
+            != 1
+        {
             return Err(freeze("rebind-expression/old-home-missing"));
         }
         Ok((old, unwind))
@@ -321,7 +333,7 @@ impl OrdinaryNewClaimLedgerV1 {
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
         read: &crate::mir::builder::BindingValueObservationV2,
         function: &MirFunction,
-    ) -> Result<(InvokeOperation, Vec<InvokeOperation>), String> {
+    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
         self.return_text_after_unwind_v2(
             frame,
             read,
@@ -338,7 +350,7 @@ impl OrdinaryNewClaimLedgerV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<(InvokeOperation, Vec<InvokeOperation>), String> {
+    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
         use crate::mir::resolved_semantics::home_new_prefix::{
             SourceLoopTextProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer,
         };
@@ -375,7 +387,7 @@ impl OrdinaryNewClaimLedgerV1 {
             });
         // The loop generation was acquired after the retained entry Homes.
         // Equality above excludes younger ordinary Homes needing earlier End.
-        let mut unwind = vec![old.clone()];
+        let mut unwind = vec![old.clone().into()];
         unwind.extend(self.prior_home_unwind_for(frame.prior_homes())?);
         Ok((old, unwind))
     }
@@ -388,7 +400,7 @@ impl OrdinaryNewClaimLedgerV1 {
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         reads: &[crate::mir::builder::BindingValueObservationV2],
         function: &MirFunction,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         self.loop_expression_text_unwind_v2(
             frame,
             product,
@@ -407,7 +419,7 @@ impl OrdinaryNewClaimLedgerV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         use crate::mir::instruction::StringInvokeOperation as Op;
         use crate::mir::resolved_semantics::home_new_prefix::{
             LiveHomeV1, SourceLoopTextProducerV1 as Producer,
@@ -435,7 +447,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 Producer::Residence(acquisition) => {
                     let operations =
                         self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                    let [end] = operations.as_slice() else {
+                    let [HomeCleanupActionV1::Invoke(end)] = operations.as_slice() else {
                         return Err(freeze("rebind-expression/old-text-end"));
                     };
                     end.clone()
@@ -460,8 +472,8 @@ impl OrdinaryNewClaimLedgerV1 {
         binding: crate::mir::resolved_semantics::BindingRefV1,
         producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
         end: &InvokeOperation,
-        unwind: &[InvokeOperation],
-    ) -> Result<Vec<InvokeOperation>, String> {
+        unwind: &[HomeCleanupActionV1],
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
         if let Producer::BranchNormal(source) = producer {
             if source.binding() != binding
@@ -491,10 +503,10 @@ impl OrdinaryNewClaimLedgerV1 {
         binding: crate::mir::resolved_semantics::BindingRefV1,
         producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
         end: &InvokeOperation,
-        unwind: &[InvokeOperation],
+        unwind: &[HomeCleanupActionV1],
         active: &mut std::collections::BTreeSet<TextUnwindNodeV1>,
-        completed: &mut std::collections::BTreeMap<TextUnwindNodeV1, Vec<InvokeOperation>>,
-    ) -> Result<Vec<InvokeOperation>, String> {
+        completed: &mut std::collections::BTreeMap<TextUnwindNodeV1, Vec<HomeCleanupActionV1>>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1;
         let key = match producer {
             SourceLoopTextProducerV1::BranchNormal(source) => {
@@ -532,7 +544,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     return selected.ok_or_else(|| freeze("source-loop/text-point-binding"));
                 }
                 let mut result = unwind.to_vec();
-                let mut replace = |old: &InvokeOperation| -> Result<(), String> {
+                let mut replace = |old: &HomeCleanupActionV1| -> Result<(), String> {
                     let mut indices = unwind
                         .iter()
                         .enumerate()
@@ -543,7 +555,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     if indices.next().is_some() {
                         return Err(freeze("rebind-expression/old-home-missing"));
                     }
-                    result[index] = end.clone();
+                    result[index] = end.clone().into();
                     Ok(())
                 };
                 let prior = match producer {
@@ -594,7 +606,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if !unwind.ends_with(&suffix) {
                     return Err(freeze("rebind-expression/old-home-missing"));
                 }
-                result.insert(unwind.len() - suffix.len(), end.clone());
+                result.insert(unwind.len() - suffix.len(), end.clone().into());
                 Ok(result)
             },
         )

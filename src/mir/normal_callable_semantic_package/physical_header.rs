@@ -129,10 +129,11 @@ pub(super) fn declared_scalar_agrees_v1(
     completion: &VerifiedFunctionCompletionV1,
     want: ExactTrivialScalarAbiV1,
 ) -> bool {
-    use crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1 as Declared;
+    use crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1;
     match (result, completion.function_exit_contract().declared_result()) {
         (Some(abi), DeclaredFunctionResultContractV1::Annotated(name)) =>
-            abi == want && Declared::classify(name) == Some(Declared::Scalar(want)),
+            abi == want && DeclaredResultKindV1::classify_physical_return(name, None)
+                .and_then(|kind| kind.scalar_abi()) == Some(want),
         (None, DeclaredFunctionResultContractV1::Unannotated) => true,
         _ => false,
     }
@@ -175,7 +176,7 @@ pub(super) fn validate_result(
 ) -> Result<Option<ExactTrivialScalarAbiV1>, CallablePhysicalHeaderIssueV1> {
     let result = match completion.function_exit_contract().declared_result() {
         DeclaredFunctionResultContractV1::Annotated(name) => {
-            crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1::classify_resolved(name, declared_box)
+            crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1::classify_physical_return(name, declared_box)
                 .ok_or_else(|| CallablePhysicalHeaderIssueV1::UnsupportedResultAnnotation {
                     _batch_slot: batch_slot,
                     _name: name.clone(),

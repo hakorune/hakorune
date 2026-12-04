@@ -14,7 +14,7 @@ use birth_actuals::{BorrowedBirthActualTransportV1, ObjectBirthActualTransportV1
 
 #[path = "physical_abi_row_obligations.rs"]
 mod row_obligations;
-use row_obligations::{issue_diagnostic_sites, issue_exact_numeric_checks};
+use row_obligations::{issue_diagnostic_sites, issue_exact_numeric_checks, issue_usize_returns};
 pub(crate) use row_obligations::take_parameter_objects_v1;
 
 use super::compiled_entry_contract::CompiledEntryFormalKindV1;
@@ -303,6 +303,25 @@ pub(crate) struct PublishedLifecycleExactNumericCheckV1 {
     declared_type_name: String,
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct PublishedUsizeReturnExitV1 {
+    pub(super) block: u32,
+    pub(super) instruction: u32,
+    pub(super) value: crate::mir::ValueId,
+    pub(super) source: crate::mir::resolved_semantics::SourceStmtSiteV1,
+    pub(super) site: u64,
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct PublishedUsizeReturnV1<'module> {
+    pub(super) function: u32,
+    pub(super) contract: &'module crate::mir::function::ReturnExitContract,
+    pub(super) target_bits: u32,
+    pub(super) min: i64,
+    pub(super) max: i64,
+    pub(super) exits: Box<[PublishedUsizeReturnExitV1]>,
+}
+
 /// One C-consumer input whose parts were issued by the same final view.
 #[derive(Debug, Clone)]
 pub(crate) struct PublishedLifecyclePhysicalAbiInputV1<'module> {
@@ -310,6 +329,7 @@ pub(crate) struct PublishedLifecyclePhysicalAbiInputV1<'module> {
     layouts: Box<[PublishedLifecyclePhysicalObjectLayoutV1]>,
     diagnostic_sites: Box<[PublishedLifecycleOperationDiagnosticSiteV1]>,
     exact_numeric_checks: Box<[PublishedLifecycleExactNumericCheckV1]>,
+    usize_returns: Box<[PublishedUsizeReturnV1<'module>]>,
     /// Dominated `new`-argument uses admitted by the finalized draft, keyed
     /// by the argument's own (new site, ordinal) identity. Each admitted
     /// row retains the receiver's exact pair/i64 transport for that same view.
@@ -330,6 +350,9 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
     }
     pub(crate) fn program(&self) -> &PublishedLifecyclePhysicalProgramV1<'module> {
         self.entry.program()
+    }
+    pub(super) fn usize_returns(&self) -> &[PublishedUsizeReturnV1<'module>] {
+        &self.usize_returns
     }
     pub(crate) fn layouts(&self) -> &[PublishedLifecyclePhysicalObjectLayoutV1] {
         &self.layouts
@@ -470,12 +493,14 @@ impl<'module> PublishedMirBackendView<'module> {
         // The process projection is an entry epilogue, not a MIR Invoke.
         let process_result_site = u64::try_from(diagnostic_sites.len())
             .map_err(|_| fault("process-result-site-overflow"))?;
+        let usize_returns = issue_usize_returns(entry.program(), process_result_site)?.into_boxed_slice();
         if entry.program().is_native_array() {
             return Ok(PublishedLifecyclePhysicalAbiInputV1 {
                 entry,
                 layouts: Box::new([]),
                 diagnostic_sites: diagnostic_sites.into_boxed_slice(),
                 exact_numeric_checks: exact_numeric_checks.into_boxed_slice(),
+                usize_returns,
                 borrowed_birth_actuals,
                 object_birth_actuals,
                 process_result_site,
@@ -638,6 +663,7 @@ impl<'module> PublishedMirBackendView<'module> {
             layouts: layouts.into_boxed_slice(),
             diagnostic_sites: diagnostic_sites.into_boxed_slice(),
             exact_numeric_checks: exact_numeric_checks.into_boxed_slice(),
+            usize_returns,
             borrowed_birth_actuals,
             object_birth_actuals,
             process_result_site,

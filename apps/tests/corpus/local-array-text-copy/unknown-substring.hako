@@ -1,0 +1,12 @@
+static box Main {
+  main() {
+    return Main.collect(2)
+  }
+
+  collect(receiver: i64): i64 {
+    local out = new ArrayBox()
+    local p = receiver.substring(0, 1)
+    out.push(p)
+    return 0
+  }
+}

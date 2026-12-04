@@ -38,21 +38,27 @@ static int hako_physical_u64(yyjson_val* value, uint64_t* out) {
   return 1;
 }
 
-static int hako_physical_exact_keys(yyjson_val* object, const char* const* names, size_t count) {
+static int hako_physical_exact_keys_with(yyjson_val* object, const char* const* names,
+    size_t count, const char* extra) {
   size_t i;
-  if (!(object && yyjson_is_obj(object) && yyjson_obj_size(object) == count)) return 0;
+  size_t total = count + (extra != NULL);
+  if (!(object && yyjson_is_obj(object) && yyjson_obj_size(object) == total)) return 0;
   /* Schema widths are owned by their static key lists. Avoid a small fixed
      bookkeeping array here: valid tagged field contracts have more than
      eight keys, and exactness still needs to reject duplicates. */
-  for (i = 0; i < count; i++) {
+  for (i = 0; i < total; i++) {
     yyjson_obj_iter iter = yyjson_obj_iter_with(object);
     yyjson_val* key;
     size_t matches = 0;
     while ((key = yyjson_obj_iter_next(&iter)))
-      if (hako_physical_string(key, names[i])) matches++;
+      if (hako_physical_string(key, i == count ? extra : names[i])) matches++;
     if (matches != 1) return 0;
   }
   return 1;
+}
+
+static int hako_physical_exact_keys(yyjson_val* object, const char* const* names, size_t count) {
+  return hako_physical_exact_keys_with(object, names, count, NULL);
 }
 
 static int hako_physical_array_u32(yyjson_val* array) {
@@ -635,7 +641,10 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
   if (read_result && (!borrowed || (slot_result && !receiver_result) || !yyjson_is_true(yyjson_obj_get(function, "result_read")) ||
       !hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_borrowed_nullable_handle"))) return 0;
   yyjson_val* blocks; yyjson_val* params; uint32_t entry; const char* mode; size_t bi, i, j;
-  if ((borrowed && native) || !hako_physical_exact_keys(function, read_result ? (receiver_result ? receiver_read_keys : read_keys) : borrowed ? (slot_result ? slot_keys : borrowed_keys) : keys, read_result ? 9 : borrowed ? 8 : 7) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
+  yyjson_val* declared_result = yyjson_obj_get(function, "declared_result_type");
+  if ((borrowed && native) || !hako_physical_exact_keys_with(function,
+      read_result ? (receiver_result ? receiver_read_keys : read_keys) : borrowed ? (slot_result ? slot_keys : borrowed_keys) : keys,
+      read_result ? 9 : borrowed ? 8 : 7, declared_result ? "declared_result_type" : NULL) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
   if (borrowed && receiver_result) {
     uint32_t receiver, object;
     if (!hako_physical_u32(yyjson_obj_get(function, "receiver"), &receiver) ||
@@ -710,10 +719,13 @@ static int hako_llvmc_validate_published_lifecycle_physical_v2_doc(yyjson_val* r
   static const char* const native_keys[] = {"schema", "functions", "fault_abi_version", "runtime_requirements", "process_result_site"};
   static const char* const requirement_keys[] = {"kind", "abi_version"};
   yyjson_val *functions, *layouts, *requirements = yyjson_obj_get(root, "runtime_requirements");
+  yyjson_val* return_contracts = yyjson_obj_get(root, "return_contracts");
   int native = requirements != NULL;
   int dispatch = yyjson_obj_get(root, "dynamic_dispatch") != NULL;
   uint64_t process_result_site;
-  if ((native && dispatch) || !hako_physical_exact_keys(root, native ? native_keys : dispatch ? dispatch_keys : object_keys, native ? 5 : dispatch ? 7 : 6) ||
+  if ((native && dispatch) || !hako_physical_exact_keys_with(root,
+      native ? native_keys : dispatch ? dispatch_keys : object_keys,
+      native ? 5 : dispatch ? 7 : 6, return_contracts ? "return_contracts" : NULL) ||
       !hako_physical_string(yyjson_obj_get(root, "schema"), HAKO_PHYSICAL_SCHEMA))
     return hako_physical_fail(err_out, "schema");
   if (native && (!hako_physical_exact_keys(requirements, requirement_keys, 2) ||
@@ -755,5 +767,7 @@ static int hako_llvmc_validate_published_lifecycle_physical_v2_doc(yyjson_val* r
   if (!hako_physical_u64(yyjson_obj_get(root, "process_result_site"), &process_result_site) ||
       !hako_physical_checked_sites_unique(functions, process_result_site))
     return hako_physical_fail(err_out, "diagnostic-sites");
+  if (!hako_physical_validate_return_contracts(functions, return_contracts))
+    return hako_physical_fail(err_out, "return-contracts");
   return 0;
 }

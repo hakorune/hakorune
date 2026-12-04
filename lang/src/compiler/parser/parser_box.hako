@@ -746,9 +746,3 @@ box ParserBox {
     return ParserProgramBox.parse(src, me)
   }
 }
-
-static box ParserStub {
-  main(args) {
-    return 0
-  }
-}

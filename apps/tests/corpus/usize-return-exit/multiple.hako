@@ -1,0 +1,29 @@
+box Counter {
+  value: i64
+
+  birth(value) {
+    me.value = value
+  }
+
+  amount(): usize {
+    if me.value > 0 {
+      return 7
+    } else {
+      return 0
+    }
+  }
+}
+
+static box Main {
+  main() {
+    local zero = new Counter(0)
+    local limit = new Counter(1)
+    if zero.amount() != 0 {
+      return 1
+    }
+    if limit.amount() != 7 {
+      return 2
+    }
+    return 0
+  }
+}

@@ -2,10 +2,15 @@
 use super::*;
 use crate::mir::normal_callable_semantic_package::CheckedFieldWriteGraphV1;
 
-pub(in crate::mir::builder) fn emit(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
-    field: hakorune_mir_defs::CanonicalFieldRefV1, mode: crate::mir::instruction::FieldSetModeV1,
-    receiver: ValueId, value: ValueId,
-    operations: Vec<InvokeOperation>, deferred: Vec<InvokeOperation>,
+pub(in crate::mir::builder) fn emit(
+    builder: &mut MirBuilder,
+    state: &mut CallableSemanticLoweringState,
+    field: hakorune_mir_defs::CanonicalFieldRefV1,
+    mode: crate::mir::instruction::FieldSetModeV1,
+    receiver: ValueId,
+    value: ValueId,
+    operations: Vec<HomeCleanupActionV1>,
+    deferred: Vec<InvokeOperation>,
 ) -> Result<CheckedFieldWriteGraphV1, String> {
     // Pin/cache targets and the Fault frame may be inserted ahead of an
     // already observed RHS. Retain only this writer's genuinely new prefixes.

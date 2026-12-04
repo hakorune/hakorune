@@ -102,7 +102,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn handle_call_prior_home_unwind(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let call = self
             .handle_call_source(site)
             .ok_or_else(|| freeze("handle-call-source-missing"))?;
@@ -161,7 +161,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn prior_home_unwind_for(
         &self,
         prior_homes: &[LiveHomeV1],
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         self.prior_home_unwind(prior_homes)
             .ok_or_else(|| freeze("lexical-call-prior-home-unavailable"))
     }
@@ -169,13 +169,13 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Shared newest-first live-Home unwind for one sealed prior-Home
     /// list — `None` when any prior Home lost its installed row or end
     /// operations, which the caller names per lane.
-    fn prior_home_unwind(&self, prior_homes: &[LiveHomeV1]) -> Option<Vec<InvokeOperation>> {
+    fn prior_home_unwind(&self, prior_homes: &[LiveHomeV1]) -> Option<Vec<HomeCleanupActionV1>> {
         let rows = self.local_commits.borrow();
         let mut operations = Vec::new();
         for binding in prior_homes.iter().rev() {
             match self.take_entry_home_end_plan_v1(binding) {
                 Ok(Some(plans)) => {
-                    operations.extend(plans.into_iter().map(|(_, operation)| operation));
+                    operations.extend(plans.into_iter().map(|(_, operation)| operation.into()));
                     continue;
                 }
                 Ok(None) => {}

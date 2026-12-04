@@ -28,6 +28,7 @@ struct Inventory<'f, 'g> {
     candidates: BTreeMap<ValueId, BTreeSet<ValueId>>,
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
+    text_arrays: BTreeSet<ValueId>,
     carrier_candidates: BTreeMap<ValueId, BTreeSet<ValueId>>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     results: BTreeMap<BasicBlockId, ValueId>,
@@ -80,7 +81,11 @@ impl<'f, 'g> Inventory<'f, 'g> {
                     i,
                     MirInstruction::Invoke {
                         operation: InvokeOperation::OwnedArray(_)
-                            | InvokeOperation::DynamicCarrierArray(_),
+                            | InvokeOperation::DynamicCarrierArray(_)
+                            | InvokeOperation::ArrayElementWrite {
+                                value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
+                                ..
+                            },
                         ..
                     }
                 )
@@ -98,6 +103,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidates: BTreeMap::new(),
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
+            text_arrays: BTreeSet::new(),
             carrier_candidates: BTreeMap::new(),
             borrows: BTreeMap::new(),
             results: BTreeMap::new(),
@@ -108,6 +114,29 @@ impl<'f, 'g> Inventory<'f, 'g> {
                     if row.results.insert(*invoke_block, *dst).is_some() {
                         return Err("owned-array-duplicate-result");
                     }
+                }
+            }
+        }
+        for block in function.blocks.values() {
+            let Some(MirInstruction::Invoke {
+                operation:
+                    InvokeOperation::ArrayElementWrite {
+                        receiver,
+                        value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
+                        ..
+                    },
+                ..
+            }) = block.terminator.as_ref()
+            else {
+                continue;
+            };
+            if let Some(array) = row.identities.origin(*receiver) {
+                if matches!(
+                    row.producer(array),
+                    Some(InvokeOperation::IntrinsicArrayNew)
+                ) {
+                    row.text_arrays.insert(array);
+                    row.arrays.insert(array);
                 }
             }
         }
@@ -135,6 +164,9 @@ impl<'f, 'g> Inventory<'f, 'g> {
                     if row.identities.origin(owned.array()) == Some(array))
             }) {
                 return Err("carrier-array-profile-overlap");
+            }
+            if row.text_arrays.contains(&array) {
+                return Err("owned-array-profile-overlap");
             }
             row.carrier_arrays.insert(array);
             row.arrays.insert(array);
@@ -175,6 +207,9 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 Some(InvokeOperation::IntrinsicArrayNew)
             ) {
                 return Err("owned-array-original-allocation");
+            }
+            if row.text_arrays.contains(&array) {
+                return Err("owned-array-profile-overlap");
             }
             row.arrays.insert(array);
             match operation {
@@ -292,6 +327,17 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 let allowed = matches!(instruction, MirInstruction::Copy { src, .. } if *src == value)
                     || matches!(instruction, MirInstruction::Phi { dst, .. }
                         if self.identities.origin(*dst) == Some(root))
+                    || (self.text_arrays.contains(&root)
+                        && state.outer.contains(&root)
+                        && !faulted
+                        && matches!(instruction,
+                        MirInstruction::Invoke { operation:
+                            InvokeOperation::ArrayElementWrite {
+                                kind: crate::mir::ArrayElementWriteKind::Push,
+                                producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                                receiver: array, index: None, value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_), ..
+                            } | InvokeOperation::DynamicArrayGet { array, .. },
+                        .. } if *array == value))
                     || matches!(instruction, MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(op), .. } if op.array() == value)
                     || matches!(instruction, MirInstruction::Invoke { operation: InvokeOperation::DynamicCarrierArray(op), .. } if op.array() == value)
                     || matches!(instruction, MirInstruction::Return { value: Some(returned), .. }
@@ -666,8 +712,15 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
             let Some(state) = seen.get(&(header, false)) else {
                 continue;
             };
-            if state.holders.is_empty() && state.carrier_holders.is_empty()
-                || !state.outer.is_empty()
+            let has_text_holder = state
+                .outer
+                .iter()
+                .any(|array| row.text_arrays.contains(array));
+            if state.holders.is_empty() && state.carrier_holders.is_empty() && !has_text_holder
+                || state
+                    .outer
+                    .iter()
+                    .any(|array| !row.text_arrays.contains(array))
                 || !state.candidates.is_empty()
                 || !state.carriers.is_empty()
             {

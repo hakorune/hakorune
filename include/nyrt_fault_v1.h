@@ -11,6 +11,11 @@
 #define NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1 103u
 /* Exact FieldSet numeric range failure; details = { actual signed i64, 0 }. */
 #define NYRT_FAULT_REASON_FIELD_RANGE_V1 113u
+/* Selected exact return violation; details = { violation class, actual }. */
+#define NYRT_FAULT_REASON_RETURN_CONTRACT_VIOLATION_V1 115u
+#define NYRT_RETURN_NEGATIVE_TO_UNSIGNED_V1 1
+#define NYRT_RETURN_OUT_OF_RANGE_V1 2
+#define NYRT_RETURN_RUNTIME_TYPE_MISMATCH_V1 3
 /* Checked Map scalar read found a present non-i64 payload; details = {0,0}. */
 #define NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 104u
 

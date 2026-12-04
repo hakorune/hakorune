@@ -113,7 +113,7 @@ fn direct_result_fault_residual_keeps_result_after_normal_attempts() {
         exit: exit.clone().into(),
         operation: crate::mir::instruction::InvokeOperation::Map(
             crate::mir::instruction::MapInvokeOperation::End { map: ValueId(77) },
-        ),
+        ).into(),
     };
     order.prepend_argument_maps(vec![map.clone()]).unwrap();
     order
@@ -351,7 +351,7 @@ fn return_source_retention_rejects_a_loan_from_another_exit() {
         exit: other_exit.clone().into(),
         operation: crate::mir::instruction::InvokeOperation::Map(
             crate::mir::instruction::MapInvokeOperation::End { map: ValueId(1) },
-        ),
+        ).into(),
     };
     let mut order = RootHomeCleanupOrderV1::ordinary(vec![origin]).unwrap();
     assert!(order

@@ -17304,6 +17304,87 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/local-array-text-copy/concat.hako",
+      "sha256": "212a6bbbba99bb21cbb0bc05dec601b1115c0b297884fbdaeed2f7639cb0c185",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/foreign-text.hako",
+      "sha256": "fa65622d9ab0691f9bc6aad0a957350dd4add80dbff1477cae04a57eb39fdfdc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/null-concat.hako",
+      "sha256": "43a848be942c1c72daee20594fa62d2879a30a5954c4990c33810ac8f82a385f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/reassigned-substring.hako",
+      "sha256": "c42fe07d91f5ef8b1719b5626eecaf6bd50e5a19571fe99abe90fe012cf41cc0",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/substring.hako",
+      "sha256": "f25ef4971944b02223f681c33e6fc0a17c427c1889d64813bb3f86152b25ac96",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/local-array-text-copy/unknown-substring.hako",
+      "sha256": "5a69038e232bfd2e380fc1480af396bc45befdc2e0bad2d55a0d2f8fdf91eede",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
       "path": "apps/tests/corpus/loop-after/i-0.hako",
       "sha256": "80f84d8878d3a07bd2d69f8e6173731e65d707ab732170ff8fcb059e0777740d",
       "groups": [
@@ -35779,6 +35860,85 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/usize-return-exit/cleanup.hako",
+      "sha256": "68d0b984ec2336b8f2e90c6fe86ed18e74f644ff3f14758aff1740ed34926ed6",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/usize-return-exit/discard.hako",
+      "sha256": "ea609039ef224b9036d0c0027c3f3a3a0f65a01c0ff40d87a8e53033b21a3add",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/usize-return-exit/dynamic.hako",
+      "sha256": "3860b9d22c3e1c3d6e4a69e241234cab83e3caf956ae004b01033802a69fc88b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/usize-return-exit/multiple.hako",
+      "sha256": "1b9929daf7c161f19fd1550437e72430773030522cfc09ff4ccd09686881d125",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/usize-return-exit/negative.hako",
+      "sha256": "9a0b3d53a939560c2c399330ef2575a6784f3a7f56175157fe218d771af90832",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/usize-return-exit/normal.hako",
+      "sha256": "61fd212e7ce654e94beaf35b5f250e43aa6c906a5a10a868690695ef4d816453",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/v/a.hako",
       "sha256": "2da79608fcd4605bde963e12146b66c4023f5c2fc6dc438dee16a5f52751a02e",
       "groups": [
@@ -43631,7 +43791,7 @@
     },
     {
       "path": "lang/src/compiler/entry/compiler_stageb.hako",
-      "sha256": "46f9070e980e5548ca11ef4c375fb9ecba95855af01a7a030949de05a7bafcac",
+      "sha256": "08d322e0c65aa36f85aec4e5b01ac4bf366a9265963c15bed418bbf8da52b2d0",
       "groups": [
         "A",
         "B"
@@ -43691,7 +43851,7 @@
     },
     {
       "path": "lang/src/compiler/entry/stageb_args_box.hako",
-      "sha256": "a71b53d008e2986745b6991090aecff923dbf33a44280559dada18b804d33b33",
+      "sha256": "1ffe59794c1cb490459f304400d7971191ba1eb97972791b1ecd95f9e717517a",
       "groups": [
         "A",
         "B"
@@ -43701,7 +43861,7 @@
     },
     {
       "path": "lang/src/compiler/entry/stageb_body_extractor_box.hako",
-      "sha256": "9f359a9f9537c583c9a894accdebea64ae2102667c2b7c68bb16a6a96cfa45d5",
+      "sha256": "77d7921884519addb0d4aa96a56416a54afa38440ab267a51a70e7846a654062",
       "groups": [
         "A",
         "B"
@@ -47091,7 +47251,7 @@
     },
     {
       "path": "lang/src/compiler/parser/parser_box.hako",
-      "sha256": "becb5ac1317c66ee9674946c234335f5619d2d356bf6c9841eabdcf4d49a6845",
+      "sha256": "a5add2a48e361a6961b0dab3152ecd97fbcfb742b376615e61e7f00cdfb1d563",
       "groups": [
         "A",
         "B"
@@ -52237,7 +52397,7 @@
     },
     {
       "path": "lang/src/vm/boxes/mini_map_box.hako",
-      "sha256": "7d85cb1cdfa599d17e8abe5daaa144e12e34f722c616a8e63be70848a3f54f54",
+      "sha256": "d83c8cf3514993a029adbbbc6767e9c92aa43fcca8a7eefbe108f8fae1339ff6",
       "groups": [
         "B"
       ],
@@ -52525,7 +52685,7 @@
     },
     {
       "path": "lang/src/vm/boxes/v1_phi_adapter.hako",
-      "sha256": "5d7451ae122f99b9b0ca94e109ee00d71684302b0f9f98d175f3fd2af95c69a1",
+      "sha256": "4531340c8a410c08dc39c878f5b7c7aaea53eea0b45315dce965f5901a30787b",
       "groups": [
         "B"
       ],

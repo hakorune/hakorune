@@ -506,6 +506,7 @@ pub(super) fn source_call_arguments_v1(
     fields: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     targets: &super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     contracts: &super::super::super::model::OwnedCallableParameterContractsV1,
     candidates: &[OrdinaryNewCandidate],
     source: &Result<super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1, String>,
@@ -515,6 +516,7 @@ pub(super) fn source_call_arguments_v1(
     receiver_rows: &BTreeMap<OwnedExprSiteV1, super::super::ReceiverCallClassObservationV1>,
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
     site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>, allow_append: bool,
+    allow_text_copy: bool,
 ) -> Result<Option<BorrowedCallArgumentsV1>, OrdinaryNewCoSealIssueV1> {
     if matches!(request, BorrowedCallActualRequestV1::StoredMapGetSource) {
         return super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(
@@ -522,9 +524,30 @@ pub(super) fn source_call_arguments_v1(
         ).map(|loan| loan.map(BorrowedCallArgumentsV1::StoredMapGetSource))
             .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
     }
-    if let (BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding), Ok(source)) = (request, source) {
-        return named_array_initializer_source_v1(input, batch, brands, source, site, binding)
+    if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
+        // The generic retained lane still records its existing Array writes.
+        // Only an application with a source-backed entry can retain the new
+        // checked allocation and its lifecycle obligations.
+        let text_core_methods = core_methods.filter(|_| allow_text_copy);
+        let text_selected = text_core_methods.is_some_and(|methods| methods.values().any(|row| {
+            matches!(row.contract().named_array_requirement(),
+                Some(crate::mir::resolved_semantics::NamedArrayRequirementV1::Construction(original))
+                    if original.owner() == site.owner()
+                        && original.binding() == binding
+                        && original.construction() == site.site())
+        }));
+        if source.is_ok() || text_selected {
+            return named_array_initializer_source_v1(
+                input,
+                batch,
+                brands,
+                source.as_ref().ok(),
+                text_core_methods,
+                site,
+                binding,
+            )
             .map(|row| row.map(BorrowedCallArgumentsV1::NamedArrayHolderSource));
+        }
     }
     if source.is_err() && !matches!(request, BorrowedCallActualRequestV1::DynamicInvocationSource { .. })
         && !(allow_append && matches!(request, BorrowedCallActualRequestV1::ArgumentExpressionCarrierArrayAppendSource { .. }))

@@ -10,7 +10,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         function: &MirFunction,
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
         ordered: &[Binding],
-        homes: &[InvokeOperation],
+        homes: &[HomeCleanupActionV1],
         fault_frame: ValueId,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     ) -> Result<
@@ -28,7 +28,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|prefix| prefix.for_argument(self.frame))
             .transpose()?
             .unwrap_or_default();
-        let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<InvokeOperation>, String> {
+        let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<HomeCleanupActionV1>, String> {
             let mut unwind = inherited_homes.clone();
             unwind.extend(context.ledger().expression_home_unwind_at_v1(self.frame, current, self.prior_home_unwind)?);
             Ok(unwind)
@@ -49,11 +49,11 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .transpose()?
             .unwrap_or(self.frame.prior_homes());
         let mut current_homes = project_homes(entry)?;
-        let end_sequence = |live: &[ExpressionOwnedTemporaryV1], homes: &[InvokeOperation]| {
+        let end_sequence = |live: &[ExpressionOwnedTemporaryV1], homes: &[HomeCleanupActionV1]| {
             live.iter()
                 .rev()
                 .copied()
-                .map(ExpressionOwnedTemporaryV1::end_operation)
+                .map(|temporary| temporary.end_operation().map(HomeCleanupActionV1::from))
                 .collect::<Result<Vec<_>, _>>().map(|mut operations| { operations.extend_from_slice(homes); operations })
         };
         let calls = self
@@ -349,7 +349,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     })
                     .ok_or_else(|| freeze("print-expression/add-result"))?;
                 if live.contains(&ExpressionOwnedTemporaryV1::String(value)) || homes.iter().any(|operation| matches!(operation,
-                    InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: prior }) if *prior == value)) {
+                    HomeCleanupActionV1::Invoke(InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: prior })) if *prior == value)) {
                     return Err(freeze("argument-expression/prefix-duplicate-acquisition"));
                 }
                 live.push(ExpressionOwnedTemporaryV1::String(value));
@@ -370,7 +370,7 @@ fn validate_dynamic_invoke_cleanup_v1(
     fault_landing: BasicBlockId,
     fault_frame: ValueId,
     ends: &[InvokeOperation],
-    suffix: &[InvokeOperation],
+    suffix: &[HomeCleanupActionV1],
 ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
     use super::super::super::root_cleanup_graph::ordered_paths as paths;
     if !matches!(operation, InvokeOperation::DynamicInvocation(actual) if actual == packet.operation()) {
@@ -386,6 +386,11 @@ fn validate_dynamic_invoke_cleanup_v1(
     };
     if invoke_block != id { return Err(freeze("dynamic-expression/result-projection")); }
 
+    let ends: Vec<_> = ends
+        .iter()
+        .cloned()
+        .map(HomeCleanupActionV1::from)
+        .collect();
     let all = ends.iter().chain(suffix).cloned().collect::<Vec<_>>();
     let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame))?;
     covered.insert(id);
@@ -400,14 +405,19 @@ fn validate_dynamic_invoke_cleanup_v1(
     let residuals = (1..=ends.len())
         .map(|next| {
             ends[next..].iter().cloned()
-                .chain([InvokeOperation::DynamicCarrierEnd { carrier: dst }])
+                .chain([InvokeOperation::DynamicCarrierEnd { carrier: dst }.into()])
                 .chain(suffix.iter().cloned())
                 .collect()
         })
         .collect::<Vec<Vec<_>>>();
     covered.extend(paths::validate_to_continuation_v2(
-        function, normal_landing, stop, ends, &residuals,
-        Some(fault_frame), &mut |_, operation| Ok(operation.clone()),
+        function,
+        normal_landing,
+        stop,
+        &ends,
+        &residuals,
+        Some(fault_frame),
+        &mut |_, operation| Ok(operation.clone()),
     )?);
     Ok(covered)
 }

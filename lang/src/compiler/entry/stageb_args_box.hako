@@ -11,8 +11,7 @@ static box StageBArgsBox {
         print("[stageb/direct] StageBArgsBox.resolve_src ENTERED")
       }
     }
-    local tracer = new StageBTraceBox()
-    tracer.log("StageBArgsBox.resolve_src:enter")
+    StageBTraceBox.log("StageBArgsBox.resolve_src:enter")
     // 1) Collect source from args or env
     local src = null
     if args != null {
@@ -37,8 +36,7 @@ static box StageBArgsBox {
       // Trace final source length（dev専用）
       local l = 0
       if src != null { l = ("" + src).length() }
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBArgsBox.resolve_src:return_len=" + ("" + l))
+      StageBTraceBox.log("StageBArgsBox.resolve_src:return_len=" + ("" + l))
     }
 
     return src

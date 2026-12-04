@@ -3,6 +3,7 @@ use super::super::expression_projection::{
     ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1, ExpressionOwnedTemporaryV1,
 };
 use super::*;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::OwnedExprSiteV1;
 
@@ -253,7 +254,7 @@ impl EmittedLexicalCallProjectionV1 {
         bindings: &[Binding],
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-        normal_fault_cancellation: &[InvokeOperation],
+        normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let original = match self.row.loan() {
             crate::mir::normal_callable_semantic_package::CallPacketSourceLoanV1::Static { observation, .. } => {
@@ -319,7 +320,7 @@ impl EmittedLexicalCallProjectionV1 {
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
         original: Option<ExpressionCallArgumentSourceV1<'_>>,
-        normal_fault_cancellation: &[InvokeOperation],
+        normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         if let Some(prefix) = inherited {
             prefix.require_call(self)?;
@@ -489,6 +490,7 @@ impl EmittedLexicalCallProjectionV1 {
 #[cfg(test)]
 mod tests {
     use super::*;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
     #[test]
     fn same_owner_and_ordinal_cannot_substitute_another_original_argument_frame() {
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(

@@ -606,7 +606,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn field_array_append_unwind_v1(
         &self,
         source: &FieldArrayAppendSourceLoanV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         source.validate_source(self)?;
         let rows = self.local_commits.borrow();
         let plans = super::source_home_end_plans_v1(self, &rows, source.prior_homes())?

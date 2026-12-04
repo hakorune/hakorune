@@ -467,7 +467,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 || calls.contains(binding)
                 || framed.is_some()
                     && covered.contains(&binding.0)
-                    && matches!(binding.1, MirInstruction::Invoke { .. });
+                    && matches!(
+                        binding.1,
+                        MirInstruction::Invoke { .. }
+                            | MirInstruction::ArrayResidenceRelease { .. }
+                    );
             if !approved || !self.original.contains(binding) && !copies.contains(binding) {
                 return Err(freeze("print-expression/unowned-scope-instruction"));
             }

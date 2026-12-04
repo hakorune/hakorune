@@ -15,13 +15,13 @@ impl PrefixLocalFlow<'_> {
         use crate::mir::function::TypedObjectFieldStorage as Storage;
         let function = self.input.function();
         if matches!(statement.node(), ASTNode::Loop { .. }) {
-            // Preissued Loop After may bypass this per-statement walk. Keep
-            // Dynamic carriers closed unless the retained whole-holder source
-            // proves append-only use with no reads.
+            // Preissued Loop After may bypass this per-statement walk. A
+            // whole-holder contract can retain its exact source across it.
             for value in self.locals.values_mut() {
                 if matches!(value, StoredLocal::NamedArrayHolder(source)
                     if !source.has_element_contract()
-                        && !source.is_dynamic_carrier_append_only_v1())
+                        && !source.is_dynamic_carrier_append_only_v1()
+                        && !source.is_text_copy_v1())
                 {
                     // Keep its Home in unwind; only the local source capability is lost.
                     *value = StoredLocal::BoundValue;
@@ -95,7 +95,8 @@ impl PrefixLocalFlow<'_> {
             if exposed.contains(root)
                 && matches!(value, StoredLocal::NamedArrayHolder(source)
                     if !source.has_element_contract()
-                        && !source.is_dynamic_carrier_append_only_v1())
+                        && !source.is_dynamic_carrier_append_only_v1()
+                        && !source.is_text_copy_v1())
             {
                 *value = StoredLocal::BoundValue;
             }

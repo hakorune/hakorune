@@ -7,7 +7,7 @@ use crate::mir::builder::ssa::local::{self, LocalKind, LocalSsaPhysicalRelationV
 
 #[derive(Debug)]
 pub(in crate::mir) struct CleanupOperationLoanV2 {
-    pub(in crate::mir) original: InvokeOperation,
+    pub(in crate::mir) original: HomeCleanupActionV1,
     pub(in crate::mir) binding: (BasicBlockId, MirInstruction),
     pub(in crate::mir) operands: Vec<Rc<LocalSsaPhysicalRelationV1>>,
 }
@@ -96,7 +96,11 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             let actual = MirInstruction::Invoke { operation, fault_frame, normal_landing, fault_landing };
             builder.emit_instruction(actual.clone())?;
             bindings.push((id, actual.clone()));
-            self.operations.push(CleanupOperationLoanV2 { original, binding: (id, actual), operands });
+            self.operations.push(CleanupOperationLoanV2 {
+                original: original.into(),
+                binding: (id, actual),
+                operands,
+            });
             Ok(())
         })();
         let restored = builder.start_new_block(saved);
@@ -106,6 +110,35 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             _ => Ok(()),
         }
     }
+    fn append_array_release(
+        &mut self,
+        builder: &mut MirBuilder,
+        id: BasicBlockId,
+        value: ValueId,
+        target: BasicBlockId,
+        bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(BasicBlockId, MirInstruction), String> {
+        let binding =
+            RawRootGraphWriterV1.append_array_release(builder, id, value, target, bindings)?;
+        let function = builder
+            .function_state
+            .current_function
+            .as_ref()
+            .ok_or_else(|| freeze("no-function"))?;
+        let relation = builder
+            .function_state
+            .local_ssa_correspondence
+            .loan(function, value, value)
+            .ok_or_else(|| freeze("source-loop/cleanup-operand-relation"))?;
+        relation.verify(function)?;
+        self.operations.push(CleanupOperationLoanV2 {
+            original: HomeCleanupActionV1::ArrayRelease(value),
+            binding: binding.clone(),
+            operands: vec![relation],
+        });
+        Ok(binding)
+    }
+
     fn emit_current(&mut self, builder: &mut MirBuilder, instruction: MirInstruction)
         -> Result<(BasicBlockId, MirInstruction), String> {
         RawRootGraphWriterV1.emit_current(builder, instruction)

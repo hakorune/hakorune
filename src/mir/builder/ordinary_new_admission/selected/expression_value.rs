@@ -81,7 +81,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_calls(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    prior_home_unwind: Option<&[InvokeOperation]>,
+    prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     emit_call: &mut impl FnMut(
         &mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
@@ -99,7 +99,7 @@ pub(super) fn emit_binding_write_rhs_v1(
     ledger: &OrdinaryNewClaimLedgerV1,
     evaluation: &CheckedExpressionEvaluationV1,
     materializes_root: bool,
-    prior_home_unwind: Option<&[InvokeOperation]>,
+    prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
     retained_arguments: Option<&[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>]>,
@@ -142,7 +142,7 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
 pub(super) fn emit_with_prior_home_unwind(
     builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
-    unwind: &[InvokeOperation],
+    unwind: &[HomeCleanupActionV1],
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<EmittedLexicalCallProjectionV1, String>,
@@ -172,7 +172,7 @@ pub(super) fn emit_with_root_cleanup_v1(
 fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>, inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    prior_home_unwind: Option<&[InvokeOperation]>,
+    prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
@@ -225,7 +225,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         }
     }
     let inherited_homes = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
-    let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<InvokeOperation>, String> {
+    let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<HomeCleanupActionV1>, String> {
         let mut unwind = inherited_homes.clone();
         unwind.extend(ledger.expression_home_unwind_at_v1(frame, current, prior_home_unwind)?);
         Ok(unwind)

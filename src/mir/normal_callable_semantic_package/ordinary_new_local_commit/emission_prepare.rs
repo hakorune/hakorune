@@ -114,7 +114,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 for binding in prior_homes {
                     if let Some(plans) = self.take_entry_home_end_plan_v1(binding)? {
-                        operands.extend(plans.into_iter().map(|(_, operation)| operation));
+                        operands.extend(plans.into_iter().map(|(_, operation)| operation.into()));
                         continue;
                     }
                     let prior =
@@ -283,7 +283,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn begin_new_emission(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Result<(Vec<InvokeOperation>, Option<ReclaimUnpublishedOriginV1>), String> {
+    ) -> Result<(Vec<HomeCleanupActionV1>, Option<ReclaimUnpublishedOriginV1>), String> {
         let mut rows = self.local_commits.borrow_mut();
         let emission = rows
             .get_mut(site)

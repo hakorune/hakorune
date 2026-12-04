@@ -35,8 +35,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     operation: if matches!(terminal.returned(), TerminalReturnedSourceV1::DynamicExpression { .. }) {
                         InvokeOperation::DynamicCarrierEnd { carrier: row.contract.value }
                     } else {
-                        InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: row.contract.value })
-                    },
+                        InvokeOperation::String(
+                            crate::mir::instruction::StringInvokeOperation::End {
+                                value: row.contract.value,
+                            },
+                        )
+                    }
+                    .into(),
                 }],
             )));
         }
@@ -160,7 +165,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         },
                         None => RootHomeReleaseSubjectV1::DirectResult { site: site.clone() },
                     },
-                    operation,
+                    operation: operation.into(),
                     exit: exit.clone().into(),
                 })
                 .collect();

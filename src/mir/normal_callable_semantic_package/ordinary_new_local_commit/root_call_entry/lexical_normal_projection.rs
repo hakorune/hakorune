@@ -1,9 +1,12 @@
 //! Normal completion of the same physical Call: a value projection or Unit.
 //! A Unit continuation never creates a ValueId or an InvokeNormalResult.
+use super::super::expression_projection::{
+    ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
+};
 use super::*;
-use crate::mir::resolved_semantics::OwnedExprSiteV1;
-use super::super::expression_projection::{ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1};
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
+use crate::mir::resolved_semantics::OwnedExprSiteV1;
 
 /// Physical delimiters and Normal End observations in the SAME Call packet.
 /// Ownership is always rederived from original argument frames, never stored here.
@@ -401,7 +404,7 @@ impl EmittedLexicalCallProjectionV1 {
         finishing: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
         original: Option<ExpressionCallArgumentSourceV1<'_>>,
-        normal_fault_cancellation: &[InvokeOperation],
+        normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         // Every wrapper and nested Call uses the same original result projection.
@@ -438,8 +441,16 @@ impl EmittedLexicalCallProjectionV1 {
                     return Err(freeze("call-argument/invoke-shape"));
                 }
                 packet.cancellation_operations_v1(*dst)
-            } else { Vec::new() }
-        } else { Vec::new() };
+            } else {
+                Vec::new()
+            }
+        } else {
+            Vec::new()
+        };
+        let result_cancellation: Vec<_> = result_cancellation
+            .into_iter()
+            .map(HomeCleanupActionV1::from)
+            .collect();
         let normal_fault_cancellation = if result_cancellation.is_empty() {
             normal_fault_cancellation
         } else {
@@ -506,19 +517,30 @@ impl EmittedLexicalCallProjectionV1 {
             .unwrap_or_default();
         let mut entered_suffix = suffix.clone();
         entered_suffix.extend(context.ledger().prior_home_unwind_for(entered_homes)?);
-        context.ledger().with_loop_call_text_ends_at_state_v1(self.call_site(), source.prior_homes(), entered_homes, &mut entered_suffix)?;
-        suffix.extend(
-            context
-                .ledger()
-                .prior_home_unwind_for(before_arguments)?,
-        );
-        context.ledger().with_loop_call_text_ends_at_state_v1(self.call_site(), source.prior_homes(), before_arguments, &mut suffix)?;
-        let operations: Vec<_> = ends.iter().chain(&entered_suffix).cloned().collect();
+        context.ledger().with_loop_call_text_ends_at_state_v1(
+            self.call_site(),
+            source.prior_homes(),
+            entered_homes,
+            &mut entered_suffix,
+        )?;
+        suffix.extend(context.ledger().prior_home_unwind_for(before_arguments)?);
+        context.ledger().with_loop_call_text_ends_at_state_v1(
+            self.call_site(),
+            source.prior_homes(),
+            before_arguments,
+            &mut suffix,
+        )?;
+        let operations: Vec<_> = ends
+            .iter()
+            .cloned()
+            .map(HomeCleanupActionV1::from)
+            .chain(entered_suffix.iter().cloned())
+            .collect();
         let mut seen = std::collections::BTreeSet::new();
         for operation in &operations {
-            if let InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End {
-                value,
-            }) = operation
+            if let HomeCleanupActionV1::Invoke(InvokeOperation::String(
+                crate::mir::instruction::StringInvokeOperation::End { value },
+            )) = operation
             {
                 if !seen.insert(*value) {
                     return Err(freeze("call-argument/duplicate-acquisition"));
@@ -625,9 +647,10 @@ impl EmittedLexicalCallProjectionV1 {
             covered.insert(normal);
             let after_fault: Vec<_> = ends[index + 1..]
                 .iter()
-                .chain(normal_fault_cancellation)
-                .chain(&entered_suffix)
                 .cloned()
+                .map(HomeCleanupActionV1::from)
+                .chain(normal_fault_cancellation.iter().cloned())
+                .chain(entered_suffix.iter().cloned())
                 .collect();
             covered.extend(paths::pending_operations(
                 function,

@@ -240,8 +240,14 @@ impl CheckedFieldWriteGraphV1 {
                     function, None, observed.0, &observed.1)? {
                     return Err(freeze("borrowed-field-write/invoke-operands"));
                 }
-                let (next, fault) = paths::release(function, normal, operation, Some(*fault_frame))?;
-                let residual = deferred[index + 1..].iter().chain(&prior).cloned().collect::<Vec<_>>();
+                let (next, fault) =
+                    paths::release(function, normal, operation, Some(*fault_frame))?;
+                let residual = deferred[index + 1..]
+                    .iter()
+                    .cloned()
+                    .map(HomeCleanupActionV1::from)
+                    .chain(prior.iter().cloned())
+                    .collect::<Vec<_>>();
                 paths::pending_operations(function, fault, &residual, Some(*fault_frame))?;
                 normal = next;
             }
@@ -249,7 +255,12 @@ impl CheckedFieldWriteGraphV1 {
                 return Err(freeze("borrowed-field-write/invoke-operands"));
             }
         }
-        let operations = deferred.iter().chain(&prior).cloned().collect::<Vec<_>>();
+        let operations = deferred
+            .iter()
+            .cloned()
+            .map(HomeCleanupActionV1::from)
+            .chain(prior.iter().cloned())
+            .collect::<Vec<_>>();
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,

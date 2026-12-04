@@ -779,11 +779,14 @@ static int hako_physical_validate_instruction(yyjson_val* function, yyjson_val* 
   if (!strcmp(op, "return_fault")) return hako_physical_exact_keys(instruction, return_fault, 2) && hako_physical_u32(yyjson_obj_get(instruction, "fault_frame"), &a) && hako_physical_frame_mode(function, a, frame_mode) && hako_physical_value_available_at(function, a, current_block, current_index);
   if (!strcmp(op, "return")) {
     static const char* const object_ret[] = {"op", "value", "result_origin"};
+    yyjson_val* checked = yyjson_obj_get(instruction, "contract_site");
     int owned = hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_handle") ||
         hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_nullable_handle") ||
         (hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_borrowed_nullable_handle") ||
          hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_mixed_handle"));
-    return hako_physical_exact_keys(instruction, owned ? object_ret : ret, owned ? 3 : 2) &&
+    return hako_physical_exact_keys_with(instruction, owned ? object_ret : ret,
+        owned ? 3 : 2, checked ? "contract_site" : NULL) &&
+      (!checked || (!owned && hako_physical_u64(checked, NULL))) &&
       (!owned || yyjson_is_obj(yyjson_obj_get(instruction, "result_origin"))) &&
       ((native && hako_physical_string(yyjson_obj_get(function, "role"), "root_unit") && yyjson_is_null(yyjson_obj_get(instruction, "value"))) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") && hako_physical_u32(yyjson_obj_get(instruction, "value"), &a) && hako_physical_value_available_at(function, a, current_block, current_index)) ||

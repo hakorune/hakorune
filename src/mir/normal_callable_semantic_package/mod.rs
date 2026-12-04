@@ -199,9 +199,8 @@ pub(in crate::mir) use ordinary_new_coseal::{
     LocalFieldReadSourceV1, OriginalScalarAppendV1, StoredChildFieldSourceV1,
 };
 pub(crate) use ordinary_new_coseal::{
-    PendingChildPhysicalValidationV1,
-    PreparedRootLexicalCallBindingGroupV1, PreparedStaticTerminalPacketV1,
-    PreparedStaticTerminalRootRouteV1, RootHomeFaultSequencesV1,
+    HomeCleanupActionV1, PendingChildPhysicalValidationV1, PreparedRootLexicalCallBindingGroupV1,
+    PreparedStaticTerminalPacketV1, PreparedStaticTerminalRootRouteV1, RootHomeFaultSequencesV1,
     RootHomeReleaseOriginV1,
 };
 pub(crate) use physical_signature::{

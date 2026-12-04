@@ -397,7 +397,11 @@ pub(super) fn issue_function_with_module<'module>(
         (Some(module), Some(view)) => {
             if !std::ptr::eq(module, view.module()) { return Err(fault("field-append/view-membership")); }
             match view.retained_root_source() {
-                Some(source) => source.finished_field_array_appends_v1(module, function, view.validated_named_arrays()?)?,
+                Some(source) => source.finished_named_array_appends_v1(
+                    module,
+                    function,
+                    view.validated_named_arrays()?,
+                )?,
                 None => Vec::new(),
             }
         }

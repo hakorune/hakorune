@@ -192,6 +192,7 @@ impl ports::SourceLoopScanSummaryV1 {
                             source,
                             call,
                             candidate,
+                            text_evaluation,
                             availability,
                             prior_homes,
                             ..
@@ -215,6 +216,16 @@ impl ports::SourceLoopScanSummaryV1 {
                             || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
                                 != Some(Some(crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body)) {
                             return Err("source Loop append identity");
+                        }
+                        if text_evaluation.is_some() != source.is_text_copy_v1()
+                            || text_evaluation.as_ref().is_some_and(|evaluation| {
+                                !matches!(evaluation.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
+                                    statement, call: checked, ordinal: 0,
+                                } if statement == site && std::ptr::eq(checked.as_ref(), original))
+                                    || !evaluation.reference_coverage_is_exact()
+                            })
+                        {
+                            return Err("source Loop Text append evaluation");
                         }
                         // The append's argument frame owns the candidate result;
                         // frames rooted at the candidate call own its operands.

@@ -1,5 +1,6 @@
 //! Final producer/Return corruption checks reuse the real original module fixture.
 use super::*;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
 use crate::mir::resolved_semantics::home_new_prefix::ObjectReturnAcquisitionV1;
 
 fn finished_binding(
@@ -405,9 +406,9 @@ pub(super) fn fresh_return_exact_exit_and_finished_producer() {
             assert!(matches!(pending[0].subject(),
                 super::super::super::root_home::RootHomeReleaseSubjectV1::DirectResult { site: original } if original == site));
             assert!(matches!(pending[0].operation(),
-                InvokeOperation::HomeRelease { value, .. } if *value == result));
+                HomeCleanupActionV1::Invoke(InvokeOperation::HomeRelease { value, .. }) if *value == result));
             assert!(order.normal().iter().chain(order.acquisition_fault().iter()).all(|origin|
-                !matches!(origin.operation(), InvokeOperation::HomeRelease { value, .. } if *value == result)));
+                !matches!(origin.operation(), HomeCleanupActionV1::Invoke(InvokeOperation::HomeRelease { value, .. }) if *value == result)));
             assert!(ledger
                 .validate_fresh_return_producer_v1(owner, exit, entry, bindings, None, None, None)
                 .unwrap()

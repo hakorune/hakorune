@@ -1,0 +1,15 @@
+static box Main {
+  main() {
+    return Main.collect(2)
+  }
+
+  produce(): String {
+    return "kitten"
+  }
+
+  collect(n: i64): i64 {
+    local out = new ArrayBox()
+    out.push(Main.produce())
+    return n
+  }
+}

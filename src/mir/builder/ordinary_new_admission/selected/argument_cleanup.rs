@@ -28,7 +28,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_new_argu
     result: crate::mir::ValueId,
     frame: crate::mir::ValueId,
     arguments: &[EmittedNewArgumentV1],
-    inherited: &[crate::mir::instruction::InvokeOperation],
+    inherited: &[crate::mir::normal_callable_semantic_package::HomeCleanupActionV1],
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
 ) -> Result<(), String> {
     use super::super::{RawRootGraphWriterV1, RootGraphWriterPortV1};

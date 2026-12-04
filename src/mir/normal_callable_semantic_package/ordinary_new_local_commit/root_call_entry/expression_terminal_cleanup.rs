@@ -411,23 +411,50 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .iter()
             .rev()
             .copied()
-            .map(ExpressionOwnedTemporaryV1::end_operation)
-            .chain(installed.map(|value| ExpressionOwnedTemporaryV1::String(value).end_operation()))
+            .map(|temporary| temporary.end_operation().map(HomeCleanupActionV1::from))
+            .chain(installed.map(|value| {
+                ExpressionOwnedTemporaryV1::String(value)
+                    .end_operation()
+                    .map(Into::into)
+            }))
             .chain(homes.iter().cloned().map(Ok))
             .collect::<Result<Vec<_>, _>>()?;
+        if matches!(
+            &terminal.1,
+            MirInstruction::Invoke {
+                operation: InvokeOperation::ArrayElementWrite {
+                    value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
+                    ..
+                },
+                ..
+            }
+        ) {
+            let (_, MirInstruction::Invoke { fault_landing, .. }) = mapped(terminal)? else {
+                return Err(freeze("array-append/text-invoke-missing"));
+            };
+            covered.extend(paths::pending_operations(
+                function,
+                fault_landing,
+                &full,
+                Some(fault_frame),
+            )?);
+        }
         let mut normal_indices: Vec<_> = if defer_owned_argument {
             Vec::new()
         } else {
             (0..live.len()).collect()
         };
         if let Some((carrier, CarrierHandoffV1::PendingReturn)) = forwarded_dynamic_carrier {
-            full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier });
+            full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
         let displaced_after = displaced
             .map(|old| {
                 super::super::super::order_displaced_home_v2(
-                    &mut full, &mut normal_indices, old, residence.is_some(),
+                    &mut full,
+                    &mut normal_indices,
+                    &old.clone().into(),
+                    residence.is_some(),
                 )
             })
             .transpose()?
@@ -440,7 +467,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         for (step, index) in normal_indices.iter().enumerate() {
             normal = paths::skip_until(function, normal, Some(stop))?;
-            let (next, fault) = paths::release(function, normal, &full[*index], Some(fault_frame))?;
+            let HomeCleanupActionV1::Invoke(operation) = &full[*index] else {
+                return Err(freeze("expression/normal-cleanup-kind"));
+            };
+            let (next, fault) = paths::release(function, normal, operation, Some(fault_frame))?;
             covered.insert(normal);
             let residual = match displaced_after.as_ref() {
                 Some(after) => after[step].clone(),

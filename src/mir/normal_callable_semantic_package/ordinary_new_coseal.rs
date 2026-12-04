@@ -154,9 +154,7 @@ pub(crate) use local_commit::{
 pub(crate) use local_commit::{
     NewEmissionSelectionV1, NewEmissionUnavailableV1, PendingChildPhysicalValidationV1,
 };
-pub(crate) use local_commit::{
-    RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
-};
+pub(crate) use local_commit::{HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1};
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;
 pub(in crate::mir) use lexical_instance_call::BorrowedCompareCarrierOperandLoanV1;
@@ -342,8 +340,7 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     >>,
     // Live Text carriers' Ends for a loop-body Call's Fault unwind, keyed by
     // call site: (loop prior Home count, Ends in unwind order).
-    loop_call_text_ends:
-        RefCell<BTreeMap<OwnedExprSiteV1, (usize, Vec<crate::mir::instruction::InvokeOperation>)>>,
+    loop_call_text_ends: RefCell<BTreeMap<OwnedExprSiteV1, (usize, Vec<HomeCleanupActionV1>)>>,
     // Text carriers still conditionally owned at an in-loop `return`: their
     // Ends join that exit's order once the header values are readable.
     loop_return_text_ends: RefCell<

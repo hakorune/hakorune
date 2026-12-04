@@ -67,10 +67,26 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
                 .filter(|(base, _)| *base == *id)
                 .map(|(_, i)| std::slice::from_ref(i))
                 .unwrap_or(&[]);
-            let suffix = wrapper_suffix.iter().filter(|(block, _)| block == id)
-                .map(|(_, instruction)| instruction).collect::<Vec<_>>();
-            if suffix.len() > 1 || block.instructions.iter().collect::<Vec<_>>()
-                != expected.iter().chain(suffix.into_iter()).collect::<Vec<_>>() {
+            let suffix = wrapper_suffix
+                .iter()
+                .filter(|(block, _)| block == id)
+                .map(|(_, instruction)| instruction)
+                .collect::<Vec<_>>();
+            let releases = bindings
+                .iter()
+                .filter(|(block, instruction)| {
+                    block == id
+                        && matches!(instruction, MirInstruction::ArrayResidenceRelease { .. })
+                })
+                .map(|(_, instruction)| instruction);
+            if suffix.len() > 1
+                || block.instructions.iter().collect::<Vec<_>>()
+                    != expected
+                        .iter()
+                        .chain(releases)
+                        .chain(suffix)
+                        .collect::<Vec<_>>()
+            {
                 return Err(fault("ordered-structure/instructions"));
             }
         }
@@ -153,6 +169,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
 fn collect_nodes(bindings: &Bindings) -> Result<BTreeMap<BasicBlockId, &MirInstruction>, String> {
     let mut nodes = BTreeMap::new();
     for (id, terminal) in bindings {
+        if matches!(terminal, MirInstruction::ArrayResidenceRelease { .. }) {
+            continue;
+        }
         if nodes.insert(*id, terminal).is_some() {
             return Err(fault("ordered-structure/duplicate-node"));
         }

@@ -48,7 +48,11 @@ impl<'a> ExpressionCallPrefixV1<'a> {
     pub(super) fn consume_receiver(&self, row: &LexicalInstanceCallDispositionRowV1) -> Result<(), String> {
         (self.consume_receiver)(row)
     }
-    pub(super) fn unwind(&self, site: &OwnedExprSiteV1, prior_homes: &[LiveHomeV1]) -> Result<Vec<InvokeOperation>, String> {
+    pub(super) fn unwind(
+        &self,
+        site: &OwnedExprSiteV1,
+        prior_homes: &[LiveHomeV1],
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         self.prefix.unwind_for_call(site, prior_homes)
     }
 }

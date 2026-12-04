@@ -139,7 +139,7 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
             call,
             ordinary,
             brands,
-            nested_source,
+            &|site| rows.get(site).map(|row| row.contract()),
         ) {
             Ok(requirement) => NamedArrayRequirementV1::Construction(requirement),
             Err(

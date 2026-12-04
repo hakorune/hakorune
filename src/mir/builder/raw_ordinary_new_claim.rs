@@ -265,7 +265,10 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         {
             return Err("[freeze:contract][array-append/syntax-drift]".into());
         }
-        let candidate = if append.null_candidate() || append.dynamic_carrier_source().is_some() {
+        let candidate = if append.null_candidate()
+            || append.dynamic_carrier_source().is_some()
+            || append.text_evaluation_v1().is_some()
+        {
             None
         } else {
             let site = append.candidate();

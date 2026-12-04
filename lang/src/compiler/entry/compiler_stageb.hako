@@ -32,16 +32,14 @@ static box StageBDriverBox {
     StageBDriverGuardBox.trace_depth_ok()
 
     {
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBDriverBox.main:enter")
+      StageBTraceBox.log("StageBDriverBox.main:enter")
     }
 
     local src = StageBArgsBox.resolve_src(args)
     {
       local l = 0
       if src != null { l = ("" + src).length() }
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBDriverBox.main:after_resolve_src len=" + ("" + l))
+      StageBTraceBox.log("StageBDriverBox.main:after_resolve_src len=" + ("" + l))
     }
 
     local stage3 = StageBArgsBox.resolve_stage3(args)
@@ -50,8 +48,7 @@ static box StageBDriverBox {
     {
       local l = 0
       if ast_json != null { l = ("" + ast_json).length() }
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBDriverBox.main:after_build_json len=" + ("" + l))
+      StageBTraceBox.log("StageBDriverBox.main:after_build_json len=" + ("" + l))
     }
     local output_rc = StageBOutputBox.emit_program_result(ast_json)
     if output_rc != 0 {
@@ -60,8 +57,7 @@ static box StageBDriverBox {
     }
     StageBDriverGuardBox.trace_after_emit()
     {
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBDriverBox.main:exit rc=0")
+      StageBTraceBox.log("StageBDriverBox.main:exit rc=0")
     }
     StageBDriverGuardBox.clear_depth_guard()
     return 0

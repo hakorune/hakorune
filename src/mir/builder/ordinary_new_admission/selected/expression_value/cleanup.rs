@@ -5,7 +5,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
     frame: &CheckedExpressionEvaluationV1,
     comparison: usize,
     body: &EmittedExpressionBodyV1,
-) -> Result<Vec<InvokeOperation>, String> {
+) -> Result<Vec<HomeCleanupActionV1>, String> {
     let order = frame
         .scalar_invoke_input_order_v1(comparison)
         .ok_or_else(|| freeze("bool-condition/comparison-input-order"))?;
@@ -438,7 +438,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_value_co
 pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_bool_condition_continuation_v1(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
-    normal: Vec<InvokeOperation>,
+    normal: Vec<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     let fault = normal
         .iter()
@@ -489,7 +489,7 @@ fn finish_body_continuation(
     )?;
     let mut homes = body.homes.clone();
     if let Some(value) = residence {
-        homes.insert(0, InvokeOperation::String(Operation::End { value }));
+        homes.insert(0, InvokeOperation::String(Operation::End { value }).into());
     }
     let fault = FaultCleanupPlanV1::owed_operations(
         &body.temporaries,
@@ -515,8 +515,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
 fn finish_body_cleanup(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
-    normal: Vec<InvokeOperation>,
-    fault: Vec<InvokeOperation>,
+    normal: Vec<HomeCleanupActionV1>,
+    fault: Vec<HomeCleanupActionV1>,
     displaced: Option<InvokeOperation>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if (body.fault_frame.is_none() || body.root_cleanup.is_some())
@@ -546,7 +546,7 @@ fn finish_body_cleanup(
         body,
         fault_frame,
         |_| FaultCleanupPlanV1::body(normal, fault, displaced),
-        None,
+        BodyContinuationV1::Value,
     )
 }
 
@@ -557,6 +557,13 @@ impl EmittedExpressionValueV1 {
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1,
     ) -> Result<(Option<Binding>, Option<Binding>), String> {
         if let Some(fault_frame) = self.body.fault_frame {
+            let operation = if frame.is_discard() {
+                None
+            } else {
+                Some(InvokeOperation::String(Operation::Print {
+                    value: self.value.as_operand()?.clone(),
+                }))
+            };
             emit_body_continuation(
                 builder,
                 &mut self.body,
@@ -568,7 +575,7 @@ impl EmittedExpressionValueV1 {
                         !frame.is_discard(),
                     )
                 },
-                Some((frame, &self.value)),
+                BodyContinuationV1::Statement(operation),
             )
         } else {
             if !frame.is_discard() {
@@ -581,15 +588,51 @@ impl EmittedExpressionValueV1 {
     }
 }
 
+impl EmittedExpressionValueV1 {
+    pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_text_array_append(
+        &mut self,
+        builder: &mut MirBuilder,
+        receiver: ValueId,
+    ) -> Result<(Binding, Binding), String> {
+        let value = self.value.as_operand()?;
+        if !value.is_text() {
+            return Err(freeze("array-append/text-source"));
+        }
+        let site_id = builder.next_array_write_site_id();
+        let operation = InvokeOperation::ArrayElementWrite {
+            site_id,
+            kind: crate::mir::ArrayElementWriteKind::Push,
+            producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+            receiver,
+            index: None,
+            value: crate::mir::instruction::ArrayElementWriteValueV1::Text(value.clone()),
+        };
+        let frame = self.body.required_fault_frame_v1()?;
+        let (terminal, continuation) = emit_body_continuation(
+            builder,
+            &mut self.body,
+            frame,
+            |body| FaultCleanupPlanV1::temporaries_then_homes(&body.temporaries, &body.homes, true),
+            BodyContinuationV1::Statement(Some(operation)),
+        )?;
+        Ok((
+            terminal.ok_or_else(|| freeze("array-append/text-invoke-missing"))?,
+            continuation.ok_or_else(|| freeze("array-append/text-continuation-missing"))?,
+        ))
+    }
+}
+
+enum BodyContinuationV1 {
+    Value,
+    Statement(Option<InvokeOperation>),
+}
+
 fn emit_body_continuation(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
     fault_frame: ValueId,
     make_plan: impl FnOnce(&EmittedExpressionBodyV1) -> Result<FaultCleanupPlanV1, String>,
-    statement: Option<(
-        &crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1,
-        &EvaluatedExpressionValueV1,
-    )>,
+    consumer: BodyContinuationV1,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     let mut writer = RawRootGraphWriterV1;
     let next = writer.reserve_block(builder)?;
@@ -603,34 +646,21 @@ fn emit_body_continuation(
     );
     writer.append_terminated(builder, clean, continuation.1.clone(), &mut body.bindings)?;
     let plan = make_plan(body)?;
-    let instruction = if statement.is_some() || !plan.normal().is_empty() {
+    let instruction = if matches!(consumer, BodyContinuationV1::Statement(_)) || !plan.normal().is_empty() {
         let graph = root_graph::emit_cleanup_suffixes_with_writer(
-            &mut writer,
-            builder,
-            fault_frame,
-            clean,
-            &plan,
-            &mut body.bindings,
+            &mut writer, builder, fault_frame, clean, &plan, &mut body.bindings,
         )?;
-        match statement {
-            Some((frame, value)) if !frame.is_discard() => MirInstruction::Invoke {
-                operation: InvokeOperation::String(Operation::Print {
-                    value: value.as_operand()?.clone(),
-                }),
+        match consumer {
+            BodyContinuationV1::Statement(Some(operation)) => MirInstruction::Invoke {
+                operation,
                 fault_frame,
                 normal_landing: graph.clean,
                 fault_landing: graph.acquisition_fault,
             },
-            _ => MirInstruction::Jump {
-                target: graph.clean,
-                edge_args: None,
-            },
+            _ => MirInstruction::Jump { target: graph.clean, edge_args: None },
         }
     } else {
-        MirInstruction::Jump {
-            target: clean,
-            edge_args: None,
-        }
+        MirInstruction::Jump { target: clean, edge_args: None }
     };
     let terminal = writer.emit_current(builder, instruction)?;
     body.bindings.push(terminal.clone());

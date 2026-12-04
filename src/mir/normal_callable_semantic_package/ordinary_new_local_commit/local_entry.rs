@@ -329,9 +329,19 @@ impl LocalCommitV1 {
     /// and validation never re-derive the plan from MIR.
     pub(super) fn end_plan(
         &self,
-    ) -> Box<[(super::root_home::RootHomeReleaseSubjectV1, InvokeOperation)]> {
+    ) -> Box<
+        [(
+            super::root_home::RootHomeReleaseSubjectV1,
+            HomeCleanupActionV1,
+        )],
+    > {
         match self {
-            Self::Ordinary(row) => row.end_plan(),
+            Self::Ordinary(row) => row
+                .end_plan()
+                .into_vec()
+                .into_iter()
+                .map(|(s, op)| (s, op.into()))
+                .collect(),
             Self::Result(_) => unreachable!("returned object has no caller-side `End` here"),
             Self::Map(row) => {
                 let map = row.local().expect("installed Map");
@@ -339,35 +349,41 @@ impl LocalCommitV1 {
                     super::root_home::RootHomeReleaseSubjectV1::Binding(
                         row.binding.expect("installed Map binding"),
                     ),
-                    InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { map }),
+                    InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { map })
+                        .into(),
                 )])
             }
-            Self::CallReceived(row) => row.end_plan(),
+            Self::CallReceived(row) => row
+                .end_plan()
+                .into_vec()
+                .into_iter()
+                .map(|(s, op)| (s, op.into()))
+                .collect(),
             Self::OwnedArray(row) => row.end_plan(),
             Self::TextResidence(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
                 InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End {
                     value: row.local,
-                }),
+                })
+                .into(),
             )]),
             Self::DynamicCarrierResidence(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
-                InvokeOperation::DynamicCarrierEnd {
-                    carrier: row.local,
-                },
+                InvokeOperation::DynamicCarrierEnd { carrier: row.local }.into(),
             )]),
             Self::Shared(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
                 InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Release {
                     descriptor: row.descriptor.clone(),
                     handle: row.local,
-                }),
+                })
+                .into(),
             )]),
         }
     }
     /// The emitted operations alone — fault-unwind chains and map prefixes
     /// consume the same plan without origin subjects.
-    pub(super) fn end_operations(&self) -> Vec<InvokeOperation> {
+    pub(super) fn end_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.end_plan()
             .into_vec()
             .into_iter()

@@ -42,7 +42,7 @@ pub(in crate::mir) struct ExpressionPhysicalProjectionRefV1<'a> {
     path_reads: &'a [std::rc::Rc<crate::mir::builder::ExactLexicalReadV1>],
     reference_reads: &'a std::collections::BTreeMap<usize, ExpressionReferenceReadV1>,
     original: &'a [Binding],
-    prior_home_unwind: Option<&'a [InvokeOperation]>,
+    prior_home_unwind: Option<&'a [HomeCleanupActionV1]>,
     inline_range: Option<(BasicBlockId, usize, usize, bool)>,
     comparison: Option<(usize, ValueId)>,
     root_fault: Option<BasicBlockId>,
@@ -156,7 +156,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn with_prior_home_unwind(
         mut self,
-        unwind: &'a [InvokeOperation],
+        unwind: &'a [HomeCleanupActionV1],
     ) -> Self {
         self.prior_home_unwind = Some(unwind);
         self

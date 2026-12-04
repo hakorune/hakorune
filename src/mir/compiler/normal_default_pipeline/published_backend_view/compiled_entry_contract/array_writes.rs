@@ -37,13 +37,29 @@ pub(super) fn issue<'module>(
         for (function_index, physical) in program.functions().iter().enumerate() {
             let function = view.module().functions.get(physical.name())
                 .ok_or_else(|| fault("compiled-entry-field-array-function"))?;
-            for binding in source.finished_field_array_appends_v1(view.module(), function, view.validated_named_arrays()?)? {
-                let MirInstruction::Invoke { operation: InvokeOperation::ArrayElementWrite {
-                    site_id, kind: ArrayElementWriteKind::Push, producer: ArrayWriteProducerKind::MethodCall,
-                    receiver, index: None, value,
-                }, .. } = &binding.1 else { return Err(fault("compiled-entry-field-array-shape")); };
-                let coordinate = locate(program, |index, block, row|
-                    index as usize == function_index && block == binding.0 && row == &binding.1)?;
+            for binding in source.finished_named_array_appends_v1(
+                view.module(),
+                function,
+                view.validated_named_arrays()?,
+            )? {
+                let MirInstruction::Invoke {
+                    operation:
+                        InvokeOperation::ArrayElementWrite {
+                            site_id,
+                            kind: ArrayElementWriteKind::Push,
+                            producer: ArrayWriteProducerKind::MethodCall,
+                            receiver,
+                            index: None,
+                            value,
+                        },
+                    ..
+                } = &binding.1
+                else {
+                    return Err(fault("compiled-entry-field-array-shape"));
+                };
+                let coordinate = locate(program, |index, block, row| {
+                    index as usize == function_index && block == binding.0 && row == &binding.1
+                })?;
                 // The same finalized packet above independently checks its
                 // original Integer expression or Text evaluation/descriptor.
                 // Opcode shape alone never issues this source-bound payload.

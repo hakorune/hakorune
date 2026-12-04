@@ -4401,7 +4401,7 @@
      "src/mir/verification/invoke_call_edge.rs"
     ],
     "anchors": [
-     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:602:physical_param_carriers",
+     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:606:physical_param_carriers",
      "src/mir/parameter_entry_backend_capability.rs:127:physical_param_carriers",
      "src/mir/verification/invoke_call_edge.rs:25:physical_param_carriers",
      "src/mir/verification/invoke_map.rs:25:physical_param_carriers"
@@ -4592,7 +4592,7 @@
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:74:declared_return_type_name",
-     "src/mir/type_contracts/return_exit.rs:42:declared_return_type_name"
+     "src/mir/type_contracts/return_exit.rs:64:declared_return_type_name"
     ],
     "count": 10
    },
@@ -4999,7 +4999,7 @@
     ],
     "anchors": [
      "src/mir/named_array_obligation.rs:44:named_array_write_obligations",
-     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:296:named_array_write_obligations"
+     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:340:named_array_write_obligations"
     ],
     "count": 3
    },
@@ -5053,7 +5053,7 @@
     ],
     "anchors": [
      "src/mir/named_array_obligation.rs:44:named_array_read_obligations",
-     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:327:named_array_read_obligations",
+     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:371:named_array_read_obligations",
      "src/mir/normal_callable_semantic_package/core_method_source/field_read.rs:203:named_array_read_obligations"
     ],
     "count": 3
@@ -5106,8 +5106,8 @@
     ],
     "anchors": [
      "src/mir/compiler/normal_default_pipeline/published_backend_view/map_named_allocations.rs:57:named_array_field_allocations",
-     "src/mir/named_array_obligation.rs:166:named_array_field_allocations",
-     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:334:named_array_field_allocations"
+     "src/mir/named_array_obligation.rs:176:named_array_field_allocations",
+     "src/mir/normal_callable_semantic_package/core_method_source/emission.rs:378:named_array_field_allocations"
     ],
     "count": 3
    },

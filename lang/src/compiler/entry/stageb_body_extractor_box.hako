@@ -15,8 +15,7 @@ static box StageBBodyExtractorBox {
       //入口トレース: 入力ソース長と引数有無
       local l = 0
       if src != null { l = ("" + src).length() }
-      local tracer = new StageBTraceBox()
-      tracer.log("StageBBodyExtractorBox.build_body_src:enter len=" + ("" + l))
+      StageBTraceBox.log("StageBBodyExtractorBox.build_body_src:enter len=" + ("" + l))
     }
     // ============================================================================
     // Depth guard: prevent accidental recursion inside mode-B compatibility body extractor
@@ -279,8 +278,7 @@ static box StageBBodyExtractorBox {
       //出口トレース: 抽出後 body_src 長
       local l2 = 0
       if body_src != null { l2 = ("" + body_src).length() }
-      local tracer2 = new StageBTraceBox()
-      tracer2.log("StageBBodyExtractorBox.build_body_src:return_len=" + ("" + l2))
+      StageBTraceBox.log("StageBBodyExtractorBox.build_body_src:return_len=" + ("" + l2))
     }
 
     // Clear depth guard before returning

@@ -378,7 +378,7 @@ fn validate_exact_i64_header(
         params.push(kind);
     }
     let result = match view.return_type_name() {
-        Some(name) => crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1::classify(name)
+        Some(name) => crate::mir::exact_trivial_scalar_abi::DeclaredResultKindV1::classify_physical_return(name, None)
             .ok_or(CallableIndexSealErrorV1::ReturnTypeOutsideProfile)?.scalar_abi(),
         None => None,
     };

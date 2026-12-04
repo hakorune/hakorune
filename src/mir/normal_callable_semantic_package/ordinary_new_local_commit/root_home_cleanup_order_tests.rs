@@ -31,7 +31,7 @@ fn origin(index: u32) -> RootHomeReleaseOriginV1 {
         .into(),
         operation: InvokeOperation::Map(MapInvokeOperation::End {
             map: ValueId(index),
-        }),
+        }).into(),
     }
 }
 #[test]
@@ -78,7 +78,7 @@ fn root_cleanup_order_rejects_duplicate_foreign_and_reordered_origins() {
         assert!(RootHomeCleanupOrderV1::from_sequences(full.clone(), &normal, &full).is_err());
     }
     let mut changed = full[0].clone();
-    changed.operation = InvokeOperation::Map(MapInvokeOperation::End { map: ValueId(99) });
+    changed.operation = InvokeOperation::Map(MapInvokeOperation::End { map: ValueId(99) }).into();
     assert!(
         RootHomeCleanupOrderV1::from_sequences(full.clone(), &[changed], &full)
             .unwrap_err()

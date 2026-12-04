@@ -155,8 +155,10 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("root-exit-origin-order"));
         }
         for origin in origins {
-            if !matches!(&origin.instruction, MirInstruction::Invoke { operation, .. }
-                if operation == origin.origin.operation())
+            if !origin
+                .origin
+                .operation()
+                .matches_instruction(&origin.instruction)
                 || bindings
                     .iter()
                     .filter(|binding| binding.0 == origin.block && binding.1 == origin.instruction)

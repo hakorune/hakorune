@@ -302,7 +302,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
         normal: bool,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let homes = {
             let rows = self.local_commits.borrow();
             match rows.get(site) {

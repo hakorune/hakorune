@@ -291,6 +291,44 @@ with tempfile.TemporaryDirectory(prefix="hako v4 execution ") as directory:
                 link(optimized)
                 assert execute("normal", 70, "1 2 1 0 1 1", fault) == before
 
+    # The physical return contract runs after the existing Normal cleanup.
+    # The source acceptance witnesses exercise issuance separately.
+    checked_result = copy.deepcopy(issued)
+    root = checked_result["functions"][0]
+    root["declared_result_type"] = "usize"
+    root_blocks = root["blocks"]
+    constants = [row["instruction"] for block in root_blocks for row in block["instructions"]
+                 if row["instruction"]["op"] == "const_i64"]
+    constants[0]["value"], constants[1]["value"] = -21, 20
+    block = next(block for block in root_blocks if block["terminator"]["instruction"]["op"] == "return")
+    terminal = block["terminator"]
+    site = checked_result["process_result_site"] + 1
+    terminal["instruction"]["contract_site"] = site
+    checked_result["return_contracts"] = [{
+        "function": 0, "contract_id": "return-exit:usize", "declared_type": "usize",
+        "runtime_check": True, "proof_elision": False, "target_bits": 64,
+        "min": 0, "max": 2**63 - 1,
+        "exits": [{"block": block["id"], "instruction": terminal["index"],
+                   "value": terminal["instruction"]["value"], "site": site, "source": "[Body(1)]"}],
+    }]
+    compile_input(checked_result)
+    link()
+    execute("normal", 70, "1 2 1 0 1 1", f"FAULT 115 {site} 1 -1 HOME 1 RECLAIM 0")
+    sentinel = b"existing artifact"
+    obj.write_bytes(sentinel)
+    for removed in (("contract",), ("site",), ("contract", "site"), ("declaration",)):
+        broken = copy.deepcopy(checked_result)
+        if "contract" in removed:
+            del broken["return_contracts"]
+        if "site" in removed:
+            broken_block = next(candidate for candidate in broken["functions"][0]["blocks"]
+                                if candidate["id"] == block["id"])
+            del broken_block["terminator"]["instruction"]["contract_site"]
+        if "declaration" in removed:
+            del broken["functions"][0]["declared_result_type"]
+        assert "/return-contracts" in compile_input(broken, False).stderr
+        assert obj.read_bytes() == sentinel
+
     # Same unspecialized Birth, actual source-issued Bool values at either store.
     for index, data in enumerate(bool_inputs):
         assert data["functions"][1] == bool_inputs[0]["functions"][1]

@@ -7,7 +7,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// does not begin or consume the exit and remains valid after finishing.
     pub(in crate::mir) fn stored_receiver_return_unwind_v1(
         &self, call: &OwnedExprSiteV1, exit: &SourceStmtSiteV1,
-    ) -> Result<Vec<InvokeOperation>, String> {
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
         if self.verified_terminal_call_source_v1(call.owner(), exit)?
             .is_none_or(|source| source.call_site() != call.site()) {
             return Err(freeze("lexical-terminal/source-missing"));
@@ -195,7 +195,8 @@ impl OrdinaryNewClaimLedgerV1 {
                         exit: exit.clone(),
                         operation: InvokeOperation::Map(
                             crate::mir::instruction::MapInvokeOperation::End { map },
-                        ),
+                        )
+                        .into(),
                     });
                 }
             }

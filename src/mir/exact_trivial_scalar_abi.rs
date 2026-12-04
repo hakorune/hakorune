@@ -93,6 +93,15 @@ impl DeclaredResultKindV1 {
                 .map(|_| Self::OwnedObject)
         })
     }
+
+    /// Physical projection of a return declaration, including the selected
+    /// checked Integer result. Exact parameter and value proofs use `classify`.
+    pub(crate) fn classify_physical_return(name: &str, declared_box: Option<&str>) -> Option<Self> {
+        if crate::mir::type_contracts::return_exit::selected_usize_return_contract(name).is_some() {
+            return Some(Self::Scalar(ExactTrivialScalarAbiV1::I64));
+        }
+        Self::classify_resolved(name, declared_box)
+    }
 }
 
 #[cfg(test)]

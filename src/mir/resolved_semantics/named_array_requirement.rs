@@ -1,12 +1,11 @@
 //! Conditional source contract for a named Array receiver, never provider proof.
 //! The package co-seals the declaration inventories with the resolver ledger.
 use super::{
-    BindingRefV1, CallableSemanticSourceLedgerView, CoreMethodHomeResultRelationV1,
-    FunctionOwnerIdV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
+    BindingRefV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1,
+    NamedArrayAppendOnlySourceV1, NamedArrayEmptyTransferSourceV1, OwnedExprSiteV1,
+    ResolvedAssignmentSourceV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
     ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1, SourceStmtSiteV1,
     VerifiedResolvedMethodCallSourceV1, VerifiedResolverCoreMethodCallableContractV1,
-    NamedArrayAppendOnlySourceV1, NamedArrayEmptyTransferSourceV1, OwnedExprSiteV1,
-    ResolvedAssignmentSourceV1,
 };
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
 use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
@@ -27,7 +26,6 @@ pub(crate) enum NamedArrayRequirementIssueV1 {
     ValueDemand,
     ArgumentShape,
     TextSourceMissing,
-    ForeignTextSource,
 }
 
 /// Exact original named construction identity, not a provider capability.
@@ -154,12 +152,14 @@ impl NamedArrayConstructionRequirementV1 {
         &self.argument
     }
 
-    pub(crate) fn issue(
+    pub(crate) fn issue<'row>(
         ledger: &CallableSemanticSourceLedgerView<'_>,
         call: &VerifiedResolvedMethodCallSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
-        text_source: Option<&VerifiedResolverCoreMethodCallableContractV1>,
+        core_method: &impl Fn(
+            &SourceExprSiteV1,
+        ) -> Option<&'row VerifiedResolverCoreMethodCallableContractV1>,
     ) -> Result<Self, NamedArrayRequirementIssueV1> {
         use NamedArrayRequirementIssueV1 as E;
         let source = NamedArrayConstructionSourceV1::issue(ledger, call, ordinary, brands)?;
@@ -175,18 +175,8 @@ impl NamedArrayConstructionRequirementV1 {
         if call.arity() != 1 || argument.ordinal() != 0 {
             return Err(E::ArgumentShape);
         }
-        if !matches!(
-            ledger.literal_source(argument.site()),
-            Some(ResolvedLiteralSourceV1::String(_))
-        ) {
-            let text = text_source.ok_or(E::TextSourceMissing)?;
-            if text.owner() != ledger.owner()
-                || text.call_site() != argument.site()
-                || text.result_site() != argument.site()
-                || text.target().result() != CoreMethodHomeResultRelationV1::TextToCaller
-            {
-                return Err(E::ForeignTextSource);
-            }
+        if !ledger.text_source_at(argument.site(), core_method) {
+            return Err(E::TextSourceMissing);
         }
         Ok(Self {
             source,
@@ -252,8 +242,17 @@ impl NamedArrayHolderSourceLoanV1 {
     }
     pub(crate) fn has_element_contract(&self) -> bool { self.element_contract.is_some() }
     pub(crate) fn is_dynamic_carrier_append_only_v1(&self) -> bool {
-        self.element_contract.is_none() && self.append_only.as_ref().is_some_and(|source|
-            source.has_appends() && source.reads().is_empty())
+        self.element_contract.is_none()
+            && self.append_only.as_ref().is_some_and(|source| {
+                source.has_appends() && !source.is_text_copy() && source.reads().is_empty()
+            })
+    }
+    pub(crate) fn is_text_copy_v1(&self) -> bool {
+        self.element_contract.is_none()
+            && self
+                .append_only
+                .as_ref()
+                .is_some_and(|source| source.is_text_copy())
     }
     pub(crate) fn is_exact_empty_transfer_v1(&self) -> bool {
         self.element_contract.is_none() && self.append_only.is_none() && self.empty_transfer.is_some()

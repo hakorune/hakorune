@@ -27,7 +27,7 @@ pub(crate) struct ComparisonBinding {
     pub(crate) extracted: ValueId,
     pub(in crate::mir) append: Arc<CompletedOrdinaryComparisonV1>,
     pub(crate) support: Vec<(BasicBlockId, MirInstruction)>,
-    pub(crate) unwind: Vec<InvokeOperation>,
+    pub(crate) unwind: Vec<crate::mir::normal_callable_semantic_package::HomeCleanupActionV1>,
 }
 
 impl ComparisonBinding {
@@ -163,7 +163,7 @@ fn check_unwind(
     function: &MirFunction,
     frame: ValueId,
     mut start: BasicBlockId,
-    expected: &[InvokeOperation],
+    expected: &[crate::mir::normal_callable_semantic_package::HomeCleanupActionV1],
 ) -> bool {
     let tail = |mut block: BasicBlockId| {
         let mut seen = BTreeSet::new();
@@ -172,6 +172,12 @@ fn check_unwind(
                 return None;
             }
             let body = function.blocks.get(&block)?;
+            if matches!(
+                body.instructions.as_slice(),
+                [MirInstruction::ArrayResidenceRelease { .. }]
+            ) {
+                return Some((block, body.terminator.as_ref()?));
+            }
             if !body.instructions.is_empty() {
                 return None;
             }
@@ -185,19 +191,43 @@ fn check_unwind(
         }
     };
     for next in expected {
+        if matches!(
+            next,
+            crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::ArrayRelease(_)
+        ) {
+            let Some((
+                block,
+                MirInstruction::Jump {
+                    target,
+                    edge_args: None,
+                },
+            )) = tail(start)
+            else {
+                return false;
+            };
+            if !function.blocks[&block]
+                .instructions
+                .first()
+                .is_some_and(|row| next.matches_instruction(row))
+            {
+                return false;
+            }
+            start = *target;
+            continue;
+        }
         let Some((
             _,
-            MirInstruction::Invoke {
-                operation,
+            invoke @ MirInstruction::Invoke {
                 fault_frame,
                 normal_landing,
                 fault_landing,
+                ..
             },
         )) = tail(start)
         else {
             return false;
         };
-        if operation != next
+        if !next.matches_instruction(invoke)
             || *fault_frame != frame
             || tail(*normal_landing).map(|row| row.0) != tail(*fault_landing).map(|row| row.0)
         {

@@ -35,7 +35,7 @@ fn named_array_source_reaches_retained_typed_write_and_c_frame_inner() {
     crate::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
         for body in [
             "arr.push(\"text\")",
-            "arr.push(s.substring(0, 1))",
+            r#"local text = "seed" arr.push(text.substring(0, 1))"#,
             "arr.push(\"one\") arr.push(\"two\")",
         ] {
             for optimize in [false, true] {
@@ -287,7 +287,7 @@ fn provider_construction_store_reaches_artifact_lane() {
                     }
                     let source = view.retained_root_source().expect("original field source");
                     let seed_function = &view.module().functions["Holder.seed/0"];
-                    let append_bindings = source.finished_field_array_appends_v1(
+                    let append_bindings = source.finished_named_array_appends_v1(
                         view.module(), seed_function, view.validated_named_arrays()?)?;
                     assert_eq!(append_bindings.len(), 4);
                     let first = &append_bindings[0];
@@ -339,7 +339,7 @@ fn provider_construction_store_reaches_artifact_lane() {
                             7 => *fault_landing = *normal_landing,
                             _ => unreachable!(),
                         }
-                        assert!(source.finished_field_array_appends_v1(&changed,
+                        assert!(source.finished_named_array_appends_v1(&changed,
                             &changed.functions["Holder.seed/0"], view.validated_named_arrays()?).is_err(),
                             "independent physical append drift {mutation}");
                     }

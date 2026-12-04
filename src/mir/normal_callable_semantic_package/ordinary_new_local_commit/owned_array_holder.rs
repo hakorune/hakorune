@@ -408,7 +408,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 let binding = end.binding();
                 if matching.next().is_some()
                     || end.origin().exit() != exit
-                    || end.origin().operation() != &expected
+                    || end.origin().operation() != &expected.clone().into()
                     || !matches!(&binding.1, MirInstruction::Invoke { operation, .. } if operation == &expected)
                     || bindings.iter().filter(|row| **row == binding).count() != 1
                 {
