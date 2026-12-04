@@ -299,6 +299,8 @@ the accepted semantics, not a new ABI or Call-schema decision.
 Selected C V4 projects an explicit `: usize` return contract onto the
 existing i64 result carrier. It checks the final Normal return at its
 callee source site after successful cleanup and before publishing the result.
+The function declaration, contract row, and return site must agree in the
+published program.
 Fault reason 115 identifies a return contract violation. Detail 1 identifies
 negative-to-unsigned, detail 2 out-of-range, and detail 3 runtime-type-mismatch
 in `details[0]`. The signed value or actual runtime tag goes in `details[1]`.

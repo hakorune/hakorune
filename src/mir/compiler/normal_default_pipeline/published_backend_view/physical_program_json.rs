@@ -218,10 +218,14 @@ fn encode_usize_returns(
     functions: &mut [Value],
 ) -> Result<Vec<Value>, String> {
     input.usize_returns().iter().map(|row| {
-        let blocks = functions.get_mut(row.function as usize)
-            .and_then(|function| function.get_mut("blocks"))
-            .and_then(Value::as_array_mut)
+        let function = functions.get_mut(row.function as usize)
+            .and_then(Value::as_object_mut)
             .ok_or_else(|| fault("usize-return-function"))?;
+        if function.insert("declared_result_type".into(), json!(row.contract.declared_type_name)).is_some() {
+            return Err(fault("usize-return-declaration-drift"));
+        }
+        let blocks = function.get_mut("blocks").and_then(Value::as_array_mut)
+            .ok_or_else(|| fault("usize-return-blocks"))?;
         let exits = row.exits.iter().map(|exit| {
             let block = blocks.iter_mut()
                 .find(|block| block["id"].as_u64() == Some(u64::from(exit.block)))

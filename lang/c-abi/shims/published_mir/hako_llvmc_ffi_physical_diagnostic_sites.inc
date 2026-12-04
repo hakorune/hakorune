@@ -66,6 +66,7 @@ static int hako_physical_validate_return_contracts(yyjson_val* functions, yyjson
   if (contracts && (!yyjson_is_arr(contracts) || !yyjson_arr_size(contracts))) return 0;
   for (size_t fi = 0; fi < yyjson_arr_size(functions); fi++) {
     yyjson_val* function = yyjson_arr_get(functions, fi);
+    yyjson_val* declared_result = yyjson_obj_get(function, "declared_result_type");
     yyjson_val* row = contracts ? yyjson_arr_get(contracts, pos) : NULL;
     yyjson_val* exits = NULL;
     size_t exit_pos = 0;
@@ -80,6 +81,7 @@ static int hako_physical_validate_return_contracts(yyjson_val* functions, yyjson
       if (!hako_physical_exact_keys(row, contract_keys, 9) ||
           (!hako_physical_string(role, "ordinary_i64") && !hako_physical_string(role, "root_i64")) ||
           !hako_physical_string(yyjson_obj_get(row, "contract_id"), "return-exit:usize") ||
+          !hako_physical_string(declared_result, "usize") ||
           !hako_physical_string(yyjson_obj_get(row, "declared_type"), "usize") ||
           !yyjson_is_true(yyjson_obj_get(row, "runtime_check")) ||
           !yyjson_is_false(yyjson_obj_get(row, "proof_elision")) ||
@@ -90,6 +92,9 @@ static int hako_physical_validate_return_contracts(yyjson_val* functions, yyjson
           !(exits = yyjson_obj_get(row, "exits")) ||
           !yyjson_is_arr(exits) || !yyjson_arr_size(exits)) return 0;
       pos++;
+    } else if (declared_result) {
+      /* The declaration survives even if both the table and sites were removed. */
+      return 0;
     }
     yyjson_val* blocks = hako_physical_blocks(function);
     for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {

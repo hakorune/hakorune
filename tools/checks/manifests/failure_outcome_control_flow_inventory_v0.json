@@ -721,11 +721,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:305:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:307:cleanup",
       "evidence": "A cleanup Fault retains its diagnostic.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 305,
+      "line": 307,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -733,11 +733,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:435:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:437:cleanup",
       "evidence": "Home cleanup, C checks the range; on failure it records that reason and wire",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 435,
+      "line": 437,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -745,11 +745,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:567:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.docs/reference/language/function-exit-and-entry-result.md:569:cleanup",
       "evidence": "cleanup. Out-of-range values record reason 102 at the issued process-result",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 567,
+      "line": 569,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12409,11 +12409,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:224:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:223:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"usize-return-function\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 224,
+      "line": 223,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:225:fault_surface",
+      "evidence": "return Err(fault(\"usize-return-declaration-drift\"));",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 225,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12422,7 +12434,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:228:fault_surface",
-      "evidence": ".ok_or_else(|| fault(\"usize-return-block\"))?;",
+      "evidence": ".ok_or_else(|| fault(\"usize-return-blocks\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 228,
@@ -12433,11 +12445,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:235:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:232:fault_surface",
+      "evidence": ".ok_or_else(|| fault(\"usize-return-block\"))?;",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 232,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:239:fault_surface",
       "evidence": "return Err(fault(\"usize-return-coordinate-drift\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 235,
+      "line": 239,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12445,11 +12469,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:272:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:276:fault_surface",
       "evidence": "let ordinal = u32::try_from(ordinal).map_err(|_| fault(\"function-ordinal\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 272,
+      "line": 276,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12457,11 +12481,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:275:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:279:fault_surface",
       "evidence": "return Err(fault(\"duplicate-birth-target\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 275,
+      "line": 279,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12469,11 +12493,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:280:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:284:fault_surface",
       "evidence": "return Err(fault(\"duplicate-ordinary-target\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 280,
+      "line": 284,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12481,11 +12505,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:355:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:359:fault_surface",
       "evidence": "_ => return Err(fault(\"instruction-unsupported\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 355,
+      "line": 359,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12493,11 +12517,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:385:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:389:fault_surface",
       "evidence": "_ => return Err(fault(\"null-comparison/operator\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 385,
+      "line": 389,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12505,11 +12529,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:415:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:419:fault_surface",
       "evidence": "let field = field_ref.ok_or_else(|| fault(\"field-get-route-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 415,
+      "line": 419,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12517,11 +12541,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:427:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:431:fault_surface",
       "evidence": "let field = field_ref.ok_or_else(|| fault(\"field-set-route-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 427,
+      "line": 431,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12529,11 +12553,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:449:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:453:fault_surface",
       "evidence": "\"fault_frame\": value(fault_frame), \"normal\": normal_landing.0, \"fault\": fault_landing.0,",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 449,
+      "line": 453,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12565,11 +12589,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:510:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:514:fault_surface",
       "evidence": "let input = abi_input.ok_or_else(|| fault(\"string-residence-input-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 510,
+      "line": 514,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12577,11 +12601,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:512:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:516:fault_surface",
       "evidence": "call_context.ok_or_else(|| fault(\"string-residence-caller-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 512,
+      "line": 516,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12589,11 +12613,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:526:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:530:fault_surface",
       "evidence": "// a Script-only flag cannot represent the owned Claim Fault path.",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 526,
+      "line": 530,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12601,11 +12625,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:527:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:531:fault_surface",
       "evidence": "let input = abi_input.ok_or_else(|| fault(\"array-residence-input-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 527,
+      "line": 531,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12613,11 +12637,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:529:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:533:fault_surface",
       "evidence": "call_context.ok_or_else(|| fault(\"array-residence-caller-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 529,
+      "line": 533,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12625,11 +12649,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:567:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:571:fault_surface",
       "evidence": "return Err(fault(\"call-not-birth\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 567,
+      "line": 571,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12637,11 +12661,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:586:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:590:fault_surface",
       "evidence": "_ => return Err(fault(\"instruction-unsupported\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 586,
+      "line": 590,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12649,11 +12673,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:607:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:611:fault_surface",
       "evidence": "_ => Err(fault(\"site-coordinate-drift\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 607,
+      "line": 611,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12661,11 +12685,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:613:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:617:fault_surface",
       "evidence": "return Err(fault(\"site-missing\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 613,
+      "line": 617,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -12673,11 +12697,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:622:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:626:fault_surface",
       "evidence": "fn fault(reason: &str) -> String {",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 622,
+      "line": 626,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,

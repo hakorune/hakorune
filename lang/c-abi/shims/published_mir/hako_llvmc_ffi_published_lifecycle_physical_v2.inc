@@ -641,7 +641,10 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
   if (read_result && (!borrowed || (slot_result && !receiver_result) || !yyjson_is_true(yyjson_obj_get(function, "result_read")) ||
       !hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_borrowed_nullable_handle"))) return 0;
   yyjson_val* blocks; yyjson_val* params; uint32_t entry; const char* mode; size_t bi, i, j;
-  if ((borrowed && native) || !hako_physical_exact_keys(function, read_result ? (receiver_result ? receiver_read_keys : read_keys) : borrowed ? (slot_result ? slot_keys : borrowed_keys) : keys, read_result ? 9 : borrowed ? 8 : 7) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
+  yyjson_val* declared_result = yyjson_obj_get(function, "declared_result_type");
+  if ((borrowed && native) || !hako_physical_exact_keys_with(function,
+      read_result ? (receiver_result ? receiver_read_keys : read_keys) : borrowed ? (slot_result ? slot_keys : borrowed_keys) : keys,
+      read_result ? 9 : borrowed ? 8 : 7, declared_result ? "declared_result_type" : NULL) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
   if (borrowed && receiver_result) {
     uint32_t receiver, object;
     if (!hako_physical_u32(yyjson_obj_get(function, "receiver"), &receiver) ||
