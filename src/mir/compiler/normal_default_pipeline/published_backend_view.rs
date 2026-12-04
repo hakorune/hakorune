@@ -266,7 +266,7 @@ impl<'module> PublishedMirBackendView<'module> {
                         ..
                     } = instruction
                     {
-                        crate::mir::array_element_write::validate_shape(*kind, *index).map_err(
+                        kind.validate_shape(*index).map_err(
                             |_| PublishedMirBackendViewErrorV1::ArrayElementWriteShapeMismatch {
                                 function: function_name.clone(),
                                 kind: *kind,

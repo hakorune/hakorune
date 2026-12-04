@@ -779,7 +779,7 @@ frontend の元の宣言・本体
 | 順 | 中身 | 今 |
 |---|---|---|
 | 1 | CR-3/4: `EdgeArgs` を `core` へ。CFG の読み取りの解析(predecessor・dominator・到達性)を `src/mir/function/cfg.rs` へ(将来の `ir`)。Catch を含む到達性と、通常の successor の支配の差は保つ(9 節) | 済 |
-| 2 | 塊 A を `ir` の始まりにする。source の権限が要らない operand・命令の語彙を、今の caller ごと移して、中の重複を 1 つ消す。Dynamic 呼び出しは本物の loan からだけ作れる事、pinned Text の ID が owner・frame の対応を保つ事が、全部の A を移す条件。満たすまでは、具体の型を元の発行者と同居させる | 次 |
+| 2 | 塊 A を `ir` の始まりにする。source の権限が要らない operand・命令の語彙を、今の caller ごと移して、中の重複を 1 つ消す。Dynamic 呼び出しは本物の loan からだけ作れる事、pinned Text の ID が owner・frame の対応を保つ事が、全部の A を移す条件。満たすまでは、具体の型を元の発行者と同居させる | CR-5 で部品まで移管済 |
 | 3 | metadata の表を、1 つずつ持ち主へ戻す(backend の frame の契約、source と比較命令の対応、使い切りの receipt は、寿命も書き手も違う)。関数の field ごと物理の層へ運ばない(依存の輪まで移る) | 後 |
 | 4 | 関数の本体(塊 B)を `ir` へ。残った関数が下の層だけで閉じたら、段 2 の読み口 → 段 3・4 の作業場 → 段 5 の独立した公開口、の順に caller を切り替える | 後 |
 

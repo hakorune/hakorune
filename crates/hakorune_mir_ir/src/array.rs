@@ -1,0 +1,179 @@
+use crate::StringInvokeOperand;
+use hakorune_mir_core::ValueId;
+
+const INVALID_SHAPE_TAG: &str = "[mir/array_write/invalid_shape]";
+
+/// Function-local identity for one canonical Array mutation site.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ArrayWriteSiteId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ArrayReadSiteId(pub u32);
+
+impl ArrayWriteSiteId {
+    pub const fn new(id: u32) -> Self {
+        Self(id)
+    }
+}
+
+impl ArrayReadSiteId {
+    pub const fn new(id: u32) -> Self {
+        Self(id)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct WeakFieldWriteSiteId(pub u32);
+
+impl WeakFieldWriteSiteId {
+    pub const fn new(id: u32) -> Self {
+        Self(id)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ArrayElementWriteKind {
+    LiteralAppend,
+    Push,
+    Set,
+    Insert,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ArrayWriteProducerKind {
+    Literal,
+    MethodCall,
+    IndexAssignment,
+    CompoundIndexAssignment,
+    LegacyCanonicalized,
+}
+
+impl ArrayWriteProducerKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Literal => "literal",
+            Self::MethodCall => "method_call",
+            Self::IndexAssignment => "index_assignment",
+            Self::CompoundIndexAssignment => "compound_index_assignment",
+            Self::LegacyCanonicalized => "legacy_canonicalized",
+        }
+    }
+}
+
+impl ArrayElementWriteKind {
+    fn accepts_index(self, index: Option<ValueId>) -> bool {
+        match self {
+            Self::LiteralAppend | Self::Push => index.is_none(),
+            Self::Set | Self::Insert => index.is_some(),
+        }
+    }
+
+    pub fn validate_shape(self, index: Option<ValueId>) -> Result<(), String> {
+        if self.accepts_index(index) {
+            Ok(())
+        } else {
+            Err(format!("{INVALID_SHAPE_TAG} kind={}", self.as_str()))
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LiteralAppend => "literal_append",
+            Self::Push => "push",
+            Self::Set => "set",
+            Self::Insert => "insert",
+        }
+    }
+}
+
+/// Operation-specific Array read operands. Generic visitors borrow the operand
+/// API; source and backend consumers remain responsible for operation admission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArrayReadOperationV1 {
+    Element { index: ValueId },
+    Count,
+}
+
+impl ArrayReadOperationV1 {
+    pub fn used_values(self) -> impl Iterator<Item = ValueId> {
+        match self {
+            Self::Element { index } => Some(index),
+            Self::Count => None,
+        }
+        .into_iter()
+    }
+    pub fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
+        match self {
+            Self::Element { index } => rewrite(index),
+            Self::Count => {}
+        }
+    }
+}
+
+/// Physical Array write payload. Text keeps its complete descriptor; a
+/// static byte string has no invented scalar SSA identity or String Home.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArrayElementWriteValueV1 {
+    Scalar(ValueId),
+    Text(StringInvokeOperand),
+}
+impl serde::Serialize for ArrayElementWriteValueV1 {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Scalar(value) => serializer.serialize_u32(value.as_u32()),
+            Self::Text(value) => serde::Serialize::serialize(value, serializer),
+        }
+    }
+}
+impl ArrayElementWriteValueV1 {
+    pub fn scalar(&self) -> Option<ValueId> {
+        match self {
+            Self::Scalar(value) => Some(*value),
+            Self::Text(_) => None,
+        }
+    }
+    pub fn used_values(&self) -> std::option::IntoIter<ValueId> {
+        match self {
+            Self::Scalar(value) => Some(*value),
+            Self::Text(operand) => operand.value(),
+        }
+        .into_iter()
+    }
+    pub fn rewrite_values(&mut self, rewrite: impl FnMut(&mut ValueId)) {
+        match self {
+            Self::Scalar(value) => {
+                let mut rewrite = rewrite;
+                rewrite(value);
+            }
+            Self::Text(operand) => operand.rewrite_value(rewrite),
+        }
+    }
+    pub fn valid_for(
+        &self,
+        kind: ArrayElementWriteKind,
+        producer: ArrayWriteProducerKind,
+        index: Option<ValueId>,
+    ) -> bool {
+        match self {
+            Self::Scalar(_) => kind.accepts_index(index),
+            Self::Text(value) => {
+                kind == ArrayElementWriteKind::Push
+                    && producer == ArrayWriteProducerKind::MethodCall
+                    && kind.accepts_index(index)
+                    && value.is_text()
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owner_enforces_kind_index_shape() {
+        assert!(ArrayElementWriteKind::Push.validate_shape(None).is_ok());
+        let error = ArrayElementWriteKind::Set.validate_shape(None).unwrap_err();
+        assert!(error.contains(INVALID_SHAPE_TAG));
+    }
+}

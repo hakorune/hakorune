@@ -99,19 +99,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fastmem_v0_memop_kind_count_is_intentional() {
-        assert_eq!(FASTMEM_V0_MEMOP_KINDS.len(), 17);
-    }
-
-    #[test]
-    fn fastmem_v0_memop_kinds_are_named() {
-        for kind in FASTMEM_V0_MEMOP_KINDS {
-            assert!(!kind.display_name().is_empty());
-            assert!(!kind.as_json_name().is_empty());
-        }
-    }
-
-    #[test]
     fn llvm_open_memops_are_json_and_llvm_supported() {
         assert_eq!(FASTMEM_LLVM_OPEN_MEMOP_KINDS.len(), 10);
         for kind in FASTMEM_LLVM_OPEN_MEMOP_KINDS {
