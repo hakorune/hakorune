@@ -1,76 +1,8 @@
 use super::{strict_planner_required, try_cmp_operand, try_ensure, LocalKind};
 use crate::mir::builder::ssa::phi_input_contract;
 use crate::mir::builder::MirBuilder;
-use crate::mir::{MirInstruction, ValueId};
-
-fn def_inst_kind(inst: &MirInstruction) -> &'static str {
-    match inst {
-        MirInstruction::Invoke { .. } => "Invoke",
-        MirInstruction::InvokeNormalResult { .. } => "InvokeNormalResult",
-        MirInstruction::ReturnFault { .. } => "ReturnFault",
-        MirInstruction::FaultFrameEnter { .. } => "FaultFrameEnter",
-        MirInstruction::Const { .. } => "Const",
-        MirInstruction::BinOp { .. } => "BinOp",
-        MirInstruction::UnaryOp { .. } => "UnaryOp",
-        MirInstruction::Compare { .. } => "Compare",
-        MirInstruction::NullCompare { .. } => "NullCompare",
-        MirInstruction::Copy { .. } => "Copy",
-        MirInstruction::CopyOwned { .. } => "CopyOwned",
-        MirInstruction::DestroyOwned { .. } => "DestroyOwned",
-        MirInstruction::ArrayResidenceRelease { .. } => "ArrayResidenceRelease",
-        MirInstruction::StringResidenceInstall { .. } => "StringResidenceInstall",
-        MirInstruction::LocalContractWrite { .. } => "LocalContractWrite",
-        MirInstruction::RecordFieldContractCheck { .. } => "RecordFieldContractCheck",
-        MirInstruction::RecordValuePublish { .. } => "RecordValuePublish",
-        MirInstruction::FieldGet { .. } => "FieldGet",
-        MirInstruction::ObjectFieldGet { .. } => "ObjectFieldGet",
-        MirInstruction::FieldSet { .. } => "FieldSet",
-        MirInstruction::WeakFieldWrite { .. } => "WeakFieldWrite",
-        MirInstruction::VariantMake { .. } => "VariantMake",
-        MirInstruction::VariantTag { .. } => "VariantTag",
-        MirInstruction::VariantProject { .. } => "VariantProject",
-        MirInstruction::Load { .. } => "Load",
-        MirInstruction::StaticDataLoad { .. } => "StaticDataLoad",
-        MirInstruction::MapLiteralEntryWrite { .. } => "MapLiteralEntryWrite",
-        MirInstruction::ArrayElementWrite { .. } => "ArrayElementWrite",
-        MirInstruction::ArrayRead { .. } => "ArrayRead",
-        MirInstruction::StringLength { .. } => "StringLength",
-        MirInstruction::StringIndexOf { .. } => "StringIndexOf",
-        MirInstruction::StringCompare { .. } => "StringCompare",
-        MirInstruction::ArrayStateContractClaim { .. } => "ArrayStateContractClaim",
-        MirInstruction::Store { .. } => "Store",
-        MirInstruction::MemOp { .. } => "MemOp",
-        MirInstruction::PinnedTextOp { .. } => "PinnedTextOp",
-        MirInstruction::PinnedTextResidenceFinish { .. } => "PinnedTextResidenceFinish",
-        MirInstruction::PinnedTextResidenceEnter { .. } => "PinnedTextResidenceEnter",
-        MirInstruction::PinnedTextResidenceTrap { .. } => "PinnedTextResidenceTrap",
-        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => "Call",
-        MirInstruction::NewClosure { .. } => "NewClosure",
-        MirInstruction::Branch { .. } => "Branch",
-        MirInstruction::Jump { .. } => "Jump",
-        MirInstruction::Return { .. } => "Return",
-        MirInstruction::CheckedCallOut { .. } => "CheckedCallOut",
-        MirInstruction::CheckedCallOutNormalResult { .. } => "CheckedCallOutNormalResult",
-        MirInstruction::CheckedCallOutEnd { .. } => "CheckedCallOutEnd",
-        MirInstruction::CheckedCallOutFault { .. } => "CheckedCallOutFault",
-        MirInstruction::Phi { .. } => "Phi",
-        MirInstruction::NewBox { .. } => "NewBox",
-        MirInstruction::TypeOp { .. } => "TypeOp",
-        MirInstruction::Debug { .. } => "Debug",
-        MirInstruction::KeepAlive { .. } => "KeepAlive",
-        MirInstruction::ReleaseStrong { .. } => "ReleaseStrong",
-        MirInstruction::Throw { .. } => "Throw",
-        MirInstruction::Catch { .. } => "Catch",
-        MirInstruction::Safepoint => "Safepoint",
-        MirInstruction::RefNew { .. } => "RefNew",
-        MirInstruction::WeakRef { .. } => "WeakRef",
-        MirInstruction::Barrier { .. } => "Barrier",
-        MirInstruction::FutureNew { .. } => "FutureNew",
-        MirInstruction::FutureSet { .. } => "FutureSet",
-        MirInstruction::Await { .. } => "Await",
-        MirInstruction::Select { .. } => "Select",
-    }
-}
+use crate::mir::contracts::backend_core_ops::instruction_tag;
+use crate::mir::ValueId;
 
 fn check_non_dominating_use(
     builder: &mut MirBuilder,
@@ -99,7 +31,7 @@ fn check_non_dominating_use(
             'scan: for (bid, block) in func.blocks.iter() {
                 for inst in &block.instructions {
                     if inst.dst_value() == Some(v) {
-                        def_kind = def_inst_kind(inst);
+                        def_kind = instruction_tag(inst);
                         def_block_opt = Some(*bid);
                         if let crate::mir::MirInstruction::Phi { inputs, .. } = inst {
                             phi_inputs_opt = Some(inputs.clone());
@@ -109,7 +41,7 @@ fn check_non_dominating_use(
                 }
                 if let Some(term) = &block.terminator {
                     if term.dst_value() == Some(v) {
-                        def_kind = def_inst_kind(term);
+                        def_kind = instruction_tag(term);
                         def_block_opt = Some(*bid);
                         break 'scan;
                     }

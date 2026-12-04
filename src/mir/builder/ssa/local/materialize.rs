@@ -1,10 +1,10 @@
 use crate::mir::builder::MirBuilder;
+use crate::mir::contracts::backend_core_ops::instruction_tag;
 use crate::mir::{MirInstruction, ValueId};
 
 use super::analysis::{
-    def_inst_kind, dominated_call_result_root, field_get_alias_root,
-    has_dominated_same_field_set_after_root, same_block_copy_root,
-    value_defined_in_current_function,
+    dominated_call_result_root, field_get_alias_root, has_dominated_same_field_set_after_root,
+    same_block_copy_root, value_defined_in_current_function,
 };
 use super::copy_type;
 use super::error::{LocalSsaFailurePolicyV1, LocalSsaMaterializationErrorV1};
@@ -186,7 +186,7 @@ fn materialize_local_inner_v1(
                 'scan: for (bid, block) in func.blocks.iter() {
                     for inst in &block.instructions {
                         if inst.dst_value() == Some(v) {
-                            def_kind = def_inst_kind(inst);
+                            def_kind = instruction_tag(inst);
                             def_block = Some(*bid);
                             def_inst = Some(inst.clone());
                             break 'scan;
@@ -194,7 +194,7 @@ fn materialize_local_inner_v1(
                     }
                     if let Some(term) = &block.terminator {
                         if term.dst_value() == Some(v) {
-                            def_kind = def_inst_kind(term);
+                            def_kind = instruction_tag(term);
                             def_block = Some(*bid);
                             def_inst = Some(term.clone());
                             break 'scan;
