@@ -1,0 +1,13 @@
+using apps.tests.index_seal_imported_target as Imported
+
+static box IndexSealLocalTarget {
+    advance(value: i64): i64 {
+        return value + 10
+    }
+}
+
+static box Main {
+    main() {
+        return Imported.advance(6)
+    }
+}

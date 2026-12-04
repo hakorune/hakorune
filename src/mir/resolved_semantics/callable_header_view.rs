@@ -4,7 +4,7 @@
 //! indexing must not gain body traversal authority, while the function/lambda
 //! resolver must not grow source-name or physical-symbol policy.
 
-use crate::ast::{ASTNode, ParamDecl};
+use crate::ast::{ASTNode, ParamDecl, Span};
 
 use super::function_view::FunctionSyntaxViewV1;
 
@@ -38,6 +38,7 @@ impl<'a> CallableFunctionSyntaxViewV1<'a> {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CallableHeaderSyntaxViewV1<'a> {
     name: &'a str,
+    span: Span,
     params: &'a [String],
     param_decls: &'a [ParamDecl],
     return_type_name: Option<&'a str>,
@@ -50,6 +51,7 @@ impl<'a> CallableHeaderSyntaxViewV1<'a> {
     pub(crate) fn from_function_ast(function: &'a ASTNode) -> Option<Self> {
         let ASTNode::FunctionDeclaration {
             name,
+            span,
             params,
             param_decls,
             return_type_name,
@@ -65,6 +67,7 @@ impl<'a> CallableHeaderSyntaxViewV1<'a> {
         };
         Some(Self {
             name,
+            span: *span,
             params,
             param_decls,
             return_type_name: return_type_name.as_deref(),
@@ -76,6 +79,10 @@ impl<'a> CallableHeaderSyntaxViewV1<'a> {
 
     pub(crate) const fn name(self) -> &'a str {
         self.name
+    }
+
+    pub(super) const fn span(self) -> Span {
+        self.span
     }
 
     pub(crate) const fn params(self) -> &'a [String] {
