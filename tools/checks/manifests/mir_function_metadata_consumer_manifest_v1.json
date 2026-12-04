@@ -38,7 +38,7 @@
      "src/mir/builder/ops/comparison.rs"
     ],
     "anchors": [
-     "src/mir/builder/ops/comparison.rs:162:borrowed_integer_comparisons"
+     "src/mir/builder/ops/comparison.rs:163:borrowed_integer_comparisons"
     ],
     "count": 1,
     "kind": "observed_mutation"
