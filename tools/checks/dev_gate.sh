@@ -253,7 +253,7 @@ run_plugin_module_core8_light() {
   run_step "cargo check" \
     cargo check --bin hakorune
   run_step "PLG-HM1 consolidated contract lock (min1..min4)" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_plg_hm1_contract_tests_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_contract_tests_vm.sh
 }
 
 run_plugin_module_core8() {
@@ -383,31 +383,31 @@ run_wasm_demo_g2() {
 run_wasm_demo_g3_core() {
   run_wasm_demo_g2
   run_step "wasm g3 canvas.clear contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_clear_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_clear_contract_vm.sh
   run_step "wasm g3 canvas.strokeRect contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_strokerect_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_strokerect_contract_vm.sh
   run_step "wasm g3 canvas.beginPath contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_beginpath_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_beginpath_contract_vm.sh
 }
 
 run_wasm_demo_g3_full() {
   run_wasm_demo_g3_core
   run_step "wasm g3 canvas.arc contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_arc_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_arc_contract_vm.sh
   run_step "wasm g3 canvas.fill contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_fill_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_fill_contract_vm.sh
   run_step "wasm g3 canvas.stroke contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_stroke_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_stroke_contract_vm.sh
   run_step "wasm g3 canvas.setFillStyle contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_setfillstyle_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_setfillstyle_contract_vm.sh
   run_step "wasm g3 canvas.setStrokeStyle contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_setstrokestyle_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_setstrokestyle_contract_vm.sh
   run_step "wasm g3 canvas.setLineWidth contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_setlinewidth_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_setlinewidth_contract_vm.sh
   run_step "wasm g3 canvas.fillCircle contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_fillcircle_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_fillcircle_contract_vm.sh
   run_step "wasm g3 canvas.drawLine contract lock" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_g3_canvas_drawline_contract_vm.sh
+    bash tools/smokes/v2/profiles/integration/phase29cc_wsm/g3_canvas/phase29cc_wsm_g3_canvas_drawline_contract_vm.sh
 }
 
 run_wasm_freeze_core() {
