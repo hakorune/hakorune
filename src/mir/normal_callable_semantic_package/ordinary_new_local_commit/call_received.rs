@@ -106,7 +106,7 @@ impl CallReceivedCommitV1 {
     /// `Some(None)`, so a missing proof never reaches this method.
     pub(super) fn end_plan(
         &self,
-    ) -> Box<[(super::root_home::RootHomeReleaseSubjectV1, InvokeOperation)]> {
+    ) -> Box<[(super::root_home::RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let base = self.local().expect("installed received handle");
         let children = match &self.end_children {
             Some(Some(children)) => children.as_ref(),
@@ -121,7 +121,7 @@ impl CallReceivedCommitV1 {
                 InvokeOperation::ObjectEndIfOwned {
                     object: self.object, value: base,
                     end: super::super::object_end::steps_v1(children).collect(),
-                },
+                }.into(),
             )]);
         }
         super::super::object_end::operations_v1(
@@ -131,7 +131,7 @@ impl CallReceivedCommitV1 {
                 Some(field) => super::root_home::RootHomeReleaseSubjectV1::FieldResidence { binding: self.binding, field },
                 None => super::root_home::RootHomeReleaseSubjectV1::Binding(self.binding),
             },
-            operation,
+            operation.into(),
         ))
             .collect()
     }

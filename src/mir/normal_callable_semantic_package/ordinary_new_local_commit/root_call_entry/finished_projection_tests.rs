@@ -42,12 +42,13 @@ fn original_root_and_child_nodes_lend_unique_finished_producers_after_simplify()
                 .values()
                 .filter_map(|function| {
                     source
-                        .finished_local_call_producer_v1(
+                        .finished_local_call_binding_v1(
                             owner,
                             group.site(),
                             site,
                             original,
                             function,
+                            false,
                         )
                         .ok()
                         .map(|coordinate| (function, coordinate))
@@ -108,12 +109,13 @@ fn finished_lender_rejects_foreign_original_site_block_and_changed_actual() {
         .values()
         .find_map(|function| {
             source
-                .finished_local_call_producer_v1(
+                .finished_local_call_binding_v1(
                     owner,
                     group.site(),
                     inner.call_site(),
                     original,
                     function,
+                    false,
                 )
                 .ok()
                 .map(|coordinate| (function, coordinate))
@@ -121,7 +123,7 @@ fn finished_lender_rejects_foreign_original_site_block_and_changed_actual() {
         .unwrap();
     let reject = |site: &OwnedExprSiteV1, binding: &Binding, actual: &crate::mir::MirFunction| {
         source
-            .finished_local_call_producer_v1(owner, group.site(), site, binding, actual)
+            .finished_local_call_binding_v1(owner, group.site(), site, binding, actual, false)
             .unwrap_err()
     };
     assert!(reject(group.site(), original, function).contains("original-producer"));

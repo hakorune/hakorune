@@ -375,47 +375,51 @@ fn lexical_return_finished_lender_preserves_original_coordinates_after_rebind() 
         .borrow_mut()
         .insert((owner, (exit.clone()).into()), retained_order);
     let coordinate = source
-        .finished_terminal_call_producer_v1(
+        .finished_terminal_call_binding_v1(
             owner,
             &exit,
             packet.call_site(),
             &packet.invoke,
             &finished,
+            false,
         )
         .unwrap();
     assert_eq!(coordinate.0, BasicBlockId(0));
     let false_original = (BasicBlockId(0), packet.invoke.1.clone());
     assert!(source
-        .finished_terminal_call_producer_v1(
+        .finished_terminal_call_binding_v1(
             owner,
             &exit,
             packet.call_site(),
             &false_original,
-            &finished
+            &finished,
+            false,
         )
         .unwrap_err()
         .contains("original-producer"));
     let mut foreign = finished.clone();
     foreign.signature.name.push_str("foreign");
     assert!(source
-        .finished_terminal_call_producer_v1(
+        .finished_terminal_call_binding_v1(
             owner,
             &exit,
             packet.call_site(),
             &packet.invoke,
-            &foreign
+            &foreign,
+            false,
         )
         .is_err());
     let mut missing = finished.clone();
     missing.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator =
         Some(MirInstruction::Return { value: None });
     assert!(source
-        .finished_terminal_call_producer_v1(
+        .finished_terminal_call_binding_v1(
             owner,
             &exit,
             packet.call_site(),
             &packet.invoke,
-            &missing
+            &missing,
+            false,
         )
         .is_err());
 }

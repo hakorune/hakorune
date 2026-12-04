@@ -336,12 +336,7 @@ impl LocalCommitV1 {
         )],
     > {
         match self {
-            Self::Ordinary(row) => row
-                .end_plan()
-                .into_vec()
-                .into_iter()
-                .map(|(s, op)| (s, op.into()))
-                .collect(),
+            Self::Ordinary(row) => row.end_plan(),
             Self::Result(_) => unreachable!("returned object has no caller-side `End` here"),
             Self::Map(row) => {
                 let map = row.local().expect("installed Map");
@@ -353,12 +348,7 @@ impl LocalCommitV1 {
                         .into(),
                 )])
             }
-            Self::CallReceived(row) => row
-                .end_plan()
-                .into_vec()
-                .into_iter()
-                .map(|(s, op)| (s, op.into()))
-                .collect(),
+            Self::CallReceived(row) => row.end_plan(),
             Self::OwnedArray(row) => row.end_plan(),
             Self::TextResidence(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),

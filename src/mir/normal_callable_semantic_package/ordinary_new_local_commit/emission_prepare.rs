@@ -34,11 +34,6 @@ impl PendingChildPhysicalValidationV1<'_> {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    #[cfg(test)]
-    pub(in crate::mir) fn child_physical_validation_count_for_test(&self) -> usize {
-        self.child_physical_validation.borrow().len()
-    }
-
     /// Shared prepared-state computation: ABI check, reclaim origin and
     /// prior-Home unwind operands. `prior_homes` carries the caller's
     /// resolved `(prior_homes, required_unwind)`; `None` marks a retained

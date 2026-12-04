@@ -221,11 +221,11 @@ impl LexicalCallArgumentProjectionV1 {
                 values.push(temporary);
             }
         }
-        values
+        Ok(values
             .into_iter()
             .rev()
             .map(ExpressionOwnedTemporaryV1::end_operation)
-            .collect()
+            .collect())
     }
 
     /// Source-bound live-out observations, never a second acquisition inventory.
@@ -272,12 +272,12 @@ impl LexicalCallArgumentProjectionV1 {
                 .new_argument_object_cleanup_v1(&acquisition, *value)
                 .map(|(_, operations)| operations);
         }
-        self
+        Ok(self
             .deferred_temporaries_v1(context)?
             .into_iter()
             .rev()
             .map(ExpressionOwnedTemporaryV1::end_operation)
-            .collect()
+            .collect())
     }
 
     /// Ownership-prefix corroboration only. Non-expression arguments add no
@@ -351,23 +351,6 @@ impl LexicalCallArgumentProjectionV1 {
             Self::Expression(packet) => &packet.body.bindings,
             _ => &[],
         }
-    }
-    pub(in crate::mir) fn validate_expression_physical_v1(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &crate::mir::MirFunction,
-        finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
-        bindings: &[Binding],
-        coordinates: Option<&super::super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
-        self.validate_expression_physical_with_prefix_v1(
-            context,
-            function,
-            finishing,
-            bindings,
-            coordinates,
-            None,
-        )
     }
     pub(in super::super::super) fn validate_expression_physical_with_prefix_v1(
         &self,

@@ -377,8 +377,9 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             | TransientPrefixOriginV1::EvaluatedDynamic { live, .. } => live
                 .iter()
                 .rev()
-                .map(|temporary| temporary.end_operation().map(Into::into))
-                .collect::<Result<Vec<_>, _>>()?,
+                .copied()
+                .map(|temporary| temporary.end_operation().into())
+                .collect(),
             TransientPrefixOriginV1::Evaluation { acquired, .. } => acquired
                 .iter()
                 .rev()

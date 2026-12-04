@@ -10,8 +10,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     entry: &RootHomeExitEntry,
     order: &RootHomeCleanupOrderV1,
     projection: Option<&FinishedBindings>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> Result<(), String> {
-    validate_with_packet_projection_v1(function, bindings, entry, order, projection, projection)
+    validate_with_packet_projection_v1(function, bindings, entry, order, projection, projection, text_arrays)
 }
 
 /// Root storage may already be rebound while the same source packet retains
@@ -20,6 +21,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     function: &MirFunction, bindings: &Bindings, entry: &RootHomeExitEntry,
     order: &RootHomeCleanupOrderV1, projection: Option<&FinishedBindings>,
     packet_projection: Option<&FinishedBindings>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> Result<(), String> {
     let coordinate = |id| match projection {
         Some(p) => p
@@ -108,13 +110,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             };
             eprintln!("[ordered-path] function={} entry={kind} acquisition_fault={acquisition:?}", function.signature.name);
         }
-        pending(function, acquisition, &order.acquisition_fault(), frame)?;
+        pending(function, acquisition, &order.acquisition_fault(), frame, text_arrays)?;
     }
     let normal: Vec<_> = order.normal().iter().map(|origin| origin.operation().clone()).collect();
     let residuals = (0..normal.len()).map(|step| order.fault_after_normal_step(step)
         .map(|rows| rows.into_iter().map(|origin| origin.operation().clone()).collect()))
         .collect::<Result<Vec<Vec<_>>, _>>()?;
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()));
+    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
     let (cursor, _) = normal_steps_with_resolver_v2(
         function,
         clean,
@@ -189,11 +191,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
 // exists in the MIR. Keep the Array origins named by the retained cleanup plan.
 fn planned_array_releases<'plan>(
     steps: impl IntoIterator<Item = &'plan HomeCleanupActionV1>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> BTreeSet<crate::mir::ValueId> {
     steps.into_iter().filter_map(|action| match action {
         HomeCleanupActionV1::ArrayRelease(value) => Some(*value),
         HomeCleanupActionV1::Invoke(_) => None,
-    }).collect()
+    }).chain(text_arrays.iter().copied()).collect()
 }
 
 // CFG finishing can merge release effects into their predecessor or into
@@ -220,10 +223,7 @@ impl CleanupCursor {
             .ok_or_else(|| fault("ordered-path/missing-node"))?;
         Ok(block.instructions.iter().enumerate().skip(self.next)
             .find(|(_, row)| matches!(row, MirInstruction::ArrayResidenceRelease { value }
-                if planned_arrays.contains(value) || function.blocks.values().any(|candidate| matches!(candidate.terminator.as_ref(),
-                    Some(MirInstruction::Invoke { operation: InvokeOperation::ArrayElementWrite {
-                        receiver, value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_), ..
-                    }, .. }) if receiver == value)))))
+                if planned_arrays.contains(value))))
     }
 
     fn skip_forwarding(
@@ -296,8 +296,9 @@ fn pending(
     id: BasicBlockId,
     expected: &[super::super::root_home::RootHomeReleaseOriginV1],
     frame: Option<crate::mir::ValueId>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> Result<(), String> {
-    pending_operations(function, id, &expected.iter().map(|origin| origin.operation().clone()).collect::<Vec<_>>(), frame).map(drop)
+    pending_operations(function, id, &expected.iter().map(|origin| origin.operation().clone()).collect::<Vec<_>>(), frame, text_arrays).map(drop)
 }
 
 /// Reused by body-expression prefixes, whose source includes String End before
@@ -307,8 +308,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     id: BasicBlockId,
     expected: &[HomeCleanupActionV1],
     frame: Option<crate::mir::ValueId>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let planned_arrays = planned_array_releases(expected);
+    let planned_arrays = planned_array_releases(expected, text_arrays);
     pending_operations_with_resolver_v2(
         function, id, expected, frame, None, &planned_arrays, &mut |_, operation| Ok(operation.clone()),
     )
@@ -396,8 +398,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     residuals: &[Vec<HomeCleanupActionV1>],
     frame: Option<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
+    text_arrays: &BTreeSet<crate::mir::ValueId>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()));
+    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
     let (clean, covered) = normal_steps_with_resolver_v2(
         function, entry, normal, residuals, frame, Some(continuation), &planned_arrays, resolve,
     )?;

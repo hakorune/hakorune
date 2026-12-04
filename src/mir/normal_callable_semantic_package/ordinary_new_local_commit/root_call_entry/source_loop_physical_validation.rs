@@ -532,9 +532,7 @@ impl SourceLoopPhysicalProofV2 {
 impl SourceLoopPhysicalProofV2 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         for returned in &self.graph.returns {
             match (&returned.source.read, &returned.read) {
@@ -551,9 +549,7 @@ impl SourceLoopPhysicalProofV2 {
 impl EmittedSourceLoopProjectionV2 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         for child in self.children.borrow().iter() {
             child.visit_i64_origins_v1(visit)?;

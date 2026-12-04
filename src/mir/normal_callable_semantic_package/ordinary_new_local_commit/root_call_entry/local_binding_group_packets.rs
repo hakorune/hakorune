@@ -33,12 +33,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<Self, String> {
         packet.validate_recorded(&bindings, None)?;
-        Ok(Self {
-            site: packet.source().site().clone(),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::OwnedArrayAppend(packet),
-            projected: false,
-        })
+        Ok(Self::from_recorded_packet(
+            packet.source().site().clone(),
+            bindings,
+            PrefixPhysicalProofV1::OwnedArrayAppend(packet),
+        ))
     }
 
     pub(in super::super) fn field_array_append_packet_v1(
@@ -54,11 +53,10 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<Self, String> {
         packet.validate_recorded(&bindings, None)?;
-        Ok(Self {
-            site: packet.source().site().clone(),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::FieldArrayAppend(packet),
-            projected: false,
-        })
+        Ok(Self::from_recorded_packet(
+            packet.source().site().clone(),
+            bindings,
+            PrefixPhysicalProofV1::FieldArrayAppend(packet),
+        ))
     }
 }

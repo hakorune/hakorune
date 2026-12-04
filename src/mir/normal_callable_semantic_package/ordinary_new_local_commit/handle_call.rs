@@ -62,19 +62,24 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+    pub(super) fn local_call_where(
+        &self,
+        site: &OwnedExprSiteV1,
+        accepts: impl Fn(&LocalCallObservationV1) -> bool,
+    ) -> Option<&LocalCallObservationV1> {
+        self.completion_for_owner(site.owner())?
+            .cleanup().root_flow()?.local_calls().iter().find(|call| {
+                call.site() == site && call.owner() == site.owner() && accepts(call)
+            })
+    }
+
     pub(crate) fn unit_discard_source_v1(
         &self,
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
-        self.completion_for_owner(site.owner())
-            .and_then(|c| c.cleanup().root_flow())
-            .and_then(|flow| {
-                flow.local_calls().iter().find(|call| {
-                    call.site() == site
-                        && call.owner() == site.owner()
-                        && call.result() == LocalCallResultClassV1::Unit
-                })
-            })
+        self.local_call_where(site, |call| {
+            call.result() == LocalCallResultClassV1::Unit
+        })
     }
 
     /// The sealed handle-result local call at this expression site: the
@@ -83,15 +88,9 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
-        self.completion_for_owner(site.owner())
-            .and_then(|c| c.cleanup().root_flow())
-            .and_then(|flow| {
-                flow.local_calls().iter().find(|call| {
-                    call.site() == site
-                        && call.owner() == site.owner()
-                        && call.result() == LocalCallResultClassV1::Handle
-                })
-            })
+        self.local_call_where(site, |call| {
+            call.result() == LocalCallResultClassV1::Handle
+        })
     }
 
     /// Prior-home unwind operands for a Handle local call's fault landing:
@@ -118,18 +117,12 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
-        self.completion_for_owner(site.owner())
-            .and_then(|c| c.cleanup().root_flow())
-            .and_then(|flow| {
-                flow.local_calls().iter().find(|call| {
-                    call.site() == site
-                        && call.owner() == site.owner()
-                        && (call.result() == LocalCallResultClassV1::I64 ||
+        self.local_call_where(site, |call| {
+            (call.result() == LocalCallResultClassV1::I64 ||
                             call.result() == LocalCallResultClassV1::Bool && (call.result_source().is_none() || call.borrowed_scalar().is_some()
                                 || matches!(call.result_source(), Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Ordinary(source))
                                     if source.result() == LocalCallResultClassV1::Bool)))
-                })
-            })
+        })
     }
 
     /// K7: the observation a typed static execution carries at this site: the
@@ -140,16 +133,10 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
         self.lexical_i64_call_source(site).or_else(|| {
-            self.completion_for_owner(site.owner())
-                .and_then(|c| c.cleanup().root_flow())
-                .and_then(|flow| {
-                    flow.local_calls().iter().find(|call| {
-                        call.site() == site
-                            && call.owner() == site.owner()
-                            && matches!(call.result(), LocalCallResultClassV1::Handle | LocalCallResultClassV1::Nullable)
+            self.local_call_where(site, |call| {
+                matches!(call.result(), LocalCallResultClassV1::Handle | LocalCallResultClassV1::Nullable)
                             && call.result_source().is_none()
-                    })
-                })
+            })
         })
     }
 
@@ -237,15 +224,9 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
-        self.completion_for_owner(site.owner())
-            .and_then(|c| c.cleanup().root_flow())
-            .and_then(|flow| {
-                flow.local_calls().iter().find(|call| {
-                    call.site() == site
-                        && call.owner() == site.owner()
-                        && call.result() == LocalCallResultClassV1::Nullable
-                })
-            })
+        self.local_call_where(site, |call| {
+            call.result() == LocalCallResultClassV1::Nullable
+        })
     }
 
     /// The sealed `local x = me.m(..)` class observation at one exact call

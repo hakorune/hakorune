@@ -472,64 +472,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(roots)
     }
 
-    /// Initializer producers precede the expression entry. They are captured
-    /// dependencies, never additional instructions in its evaluation order.
-    #[cfg(test)]
-    pub(in crate::mir) fn validate_original_reference_dependencies(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-    ) -> Result<(), String> {
-        self.validate_reference_dependencies(context, function, None)
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir) fn assert_reference_finishing_for_test(&self, function: &MirFunction) {
-        if self.reference_reads.is_empty() {
-            return;
-        }
-        // Close the common evaluation's open Normal block for this structural
-        // boundary test; no terminal purpose or executable input is issued.
-        let mut original = function.clone();
-        for block in original.blocks.values_mut() {
-            if block.terminator.is_none() {
-                block.set_terminator(MirInstruction::Return { value: None });
-            }
-        }
-        let bindings = self.original.to_vec();
-        let boundary =
-            super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[])
-                .unwrap();
-        let mut projection = boundary.project(&original).unwrap();
-        boundary
-            .validate_complete(&original, &mut projection, &bindings)
-            .unwrap();
-        self.reference_reads
-            .values()
-            .try_for_each(|read| read.validate_finished_dependencies_v1(&original, &projection))
-            .unwrap();
-        for observed in self.reference_reads.values() {
-            for dependency in observed.dependencies().unwrap() {
-                let mut changed = original.clone();
-                changed
-                    .blocks
-                    .get_mut(&dependency.0)
-                    .unwrap()
-                    .instructions
-                    .retain(|row| row != &dependency.1);
-                assert!(
-                    self.reference_reads
-                        .values()
-                        .try_for_each(
-                            |read| read.validate_finished_dependencies_v1(&changed, &projection)
-                        )
-                        .is_err(),
-                    "unapproved dependency removal must fail the final consumer"
-                );
-            }
-        }
-    }
-
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn require_unique(
         &self,
         matches: impl Fn(&MirInstruction) -> bool,

@@ -283,9 +283,7 @@ impl EmittedArgumentExpressionProjectionV1 {
 impl EmittedLexicalCallProjectionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         for argument in &self.prepared.arguments {
             argument.visit_i64_origins_v1(visit)?;
@@ -297,9 +295,7 @@ impl EmittedLexicalCallProjectionV1 {
 impl LexicalCallArgumentProjectionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match self {
             Self::Expression(packet) => packet.expression().visit_i64_origins_v1(visit),
@@ -317,9 +313,7 @@ impl LexicalCallArgumentProjectionV1 {
 impl crate::mir::normal_callable_semantic_package::RootCallDispositionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match self {
             Self::Direct(row) => {

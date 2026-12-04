@@ -6,6 +6,15 @@ use std::collections::BTreeMap;
 
 type Binding = (BasicBlockId, MirInstruction);
 
+fn unique_value_return(bindings: &[Binding], missing: &str, duplicate: &str) -> Result<Binding, String> {
+    let mut returns = bindings.iter().filter(|(_, row)| matches!(row, MirInstruction::Return { value: Some(_) }));
+    let original = returns.next().ok_or_else(|| freeze(missing))?;
+    if returns.next().is_some() {
+        return Err(freeze(duplicate));
+    }
+    Ok(original.clone())
+}
+
 impl FinalizedRootSourceHandoffV1 {
     /// Complete source census for a checked Integer result. Reproject the
     /// recorded return itself, which follows the existing cleanup suffix.
@@ -43,13 +52,7 @@ impl FinalizedRootSourceHandoffV1 {
                     _ => None,
                 };
                 if let Some(bindings) = bindings {
-                    let mut returns = bindings.iter().filter(|(_, row)|
-                        matches!(row, MirInstruction::Return { value: Some(_) }));
-                    let original = returns.next().ok_or_else(|| freeze("usize-return/raw-return"))?;
-                    if returns.next().is_some() {
-                        return Err(freeze("usize-return/raw-return-duplicate"));
-                    }
-                    Some(original.clone())
+                    Some(unique_value_return(bindings, "usize-return/raw-return", "usize-return/raw-return-duplicate")?)
                 } else {
                     self.ledger.terminal_scalar_literal_values.borrow()
                         .get(&(owner, site.clone())).and_then(|row| row.returned.clone())
@@ -223,16 +226,7 @@ impl FinalizedRootSourceHandoffV1 {
             else {
                 return Err(freeze("borrowed-return/original-exit-missing"));
             };
-            let mut returns = bindings.iter().filter(|(_, instruction)| {
-                matches!(instruction, MirInstruction::Return { value: Some(_) })
-            });
-            let original = returns
-                .next()
-                .ok_or_else(|| freeze("borrowed-return/original-return-missing"))?;
-            if returns.next().is_some() {
-                return Err(freeze("borrowed-return/original-return-duplicate"));
-            }
-            original.clone()
+            unique_value_return(bindings, "borrowed-return/original-return-missing", "borrowed-return/original-return-duplicate")?
         };
         if !matches!(original.1, MirInstruction::Return { value: Some(value) } if value == expected_value)
         {

@@ -174,23 +174,16 @@ impl OrdinaryNewClaimLedgerV1 {
         >,
         String,
     > {
-        let Some(flow) = self
-            .completion_for_owner(owner)
+        let frame = self.unique_root_flow_row_v1(owner, |plan| {
+            plan.print_frame()
+                .filter(|frame| frame.source().root().statement() == statement)
+                .cloned()
+        }, "print-expression/duplicate-source-frame")?;
+        if frame.is_none() && self.completion_for_owner(owner)
             .and_then(|completion| completion.cleanup().root_flow())
-        else {
-            return Ok(None);
-        };
-        let mut frames = flow
-            .expression_plans()
-            .iter()
-            .filter_map(|plan| plan.print_frame())
-            .filter(|frame| frame.source().root().statement() == statement);
-        let frame = frames.next().cloned();
-        if frame.is_none() && flow.statement_prefix_unavailable(statement) {
+            .is_some_and(|flow| flow.statement_prefix_unavailable(statement))
+        {
             return Err(freeze("print-expression/source-unavailable"));
-        }
-        if frames.next().is_some() {
-            return Err(freeze("print-expression/duplicate-source-frame"));
         }
         Ok(frame)
     }

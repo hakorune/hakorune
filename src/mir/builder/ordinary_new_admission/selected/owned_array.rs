@@ -219,8 +219,8 @@ pub(in crate::mir::builder) fn emit_append(
             builder,
             state,
             ledger,
-            evaluation,
-            &mut |_, _, _, _, _, _| Err(freeze("array-append/text-source-call")),
+            evaluation, None, None, None,
+            &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-append/text-source-call")),
         )?;
         let (invoke, continuation) = expression.finish_text_array_append(builder, array)?;
         let function = builder
@@ -318,7 +318,7 @@ pub(in crate::mir::builder) fn emit_append(
         if projected != value {
             return Err(freeze("array-append/dynamic-expression-value"));
         }
-        let cancellation = vec![InvokeOperation::DynamicCarrierEnd { carrier: value }];
+        let cancellation = vec![InvokeOperation::DynamicCarrierEnd { carrier: value }.into()];
         (Candidate::DynamicExpression(projection), value, cancellation)
     } else {
         if argument_frame.is_some() {
@@ -340,9 +340,7 @@ pub(in crate::mir::builder) fn emit_append(
     if !bindings.contains(&frame_binding) {
         bindings.push(frame_binding);
     }
-    let unwind = cancellation
-        .into_iter()
-        .map(HomeCleanupActionV1::from)
+    let unwind = cancellation.into_iter()
         .chain(ledger.owned_array_append_unwind_v1(&source)?)
         .collect();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;

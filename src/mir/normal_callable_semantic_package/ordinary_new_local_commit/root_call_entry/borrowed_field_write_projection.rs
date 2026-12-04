@@ -185,6 +185,7 @@ impl EmittedBorrowedFieldWriteV1 {
             field,
             mode,
             self.source.frame().prior_homes(),
+            &ledger.planned_text_array_releases(self.source.frame().source().owner()),
             &deferred,
             context.is_finalized(),
         )
@@ -280,6 +281,7 @@ impl OrdinaryNewClaimLedgerV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
+            &self.planned_text_array_releases(owner),
         )?;
         let mut expected = rows.to_vec();
         expected.extend(self.main_arguments_release_suffix_v1(owner, function)?);
@@ -336,9 +338,7 @@ impl OrdinaryNewClaimLedgerV1 {
 impl EmittedBorrowedFieldWriteV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.value {
             FieldWriteValueV1::Lexical(_) => Ok(()),

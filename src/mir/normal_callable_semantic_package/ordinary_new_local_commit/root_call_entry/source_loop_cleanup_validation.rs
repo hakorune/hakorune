@@ -287,8 +287,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let start = coordinate(emitted.from)?;
         let stop = coordinate(emitted.continuation)?;
         ordered_structure::validate_to_continuation_v2(function, &terminals, start, stop)?;
+        let text_arrays = self.full.first().map(|(home, _, _)|
+            context.ledger().planned_text_array_releases(home.binding().owner())).unwrap_or_default();
         let mut used = BTreeSet::new();
-        self.validate_paths_v2(function, start, stop, Some(frame), &mut |id, expected| {
+        self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &mut |id, expected| {
             let (index, original, actual) = mapped_operations
                 .get(&id)
                 .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;

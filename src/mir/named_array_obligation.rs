@@ -28,6 +28,58 @@ pub(crate) struct NamedArrayWriteMarkerV1 {
     pub(crate) write: ArrayWriteSiteId,
 }
 
+impl NamedArrayWriteMarkerV1 {
+    pub(crate) fn from_text_invoke(
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        allocation: NamedArrayAllocationRefV1,
+        invoke: &MirInstruction,
+    ) -> Option<Self> {
+        use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
+        let MirInstruction::Invoke {
+            operation: InvokeOperation::ArrayElementWrite {
+                site_id, receiver, value: value @ ArrayElementWriteValueV1::Text(_), ..
+            }, ..
+        } = invoke else { return None; };
+        Some(Self { owner, allocation, receiver: *receiver, argument: value.clone(), write: *site_id })
+    }
+
+    /// Check the complete retained operation against the sole write at its site.
+    pub(crate) fn validate_checked_invoke(
+        &self,
+        function: &MirFunction,
+        invoke: &MirInstruction,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        errors: [&str; 5],
+        reject: fn(&str) -> String,
+    ) -> Result<(), String> {
+        use crate::mir::instruction::InvokeOperation;
+        let [missing, drift, operation, bare, cardinality] = errors;
+        let MirInstruction::Invoke {
+            operation: expected @ InvokeOperation::ArrayElementWrite { site_id, receiver, value, .. },
+            ..
+        } = invoke else { return Err(reject(missing)); };
+        if self.owner != owner || self.write != *site_id || self.receiver != *receiver || &self.argument != value {
+            return Err(reject(drift));
+        }
+        let mut found = 0;
+        for row in function.blocks.values().flat_map(|block| block.all_instructions()) {
+            match row {
+                MirInstruction::Invoke {
+                    operation: actual @ InvokeOperation::ArrayElementWrite { site_id: current, .. }, ..
+                } if current == site_id => {
+                    if actual != expected { return Err(reject(operation)); }
+                    found += 1;
+                }
+                MirInstruction::ArrayElementWrite { site_id: current, .. } if current == site_id =>
+                    return Err(reject(bare)),
+                _ => {}
+            }
+        }
+        if found != 1 { return Err(reject(cardinality)); }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NamedArrayReadMarkerV1 {
     pub(crate) owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,

@@ -132,15 +132,9 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
-        self.completion_for_owner(site.owner())
-            .and_then(|c| c.cleanup().root_flow())
-            .and_then(|flow| {
-                flow.local_calls().iter().find(|call| {
-                    call.site() == site
-                        && call.owner() == site.owner()
-                        && call.result() == LocalCallResultClassV1::Map
-                })
-            })
+        self.local_call_where(site, |call| {
+            call.result() == LocalCallResultClassV1::Map
+        })
     }
     /// A map-result local call is also a map source: its site is the call
     /// expression and its destination is the receiving local binding.

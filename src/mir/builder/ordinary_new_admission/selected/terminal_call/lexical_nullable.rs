@@ -242,11 +242,7 @@ fn emit_object(
         frame,
         outward,
         unwind,
-        &cancellation
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .collect::<Vec<_>>(),
+        &cancellation,
         &mut bindings,
     )?;
     let call = prepared.materialize_with_ledger(owner, &row, source_arguments, ledger)?;

@@ -400,18 +400,31 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
     }
 
+    fn expression_packet_site<C: super::ExpressionEmissionSourceV1>(
+        packet: &ExpressionEmissionV1<C>,
+    ) -> OwnedExprSiteV1 {
+        let source = packet.contract.evaluation().source();
+        OwnedExprSiteV1::new(source.owner(), source.nodes()[0].site().clone())
+    }
+
+    fn from_recorded_packet(
+        site: OwnedExprSiteV1,
+        bindings: impl Into<Rc<[(BasicBlockId, MirInstruction)]>>,
+        proof: PrefixPhysicalProofV1,
+    ) -> Self {
+        Self { site, bindings: bindings.into(), proof, projected: false }
+    }
+
     pub(super) fn new_print(
         packet: Rc<ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>>>,
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<Self, String> {
         packet.validate_recorded(&bindings, None)?;
-        let source = packet.frame().source();
-        Ok(Self {
-            site: OwnedExprSiteV1::new(source.owner(), source.nodes()[0].site().clone()),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::PrintExpression(packet),
-            projected: false,
-        })
+        Ok(Self::from_recorded_packet(
+            Self::expression_packet_site(&packet),
+            bindings,
+            PrefixPhysicalProofV1::PrintExpression(packet),
+        ))
     }
 
     pub(in crate::mir) fn lexical_packets(
@@ -547,17 +560,13 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<Self, String> {
         packet.validate_recorded(&bindings, None)?;
-        Ok(Self {
-            site: OwnedExprSiteV1::new(
-                packet.frame().source().owner(),
-                packet.frame().source().nodes()[0].site().clone(),
-            ),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::EvaluatedBinding(
+        Ok(Self::from_recorded_packet(
+            Self::expression_packet_site(&packet),
+            bindings,
+            PrefixPhysicalProofV1::EvaluatedBinding(
                 EvaluatedBindingProjectionV1::Initializer(packet),
             ),
-            projected: false,
-        })
+        ))
     }
 
     pub(in crate::mir) fn rebind(
@@ -578,17 +587,13 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<Self, String> {
         packet.validate_recorded(&bindings, None)?;
-        Ok(Self {
-            site: OwnedExprSiteV1::new(
-                packet.frame().source().owner(),
-                packet.frame().source().nodes()[0].site().clone(),
-            ),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
+        Ok(Self::from_recorded_packet(
+            Self::expression_packet_site(&packet),
+            bindings,
+            PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
                 packet,
             )),
-            projected: false,
-        })
+        ))
     }
 
     pub(super) fn bool_condition(&self) -> Option<&EmittedBoolConditionProjectionV1> {
@@ -642,12 +647,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
         packet: Rc<EmittedBorrowedFieldWriteV1>,
     ) -> Result<Self, String> {
         packet.validate_recorded(packet.bindings(), None)?;
-        Ok(Self {
-            site: packet.source().value_site(),
-            bindings: Rc::from(packet.bindings()),
-            proof: PrefixPhysicalProofV1::BorrowedFieldWrite(packet),
-            projected: false,
-        })
+        Ok(Self::from_recorded_packet(
+            packet.source().value_site(),
+            Rc::<[(BasicBlockId, MirInstruction)]>::from(packet.bindings()),
+            PrefixPhysicalProofV1::BorrowedFieldWrite(packet),
+        ))
     }
 
     pub(in crate::mir) fn field_array_append(

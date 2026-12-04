@@ -160,115 +160,35 @@ pub(super) struct CleanupSuffixGraphV1 {
     pub(super) normal_origins: Vec<(BasicBlockId, MirInstruction)>,
 }
 
-pub(super) fn emit_cleanup_suffixes_with_writer(
-    writer: &mut impl RootGraphWriterPortV1,
-    builder: &mut MirBuilder,
-    frame: ValueId,
-    clean: BasicBlockId,
-    plan: &FaultCleanupPlanV1,
-    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-) -> Result<CleanupSuffixGraphV1, String> {
-    emit_cleanup_suffixes_with_parent_v1(writer, builder, frame, clean, plan, None, bindings)
-
-}
-
-/// The caller lends an older source-owned suffix, or owns the final Fault.
+/// Compose the current source plan with its caller-owned Fault continuation.
 pub(super) fn emit_cleanup_suffixes_with_parent_v1(
-    writer: &mut impl RootGraphWriterPortV1, builder: &mut MirBuilder,
-    frame: ValueId, clean: BasicBlockId, plan: &FaultCleanupPlanV1,
-    older: Option<BasicBlockId>, bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-) -> Result<CleanupSuffixGraphV1, String> {
-    match older {
-        Some(fault) => emit_cleanup_suffixes_to_fault_with_writer(writer, builder, frame, clean, plan, fault, bindings),
-        None => emit_cleanup_actions_with_writer(writer, builder, frame, clean, plan.normal(), plan.fault(),
-            plan.after_normal(), plan.acquisition(), bindings),
-    }
-}
-
-pub(super) fn emit_cleanup_actions_with_writer(
-    writer: &mut impl RootGraphWriterPortV1,
-    builder: &mut MirBuilder,
-    frame: ValueId,
-    clean: BasicBlockId,
-    normal_operations: &[HomeCleanupActionV1],
-    fault_operations: &[HomeCleanupActionV1],
-    after_normal: &[Vec<usize>],
-    acquisition: &[usize],
-    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-) -> Result<CleanupSuffixGraphV1, String> {
-    if after_normal.len() != normal_operations.len()
-        || after_normal
-            .iter()
-            .flatten()
-            .chain(acquisition)
-            .any(|index| *index >= fault_operations.len())
-    {
-        return Err(freeze("root-fault-sequence-shape"));
-    }
-    if acquisition.is_empty()
-        && !normal_operations.is_empty()
-        && normal_operations
-            .iter()
-            .all(|operation| matches!(operation, HomeCleanupActionV1::ArrayRelease(_)))
-    {
-        return emit_cleanup_actions_to_fault_with_writer(
-            writer,
-            builder,
-            frame,
-            clean,
-            normal_operations,
-            fault_operations,
-            after_normal,
-            acquisition,
-            clean,
-            bindings,
-        );
-    }
-    let fault_terminal = writer.reserve_block(builder)?;
-    writer.append_terminated(
-        builder,
-        fault_terminal,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        bindings,
-    )?;
-    emit_cleanup_actions_to_fault_with_writer(writer, builder, frame, clean,
-        normal_operations, fault_operations, after_normal, acquisition, fault_terminal, bindings)
-}
-
-/// Compose a younger cleanup prefix with an already emitted older Fault suffix.
-/// The suffix runs once; it must not also appear in fault_operations.
-pub(super) fn emit_cleanup_suffixes_to_fault_with_writer(
-    writer: &mut impl RootGraphWriterPortV1,
-    builder: &mut MirBuilder,
-    frame: ValueId,
-    clean: BasicBlockId,
-    plan: &FaultCleanupPlanV1,
-    fault_terminal: BasicBlockId,
-    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
-) -> Result<CleanupSuffixGraphV1, String> {
-    emit_cleanup_actions_to_fault_with_writer(writer, builder, frame, clean,
-        plan.normal(),
-        plan.fault(),
-        plan.after_normal(), plan.acquisition(), fault_terminal, bindings)
-}
-
-pub(super) fn emit_cleanup_actions_to_fault_with_writer(
     writer: &mut impl RootGraphWriterPortV1,
     builder: &mut MirBuilder,
     frame: ValueId,
     mut clean: BasicBlockId,
-    normal_operations: &[HomeCleanupActionV1],
-    fault_operations: &[HomeCleanupActionV1],
-    after_normal: &[Vec<usize>],
-    acquisition: &[usize],
-    fault_terminal: BasicBlockId,
+    plan: &FaultCleanupPlanV1,
+    older: Option<BasicBlockId>,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<CleanupSuffixGraphV1, String> {
+    let normal_operations = plan.normal();
+    let fault_operations = plan.fault();
+    let after_normal = plan.after_normal();
+    let acquisition = plan.acquisition();
     if after_normal.len() != normal_operations.len()
         || after_normal.iter().flatten().chain(acquisition)
             .any(|index| *index >= fault_operations.len()) {
         return Err(freeze("root-fault-sequence-shape"));
     }
+    let fault_terminal = match older {
+        Some(fault) => fault,
+        None if acquisition.is_empty() && !normal_operations.is_empty()
+            && normal_operations.iter().all(|action| matches!(action, HomeCleanupActionV1::ArrayRelease(_))) => clean,
+        None => {
+            let fault = writer.reserve_block(builder)?;
+            writer.append_terminated(builder, fault, MirInstruction::ReturnFault { fault_frame: frame }, bindings)?;
+            fault
+        }
+    };
     let mut fault_nodes = std::collections::BTreeMap::new();
     fault_nodes.insert(Vec::<usize>::new(), fault_terminal);
     let mut normal_origins = Vec::with_capacity(normal_operations.len());
@@ -444,8 +364,8 @@ pub(in crate::mir::builder) fn emit_root_graph_with_arguments_v1(
                 let continuation_block = writer.reserve_block(builder)?;
                 let continuation = (continuation_block, MirInstruction::Jump { target: clean, edge_args: None });
                 writer.append_terminated(builder, continuation.0, continuation.1.clone(), &mut bindings)?;
-                let prefix = emit_cleanup_suffixes_to_fault_with_writer(writer, builder, frame,
-                    continuation_block, &argument_plan, fault, &mut bindings)?;
+                let prefix = emit_cleanup_suffixes_with_parent_v1(writer, builder, frame,
+                    continuation_block, &argument_plan, Some(fault), &mut bindings)?;
                 normal_landing = prefix.clean;
                 fault_landing = prefix.acquisition_fault;
                 prefix_receipt = Some((continuation, prefix.normal_origins));
@@ -514,8 +434,8 @@ pub(in crate::mir::builder) fn prepare_operation_cleanup_v1(
         let next = builder.next_block_id();
         let continuation = (clean, MirInstruction::Jump { target: next, edge_args: None });
         append_block(builder, clean, continuation.1.clone(), bindings)?;
-        let graph = emit_cleanup_suffixes_with_writer(
-            &mut RawRootGraphWriterV1, builder, frame, clean, &plan, bindings)?;
+        let graph = emit_cleanup_suffixes_with_parent_v1(
+            &mut RawRootGraphWriterV1, builder, frame, clean, &plan, None, bindings)?;
         (graph.acquisition_fault, Some((graph.clean, next, continuation, graph.normal_origins)))
     };
     Ok(result)
@@ -557,8 +477,8 @@ pub(super) fn prepare_root_cleanup_graph_v1(
             faults.after_normal.clone(),
             if needs_acquisition { faults.acquisition.clone() } else { Vec::new() },
         );
-        let graph = emit_cleanup_suffixes_with_writer(writer, builder, frame, return_block,
-            &plan, &mut result.bindings)?;
+        let graph = emit_cleanup_suffixes_with_parent_v1(writer, builder, frame, return_block,
+            &plan, None, &mut result.bindings)?;
         result.clean = graph.clean;
         result.frame = Some(frame);
         result.fault_terminal = Some(graph.fault_terminal);

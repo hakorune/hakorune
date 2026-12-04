@@ -22,15 +22,6 @@ impl ExactTrivialScalarAbiV1 {
         }
     }
 
-    /// The scalar spellings a declared function result may project to (R1, R11). The one table
-    /// of declared result spellings is `DeclaredResultKindV1::classify`.
-    pub(crate) const fn classify_result(source_type_name: &str) -> Option<Self> {
-        match DeclaredResultKindV1::classify(source_type_name) {
-            Some(kind) => kind.scalar_abi(),
-            None => None,
-        }
-    }
-
     pub(crate) const fn mir_type(self) -> MirType {
         match self {
             Self::I64 => MirType::Integer,
@@ -127,7 +118,7 @@ mod tests {
         assert_eq!(Kind::classify("Bool"), Some(Kind::Scalar(ExactTrivialScalarAbiV1::Bool)));
         assert_eq!(Kind::classify("i64"), Some(Kind::Scalar(ExactTrivialScalarAbiV1::I64)));
         // Owned text has no scalar projection, and no other spelling is a text result.
-        assert_eq!(ExactTrivialScalarAbiV1::classify_result("String"), None);
+        assert_eq!(Kind::classify("String").and_then(Kind::scalar_abi), None);
         for rejected in ["StringBox", "string", "Text", "String?", " String"] {
             assert_eq!(Kind::classify(rejected), None);
         }

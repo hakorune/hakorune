@@ -633,9 +633,7 @@ impl CallValidationContextV1<'_> {
 impl StoredMapGetLocalEmissionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         self.read.key_read.expression().visit_i64_origins_v1(visit)
     }
@@ -644,9 +642,7 @@ impl StoredMapGetLocalEmissionV1 {
 impl StoredMapGetReturnEmissionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         self.read.key_read.expression().visit_i64_origins_v1(visit)
     }

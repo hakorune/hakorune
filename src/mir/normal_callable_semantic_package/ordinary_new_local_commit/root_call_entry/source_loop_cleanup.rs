@@ -69,6 +69,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         entry: BasicBlockId,
         continuation: BasicBlockId,
         frame: Option<ValueId>,
+        text_arrays: &std::collections::BTreeSet<ValueId>,
         resolve: &mut impl FnMut(
             BasicBlockId,
             &HomeCleanupActionV1,
@@ -92,6 +93,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             &residuals,
             frame,
             resolve,
+            text_arrays,
         ).map(drop)
     }
 }

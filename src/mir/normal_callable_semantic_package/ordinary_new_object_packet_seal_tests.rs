@@ -134,7 +134,7 @@ fn original_main_object_packet_matrix_borrows_same_executable_storage_and_affine
                     } else {
                         crate::mir::instruction::InvokeOperation::HomeRelease { object, value }
                     };
-                    assert_eq!(packet.cancellation_operations_v1(value), [expected],
+                    assert_eq!(packet.cancellation_operations_v1(value), [expected.into()],
                         "pure End projection keeps original nullable kind and supplied result coordinate");
                 }
                 assert!(std::ptr::eq(packet.teardown().unwrap(), row.object_packet.as_ref().unwrap()

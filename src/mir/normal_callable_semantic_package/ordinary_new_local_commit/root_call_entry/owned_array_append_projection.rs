@@ -142,42 +142,28 @@ impl EmittedOwnedArrayAppendV1 {
             || requirement.call() != self.source.site().site()
             || requirement.argument() != self.source.candidate().site()
             || requirement.binding() != self.source.holder()
-            || !matches!(self.source.append_observation_v1(),
-                Some(crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, .. })
-                    if source.construction_site() == requirement.construction())
+            || self.source.observed_holder_v1().is_none_or(|source|
+                source.construction_site() != requirement.construction())
         {
             return Err(freeze("array-append/text-marker-source"));
         }
-        let MirInstruction::Invoke {
-            operation:
-                InvokeOperation::ArrayElementWrite {
-                    site_id,
-                    receiver,
-                    kind: crate::mir::ArrayElementWriteKind::Push,
-                    producer: crate::mir::ArrayWriteProducerKind::MethodCall,
-                    index: None,
-                    value: value @ crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
-                },
-            ..
-        } = &self.invoke.1
-        else {
+        if !matches!(&self.invoke.1, MirInstruction::Invoke {
+            operation: InvokeOperation::ArrayElementWrite {
+                kind: crate::mir::ArrayElementWriteKind::Push,
+                producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                index: None, ..
+            }, ..
+        }) {
             return Err(freeze("array-append/text-invoke-missing"));
-        };
-        if *receiver != allocation {
+        }
+        use crate::mir::named_array_obligation::{NamedArrayAllocationRefV1, NamedArrayWriteMarkerV1};
+        let marker = NamedArrayWriteMarkerV1::from_text_invoke(
+            self.source.site().owner(), NamedArrayAllocationRefV1::LocalValue(allocation), &self.invoke.1,
+        ).ok_or_else(|| freeze("array-append/text-invoke-missing"))?;
+        if marker.receiver != allocation {
             return Err(freeze("array-append/text-marker-receiver"));
         }
-        Ok(
-            crate::mir::named_array_obligation::NamedArrayWriteMarkerV1 {
-                owner: self.source.site().owner(),
-                allocation:
-                    crate::mir::named_array_obligation::NamedArrayAllocationRefV1::LocalValue(
-                        allocation,
-                    ),
-                receiver: *receiver,
-                argument: value.clone(),
-                write: *site_id,
-            },
-        )
+        Ok(marker)
     }
 
     pub(crate) fn validate_text_marker_v1(
@@ -194,49 +180,13 @@ impl EmittedOwnedArrayAppendV1 {
         {
             return Err(freeze("array-append/text-marker-source"));
         }
-        let MirInstruction::Invoke {
-            operation:
-                expected @ InvokeOperation::ArrayElementWrite {
-                    site_id,
-                    receiver,
-                    value,
-                    ..
-                },
-            ..
-        } = &self.invoke.1
-        else {
-            return Err(freeze("array-append/text-invoke-missing"));
-        };
-        if *site_id != marker.write || *receiver != marker.receiver || *value != marker.argument {
-            return Err(freeze("array-append/text-marker-drift"));
-        }
-        let mut count = 0;
-        for row in function
-            .blocks
-            .values()
-            .flat_map(|block| block.all_instructions())
-        {
-            match row {
-                MirInstruction::Invoke {
-                    operation: actual @ InvokeOperation::ArrayElementWrite { site_id, .. },
-                    ..
-                } if *site_id == marker.write && actual == expected => count += 1,
-                MirInstruction::Invoke {
-                    operation: InvokeOperation::ArrayElementWrite { site_id, .. },
-                    ..
-                }
-                | MirInstruction::ArrayElementWrite { site_id, .. }
-                    if *site_id == marker.write =>
-                {
-                    return Err(freeze("array-append/text-marker-operation"));
-                }
-                _ => {}
-            }
-        }
-        if count != 1 {
-            return Err(freeze("array-append/text-marker-cardinality"));
-        }
-        Ok(())
+        marker.validate_checked_invoke(function, &self.invoke.1, self.source.site().owner(), [
+            "array-append/text-invoke-missing",
+            "array-append/text-marker-drift",
+            "array-append/text-marker-operation",
+            "array-append/text-marker-operation",
+            "array-append/text-marker-cardinality",
+        ], freeze)
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn text_expression_v1(
@@ -445,11 +395,7 @@ impl EmittedOwnedArrayAppendV1 {
                     projection,
                     None,
                     Some(argument_source),
-                    &original
-                        .cancellation_operations_v1(candidate)
-                        .into_iter()
-                        .map(HomeCleanupActionV1::from)
-                        .collect::<Vec<_>>(),
+                    &original.cancellation_operations_v1(candidate),
                 )?;
                 let call = map(packet.invoke_binding())?;
                 let normal = map(packet.outer_bindings()?.1)?;
@@ -480,6 +426,7 @@ impl EmittedOwnedArrayAppendV1 {
                     call_fault,
                     &fault_operations,
                     Some(call_frame),
+                    &ledger.planned_text_array_releases(self.source.site().owner()),
                 )?;
                 require_before(
                     function,
@@ -501,8 +448,8 @@ impl EmittedOwnedArrayAppendV1 {
                     Some(projection) => projection.bindings(&self.original)?,
                     None => self.original.clone(),
                 };
-                packet.validate_expression_physical_v1(
-                    context, function, projection, &inventory, projection,
+                packet.validate_expression_physical_with_prefix_v1(
+                    context, function, projection, &inventory, projection, None,
                 )?;
                 let entry = map(&entry)?;
                 require_before(
@@ -511,19 +458,16 @@ impl EmittedOwnedArrayAppendV1 {
                     &invoke,
                     allow_unreachable_source_order.then_some(self.original.as_slice()),
                 )?;
-                vec![InvokeOperation::DynamicCarrierEnd { carrier: value }]
+                vec![InvokeOperation::DynamicCarrierEnd { carrier: value }.into()]
             }
         };
-        let unwind: Vec<_> = cancellation
-            .into_iter()
-            .map(HomeCleanupActionV1::from)
-            .chain(homes)
-            .collect();
+        let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &unwind,
             Some(*fault_frame),
+            &ledger.planned_text_array_releases(self.source.site().owner()),
         )?;
         if let Some(continuation) = continuation {
             require_before(
@@ -604,9 +548,7 @@ impl OrdinaryNewClaimLedgerV1 {
 impl EmittedOwnedArrayAppendV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.candidate {
             OwnedArrayAppendCandidateV1::Null(_) => Ok(()),

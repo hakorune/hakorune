@@ -342,12 +342,13 @@ impl DirectScalarCallProjectionV1 {
             }
         };
         for argument in projections {
-            argument.validate_expression_physical_v1(
+            argument.validate_expression_physical_with_prefix_v1(
                 context,
                 function,
                 finishing,
                 bindings,
                 coordinates,
+                None,
             )?;
         }
         context
@@ -643,9 +644,7 @@ impl OrdinaryNewClaimLedgerV1 {
 impl DirectScalarCallProjectionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         let projections = match &self.origin {
             ScalarCallSourceV1::Direct(row) => row.argument_projections_v1().unwrap_or(&[]),

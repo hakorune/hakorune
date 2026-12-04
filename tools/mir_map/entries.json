@@ -46,7 +46,7 @@
   {
     "category": "expression",
     "file": "src/mir/builder/ordinary_new_admission/selected/expression_value.rs",
-    "fn": "emit_with_dynamic_calls",
+    "fn": "emit",
     "owner": null,
     "line": 78,
     "definition_justification": "既存入口へ転送/付帯contextを準備するwrapper。独立lowerer数には算入しない。",

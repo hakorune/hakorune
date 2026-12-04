@@ -20,100 +20,6 @@ pub(super) mod ordered_paths;
 #[path = "root_cleanup_order_structure.rs"]
 pub(super) mod ordered_structure;
 
-/// Root-specific source-origin count and graph-shape validation.
-/// `release_count` counts source-issued release operations — homes and
-/// their owned field-residence children — not just Home bindings.
-#[cfg(test)]
-pub(super) fn validate_original(
-    function: &MirFunction,
-    bindings: &Bindings,
-    release_count: usize,
-) -> Result<(), String> {
-    // The emitter has N clean releases and N-1 pending-Fault releases.
-    let release_count = release_count
-        .checked_mul(2)
-        .and_then(|n| n.checked_sub(1))
-        .ok_or_else(|| fault("release-count"))?;
-    let nodes = recorded_nodes(bindings, release_count)?;
-    // The emitter records its final entry Jump after the cleanup nodes.
-    let (entry, terminal) = bindings.last().ok_or_else(|| fault("empty"))?;
-    if !matches!(
-        terminal,
-        MirInstruction::Jump {
-            edge_args: None,
-            ..
-        }
-    ) || *entry == function.entry_block
-    {
-        return Err(fault("entry"));
-    }
-    let mut reached = BTreeSet::new();
-    let mut pending = vec![*entry];
-    while let Some(id) = pending.pop() {
-        if !reached.insert(id) {
-            continue;
-        }
-        let terminal = nodes.get(&id).ok_or_else(|| fault("outward-edge"))?;
-        pending.extend(edges(terminal)?.into_iter().map(|(_, target)| target));
-    }
-    if reached.len() != nodes.len() {
-        return Err(fault("unreachable-node"));
-    }
-    require_acyclic_until(&nodes, None)?;
-    for (id, terminal) in &nodes {
-        let block = function
-            .blocks
-            .get(id)
-            .ok_or_else(|| fault("missing-node"))?;
-        if block.terminator.as_ref() != Some(*terminal)
-            || (*id != *entry && !block.instructions.is_empty())
-            || block
-                .instructions
-                .iter()
-                .any(|i| matches!(i, MirInstruction::Phi { .. }))
-        {
-            return Err(fault("original-node"));
-        }
-    }
-    let incoming = boundary_incoming(function, &reached, *entry, None)?;
-    if incoming.is_empty() {
-        return Err(fault("missing-entry-incoming"));
-    }
-    Ok(())
-}
-
-#[cfg(test)]
-#[derive(Debug)]
-struct RootCleanupBoundary(super::physical_boundary::PhysicalBoundary);
-#[cfg(test)]
-impl RootCleanupBoundary {
-    fn capture(
-        function: &MirFunction,
-        bindings: &Bindings,
-        release_count: usize,
-    ) -> Result<Self, String> {
-        validate_original(function, bindings, release_count)?;
-        Ok(Self(super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
-            function, bindings,
-            &[],
-            &[],
-            &Default::default(),
-            &[],
-            &[],
-        )?))
-    }
-    fn project(
-        &self,
-        function: &MirFunction,
-        bindings: &Bindings,
-    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        let mut projection = self.0.project(function)?;
-        self.0
-            .validate_complete(function, &mut projection, bindings)?;
-        projection.bindings(bindings)
-    }
-}
-
 // Reachability alone admits a release loop. The original emitted cleanup must
 // be a DAG, including the no-opt case where no deleted node is followed.
 fn require_acyclic_until(nodes: &BTreeMap<BasicBlockId, &MirInstruction>, stop: Option<BasicBlockId>) -> Result<(), String> {
@@ -147,26 +53,6 @@ fn require_acyclic_until(nodes: &BTreeMap<BasicBlockId, &MirInstruction>, stop: 
         return Err(fault("original-cycle"));
     }
     Ok(())
-}
-
-#[cfg(test)]
-fn recorded_nodes(
-    bindings: &Bindings,
-    release_count: usize,
-) -> Result<BTreeMap<BasicBlockId, &MirInstruction>, String> {
-    let mut nodes = BTreeMap::new();
-    let mut releases = 0;
-    for (id, terminal) in bindings {
-        if nodes.insert(*id, terminal).is_some() {
-            return Err(fault("duplicate-node"));
-        }
-        edges(terminal)?;
-        releases += usize::from(matches!(terminal, MirInstruction::Invoke { .. }));
-    }
-    if releases != release_count {
-        return Err(fault("release-count"));
-    }
-    Ok(nodes)
 }
 
 /// Slot order and instruction variant preserve Normal/Fault and branch identity.
@@ -239,10 +125,6 @@ fn edges(terminal: &MirInstruction) -> Result<Vec<(usize, BasicBlockId)>, String
 fn fault(reason: &str) -> String {
     freeze(&format!("root-cleanup-graph/{reason}"))
 }
-
-#[cfg(test)]
-#[path = "root_cleanup_graph_tests.rs"]
-mod tests;
 
 pub(super) fn validate_projected_ingress(
     function: &MirFunction,

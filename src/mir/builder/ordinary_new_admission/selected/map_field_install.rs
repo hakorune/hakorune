@@ -27,8 +27,8 @@ pub(in crate::mir::builder) fn emit(
         builder,
         state,
         ledger,
-        source.key(),
-        &mut |_, _, _, _, _, _| Err(freeze("map-get-shape")),
+        source.key(), None, None, None,
+        &mut |_, _, _, _, _, _| Err::<expression_value::ExpressionCallEmissionV1, _>(freeze("map-get-shape")),
     )?;
     if key.purpose_acquisition.is_some()
         || !key.body.string_acquisitions_v1().is_empty()

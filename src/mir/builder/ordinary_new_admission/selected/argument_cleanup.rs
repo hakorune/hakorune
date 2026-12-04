@@ -49,12 +49,12 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_new_argu
     let mut writer = RawRootGraphWriterV1;
     let clean = writer.reserve_block(builder)?;
     builder.ensure_block_exists(clean)?;
-    let graph = super::super::root_graph::emit_cleanup_suffixes_with_writer(
+    let graph = super::super::root_graph::emit_cleanup_suffixes_with_parent_v1(
         &mut writer,
         builder,
         frame,
         clean,
-        &plan,
+        &plan, None,
         bindings,
     )?;
     bindings.push(writer.emit_current(

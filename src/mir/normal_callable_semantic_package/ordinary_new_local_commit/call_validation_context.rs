@@ -1,7 +1,12 @@
 //! Borrow the current sole owner of original Call packets after affine moves.
 //! This context owns no source facts, packet registry or completion seal.
 use super::*;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2;
 use crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    CurrentScalarProducerV1, LoopHeaderValueBasisV1, SourceLoopDynamicProducerV1,
+    SourceLoopTextProducerV1, SourceLoopValueProducerV1,
+};
 
 #[derive(Clone, Copy)]
 pub(crate) enum CallValidationContextV1<'a> {
@@ -55,181 +60,119 @@ impl<'a> CallValidationContextV1<'a> {
     ) -> Result<(), String> {
         self.require_source_loop_parent_v2(product, false)
     }
-    /// Borrow the immutable source coordinate through its current affine parent.
-    /// Header publication may precede completion; After and all final users may not.
+    // Header publication can precede completion. The original affine parent
+    // must already be complete for After reads and for finalized users.
+    fn source_loop_header_product(
+        self,
+        basis: &Rc<LoopHeaderValueBasisV1>,
+        accepts: impl Fn(&SourceLoopValueProducerV1) -> bool,
+        drift: &str,
+    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+        let product = self.ledger()
+            .retained_source_loop_recipe_v2(basis.binding().owner(), basis.source().site())?
+            .ok_or_else(|| freeze("source-loop/header-product-missing"))?;
+        if !Rc::ptr_eq(&product.source.source, basis.source())
+            || product.source.headers.get(&basis.binding()).is_none_or(|original|
+                !Rc::ptr_eq(original, basis))
+            || !accepts(basis.entry_producer())
+        {
+            return Err(freeze(drift));
+        }
+        self.require_source_loop_parent_v2(product, self.is_finalized())?;
+        Ok(Rc::clone(product))
+    }
+
+    fn source_loop_after_product(
+        self,
+        product: &Rc<VerifiedSourceLoopRecipeProductV2>,
+        binding: BindingRefV1,
+        accepts: Option<fn(&SourceLoopValueProducerV1) -> bool>,
+        drift: &str,
+        late_kind_drift: Option<&str>,
+    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+        let original = self.ledger()
+            .retained_source_loop_recipe_v2(binding.owner(), product.source.source.site())?
+            .ok_or_else(|| freeze("source-loop/after-product-missing"))?;
+        let kind_drift = || accepts.is_some_and(|accepts| product.source.headers.get(&binding)
+            .is_none_or(|basis| !accepts(basis.entry_producer())));
+        if !Rc::ptr_eq(original, product)
+            || late_kind_drift.is_none() && kind_drift()
+            || product.source.incoming.as_ref()
+                .map_err(|_| freeze("source-loop/after-incoming"))?
+                .iter().filter(|row| row.basis.binding() == binding).count() != 1
+        {
+            return Err(freeze(drift));
+        }
+        if let Some(tag) = late_kind_drift {
+            if kind_drift() {
+                return Err(freeze(tag));
+            }
+        }
+        self.require_source_loop_parent_v2(product, true)?;
+        Ok(Rc::clone(product))
+    }
+
     pub(in crate::mir) fn source_loop_point_product_v2(
         self,
-        source: &crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        String,
-    > {
-        use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1 as Producer;
-        let (product, after) = match source {
-            Producer::LoopHeader(basis) => {
-                let product = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(basis.binding().owner(), basis.source().site())?
-                    .ok_or_else(|| freeze("source-loop/header-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(&product.source.source, basis.source())
-                    || product
-                        .source
-                        .headers
-                        .get(&basis.binding())
-                        .is_none_or(|original| !std::rc::Rc::ptr_eq(original, basis))
-                {
-                    return Err(freeze("source-loop/header-basis-drift"));
-                }
-                (std::rc::Rc::clone(product), false)
-            }
-            Producer::LoopAfter { product, binding } => {
-                let original = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(binding.owner(), product.source.source.site())?
-                    .ok_or_else(|| freeze("source-loop/after-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(original, product)
-                    || product
-                        .source
-                        .incoming
-                        .as_ref()
-                        .map_err(|_| freeze("source-loop/after-incoming"))?
-                        .iter()
-                        .filter(|row| row.basis.binding() == *binding)
-                        .count()
-                        != 1
-                {
-                    return Err(freeze("source-loop/after-source-drift"));
-                }
-                (std::rc::Rc::clone(product), true)
-            }
-            _ => return Err(freeze("source-loop/point-purpose")),
-        };
-        self.require_source_loop_parent_v2(&product, after || self.is_finalized())?;
-        Ok(product)
+        source: &CurrentScalarProducerV1,
+    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+        match source {
+            CurrentScalarProducerV1::LoopHeader(basis) =>
+                self.source_loop_header_product(basis, |_| true, "source-loop/header-basis-drift"),
+            CurrentScalarProducerV1::LoopAfter { product, binding } =>
+                self.source_loop_after_product(product, *binding, None, "source-loop/after-source-drift", None),
+            _ => Err(freeze("source-loop/point-purpose")),
+        }
     }
 
-    /// Borrow the same source product for a Text Header/After coordinate.
-    /// Text remains a distinct source class: this path cannot issue a scalar
-    /// read, and Static/Residence producers are not loop-point capabilities.
     pub(in crate::mir) fn source_loop_text_point_product_v2(
         self,
-        source: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        String,
-    > {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
-        let (product, binding, after) = match source {
-            Producer::Header(basis) => {
-                let product = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(basis.binding().owner(), basis.source().site())?
-                    .ok_or_else(|| freeze("source-loop/header-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(&product.source.source, basis.source())
-                    || product.source.headers.get(&basis.binding()).is_none_or(|original| !std::rc::Rc::ptr_eq(original, basis))
-                    || !matches!(basis.entry_producer(), crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1::Text(_)) {
-                    return Err(freeze("source-loop/header-basis-drift"));
-                }
-                (std::rc::Rc::clone(product), basis.binding(), false)
-            }
-            Producer::After { product, binding } => {
-                let original = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(binding.owner(), product.source.source.site())?
-                    .ok_or_else(|| freeze("source-loop/after-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(original, product)
-                    || product.source.headers.get(binding).is_none_or(|basis|
-                        !matches!(basis.entry_producer(), crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1::Text(_)))
-                    || product.source.incoming.as_ref().map_err(|_| freeze("source-loop/after-incoming"))?
-                        .iter().filter(|row| row.basis.binding() == *binding).count() != 1 {
-                    return Err(freeze("source-loop/after-source-drift"));
-                }
-                (std::rc::Rc::clone(product), *binding, true)
-            }
-            Producer::Static { .. } | Producer::Residence(_) | Producer::BranchNormal(_) => {
-                return Err(freeze("source-loop/point-purpose"))
-            }
-        };
-        if product.source.headers.get(&binding).is_none_or(|basis| {
-            !matches!(
-                basis.entry_producer(),
-                crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1::Text(_)
-            )
-        }) {
-            return Err(freeze("source-loop/text-point-binding"));
+        source: &SourceLoopTextProducerV1,
+    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+        let text = |producer: &SourceLoopValueProducerV1| matches!(producer, SourceLoopValueProducerV1::Text(_));
+        match source {
+            SourceLoopTextProducerV1::Header(basis) =>
+                self.source_loop_header_product(basis, text, "source-loop/header-basis-drift"),
+            SourceLoopTextProducerV1::After { product, binding } =>
+                self.source_loop_after_product(product, *binding, Some(text), "source-loop/after-source-drift",
+                    Some("source-loop/text-point-binding")),
+            _ => Err(freeze("source-loop/point-purpose")),
         }
-        self.require_source_loop_parent_v2(&product, after || self.is_finalized())?;
-        Ok(product)
     }
 
-    /// Borrow the same source product for a tagged-Dynamic Header/After.
-    /// Dynamic remains a pair-valued carrier; it never lends a scalar or Text
-    /// view, and the original source SUM stays attached to the producer.
     pub(in crate::mir) fn source_loop_dynamic_point_product_v2(
         self,
-        source: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        String,
-    > {
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            SourceLoopDynamicProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer,
-        };
-        let (product, binding, after) = match source {
-            Producer::Header(basis) => {
-                let product = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(basis.binding().owner(), basis.source().site())?
-                    .ok_or_else(|| freeze("source-loop/header-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(&product.source.source, basis.source())
-                    || product
-                        .source
-                        .headers
-                        .get(&basis.binding())
-                        .is_none_or(|original| !std::rc::Rc::ptr_eq(original, basis))
-                    || !matches!(basis.entry_producer(), ValueProducer::Dynamic(_))
-                {
-                    return Err(freeze("source-loop/dynamic-header-basis-drift"));
-                }
-                (std::rc::Rc::clone(product), basis.binding(), false)
-            }
-            Producer::After { product, binding } => {
-                let original = self
-                    .ledger()
-                    .retained_source_loop_recipe_v2(binding.owner(), product.source.source.site())?
-                    .ok_or_else(|| freeze("source-loop/after-product-missing"))?;
-                if !std::rc::Rc::ptr_eq(original, product)
-                    || product.source.headers.get(binding).is_none_or(|basis| {
-                        !matches!(basis.entry_producer(), ValueProducer::Dynamic(_))
-                    })
-                    || product
-                        .source
-                        .incoming
-                        .as_ref()
-                        .map_err(|_| freeze("source-loop/after-incoming"))?
-                        .iter()
-                        .filter(|row| row.basis.binding() == *binding)
-                        .count()
-                        != 1
-                {
-                    return Err(freeze("source-loop/dynamic-after-source-drift"));
-                }
-                (std::rc::Rc::clone(product), *binding, true)
-            }
-            Producer::Source(_) | Producer::Initializer(_) | Producer::BindingRebind(_) => {
-                return Err(freeze("source-loop/dynamic-point-purpose"))
-            }
-        };
-        if product
-            .source
-            .headers
-            .get(&binding)
-            .is_none_or(|basis| !matches!(basis.entry_producer(), ValueProducer::Dynamic(_)))
-        {
-            return Err(freeze("source-loop/dynamic-point-binding"));
+        source: &SourceLoopDynamicProducerV1,
+    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+        let dynamic = |producer: &SourceLoopValueProducerV1| matches!(producer, SourceLoopValueProducerV1::Dynamic(_));
+        match source {
+            SourceLoopDynamicProducerV1::Header(basis) =>
+                self.source_loop_header_product(basis, dynamic, "source-loop/dynamic-header-basis-drift"),
+            SourceLoopDynamicProducerV1::After { product, binding } =>
+                self.source_loop_after_product(product, *binding, Some(dynamic), "source-loop/dynamic-after-source-drift", None),
+            _ => Err(freeze("source-loop/dynamic-point-purpose")),
         }
-        self.require_source_loop_parent_v2(&product, after || self.is_finalized())?;
-        Ok(product)
+    }
+
+    fn with_original_prefix_packet<T, R>(
+        self,
+        owner: FunctionOwnerIdV1,
+        pick: impl Fn(&RootLifecyclePrefixBindingGroupV1) -> Option<&T>,
+        validate: impl Fn(&RootLifecyclePrefixBindingGroupV1, &T) -> Result<(), String>,
+        duplicate: &str,
+        missing: &str,
+        check: impl FnOnce(&T) -> Result<R, String>,
+    ) -> Result<R, String> {
+        self.with_local_call_group_tree_v2(owner, |groups| {
+            let mut found = None;
+            for (group, packet) in groups.iter().filter_map(|group| pick(group).map(|packet| (group, packet))) {
+                if found.replace(packet).is_some() {
+                    return Err(freeze(duplicate));
+                }
+                validate(group, packet)?;
+            }
+            check(found.ok_or_else(|| freeze(missing))?)
+        })
     }
 
     /// Borrow the same source-owned write after the packet pool's affine move.
@@ -241,25 +184,22 @@ impl<'a> CallValidationContextV1<'a> {
         >,
         check: impl FnOnce(&EmittedBorrowedFieldWriteV1) -> Result<R, String>,
     ) -> Result<R, String> {
-        self.with_local_call_group_tree_v2(frame.source().owner(), |groups| {
-            let mut found = None;
-            for group in groups {
-                let Some(packet) = group.borrowed_field_write() else {
-                    continue;
-                };
-                if !std::rc::Rc::ptr_eq(packet.source().frame(), frame) {
-                    continue;
-                }
-                if group.site() != &packet.source().value_site() || found.replace(packet).is_some()
-                {
+        self.with_original_prefix_packet(
+            frame.source().owner(),
+            |group| group.borrowed_field_write().filter(|packet| Rc::ptr_eq(packet.source().frame(), frame)),
+            |group, packet| {
+                if group.site() != &packet.source().value_site() {
                     return Err(freeze("field-write/packet-membership"));
                 }
                 if self.is_finalized() {
                     group.require_sealed_condition_v1()?;
                 }
-            }
-            check(found.ok_or_else(|| freeze("field-write/original-packet-missing"))?)
-        })
+                Ok(())
+            },
+            "field-write/packet-membership",
+            "field-write/original-packet-missing",
+            check,
+        )
     }
     pub(in crate::mir) fn with_original_rebind_v1<R>(
         self,
@@ -270,21 +210,14 @@ impl<'a> CallValidationContextV1<'a> {
             &ExpressionEmissionV1<BindingRebindExpressionContractV1>,
         ) -> Result<R, String>,
     ) -> Result<R, String> {
-        self.with_local_call_group_tree_v2(frame.source().owner(), |groups| {
-            let mut found = None;
-            for group in groups {
-                let Some(packet) = group.rebind() else {
-                    continue;
-                };
-                if !std::rc::Rc::ptr_eq(packet.frame(), frame) {
-                    continue;
-                }
-                if found.replace(packet).is_some() {
-                    return Err(freeze("rebind-expression/packet-duplicate"));
-                }
-            }
-            check(found.ok_or_else(|| freeze("rebind-expression/packet-missing"))?)
-        })
+        self.with_original_prefix_packet(
+            frame.source().owner(),
+            |group| group.rebind().filter(|packet| Rc::ptr_eq(packet.frame(), frame)),
+            |_, _| Ok(()),
+            "rebind-expression/packet-duplicate",
+            "rebind-expression/packet-missing",
+            check,
+        )
     }
     pub(in crate::mir) fn with_original_initializer_v1<R>(
         self,
@@ -293,21 +226,14 @@ impl<'a> CallValidationContextV1<'a> {
         >,
         check: impl FnOnce(&ExpressionEmissionV1<InitializerExpressionContractV1>) -> Result<R, String>,
     ) -> Result<R, String> {
-        self.with_local_call_group_tree_v2(frame.source().owner(), |groups| {
-            let mut found = None;
-            for group in groups {
-                let Some(packet) = group.initializer() else {
-                    continue;
-                };
-                if !std::rc::Rc::ptr_eq(packet.frame(), frame) {
-                    continue;
-                }
-                if found.replace(packet).is_some() {
-                    return Err(freeze("initializer-expression/packet-duplicate"));
-                }
-            }
-            check(found.ok_or_else(|| freeze("initializer-expression/packet-missing"))?)
-        })
+        self.with_original_prefix_packet(
+            frame.source().owner(),
+            |group| group.initializer().filter(|packet| Rc::ptr_eq(packet.frame(), frame)),
+            |_, _| Ok(()),
+            "initializer-expression/packet-duplicate",
+            "initializer-expression/packet-missing",
+            check,
+        )
     }
     /// Resolve a Text acquisition through its original source purpose. This
     /// borrows the existing packet and lexical loan; it issues no new Home.

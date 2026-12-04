@@ -8,16 +8,6 @@ use crate::mir::resolved_semantics::{
     ResolvedLiteralSourceV1, SourcePathSegmentV1 as P, SourcePathV1,
 };
 
-fn absent_integer_field<E>(
-    _: &OwnedExprSiteV1,
-    _: &SourceExprSiteV1,
-    _: BindingRefV1,
-    _: BindingRefV1,
-    _: &str,
-) -> Result<bool, E> {
-    Ok(false)
-}
-
 pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     expected_control: bool,

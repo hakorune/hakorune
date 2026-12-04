@@ -145,6 +145,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         {
             return Err(freeze("expression/inline-delimiter-drift"));
         }
+        let text_arrays = context.ledger().planned_text_array_releases(self.frame.source().owner());
         let ledger = context.ledger();
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         self.validate_source(context)?;
@@ -333,7 +334,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     .ok_or_else(|| freeze("expression/residence-original-pair"))?,
                 None => root_fault,
             };
-            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame))?;
+            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame), &text_arrays)?;
             covered.retain(|block| !borrowed.contains(block));
         }
         if let Some((carrier, _)) = forwarded_dynamic_carrier {
@@ -411,14 +412,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .iter()
             .rev()
             .copied()
-            .map(|temporary| temporary.end_operation().map(HomeCleanupActionV1::from))
-            .chain(installed.map(|value| {
-                ExpressionOwnedTemporaryV1::String(value)
-                    .end_operation()
-                    .map(Into::into)
-            }))
-            .chain(homes.iter().cloned().map(Ok))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|temporary| temporary.end_operation().into())
+            .chain(installed.map(|value| ExpressionOwnedTemporaryV1::String(value).end_operation().into()))
+            .chain(homes.iter().cloned())
+            .collect();
         if matches!(
             &terminal.1,
             MirInstruction::Invoke {
@@ -437,6 +434,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 fault_landing,
                 &full,
                 Some(fault_frame),
+                &text_arrays,
             )?);
         }
         let mut normal_indices: Vec<_> = if defer_owned_argument {
@@ -488,6 +486,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 fault,
                 &residual,
                 Some(fault_frame),
+                &text_arrays,
             )?);
             normal = next;
         }

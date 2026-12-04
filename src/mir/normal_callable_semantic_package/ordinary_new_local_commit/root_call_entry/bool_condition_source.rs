@@ -668,9 +668,7 @@ impl EmittedBoolConditionProjectionV1 {
 impl EmittedBoolConditionProjectionV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         let expected: std::collections::BTreeSet<_> = self.frame.references().iter()
             .filter(|(_, source)| crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::source_requires_i64_origin_v1(source))

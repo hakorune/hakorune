@@ -22,6 +22,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
     > {
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         use std::collections::BTreeSet;
+        let text_arrays = context.ledger().planned_text_array_releases(self.frame.source().owner());
         let mut live = Vec::<ExpressionOwnedTemporaryV1>::new();
         let mut covered = BTreeSet::new();
         let inherited_homes = inherited
@@ -53,8 +54,9 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             live.iter()
                 .rev()
                 .copied()
-                .map(|temporary| temporary.end_operation().map(HomeCleanupActionV1::from))
-                .collect::<Result<Vec<_>, _>>().map(|mut operations| { operations.extend_from_slice(homes); operations })
+                .map(|temporary| temporary.end_operation().into())
+                .chain(homes.iter().cloned())
+                .collect::<Vec<_>>()
         };
         let calls = self
             .source_calls()
@@ -133,13 +135,14 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                         },
                         parent: inherited,
                     };
-                    covered.extend(call.validate_expression_arguments_with_prefix_v1(
+                    covered.extend(call.validate_expression_arguments_with_cancellation_v1(
                         context,
                         function,
                         finishing,
                         self.original,
                         None,
                         Some(&prefix),
+                        &[],
                     )?);
                 }
                 if !effects.iter().all(|binding| covered.contains(&binding.0)) {
@@ -227,10 +230,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 let ends = LexicalCallArgumentProjectionV1::deferred_ends_for_arguments_v1(
                     packet.argument_projections(), context,
                 )?;
-                let suffix = end_sequence(&live, &current_homes)?;
+                let suffix = end_sequence(&live, &current_homes);
                 covered.extend(validate_dynamic_invoke_cleanup_v1(
                     function, finishing, packet, *id, operation, *normal_landing,
-                    *fault_landing, fault_frame, &ends, &suffix,
+                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix,
                 )?);
                 let value = match finishing {
                     Some(boundary) => boundary.binding(packet.projection_binding().0, &packet.projection_binding().1)?
@@ -322,8 +325,9 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 covered.extend(paths::pending_operations(
                     function,
                     *fault_landing,
-                    &end_sequence(&live, &current_homes)?,
+                    &end_sequence(&live, &current_homes),
                     Some(fault_frame),
+                    &text_arrays,
                 )?);
                 live.push(ExpressionOwnedTemporaryV1::DynamicCarrier(value));
                 continue;
@@ -332,8 +336,9 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             covered.extend(paths::pending_operations(
                 function,
                 *fault_landing,
-                &end_sequence(&live, &current_homes)?,
+                &end_sequence(&live, &current_homes),
                 Some(fault_frame),
+                &text_arrays,
             )?);
             if matches!(operation, InvokeOperation::String(operation) if operation.owns_normal_result())
             {
@@ -370,9 +375,11 @@ fn validate_dynamic_invoke_cleanup_v1(
     fault_landing: BasicBlockId,
     fault_frame: ValueId,
     ends: &[InvokeOperation],
+    planned_text_arrays: &std::collections::BTreeSet<ValueId>,
     suffix: &[HomeCleanupActionV1],
 ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
     use super::super::super::root_cleanup_graph::ordered_paths as paths;
+    let text_arrays = planned_text_arrays;
     if !matches!(operation, InvokeOperation::DynamicInvocation(actual) if actual == packet.operation()) {
         return Err(freeze("dynamic-expression/invoke-operation"));
     }
@@ -392,7 +399,7 @@ fn validate_dynamic_invoke_cleanup_v1(
         .map(HomeCleanupActionV1::from)
         .collect();
     let all = ends.iter().chain(suffix).cloned().collect::<Vec<_>>();
-    let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame))?;
+    let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame), &text_arrays)?;
     covered.insert(id);
     let Some(continuation) = packet.cleanup_continuation() else {
         return if ends.is_empty() { Ok(covered) } else { Err(freeze("dynamic-expression/cleanup-continuation")) };
@@ -418,6 +425,7 @@ fn validate_dynamic_invoke_cleanup_v1(
         &residuals,
         Some(fault_frame),
         &mut |_, operation| Ok(operation.clone()),
+        text_arrays,
     )?);
     Ok(covered)
 }

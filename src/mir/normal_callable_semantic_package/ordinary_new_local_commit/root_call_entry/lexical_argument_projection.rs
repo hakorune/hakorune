@@ -208,44 +208,7 @@ impl EmittedLexicalCallProjectionV1 {
         }
     }
 
-    /// The enclosing Call is the common consumer of its source-bound argument
-    /// evaluations. Completed scalar children stay outside its live-temp stack.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_expression_arguments_v1(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &crate::mir::MirFunction,
-        finishing: Option<&FinishedBindings>,
-        bindings: &[Binding],
-        coordinates: Option<&FinishedBindings>,
-    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
-        self.validate_expression_arguments_with_prefix_v1(
-            context,
-            function,
-            finishing,
-            bindings,
-            coordinates,
-            None,
-        )
-    }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_expression_arguments_with_prefix_v1(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &crate::mir::MirFunction,
-        finishing: Option<&FinishedBindings>,
-        bindings: &[Binding],
-        coordinates: Option<&FinishedBindings>,
-        inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
-        self.validate_expression_arguments_with_cancellation_v1(
-            context,
-            function,
-            finishing,
-            bindings,
-            coordinates,
-            inherited,
-            &[],
-        )
-    }
+    /// Consume source-bound argument evaluations through the enclosing Call.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_expression_arguments_with_cancellation_v1(
         &self,
         context: CallValidationContextV1<'_>,

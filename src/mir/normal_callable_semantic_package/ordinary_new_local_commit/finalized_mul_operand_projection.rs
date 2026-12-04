@@ -105,7 +105,7 @@ impl FinalizedRootSourceHandoffV1 {
         let (invoke, normal) = packet.outer_bindings()?;
         // Invoke has no dst; its existing call loan checks retained membership
         // and recorded projection, including the original Fault landing/frame.
-        self.finished_local_call_producer_v1(owner, group.site(), site, invoke, function)?;
+        self.finished_local_call_binding_v1(owner, group.site(), site, invoke, function, false)?;
         let (_, invoke) = project_recorded(&function.signature.name, projection, invoke)?;
         let normal = projection
             .relation_binding(function, normal)?

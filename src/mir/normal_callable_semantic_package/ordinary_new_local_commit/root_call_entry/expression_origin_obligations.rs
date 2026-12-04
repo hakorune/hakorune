@@ -4,7 +4,7 @@ use super::*;
 impl ExpressionPhysicalProjectionRefV1<'_> {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(&ExpressionReferenceReadV1) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         if !self.frame.reference_coverage_is_exact()
             || self.values.len() != self.frame.source().nodes().len()

@@ -4,7 +4,8 @@ use super::SelectedSourceCoreMethodCallV1;
 use crate::mir::named_array_obligation::{
     fault, validate_physical_marker, NamedArrayAllocationRefV1, NamedArrayWriteMarkerV1,
 };
-use crate::mir::normal_callable_semantic_package::EmittedOwnedArrayAppendV1;
+use crate::mir::normal_callable_semantic_package::{EmittedFieldArrayAppendV1, EmittedOwnedArrayAppendV1};
+use std::rc::Rc;
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, NamedArrayRequirementV1, SourceExprSiteV1,
 };
@@ -19,12 +20,12 @@ pub(crate) struct NamedArrayEmissionDraftV1 {
 
 #[derive(Debug)]
 enum NamedArrayWriteSourceV1 {
-    Selected(SelectedSourceCoreMethodCallV1),
-    FieldAppend(super::FieldArrayAppendSourceLoanV1),
+    Selected(SelectedSourceCoreMethodCallV1, Option<Rc<EmittedOwnedArrayAppendV1>>),
+    FieldAppend(Option<SelectedSourceCoreMethodCallV1>, Rc<EmittedFieldArrayAppendV1>),
 }
 impl NamedArrayWriteSourceV1 {
     fn selected(&self) -> Option<&SelectedSourceCoreMethodCallV1> {
-        match self { Self::Selected(row) => Some(row), Self::FieldAppend(_) => None }
+        match self { Self::Selected(row, _) => Some(row), Self::FieldAppend(row, _) => row.as_ref() }
     }
 }
 
@@ -32,8 +33,6 @@ impl NamedArrayWriteSourceV1 {
 pub(crate) struct EmittedNamedArrayWriteV1 {
     source: NamedArrayWriteSourceV1,
     marker: NamedArrayWriteMarkerV1,
-    checked_local: Option<std::rc::Rc<EmittedOwnedArrayAppendV1>>,
-    checked: Option<std::rc::Rc<crate::mir::normal_callable_semantic_package::EmittedFieldArrayAppendV1>>,
 }
 
 #[derive(Debug)]
@@ -101,6 +100,7 @@ impl NamedArrayEmissionDraftV1 {
         write: ArrayWriteSiteId,
         receiver: ValueId,
         argument: ValueId,
+        checked: Option<Rc<EmittedFieldArrayAppendV1>>,
     ) -> Result<EmittedNamedArrayRequirementV1, String> {
         let requirement = self
             .source
@@ -116,9 +116,10 @@ impl NamedArrayEmissionDraftV1 {
         let allocation = self.allocation.clone();
         Ok(EmittedNamedArrayRequirementV1::Write(
             EmittedNamedArrayWriteV1 {
-                source: NamedArrayWriteSourceV1::Selected(self.source),
-                checked_local: None,
-                checked: None,
+                source: match checked {
+                    Some(packet) => NamedArrayWriteSourceV1::FieldAppend(Some(self.source), packet),
+                    None => NamedArrayWriteSourceV1::Selected(self.source, None),
+                },
                 marker: NamedArrayWriteMarkerV1 {
                     owner,
                     allocation,
@@ -137,15 +138,13 @@ impl EmittedNamedArrayWriteV1 {
     pub(in crate::mir) fn borrows_checked_field_append_v1(
         &self, packet: &crate::mir::normal_callable_semantic_package::EmittedFieldArrayAppendV1,
     ) -> bool {
-        self.checked.as_ref().is_some_and(|original| std::ptr::eq(original.as_ref(), packet))
+        matches!(&self.source, NamedArrayWriteSourceV1::FieldAppend(_, original) if std::ptr::eq(original.as_ref(), packet))
     }
     pub(in crate::mir) fn borrows_checked_local_append_v1(
         &self,
         packet: &EmittedOwnedArrayAppendV1,
     ) -> bool {
-        self.checked_local
-            .as_ref()
-            .is_some_and(|original| std::ptr::eq(original.as_ref(), packet))
+        matches!(&self.source, NamedArrayWriteSourceV1::Selected(_, Some(original)) if std::ptr::eq(original.as_ref(), packet))
     }
 
     /// Compare the original residence loan without issuing a replacement.
@@ -158,22 +157,22 @@ impl EmittedNamedArrayWriteV1 {
     }
     pub(crate) fn caller(&self) -> &crate::mir::builder::CanonicalSameModuleCallableKeyV1 {
         match &self.source {
-            NamedArrayWriteSourceV1::Selected(source) => &source.caller,
-            NamedArrayWriteSourceV1::FieldAppend(source) => source.text_frame().expect("Text source issuer").source().caller(),
+            NamedArrayWriteSourceV1::Selected(source, _) | NamedArrayWriteSourceV1::FieldAppend(Some(source), _) => &source.caller,
+            NamedArrayWriteSourceV1::FieldAppend(None, packet) => packet.source().text_frame().expect("Text source issuer").source().caller(),
         }
     }
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
-        match &self.source { NamedArrayWriteSourceV1::Selected(source) => source.contract().owner(),
-            NamedArrayWriteSourceV1::FieldAppend(source) => source.site().owner() }
+        match &self.source { NamedArrayWriteSourceV1::Selected(source, _) | NamedArrayWriteSourceV1::FieldAppend(Some(source), _) => source.contract().owner(),
+            NamedArrayWriteSourceV1::FieldAppend(None, packet) => packet.source().site().owner() }
     }
     pub(crate) fn call_site(&self) -> &SourceExprSiteV1 {
-        match &self.source { NamedArrayWriteSourceV1::Selected(source) => source.contract().call_site(),
-            NamedArrayWriteSourceV1::FieldAppend(source) => source.site().site() }
+        match &self.source { NamedArrayWriteSourceV1::Selected(source, _) | NamedArrayWriteSourceV1::FieldAppend(Some(source), _) => source.contract().call_site(),
+            NamedArrayWriteSourceV1::FieldAppend(None, packet) => packet.source().site().site() }
     }
     pub(crate) fn borrows_append_source_v1(&self, source: &super::FieldArrayAppendSourceLoanV1) -> bool {
         match &self.source {
-            NamedArrayWriteSourceV1::Selected(_) => source.integer_requirement().is_ok_and(|requirement| self.borrows_field_residence_v1(requirement)),
-            NamedArrayWriteSourceV1::FieldAppend(original) => original.same_source(source),
+            NamedArrayWriteSourceV1::Selected(..) | NamedArrayWriteSourceV1::FieldAppend(Some(_), _) => source.integer_requirement().is_ok_and(|requirement| self.borrows_field_residence_v1(requirement)),
+            NamedArrayWriteSourceV1::FieldAppend(None, packet) => packet.source().same_source(source),
         }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn from_checked_text_v1(
@@ -183,35 +182,18 @@ impl EmittedNamedArrayWriteV1 {
         let frame = source
             .text_frame()
             .ok_or_else(|| fault("checked-source-mismatch"))?;
-        let crate::mir::MirInstruction::Invoke {
-            operation:
-                crate::mir::instruction::InvokeOperation::ArrayElementWrite {
-                    site_id,
-                    receiver,
-                    value: value @ crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
-                    ..
-                },
-            ..
-        } = &packet.invoke_binding().1
-        else {
-            return Err(fault("checked-source-mismatch"));
-        };
-        let marker = NamedArrayWriteMarkerV1 {
-            owner: source.site().owner(),
-            allocation: NamedArrayAllocationRefV1::FieldResidence {
+        let marker = NamedArrayWriteMarkerV1::from_text_invoke(
+            source.site().owner(),
+            NamedArrayAllocationRefV1::FieldResidence {
                 field: frame.source().field(),
                 provider_caller: frame.source().provider().clone(),
                 provider_site: frame.source().provider_site().clone(),
             },
-            receiver: *receiver,
-            argument: value.clone(),
-            write: *site_id,
-        };
+            &packet.invoke_binding().1,
+        ).ok_or_else(|| fault("checked-source-mismatch"))?;
         Ok(EmittedNamedArrayRequirementV1::Write(Self {
-            source: NamedArrayWriteSourceV1::FieldAppend(source.clone()),
+            source: NamedArrayWriteSourceV1::FieldAppend(None, packet),
             marker,
-            checked_local: None,
-            checked: Some(packet),
         }))
     }
 
@@ -233,21 +215,20 @@ impl EmittedNamedArrayWriteV1 {
         if function.signature.name != symbol {
             return Err(fault("physical-caller-drift"));
         }
-        if let Some(packet) = &self.checked_local {
-            packet.validate_text_marker_v1(function, &self.marker)?;
-            crate::mir::named_array_obligation::validate_array_allocation(
-                module,
-                function,
-                &self.marker.allocation,
-            )?;
-        } else if let Some(packet) = &self.checked {
-            if !self.borrows_append_source_v1(packet.source()) { return Err(fault("checked-source-mismatch")); }
-            packet.validate_marker(function, &self.marker)?;
-            crate::mir::named_array_obligation::validate_array_allocation(module, function, &self.marker.allocation)?;
-        } else {
-            if matches!(self.source, NamedArrayWriteSourceV1::FieldAppend(_)) { return Err(fault("checked-source-mismatch")); }
-            validate_physical_marker(module, function, &self.marker)?;
+        match &self.source {
+            NamedArrayWriteSourceV1::Selected(_, Some(packet)) => {
+                packet.validate_text_marker_v1(function, &self.marker)?;
+            }
+            NamedArrayWriteSourceV1::FieldAppend(_, packet) => {
+                if !self.borrows_append_source_v1(packet.source()) { return Err(fault("checked-source-mismatch")); }
+                packet.validate_marker(function, &self.marker)?;
+            }
+            NamedArrayWriteSourceV1::Selected(_, None) => {
+                validate_physical_marker(module, function, &self.marker)?;
+                return Ok(symbol);
+            }
         }
+        crate::mir::named_array_obligation::validate_array_allocation(module, function, &self.marker.allocation)?;
         Ok(symbol)
     }
 }
@@ -282,8 +263,8 @@ pub(crate) fn validate_named_array_coverage(
         };
         if !source_calls.insert((symbol, row.call_site())) { return Err(fault("duplicate-source-write")); }
         let requirement = row.source.selected().and_then(|source| source.contract().named_array_requirement());
-        if let NamedArrayWriteSourceV1::FieldAppend(source) = &row.source {
-            let frame = source.text_frame().ok_or_else(|| fault("checked-source-mismatch"))?;
+        if let NamedArrayWriteSourceV1::FieldAppend(None, packet) = &row.source {
+            let frame = packet.source().text_frame().ok_or_else(|| fault("checked-source-mismatch"))?;
             if row.marker.allocation != (NamedArrayAllocationRefV1::FieldResidence {
                 field: frame.source().field(), provider_caller: frame.source().provider().clone(),
                 provider_site: frame.source().provider_site().clone() }) { return Err(fault("provider-binding-mismatch")); }
@@ -489,10 +470,8 @@ impl NamedArrayWriteEmissionPortV1 {
         let marker = packet.text_marker_v1(source, receiver, allocation)?;
         *state = WriteState::Emitted(EmittedNamedArrayRequirementV1::Write(
             EmittedNamedArrayWriteV1 {
-                source: NamedArrayWriteSourceV1::Selected(draft.source),
+                source: NamedArrayWriteSourceV1::Selected(draft.source, Some(packet)),
                 marker: marker.clone(),
-                checked_local: Some(packet),
-                checked: None,
             },
         ));
         Ok(marker)
@@ -503,6 +482,7 @@ impl NamedArrayWriteEmissionPortV1 {
         write: ArrayWriteSiteId,
         receiver: ValueId,
         argument: ValueId,
+        checked: Option<Rc<EmittedFieldArrayAppendV1>>,
     ) -> Result<NamedArrayWriteMarkerV1, String> {
         let mut state = self.0.borrow_mut();
         let WriteState::Pending(draft) = std::mem::replace(&mut *state, WriteState::Taken) else {
@@ -518,7 +498,7 @@ impl NamedArrayWriteEmissionPortV1 {
             requirement.call().clone(),
             requirement.argument().clone(),
         );
-        let row = draft.record_write(owner, &site, &argument_site, write, receiver, argument)?;
+        let row = draft.record_write(owner, &site, &argument_site, write, receiver, argument, checked)?;
         let marker = row.marker().ok_or_else(|| fault("write-marker-missing"))?;
         *state = WriteState::Emitted(row);
         Ok(marker)
@@ -537,11 +517,9 @@ impl NamedArrayWriteEmissionPortV1 {
         }
         let crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::ArrayElementWrite { site_id, receiver, value, .. }, .. } = &packet.invoke_binding().1
             else { return Err(fault("checked-invoke-missing")); };
-        let marker = self.record_write(*site_id, *receiver, value.scalar().ok_or_else(|| fault("checked-source-mismatch"))?)?;
-        let mut state = self.0.borrow_mut();
-        let WriteState::Emitted(EmittedNamedArrayRequirementV1::Write(row)) = &mut *state else { return Err(fault("checked-state-drift")); };
-        row.checked = Some(packet);
-        Ok(marker)
+        self.record_write(
+            *site_id, *receiver, value.scalar().ok_or_else(|| fault("checked-source-mismatch"))?, Some(packet),
+        )
     }
     pub(crate) fn take_completed(&self) -> Result<EmittedNamedArrayRequirementV1, String> {
         match std::mem::replace(&mut *self.0.borrow_mut(), WriteState::Taken) {

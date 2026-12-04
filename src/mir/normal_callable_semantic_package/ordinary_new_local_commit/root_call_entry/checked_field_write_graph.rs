@@ -150,6 +150,7 @@ impl CheckedFieldWriteGraphV1 {
         expected_field: hakorune_mir_defs::CanonicalFieldRefV1,
         expected_mode: crate::mir::instruction::FieldSetModeV1,
         prior_homes: &[LiveHomeV1],
+        text_arrays: &std::collections::BTreeSet<ValueId>,
         deferred: &[InvokeOperation], finalized: bool,
     ) -> Result<(), String> {
         for original in self.bindings() {
@@ -248,7 +249,7 @@ impl CheckedFieldWriteGraphV1 {
                     .map(HomeCleanupActionV1::from)
                     .chain(prior.iter().cloned())
                     .collect::<Vec<_>>();
-                paths::pending_operations(function, fault, &residual, Some(*fault_frame))?;
+                paths::pending_operations(function, fault, &residual, Some(*fault_frame), text_arrays)?;
                 normal = next;
             }
             if super::super::super::root_cleanup_graph::ordered_paths::skip_until(function, normal, Some(stop))? != stop {
@@ -266,6 +267,7 @@ impl CheckedFieldWriteGraphV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
+            text_arrays,
         )?;
         let mut expected = Vec::new();
         for original in &self.fault_bindings {

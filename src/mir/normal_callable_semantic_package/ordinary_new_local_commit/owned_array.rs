@@ -127,14 +127,21 @@ impl OwnedArrayLocalProgress {
     }
 }
 impl OrdinaryNewClaimLedgerV1 {
+    /// Source-selected Text holders in this owner, including those outside
+    /// the particular Normal/Fault suffix being verified.
+    pub(super) fn planned_text_array_releases(&self, owner: FunctionOwnerIdV1) -> std::collections::BTreeSet<ValueId> {
+        self.local_commits.borrow().values().filter_map(|commit| match commit {
+            LocalCommitV1::OwnedArray(array) if array.owner() == owner => array.text_copy_local(),
+            _ => None,
+        }).collect()
+    }
+
     pub(crate) fn has_owned_array_construction(&self, site: &OwnedExprSiteV1) -> bool {
         self.array_holder_lifecycles
             .borrow()
             .values()
             .any(|r| r.owner() == site.owner() && r.construction() == site.site())
-            || self.named_append_array_source_v1(site, false).is_some()
-            || self.named_append_array_source_v1(site, true).is_some()
-            || self.named_empty_transfer_array_source_v1(site).is_some()
+            || self.named_construction_source_v1(site).is_some()
     }
     pub(crate) fn owned_array_initializer_matches(
         &self,
@@ -145,107 +152,69 @@ impl OrdinaryNewClaimLedgerV1 {
         matches!(self.local_commits.borrow().get(site), Some(LocalCommitV1::OwnedArray(row))
             if row.binding() == binding && row.initializer() == Some(value))
     }
-    fn named_append_array_source_v1(
+    fn named_array_source_v1(
         &self,
         site: &OwnedExprSiteV1,
-        text_copy: bool,
+        accepts: impl Fn(&NamedArrayHolderSourceLoanV1) -> bool,
     ) -> Option<(
         NamedArrayHolderSourceLoanV1,
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
     )> {
-        let flow = self
-            .completion_for_owner(site.owner())?
-            .cleanup()
-            .root_flow()?;
+        let flow = self.completion_for_owner(site.owner())?.cleanup().root_flow()?;
         let mut sources = flow.named_arrays().iter().filter_map(|observation| match observation {
             crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
                 source, prefix,
             } if source.binding().owner() == site.owner()
-                && source.construction().site() == site.site()
-                && (if text_copy { source.is_text_copy_v1() } else { source.is_dynamic_carrier_append_only_v1() })
-                && prefix.is_ok() => Some((source.clone(), prefix.as_ref().ok()?.clone())),
+                && source.construction() == *site && accepts(source) =>
+                prefix.as_ref().ok().map(|prefix| (source, prefix)),
             _ => None,
         });
         let (source, prefix) = sources.next()?;
         if sources.next().is_some() {
             return None;
         }
-        let appends = source.original_append_sites_v1();
-        if appends.is_empty() {
-            return None;
-        }
-        // This issues only the empty holder's New/End LocalCommit. Append
-        // candidate production and transfer remain separate per-call source
-        // obligations; loop-carried source rows must not gate the allocation.
-        Some((source, prefix))
+        // Append production and transfer remain separate per-call obligations.
+        Some((source.clone(), prefix.clone()))
     }
-    fn named_empty_transfer_array_source_v1(
-        &self,
-        site: &OwnedExprSiteV1,
+
+    fn named_construction_source_v1(
+        &self, site: &OwnedExprSiteV1,
     ) -> Option<(
         NamedArrayHolderSourceLoanV1,
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
     )> {
-        let flow = self
-            .completion_for_owner(site.owner())?
-            .cleanup()
-            .root_flow()?;
-        let mut sources = flow.named_arrays().iter().filter_map(|observation| match observation {
-            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
-                source, prefix,
-            } if source.binding().owner() == site.owner()
-                && source.construction() == *site
-                && source.is_exact_empty_transfer_v1()
-                && prefix.is_ok() => Some((source.clone(), prefix.as_ref().ok()?.clone())),
-            _ => None,
-        });
-        let (source, prefix) = sources.next()?;
-        if sources.next().is_some() {
-            return None;
-        }
-        Some((source, prefix))
+        [
+            NamedArrayHolderSourceLoanV1::is_text_copy_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
+            NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1,
+            NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1,
+        ].into_iter().find_map(|accept| self.named_array_source_v1(site, accept))
     }
+
     pub(crate) fn prepare_named_array_construction_v1(
         &self,
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        if let Some((source, _)) = self.named_append_array_source_v1(site, true) {
-            return PreparedOwnedArrayConstructionV1::for_text_copy_v1(source, relation).map(Some);
-        }
-        if let Some((source, _)) = self.named_append_array_source_v1(site, false) {
-            return PreparedOwnedArrayConstructionV1::for_dynamic_carrier_v1(source, relation).map(Some);
-        }
-        let Some((source, _)) = self.named_empty_transfer_array_source_v1(site) else {
-            return Ok(None);
-        };
-        PreparedOwnedArrayConstructionV1::for_empty_transfer_v1(source, relation).map(Some)
+        self.named_construction_source_v1(site)
+            .map(|(source, _)| PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation))
+            .transpose()
     }
+
     pub(crate) fn begin_owned_array_construction(
         &self,
         source: PreparedOwnedArrayConstructionV1,
     ) -> Result<(), String> {
         let site = source.site();
-        if let Some(text) = source.text_copy_source() {
-            if self
-                .named_append_array_source_v1(&site, true)
-                .is_none_or(|(original, _)| original != *text)
-            {
-                return Err(freeze("owned-array-foreign-text-source"));
-            }
-        } else if let Some(carrier) = source.dynamic_carrier_source() {
-            if self
-                .named_append_array_source_v1(&site, false)
-                .is_none_or(|(original, _)| original != *carrier)
-            {
-                return Err(freeze("owned-array-foreign-carrier-source"));
-            }
-        } else if let Some(empty_transfer) = source.empty_transfer_source() {
-            if self
-                .named_empty_transfer_array_source_v1(&site)
-                .is_none_or(|(original, _)| original != *empty_transfer)
-            {
-                return Err(freeze("owned-array-foreign-empty-transfer-source"));
+        if let Some(holder) = source.named_holder_source() {
+            let (accepts, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _) = if holder.is_text_copy_v1() {
+                (NamedArrayHolderSourceLoanV1::is_text_copy_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool, "owned-array-foreign-text-source")
+            } else if holder.is_dynamic_carrier_append_only_v1() {
+                (NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1, "owned-array-foreign-carrier-source")
+            } else {
+                (NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1, "owned-array-foreign-empty-transfer-source")
+            };
+            if self.named_array_source_v1(&site, accepts).is_none_or(|(original, _)| original != *holder) {
+                return Err(freeze(drift));
             }
         } else {
             let recipes = self.array_holder_lifecycles.borrow();
@@ -278,27 +247,19 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         // The original New prefix is already newest-first. The existing lender
         // consumes oldest-first live sets and reverses exactly once.
-        let append = source
-            .text_copy_source()
-            .or_else(|| source.dynamic_carrier_source());
-        let prior_homes: Vec<_> = if let Some(append) = append {
-            let Some((original, prefix)) = self
-                .named_append_array_source_v1(&source.site(), source.text_copy_source().is_some())
-            else {
-                return Err(freeze("owned-array-carrier-prefix-missing"));
+        let prior_homes: Vec<_> = if let Some(holder) = source.named_holder_source() {
+            let (accepts, missing, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _, _) = if holder.is_exact_empty_transfer_v1() {
+                (NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
+                    "owned-array-empty-transfer-prefix-missing", "owned-array-empty-transfer-prefix-drift")
+            } else {
+                (if holder.is_text_copy_v1() { NamedArrayHolderSourceLoanV1::is_text_copy_v1 }
+                    else { NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1 },
+                    "owned-array-carrier-prefix-missing", "owned-array-carrier-prefix-drift")
             };
-            if &original != append {
-                return Err(freeze("owned-array-carrier-prefix-drift"));
-            }
-            prefix.prior_homes().to_vec()
-        } else if let Some(empty_transfer) = source.empty_transfer_source() {
-            let Some((original, prefix)) =
-                self.named_empty_transfer_array_source_v1(&source.site())
-            else {
-                return Err(freeze("owned-array-empty-transfer-prefix-missing"));
-            };
-            if &original != empty_transfer {
-                return Err(freeze("owned-array-empty-transfer-prefix-drift"));
+            let (original, prefix) = self.named_array_source_v1(&source.site(), accepts)
+                .ok_or_else(|| freeze(missing))?;
+            if &original != holder {
+                return Err(freeze(drift));
             }
             prefix.prior_homes().to_vec()
         } else {
@@ -561,30 +522,14 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             return self.live_owned_array_recipe_value_v1(recipe);
         }
-        let observation = source
-            .append_observation_v1()
+        let holder = source
+            .observed_holder_v1()
             .ok_or_else(|| freeze("owned-array-append-source-missing"))?;
         let current = self
             .named_append_array_observation_v1(source.site())?
             .ok_or_else(|| freeze("owned-array-append-source-missing"))?;
-        if &current != observation {
-            return Err(freeze("owned-array-append-source-drift"));
-        }
-        let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-            source: holder,
-            call,
-            candidate,
-            availability,
-            ..
-        } = observation else {
-            return Err(freeze("owned-array-append-purpose"));
-        };
-        availability
-            .as_ref()
-            .map_err(|_| freeze("owned-array-append-unavailable"))?;
-        if call != source.site()
-            || holder.binding() != source.holder()
-            || holder.append_candidate(call).as_ref() != Some(candidate)
+        if !source.matches_append_observation_v1(&current)
+            || holder.append_candidate(source.site()).as_ref() != Some(&source.candidate())
         {
             return Err(freeze("owned-array-append-source-drift"));
         }

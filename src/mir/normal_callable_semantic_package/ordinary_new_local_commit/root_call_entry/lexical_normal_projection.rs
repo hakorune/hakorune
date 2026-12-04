@@ -407,6 +407,7 @@ impl EmittedLexicalCallProjectionV1 {
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
+        let text_arrays = context.ledger().planned_text_array_releases(self.call_site().owner());
         // Every wrapper and nested Call uses the same original result projection.
         // An outer expression may corroborate this cancellation, never replace it.
         let result_cancellation = if matches!(self.row.loan().result(),
@@ -424,9 +425,9 @@ impl EmittedLexicalCallProjectionV1 {
                 return Err(freeze("call-argument/invoke-shape"));
             }
             if self.row.loan().result() == Some(InvokeCallResultKind::OwnedString) {
-                vec![InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *dst })]
+                vec![InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *dst }).into()]
             } else {
-                vec![InvokeOperation::DynamicCarrierEnd { carrier: *dst }]
+                vec![InvokeOperation::DynamicCarrierEnd { carrier: *dst }.into()]
             }
         } else if let CallPacketSourceLoanV1::Instance(row) = self.row.loan() {
             if matches!(row.result(), Some(InvokeCallResultKind::Handle | InvokeCallResultKind::NullableHandle))
@@ -447,10 +448,6 @@ impl EmittedLexicalCallProjectionV1 {
         } else {
             Vec::new()
         };
-        let result_cancellation: Vec<_> = result_cancellation
-            .into_iter()
-            .map(HomeCleanupActionV1::from)
-            .collect();
         let normal_fault_cancellation = if result_cancellation.is_empty() {
             normal_fault_cancellation
         } else {
@@ -479,7 +476,7 @@ impl EmittedLexicalCallProjectionV1 {
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if !matches!(mapped(&self.invoke)?.1, MirInstruction::Invoke { fault_frame: outer, .. }
                 if outer == fault_frame) { return Err(freeze("call-argument/invoke-shape")); }
-            receiver_covered.extend(paths::pending_operations(function, fault_landing, &required, Some(fault_frame))?);
+            receiver_covered.extend(paths::pending_operations(function, fault_landing, &required, Some(fault_frame), &text_arrays)?);
             receiver_covered.insert(invoke.0);
         }
         let checked_call = matches!(checked_receiver, Some(StoredReceiverReadV1::Checked { owner: StoredReceiverFaultV1::Call, .. }));
@@ -563,7 +560,7 @@ impl EmittedLexicalCallProjectionV1 {
             return Err(freeze("call-argument/invoke-shape"));
         };
         let mut covered =
-            paths::pending_operations(function, fault_landing, &operations, Some(fault_frame))?;
+            paths::pending_operations(function, fault_landing, &operations, Some(fault_frame), &text_arrays)?;
         covered.insert(invoke.0);
         covered.extend(receiver_covered);
         if let Some(StoredReceiverReadV1::Checked { invoke: read, owner: StoredReceiverFaultV1::Call, .. }) = checked_receiver {
@@ -571,7 +568,7 @@ impl EmittedLexicalCallProjectionV1 {
             let MirInstruction::Invoke { fault_frame: read_frame, fault_landing: read_fault, .. } = read.1
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if read_frame != fault_frame { return Err(freeze("call-argument/invoke-shape")); }
-            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame))?);
+            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &text_arrays)?);
             covered.insert(read.0);
         }
         if let Some((_, suffix)) = self.root_cleanup_suffixes_v1(finishing)? {
@@ -657,6 +654,7 @@ impl EmittedLexicalCallProjectionV1 {
                 fault,
                 &after_fault,
                 Some(fault_frame),
+                &text_arrays,
             )?);
             normal = next;
         }

@@ -558,22 +558,11 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         statement: &SourceStmtSiteV1,
     ) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, String> {
-        let Some(flow) = self
-            .completion_for_owner(owner)
-            .and_then(|completion| completion.cleanup().root_flow())
-        else {
-            return Ok(None);
-        };
-        let mut frames = flow
-            .expression_plans()
-            .iter()
-            .filter_map(|plan| plan.condition_frame())
-            .filter(|frame| frame.source().root().statement() == statement);
-        let frame = frames.next().cloned();
-        if frames.next().is_some() {
-            return Err(freeze("bool-condition/duplicate-source-frame"));
-        }
-        Ok(frame)
+        self.unique_root_flow_row_v1(owner, |plan| {
+            plan.condition_frame()
+                .filter(|frame| frame.source().root().statement() == statement)
+                .cloned()
+        }, "bool-condition/duplicate-source-frame")
     }
     pub(in crate::mir) fn validate_bool_condition_source_v1(
         &self,

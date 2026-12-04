@@ -13,7 +13,7 @@ pub(in crate::mir::builder) fn emit(
     row: LexicalInstanceCallDispositionRowV1,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-) -> Result<(Rc<EmittedLexicalCallProjectionV1>, ValueId, Vec<InvokeOperation>), String> {
+) -> Result<(Rc<EmittedLexicalCallProjectionV1>, ValueId, Vec<HomeCleanupActionV1>), String> {
     let site = source.candidate();
     if state.owner() != site.owner() || source.null_candidate() {
         return Err(freeze("array-append/candidate-owner"));
@@ -49,11 +49,7 @@ pub(in crate::mir::builder) fn emit(
         frame,
         outward,
         ledger.owned_array_append_unwind_v1(source)?,
-        &cancellation
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .collect::<Vec<_>>(),
+        &cancellation,
         bindings,
     )?;
     if let Some(read) = stored {

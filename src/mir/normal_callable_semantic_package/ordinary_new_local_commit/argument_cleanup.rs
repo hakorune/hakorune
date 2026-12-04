@@ -150,8 +150,9 @@ impl NewArgumentCleanupV1 {
         {
             return Err(freeze("emission-binding-drift"));
         }
+        let text_arrays = ledger.planned_text_array_releases(site.owner());
         let mut covered =
-            paths::pending_operations(function, fault_landing, &pending, Some(fault_frame))?;
+            paths::pending_operations(function, fault_landing, &pending, Some(fault_frame), &text_arrays)?;
         let normal = if let Some(birth) = &self.birth {
             let (_, birth) = map(birth)?;
             let MirInstruction::Invoke {
@@ -185,12 +186,14 @@ impl NewArgumentCleanupV1 {
                 normal,
                 &pending,
                 Some(fault_frame),
+                &text_arrays,
             )?);
             covered.extend(paths::pending_operations(
                 function,
                 fault,
                 &pending,
                 Some(fault_frame),
+                &text_arrays,
             )?);
             after
         } else {
@@ -229,6 +232,7 @@ impl NewArgumentCleanupV1 {
                 fault,
                 &pending,
                 Some(fault_frame),
+                &text_arrays,
             )?);
             normal = next;
         }

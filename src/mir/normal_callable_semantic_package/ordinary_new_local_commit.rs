@@ -512,7 +512,7 @@ impl NewLocalCommitV1 {
     /// the object's own Home. `end_available` already gated the sealed
     /// residence proof, so `children` is always `Some` on an owned-field
     /// disposition.
-    fn end_plan(&self) -> Box<[(root_home::RootHomeReleaseSubjectV1, InvokeOperation)]> {
+    fn end_plan(&self) -> Box<[(root_home::RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let base = self.emission.local().expect("installed Home");
         assert!(
             self.destruction
@@ -530,7 +530,7 @@ impl NewLocalCommitV1 {
                         },
                         None => root_home::RootHomeReleaseSubjectV1::Binding(self.binding),
                     },
-                    operation,
+                    operation.into(),
                 )
             })
             .collect()

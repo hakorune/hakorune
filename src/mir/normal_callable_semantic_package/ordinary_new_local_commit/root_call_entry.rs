@@ -57,15 +57,23 @@ impl PreparedLifecyclePrefixBindingGroupV1<'_> {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    #[cfg(test)]
-    pub(in crate::mir) fn selected_static_entry_group_count_for_test(&self) -> usize {
-        self.root_local_call_bindings
-            .borrow()
-            .values()
-            .flatten()
-            .filter(|group| group.lexical().is_some())
-            .count()
+    fn unique_root_flow_row_v1<T>(
+        &self,
+        owner: FunctionOwnerIdV1,
+        pick: impl FnMut(&crate::mir::resolved_semantics::home_new_prefix::HomeExpressionPlanV1) -> Option<T>,
+        duplicate: &str,
+    ) -> Result<Option<T>, String> {
+        let Some(flow) = self.completion_for_owner(owner).and_then(|completion| completion.cleanup().root_flow()) else {
+            return Ok(None);
+        };
+        let mut matches = flow.expression_plans().iter().filter_map(pick);
+        let first = matches.next();
+        if matches.next().is_some() {
+            return Err(freeze(duplicate));
+        }
+        Ok(first)
     }
+
 
     #[cfg(test)]
     pub(in crate::mir) fn emitted_root_exit_count_for_test(&self) -> usize {
@@ -74,34 +82,6 @@ impl OrdinaryNewClaimLedgerV1 {
             .values()
             .filter(|progress| matches!(progress, RootHomeExitProgress::Emitted { .. }))
             .count()
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir) fn emitted_root_exits_share_one_lexical_group_for_test(&self) -> bool {
-        let exits = self.root_exits.borrow();
-        let mut sites = exits
-            .values()
-            .filter_map(|progress| {
-                let RootHomeExitProgress::Emitted { entry, .. } = progress else {
-                    return None;
-                };
-                let groups = match entry {
-                    RootHomeExitEntry::Plain { local_bindings }
-                    | RootHomeExitEntry::Call { local_bindings, .. }
-                    | RootHomeExitEntry::MapGet { local_bindings, .. } => local_bindings,
-                };
-                Some(
-                    groups
-                        .iter()
-                        .filter(|group| group.lexical().is_some())
-                        .map(|group| group.site().clone()),
-                )
-            })
-            .flatten();
-        let Some(first) = sites.next() else {
-            return false;
-        };
-        sites.all(|site| site == first)
     }
 
     #[cfg(test)]

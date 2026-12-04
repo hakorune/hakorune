@@ -81,12 +81,12 @@ pub(in crate::mir) enum ExpressionOwnedTemporaryV1 {
     DynamicCarrier(ValueId),
 }
 impl ExpressionOwnedTemporaryV1 {
-    pub(in crate::mir) fn end_operation(self) -> Result<InvokeOperation, String> {
+    pub(in crate::mir) fn end_operation(self) -> InvokeOperation {
         match self {
-            Self::String(value) => Ok(InvokeOperation::String(
+            Self::String(value) => InvokeOperation::String(
                 crate::mir::instruction::StringInvokeOperation::End { value },
-            )),
-            Self::DynamicCarrier(carrier) => Ok(InvokeOperation::DynamicCarrierEnd { carrier }),
+            ),
+            Self::DynamicCarrier(carrier) => InvokeOperation::DynamicCarrierEnd { carrier },
         }
     }
     pub(in crate::mir) fn value(self) -> ValueId {
