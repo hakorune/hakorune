@@ -12,15 +12,24 @@ pub type ValueDefMap = HashMap<ValueId, (BasicBlockId, usize)>;
 pub type ParentMap = HashMap<ValueId, ValueId>;
 
 pub fn build_value_def_map(function: &MirFunction) -> ValueDefMap {
-    let mut defs = ValueDefMap::new();
-    for (bbid, block) in &function.blocks {
-        for (idx, inst) in block.instructions.iter().enumerate() {
-            if let Some(dst) = inst.dst_value() {
-                defs.insert(dst, (*bbid, idx));
-            }
-        }
-    }
-    defs
+    instruction_value_definitions(function, false).collect()
+}
+
+fn instruction_value_definitions(
+    function: &MirFunction,
+    include_terminators: bool,
+) -> impl Iterator<Item = (ValueId, (BasicBlockId, usize))> + '_ {
+    function.blocks.iter().flat_map(move |(&block_id, block)| {
+        let terminator = block.terminator.iter().filter(move |_| include_terminators);
+        block
+            .instructions
+            .iter()
+            .chain(terminator)
+            .enumerate()
+            .filter_map(move |(index, instruction)| {
+                instruction.dst_value().map(|dst| (dst, (block_id, index)))
+            })
+    })
 }
 
 /// SSA's definition index, including parameters and terminators. Conflicts are
@@ -29,23 +38,14 @@ pub(in crate::mir) fn indexed_value_definitions(
     function: &MirFunction,
 ) -> (ValueDefMap, Vec<(ValueId, BasicBlockId, BasicBlockId)>) {
     let mut conflicts = Vec::new();
-    let mut definitions: ValueDefMap = Default::default();
-
-    // Treat parameters as defined at the entry block.
-    for pid in &function.params {
-        if let Some((first_block, _)) = definitions.insert(*pid, (function.entry_block, usize::MAX))
-        {
-            conflicts.push((*pid, first_block, function.entry_block));
-        }
-    }
-
-    for (block_id, block) in &function.blocks {
-        for (inst_idx, instruction) in block.all_instructions().enumerate() {
-            if let Some(dst) = instruction.dst_value() {
-                if let Some((first_block, _)) = definitions.insert(dst, (*block_id, inst_idx)) {
-                    conflicts.push((dst, first_block, *block_id));
-                }
-            }
+    let mut definitions = ValueDefMap::new();
+    let parameters = function
+        .params
+        .iter()
+        .map(|&pid| (pid, (function.entry_block, usize::MAX)));
+    for (value, (block, index)) in parameters.chain(instruction_value_definitions(function, true)) {
+        if let Some((previous_block, _)) = definitions.insert(value, (block, index)) {
+            conflicts.push((value, previous_block, block));
         }
     }
     (definitions, conflicts)

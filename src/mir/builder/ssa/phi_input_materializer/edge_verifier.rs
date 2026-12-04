@@ -3,6 +3,7 @@
 //! This module reads terminators directly and owns no CFG-cache update, MIR
 //! rewrite, ValueId allocation, type/origin publication, or Builder state.
 
+use crate::mir::value_origin::indexed_value_definitions;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -103,7 +104,7 @@ pub(in crate::mir::builder) fn verify_phi_edges_v1(
     function: &MirFunction,
 ) -> Result<(), Vec<PhiEdgeVerificationErrorV1>> {
     let (predecessors, reachable, mut errors) = terminator_cfg(function, true);
-    let definitions = definitions(function);
+    let (definitions, _) = indexed_value_definitions(function);
     let dominators = terminator_dominators(function, &predecessors, &reachable);
 
     for block_id in function.block_ids() {
@@ -134,7 +135,7 @@ pub(in crate::mir::builder) fn verify_phi_edges_v1(
                     });
                     continue;
                 }
-                let Some(definition) = definitions.get(incoming).copied() else {
+                let Some(&(definition, _)) = definitions.get(incoming) else {
                     errors.push(PhiEdgeVerificationErrorV1::UndefinedIncoming {
                         block: block_id,
                         phi_ordinal,
@@ -230,22 +231,6 @@ fn terminator_cfg(
         }
     }
     (predecessors, reachable, errors)
-}
-
-fn definitions(function: &MirFunction) -> BTreeMap<ValueId, BasicBlockId> {
-    let mut definitions = BTreeMap::new();
-    for parameter in &function.params {
-        definitions.insert(*parameter, function.entry_block);
-    }
-    for block_id in function.block_ids() {
-        let block = &function.blocks[&block_id];
-        for instruction in block.all_instructions() {
-            if let Some(destination) = instruction.dst_value() {
-                definitions.insert(destination, block_id);
-            }
-        }
-    }
-    definitions
 }
 
 fn terminator_dominators(
