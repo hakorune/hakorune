@@ -53674,6 +53674,46 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/dynamic-compare/counter-bool.hako",
+      "sha256": "265641ee40e12a97d3008ac513d1ac76f7a6bce1367aadd2150a1f1ee1d0c3db",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-compare/counter-string.hako",
+      "sha256": "88b5773d1293ad16be81b0d96daf4c35478aec139b904ad9bb19ba4df9eee115",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "ordinary-new/static-input/qualified-use-identity"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/static-input/qualified-use-identity"
+        },
+        "executable_mir": {
+          "exit": 1,
+          "refusal": "ordinary-new/static-input/qualified-use-identity"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "ordinary-new/static-input/qualified-use-identity"
+        }
+      }
+    },
+    {
       "path": "apps/tests/corpus/static-input-1/size-class-fourth-caller.hako",
       "sha256": "f142aa8f82e69c46d3ce7fcfc24e1078eac0be51f5fb3a7d7cf65e0e823f3118",
       "groups": [
