@@ -72,7 +72,7 @@ impl CheckedCompareReuseV1 {
         index: &LocalSsaPhysicalIndexV1,
         value: ValueId,
     ) -> bool {
-        self.source(index, value).is_some()
+        self.retained_value(index, value).is_some()
     }
 
     pub(in crate::mir::builder) fn literal_observations<'a>(
@@ -125,7 +125,7 @@ impl CheckedCompareReuseV1 {
         })
     }
 
-    fn source(
+    pub(super) fn retained_value(
         &self,
         index: &LocalSsaPhysicalIndexV1,
         value: ValueId,
@@ -296,12 +296,11 @@ fn require_definition_order(
 
 /// Called before generic cache/pin paths. Cross-block reuse is a Copy of the
 /// original post-Normal Bool; original checked operations are never cloned.
-pub(super) fn materialize(builder: &mut MirBuilder, value: ValueId) -> Result<ValueId, Error> {
-    let (owner, original, definition, ty) = builder
-        .function_state
-        .checked_compare_reuse
-        .source(&builder.function_state.local_ssa_correspondence, value)
-        .ok_or_else(|| Error::Contract(fault("record-missing")))?;
+pub(super) fn copy_retained_value(
+    builder: &mut MirBuilder,
+    value: ValueId,
+    (owner, original, definition, ty): (FunctionOwnerIdV1, Binding, Binding, MirType),
+) -> Result<ValueId, Error> {
     let root = original
         .1
         .dst_value()

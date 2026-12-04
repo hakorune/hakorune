@@ -119,24 +119,21 @@ impl RecursiveChildLoweringPortV1 for BinaryCompletionPort {
         super::emission::constant::emit_integer(builder, value)
     }
 
-    fn prepare_borrowed_compare_source_v1(
-        &mut self,
-        _: &crate::ast::BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
+    fn comparison_source_v1(
+        &mut self, _: &crate::ast::BinaryOperator,
+    ) -> Result<super::ops::ComparisonSourceV1, String> {
         self.preparations += 1;
         assert_eq!(self.children, 0, "prepare before either child");
         if self.reject_preparation {
             return Err("original-source-preparation-refusal".into());
         }
-        Ok(None)
+        Ok(super::ops::ComparisonSourceV1::default())
     }
 
     fn complete_ordinary_binary_expression_v1(
         &mut self,
         completed: &super::ops::CompletedOrdinaryBinaryV1,
+        _comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
         self.completions
             .push(completed.comparison_original().cloned());

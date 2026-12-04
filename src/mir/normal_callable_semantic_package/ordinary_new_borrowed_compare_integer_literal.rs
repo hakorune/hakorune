@@ -101,7 +101,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let definition = self
-            .checked_borrowed_compare_definition_v1(source, owner)?
+            .comparison_execution_definition_v1(source, owner)?
             .ok_or_else(|| freeze("borrowed-literal/source-only-entry"))?;
         let mut selected = None;
         for row in &definition.uses {

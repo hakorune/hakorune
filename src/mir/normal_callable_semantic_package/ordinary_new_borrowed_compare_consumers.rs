@@ -22,7 +22,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         self.with_function_geometry_v1(function, |geometry| {
             let observations: Vec<_> = observations.collect();
-            self.verify_borrowed_compare_reuse_v1(
+            self.require_comparison_observations_v1(
                 owner,
                 observations.iter().map(|(record, _, _)| record.borrow()),
             )?;
@@ -57,19 +57,10 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<Binding>, String> {
         let entries = self.borrowed_entry_values.borrow();
-        self.verify_borrowed_compare_reuse_v1(
-            owner,
-            entries
-                .get(&owner)
-                .into_iter()
-                .flat_map(|entry| entry.comparisons.values()),
-        )?;
-        let Some(entry) = entries.get(&owner) else {
+        let Some(entry) = entries.get(&owner).filter(|entry| !entry.comparisons.is_empty()) else {
+            self.require_comparison_observations_v1(owner, std::iter::empty())?;
             return Ok(Vec::new());
         };
-        if entry.comparisons.is_empty() {
-            return Ok(Vec::new());
-        }
         let consumers = entry
             .comparison_consumers
             .as_ref()
@@ -101,19 +92,9 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         self.with_function_geometry_v1(function, |geometry| {
             let entries = self.borrowed_entry_values.borrow();
-            self.verify_borrowed_compare_reuse_v1(
-                owner,
-                entries
-                    .get(&owner)
-                    .into_iter()
-                    .flat_map(|entry| entry.comparisons.values()),
-            )?;
-            let Some(entry) = entries.get(&owner) else {
-                return Ok(());
+            let Some(entry) = entries.get(&owner).filter(|entry| !entry.comparisons.is_empty()) else {
+                return self.require_comparison_observations_v1(owner, std::iter::empty());
             };
-            if entry.comparisons.is_empty() {
-                return Ok(());
-            }
             let consumers = entry
                 .comparison_consumers
                 .as_ref()

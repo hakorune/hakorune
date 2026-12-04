@@ -27,6 +27,7 @@ pub(crate) struct BorrowedCompareSourceLoanV1 {
     left: OwnedExprSiteV1,
     right: OwnedExprSiteV1,
     operator: CompareOp,
+    literal: Option<(OwnedExprSiteV1, i64)>,
     witnesses: Box<[SourceWitness]>,
 }
 impl BorrowedCompareSourceLoanV1 {
@@ -46,6 +47,12 @@ impl BorrowedCompareSourceLoanV1 {
             .iter()
             .map(|witness| (witness.formal, usize::from(witness.site == self.right)))
     }
+    pub(super) fn literal(&self) -> Option<(&OwnedExprSiteV1, i64)> {
+        self.literal.as_ref().map(|(site, value)| (site, *value))
+    }
+    pub(super) fn formal_reads(&self) -> impl Iterator<Item = (&OwnedExprSiteV1, BindingRefV1, BindingRefV1)> + '_ {
+        self.witnesses.iter().map(|row| (&row.site, row.binding, row.formal))
+    }
     pub(in crate::mir) fn operator(&self) -> CompareOp {
         self.operator
     }
@@ -59,10 +66,10 @@ pub(in crate::mir) struct BorrowedCompareMaterializationV1 {
 }
 
 impl BorrowedCompareMaterializationV1 {
-    pub(super) fn source(&self) -> &BorrowedCompareSourceLoanV1 {
+    pub(in crate::mir) fn source(&self) -> &BorrowedCompareSourceLoanV1 {
         &self.source
     }
-    pub(super) fn children(&self) -> (ValueId, ValueId) {
+    pub(in crate::mir) fn children(&self) -> (ValueId, ValueId) {
         self.append.children
     }
 
@@ -78,56 +85,6 @@ impl BorrowedCompareMaterializationV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Borrow the original entry-qualified definition; execution inputs and
-    /// recorded entry correspondence remain separate mandatory demand gates.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked_borrowed_compare_definition_v1<
-        'a,
-    >(
-        &'a self,
-        source: &'a PreparedBorrowedFormalIngressV1,
-        owner: FunctionOwnerIdV1,
-    ) -> Result<
-        Option<&'a super::super::super::borrowed_formal_uses::BorrowedFormalUsesDraftV1>,
-        String,
-    > {
-        if let Some(definition) = source.definitions.get(&owner) {
-            return Ok(Some(definition));
-        }
-        let Some(definition) = source.source_only_definitions.get(&owner) else {
-            return Ok(None);
-        };
-        if !definition
-            .uses
-            .iter()
-            .any(|row| matches!(row.kind, Use::CompareOperand { .. }))
-        {
-            return Ok(None);
-        }
-        if let Some(view) = self.checked_source_instance_input_entry_v1(source, owner)? {
-            // The SAME original source frame qualifies body and operation use.
-            // Input execution/Completion is demanded by their later consumers.
-            return Ok(Some(view.definition));
-        }
-        for row in source.source_incoming.source_rows_v1().filter(|row| row.callee == owner) {
-            use super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
-            let BorrowedIncomingSourceV1::Static(original) = &row.source else {
-                continue;
-            };
-            if source.has_tagged_static_input_v1(owner, original.parameters())
-                && self.checked_completed_static_expression_input_v1(original)?.is_some()
-            {
-                return Ok(Some(definition));
-            }
-        }
-        if self
-            .checked_completed_static_scalar_cohort_v1(source, owner)?
-            .is_none()
-        {
-            return Ok(None);
-        }
-        Ok(Some(definition))
-    }
-
     /// A probe selects original source inventory; it grants no validation.
     pub(crate) fn has_borrowed_compare_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
         self.borrowed_formal_source
@@ -147,7 +104,7 @@ impl OrdinaryNewClaimLedgerV1 {
             })
     }
 
-    pub(crate) fn prepare_borrowed_compare_source_v1(
+    pub(crate) fn comparison_operands_at_site_v1(
         &self,
         owner: FunctionOwnerIdV1,
         site: &OwnedExprSiteV1,
@@ -187,7 +144,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         }
         let definition = self
-            .checked_borrowed_compare_definition_v1(source, owner)?
+            .comparison_execution_definition_v1(source, owner)?
             .ok_or_else(|| format!("{}: owner={owner:?} site={site:?} incoming={:?}",
                 freeze("borrowed-compare/source-only-entry"),
                 source.source_incoming.exact_rows().filter(|row| row.callee == owner)
@@ -195,6 +152,21 @@ impl OrdinaryNewClaimLedgerV1 {
                         self.borrowed_formal_actuals.get(&row.call)
                             .map(|actual| actual.as_ref().map(|actual| actual.require_executable_v1().is_ok()))))
                     .collect::<Vec<_>>()))?;
+        let selected = Self::comparison_operands_from_source(source, definition, owner, site, operator)?;
+        if selected.is_some() {
+            let values = self.borrowed_ordinary_entry_values_v1(owner)?;
+            self.check_borrowed_ordinary_entry_values_v1(owner, &Ok(values))?;
+        }
+        Ok(selected)
+    }
+
+    fn comparison_operands_from_source(
+        source: &PreparedBorrowedFormalIngressV1,
+        definition: &super::super::super::borrowed_formal_uses::BorrowedFormalUsesDraftV1,
+        owner: FunctionOwnerIdV1,
+        site: &OwnedExprSiteV1,
+        operator: Option<CompareOp>,
+    ) -> Result<Option<BorrowedCompareSourceLoanV1>, String> {
         let mut selected: Option<BorrowedCompareSourceLoanV1> = None;
         let mut witnesses = Vec::new();
         for row in &definition.uses {
@@ -235,6 +207,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if previous.left != *left
                     || previous.right != *right
                     || previous.operator != expected
+                    || previous.literal() != comparison.integer_literal()
                 {
                     return Err(freeze("borrowed-compare/source-ambiguous"));
                 }
@@ -244,6 +217,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     left: left.clone(),
                     right: right.clone(),
                     operator: expected,
+                    literal: comparison.integer_literal().map(|(site, value)| (site.clone(), value)),
                     witnesses: Box::new([]),
                 });
             }
@@ -257,8 +231,6 @@ impl OrdinaryNewClaimLedgerV1 {
             });
         }
         if let Some(selected) = &mut selected {
-            let values = self.borrowed_ordinary_entry_values_v1(owner)?;
-            self.check_borrowed_ordinary_entry_values_v1(owner, &Ok(values))?;
             selected.witnesses = witnesses.into_boxed_slice();
         }
         Ok(selected)
@@ -268,9 +240,17 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         loan: &BorrowedCompareSourceLoanV1,
     ) -> Result<(), String> {
-        let current = self
-            .prepare_borrowed_compare_source_v1(loan.owner(), &loan.binary, Some(loan.operator))?
+        let owner = loan.owner();
+        let source = self.borrowed_formal_source.as_ref()
+            .and_then(|source| source.as_ref().ok())
             .ok_or_else(|| freeze("borrowed-compare/source-membership"))?;
+        let definition = self.comparison_execution_definition_v1(source, owner)?
+            .ok_or_else(|| freeze("borrowed-compare/source-membership"))?;
+        let current = Self::comparison_operands_from_source(
+            source, definition, owner, &loan.binary, Some(loan.operator),
+        )?.ok_or_else(|| freeze("borrowed-compare/source-membership"))?;
+        let values = self.borrowed_ordinary_entry_values_v1(owner)?;
+        self.check_borrowed_ordinary_entry_values_v1(owner, &Ok(values))?;
         if current != *loan
             || !current
                 .witnesses
@@ -285,7 +265,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
     /// Pre-finalization children are observations only; they are not equated
     /// to finalized Compare operands without the original LocalSSA lineage.
-    pub(in crate::mir) fn record_borrowed_compare_v1(
+    pub(in crate::mir) fn observe_comparison_append_v1(
         &self,
         loan: BorrowedCompareSourceLoanV1,
         completed: &CompletedOrdinaryBinaryV1,
@@ -304,7 +284,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let entry = entries
             .get_mut(&loan.owner())
             .ok_or_else(|| freeze("borrowed-compare/entry-missing"))?;
-        if entry.comparisons.contains_key(&value) {
+        if entry.comparison_consumers.is_some() || entry.comparisons.contains_key(&value) {
             return Err(freeze("borrowed-compare/duplicate-materialization"));
         }
         let record = std::rc::Rc::new(BorrowedCompareMaterializationV1 {
@@ -327,9 +307,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .collect()
     }
 
-    /// Required-source coverage and SAME installed records; neither side may
-    /// erase an original source binary and silently restore comparison replay.
-    pub(in crate::mir) fn verify_borrowed_compare_reuse_v1<'a>(
+    /// Seal source-site coverage once, when the original appends are handed to
+    /// the physical condition verifier with their Copy and Branch uses.
+    pub(in crate::mir::normal_callable_semantic_package) fn require_comparison_observations_v1<'a>(
         &self,
         owner: FunctionOwnerIdV1,
         installed: impl Iterator<Item = &'a std::rc::Rc<BorrowedCompareMaterializationV1>>,
@@ -346,7 +326,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 Err(freeze("borrowed-compare/source-missing"))
             };
         };
-        let Some(definition) = self.checked_borrowed_compare_definition_v1(source, owner)? else {
+        let Some(definition) = self.comparison_execution_definition_v1(source, owner)? else {
             return if installed.is_empty() {
                 Ok(())
             } else {
@@ -398,32 +378,7 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
-    /// Read observations after verifying reuse. Children still need their
-    /// final SSA correspondence from the finished consumer checks.
-    pub(in crate::mir) fn with_borrowed_ordinary_compares_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        mut visit: impl FnMut(
-            &BorrowedCompareSourceLoanV1,
-            (ValueId, ValueId),
-            &(BasicBlockId, MirInstruction),
-            bool,
-        ) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let entries = self.borrowed_entry_values.borrow();
-        let entry = entries
-            .get(&owner)
-            .ok_or_else(|| freeze("borrowed-compare/entry-missing"))?;
-        for record in entry.comparisons.values() {
-            visit(
-                &record.source,
-                record.children(),
-                record.original(),
-                entry.integer_checks.contains_key(record.source.site()),
-            )?;
-        }
-        Ok(())
-    }
+
 }
 
 #[cfg(test)]

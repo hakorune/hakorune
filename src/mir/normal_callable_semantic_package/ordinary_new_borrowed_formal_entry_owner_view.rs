@@ -36,6 +36,56 @@ struct BorrowedEntryOwnerViewV1
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    /// Borrow the original entry-qualified definition; execution inputs and
+    /// recorded entry correspondence remain separate mandatory demand gates.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn comparison_execution_definition_v1<
+        'a,
+    >(
+        &'a self,
+        source: &'a PreparedBorrowedFormalIngressV1,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<
+        Option<&'a BorrowedFormalUsesDraftV1>,
+        String,
+    > {
+        if let Some(definition) = source.definitions.get(&owner) {
+            return Ok(Some(definition));
+        }
+        let Some(definition) = source.source_only_definitions.get(&owner) else {
+            return Ok(None);
+        };
+        if !definition
+            .uses
+            .iter()
+            .any(|row| matches!(row.kind, super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand { .. }))
+        {
+            return Ok(None);
+        }
+        if let Some(view) = self.checked_source_instance_input_entry_v1(source, owner)? {
+            // The SAME original source frame qualifies body and operation use.
+            // Input execution/Completion is demanded by their later consumers.
+            return Ok(Some(view.definition));
+        }
+        for row in source.source_incoming.source_rows_v1().filter(|row| row.callee == owner) {
+            let BorrowedIncomingSourceV1::Static(original) = &row.source else {
+                continue;
+            };
+            if source.has_tagged_static_input_v1(owner, original.parameters())
+                && self.checked_completed_static_expression_input_v1(original)?.is_some()
+            {
+                return Ok(Some(definition));
+            }
+        }
+        if self
+            .checked_completed_static_scalar_cohort_v1(source, owner)?
+            .is_none()
+        {
+            return Ok(None);
+        }
+        Ok(Some(definition))
+    }
+
+
     /// Original Instance input selection, shared by finishing and demand.
     /// The entry view is source qualification only; full input gates stay separate.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked_source_instance_input_entry_v1<'a>(

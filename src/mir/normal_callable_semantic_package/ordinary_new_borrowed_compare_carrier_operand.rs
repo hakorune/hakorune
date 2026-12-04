@@ -75,15 +75,6 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Vec<BorrowedCompareCarrierOperandLoanV1>, String> {
         self.check_borrowed_compare_source_loan(compare)?;
         let owner = compare.owner();
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-compare/carrier-source"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
-        let definition = self
-            .checked_borrowed_compare_definition_v1(source, owner)?
-            .ok_or_else(|| freeze("borrowed-compare/carrier-owner"))?;
         let entries = self.borrowed_entry_values.borrow();
         let entry = entries
             .get(&owner)
@@ -91,48 +82,42 @@ impl OrdinaryNewClaimLedgerV1 {
         self.check_borrowed_ordinary_entry_values_v1(owner, &entry.values)?;
         let values = entry.values.as_ref().map_err(Clone::clone)?;
         let mut result = Vec::new();
-        for row in &definition.uses {
-            let Use::CompareOperand { binary, .. } = &row.kind else {
-                continue;
-            };
-            if binary != compare.site() {
-                continue;
-            }
+        for (site, binding, formal) in compare.formal_reads() {
             let (left, right) = compare.operand_sites();
-            if &row.site != left && &row.site != right {
+            if site != left && site != right {
                 return Err(freeze("borrowed-compare/carrier-side"));
             }
             let formal_value = values
                 .iter()
-                .find(|(_, binding, _)| *binding == row.formal)
+                .find(|(_, binding, _)| *binding == formal)
                 .ok_or_else(|| freeze("borrowed-compare/carrier-formal"))?
                 .2;
-            let alias = if row.binding == row.formal {
+            let alias = if binding == formal {
                 None
             } else {
                 let alias = entry
                     .aliases
-                    .get(&row.binding)
+                    .get(&binding)
                     .ok_or_else(|| freeze("borrowed-compare/carrier-alias-missing"))?;
                 self.check_borrowed_alias_source_v1(
                     owner,
                     &alias.site,
                     &alias.declaration,
-                    row.binding,
+                    binding,
                     alias.source_binding,
                     alias.formal,
                 )?;
-                if alias.formal != row.formal {
+                if alias.formal != formal {
                     return Err(freeze("borrowed-compare/carrier-formal"));
                 }
                 Some(Rc::clone(alias))
             };
             let value = alias.as_ref().map_or(formal_value, |alias| alias.value);
             let loan = BorrowedCompareCarrierOperandLoanV1 {
-                binary: binary.clone(),
-                site: row.site.clone(),
-                binding: row.binding,
-                formal: row.formal,
+                binary: compare.site().clone(),
+                site: site.clone(),
+                binding,
+                formal,
                 entry_value: formal_value,
                 value,
                 alias,

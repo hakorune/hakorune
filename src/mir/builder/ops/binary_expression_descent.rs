@@ -46,6 +46,13 @@ impl<'input> BinarySyntaxViewV1<'input> {
     }
 }
 
+/// Resolve's comparison plan and the original borrowed operands, when any.
+#[derive(Default)]
+pub(in crate::mir::builder) struct ComparisonSourceV1 {
+    pub(in crate::mir::builder) plan: Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>,
+    pub(in crate::mir::builder) borrowed: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
+}
+
 pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
     RecursiveChildLoweringPortV1
 {
@@ -64,16 +71,6 @@ pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
         input: &Self::BinaryInput,
     ) -> Result<Self::ExpressionInput, String>;
 
-    fn prepare_binary_source_v1(
-        &mut self,
-        _operator: &BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
-        Ok(None)
-    }
-
     fn prepare_binary_operands_v1(
         &mut self,
         _builder: &mut MirBuilder,
@@ -81,17 +78,6 @@ pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
         _children: (ValueId, ValueId),
     ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         Ok([None, None])
-    }
-
-    fn complete_binary_source_v1(
-        &mut self,
-        _loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        _completed: &super::CompletedOrdinaryBinaryV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
-        String,
-    > {
-        Err("[freeze:contract][borrowed-compare/consumer-unavailable]".into())
     }
 
     fn prepare_binary_mul_source_v1(
@@ -119,6 +105,7 @@ pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
     fn complete_binary_expression_v1(
         &mut self,
         _completed: &super::CompletedOrdinaryBinaryV1,
+        _comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
         Ok(())
     }
@@ -130,16 +117,6 @@ where
 {
     type BinaryInput = RawLegacyBinaryInputV1;
 
-    fn prepare_binary_source_v1(
-        &mut self,
-        operator: &BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
-        self.prepare_borrowed_compare_source_v1(operator)
-    }
-
     fn prepare_binary_operands_v1(
         &mut self,
         builder: &mut MirBuilder,
@@ -147,17 +124,6 @@ where
         children: (ValueId, ValueId),
     ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         self.prepare_borrowed_compare_operands_v1(builder, source, children)
-    }
-
-    fn complete_binary_source_v1(
-        &mut self,
-        loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        completed: &super::CompletedOrdinaryBinaryV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
-        String,
-    > {
-        self.complete_borrowed_compare_source_v1(loan, completed)
     }
 
     fn prepare_binary_mul_source_v1(
@@ -183,8 +149,9 @@ where
     fn complete_binary_expression_v1(
         &mut self,
         completed: &super::CompletedOrdinaryBinaryV1,
+        comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
-        self.complete_ordinary_binary_expression_v1(completed)
+        self.complete_ordinary_binary_expression_v1(completed, comparison)
     }
 
     fn binary_syntax<'input>(
@@ -210,7 +177,6 @@ where
 }
 
 enum SelectedBinarySourceV1 {
-    Compare(crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1),
     Mul(crate::mir::normal_callable_semantic_package::BorrowedMulSourceLoanV1),
     Scalar(std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>),
 }
@@ -231,16 +197,14 @@ where
     }
 
     let borrowed_integer = port.borrowed_integer_comparison_source()?;
-    let comparison = port.comparison_execution_plan_v1()?;
+    let comparison = port.comparison_source_v1(&operator)?;
     let source = match (
-        port.prepare_binary_source_v1(&operator)?,
         port.prepare_binary_mul_source_v1(&operator)?,
         port.prepare_ordinary_scalar_source_v1(&operator)?,
     ) {
-        (Some(compare), None, None) => Some(SelectedBinarySourceV1::Compare(compare)),
-        (None, Some(mul), None) => Some(SelectedBinarySourceV1::Mul(mul)),
-        (None, None, Some(scalar)) => Some(SelectedBinarySourceV1::Scalar(scalar)),
-        (None, None, None) => None,
+        (Some(mul), None) if comparison.borrowed.is_none() => Some(SelectedBinarySourceV1::Mul(mul)),
+        (None, Some(scalar)) if comparison.borrowed.is_none() => Some(SelectedBinarySourceV1::Scalar(scalar)),
+        (None, None) => None,
         _ => return Err("[freeze:contract][borrowed-binary/source-overlap]".into()),
     };
     let left_input = port.binary_left_input(input)?;
@@ -248,7 +212,7 @@ where
     let right_input = port.binary_right_input(input)?;
     let right = drive_legacy_expression_v1(builder, port, right_input)?;
 
-    let carriers = if let Some(SelectedBinarySourceV1::Compare(source)) = &source {
+    let carriers = if let Some(source) = &comparison.borrowed {
         port.prepare_binary_operands_v1(builder, source, (left, right))?
     } else {
         [None, None]
@@ -271,21 +235,18 @@ where
         let (completed, relations) = builder.build_source_scalar_with_divisor_from_values_recorded(operator, left, right, positive)?;
         scalar_relations = Some(relations);
         completed
-    } else if comparison.is_some() || matches!(&source, Some(SelectedBinarySourceV1::Compare(_))) {
+    } else if comparison.plan.is_some() || comparison.borrowed.is_some() {
         let op = match super::converters::convert_binary_operator(operator)? {
             super::converters::BinaryOpType::Comparison(op)
-                if comparison.is_none_or(|plan| op == plan.operator()) => op,
+                if comparison.plan.is_none_or(|plan| op == plan.operator()) => op,
             _ => return Err("[freeze:contract][bool-condition/operator-kind]".into()),
         };
-        super::CompletedOrdinaryBinaryV1::Comparison(builder.build_comparison_op_recorded(op, left, right, comparison, carriers)?)
+        super::CompletedOrdinaryBinaryV1::Comparison(builder.build_comparison_op_recorded(op, left, right, comparison.plan, carriers)?)
     } else {
         builder.build_binary_op_from_values_recorded(operator, left, right)?
     };
     if let Some(source) = source {
         match source {
-            SelectedBinarySourceV1::Compare(source) => {
-                port.complete_binary_source_v1(source, &completed)?;
-            }
             SelectedBinarySourceV1::Scalar(source) => {
                 let function = builder.function_state.current_function.as_ref()
                     .ok_or_else(|| "[freeze:contract][scalar-original/function-missing]".to_owned())?;
@@ -301,7 +262,7 @@ where
             }
         }
     }
-    port.complete_binary_expression_v1(&completed)?;
+    port.complete_binary_expression_v1(&completed, comparison.borrowed)?;
     port.observe_borrowed_field_write_guard_binary_v1(builder, (left, right), &completed)?;
     Ok(completed.value())
 }

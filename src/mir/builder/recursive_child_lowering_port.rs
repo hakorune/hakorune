@@ -102,6 +102,7 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
     fn complete_ordinary_binary_expression_v1(
         &mut self,
         _completed: &super::ops::CompletedOrdinaryBinaryV1,
+        _comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
         Ok(())
     }
@@ -173,7 +174,11 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         Err("[freeze:contract][borrowed-integer/lowering-port]".into())
     }
 
-    fn comparison_execution_plan_v1(&mut self) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>, String> { Ok(None) }
+    fn comparison_source_v1(
+        &mut self, _operator: &crate::ast::BinaryOperator,
+    ) -> Result<super::ops::ComparisonSourceV1, String> {
+        Ok(super::ops::ComparisonSourceV1::default())
+    }
 
     fn prepare_ordinary_scalar_source_v1(
         &mut self, _operator: &crate::ast::BinaryOperator,
@@ -189,16 +194,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         Err("[freeze:contract][scalar-original/consumer-unavailable]".into())
     }
 
-    fn prepare_borrowed_compare_source_v1(
-        &mut self,
-        _operator: &crate::ast::BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
-        Ok(None)
-    }
-
     fn prepare_borrowed_compare_operands_v1(
         &mut self,
         _builder: &mut MirBuilder,
@@ -206,17 +201,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         _children: (ValueId, ValueId),
     ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         Ok([None, None])
-    }
-
-    fn complete_borrowed_compare_source_v1(
-        &mut self,
-        _loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        _completed: &super::ops::CompletedOrdinaryBinaryV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
-        String,
-    > {
-        Err("[freeze:contract][borrowed-compare/consumer-unavailable]".into())
     }
 
     fn prepare_borrowed_mul_source_v1(

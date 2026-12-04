@@ -353,13 +353,16 @@ impl FinalizedRootSourceHandoffV1 {
                     project_recorded(symbol, projection, original).map(|(_, binding)| binding)
                 };
                 self.ledger.verify_finished_borrowed_compares_v1(owner, function, project)?;
-                self.ledger.with_borrowed_ordinary_compares_v1(
-                    owner, |loan, children, original, checked_integer| {
-                        let finished = project(original)?;
-                        let coordinate = find_finished_producer(symbol, &finished, function)?;
-                        visit(loan, children, &finished, coordinate, checked_integer)
-                    },
-                )?;
+                for record in self.ledger.borrowed_compare_producers(owner) {
+                    let finished = project(record.original())?;
+                    let coordinate = find_finished_producer(symbol, &finished, function)?;
+                    let checked_integer = finished.1.dst_value().is_some_and(|value| {
+                        crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+                            function, value,
+                        ).is_some()
+                    });
+                    visit(record.source(), record.children(), &finished, coordinate, checked_integer)?;
+                }
                 for original in self.ledger.borrowed_compare_carrier_bindings_v1(owner)? {
                     let finished = project(&original)?;
                     let MirInstruction::Copy { dst, .. } = finished.1 else {

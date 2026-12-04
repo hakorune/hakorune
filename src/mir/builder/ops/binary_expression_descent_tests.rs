@@ -125,7 +125,9 @@ impl BinaryExpressionDescentPortV1 for RecordingBinaryPortV1 {
     fn complete_binary_expression_v1(
         &mut self,
         completed: &super::CompletedOrdinaryBinaryV1,
+        comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
     ) -> Result<(), String> {
+        assert!(comparison.is_none());
         self.completions
             .push(completed.comparison_original().cloned());
         if self.fail_completion {

@@ -86,7 +86,27 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     ) -> Result<super::super::ordinary_new_admission::selected::bool_condition::LoweredBoolConditionV1, String> {
         self.lower_whole_bool_condition_v1(builder, frame, condition)
     }
-    fn complete_ordinary_binary_expression_v1(&mut self, completed: &super::super::ops::CompletedOrdinaryBinaryV1) -> Result<(), String> {
+    fn complete_ordinary_binary_expression_v1(
+        &mut self, completed: &super::super::ops::CompletedOrdinaryBinaryV1,
+        comparison: Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
+    ) -> Result<(), String> {
+        if let Some(loan) = comparison {
+            let ledger = self
+                .ordinary_new_claim_ledger
+                .as_ref()
+                .ok_or_else(|| "[freeze:contract][borrowed-compare/ledger-missing]".to_owned())?;
+            if self.callable_owner_v1() != Some(loan.owner()) {
+                return Err("[freeze:contract][borrowed-compare/owner-drift]".into());
+            }
+            let node = self
+                .current_source_site_v1()
+                .ok_or_else(|| "[freeze:contract][borrowed-compare/source-site-missing]".to_owned())?;
+            if loan.site().site() != &crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node)
+            {
+                return Err("[freeze:contract][borrowed-compare/source-site-drift]".into());
+            }
+            ledger.observe_comparison_append_v1(loan, completed)?;
+        }
         self.observe_bool_binary_v1(completed)?;
         self.observe_field_write_binary_v1(completed)
     }
@@ -121,8 +141,33 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         self.lower_borrowed_integer_comparison(builder, source, children)
     }
 
-    fn comparison_execution_plan_v1(&mut self) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>, String> {
-        self.source_comparison_plan_v1()
+    fn comparison_source_v1(
+        &mut self, operator: &crate::ast::BinaryOperator,
+    ) -> Result<super::super::ops::ComparisonSourceV1, String> {
+        let plan = self.source_comparison_plan_v1()?;
+        let (Some(ledger), Some(owner)) =
+            (&self.ordinary_new_claim_ledger, self.callable_owner_v1())
+        else {
+            return Ok(super::super::ops::ComparisonSourceV1 { plan, borrowed: None });
+        };
+        let Some(node) = self.current_source_site_v1() else {
+            return if ledger.has_borrowed_compare_source_v1(owner) {
+                Err("[freeze:contract][borrowed-compare/source-site-missing]".to_owned())
+            } else {
+                Ok(super::super::ops::ComparisonSourceV1 { plan, borrowed: None })
+            };
+        };
+        let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
+            owner,
+            crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
+        );
+        let operator =
+            match super::super::ops::converters::convert_binary_operator(operator.clone())? {
+                super::super::ops::converters::BinaryOpType::Comparison(operator) => Some(operator),
+                super::super::ops::converters::BinaryOpType::Arithmetic(_) => None,
+            };
+        let borrowed = ledger.comparison_operands_at_site_v1(owner, &site, operator)?;
+        Ok(super::super::ops::ComparisonSourceV1 { plan, borrowed })
     }
 
     fn prepare_ordinary_scalar_source_v1(
@@ -159,37 +204,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         ledger.record_scalar_operation_append_v1(source, children, relations, completed, index, function)
     }
 
-    fn prepare_borrowed_compare_source_v1(
-        &mut self,
-        operator: &crate::ast::BinaryOperator,
-    ) -> Result<
-        Option<crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1>,
-        String,
-    > {
-        let (Some(ledger), Some(owner)) =
-            (&self.ordinary_new_claim_ledger, self.callable_owner_v1())
-        else {
-            return Ok(None);
-        };
-        let Some(node) = self.current_source_site_v1() else {
-            return if ledger.has_borrowed_compare_source_v1(owner) {
-                Err("[freeze:contract][borrowed-compare/source-site-missing]".to_owned())
-            } else {
-                Ok(None)
-            };
-        };
-        let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-            owner,
-            crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
-        );
-        let operator =
-            match super::super::ops::converters::convert_binary_operator(operator.clone())? {
-                super::super::ops::converters::BinaryOpType::Comparison(operator) => Some(operator),
-                super::super::ops::converters::BinaryOpType::Arithmetic(_) => None,
-            };
-        ledger.prepare_borrowed_compare_source_v1(owner, &site, operator)
-    }
-
     fn prepare_borrowed_compare_operands_v1(
         &mut self,
         builder: &mut MirBuilder,
@@ -207,31 +221,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         super::super::ssa::local::checked_compare::comparison_carriers(
             builder, source, children, loans,
         )
-    }
-
-    fn complete_borrowed_compare_source_v1(
-        &mut self,
-        loan: crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
-        completed: &super::super::ops::CompletedOrdinaryBinaryV1,
-    ) -> Result<
-        std::rc::Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareMaterializationV1>,
-        String,
-    > {
-        let ledger = self
-            .ordinary_new_claim_ledger
-            .as_ref()
-            .ok_or_else(|| "[freeze:contract][borrowed-compare/ledger-missing]".to_owned())?;
-        if self.callable_owner_v1() != Some(loan.owner()) {
-            return Err("[freeze:contract][borrowed-compare/owner-drift]".into());
-        }
-        let node = self
-            .current_source_site_v1()
-            .ok_or_else(|| "[freeze:contract][borrowed-compare/source-site-missing]".to_owned())?;
-        if loan.site().site() != &crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node)
-        {
-            return Err("[freeze:contract][borrowed-compare/source-site-drift]".into());
-        }
-        ledger.record_borrowed_compare_v1(loan, completed)
     }
 
     fn prepare_borrowed_mul_source_v1(
