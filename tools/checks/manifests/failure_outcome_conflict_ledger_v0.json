@@ -19,7 +19,7 @@
       "conflict_kind": "control_flow_owner",
       "current_observation": "inventory evidence is present; semantic owner is unresolved",
       "evidence_refs": [
-        "control.local_default.docs/reference/runtime/runtime-data-dispatch.md:534:uninitialized_local"
+        "control.local_default.docs/reference/runtime/runtime-data-dispatch.md:539:uninitialized_local"
       ],
       "next_decision": "activation design must choose local default contract",
       "semantic_activation": 0,

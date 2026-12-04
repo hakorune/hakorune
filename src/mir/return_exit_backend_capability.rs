@@ -1,4 +1,4 @@
-use crate::mir::type_contracts::return_exit::validate_return_exit_contract;
+use crate::mir::type_contracts::return_exit::{selected_usize_return_contract, validate_return_exit_contract};
 use crate::mir::{MirModule, MirType};
 
 pub(crate) const RETURN_EXIT_BACKEND_CAPABILITY_MISSING_TAG: &str =
@@ -90,7 +90,9 @@ pub(crate) fn enforce_lifecycle_return_exit_backend_supported(
                 .return_exit_contract
                 .as_ref()
                 .is_some_and(|contract| {
-                    contract.declared_type_name != "i64"
+                    (contract.declared_type_name != "i64"
+                        && selected_usize_return_contract(&contract.declared_type_name).as_ref()
+                            != Some(contract))
                         || function.signature.return_type != MirType::Integer
                 })
         };

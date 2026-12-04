@@ -1,8 +1,66 @@
+static void lv4_emit_contract_fault(FILE* f, const char* label,
+    unsigned long long site, unsigned cause, const char* actual) {
+  fprintf(f,
+      "%s:\n"
+      "  %%%s_status = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %u, i64 %s)\n"
+      "  switch i32 %%%s_status, label %%invalid [ i32 1, label %%fault ]\n",
+      label, label, NYRT_FAULT_REASON_RETURN_CONTRACT_VIOLATION_V1,
+      site, cause, actual, label);
+}
+
+/* The decoder already bound each site to its function and exact Return. */
+static int lv4_emit_return_contract(FILE* f, const hako_lv4_input* in,
+    yyjson_val* fn, size_t fi, yyjson_val* term, uint32_t block) {
+  yyjson_val* checked = yyjson_obj_get(term, "contract_site");
+  if (!checked) return 1;
+  yyjson_val* contracts = yyjson_obj_get(in->root, "return_contracts");
+  yyjson_val* contract = NULL;
+  for (size_t i = 0; i < yyjson_arr_size(contracts); i++) {
+    yyjson_val* row = yyjson_arr_get(contracts, i);
+    if (lv4_u(row, "function") == fi) {
+      contract = row;
+      break;
+    }
+  }
+  if (!contract) return 0;
+  uint32_t value = lv4_u(term, "value");
+  int kind = lv4_input_type(in, fn, value);
+  if (kind != LV4_I64 && kind != LV4_TAGGED) return 0;
+  int64_t min = (int64_t)yyjson_get_uint(yyjson_obj_get(contract, "min"));
+  int64_t max = (int64_t)yyjson_get_uint(yyjson_obj_get(contract, "max"));
+  unsigned long long site = (unsigned long long)yyjson_get_uint(checked);
+  char prefix[64], negative[64], outside[64], normal[64], actual[64];
+  snprintf(prefix, sizeof(prefix), "ret_range_%u", block);
+  snprintf(negative, sizeof(negative), "ret_negative_%u", block);
+  snprintf(outside, sizeof(outside), "ret_outside_%u", block);
+  snprintf(normal, sizeof(normal), "ret_checked_%u", block);
+  if (kind == LV4_TAGGED) {
+    char mismatch[64];
+    snprintf(mismatch, sizeof(mismatch), "ret_type_%u", block);
+    snprintf(actual, sizeof(actual), "%%ret_actual_kind_%u", block);
+    fprintf(f,
+        "  %s = zext i32 %%k%u to i64\n"
+        "  %%ret_integer_%u = icmp eq i32 %%k%u, 1\n"
+        "  br i1 %%ret_integer_%u, label %%ret_numeric_%u, label %%%s\n",
+        actual, value, block, value, block, block, mismatch);
+    lv4_emit_contract_fault(f, mismatch, site, NYRT_RETURN_RUNTIME_TYPE_MISMATCH_V1, actual);
+    fprintf(f, "ret_numeric_%u:\n", block);
+  }
+  lv4_emit_usize_comparisons(f, value, min, max, prefix, negative, outside, normal);
+  snprintf(actual, sizeof(actual), "%%v%u", value);
+  lv4_emit_contract_fault(f, negative, site, NYRT_RETURN_NEGATIVE_TO_UNSIGNED_V1, actual);
+  if (max != INT64_MAX)
+    lv4_emit_contract_fault(f, outside, site, NYRT_RETURN_OUT_OF_RANGE_V1, actual);
+  fprintf(f, "%s:\n", normal);
+  return 1;
+}
+
 /* Return output from the existing admitted function. This child issues no
  * identity, lease, result role, or source permission; ferror stays with owner. */
 static int lv4_emit_return(FILE* f, const hako_lv4_input* in,
-    yyjson_val* fn, yyjson_val* term, uint32_t b, size_t ri,
+    yyjson_val* fn, size_t fi, yyjson_val* term, uint32_t b, size_t ri,
     int birth, int ordinary_map, int ordinary) {
+  if (!lv4_emit_return_contract(f, in, fn, fi, term, b)) return 0;
   if (birth || lv4_is(fn, "role", "ordinary_unit")) fprintf(f, "  ret i32 0\n");
   else if (lv4_is(fn, "role", "ordinary_nullable_text") &&
       lv4_is(lv4_def(fn, lv4_u(term, "value")), "op", "const_null")) {
@@ -38,7 +96,7 @@ static int lv4_emit_return(FILE* f, const hako_lv4_input* in,
   }
   else if (ordinary) {
     uint32_t value = lv4_u(term, "value");
-    if (lv4_is(fn, "role", "ordinary_i64") &&
+    if (!yyjson_obj_get(term, "contract_site") && lv4_is(fn, "role", "ordinary_i64") &&
         lv4_input_type(in, fn, value) == LV4_TAGGED) {
       /* Return admission has already discharged the function's obligations. */
       lv4_emit_tagged_integer_check(f, value, b, ri, 0, "fault", 1);

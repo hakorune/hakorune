@@ -18,7 +18,9 @@ rg -q 'borrowed_use_rejects_undominated_and_drifting_add_view' "$BORROWED_CALL_U
 rg -q 'dominated_add_view_publishes_from_original_source' "$DOMINATED_VIEW_PUBLICATION_TESTS"
 rg -q 'FieldSet' "$FIELD_REF_PROJECTION"
 rg -q exact_numeric_runtime_check "$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_published_lifecycle_instruction_schema.inc"
-rg -q 'NYRT_FAULT_REASON_FIELD_RANGE_V1' "$LIFECYCLE_V4_EMIT"
+LIFECYCLE_V4_NUMERIC_EMIT="$ROOT_DIR/lang/c-abi/shims/published_mir/hako_llvmc_ffi_lifecycle_v4_numeric_emit.inc"
+rg -q 'hako_llvmc_ffi_lifecycle_v4_numeric_emit.inc' "$LIFECYCLE_V4_EMIT"
+rg -q 'NYRT_FAULT_REASON_FIELD_RANGE_V1' "$LIFECYCLE_V4_NUMERIC_EMIT"
 rg -q 'field_set' "$LIFECYCLE_V4_INDEXED"
 test -f "$ADD_VIEW_EXE_TEST"
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-ARRAYSET-S0: the

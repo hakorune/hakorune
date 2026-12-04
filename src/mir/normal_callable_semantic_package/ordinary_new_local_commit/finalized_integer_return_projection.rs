@@ -2,10 +2,88 @@
 use super::super::root_home::{RootHomeExitEntry, RootHomeExitProgress};
 use super::*;
 use crate::mir::normal_callable_semantic_package::CheckedIntegerGuardV1;
+use std::collections::BTreeMap;
 
 type Binding = (BasicBlockId, MirInstruction);
 
 impl FinalizedRootSourceHandoffV1 {
+    /// Complete source census for a checked Integer result. Reproject the
+    /// recorded return itself, which follows the existing cleanup suffix.
+    pub(in crate::mir) fn usize_return_sources_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        function: &MirFunction,
+    ) -> Result<BTreeMap<(BasicBlockId, usize), crate::mir::resolved_semantics::SourceStmtSiteV1>, String> {
+        use crate::mir::resolved_control_flow::DeclaredFunctionResultContractV1;
+
+        let completion = self.ledger.completion_for_owner(owner)
+            .filter(|completion| completion.owner() == owner)
+            .ok_or_else(|| freeze("usize-return/completion"))?;
+        if !matches!(completion.function_exit_contract().declared_result(),
+            DeclaredFunctionResultContractV1::Annotated(name) if name.as_ref() == "usize")
+            || completion.implicit_body_end().is_some()
+        {
+            return Err(freeze("usize-return/source-contract"));
+        }
+        self.ledger.with_finished_projection(owner, |symbol, _| {
+            if symbol == function.signature.name {
+                Ok(())
+            } else {
+                Err(freeze("usize-return/function"))
+            }
+        })?;
+        let mut result = BTreeMap::new();
+        for site in completion.explicit_sites() {
+            let original = {
+                let exits = self.ledger.root_exits.borrow();
+                let bindings = match exits.get(&(owner, site.clone().into())) {
+                    Some(RootHomeExitProgress::Emitted { bindings, .. }) => Some(bindings),
+                    Some(RootHomeExitProgress::Finalized(_)) if owner == self.owner =>
+                        self.call_entries.get(site).map(|(_, bindings)| bindings),
+                    _ => None,
+                };
+                if let Some(bindings) = bindings {
+                    let mut returns = bindings.iter().filter(|(_, row)|
+                        matches!(row, MirInstruction::Return { value: Some(_) }));
+                    let original = returns.next().ok_or_else(|| freeze("usize-return/raw-return"))?;
+                    if returns.next().is_some() {
+                        return Err(freeze("usize-return/raw-return-duplicate"));
+                    }
+                    Some(original.clone())
+                } else {
+                    self.ledger.terminal_scalar_literal_values.borrow()
+                        .get(&(owner, site.clone())).and_then(|row| row.returned.clone())
+                        .or_else(|| (owner == self.owner).then(|| {
+                            self.ledger.terminal_scalar_literal_value.borrow()
+                                .get(site).and_then(|row| row.returned.clone())
+                        }).flatten())
+                }
+            };
+            let coordinate = if let Some(original) = original {
+                let (symbol, finished) = self.ledger.finished_binding_for_owner(owner, &original)?;
+                find_finished_producer(&symbol, &finished, function)?
+            } else if completion.explicit_sites().len() == 1 {
+                // The generic single-exit lane has no separate Home record.
+                // A complete census still binds its sole Return to its sole
+                // verified source statement.
+                let mut returns = function.blocks.iter().filter(|(_, block)| {
+                    matches!(block.terminator, Some(MirInstruction::Return { value: Some(_) }))
+                });
+                let (id, block) = returns.next().ok_or_else(|| freeze("usize-return/normal-exit"))?;
+                if returns.next().is_some() {
+                    return Err(freeze("usize-return/normal-exit-duplicate"));
+                }
+                (*id, block.instructions.len())
+            } else {
+                return Err(freeze("usize-return/source-site-missing"));
+            };
+            if result.insert(coordinate, site.clone()).is_some() {
+                return Err(freeze("usize-return/finished-site-duplicate"));
+            }
+        }
+        Ok(result)
+    }
+
     pub(in crate::mir) fn with_borrowed_ordinary_integer_returns_v1(
         &self,
         owner: FunctionOwnerIdV1,

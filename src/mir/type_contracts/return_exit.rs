@@ -1,7 +1,9 @@
 use crate::mir::function::{
     ReturnExitContract, ReturnExitContractKind, ReturnExitContractOwner, ReturnExitVoidPolicy,
 };
-use crate::mir::numeric_substrate::{exact_numeric_mir_type_from_declared_name, NumericTarget};
+use crate::mir::numeric_substrate::{
+    exact_numeric_mir_type_from_declared_name, ExactNumericMirType, NumericTarget,
+};
 use crate::mir::type_contracts::guarantee_matrix::exact_numeric_return_exit_contract_is_active;
 use crate::mir::MirFunction;
 
@@ -35,6 +37,26 @@ fn build_return_exit_contract(declared_type_name: Option<&str>) -> Option<Return
         source_return_annotation_present: true,
         owner: ReturnExitContractOwner::FunctionReturnContract,
     })
+}
+
+/// The selected C slice transports only `usize` through the existing Integer carrier.
+pub(crate) fn selected_usize_return_contract(declared: &str) -> Option<ReturnExitContract> {
+    (declared == "usize")
+        .then(|| build_return_exit_contract(Some(declared)))
+        .flatten()
+}
+
+/// Resolve the original return declaration against the selected target.
+/// Callers first corroborate the retained contract with the function.
+pub(crate) fn selected_usize_return_numeric_type(
+    contract: &ReturnExitContract,
+    target: NumericTarget,
+) -> Option<ExactNumericMirType> {
+    let declared = contract.declared_type_name.as_str();
+    if selected_usize_return_contract(declared).as_ref() != Some(contract) {
+        return None;
+    }
+    exact_numeric_mir_type_from_declared_name(Some(declared), target)
 }
 
 pub(crate) fn validate_return_exit_contract(function: &MirFunction) -> Result<(), String> {

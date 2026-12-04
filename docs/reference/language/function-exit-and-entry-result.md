@@ -296,6 +296,14 @@ of that cohort and may expose the existing exact `i64` scalar; it does not
 infer, clone, or reissue the result contract. This is transport evidence for
 the accepted semantics, not a new ABI or Call-schema decision.
 
+Selected C V4 projects an explicit `: usize` return contract onto the
+existing i64 result carrier. It checks the final Normal return at its
+callee source site after successful cleanup and before publishing the result.
+Fault reason 115 identifies a return contract violation. Detail 1 identifies
+negative-to-unsigned, detail 2 out-of-range, and detail 3 runtime-type-mismatch
+in `details[0]`. The signed value or actual runtime tag goes in `details[1]`.
+A cleanup Fault retains its diagnostic.
+
 ### Selected borrowed I64 result projection
 
 Decision (2026-10-03): accepted construction design; I64RESULT-S0 is landed.

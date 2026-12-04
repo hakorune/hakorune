@@ -1,0 +1,18 @@
+box Counter {
+  value: i64
+
+  birth(value) {
+    me.value = value
+  }
+
+  amount(value): usize {
+    return value
+  }
+}
+
+static box Main {
+  main() {
+    local counter = new Counter(0)
+    return counter.amount(false)
+  }
+}

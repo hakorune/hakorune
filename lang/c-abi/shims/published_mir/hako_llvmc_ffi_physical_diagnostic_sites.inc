@@ -17,7 +17,11 @@ static int hako_physical_checked_sites_unique(yyjson_val* functions, uint64_t pr
         const char* kind;
         uint64_t site;
         size_t i;
-        if (hako_physical_string(yyjson_obj_get(instruction, "op"), "field_set")) {
+        if (hako_physical_string(yyjson_obj_get(instruction, "op"), "return")) {
+          yyjson_val* checked = yyjson_obj_get(instruction, "contract_site");
+          if (!checked) continue;
+          if (!hako_physical_u64(checked, &site) || site <= process_result_site) { free(sites); return 0; }
+        } else if (hako_physical_string(yyjson_obj_get(instruction, "op"), "field_set")) {
           /* A routed bare FieldSet row is a checked store and carries its
              site on the instruction itself, like the invoke form. */
           if (!hako_physical_u64(yyjson_obj_get(instruction, "site"), &site)) { free(sites); return 0; }
@@ -50,4 +54,75 @@ static int hako_physical_checked_sites_unique(yyjson_val* functions, uint64_t pr
   free(sites);
   /* An empty checked set is valid; the required process site remains separate. */
   return 1;
+}
+
+static int hako_physical_validate_return_contracts(yyjson_val* functions, yyjson_val* contracts) {
+  static const char* const contract_keys[] = {
+    "function", "contract_id", "declared_type", "runtime_check", "proof_elision",
+    "target_bits", "min", "max", "exits"
+  };
+  static const char* const exit_keys[] = {"block", "instruction", "value", "source", "site"};
+  size_t pos = 0;
+  if (contracts && (!yyjson_is_arr(contracts) || !yyjson_arr_size(contracts))) return 0;
+  for (size_t fi = 0; fi < yyjson_arr_size(functions); fi++) {
+    yyjson_val* function = yyjson_arr_get(functions, fi);
+    yyjson_val* row = contracts ? yyjson_arr_get(contracts, pos) : NULL;
+    yyjson_val* exits = NULL;
+    size_t exit_pos = 0;
+    uint32_t ordinal;
+    if (row && hako_physical_u32(yyjson_obj_get(row, "function"), &ordinal) && ordinal == fi) {
+      uint32_t bits, min;
+      uint64_t max;
+      /* Check the target/carrier intersection on this host; the Rust
+         numeric owner supplies the bounds emitted into comparisons. */
+      const uint64_t carrier_max = UINTPTR_MAX < INT64_MAX ? UINTPTR_MAX : INT64_MAX;
+      yyjson_val* role = yyjson_obj_get(function, "role");
+      if (!hako_physical_exact_keys(row, contract_keys, 9) ||
+          (!hako_physical_string(role, "ordinary_i64") && !hako_physical_string(role, "root_i64")) ||
+          !hako_physical_string(yyjson_obj_get(row, "contract_id"), "return-exit:usize") ||
+          !hako_physical_string(yyjson_obj_get(row, "declared_type"), "usize") ||
+          !yyjson_is_true(yyjson_obj_get(row, "runtime_check")) ||
+          !yyjson_is_false(yyjson_obj_get(row, "proof_elision")) ||
+          !hako_physical_u32(yyjson_obj_get(row, "target_bits"), &bits) ||
+          bits != sizeof(uintptr_t) * 8u ||
+          !hako_physical_u32(yyjson_obj_get(row, "min"), &min) || min != 0 ||
+          !hako_physical_u64(yyjson_obj_get(row, "max"), &max) || max != carrier_max ||
+          !(exits = yyjson_obj_get(row, "exits")) ||
+          !yyjson_is_arr(exits) || !yyjson_arr_size(exits)) return 0;
+      pos++;
+    }
+    yyjson_val* blocks = hako_physical_blocks(function);
+    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
+      yyjson_val* block = yyjson_arr_get(blocks, bi);
+      yyjson_val* terminal = yyjson_obj_get(block, "terminator");
+      yyjson_val* instruction = yyjson_obj_get(terminal, "instruction");
+      yyjson_val* checked = yyjson_obj_get(instruction, "contract_site");
+      if (!hako_physical_string(yyjson_obj_get(instruction, "op"), "return")) continue;
+      if (!exits) {
+        if (checked) return 0;
+        continue;
+      }
+      yyjson_val* exit = yyjson_arr_get(exits, exit_pos);
+      yyjson_val* source = yyjson_obj_get(exit, "source");
+      uint32_t bid, index, value;
+      uint64_t site, recorded;
+      if (!hako_physical_exact_keys(exit, exit_keys, 5) ||
+          !hako_physical_u32(yyjson_obj_get(exit, "block"), &bid) ||
+          !hako_physical_u32(yyjson_obj_get(exit, "instruction"), &index) ||
+          !hako_physical_u32(yyjson_obj_get(exit, "value"), &value) ||
+          bid != yyjson_get_uint(yyjson_obj_get(block, "id")) ||
+          index != yyjson_get_uint(yyjson_obj_get(terminal, "index")) ||
+          value != yyjson_get_uint(yyjson_obj_get(instruction, "value")) ||
+          !hako_physical_u64(checked, &site) ||
+          !hako_physical_u64(yyjson_obj_get(exit, "site"), &recorded) || site != recorded ||
+          !yyjson_is_str(source) || yyjson_get_len(source) < 3) return 0;
+      for (size_t prior = 0; prior < exit_pos; prior++) {
+        yyjson_val* seen = yyjson_obj_get(yyjson_arr_get(exits, prior), "source");
+        if (hako_physical_string(seen, yyjson_get_str(source))) return 0;
+      }
+      exit_pos++;
+    }
+    if (exits && exit_pos != yyjson_arr_size(exits)) return 0;
+  }
+  return !contracts || pos == yyjson_arr_size(contracts);
 }

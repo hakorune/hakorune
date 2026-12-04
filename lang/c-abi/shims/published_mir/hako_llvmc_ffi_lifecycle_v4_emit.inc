@@ -53,18 +53,7 @@ static int lv4_bare_tagged_fault_recordable(const hako_lv4_block* block, size_t 
   return block && (!block->tagged_fault_with_cleanup || !block->tagged_fault_with_cleanup[row]);
 }
 
-/* Shared bare/Invoke usize check. The caller owns the exact Fault edge. */
-static void lv4_emit_usize_field_range(FILE* f, uint32_t b, size_t ri,
-    uint32_t fstored, unsigned long long site, const char* fault_label) {
-          fprintf(f,
-              "  %%rc%u_%zu = icmp slt i64 %%v%u, 0\n"
-              "  br i1 %%rc%u_%zu, label %%rcf%u_%zu, label %%fst%u_%zu\nrcf%u_%zu:\n"
-              "  %%rcs%u_%zu = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 0)\n"
-              "  %%rco%u_%zu = icmp eq i32 %%rcs%u_%zu, 1\n"
-              "  br i1 %%rco%u_%zu, label %%%s, label %%invalid\nfst%u_%zu:\n",
-              b, ri, fstored, b, ri, b, ri, b, ri, b, ri, b, ri,
-              NYRT_FAULT_REASON_FIELD_RANGE_V1, site, fstored, b, ri, b, ri, b, ri, fault_label, b, ri);
-}
+#include "hako_llvmc_ffi_lifecycle_v4_numeric_emit.inc"
 
 /* A physical edge owns one LLVM predecessor even when its implementation
  * expands into several status/cleanup blocks. Native admission has no PHIs. */
@@ -482,7 +471,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
     } else if (lv4_is(term, "op", "return_fault")) {
       fprintf(f, "  br label %%fault\n");
     } else if (lv4_is(term, "op", "return")) {
-      if (!lv4_emit_return(f, in, fn, term, b, yyjson_arr_size(rows), birth, ordinary_map, ordinary)) return 0;
+      if (!lv4_emit_return(f, in, fn, fi, term, b, yyjson_arr_size(rows), birth, ordinary_map, ordinary)) return 0;
     } else {
       yyjson_val* op = yyjson_obj_get(term, "operation");
       unsigned long long site = yyjson_get_uint(yyjson_obj_get(op, "site"));

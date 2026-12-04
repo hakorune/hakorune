@@ -1,0 +1,25 @@
+box Counter {
+  value: i64
+
+  birth(value) {
+    me.value = value
+  }
+
+  amount(): usize {
+    return me.value
+  }
+}
+
+static box Main {
+  main() {
+    local zero = new Counter(0)
+    local limit = new Counter(536870911)
+    if zero.amount() != 0 {
+      return 1
+    }
+    if limit.amount() != 536870911 {
+      return 2
+    }
+    return 0
+  }
+}

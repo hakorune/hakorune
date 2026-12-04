@@ -28,6 +28,7 @@ fn refresh_builds_only_explicit_exact_numeric_return_contracts() {
     let mut dynamic = function_with_return(Some("String"));
     refresh_function_return_exit_contract(&mut dynamic);
     assert!(dynamic.metadata.return_exit_contract.is_none());
+    assert_selected_usize_target_range();
 }
 
 #[test]
@@ -54,4 +55,29 @@ fn validation_rejects_missing_extra_and_drifted_carriers() {
     assert!(validate_return_exit_contract(&function)
         .unwrap_err()
         .contains(RETURN_CONTRACT_CARRIER_DRIFT_TAG));
+}
+
+fn assert_selected_usize_target_range() {
+    use crate::mir::numeric_substrate::{
+        exact_numeric_value_from_dynamic_integer as check, ExactNumericConversionError as Error,
+        NumericResolvedWidth,
+    };
+    let contract = selected_usize_return_contract("usize").unwrap();
+    for name in ["u8", "u16", "u32", "u64", "isize"] {
+        assert!(selected_usize_return_contract(name).is_none(), "{name}");
+    }
+    for (width, last) in [
+        (NumericResolvedWidth::Bits32, i64::from(u32::MAX)),
+        (NumericResolvedWidth::Bits64, i64::MAX),
+    ] {
+        let target = NumericTarget::from_pointer_width(width).unwrap();
+        let ty = selected_usize_return_numeric_type(&contract, target).unwrap();
+        assert!(check(0, &ty).is_ok());
+        assert!(check(536_870_911, &ty).is_ok());
+        assert!(check(last, &ty).is_ok());
+        assert!(matches!(check(-1, &ty), Err(Error::NegativeToUnsigned { .. })));
+        if let Some(next) = last.checked_add(1) {
+            assert!(matches!(check(next, &ty), Err(Error::OutOfRange { .. })));
+        }
+    }
 }

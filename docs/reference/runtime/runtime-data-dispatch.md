@@ -105,7 +105,12 @@ This keeps positive immediate indices stable even when unrelated positive handle
 Related ABI note (legacy, non-runtime_data route):
 
 - `nyash.array.set_h` and `nyash.map.set_{h,hh}` keep legacy completion code `0`
-  (apply/no-op is not encoded in return code).
+(apply/no-op is not encoded in return code).
+
+Selected C checks an explicit `: usize` return after Normal cleanup. Fault
+115 (`NYRT_FAULT_REASON_RETURN_CONTRACT_VIOLATION_V1`) preserves the output
+slot and records the callee return site. The first detail identifies
+negative-to-unsigned (1), out-of-range (2), or runtime-type-mismatch (3).
 
 ## Lowering Rule (SSOT)
 
@@ -532,6 +537,7 @@ The read installs nothing, borrows nothing and ends nothing: entry order
 and the lease are untouched, so borrowed `MapBox` formals can read without
 owning the map. The compiler's `map_checked_get` op pre-initializes `out`
 to `-1` so a Fault read can never surface uninitialized stack.
+
 
 `checked_has_v1` shares scalar-read admission and writes exactly `0` or `1`
 for key absence/presence, regardless of payload kind. It establishes no class.

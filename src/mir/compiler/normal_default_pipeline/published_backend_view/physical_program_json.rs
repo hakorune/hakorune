@@ -123,6 +123,12 @@ pub(crate) fn emit_lifecycle_physical_abi_json(
 ) -> Result<String, String> {
     let mut root = emit_lifecycle_physical_program_value(input.program(), Some(input))?;
     let object = root.as_object_mut().ok_or_else(|| fault("program-root"))?;
+    if !input.usize_returns().is_empty() {
+        let functions = object.get_mut("functions").and_then(Value::as_array_mut)
+            .ok_or_else(|| fault("usize-return-functions"))?;
+        let contracts = encode_usize_returns(input, functions)?;
+        object.insert("return_contracts".into(), Value::Array(contracts));
+    }
     if let Some(rows) = input.program().dynamic_dispatch_wire_v1(input.has_program_dispatch_layouts_v1())? {
         let functions = object.get("functions").and_then(Value::as_array)
             .ok_or_else(|| fault("dynamic-dispatch-target"))?;
@@ -205,6 +211,50 @@ pub(crate) fn emit_lifecycle_physical_abi_json(
         );
     }
     serde_json::to_string(&root).map_err(|error| fault(&format!("serialize:{error}")))
+}
+
+fn encode_usize_returns(
+    input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
+    functions: &mut [Value],
+) -> Result<Vec<Value>, String> {
+    input.usize_returns().iter().map(|row| {
+        let blocks = functions.get_mut(row.function as usize)
+            .and_then(|function| function.get_mut("blocks"))
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| fault("usize-return-function"))?;
+        let exits = row.exits.iter().map(|exit| {
+            let block = blocks.iter_mut()
+                .find(|block| block["id"].as_u64() == Some(u64::from(exit.block)))
+                .ok_or_else(|| fault("usize-return-block"))?;
+            let terminal = &mut block["terminator"];
+            if terminal["index"].as_u64() != Some(u64::from(exit.instruction))
+                || terminal["instruction"]["op"] != "return"
+                || terminal["instruction"]["value"].as_u64() != Some(u64::from(exit.value.0))
+                || terminal["instruction"].get("contract_site").is_some()
+            {
+                return Err(fault("usize-return-coordinate-drift"));
+            }
+            terminal["instruction"]["contract_site"] = json!(exit.site);
+            Ok(json!({
+                "block": exit.block,
+                "instruction": exit.instruction,
+                "value": exit.value.0,
+                "source": format!("{:?}", exit.source.node().segments()),
+                "site": exit.site,
+            }))
+        }).collect::<Result<Vec<_>, String>>()?;
+        Ok(json!({
+            "function": row.function,
+            "contract_id": row.contract.contract_id,
+            "declared_type": row.contract.declared_type_name,
+            "runtime_check": row.contract.runtime_check_required,
+            "proof_elision": row.contract.proof_elision_allowed,
+            "target_bits": row.target_bits,
+            "min": row.min,
+            "max": row.max,
+            "exits": exits,
+        }))
+    }).collect()
 }
 
 fn function_ordinals(
