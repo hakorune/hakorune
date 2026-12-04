@@ -9,14 +9,41 @@ type Loan = BorrowedCompareCarrierOperandLoanV1;
 type Key = (OwnedExprSiteV1, OwnedExprSiteV1);
 type Consumers = BTreeMap<Key, (Rc<Loan>, Vec<Binding>)>;
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn record_borrowed_compare_carrier_consumers_v1<'a>(
+    /// Join the admitted source operands to the common physical Copy observations.
+    pub(in crate::mir) fn compare_carrier_observations(
+        &self,
+        owner: FunctionOwnerIdV1,
+        index: &crate::mir::builder::LocalSsaPhysicalIndexV1,
+        function: &MirFunction,
+    ) -> Result<Vec<(Rc<Loan>, Vec<Binding>)>, String> {
+        let mut observations = Vec::new();
+        for record in self.borrowed_compare_producers(owner) {
+            let MirInstruction::Compare { lhs, rhs, .. } = record.original().1 else {
+                return Err(freeze("borrowed-carrier/compare-kind"));
+            };
+            let checked = crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(function, record.value());
+            for loan in self.borrow_compare_carrier_operands_v1(record.source())? {
+                let raw = if loan.site() == record.source().operand_sites().0 { lhs } else { rhs };
+                let used = checked.as_ref()
+                    .filter(|row| raw == row.extracted && loan.entry_value() == row.tagged)
+                    .map_or(raw, |row| row.observed());
+                let copies = index.direct_copies_from(loan.value())
+                    .filter(|row| row.1.dst_value() == Some(used)).cloned().collect();
+                observations.push((Rc::new(loan), copies));
+            }
+        }
+        Ok(observations)
+    }
+
+    pub(in crate::mir) fn record_borrowed_compare_carrier_consumers_v1<T: std::borrow::Borrow<Rc<Loan>>>(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
-        observations: impl Iterator<Item = (&'a Rc<Loan>, Vec<Binding>)>,
+        observations: impl Iterator<Item = (T, Vec<Binding>)>,
     ) -> Result<(), String> {
         let mut staged = Consumers::new();
         for (loan, copies) in observations {
+            let loan = loan.borrow();
             if loan.owner() != owner
                 || staged
                     .insert(

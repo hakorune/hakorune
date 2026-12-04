@@ -36,15 +36,6 @@ fn materialize_local_inner_v1(
     builder: &mut MirBuilder, v: ValueId, kind: LocalKind, forbid_non_pure: bool,
     failure_policy: LocalSsaFailurePolicyV1,
 ) -> Result<ValueId, LocalSsaMaterializationErrorV1> {
-    if kind == LocalKind::CompareOperand
-        && builder
-            .function_state
-            .checked_compare_reuse
-            .contains_operand(&builder.function_state.local_ssa_correspondence, v)
-        && !builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v)
-    {
-        return super::checked_compare::materialize_carrier(builder, v);
-    }
     if builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v) {
         return super::checked_compare::materialize(builder, v);
     }

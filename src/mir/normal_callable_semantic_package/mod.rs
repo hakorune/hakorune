@@ -168,6 +168,7 @@ pub(crate) use model::{
 };
 pub(in crate::mir) use ordinary_new_coseal::BorrowedArraySetSourceLoanV1;
 pub(in crate::mir) use ordinary_new_coseal::BorrowedCompareCarrierOperandLoanV1;
+pub(in crate::mir) type BorrowedCompareCarriers = [Option<BorrowedCompareCarrierOperandLoanV1>; 2];
 pub(in crate::mir) use ordinary_new_coseal::BorrowedCompareIntegerLiteralMaterializationV1;
 pub(in crate::mir) use ordinary_new_coseal::BorrowedCompareMaterializationV1;
 pub(crate) use ordinary_new_coseal::CanonicalArrayFieldReadSourceV1;

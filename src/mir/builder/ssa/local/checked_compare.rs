@@ -1,6 +1,6 @@
 //! Selected checked Compare consumers reuse the same completed Bool, never replay.
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::rc::{Rc, Weak};
 
 use super::copy_type::PreparedLocalSsaPhysicalCopyTypeV1;
@@ -19,10 +19,6 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirType, ValueId};
 
 use crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState as Entry;
 
-#[path = "checked_compare_carrier.rs"]
-mod carrier;
-pub(in crate::mir::builder) use carrier::install_carriers;
-
 type Binding = (BasicBlockId, MirInstruction);
 
 /// The original source ledger owns Compare appends. LocalSSA owns their
@@ -30,7 +26,6 @@ type Binding = (BasicBlockId, MirInstruction);
 #[derive(Debug, Default)]
 pub(in crate::mir::builder) struct CheckedCompareReuseV1 {
     entry: Option<SourceEntry>,
-    carriers: carrier::CarrierReuse,
 }
 #[derive(Debug)]
 struct SourceEntry {
@@ -41,7 +36,7 @@ struct SourceEntry {
 
 impl CheckedCompareReuseV1 {
     pub(in crate::mir::builder) fn is_empty(&self) -> bool {
-        self.carriers.is_empty() && self.entry.is_none()
+        self.entry.is_none()
     }
     pub(in crate::mir::builder) fn adopt_entry(
         &mut self,
@@ -80,24 +75,6 @@ impl CheckedCompareReuseV1 {
         self.source(index, value).is_some()
     }
 
-    pub(in crate::mir::builder) fn contains_operand(
-        &self,
-        index: &LocalSsaPhysicalIndexV1,
-        value: ValueId,
-    ) -> bool {
-        self.carriers.contains(value) || self.contains(index, value)
-    }
-
-    pub(in crate::mir::builder) fn carrier_observations(
-        &self,
-    ) -> impl Iterator<
-        Item = (
-            &Rc<crate::mir::normal_callable_semantic_package::BorrowedCompareCarrierOperandLoanV1>,
-            Vec<Binding>,
-        ),
-    > {
-        self.carriers.observations()
-    }
     pub(in crate::mir::builder) fn literal_observations<'a>(
         &self,
         index: &'a LocalSsaPhysicalIndexV1,
@@ -190,11 +167,18 @@ impl CheckedCompareReuseV1 {
             .current_function
             .as_ref()
             .ok_or_else(|| fault("function-missing"))?;
-        self.carriers.verify(builder)?;
         for record in self.literals() {
             check_entry_owner(builder, record.owner())?;
             check_type(builder, record.value(), &MirType::Integer)?;
             exact_definition(function, record.value(), record.original())?;
+            for copy in builder
+                .local_ssa_physical_correspondence_v1()
+                .direct_copies_from(record.value())
+            {
+                if let Some(value) = copy.1.dst_value() {
+                    check_type(builder, value, &MirType::Integer)?;
+                }
+            }
         }
         for record in self.producers() {
             check_owner(builder, &record)?;
@@ -324,6 +308,24 @@ pub(super) fn materialize(builder: &mut MirBuilder, value: ValueId) -> Result<Va
         .ok_or_else(|| Error::Contract(fault("definition-identity")))?;
     check_entry_owner(builder, owner).map_err(Error::Contract)?;
     check_type(builder, root, &ty).map_err(Error::Contract)?;
+    copy_in_current_block(
+        builder,
+        root,
+        value,
+        Some(&original),
+        Some(&definition),
+        LocalSsaSourceTypeEntryV1::Exact(ty),
+    )
+}
+
+fn copy_in_current_block(
+    builder: &mut MirBuilder,
+    root: ValueId,
+    value: ValueId,
+    original: Option<&Binding>,
+    definition: Option<&Binding>,
+    ty: LocalSsaSourceTypeEntryV1,
+) -> Result<ValueId, Error> {
     let consumer = builder
         .function_state
         .current_block
@@ -340,20 +342,29 @@ pub(super) fn materialize(builder: &mut MirBuilder, value: ValueId) -> Result<Va
     {
         return Err(Error::Contract(fault("consumer-closed")));
     }
-    exact_definition(function, root, &original).map_err(Error::Contract)?;
-    exact_definition(function, value, &definition).map_err(Error::Contract)?;
-    if value != root {
-        require_definition_order(function, &original, &definition).map_err(Error::Contract)?;
+    if let Some(original) = original {
+        exact_definition(function, root, original).map_err(Error::Contract)?;
+        if let Some(definition) = definition.filter(|_| value != root) {
+            require_definition_order(function, original, definition).map_err(Error::Contract)?;
+        }
     }
-    require_dominance(function, original.0, consumer).map_err(Error::Contract)?;
-    require_dominance(function, definition.0, consumer).map_err(Error::Contract)?;
-    if definition.0 == consumer {
-        // The consumer appends after existing instructions in this open block.
+    if let Some(definition) = definition {
+        exact_definition(function, value, definition).map_err(Error::Contract)?;
+    }
+    for producer in [original, definition] {
+        require_dominance(
+            function,
+            producer.map_or(function.entry_block, |row| row.0),
+            consumer,
+        )
+        .map_err(Error::Contract)?;
+    }
+    if definition.map_or(function.entry_block, |row| row.0) == consumer {
         return Ok(value);
     }
     let destination = builder.next_value_id();
     let prepared_type = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-        &LocalSsaSourceTypeEntryV1::Exact(ty),
+        &ty,
         LocalSsaMaterializationKindV1::PhysicalCopy(
             LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
         ),
@@ -385,9 +396,87 @@ pub(super) fn materialize(builder: &mut MirBuilder, value: ValueId) -> Result<Va
 #[path = "checked_compare_tests.rs"]
 mod tests;
 
-pub(super) fn materialize_carrier(
+fn verify_root(
+    function: &MirFunction,
+    loan: &crate::mir::normal_callable_semantic_package::BorrowedCompareCarrierOperandLoanV1,
+) -> Result<(), String> {
+    if function
+        .params
+        .iter()
+        .filter(|value| **value == loan.entry_value())
+        .count()
+        != 1
+        || function
+            .blocks
+            .values()
+            .flat_map(|block| block.all_instructions())
+            .any(|row| row.dst_value() == Some(loan.entry_value()))
+    {
+        return Err(fault("carrier-parameter"));
+    }
+    let mut previous: Option<&Binding> = None;
+    for copy in loan.original_copies()? {
+        let value = copy
+            .1
+            .dst_value()
+            .ok_or_else(|| fault("carrier-original-copy"))?;
+        exact_definition(function, value, copy)?;
+        if let Some(previous) = previous {
+            require_definition_order(function, previous, copy)?;
+        } else {
+            require_dominance(function, function.entry_block, copy.0)?;
+        }
+        previous = Some(copy);
+    }
+    Ok(())
+}
+
+pub(in crate::mir::builder) fn comparison_carriers(
+    builder: &MirBuilder,
+    source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
+    children: (ValueId, ValueId),
+    loans: Vec<crate::mir::normal_callable_semantic_package::BorrowedCompareCarrierOperandLoanV1>,
+) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
+    let function = builder
+        .function_state
+        .current_function
+        .as_ref()
+        .ok_or_else(|| fault("function-missing"))?;
+    let (left, right) = source.operand_sites();
+    let mut roles = [None, None];
+    for loan in loans {
+        check_entry_owner(builder, loan.owner())?;
+        let side = if loan.site() == left && loan.value() == children.0 {
+            0
+        } else if loan.site() == right && loan.value() == children.1 {
+            1
+        } else {
+            return Err(fault("carrier-child"));
+        };
+        if loan.binary() != source.site() || roles[side].is_some() {
+            return Err(fault("duplicate-carrier"));
+        }
+        verify_root(function, &loan)?;
+        roles[side] = Some(loan);
+    }
+    Ok(roles)
+}
+
+pub(super) fn copy_resolved_operand(
     builder: &mut MirBuilder,
     value: ValueId,
-) -> Result<ValueId, Error> {
-    carrier::materialize(builder, value)
+    loan: &crate::mir::normal_callable_semantic_package::BorrowedCompareCarrierOperandLoanV1,
+) -> Result<ValueId, String> {
+    if value != loan.value() {
+        return Err(fault("carrier-child"));
+    }
+    let definition = loan.original_copies()?.last();
+    let ty = LocalSsaSourceTypeEntryV1::classify(builder.function_state.type_ctx.get_type(value));
+    copy_in_current_block(builder, value, value, definition, definition, ty).map_err(|error| {
+        match error {
+            Error::Contract(message)
+            | Error::BlockCreation(message)
+            | Error::InstructionEmission(message) => message,
+        }
+    })
 }

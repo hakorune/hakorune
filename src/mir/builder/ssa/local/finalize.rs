@@ -211,10 +211,23 @@ pub fn finalize_compare(
     lhs: &mut ValueId,
     rhs: &mut ValueId,
 ) -> Result<(), String> {
+    finalize_compare_with_carriers(builder, lhs, rhs, [None, None])
+}
+
+pub(in crate::mir::builder) fn finalize_compare_with_carriers(
+    builder: &mut MirBuilder,
+    lhs: &mut ValueId,
+    rhs: &mut ValueId,
+    carriers: crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers,
+) -> Result<(), String> {
     check_non_dominating_use(builder, *lhs, "CompareOperand")?;
     check_non_dominating_use(builder, *rhs, "CompareOperand")?;
-    *lhs = try_cmp_operand(builder, *lhs)?;
-    *rhs = try_cmp_operand(builder, *rhs)?;
+    for (value, carrier) in [&mut *lhs, &mut *rhs].into_iter().zip(&carriers) {
+        *value = match carrier {
+            Some(carrier) => super::checked_compare::copy_resolved_operand(builder, *value, carrier)?,
+            None => try_cmp_operand(builder, *value)?,
+        };
+    }
     if crate::config::env::builder_local_ssa_trace() {
         if let Some(bb) = builder.function_state.current_block {
             let ring0 = crate::runtime::get_global_ring0();

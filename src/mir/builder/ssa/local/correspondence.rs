@@ -641,7 +641,7 @@ impl LocalSsaPhysicalIndexV1 {
         Ok(())
     }
 
-    pub(super) fn direct_copies_from(
+    pub(in crate::mir) fn direct_copies_from(
         &self,
         from: ValueId,
     ) -> impl Iterator<Item = &PhysicalBinding> {

@@ -283,7 +283,7 @@ where
         builder: &mut MirBuilder,
         source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         children: (ValueId, ValueId),
-    ) -> Result<(), String> {
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         self.child
             .prepare_borrowed_compare_operands_v1(builder, source, children)
     }

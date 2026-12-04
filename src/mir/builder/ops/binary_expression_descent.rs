@@ -79,8 +79,8 @@ pub(in crate::mir::builder) trait BinaryExpressionDescentPortV1:
         _builder: &mut MirBuilder,
         _source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         _children: (ValueId, ValueId),
-    ) -> Result<(), String> {
-        Ok(())
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
+        Ok([None, None])
     }
 
     fn complete_binary_source_v1(
@@ -145,7 +145,7 @@ where
         builder: &mut MirBuilder,
         source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         children: (ValueId, ValueId),
-    ) -> Result<(), String> {
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         self.prepare_borrowed_compare_operands_v1(builder, source, children)
     }
 
@@ -248,9 +248,11 @@ where
     let right_input = port.binary_right_input(input)?;
     let right = drive_legacy_expression_v1(builder, port, right_input)?;
 
-    if let Some(SelectedBinarySourceV1::Compare(source)) = &source {
-        port.prepare_binary_operands_v1(builder, source, (left, right))?;
-    }
+    let carriers = if let Some(SelectedBinarySourceV1::Compare(source)) = &source {
+        port.prepare_binary_operands_v1(builder, source, (left, right))?
+    } else {
+        [None, None]
+    };
     let mut scalar_relations = None;
     let completed = if let Some(proof) = borrowed_integer {
         super::CompletedOrdinaryBinaryV1::Comparison(
@@ -269,12 +271,13 @@ where
         let (completed, relations) = builder.build_source_scalar_with_divisor_from_values_recorded(operator, left, right, positive)?;
         scalar_relations = Some(relations);
         completed
-    } else if let Some(plan) = comparison {
+    } else if comparison.is_some() || matches!(&source, Some(SelectedBinarySourceV1::Compare(_))) {
         let op = match super::converters::convert_binary_operator(operator)? {
-            super::converters::BinaryOpType::Comparison(op) if op == plan.operator() => op,
+            super::converters::BinaryOpType::Comparison(op)
+                if comparison.is_none_or(|plan| op == plan.operator()) => op,
             _ => return Err("[freeze:contract][bool-condition/operator-kind]".into()),
         };
-        super::CompletedOrdinaryBinaryV1::Comparison(builder.build_comparison_op_recorded(op, left, right, Some(plan))?)
+        super::CompletedOrdinaryBinaryV1::Comparison(builder.build_comparison_op_recorded(op, left, right, comparison, carriers)?)
     } else {
         builder.build_binary_op_from_values_recorded(operator, left, right)?
     };

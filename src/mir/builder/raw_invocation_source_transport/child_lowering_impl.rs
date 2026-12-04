@@ -195,7 +195,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         children: (ValueId, ValueId),
-    ) -> Result<(), String> {
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
         let ledger = self
             .ordinary_new_claim_ledger
             .as_ref()
@@ -204,7 +204,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             return Err("[freeze:contract][borrowed-compare/carrier-owner]".into());
         }
         let loans = ledger.borrow_compare_carrier_operands_v1(source)?;
-        super::super::ssa::local::checked_compare::install_carriers(
+        super::super::ssa::local::checked_compare::comparison_carriers(
             builder, source, children, loans,
         )
     }
@@ -516,10 +516,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             news.record_borrowed_compare_carrier_consumers_v1(
                 state.owner(),
                 function,
-                builder
-                    .function_state
-                    .checked_compare_reuse
-                    .carrier_observations(),
+                news.compare_carrier_observations(state.owner(), builder.local_ssa_physical_correspondence_v1(), function)?.into_iter(),
             )?;
             news.record_borrowed_compare_literal_consumers_v1(
                 state.owner(),

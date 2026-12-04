@@ -204,8 +204,8 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         _builder: &mut MirBuilder,
         _source: &crate::mir::normal_callable_semantic_package::BorrowedCompareSourceLoanV1,
         _children: (ValueId, ValueId),
-    ) -> Result<(), String> {
-        Ok(())
+    ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedCompareCarriers, String> {
+        Ok([None, None])
     }
 
     fn complete_borrowed_compare_source_v1(
