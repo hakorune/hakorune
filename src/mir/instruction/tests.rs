@@ -441,7 +441,6 @@ fn test_extern_call_instruction() {
 
 #[test]
 fn map_literal_write_remaps_all_uses_without_creating_a_result() {
-    use crate::mir::builder::joinir_id_remapper::JoinIrIdRemapper;
     use crate::mir::contracts::backend_core_ops::{
         is_supported_mir_json_instruction, is_supported_vm_instruction,
         llvm_json_ops_for_instruction,
@@ -453,15 +452,12 @@ fn map_literal_write_remaps_all_uses_without_creating_a_result() {
         key: original[1],
         value: original[2],
     };
-    let mut remapper = JoinIrIdRemapper::new();
-    assert_eq!(remapper.collect_values_in_instruction(&write), original);
+    assert_eq!(write.used_values(), original);
     assert_eq!(write.dst_value(), None);
     assert_eq!(write.effects(), EffectMask::MUT.add(crate::mir::Effect::Io));
     assert!(!write.effects().is_pure());
-    for (index, value) in original.into_iter().enumerate() {
-        remapper.set_value(value, ValueId::new(101 + index as u32));
-    }
-    let remapped = remapper.remap_instruction(&write);
+    let mut remapped = write.clone();
+    remapped.rewrite_value_uses(|value| *value = ValueId::new(value.0 + 90));
     assert_eq!(
         remapped.used_values(),
         vec![ValueId::new(101), ValueId::new(102), ValueId::new(103)]

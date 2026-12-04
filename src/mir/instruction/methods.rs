@@ -460,4 +460,227 @@ impl MirInstruction {
             MirInstruction::PinnedTextOp { kind, .. } => kind.used_values(),
         }
     }
+
+    /// Rewrite value operands, preserving definitions and CFG targets.
+    pub(crate) fn rewrite_value_uses(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
+        match self {
+            MirInstruction::Invoke {
+                operation,
+                fault_frame,
+                ..
+            } => {
+                operation.rewrite_values(&mut rewrite);
+                rewrite(fault_frame);
+            }
+            MirInstruction::ReturnFault { fault_frame } => rewrite(fault_frame),
+            MirInstruction::InvokeNormalResult { .. } | MirInstruction::FaultFrameEnter { .. } => {}
+            MirInstruction::Const { .. }
+            | MirInstruction::Catch { .. }
+            | MirInstruction::Safepoint
+            | MirInstruction::CheckedCallOutEnd { .. }
+            | MirInstruction::CheckedCallOutFault { .. }
+            | MirInstruction::PinnedTextResidenceFinish { .. }
+            | MirInstruction::PinnedTextResidenceEnter { .. }
+            | MirInstruction::PinnedTextResidenceTrap { .. } => {}
+            MirInstruction::MemOp { operands, .. } => {
+                for operand in operands {
+                    rewrite(operand);
+                }
+            }
+            MirInstruction::PinnedTextOp { kind, .. } => {
+                kind.rewrite_values(&mut rewrite);
+            }
+            MirInstruction::BinOp { lhs, rhs, .. }
+            | MirInstruction::Compare { lhs, rhs, .. }
+            | MirInstruction::NullCompare { lhs, rhs, .. } => {
+                rewrite(lhs);
+                rewrite(rhs);
+            }
+            MirInstruction::UnaryOp { operand, .. }
+            | MirInstruction::Load { ptr: operand, .. }
+            | MirInstruction::StaticDataLoad { index: operand, .. }
+            | MirInstruction::FieldGet { base: operand, .. }
+            | MirInstruction::ObjectFieldGet { base: operand, .. }
+            | MirInstruction::VariantTag { value: operand, .. }
+            | MirInstruction::VariantProject { value: operand, .. }
+            | MirInstruction::TypeOp { value: operand, .. }
+            | MirInstruction::Copy { src: operand, .. }
+            | MirInstruction::CopyOwned { src: operand, .. }
+            | MirInstruction::LocalContractWrite { src: operand, .. }
+            | MirInstruction::RecordFieldContractCheck { value: operand, .. }
+            | MirInstruction::Debug { value: operand, .. }
+            | MirInstruction::Throw {
+                exception: operand, ..
+            }
+            | MirInstruction::RefNew {
+                box_val: operand, ..
+            }
+            | MirInstruction::WeakRef { value: operand, .. }
+            | MirInstruction::Barrier { ptr: operand, .. }
+            | MirInstruction::FutureNew { value: operand, .. }
+            | MirInstruction::Await {
+                future: operand, ..
+            } => rewrite(operand),
+            MirInstruction::Store { value, ptr } => {
+                rewrite(value);
+                rewrite(ptr);
+            }
+            MirInstruction::MapLiteralEntryWrite {
+                receiver,
+                key,
+                value,
+            } => {
+                rewrite(receiver);
+                rewrite(key);
+                rewrite(value);
+            }
+            MirInstruction::ArrayElementWrite {
+                receiver,
+                index,
+                value,
+                ..
+            } => {
+                rewrite(receiver);
+                if let Some(index) = index {
+                    rewrite(index);
+                }
+                rewrite(value);
+            }
+            MirInstruction::StringLength { value, .. } => value.rewrite_value(&mut rewrite),
+            MirInstruction::StringIndexOf { value, needle, .. } => {
+                value.rewrite_value(&mut rewrite);
+                needle.rewrite_value(&mut rewrite);
+            }
+            MirInstruction::StringCompare { left, right, .. } => {
+                left.rewrite_value(&mut rewrite);
+                right.rewrite_value(&mut rewrite);
+            }
+            MirInstruction::ArrayRead {
+                receiver,
+                operation,
+                ..
+            } => {
+                rewrite(receiver);
+                operation.rewrite_values(&mut rewrite);
+            }
+            MirInstruction::ArrayStateContractClaim { array, .. } => {
+                rewrite(array);
+            }
+            MirInstruction::FieldSet { base, value, .. } => {
+                rewrite(base);
+                rewrite(value);
+            }
+            MirInstruction::WeakFieldWrite { base, value, .. } => {
+                rewrite(base);
+                rewrite(value);
+            }
+            MirInstruction::VariantMake { payload, .. } => {
+                if let Some(payload) = payload {
+                    rewrite(payload);
+                }
+            }
+            MirInstruction::Call(call) => {
+                call.rewrite_value_operands(&mut rewrite);
+            }
+            MirInstruction::LegacyCallV0 {
+                func, callee, args, ..
+            } => {
+                if let Some(callee) = callee {
+                    callee.rewrite_value_operands(&mut rewrite);
+                } else {
+                    rewrite(func);
+                }
+                for arg in args {
+                    rewrite(arg);
+                }
+            }
+            MirInstruction::NewClosure { captures, me, .. } => {
+                for (_, capture) in captures {
+                    rewrite(capture);
+                }
+                if let Some(me) = me {
+                    rewrite(me);
+                }
+            }
+            MirInstruction::Branch {
+                condition,
+                then_edge_args,
+                else_edge_args,
+                ..
+            } => {
+                rewrite(condition);
+                for args in then_edge_args.iter_mut().chain(else_edge_args) {
+                    args.values.iter_mut().for_each(&mut rewrite);
+                }
+            }
+            MirInstruction::Jump { edge_args, .. } => {
+                if let Some(args) = edge_args {
+                    args.values.iter_mut().for_each(&mut rewrite);
+                }
+            }
+            MirInstruction::Return { value } => {
+                if let Some(value) = value {
+                    rewrite(value);
+                }
+            }
+            MirInstruction::CheckedCallOut {
+                receiver,
+                arguments,
+                ..
+            } => {
+                rewrite(receiver);
+                for argument in arguments {
+                    rewrite(argument);
+                }
+            }
+            MirInstruction::CheckedCallOutNormalResult { .. } => {}
+            MirInstruction::Phi { inputs, .. } => {
+                for (_, incoming_value) in inputs {
+                    rewrite(incoming_value);
+                }
+            }
+            MirInstruction::NewBox { args, .. } => {
+                for arg in args {
+                    rewrite(arg);
+                }
+            }
+            MirInstruction::RecordValuePublish { base, fields, .. } => {
+                if let Some(base) = base {
+                    rewrite(base);
+                }
+                for field in fields {
+                    rewrite(field);
+                }
+            }
+            MirInstruction::KeepAlive { values } | MirInstruction::ReleaseStrong { values } => {
+                for value in values {
+                    rewrite(value);
+                }
+            }
+            MirInstruction::DestroyOwned { value }
+            | MirInstruction::ArrayResidenceRelease { value } => rewrite(value),
+            MirInstruction::StringResidenceInstall {
+                value, replaces, ..
+            } => {
+                rewrite(value);
+                if let Some(previous) = replaces {
+                    rewrite(previous);
+                }
+            }
+            MirInstruction::FutureSet { future, value } => {
+                rewrite(future);
+                rewrite(value);
+            }
+            MirInstruction::Select {
+                cond,
+                then_val,
+                else_val,
+                ..
+            } => {
+                rewrite(cond);
+                rewrite(then_val);
+                rewrite(else_val);
+            }
+        }
+    }
 }

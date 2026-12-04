@@ -99,13 +99,13 @@ fn intrinsic_array_rejects_arguments_and_invalid_destination() {
 #[test]
 fn intrinsic_array_survives_value_remap_without_provider_name() {
     let module = intrinsic_array_module();
-    let before = module.functions["main"].blocks[&BasicBlockId::new(0)].instructions[0].clone();
-    let mut remapper = crate::mir::builder::joinir_id_remapper::JoinIrIdRemapper::new();
-    remapper.set_value(ValueId::new(0), ValueId::new(17));
+    let mut allocation =
+        module.functions["main"].blocks[&BasicBlockId::new(0)].instructions[0].clone();
+    allocation.rewrite_value_uses(|value| *value = ValueId::new(17));
     assert_eq!(
-        remapper.remap_instruction(&before),
+        allocation,
         MirInstruction::NewBox {
-            dst: ValueId::new(17),
+            dst: ValueId::new(0),
             target: crate::mir::ConstructionTarget::IntrinsicArray,
             args: vec![],
         }

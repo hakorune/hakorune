@@ -254,8 +254,6 @@ mod indexing; // indexing expression/assignment lowering
 mod weak_field_write;
 // Phase 29bq+: sealing 層中立化
 mod declaration_order; // Deterministic box-member traversal owner
-#[cfg(test)]
-pub mod joinir_id_remapper; // Reference-only JoinIR ID remapping (ValueId/BlockId translation)
 mod loop_api_impl; // CLEAN-D: LoopBuilderApi wiring kept inside builder layer
 mod mir_value_id_inventory; // Active lifecycle ValueId inventory; no remap authority
 mod module_compat_policy; // CUT0-S0-COMPAT0 ingress policy snapshot
