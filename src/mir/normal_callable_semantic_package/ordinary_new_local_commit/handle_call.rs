@@ -118,10 +118,10 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) -> Option<&LocalCallObservationV1> {
         self.local_call_where(site, |call| {
-            (call.result() == LocalCallResultClassV1::I64 ||
-                            call.result() == LocalCallResultClassV1::Bool && (call.result_source().is_none() || call.borrowed_scalar().is_some()
-                                || matches!(call.result_source(), Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Ordinary(source))
-                                    if source.result() == LocalCallResultClassV1::Bool)))
+            call.result() == LocalCallResultClassV1::I64
+                || call.result() == LocalCallResultClassV1::Bool && (call.result_source().is_none() || call.borrowed_scalar().is_some()
+                    || matches!(call.result_source(), Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Ordinary(source))
+                        if source.result() == LocalCallResultClassV1::Bool))
         })
     }
 
