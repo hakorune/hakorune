@@ -43,96 +43,54 @@ impl MemOpAccess {
     }
 }
 
-/// V0 memory fast-path operation dialect.
-///
-/// Semantic vocabulary, shape, and wire names live on this enum. Backend support
-/// remains contract-driven.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum MemOpKind {
-    AddrOf,
-    LogicalShr,
-    BitAnd,
-    Add,
-    Sub,
-    TableIndex,
-    FieldLoad,
-    FieldStore,
-    CurrentAllocOwnerId,
-    OwnerEq,
-    LocalFreePush,
-    LocalFreePop,
-    FreeHeadPush,
-    FreeHeadPop,
-    AtomicRemoteHeadPush,
-    AtomicRemoteHeadDrain,
-    DrainRemoteListToLocal,
+// The Rust variant spells the display name. Declaration order also defines ALL.
+macro_rules! memop_kinds {
+    ($($kind:ident => $wire:literal),+ $(,)?) => {
+        /// V0 memory fast-path operation dialect. Backend support is contract-driven.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub enum MemOpKind {
+            $($kind),+
+        }
+
+        impl MemOpKind {
+            pub const ALL: &'static [Self] = &[$(Self::$kind),+];
+
+            pub fn display_name(self) -> &'static str {
+                match self {
+                    $(Self::$kind => stringify!($kind)),+
+                }
+            }
+
+            pub fn as_json_name(self) -> &'static str {
+                match self {
+                    $(Self::$kind => $wire),+
+                }
+            }
+        }
+    };
+}
+
+memop_kinds! {
+    AddrOf => "addr_of",
+    LogicalShr => "logical_shr",
+    BitAnd => "bit_and",
+    Add => "add",
+    Sub => "sub",
+    TableIndex => "table_index",
+    FieldLoad => "field_load",
+    FieldStore => "field_store",
+    CurrentAllocOwnerId => "current_alloc_owner_id",
+    OwnerEq => "owner_eq",
+    LocalFreePush => "local_free_push",
+    LocalFreePop => "local_free_pop",
+    FreeHeadPush => "free_head_push",
+    FreeHeadPop => "free_head_pop",
+    AtomicRemoteHeadPush => "atomic_remote_head_push",
+    AtomicRemoteHeadDrain => "atomic_remote_head_drain",
+    DrainRemoteListToLocal => "drain_remote_list_to_local",
 }
 
 impl MemOpKind {
-    pub const ALL: &'static [Self] = &[
-        Self::AddrOf,
-        Self::LogicalShr,
-        Self::BitAnd,
-        Self::Add,
-        Self::Sub,
-        Self::TableIndex,
-        Self::FieldLoad,
-        Self::FieldStore,
-        Self::CurrentAllocOwnerId,
-        Self::OwnerEq,
-        Self::LocalFreePush,
-        Self::LocalFreePop,
-        Self::FreeHeadPush,
-        Self::FreeHeadPop,
-        Self::AtomicRemoteHeadPush,
-        Self::AtomicRemoteHeadDrain,
-        Self::DrainRemoteListToLocal,
-    ];
-
-    pub fn display_name(self) -> &'static str {
-        match self {
-            Self::AddrOf => "AddrOf",
-            Self::LogicalShr => "LogicalShr",
-            Self::BitAnd => "BitAnd",
-            Self::Add => "Add",
-            Self::Sub => "Sub",
-            Self::TableIndex => "TableIndex",
-            Self::FieldLoad => "FieldLoad",
-            Self::FieldStore => "FieldStore",
-            Self::CurrentAllocOwnerId => "CurrentAllocOwnerId",
-            Self::OwnerEq => "OwnerEq",
-            Self::LocalFreePush => "LocalFreePush",
-            Self::LocalFreePop => "LocalFreePop",
-            Self::FreeHeadPush => "FreeHeadPush",
-            Self::FreeHeadPop => "FreeHeadPop",
-            Self::AtomicRemoteHeadPush => "AtomicRemoteHeadPush",
-            Self::AtomicRemoteHeadDrain => "AtomicRemoteHeadDrain",
-            Self::DrainRemoteListToLocal => "DrainRemoteListToLocal",
-        }
-    }
-
-    pub fn as_json_name(self) -> &'static str {
-        match self {
-            Self::AddrOf => "addr_of",
-            Self::LogicalShr => "logical_shr",
-            Self::BitAnd => "bit_and",
-            Self::Add => "add",
-            Self::Sub => "sub",
-            Self::TableIndex => "table_index",
-            Self::FieldLoad => "field_load",
-            Self::FieldStore => "field_store",
-            Self::CurrentAllocOwnerId => "current_alloc_owner_id",
-            Self::OwnerEq => "owner_eq",
-            Self::LocalFreePush => "local_free_push",
-            Self::LocalFreePop => "local_free_pop",
-            Self::FreeHeadPush => "free_head_push",
-            Self::FreeHeadPop => "free_head_pop",
-            Self::AtomicRemoteHeadPush => "atomic_remote_head_push",
-            Self::AtomicRemoteHeadDrain => "atomic_remote_head_drain",
-            Self::DrainRemoteListToLocal => "drain_remote_list_to_local",
-        }
-    }
-
     pub fn has_destination(self) -> bool {
         !matches!(
             self,
