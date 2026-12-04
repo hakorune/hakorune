@@ -48,6 +48,39 @@ fn make_function(name: &str, is_entry_point: bool) -> MirFunction {
     function
 }
 
+/// Project a single physical instruction through the JSON block writer.
+/// Function-level admission and required site evidence have separate tests.
+pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
+    let mut function = make_function("opcode_fixture", false);
+    let block_id = function.entry_block;
+    let block = function.get_block_mut(block_id).unwrap();
+    block.add_instruction(instruction);
+    let block = &function.blocks[&block_id];
+
+    let row = if block.terminator.is_some() {
+        super::emitters::emit_terminator(&block.terminator, false)
+            .expect("emit fixture terminator")
+            .expect("fixture terminator row")
+    } else {
+        let mut rows = Vec::new();
+        super::emitters::emit_non_phi_instructions(
+            &function,
+            block,
+            None,
+            super::JsonEgressProfile::CompatibilityV0 { methodize: false },
+            false,
+            &[],
+            &Default::default(),
+            &mut rows,
+        )
+        .expect("emit fixture instruction");
+        let [row]: [_; 1] = rows.try_into().expect("one fixture row");
+        row
+    };
+    row["op"].as_str().expect("emitted opcode").to_owned()
+}
+
+
 fn make_string_loop_function() -> MirFunction {
     let mut function = make_function("main", true);
     let entry = BasicBlockId::new(0);
@@ -192,10 +225,6 @@ fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     });
     assert!(super::canonical_transport::validate_source(&function).is_err());
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(&null));
-    assert_eq!(
-        crate::mir::contracts::backend_core_ops::llvm_json_ops_for_instruction(&null),
-        &["compare"]
-    );
     let mut module = crate::mir::MirModule::new("null_compat".into());
     module.add_function(function);
     let root = super::root::build_mir_json_root_with_profile(

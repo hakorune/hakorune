@@ -5,6 +5,7 @@
 use super::super::{EffectMask, ValueId};
 use super::MirInstruction;
 use crate::mir::types::{BinaryOp, ConstValue};
+use crate::runner::mir_json_emit::emitted_fixture_op;
 
 #[test]
 fn test_const_instruction() {
@@ -83,10 +84,9 @@ fn pinned_text_op_is_read_typed_and_transport_only() {
         "PinnedTextOp"
     );
     assert!(crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(&inst));
-    assert_eq!(
-        crate::mir::contracts::backend_core_ops::llvm_json_ops_for_instruction(&inst),
-        &[] as &[&str]
-    );
+    let op = emitted_fixture_op(inst);
+    assert_eq!(op, "pinned_text_op");
+    assert!(!crate::mir::contracts::backend_core_ops::is_supported_llvm_json_op(&op));
     assert!(table.verify_census(&[(plan, kind)]).is_ok());
 }
 
@@ -442,8 +442,7 @@ fn test_extern_call_instruction() {
 #[test]
 fn map_literal_write_remaps_all_uses_without_creating_a_result() {
     use crate::mir::contracts::backend_core_ops::{
-        is_supported_mir_json_instruction, is_supported_vm_instruction,
-        llvm_json_ops_for_instruction,
+        is_supported_llvm_json_op, is_supported_mir_json_instruction, is_supported_vm_instruction,
     };
 
     let original = [ValueId::new(11), ValueId::new(12), ValueId::new(13)];
@@ -467,5 +466,7 @@ fn map_literal_write_remaps_all_uses_without_creating_a_result() {
     // Step1 permits transport, but does not claim an executable consumer.
     assert!(is_supported_mir_json_instruction(&write));
     assert!(!is_supported_vm_instruction(&write));
-    assert!(llvm_json_ops_for_instruction(&write).is_empty());
+    let op = emitted_fixture_op(write);
+    assert_eq!(op, "map_literal_entry_write");
+    assert!(!is_supported_llvm_json_op(&op));
 }

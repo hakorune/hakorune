@@ -33,6 +33,8 @@ mod route_json;
 mod route_metadata;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::emitted_fixture_op;
 mod typed_array_contracts;
 mod weak_field_contracts;
 
