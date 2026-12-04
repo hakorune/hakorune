@@ -19,6 +19,9 @@ measurement evidence only; it does not replace the process allocator.
 --runtime-config empty runs the exact EXE from a generated working directory
 containing an empty nyash.toml [libraries] profile. It is diagnostic-only and
 does not change default NyRT behavior.
+
+The runner prepares its toolchain in CARGO_TARGET_DIR (default: repo target).
+HAKO_EXE_MEMORY_PROFILE selects the Cargo profile (default: release).
 USAGE
 }
 
@@ -91,11 +94,30 @@ if [ "$OPERATION_REPEAT" -lt 1 ]; then
   exit 2
 fi
 
-if [ ! -x "$ROOT_DIR/target/release/hakorune" ] || [ ! -x "$ROOT_DIR/target/release/ny-llvmc" ]; then
-  cargo build --release --bin hakorune --bin ny-llvmc
+profile="${HAKO_EXE_MEMORY_PROFILE:-release}"
+target_dir="$(realpath -m -- "${CARGO_TARGET_DIR:-$ROOT_DIR/target}")"
+artifact_dir="$target_dir/$profile"
+if [[ "$profile" == dev ]]; then
+  artifact_dir="$target_dir/debug"
+fi
+revision="$(git -C "$ROOT_DIR" rev-parse HEAD)"
+cargo_args=(build --manifest-path "$ROOT_DIR/Cargo.toml" --target-dir "$target_dir" --profile "$profile" --jobs 1)
+(
+  cd "$ROOT_DIR"
+  cargo "${cargo_args[@]}" -p nyash-rust --bin hakorune >&2
+  cargo "${cargo_args[@]}" -p nyash-llvm-compiler --bin ny-llvmc >&2
+  cargo "${cargo_args[@]}" -p nyash_kernel >&2
+)
+hakorune="$artifact_dir/hakorune"
+ny_llvmc="$artifact_dir/ny-llvmc"
+kernel="$artifact_dir/libnyash_kernel.a"
+ffi="$(bash "$ROOT_DIR/tools/build_hako_llvmc_ffi.sh" --out-dir "$artifact_dir/hako-llvmc-ffi")"
+if [[ "$(git -C "$ROOT_DIR" rev-parse HEAD)" != "$revision" ]]; then
+  echo "[hako-exe-memory-runner] ERROR: checkout changed during toolchain build" >&2
+  exit 2
 fi
 
-tmp_dir="$(mktemp -d /tmp/hakorune_hako_exe_memory_runner.XXXXXX)"
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/hakorune_hako_exe_memory_runner.XXXXXX")"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/app.mir.json"
@@ -104,6 +126,15 @@ run_out="$tmp_dir/run.out"
 run_err="$tmp_dir/run.err"
 time_out="$tmp_dir/time.out"
 tmp_report="$tmp_dir/report.out"
+toolchain_report="$tmp_dir/toolchain.out"
+{
+  printf 'toolchain_git_revision=%s\ntoolchain_cargo_profile=%s\n' "$revision" "$profile"
+  for artifact in hakorune ny_llvmc kernel ffi; do
+    path="${!artifact}"
+    hash="$(sha256sum -- "$path")"
+    printf 'toolchain_%s_path=%s\ntoolchain_%s_sha256=%s\n' "$artifact" "$path" "$artifact" "${hash%% *}"
+  done
+} >"$toolchain_report"
 run_cwd="$ROOT_DIR"
 if [ "$RUNTIME_CONFIG" = "empty" ]; then
   run_cwd="$tmp_dir/runtime-empty-config"
@@ -115,10 +146,12 @@ fi
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "$ROOT_DIR/target/release/hakorune" --backend mir --emit-mir-json "$mir_json" "$APP" >/dev/null
+  "$hakorune" --backend mir --emit-mir-json "$mir_json" "$APP" >/dev/null
 
 python3 "$ROOT_DIR/tools/checks/pure_first_route_preflight.py" "$mir_json" >/dev/null
 
+NYASH_ROOT="$ROOT_DIR" NYASH_BIN="$hakorune" NYASH_NY_LLVM_COMPILER="$ny_llvmc" \
+NYASH_EMIT_EXE_NYRT="$artifact_dir" HAKO_AOT_FFI_LIB="$ffi" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
   "$ROOT_DIR/tools/selfhost/selfhost_build.sh" --mir-in "$mir_json" --exe "$exe_out" >/dev/null
 
@@ -333,6 +366,7 @@ print("global_allocator_installed=0")
 print("summary=ok" if rc == 0 and summary_ok == 1 and peak_rss > 0 else "summary=fail")
 PY
 
+cat "$toolchain_report" >>"$tmp_report"
 mv "$tmp_report" "$OUT_FILE"
 cat "$OUT_FILE"
 

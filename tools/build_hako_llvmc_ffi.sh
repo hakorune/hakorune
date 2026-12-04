@@ -3,6 +3,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="$ROOT/target/release"
+if [[ "${1:-}" == --out-dir ]]; then
+  if [[ "$#" != 2 || -z "$2" ]]; then
+    echo "usage: $0 [--out-dir DIR]" >&2
+    exit 2
+  fi
+  OUT_DIR="$2"
+  # In this mode stdout is the artifact path for the caller.
+  exec 3>&1 1>&2
+fi
 SRC_DIR="$ROOT/lang/c-abi/shims"
 LOCK_DIR="$ROOT/target/perf_state/locks"
 LOCK_FILE="$LOCK_DIR/hako_llvmc_ffi.build.lock"
@@ -31,6 +40,8 @@ elif [[ "$uname_s" == MINGW* || "$uname_s" == MSYS* || "$uname_s" == CYGWIN* || 
   pic_flags=()
 fi
 out_path="$OUT_DIR/$out_name"
+tmp_dir="$(mktemp -d "$OUT_DIR/.hako-llvmc-ffi.XXXXXX")"
+trap 'rm -rf "$tmp_dir"' EXIT
 
 echo "[build] cc=$cc_cmd"
 echo "[build] target=$uname_s"
@@ -41,10 +52,14 @@ YYJSON_DIR="$ROOT/plugins/nyash-json-plugin/c/yyjson"
 "$cc_cmd" "${pic_flags[@]}" "$link_mode" \
   -I"$YYJSON_DIR" \
   ${extra_linker_flag:+$extra_linker_flag} \
-  -o "$out_path" \
+  -o "$tmp_dir/$out_name" \
   "$SRC_DIR/hako_llvmc_ffi.c" \
   "$SRC_DIR/hako_aot.c" \
   "$SRC_DIR/hako_json_v1.c" \
   "$YYJSON_DIR/yyjson.c"
 
+mv -f -- "$tmp_dir/$out_name" "$out_path"
 echo "[build] done: $out_path"
+if [[ "${1:-}" == --out-dir ]]; then
+  printf '%s\n' "$out_path" >&3
+fi
