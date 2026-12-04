@@ -20,12 +20,25 @@ impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn has_next_constructor_call_v1(
         &self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     ) -> Result<bool, String> {
-        let ConstructionState::Selected { steps, next_step, completed, .. } = &self.construction else { return Ok(false); };
-        if !steps.iter().any(|step| matches!(step, ConstructionSourceStepV1::StoredChildCall(call) if call.site() == site)) {
+        let ConstructionState::Selected {
+            steps,
+            next_step,
+            completed,
+            ..
+        } = &self.construction
+        else {
+            return Ok(false);
+        };
+        if !steps
+            .iter()
+            .any(|step| matches!(step, ConstructionSourceStepV1::Call(call) if call.site() == site))
+        {
             return Ok(false);
         }
-        if *completed || site.owner() != self.owner
-            || !matches!(steps.get(*next_step), Some(ConstructionSourceStepV1::StoredChildCall(call)) if call.site() == site) {
+        if *completed
+            || site.owner() != self.owner
+            || !matches!(steps.get(*next_step), Some(ConstructionSourceStepV1::Call(call)) if call.site() == site)
+        {
             return Err(fault("call-step-order"));
         }
         Ok(true)
@@ -38,26 +51,41 @@ impl CallableSemanticLoweringState {
         if !self.has_next_constructor_call_v1(row.call_site())? { return Err(fault("call-unselected")); }
         let loan = ledger.constructor_unit_call_source_v1(&row)?.ok_or_else(|| fault("call-source-missing"))?;
         let (index, source, frame, tail) = match &self.construction {
-            ConstructionState::Selected { steps, next_step, frame: Some((frame, tail)), stores, .. } => {
-                let Some(ConstructionSourceStepV1::StoredChildCall(source)) = steps.get(*next_step) else { return Err(fault("call-step-kind")); };
+            ConstructionState::Selected {
+                steps,
+                next_step,
+                frame: Some((frame, tail)),
+                stores,
+                ..
+            } => {
+                let Some(ConstructionSourceStepV1::Call(source)) = steps.get(*next_step) else {
+                    return Err(fault("call-step-kind"));
+                };
                 if loan.call() != source || self.receiver != Some(source.receiver_binding())
                     || steps[..*next_step].iter().any(|step| match step {
                         ConstructionSourceStepV1::Store(site) => !stores.get(site)
                             .is_some_and(|store| matches!(store.progress, StoreProgress::Emitted { .. })),
-                        ConstructionSourceStepV1::StoredChildCall(_) => false,
+                        ConstructionSourceStepV1::Call(_) => false,
                     })
-                    || !stores.values().any(|store| store.field == source.field()
+                    || source.stored_child().is_some_and(|(field, child, _)| !stores.values().any(|store| store.field == field
                         && matches!(store.progress, StoreProgress::Emitted { .. })
-                        && matches!(&store.rhs, ConstructionStoreRhsV1::ProviderConstruction { object: Some(child), .. } if child.object() == source.child())) {
+                        && matches!(&store.rhs, ConstructionStoreRhsV1::ProviderConstruction { object: Some(actual), .. } if actual.object() == child))) {
                     return Err(fault("call-receiver-not-committed"));
                 }
                 (*next_step, source.clone(), *frame, *tail)
             }
             _ => return Err(fault("call-frame-or-state")),
         };
-        let (binding, _, field, child) = row.source_target().stored_receiver().ok_or_else(|| fault("call-receiver-kind"))?;
-        if binding != source.receiver_binding() || field != source.field() || child != source.child() {
-            return Err(fault("call-receiver-drift"));
+        let binding = source.receiver_binding();
+        match source.stored_child() {
+            Some((field, child, _))
+                if !matches!(row.source_target().stored_receiver(),
+                Some((actual, _, f, c)) if actual == binding && f == field && c == child) =>
+            {
+                return Err(fault("call-receiver-drift"))
+            }
+            None if row.receiver_binding()? != binding => return Err(fault("call-receiver-drift")),
+            _ => {}
         }
         let base = self.value_for_exact_binding(self.owner, binding).map_err(|error| error.to_string())?;
         let discharge = super::fault_cleanup::emit_discharge(builder, source.fault_discharge(), base, frame, tail)?;
@@ -81,8 +109,12 @@ impl ConstructionCallEmissionV1 {
         &self, function: &MirFunction, step: &ConstructionSourceStepV1,
         frame: Option<(ValueId, BasicBlockId)>,
     ) -> Result<(BasicBlockId, BasicBlockId), String> {
-        let ConstructionSourceStepV1::StoredChildCall(source) = step else { return Err(fault("call-step-kind")); };
-        if self.packet.call_site() != source.site() || self.discharge_fields.as_ref() != source.fault_discharge() {
+        let ConstructionSourceStepV1::Call(source) = step else {
+            return Err(fault("call-step-kind"));
+        };
+        if self.packet.call_site() != source.site()
+            || self.discharge_fields.as_ref() != source.fault_discharge()
+        {
             return Err(fault("call-source-drift"));
         }
         self.packet.validate_recorded(&self.bindings)?;
@@ -91,9 +123,30 @@ impl ConstructionCallEmissionV1 {
                 return Err(fault("call-binding-drift"));
             }
         }
-        let (origin, MirInstruction::Invoke { normal_landing, fault_landing, fault_frame,
-            operation: crate::mir::instruction::InvokeOperation::Call { result: crate::mir::instruction::InvokeCallResultKind::Unit, .. } }) = self.packet.invoke_binding()
-            else { return Err(fault("call-invoke-drift")); };
+        let (
+            origin,
+            MirInstruction::Invoke {
+                normal_landing,
+                fault_landing,
+                fault_frame,
+                operation:
+                    crate::mir::instruction::InvokeOperation::Call {
+                        call,
+                        result: crate::mir::instruction::InvokeCallResultKind::Unit,
+                    },
+            },
+        ) = self.packet.invoke_binding()
+        else {
+            return Err(fault("call-invoke-drift"));
+        };
+        if let Some((expected, _, _)) = source.parent_target() {
+            if !call.args.is_empty()
+                || !matches!(&call.callee,
+                crate::mir::Callee::SameModuleInstance { key, receiver } if key == expected && *receiver == self.base)
+            {
+                return Err(fault("call-parent-target-or-receiver"));
+            }
+        }
         if !frame.is_some_and(|(id, tail)| id == *fault_frame
             && super::validation::field_discharge_chain(function, self.discharge, &self.discharge_fields, self.base, frame) == Some(tail))
             || *fault_landing != self.discharge {

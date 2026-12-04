@@ -237,7 +237,10 @@ fn is_receiver_binding(function: &VerifiedResolvedFunctionV1, binding: BindingRe
 
 /// Original binding identity is usable only when the sealed source records no
 /// rebind. This conservative proof does not infer assignment ordering.
-pub(super) fn binding_is_unrebound(function: &VerifiedResolvedFunctionV1, binding: BindingRefV1) -> bool {
+pub(in crate::mir::normal_callable_semantic_package) fn binding_is_unrebound(
+    function: &VerifiedResolvedFunctionV1,
+    binding: BindingRefV1,
+) -> bool {
     !function.assignment_targets().any(|(_, target)| {
         matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
     })

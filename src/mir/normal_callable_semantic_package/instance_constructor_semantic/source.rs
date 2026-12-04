@@ -147,6 +147,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                 let object = object_sources.iter().find(|(own, _)| own.same_source_as(&box_source))
                     .map(|(_, id)| *id).ok_or(InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?;
                 let mut nullable_initialization = None;
+                let mut pending_self_call = None;
                 let birth_completion = if kind == ConstructorSourceKindV1::Birth {
                     let shape = constructor_shapes
                         .get(root)
@@ -159,8 +160,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                             &box_source, object, declaration, function, shape, &receiver, &object_sources))
                         .map_err(|_| InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?
                         .map_err(|_issue| InstanceConstructorSemanticBatchIssueV1::NullableInitialization { _issue })?;
-                    receiver.verify_non_escape()
-                        .map_err(|_issue| InstanceConstructorSemanticBatchIssueV1::ReceiverNonEscape { _issue })?;
                     let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
                         declaration,
                         &forest,
@@ -171,6 +170,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                             _error: format!("{error:?}"),
                         }
                     })?;
+                    pending_self_call = self_call::PendingBirthSelfCallV1::capture(input, shape, &receiver);
+                    receiver.verify_with_pending_receiver(pending_self_call.as_ref().map(|call| call.receiver_site()))
+                        .map_err(|_issue| InstanceConstructorSemanticBatchIssueV1::ReceiverNonEscape { _issue })?;
                     Some(verify_function_completion_v1(input).map_err(|_issue| {
                         InstanceConstructorSemanticBatchIssueV1::Completion { _issue }
                     })?)
@@ -212,6 +214,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                     body_shapes: constructor_shapes,
                     nullable_initialization,
                     birth_completion,
+                    pending_self_call,
                 });
             }
             if !body_shapes.is_empty() {

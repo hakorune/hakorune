@@ -212,7 +212,12 @@ impl ConstructionState {
             } => Err(fault("completion-missing")),
             Self::Selected { steps, next_step, stores, calls, .. } => {
                 self.validate_step_coverage()?;
-                if calls.len() != steps.iter().filter(|step| matches!(step, ConstructionSourceStepV1::StoredChildCall(_))).count() {
+                if calls.len()
+                    != steps
+                        .iter()
+                        .filter(|step| matches!(step, ConstructionSourceStepV1::Call(_)))
+                        .count()
+                {
                     return Err(fault("step-call-unconsumed"));
                 }
                 if *next_step != steps.len() { return Err(fault("step-residual")); }
@@ -287,10 +292,14 @@ impl CallableSemanticLoweringState {
         {
             return Err(fault("source-or-cleanup-contract"));
         }
-        let original_stores: Vec<_> = plan.steps().iter().filter_map(|step| match step {
-            ConstructionSourceStepV1::Store(site) => Some(site),
-            ConstructionSourceStepV1::StoredChildCall(_) => None,
-        }).collect();
+        let original_stores: Vec<_> = plan
+            .steps()
+            .iter()
+            .filter_map(|step| match step {
+                ConstructionSourceStepV1::Store(site) => Some(site),
+                ConstructionSourceStepV1::Call(_) => None,
+            })
+            .collect();
         if original_stores.len() != plan.stores().len()
             || original_stores.iter().zip(plan.stores()).any(|(site, store)|
                 **site != store.key()) {

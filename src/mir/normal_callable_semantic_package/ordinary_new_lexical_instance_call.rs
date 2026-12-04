@@ -44,6 +44,7 @@ pub(crate) enum LexicalInstanceCallReceiverV1 {
     /// Object local acquisition rows route lifecycle groups through the same
     /// receiver-call owner and retain their original input/result packet.
     SelfReceiver(BindingRefV1),
+    ConstructionParent(super::super::instance_construction::ConstructionCallSourceLoanV1),
     StoredOwnedChild {
         parent_binding: BindingRefV1,
         parent_site: SourceExprSiteV1,

@@ -539,6 +539,12 @@ impl VerifiedResolvedCallableSemanticDeclarationRefV1<'_> {
         self.row.mode
     }
 
+    pub(crate) const fn receiver_transfer(
+        self,
+    ) -> crate::parser::callable_parameter_source::ParserTransferKindV1 {
+        self.row.receiver_transfer
+    }
+
     pub(crate) const fn parameter_count(self) -> u32 {
         self.row.parameter_count
     }

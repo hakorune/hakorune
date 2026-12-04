@@ -168,7 +168,10 @@ impl ConstructionStoreV1 {
 #[path = "instance_construction_body.rs"]
 mod body;
 use body::ConstructionFieldSourceV1;
-pub(crate) use body::{ConstructionChildCallSourceLoanV1, ConstructionCompletionV1, ConstructionSourceStructureV1, ConstructionSourceStepV1};
+pub(crate) use body::{
+    ConstructionCallSourceLoanV1, ConstructionCompletionV1, ConstructionSourceStepV1,
+    ConstructionSourceStructureV1,
+};
 use std::rc::Rc;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -248,6 +251,7 @@ pub(super) fn issue_construction_source_v1(
     )],
     definitions: &[crate::mir::function::CanonicalObjectDefinitionV1],
     nullable_initialization: Option<&Rc<super::instance_constructor_initialization::NullableConstructionInitializationV1>>,
+    parent_call: Option<&super::instance_constructor_semantic::VerifiedBirthSelfCallV1>,
 ) -> ConstructionSourceEligibilityV1 {
     use ConstructionUnavailableV1 as U;
     // Parser normalization moves declared defaults into Birth stores. The
@@ -419,15 +423,22 @@ pub(super) fn issue_construction_source_v1(
             continue;
         }
         if matches!(statement.node(), ASTNode::MethodCall { .. }) {
-            let call = body::capture_child_call_source_v1(
-                input, shape, *receiver, object_id, fields, field_decls,
-                &stores, statement.site(),
+            let call = body::capture_ordered_call_source_v1(
+                input,
+                shape,
+                *receiver,
+                object_id,
+                fields,
+                field_decls,
+                &stores,
+                statement.site(),
+                parent_call,
             )?;
             // Retain the complete original call subtree as a source request.
             // No expression in it is executable merely from this coverage.
             expressions.extend(function.expression_sites().filter(|site|
                 site.node().segments().starts_with(statement.site().node().segments())).cloned());
-            steps.push(ConstructionSourceStepV1::StoredChildCall(call));
+            steps.push(ConstructionSourceStepV1::Call(call));
             continue;
         }
         let ASTNode::Assignment { .. } = statement.node() else {

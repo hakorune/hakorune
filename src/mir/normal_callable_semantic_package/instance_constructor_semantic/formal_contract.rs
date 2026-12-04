@@ -230,7 +230,7 @@ fn classify_uses(
     };
     // Child-call argument uses are not covered by the store census. Preserve
     // their refusal until that same source owner closes the complete use set.
-    if source.steps().iter().any(|step| matches!(step, ConstructionSourceStepV1::StoredChildCall(_))) {
+    if source.steps().iter().any(|step| matches!(step, ConstructionSourceStepV1::Call(call) if call.stored_child().is_some())) {
         return BirthFormalUseCoverageV1::UncoveredSelectedBody;
     }
     let mut scalar_sites = Vec::new();

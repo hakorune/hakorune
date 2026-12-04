@@ -24,22 +24,39 @@ pub(in crate::mir) enum BirthReceiverNonEscapeIssueV1 {
 #[derive(Debug)]
 pub(super) struct BirthReceiverUsesV1 {
     receiver: BindingRefV1,
+    aliases: BTreeSet<BindingRefV1>,
     occurrences: BTreeSet<SourceExprSiteV1>,
     admitted: BTreeSet<SourceExprSiteV1>,
     captures: Vec<BindingRefV1>,
 }
 impl BirthReceiverUsesV1 {
     pub(super) fn receiver(&self) -> BindingRefV1 { self.receiver }
+    pub(super) fn is_receiver_binding(&self, binding: BindingRefV1) -> bool {
+        self.aliases.contains(&binding)
+    }
+
     pub(super) fn is_receiver(&self, site: &SourceExprSiteV1) -> bool { self.occurrences.contains(site) }
     pub(super) fn unproven_uses(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
         self.occurrences.difference(&self.admitted)
     }
     pub(super) fn verify_non_escape(&self) -> Result<(), BirthReceiverNonEscapeIssueV1> {
+        self.verify_with_pending_receiver(None)
+    }
+
+    pub(super) fn verify_with_pending_receiver(
+        &self,
+        pending_receiver: Option<&SourceExprSiteV1>,
+    ) -> Result<(), BirthReceiverNonEscapeIssueV1> {
         if let Some(binding) = self.captures.first() {
             return Err(BirthReceiverNonEscapeIssueV1::Capture { _binding: *binding });
         }
-        if let Some(site) = self.unproven_uses().next() {
-            return Err(BirthReceiverNonEscapeIssueV1::UnprovenUse { _site: site.clone() });
+        if let Some(site) = self
+            .unproven_uses()
+            .find(|site| Some(*site) != pending_receiver)
+        {
+            return Err(BirthReceiverNonEscapeIssueV1::UnprovenUse {
+                _site: site.clone(),
+            });
         }
         Ok(())
     }
@@ -138,7 +155,13 @@ pub(super) fn capture_receiver_uses_v1(
             admitted.insert(object.clone());
         }
     }
-    Ok(BirthReceiverUsesV1 { receiver: *receiver, occurrences, admitted, captures })
+    Ok(BirthReceiverUsesV1 {
+        receiver: *receiver,
+        aliases,
+        occurrences,
+        admitted,
+        captures,
+    })
 }
 
 fn is_local(function: &VerifiedResolvedFunctionV1, binding: BindingRefV1) -> bool {

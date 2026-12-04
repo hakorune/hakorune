@@ -1,25 +1,38 @@
 //! Original ordered construction structure, distinct from execution eligibility.
 //! The same semantic row retains this source while unqualified calls stay closed.
 use super::*;
-use crate::mir::resolved_semantics::SourceStmtSiteV1;
 use crate::mir::function::TypedObjectFieldStorage;
+use crate::mir::resolved_semantics::SourceStmtSiteV1;
+use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ConstructionSourceStepV1 {
     Store(ConstructionInitKeyV1),
-    StoredChildCall(ConstructionChildCallSourceV1),
+    Call(ConstructionCallSourceV1),
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ConstructionChildCallSourceV1 {
+pub(crate) struct ConstructionCallSourceV1 {
     pub(super) site: OwnedExprSiteV1,
     pub(super) receiver_site: SourceExprSiteV1,
     pub(super) receiver_binding: BindingRefV1,
-    pub(super) field: CanonicalFieldRefV1,
-    pub(super) child: CanonicalObjectIdV1,
-    pub(super) class: Box<str>,
+    receiver: ConstructionCallReceiverV1,
     pub(super) arguments: Box<[SourceExprSiteV1]>,
     pub(super) fault_discharge: Box<[OwnedFieldChildV1]>,
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ConstructionCallReceiverV1 {
+    StoredChild {
+        field: CanonicalFieldRefV1,
+        child: CanonicalObjectIdV1,
+        class: Box<str>,
+    },
+    UnpublishedParent {
+        key: CanonicalSameModuleCallableKeyV1,
+        slot: u32,
+        callee: FunctionOwnerIdV1,
+    },
+}
+
 /// New completion and field readiness are distinct source obligations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ConstructionCompletionV1 {
@@ -100,17 +113,40 @@ impl ConstructionSourceStructureV1 {
                 Err(ConstructionUnavailableV1::InitializationContractMissing),
         }
     }
-    pub(crate) fn child_call_source_v1(self: &Rc<Self>, site: &OwnedExprSiteV1) -> Result<Option<ConstructionChildCallSourceLoanV1>, String> {
-        let mut matching = self.steps.iter().enumerate().filter_map(|(index, step)| match step {
-            ConstructionSourceStepV1::StoredChildCall(call) if &call.site == site => Some(index),
-            _ => None,
-        });
-        let Some(index) = matching.next() else { return Ok(None); };
-        if matching.next().is_some() || self.constructor.as_ref().map(|(_, owner)| *owner) != Some(site.owner()) {
+    pub(crate) fn ordered_call_source_v1(
+        self: &Rc<Self>,
+        site: &OwnedExprSiteV1,
+    ) -> Result<Option<ConstructionCallSourceLoanV1>, String> {
+        let mut matching = self
+            .steps
+            .iter()
+            .enumerate()
+            .filter_map(|(index, step)| match step {
+                ConstructionSourceStepV1::Call(call) if &call.site == site => Some(index),
+                _ => None,
+            });
+        let Some(index) = matching.next() else {
+            return Ok(None);
+        };
+        if matching.next().is_some()
+            || self.constructor.as_ref().map(|(_, owner)| *owner) != Some(site.owner())
+        {
             return Err("[freeze:contract][construction-source/child-call-identity]".into());
         }
-        Ok(Some(ConstructionChildCallSourceLoanV1 { source: Rc::clone(self), index }))
+        Ok(Some(ConstructionCallSourceLoanV1 {
+            source: Rc::clone(self),
+            index,
+        }))
     }
+    pub(crate) fn child_call_source_v1(
+        self: &Rc<Self>,
+        site: &OwnedExprSiteV1,
+    ) -> Result<Option<ConstructionCallSourceLoanV1>, String> {
+        Ok(self
+            .ordered_call_source_v1(site)?
+            .filter(|loan| loan.call().stored_child().is_some()))
+    }
+
     pub(crate) fn steps(&self) -> &[ConstructionSourceStepV1] { &self.steps }
     pub(crate) fn stores(&self) -> &[ConstructionStoreV1] { &self.stores }
     pub(crate) fn object(&self) -> CanonicalObjectIdV1 { self.object }
@@ -120,35 +156,52 @@ impl ConstructionSourceStructureV1 {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ConstructionChildCallSourceLoanV1 {
+pub(crate) struct ConstructionCallSourceLoanV1 {
     source: Rc<ConstructionSourceStructureV1>,
     index: usize,
 }
-impl PartialEq for ConstructionChildCallSourceLoanV1 {
+impl PartialEq for ConstructionCallSourceLoanV1 {
     fn eq(&self, other: &Self) -> bool { self.index == other.index && Rc::ptr_eq(&self.source, &other.source) }
 }
-impl Eq for ConstructionChildCallSourceLoanV1 {}
-impl ConstructionChildCallSourceLoanV1 {
+impl Eq for ConstructionCallSourceLoanV1 {}
+impl ConstructionCallSourceLoanV1 {
     pub(crate) fn source(&self) -> &Rc<ConstructionSourceStructureV1> { &self.source }
-    pub(crate) fn call(&self) -> &ConstructionChildCallSourceV1 {
+    pub(crate) fn call(&self) -> &ConstructionCallSourceV1 {
         match &self.source.steps[self.index] {
-            ConstructionSourceStepV1::StoredChildCall(call) => call,
-            _ => unreachable!("private original child-call loan"),
+            ConstructionSourceStepV1::Call(call) => call,
+            _ => unreachable!("private original construction call loan"),
         }
     }
 }
-impl ConstructionChildCallSourceV1 {
+impl ConstructionCallSourceV1 {
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 { &self.site }
     pub(crate) fn receiver_site(&self) -> &SourceExprSiteV1 { &self.receiver_site }
     pub(crate) fn receiver_binding(&self) -> BindingRefV1 { self.receiver_binding }
-    pub(crate) fn field(&self) -> CanonicalFieldRefV1 { self.field }
-    pub(crate) fn child(&self) -> CanonicalObjectIdV1 { self.child }
-    pub(crate) fn class(&self) -> &str { &self.class }
+    pub(crate) fn stored_child(&self) -> Option<(CanonicalFieldRefV1, CanonicalObjectIdV1, &str)> {
+        match &self.receiver {
+            ConstructionCallReceiverV1::StoredChild {
+                field,
+                child,
+                class,
+            } => Some((*field, *child, class)),
+            ConstructionCallReceiverV1::UnpublishedParent { .. } => None,
+        }
+    }
+    pub(crate) fn parent_target(
+        &self,
+    ) -> Option<(&CanonicalSameModuleCallableKeyV1, u32, FunctionOwnerIdV1)> {
+        match &self.receiver {
+            ConstructionCallReceiverV1::UnpublishedParent { key, slot, callee } => {
+                Some((key, *slot, *callee))
+            }
+            ConstructionCallReceiverV1::StoredChild { .. } => None,
+        }
+    }
     pub(crate) fn arguments(&self) -> &[SourceExprSiteV1] { &self.arguments }
     pub(crate) fn fault_discharge(&self) -> &[OwnedFieldChildV1] { &self.fault_discharge }
 }
 
-pub(super) fn capture_child_call_source_v1(
+pub(super) fn capture_ordered_call_source_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     receiver: BindingRefV1,
@@ -157,10 +210,38 @@ pub(super) fn capture_child_call_source_v1(
     declarations: &[crate::mir::function::UserBoxFieldDecl],
     stores: &[ConstructionStoreV1],
     statement: &SourceStmtSiteV1,
-) -> Result<ConstructionChildCallSourceV1, ConstructionUnavailableV1> {
+    parent_call: Option<&super::super::instance_constructor_semantic::VerifiedBirthSelfCallV1>,
+) -> Result<ConstructionCallSourceV1, ConstructionUnavailableV1> {
     use ConstructionUnavailableV1 as U;
     let site = SourceExprSiteV1::from_node(statement.node().clone());
     let call = input.function().method_call(&site).ok_or(U::SourceRelationMissing)?;
+    if let Some(parent) = parent_call.filter(|pending| pending.site.site() == &site) {
+        if parent.site.owner() != input.owner()
+            || parent.receiver != receiver
+            || &parent.receiver_site != call.receiver_site()
+            || !call.arguments().is_empty()
+            || parent
+                .fields
+                .iter()
+                .any(|field| super::scalar::prior_store_rhs(stores, *field).is_none())
+        {
+            return Err(U::SourceRelationMissing);
+        }
+        let mut fault_discharge = prior_owned_fields_v1(stores);
+        fault_discharge.sort_by_key(|field| std::cmp::Reverse(field.field.declaration_ordinal()));
+        return Ok(ConstructionCallSourceV1 {
+            site: parent.site.clone(),
+            receiver_site: parent.receiver_site.clone(),
+            receiver_binding: receiver,
+            receiver: ConstructionCallReceiverV1::UnpublishedParent {
+                key: parent.key.clone(),
+                slot: parent.slot,
+                callee: parent.callee,
+            },
+            arguments: Box::new([]),
+            fault_discharge,
+        });
+    }
     let (field, _) = super::scalar::me_field_read_row(shape, receiver, call.receiver_site(), object, fields)?;
     let Some(ConstructionStoreRhsV1::ProviderConstruction { object: Some(child), class, .. }) =
         super::scalar::prior_store_rhs(stores, field) else { return Err(U::ChildCallSequenceUnsupported); };
@@ -171,11 +252,20 @@ pub(super) fn capture_child_call_source_v1(
     }
     // The original provider already resolved this exact class/object pair.
     // Method selection, inputs, Completion and result remain late obligations.
-    Ok(ConstructionChildCallSourceV1 {
+    Ok(ConstructionCallSourceV1 {
         site: OwnedExprSiteV1::new(input.owner(), site),
-        receiver_site: call.receiver_site().clone(), receiver_binding: receiver,
-        field, child: child.object(), class: class.clone(),
-        arguments: call.arguments().iter().map(|argument| argument.site().clone()).collect(),
+        receiver_site: call.receiver_site().clone(),
+        receiver_binding: receiver,
+        receiver: ConstructionCallReceiverV1::StoredChild {
+            field,
+            child: child.object(),
+            class: class.clone(),
+        },
+        arguments: call
+            .arguments()
+            .iter()
+            .map(|argument| argument.site().clone())
+            .collect(),
         fault_discharge: prior_owned_fields_v1(stores),
     })
 }
@@ -221,7 +311,7 @@ impl ConstructionPlanV1 {
                     // effects. Keep this source form unavailable until its owner does.
                     return Ok(Err(ConstructionUnavailableV1::ChildCallSequenceUnsupported));
                 }
-                ConstructionSourceStepV1::StoredChildCall(call) => {
+                ConstructionSourceStepV1::Call(call) => {
                     saw_call = true;
                     if !qualify(source, call.site())? { return Ok(Err(ConstructionUnavailableV1::ChildCallSequenceUnsupported)); }
                 }
@@ -244,7 +334,11 @@ impl ConstructionPlanV1 {
         if matches!(source.completion(), ConstructionCompletionV1::AllocationOnly { .. }) {
             return Err(U::InitializationContractMissing);
         }
-        if source.steps().iter().any(|step| matches!(step, ConstructionSourceStepV1::StoredChildCall(_))) {
+        if source
+            .steps()
+            .iter()
+            .any(|step| matches!(step, ConstructionSourceStepV1::Call(_)))
+        {
             return Err(U::ChildCallsPending);
         }
         let mut qualified = Vec::with_capacity(source.stores.len());
@@ -295,7 +389,11 @@ impl ConstructionPlanV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn without_child_calls(source: &ConstructionSourceEligibilityV1) -> ConstructionEligibilityV1 {
         let source = source.as_ref().map_err(|reason| *reason)?;
         source.require_initialized_fields()?;
-        if source.steps.iter().any(|step| matches!(step, ConstructionSourceStepV1::StoredChildCall(_))) {
+        if source
+            .steps
+            .iter()
+            .any(|step| matches!(step, ConstructionSourceStepV1::Call(_)))
+        {
             return Err(ConstructionUnavailableV1::ChildCallsPending);
         }
         Self::seal_original_execution_v1(source)

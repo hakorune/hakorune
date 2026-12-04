@@ -749,6 +749,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
         return Ok(None);
     };
     let request = loan.call();
+    let (_, _, class) = request
+        .stored_child()
+        .ok_or("[freeze:contract][construction-call/source-kind]")?;
     let shape = input
         .body_shape()
         .ok_or("[freeze:contract][construction-call/source-shape]")?;
@@ -784,7 +787,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
         parent_site: parent_site.clone(),
         parent_class: row.box_name().into(),
         field_name: field.clone(),
-        child_class: request.class().into(),
+        child_class: class.into(),
         origin: StoredReceiverSourceOriginV1::Constructor(loan),
         parent_new: None,
         guard: None,

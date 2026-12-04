@@ -155,14 +155,15 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       yyjson_val* receiver = yyjson_obj_get(call, "receiver");
       int callee_has_receiver = callee && yyjson_is_uint(yyjson_obj_get(callee, "receiver"));
       int want_unit = lv4_is(op, "result", "unit");
-      /* Birth keeps the I64 provider lane. A zero-argument Unit child call
-         additionally rechecks the exact committed field loan below. */
+      /* A zero-argument Unit call in Birth must carry either a committed
+         child field loan or an exact, still unpublished parent receiver. */
       int birth_i64 = birth && lv4_is(op, "result", "i64");
       hako_lv4_value* birth_receiver = receiver && yyjson_is_uint(receiver) ?
           lv4_index_value(fn, (uint32_t)yyjson_get_uint(receiver)) : NULL;
       int birth_unit = birth && want_unit && callee_has_receiver && !yyjson_arr_size(args) &&
-          lv4_birth_field_borrow_live(in, fn, lv4_value_alias_root(fn, birth_receiver),
-              state, lv4_u(block, "id"));
+          (lv4_birth_field_borrow_live(in, fn, lv4_value_alias_root(fn, birth_receiver),
+              state, lv4_u(block, "id")) ||
+           lv4_birth_parent_unit(in, fn, birth_receiver, &in->index[target], state, lv4_u(block, "id")));
       if ((fi && !ordinary && !birth_i64 && !birth_unit) || faulted || state[bi] || !target || target >= in->index_count ||
           !hako_physical_string(yyjson_obj_get(callee, "role"),
               hako_physical_ordinary_result_role(yyjson_obj_get(op, "result"))) ||

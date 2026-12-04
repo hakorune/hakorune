@@ -162,9 +162,12 @@ impl LexicalInstanceCallSourceTargetV1 {
     }
 
     pub(crate) fn receiver_binding(&self) -> Result<BindingRefV1, String> {
-        match self.receiver {
+        match &self.receiver {
             LexicalInstanceCallReceiverV1::Lexical(binding)
-            | LexicalInstanceCallReceiverV1::SelfReceiver(binding) => Ok(binding),
+            | LexicalInstanceCallReceiverV1::SelfReceiver(binding) => Ok(*binding),
+            LexicalInstanceCallReceiverV1::ConstructionParent(loan) => {
+                Ok(loan.call().receiver_binding())
+            }
             LexicalInstanceCallReceiverV1::StoredOwnedChild { .. } => Err(freeze(
                 "lexical-instance-call/stored-receiver-outside-terminal",
             )),
@@ -187,7 +190,8 @@ impl LexicalInstanceCallSourceTargetV1 {
                 child,
             } => Some((*parent_binding, parent_site, *field, *child)),
             LexicalInstanceCallReceiverV1::Lexical(_)
-            | LexicalInstanceCallReceiverV1::SelfReceiver(_) => None,
+            | LexicalInstanceCallReceiverV1::SelfReceiver(_)
+            | LexicalInstanceCallReceiverV1::ConstructionParent(_) => None,
         }
     }
 
@@ -203,6 +207,9 @@ impl LexicalInstanceCallSourceTargetV1 {
             LexicalInstanceCallReceiverV1::Lexical(binding)
             | LexicalInstanceCallReceiverV1::SelfReceiver(binding) => call.receiver()
                 == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(*binding)),
+            LexicalInstanceCallReceiverV1::ConstructionParent(loan) => call.receiver()
+                == ResolvedMethodCallReceiverSourceV1::Lexical(
+                    ResolvedLexicalRefV1::Local(loan.call().receiver_binding())),
             LexicalInstanceCallReceiverV1::StoredOwnedChild { parent_binding, parent_site, .. } => {
                 input.body_shape().is_some_and(|shape| {
                     matches!(shape.expression_shape(call.receiver_site()),
@@ -261,7 +268,7 @@ pub(in crate::mir::normal_callable_semantic_package) enum StoredReceiverSourceOr
     /// A declared field can name a candidate callee, but supplies no
     /// non-null, residence, or execution proof.
     ProvisionalDeclared(std::rc::Rc<super::super::StoredChildFieldSourceV1>),
-    Constructor(crate::mir::normal_callable_semantic_package::instance_construction::ConstructionChildCallSourceLoanV1),
+    Constructor(crate::mir::normal_callable_semantic_package::instance_construction::ConstructionCallSourceLoanV1),
 }
 
 /// Original null-guard coordinates; no liveness or physical permission.
@@ -319,7 +326,12 @@ impl StoredReceiverSourceV1 {
         let row = rows.next().ok_or_else(reject)?;
         let input = row.lowering_input(batch.source_ast())?;
         let request = loan.call();
-        let call = input.function().method_call(site.site()).ok_or_else(reject)?;
+        let (source_field, source_child, source_class) =
+            request.stored_child().ok_or_else(reject)?;
+        let call = input
+            .function()
+            .method_call(site.site())
+            .ok_or_else(reject)?;
         let key = OriginalCallSourceCallerV1::Constructor { row, input }
             .constructor_key_for_call(site, call)?.ok_or_else(reject)?;
         if rows.next().is_some() || *owner != site.owner()
@@ -328,8 +340,9 @@ impl StoredReceiverSourceV1 {
             || loan.source().child_call_source_v1(site)?.as_ref() != Some(loan)
             || request.site() != site || request.receiver_site() != call.receiver_site()
             || request.receiver_binding() != self.parent_binding
-            || request.class() != self.child_class.as_ref() || key.owner() != self.parent_class.as_ref()
-            || request.field().object() != row.object()
+            || source_class != self.child_class.as_ref()
+            || key.owner() != self.parent_class.as_ref()
+            || source_field.object() != row.object()
             || request.arguments().iter().ne(call.arguments().iter().map(|argument| argument.site()))
         { return Err(reject()); }
         let shape = input.body_shape().ok_or_else(reject)?;
@@ -341,7 +354,7 @@ impl StoredReceiverSourceV1 {
                     receiver: crate::mir::resolved_semantics::BodyMeReceiverV1::Lexical(binding), .. })
                     if binding == &self.parent_binding)
         { return Err(reject()); }
-        Ok(Some((request.field(), request.child())))
+        Ok(Some((source_field, source_child)))
     }
 }
 
@@ -450,6 +463,7 @@ pub(super) type PreparedSourceNeedsV1 =
 
 enum SourceReceiverNeedV1 {
     Lexical(LexicalInstanceCallNeedV1),
+    ConstructionParent(LexicalInstanceCallSourceTargetV1),
     Stored(Result<Option<PreparedSourceCallNeedV1>, String>),
 }
 
@@ -549,6 +563,44 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                         needs.push(SourceReceiverNeedV1::Stored(row));
                         continue;
                     };
+                    if let OriginalCallSourceCallerV1::Constructor { row, .. } = caller {
+                        let Ok(source) = row.construction_source() else {
+                            continue;
+                        };
+                        let call_site = OwnedExprSiteV1::new(owner, site.clone());
+                        let Some(loan) = source.ordered_call_source_v1(&call_site)? else {
+                            continue;
+                        };
+                        let Some((target, target_batch_slot, callee_owner)) =
+                            loan.call().parent_target()
+                        else {
+                            continue;
+                        };
+                        caller.constructor_key_for_call(&call_site, call)?;
+                        if loan.call().receiver_binding() != binding
+                            || loan.call().receiver_site() != call.receiver_site()
+                            || target.name() != call.selector()
+                            || call.arity() != 0
+                        {
+                            return Err(freeze("unit-call/constructor-source-drift"));
+                        }
+                        needs.push(SourceReceiverNeedV1::ConstructionParent(
+                            LexicalInstanceCallSourceTargetV1 {
+                                call_site,
+                                receiver_site: call.receiver_site().clone(),
+                                target: target.clone(),
+                                target_batch_slot,
+                                callee_owner,
+                                receiver: LexicalInstanceCallReceiverV1::ConstructionParent(loan),
+                                argument_sites: Box::new([]),
+                                owning_object_input: None,
+                                borrowed_receiver_source: None,
+                                result_requirement:
+                                    LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
+                            },
+                        ));
+                        continue;
+                    }
                     let Some(slot) = caller.declaration_slot() else { continue; };
                     if binding.owner() != owner {
                         continue;
@@ -608,11 +660,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
     Ok(needs
         .into_iter()
         .map(|need| {
-            let SourceReceiverNeedV1::Lexical(need) = need else {
-                let SourceReceiverNeedV1::Stored(row) = need else {
-                    unreachable!()
-                };
-                return row;
+            let need = match need {
+                SourceReceiverNeedV1::Stored(row) => return row,
+                SourceReceiverNeedV1::ConstructionParent(row) => {
+                    return Ok(Some(PreparedSourceCallNeedV1::Lexical(row)))
+                }
+                SourceReceiverNeedV1::Lexical(need) => need,
             };
             (|| -> Result<Option<PreparedSourceCallNeedV1>, String> {
                 let mut borrowed_receiver_source = None;

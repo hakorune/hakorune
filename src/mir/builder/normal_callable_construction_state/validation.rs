@@ -619,7 +619,7 @@ impl ConstructionState {
                     };
                     (text.as_ref().map(|text| text.entry()).or(provider).unwrap_or(block), normal)
                 }
-                ConstructionSourceStepV1::StoredChildCall(_) => {
+                ConstructionSourceStepV1::Call(_) => {
                     let call = actual_calls.next().ok_or_else(|| fault("step-call-unconsumed"))?;
                     call.validate(function, step, *frame)?
                 }
