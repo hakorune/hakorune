@@ -7,8 +7,8 @@ VM/LLVM backends.
 
 ## Status
 
-This subtree is docs-first only for now. Do not package it as
-`hakorune-mir-joinir` yet.
+CR-5 retired the detached ownership-types crate at caller-zero. The active
+JoinIR lowering modules here remain part of the MIR pipeline.
 
 Current blockers:
 
@@ -67,23 +67,10 @@ Prefer cleaning this subtree by sub-box, not by moving the whole directory at on
 - the former conversion boundary is retired; keep this lowering surface
   explicit until its runtime/env coupling is reduced
 
-## P5 Crate Split Prep
+## Crate boundaries
 
-`join_ir/` is a future `hakorune-mir-joinir` candidate, but it is not being split yet.
-The prep step is to keep the lowering surface explicit, document the rejected
-boundaries first, and keep the package move parked until the bridge/lowering
-seam is stable.
-
-SSOT:
-
-- `docs/development/current/main/design/mir-crate-split-prep-ssot.md`
-
-Prep rule:
-
-- do not recreate or repackage the retired `join_ir_to_mir` bridge
-- this subtree is docs-first only until the runtime/env + MIR coupling is reduced
-- prefer extracting pure sub-boxes first, then clean intra-tree boundaries, and
-  only then revisit whole-subtree packaging
+[MirBuilder blueprint §27](../../../docs/development/current/main/design/mirbuilder-blueprint.md#27-crate-の完成図目標の地図メンテナ-ok-2026-12-04設計相談)
+puts loop control and ownership rules in Resolve and physical edges in the builder.
 
 ## JOINIR-THIN Inventory
 

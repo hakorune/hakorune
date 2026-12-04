@@ -1,0 +1,20 @@
+box Counter {
+    n: i64
+
+    birth() {
+        me.n = 4
+        me.bump()
+    }
+
+    bump() {
+        me.n = me.n + 1
+    }
+}
+
+static box Main {
+    main() {
+        local box_value = new Counter()
+        local result = box_value.n
+        return result
+    }
+}

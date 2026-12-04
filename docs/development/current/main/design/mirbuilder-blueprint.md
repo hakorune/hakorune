@@ -771,7 +771,7 @@ frontend の元の宣言・本体
 | `defs` | **続けて、中身を絞る。** `MirCall`(物理の `ValueId` を使う)と physical callable lane(`MirType` を使う)を、使い手と一緒に `ir` へ。これで `defs → core` が切れて、段 2 が物理の層を背負わない |
 | `builder` | **続けて、今の実装をここへ寄せる。** 今は context 群と lowering の事実が中心。root の関数の作業場(`src/mir/builder/function_lowering_state.rs`)と発行者を 1 つずつつないで、古い書き手を消す。改名も、2 つ目の builder も要らない |
 | `plans` | **持ち主ごとに分けて、最適化だけになったら `opt` に改名。** 明示された field の物理の格納の語彙は `ir`、最適化の range・表現の候補は `opt`、source の期待が本当にあれば `resolve`。使い中の表を一括で廃止しない。書き手と読み手を移して、古い入口を閉じる |
-| `joinir` | **退役。** checkout の中に Rust の使い手は無く、root の `Cargo.toml` の依存だけが残る。公開の利用・guard・test の契約を確かめて、依存ごと外す。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |
+| `joinir`（旧） | **CR-5 で退役済。** Rust の使い手がなく、root の依存ごと外した。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |
 | `json_emit` | **そのまま使う。** 公開 MIR を読む adapter と、旧 JSON から MIR を書く互換の入口は、別の使い手として追う |
 
 ### 27.5 剥がす順
@@ -779,7 +779,7 @@ frontend の元の宣言・本体
 | 順 | 中身 | 今 |
 |---|---|---|
 | 1 | CR-3/4: `EdgeArgs` を `core` へ。CFG の読み取りの解析(predecessor・dominator・到達性)を `src/mir/function/cfg.rs` へ(将来の `ir`)。Catch を含む到達性と、通常の successor の支配の差は保つ(9 節) | 済 |
-| 2 | 塊 A を `ir` の始まりにする。source の権限が要らない operand・命令の語彙を、今の caller ごと移して、中の重複を 1 つ消す。Dynamic 呼び出しは本物の loan からだけ作れる事、pinned Text の ID が owner・frame の対応を保つ事が、全部の A を移す条件。満たすまでは、具体の型を元の発行者と同居させる | 次 |
+| 2 | 塊 A を `ir` の始まりにする。source の権限が要らない operand・命令の語彙を、今の caller ごと移して、中の重複を 1 つ消す。Dynamic 呼び出しは本物の loan からだけ作れる事、pinned Text の ID が owner・frame の対応を保つ事が、全部の A を移す条件。満たすまでは、具体の型を元の発行者と同居させる | CR-5 で部品まで移管済 |
 | 3 | metadata の表を、1 つずつ持ち主へ戻す(backend の frame の契約、source と比較命令の対応、使い切りの receipt は、寿命も書き手も違う)。関数の field ごと物理の層へ運ばない(依存の輪まで移る) | 後 |
 | 4 | 関数の本体(塊 B)を `ir` へ。残った関数が下の層だけで閉じたら、段 2 の読み口 → 段 3・4 の作業場 → 段 5 の独立した公開口、の順に caller を切り替える | 後 |
 

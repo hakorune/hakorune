@@ -1,0 +1,13 @@
+[package]
+name = "hakorune-mir-ir"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "hakorune_mir_ir"
+path = "src/lib.rs"
+
+[dependencies]
+hakorune-mir-core = { path = "../hakorune_mir_core" }
+serde = "1.0"
+serde_json = "1.0"

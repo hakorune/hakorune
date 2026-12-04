@@ -17,7 +17,7 @@ fn non_aot_backends_reject_checked_callout_by_name() {
     );
     assert!(crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(&term));
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_terminator(&term));
-    assert!(
-        crate::mir::contracts::backend_core_ops::llvm_json_ops_for_instruction(&term).is_empty()
-    );
+    let op = crate::runner::mir_json_emit::emitted_fixture_op(term);
+    assert_eq!(op, "checked_callout");
+    assert!(!crate::mir::contracts::backend_core_ops::is_supported_llvm_json_op(&op));
 }

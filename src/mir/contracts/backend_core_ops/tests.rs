@@ -1,6 +1,7 @@
 use super::*;
 use crate::mir::instruction::{FastMemRegionId, MemOpKind};
 use crate::mir::{Callee, ConstValue, EffectMask, MirInstruction, ValueId};
+use crate::runner::mir_json_emit::emitted_fixture_op;
 use std::collections::BTreeSet;
 use std::fs;
 
@@ -274,8 +275,11 @@ fn memop_v0_dialect_is_json_and_llvm_supported() {
         assert_eq!(instruction_diet_cohort(&inst), InstructionDietCohort::Kept);
         assert!(is_supported_mir_json_instruction(&inst));
         assert!(!is_supported_vm_instruction(&inst));
-        assert_eq!(llvm_json_ops_for_instruction(&inst), &["memop"]);
-        assert!(is_supported_llvm_json_op("memop"));
+        use crate::mir::contracts::fastmem_ops::{is_supported_memop_kind, FastMemBackend};
+        assert!(is_supported_memop_kind(FastMemBackend::LlvmJson, *kind));
+        let op = emitted_fixture_op(inst);
+        assert_eq!(op, "memop");
+        assert!(is_supported_llvm_json_op(&op));
     }
 }
 
@@ -300,7 +304,7 @@ fn ownership_ssa_vocabulary_has_rust_and_exact_llvm_py_handler_support() {
         );
         assert!(is_supported_mir_json_instruction(&instruction));
         assert!(is_supported_vm_instruction(&instruction));
-        assert_eq!(llvm_json_ops_for_instruction(&instruction), &[op]);
+        assert_eq!(emitted_fixture_op(instruction), op);
         assert!(!MIR_JSON_TRANSPORT_ONLY_OPS.contains(&op));
         assert!(is_supported_llvm_json_op(op));
     }

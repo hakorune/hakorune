@@ -506,7 +506,6 @@ mir::a_prime_i64_physical_receipt::tests::rejects_transport_shape_drift
 mir::a_prime_i64_physical_receipt::tests::rejects_wrong_lane
 mir::a_prime_i64_physical_receipt::tests::validates_complete_receipt
 mir::agg_local_scalarization::tests::refresh_function_collects_folded_agg_local_routes
-mir::array_element_write::tests::owner_enforces_kind_index_shape
 mir::array_element_write::tests::owner_projects_one_validated_write_to_one_legacy_call
 mir::array_element_write::tests::residual_legacy_array_push_call_rejects_instead_of_upgrading
 mir::array_element_write::tests::typed_array_contract_vetoes_legacy_call_projection
@@ -892,12 +891,6 @@ mir::builder::indexing::tests::static_index_skips_target_and_lowers_index_once_t
 mir::builder::indexing::tests::static_u16_load_publishes_transient_integer_before_finalization
 mir::builder::indexing::tests::unsupported_static_element_rejects_before_index_or_load_allocation
 mir::builder::instance_box_declaration_metadata::tests::projection_sorts_declared_methods_and_reserves_only_instance_methods
-mir::builder::joinir_id_remapper::tests::exact_field_read_remaps_values_without_changing_definition
-mir::builder::joinir_id_remapper::tests::test_collect_values_simple
-mir::builder::joinir_id_remapper::tests::test_remap_value
-mir::builder::joinir_id_remapper::tests::test_remapper_new
-mir::builder::joinir_id_remapper::tests::test_remapper_set_and_get_block
-mir::builder::joinir_id_remapper::tests::test_remapper_set_and_get_value
 mir::builder::literal_postemit_retirement_tests::finalization_snapshots_the_canonical_literal_fact_without_a_late_repair
 mir::builder::literal_postemit_retirement_tests::folded_negative_integer_failure_has_no_caller_postpublication
 mir::builder::literal_postemit_retirement_tests::folded_negative_integer_observes_the_same_canonical_const_fact
@@ -2181,8 +2174,6 @@ mir::contracts::backend_core_ops::tests::removed_tags_include_legacy_and_retired
 mir::contracts::backend_core_ops::tests::vm_allowlist_accepts_typeop
 mir::contracts::backend_core_ops::tests::vm_allowlist_rejects_call_without_callee
 mir::contracts::backend_core_ops::tests::vm_terminator_allowlist_rejects_throw
-mir::contracts::fastmem_ops::tests::fastmem_v0_memop_kind_count_is_intentional
-mir::contracts::fastmem_ops::tests::fastmem_v0_memop_kinds_are_named
 mir::contracts::fastmem_ops::tests::free_list_memops_are_transport_only_until_lowering_row
 mir::contracts::fastmem_ops::tests::llvm_open_memops_are_json_and_llvm_supported
 mir::contracts::fastmem_ops::tests::remote_free_memops_are_transport_only_until_lowering_row
@@ -2553,7 +2544,6 @@ mir::hotcore_method_summary::tests::selected_hotcore_summary_accepts_multiblock_
 mir::inline_plan::tests::inline_rune_required_maps_to_fail_fast_plan
 mir::inline_plan::tests::inline_runes_keep_request_and_fallback
 mir::instance_constructor_abi::tests::instance_constructor_abi_checks_n_plus_one
-mir::instruction::tests::call_kind_metadata_delegates_to_canonical_call_methods
 mir::instruction::tests::map_literal_write_remaps_all_uses_without_creating_a_result
 mir::instruction::tests::ownership_transport_instructions_are_conservative_and_exact
 mir::instruction::tests::pinned_text_op_is_read_typed_and_transport_only
@@ -6212,8 +6202,6 @@ tests::parser::parser_weak_field_contract::weak_field_rejects_computed_arrow_bod
 tests::parser::parser_weak_field_contract::weak_field_rejects_computed_block_body
 tests::parser::tokenizer_unicode_toggle::unicode_decode_toggle_off_keeps_literal
 tests::parser::tokenizer_unicode_toggle::unicode_decode_toggle_on_decodes_basic_and_surrogate
-tests::phase256_select_minimal_test::select_minimal_test::test_collector_handles_select
-tests::phase256_select_minimal_test::select_minimal_test::test_remapper_handles_select
 tests::phase256_select_minimal_test::select_minimal_test::test_select_instruction_creation
 tests::phase40_array_ext_filter_test::phase40_joinir_detects_local_declarations
 tests::phase40_array_ext_filter_test::phase40_joinir_nested_if_local

@@ -11,8 +11,7 @@ use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType, Valu
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Stable identifier for externalized closure bodies in module metadata.
-pub type ClosureBodyId = u32;
+pub use hakorune_mir_ir::{ClosureBodyId, LocalContractWriteKind, RecordValueBoundaryKind};
 
 /// Function signature for MIR functions
 #[derive(Debug, Clone, PartialEq)]
@@ -99,12 +98,6 @@ pub struct ReturnExitContract {
     pub owner: ReturnExitContractOwner,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LocalContractWriteKind {
-    Init,
-    Reassign,
-}
-
 /// Executable semantic contract for one lexical local slot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalSlotContract {
@@ -122,12 +115,6 @@ pub struct LocalIdentityEvidence {
     pub local_slot_id: crate::mir::LocalSlotId,
     pub merge_value_id: ValueId,
     pub incoming_values: Vec<ValueId>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RecordValueBoundaryKind {
-    Construct,
-    WithUpdate,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

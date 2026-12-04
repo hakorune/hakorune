@@ -243,7 +243,7 @@
         "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
-        "src/runner/mir_json_emit/tests.rs:187:ConstValue::Null"
+        "src/runner/mir_json_emit/tests.rs:220:ConstValue::Null"
       ],
       "observed_carrier": "ConstValue::Null",
       "observed_site": "implementation.constant.constant_bridge.backend_null_projection",

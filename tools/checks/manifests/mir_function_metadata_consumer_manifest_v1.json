@@ -2992,7 +2992,7 @@
      "src/mir/user_box_method_route_plan/value_type_publish.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:124:generic_method_routes",
+     "src/mir/array_element_write.rs:108:generic_method_routes",
      "src/mir/direct_array_access_plan.rs:7:generic_method_routes"
     ],
     "count": 17
@@ -3805,7 +3805,7 @@
      "src/mir/array_rmw_window_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:146:array_rmw_window_routes"
+     "src/mir/array_element_write.rs:130:array_rmw_window_routes"
     ],
     "count": 2
    },
@@ -4089,7 +4089,7 @@
      "src/mir/array_text_edit_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:154:array_text_edit_routes",
+     "src/mir/array_element_write.rs:138:array_text_edit_routes",
      "src/mir/array_text_combined_region_plan.rs:38:array_text_edit_routes"
     ],
     "count": 3
@@ -4875,7 +4875,7 @@
      "src/mir/array_element_write.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:100:array_element_write_witnesses"
+     "src/mir/array_element_write.rs:84:array_element_write_witnesses"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4887,7 +4887,7 @@
      "src/mir/verification/contract_carriers.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:100:array_element_write_witnesses",
+     "src/mir/array_element_write.rs:84:array_element_write_witnesses",
      "src/mir/semantic_refresh/contracts.rs:257:array_element_write_witnesses"
     ],
     "count": 3
@@ -4931,7 +4931,7 @@
      "src/mir/array_element_write.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:101:array_state_terms"
+     "src/mir/array_element_write.rs:85:array_state_terms"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4942,7 +4942,7 @@
      "src/mir/type_contracts/typed_array.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:101:array_state_terms",
+     "src/mir/array_element_write.rs:85:array_state_terms",
      "src/mir/type_contracts/typed_array.rs:160:array_state_terms"
     ],
     "count": 2
@@ -5147,7 +5147,7 @@
      "src/mir/builder/assignment_lowering.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:569:typed_array_contract_sources",
+     "src/mir/array_element_write.rs:528:typed_array_contract_sources",
      "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
     ],
     "count": 2,
@@ -5161,7 +5161,7 @@
      "src/mir/type_contracts/typed_array.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:298:typed_array_contract_sources",
+     "src/mir/array_element_write.rs:282:typed_array_contract_sources",
      "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
     ],
     "count": 4
@@ -5218,7 +5218,7 @@
      "src/mir/typed_array_backend_capability.rs"
     ],
     "anchors": [
-     "src/mir/array_element_write.rs:187:typed_array_element_contracts"
+     "src/mir/array_element_write.rs:171:typed_array_element_contracts"
     ],
     "count": 4
    },

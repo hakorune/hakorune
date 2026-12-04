@@ -285,39 +285,7 @@ impl InvokeCallResultKind {
 
 }
 
-/// Physical Array write payload. Text keeps its complete descriptor; a
-/// static byte string has no invented scalar SSA identity or String Home.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ArrayElementWriteValueV1 {
-    Scalar(ValueId),
-    Text(StringInvokeOperand),
-}
-impl serde::Serialize for ArrayElementWriteValueV1 {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::Scalar(value) => serializer.serialize_u32(value.as_u32()),
-            Self::Text(value) => serde::Serialize::serialize(value, serializer),
-        }
-    }
-}
-impl ArrayElementWriteValueV1 {
-    pub fn scalar(&self) -> Option<ValueId> {
-        match self { Self::Scalar(value) => Some(*value), Self::Text(_) => None }
-    }
-    pub fn used_values(&self) -> std::option::IntoIter<ValueId> {
-        match self { Self::Scalar(value) => Some(*value), Self::Text(operand) => operand.value() }.into_iter()
-    }
-    pub fn rewrite_values(&mut self, rewrite: impl FnMut(&mut ValueId)) {
-        match self { Self::Scalar(value) => { let mut rewrite = rewrite; rewrite(value); }, Self::Text(operand) => operand.rewrite_value(rewrite) }
-    }
-    pub fn valid_for(&self, kind: crate::mir::ArrayElementWriteKind, producer: crate::mir::ArrayWriteProducerKind, index: Option<ValueId>) -> bool {
-        match self {
-            Self::Scalar(_) => crate::mir::array_element_write::validate_shape(kind, index).is_ok(),
-            Self::Text(value) => kind == crate::mir::ArrayElementWriteKind::Push
-                && producer == crate::mir::ArrayWriteProducerKind::MethodCall && index.is_none() && value.is_text(),
-        }
-    }
-}
+pub use hakorune_mir_ir::ArrayElementWriteValueV1;
 
 /// One logical Birth actual. Static Text has no invented SSA value.
 #[derive(Debug, Clone, PartialEq, Eq)]

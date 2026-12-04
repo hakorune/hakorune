@@ -132,23 +132,128 @@ static int lv4_birth_discharge(const hako_lv4_input* in, hako_lv4_function_index
 
 /* Definite scalar initialization, derived from the existing CFG rather than
  * another mutable field-state machine. Later scalar updates remain legal. */
+static int lv4_birth_slot_initialized_at(const hako_lv4_input* in,
+    hako_lv4_function_index* fn, uint32_t field, uint32_t use) {
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* term = lv4_term(fn->blocks[bi].block);
+    yyjson_val* op = yyjson_obj_get(term, "operation");
+    int scalar = lv4_is(op, "kind", "field_set") && !lv4_birth_reserved(in, op);
+    int child = lv4_is(op, "kind", "object_field_set") && lv4_birth_owned(in, op, 1);
+    if ((!scalar && !child) || lv4_u(op, "field_ordinal") != field ||
+        !lv4_birth_base(fn, op)) continue;
+    uint32_t normal = lv4_u(term, "normal");
+    if (lv4_pred_count(fn, normal) == 1 &&
+        hako_physical_block_dominates(fn->function, normal, use)) return 1;
+  }
+  return 0;
+}
+
 static int lv4_direct_birth_initialized_at(const hako_lv4_input* in,
     hako_lv4_function_index* fn, uint32_t use) {
   yyjson_val* layout = lv4_direct_layout(in, fn->receiver_object);
-  if (!layout) return 1;
-  for (uint32_t field = 0; field < lv4_u(layout, "field_count"); field++) {
-    int initialized = 0;
-    for (size_t bi = 0; bi < fn->block_count; bi++) {
-      yyjson_val* term = lv4_term(fn->blocks[bi].block);
-      yyjson_val* op = yyjson_obj_get(term, "operation");
-      int scalar = lv4_is(op, "kind", "field_set") && !lv4_birth_reserved(in, op);
-      int child = lv4_is(op, "kind", "object_field_set") && lv4_birth_owned(in, op, 1);
-      if ((!scalar && !child) || lv4_u(op, "object_id") != fn->receiver_object ||
-          lv4_u(op, "field_ordinal") != field || !lv4_birth_base(fn, op)) continue;
-      uint32_t normal = lv4_u(term, "normal");
-      if (lv4_pred_count(fn, normal) == 1 && hako_physical_block_dominates(fn->function, normal, use)) initialized = 1;
+  for (uint32_t field = 0; layout && field < lv4_u(layout, "field_count"); field++) {
+    if (!lv4_birth_slot_initialized_at(in, fn, field, use)) return 0;
+  }
+  return 1;
+}
+
+static int lv4_birth_parent_scalar_access(const hako_lv4_input* in,
+    hako_lv4_function_index* birth, hako_lv4_function_index* callee,
+    yyjson_val* access, uint32_t use) {
+  return lv4_birth_base(callee, access) && lv4_slot(in, access) >= 0 &&
+      !lv4_birth_reserved(in, access) &&
+      lv4_birth_slot_initialized_at(in, birth, lv4_u(access, "field_ordinal"), use);
+}
+
+static yyjson_val* lv4_birth_parent_array_read(const hako_lv4_input* in,
+    hako_lv4_function_index* callee, uint32_t id) {
+  hako_lv4_value* value = lv4_value_alias_root(callee, lv4_index_value(callee, id));
+  yyjson_val* read = value ? value->instruction : NULL;
+  return value && value->kind == LV4_I64 && lv4_is(read, "op", "object_field_get") &&
+      lv4_birth_owned(in, read, 0) ? read : NULL;
+}
+
+static int lv4_birth_parent_array_live(const hako_lv4_input* in,
+    hako_lv4_function_index* birth, hako_lv4_function_index* callee,
+    yyjson_val* read, const hako_lv4_state* state) {
+  if (!lv4_birth_base(callee, read) ||
+      !lv4_field_provider_writer(in, birth->receiver_object,
+          lv4_u(read, "field_ordinal"), 0, 1)) return 0;
+  for (size_t i = 0; i < birth->block_count; i++) {
+    if (state[i] != LV4_BIRTH_FIELD) continue;
+    yyjson_val* store = lv4_birth_store(birth, i);
+    if (lv4_is(store, "kind", "field_set") && lv4_birth_base(birth, store) &&
+        lv4_birth_same_slot(store, read, 0)) return 1;
+  }
+  return 0;
+}
+
+/* Recheck the unpublished receiver loan at the physical call site. The
+ * ordinary callee's own flow still checks SSA types and Normal/Fault edges. */
+static int lv4_birth_parent_unit(const hako_lv4_input* in,
+    hako_lv4_function_index* birth, hako_lv4_value* receiver,
+    hako_lv4_function_index* callee, const hako_lv4_state* state, uint32_t use) {
+  if (!lv4_canonical_receiver(birth, receiver) || !callee->receiver_object_set ||
+      callee->receiver_object != birth->receiver_object ||
+      !lv4_layout(in, birth->receiver_object) ||
+      !lv4_is(callee->function, "role", "ordinary_unit")) return 0;
+  for (size_t bi = 0; bi < callee->block_count; bi++) {
+    yyjson_val* block = callee->blocks[bi].block;
+    yyjson_val* rows = yyjson_obj_get(block, "instructions");
+    for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
+      yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");
+      if (lv4_is(ins, "op", "fault_frame_enter") || lv4_is(ins, "op", "keep_alive") ||
+          lv4_is(ins, "op", "const_unit") || lv4_is(ins, "op", "const_i64") ||
+          lv4_is(ins, "op", "const_bool")) continue;
+      if (lv4_is(ins, "op", "add") || lv4_is(ins, "op", "sub") ||
+          lv4_is(ins, "op", "mul") || lv4_is(ins, "op", "div") ||
+          lv4_is(ins, "op", "mod") || lv4_is(ins, "op", "compare")) {
+        if (lv4_birth_parent_array_read(in, callee, lv4_u(ins, "lhs")) ||
+            lv4_birth_parent_array_read(in, callee, lv4_u(ins, "rhs"))) return 0;
+        continue;
+      }
+      if (lv4_is(ins, "op", "phi") || lv4_is(ins, "op", "copy") ||
+          lv4_is(ins, "op", "invoke_normal_result")) {
+        hako_lv4_value* value = lv4_index_value(callee, lv4_u(ins, "dst"));
+        if (value && (value->kind == LV4_I64 || value->kind == LV4_BOOL)) {
+          /* The raw Array slot is transported only by Copy and ArraySet.
+           * Checking every Phi edge keeps a mixed join out of scalar uses. */
+          yyjson_val* inputs = yyjson_obj_get(ins, "inputs");
+          for (size_t i = 0; i < yyjson_arr_size(inputs); i++) {
+            if (lv4_birth_parent_array_read(in, callee,
+                lv4_u(yyjson_arr_get(inputs, i), "value"))) return 0;
+          }
+          continue;
+        }
+        if (lv4_is(ins, "op", "copy") &&
+            lv4_canonical_receiver(callee, lv4_value_alias_root(callee, value))) continue;
+      }
+      if (lv4_is(ins, "op", "object_field_get")) {
+        hako_lv4_value* value = lv4_index_value(callee, lv4_u(ins, "dst"));
+        if (value && value->kind == LV4_I64 &&
+            (lv4_birth_parent_scalar_access(in, birth, callee, ins, use) ||
+             lv4_birth_parent_array_live(in, birth, callee, ins, state))) continue;
+      }
+      if (lv4_is(ins, "op", "array_set")) {
+        yyjson_val* read = lv4_birth_parent_array_read(in, callee, lv4_u(ins, "array"));
+        if (read && lv4_birth_parent_array_live(in, birth, callee, read, state) &&
+            !lv4_birth_parent_array_read(in, callee, lv4_u(ins, "index")) &&
+            !lv4_birth_parent_array_read(in, callee, lv4_u(ins, "value"))) continue;
+      }
+      if (lv4_is(ins, "op", "field_set") &&
+          lv4_birth_parent_scalar_access(in, birth, callee, ins, use) &&
+          !lv4_birth_parent_array_read(in, callee, lv4_u(ins, "value"))) continue;
+      return 0;
     }
-    if (!initialized) return 0;
+    yyjson_val* term = lv4_term(block);
+    if (lv4_is(term, "op", "jump") || lv4_is(term, "op", "branch") ||
+        lv4_is(term, "op", "return") || lv4_is(term, "op", "return_fault")) continue;
+    yyjson_val* op = yyjson_obj_get(term, "operation");
+    if (!lv4_is(term, "op", "invoke") ||
+        !(lv4_is(op, "kind", "field_get") || lv4_is(op, "kind", "field_set")) ||
+        !lv4_birth_parent_scalar_access(in, birth, callee, op, use) ||
+        (lv4_is(op, "kind", "field_set") &&
+         lv4_birth_parent_array_read(in, callee, lv4_u(op, "value")))) return 0;
   }
   return 1;
 }

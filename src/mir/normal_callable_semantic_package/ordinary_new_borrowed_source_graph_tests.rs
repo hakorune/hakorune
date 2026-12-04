@@ -271,7 +271,8 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
         let package = self::package(&program);
         let constructor = package.instance_constructors().rows().iter().find(|row| row.box_name() == "Pool").unwrap();
         let source = constructor.construction_source().as_ref().unwrap();
-        let crate::mir::normal_callable_semantic_package::instance_construction::ConstructionSourceStepV1::StoredChildCall(request) = &source.steps()[1] else { panic!("original child call") };
+        let crate::mir::normal_callable_semantic_package::instance_construction::ConstructionSourceStepV1::Call(request) = &source.steps()[1] else { panic!("original child call") };
+        assert!(request.stored_child().is_some());
         let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
         let inventory = &ingress.source_incoming;
         let mut matching = inventory.exact_rows().filter(|row| &row.call == request.site());

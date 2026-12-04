@@ -327,23 +327,59 @@ impl BorrowedIncomingSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn constructor_unit_source_v1(
         &self,
         target: &super::super::LexicalInstanceCallSourceTargetV1,
-    ) -> Result<Option<&crate::mir::normal_callable_semantic_package::instance_construction::ConstructionChildCallSourceLoanV1>, String> {
-        let original = match self {
-            Self::SelectedStored { original, .. } => original,
+    ) -> Result<Option<&crate::mir::normal_callable_semantic_package::instance_construction::ConstructionCallSourceLoanV1>, String>{
+        let loan = match self {
+            Self::Instance(source) => match &source.receiver {
+                LexicalInstanceCallReceiverV1::ConstructionParent(loan) => loan,
+                _ => return Ok(None),
+            },
+            Self::SelectedStored { original, .. } => match &original.receiver.origin {
+                super::super::source::StoredReceiverSourceOriginV1::Constructor(loan) => loan,
+                _ => return Ok(None),
+            },
             _ => return Ok(None),
         };
-        let super::super::source::StoredReceiverSourceOriginV1::Constructor(loan) = &original.receiver.origin
-            else { return Ok(None); };
         self.bind_selected_v1(target)?;
         let request = loan.call();
-        let same_receiver = matches!(&target.receiver,
-            LexicalInstanceCallReceiverV1::StoredOwnedChild { parent_binding, field, child, .. }
-            if *parent_binding == request.receiver_binding() && *field == request.field() && *child == request.child());
-        if !target.is_unit_discard_source_v1() || !same_receiver
-            || request.site() != target.call_site() || request.receiver_site() != target.receiver_site()
-            || !request.arguments().is_empty() || !target.argument_sites().is_empty()
-            || loan.source().child_call_source_v1(target.call_site())?.as_ref() != Some(loan)
-            || loan.source().constructor().is_none_or(|(_, owner)| *owner != target.call_site().owner()) {
+        let same_receiver = match &target.receiver {
+            LexicalInstanceCallReceiverV1::StoredOwnedChild {
+                parent_binding,
+                field,
+                child,
+                ..
+            } => {
+                *parent_binding == request.receiver_binding()
+                    && request
+                        .stored_child()
+                        .is_some_and(|(f, c, _)| f == *field && c == *child)
+            }
+            LexicalInstanceCallReceiverV1::ConstructionParent(parent) => {
+                parent == loan
+                    && request.parent_target()
+                        == Some((
+                            target.target(),
+                            target.target_batch_slot(),
+                            target.callee_owner(),
+                        ))
+            }
+            _ => false,
+        };
+        if !target.is_unit_discard_source_v1()
+            || !same_receiver
+            || request.site() != target.call_site()
+            || request.receiver_site() != target.receiver_site()
+            || !request.arguments().is_empty()
+            || !target.argument_sites().is_empty()
+            || loan
+                .source()
+                .ordered_call_source_v1(target.call_site())?
+                .as_ref()
+                != Some(loan)
+            || loan
+                .source()
+                .constructor()
+                .is_none_or(|(_, owner)| *owner != target.call_site().owner())
+        {
             return Err(super::super::freeze("unit-call/constructor-source-drift"));
         }
         Ok(Some(loan))

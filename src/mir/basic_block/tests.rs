@@ -38,6 +38,7 @@ fn test_terminator_addition() {
         value: Some(ValueId::new(0)),
     };
 
+    assert_eq!(return_inst.used_values(), vec![ValueId::new(0)]);
     bb.add_instruction(return_inst);
 
     assert!(bb.is_terminated());
@@ -62,6 +63,13 @@ fn test_branch_successors() {
         else_edge_args: None,
     };
 
+    assert_eq!(branch_inst.used_values(), vec![ValueId::new(0)]);
+    assert!(MirInstruction::Jump {
+        target: then_bb,
+        edge_args: None
+    }
+    .used_values()
+    .is_empty());
     bb.add_instruction(branch_inst);
 
     assert_eq!(bb.successors.len(), 2);
@@ -140,6 +148,10 @@ fn test_phi_instruction_ordering() {
     let phi_count = bb.phi_instructions().count();
     assert_eq!(phi_count, 1);
 
-    let non_phi_count = bb.instructions.iter().skip_while(|inst| matches!(inst, MirInstruction::Phi { .. })).count();
+    let non_phi_count = bb
+        .instructions
+        .iter()
+        .skip_while(|inst| matches!(inst, MirInstruction::Phi { .. }))
+        .count();
     assert_eq!(non_phi_count, 1);
 }

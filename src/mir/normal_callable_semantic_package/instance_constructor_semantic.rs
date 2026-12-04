@@ -5,6 +5,8 @@ use hakorune_mir_defs::CanonicalObjectIdV1;
 use std::collections::BTreeMap;
 mod formal_contract;
 mod object_definition;
+mod self_call;
+pub(super) use self_call::VerifiedBirthSelfCallV1;
 #[path = "instance_construction_provider_source.rs"]
 pub(super) mod provider_source;
 mod source;
@@ -88,6 +90,7 @@ pub(crate) struct InstanceConstructorSourceDataV1 {
     body_shapes: BTreeMap<FunctionOwnerIdV1, VerifiedResolvedBodyShapeInventoryV1>,
     nullable_initialization: Option<std::rc::Rc<super::instance_constructor_initialization::NullableConstructionInitializationV1>>,
     birth_completion: Option<VerifiedFunctionCompletionV1>,
+    pending_self_call: Option<self_call::PendingBirthSelfCallV1>,
     birth_effect: Option<DeclaredInstanceCallSemanticEffectV1>,
 }
 
@@ -200,10 +203,11 @@ impl VerifiedInstanceConstructorSemanticBatchV1 {
     ) -> Result<(), String> {
         use super::instance_construction::ConstructionUnavailableV1 as U;
         for row in self.rows.iter_mut() {
-            if row.kind != ConstructorSourceKindV1::Birth || row.source_arity != 0
+            if row.kind != ConstructorSourceKindV1::Birth
                 || row.construction != Err(U::ChildCallsPending)
                 || !row.construction_source.as_ref().is_ok_and(|source| source.steps().iter().any(|step|
-                    matches!(step, super::instance_construction::ConstructionSourceStepV1::StoredChildCall(_)))) {
+                    matches!(step, super::instance_construction::ConstructionSourceStepV1::Call(call)
+                        if row.source_arity == 0 || call.parent_target().is_some()))) {
                 continue;
             }
             let Ok(plan) = ConstructionPlanV1::qualify_ordered_unit_calls_v1(
@@ -535,6 +539,7 @@ impl CapturedInstanceConstructorSourcesV1 {
         self,
         batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         static_claims: &super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1,
+        selected: &super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
         field_writers: &std::rc::Rc<super::ordinary_new_coseal::OriginalFieldWriterInventoryV1>,
     ) -> Result<VerifiedInstanceConstructorSemanticBatchV1, InstanceConstructorSemanticBatchIssueV1>
     {
@@ -570,13 +575,14 @@ impl CapturedInstanceConstructorSourcesV1 {
                     && row.box_source.same_source_as(parent)) { continue; }
                 let source = batch.with_ordinary_box_syntax(parent, |declaration|
                     issue_construction_source_v1(*object, parent, declaration, None, None,
-                        &birth_rows, &object_sources, &object_definitions, None))
+                        &birth_rows, &object_sources, &object_definitions, None, None))
                     .map_err(|_| InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?;
                 let plan = ConstructionPlanV1::without_child_calls(&source);
                 no_birth_construction.push((parent.clone(), source, plan));
             }
             let mut rows = Vec::with_capacity(sources.len());
-            for source in sources.into_vec() {
+            for mut source in sources.into_vec() {
+                let pending_self_call = source.pending_self_call.take();
                 let input = source.lowering_input(loan.program()).map_err(|error|
                     InstanceConstructorSemanticBatchIssueV1::SourceProjection { _error: error })?;
                 let parent = source.box_source.clone();
@@ -587,12 +593,18 @@ impl CapturedInstanceConstructorSourcesV1 {
                         provider_source::issue_provider_static_sources_v1(
                             &source.source_id, source.object, declaration, input, caller, static_claims)
                     } else { Box::new([]) };
+                    let parent_call = pending_self_call.map(|call| {
+                        let definition = object_definitions.get(source.object.declaration_index() as usize)
+                            .ok_or(InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?;
+                        call.seal(input, declaration, definition, source.object, batch, selected)
+                            .map_err(|_issue| InstanceConstructorSemanticBatchIssueV1::ReceiverNonEscape { _issue })
+                    }).transpose()?;
                     let construction_source = if source.kind == ConstructorSourceKindV1::Birth {
                         let caller = source.published_birth_key.as_ref()
                             .ok_or(InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?;
                         issue_construction_source_v1(source.object, &source.box_source, declaration,
                             Some((&source.source_id, input, &source)), Some((caller, provider_static_arguments.as_ref())),
-                            &birth_rows, &object_sources, &object_definitions, source.nullable_initialization.as_ref())
+                            &birth_rows, &object_sources, &object_definitions, source.nullable_initialization.as_ref(), parent_call.as_ref())
                     } else {
                         Err(super::instance_construction::ConstructionUnavailableV1::NotBirthConstructor)
                     };

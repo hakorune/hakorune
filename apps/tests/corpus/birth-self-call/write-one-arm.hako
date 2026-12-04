@@ -1,0 +1,21 @@
+box Counter {
+    n: i64
+
+    birth(flag: i64) {
+        if flag == 1 {
+            me.n = 4
+        }
+        me.touch()
+    }
+
+    touch() {
+        local read = me.n
+    }
+}
+
+static box Main {
+    main() {
+        local box_value = new Counter(0)
+        return box_value.n
+    }
+}

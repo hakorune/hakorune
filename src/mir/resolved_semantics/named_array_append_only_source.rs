@@ -14,6 +14,13 @@ use crate::mir::core_method_result_kind::lookup_core_method_result_row_v2;
 use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
 use std::collections::BTreeSet;
 
+/// Read the manifest operation for a call whose Array receiver the caller proves.
+pub(in crate::mir) fn named_array_core_method_op_v1(
+    call: &VerifiedResolvedMethodCallSourceV1,
+) -> Option<CoreMethodOp> {
+    lookup_core_method_result_row_v2("ArrayBox", call.selector(), call.arity()).map(|row| row.op)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NamedArrayAppendOnlySourceIssueV1 {
     Construction(NamedArrayRequirementIssueV1),
@@ -240,9 +247,7 @@ impl NamedArrayAppendOnlySourceV1 {
             if order <= *construction_order {
                 return Err(E::SourceOrder);
             }
-            let op = lookup_core_method_result_row_v2("ArrayBox", call.selector(), call.arity())
-                .map(|row| row.op)
-                .ok_or(E::UnsupportedUse)?;
+            let op = named_array_core_method_op_v1(call).ok_or(E::UnsupportedUse)?;
             match op {
                 CoreMethodOp::ArrayPush => {
                     // Nested branches and loops remain eligible only when the

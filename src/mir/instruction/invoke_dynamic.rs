@@ -1,70 +1,11 @@
-//! Physical Dynamic invocation operands and the source-issued call shape.
+//! Source-issued Dynamic invocation.
 //!
 //! The opaque carrier is a separate value class from tagged Dynamic input.
 //! Runtime dispatch remains responsible for exact provider selection.
 
-use super::StringInvokeOperand;
 use crate::mir::ValueId;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DynamicInvocationOperandV1 {
-    Null,
-    Integer(ValueId),
-    Bool(ValueId),
-    TaggedDynamic(ValueId),
-    BorrowedTypedObject(ValueId),
-    BorrowedText(StringInvokeOperand),
-    Carrier(ValueId),
-}
-
-impl serde::Serialize for DynamicInvocationOperandV1 {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = match self {
-            Self::Null => serde_json::json!({"kind":"null"}),
-            Self::Integer(value) => serde_json::json!({"kind":"integer", "value":value.as_u32()}),
-            Self::Bool(value) => serde_json::json!({"kind":"bool", "value":value.as_u32()}),
-            Self::TaggedDynamic(value) => {
-                serde_json::json!({"kind":"tagged_dynamic", "value":value.as_u32()})
-            }
-            Self::BorrowedTypedObject(value) => {
-                serde_json::json!({"kind":"borrowed_typed_object", "value":value.as_u32()})
-            }
-            Self::BorrowedText(operand) => {
-                serde_json::json!({"kind":"borrowed_text", "operand":operand})
-            }
-            Self::Carrier(value) => {
-                serde_json::json!({"kind":"dynamic_carrier", "value":value.as_u32()})
-            }
-        };
-        serde::Serialize::serialize(&value, serializer)
-    }
-}
-
-impl DynamicInvocationOperandV1 {
-    pub fn value(&self) -> Option<ValueId> {
-        match self {
-            Self::Null => None,
-            Self::BorrowedText(operand) => operand.value(),
-            Self::Integer(value)
-            | Self::Bool(value)
-            | Self::TaggedDynamic(value)
-            | Self::BorrowedTypedObject(value)
-            | Self::Carrier(value) => Some(*value),
-        }
-    }
-
-    pub fn rewrite_value(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
-        match self {
-            Self::Null => {}
-            Self::BorrowedText(operand) => operand.rewrite_value(rewrite),
-            Self::Integer(value)
-            | Self::Bool(value)
-            | Self::TaggedDynamic(value)
-            | Self::BorrowedTypedObject(value)
-            | Self::Carrier(value) => rewrite(value),
-        }
-    }
-}
+pub use hakorune_mir_ir::DynamicInvocationOperandV1;
 
 /// A selector and ordered actuals retained from one admitted source call.
 #[derive(Debug, Clone, PartialEq, Eq)]

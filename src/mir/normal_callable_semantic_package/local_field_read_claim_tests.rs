@@ -110,13 +110,27 @@ fn local_field_read_claims_object_alias_on_selected_new_home() {
             let source = constructor.construction_source().as_ref().expect("original stored-child call structure");
             assert_eq!(source.steps().len(), 2);
             assert_eq!(source.stores().len(), 1);
-            assert!(matches!(source.steps()[0], super::instance_construction::ConstructionSourceStepV1::Store(_)));
-            assert!(matches!(source.steps()[1], super::instance_construction::ConstructionSourceStepV1::StoredChildCall(_)));
-            assert_eq!(constructor.construction(), &Err(ConstructionUnavailableV1::ChildCallsPending),
-                "retained source structure grants no execution eligibility");
+            assert!(matches!(
+                source.steps()[0],
+                super::instance_construction::ConstructionSourceStepV1::Store(_)
+            ));
+            assert!(matches!(
+                source.steps()[1],
+                super::instance_construction::ConstructionSourceStepV1::Call(ref request)
+                    if request.stored_child().is_some()
+            ));
+            assert_eq!(
+                constructor.construction(),
+                &Err(ConstructionUnavailableV1::ChildCallsPending),
+                "retained source structure grants no execution eligibility"
+            );
             // Same source structure survives the shared caller census. A
             // structurally equal reissued Rc must never impersonate its loan.
-            let super::instance_construction::ConstructionSourceStepV1::StoredChildCall(request) = &source.steps()[1] else { unreachable!() };
+            let super::instance_construction::ConstructionSourceStepV1::Call(request) =
+                &source.steps()[1]
+            else {
+                unreachable!()
+            };
             let site = request.site();
             let input = constructor.lowering_input(package.batch().source_ast()).unwrap();
             let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) = input.body_shape().unwrap().expression_shape(request.receiver_site()) else { panic!("original field receiver") };
@@ -128,8 +142,10 @@ fn local_field_read_claims_object_alias_on_selected_new_home() {
                 parent_class: "Pool".into(), field_name: field.clone(), child_class: "Page".into(),
                 guard: None,
             };
-            let expected = Some((request.field(), request.child()));
-            let call = package.ordinary_new_claim_ledger
+            let (field, child, _) = request.stored_child().expect("stored child receiver");
+            let expected = Some((field, child));
+            let call = package
+                .ordinary_new_claim_ledger
                 .take_lexical_instance_call(site.owner(), site.site())
                 .unwrap()
                 .expect("original constructor already contributes a lexical call row");

@@ -684,7 +684,7 @@ P5 substrate ID slice landed:
 - `hakorune_mir_builder` package now also owns `binding_context.rs`
 - `hakorune_mir_builder` package now also owns `type_context.rs`
 - `hakorune_mir_builder` package now also owns `variable_context.rs`
-- `hakorune_mir_joinir` package now also owns `join_ir/ownership/types.rs`
+- The former JoinIR package carried `join_ir/ownership/types.rs` in this slice. CR-5 retired the package at caller-zero.
 - `src/mir/basic_block.rs` re-exports the substrate IDs
 - builder / edgecfg / optimizer / tests now use public `crate::mir::{BasicBlockId, EdgeArgs}`
 - backend/mir_interpreter now uses public `crate::mir::BasicBlock` / `BasicBlockId`
@@ -748,7 +748,7 @@ Future targets:
 
 - `hakorune-mir-core`
 - `hakorune-mir-builder`
-- `hakorune-mir-joinir`
+- `hakorune-mir-ir` (current target map in MirBuilder blueprint §27)
 - `hakorune-mir-passes`
 
 Rule:

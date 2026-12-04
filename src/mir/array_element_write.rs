@@ -15,7 +15,6 @@ use crate::mir::{
 };
 use hakorune_mir_defs::{CalleeBoxKind, TypeCertainty};
 
-pub(crate) const INVALID_SHAPE_TAG: &str = "[mir/array_write/invalid_shape]";
 pub(crate) const RESIDUAL_CALL_TAG: &str = "[mir/array_write/residual_call]";
 pub(crate) const IDENTITY_DRIFT_TAG: &str = "[mir/array_write/identity_drift]";
 pub(crate) const COVERED_SITE_DRIFT_TAG: &str = "[mir/array_write/covered_site_drift]";
@@ -66,7 +65,7 @@ pub(crate) fn instruction(
     index: Option<ValueId>,
     value: ValueId,
 ) -> Result<MirInstruction, String> {
-    validate_shape(kind, index)?;
+    kind.validate_shape(index)?;
     Ok(MirInstruction::ArrayElementWrite {
         site_id,
         dst,
@@ -76,21 +75,6 @@ pub(crate) fn instruction(
         index,
         value,
     })
-}
-
-pub(crate) fn validate_shape(
-    kind: ArrayElementWriteKind,
-    index: Option<ValueId>,
-) -> Result<(), String> {
-    let valid = match kind {
-        ArrayElementWriteKind::LiteralAppend | ArrayElementWriteKind::Push => index.is_none(),
-        ArrayElementWriteKind::Set | ArrayElementWriteKind::Insert => index.is_some(),
-    };
-    if valid {
-        Ok(())
-    } else {
-        Err(format!("{} kind={}", INVALID_SHAPE_TAG, kind.as_str()))
-    }
 }
 
 pub(crate) fn refresh_function_array_write_witnesses(
@@ -319,7 +303,7 @@ fn rebuild(
                 IDENTITY_DRIFT_TAG, site_id.0
             ));
         }
-        validate_shape(kind, index)?;
+        kind.validate_shape(index)?;
         if !value.valid_for(kind, producer, index) { return Err(format!("{IDENTITY_DRIFT_TAG} operand-domain")); }
         let state_term = if let Some(term_id) = term_by_value.get(&receiver) {
             *term_id
@@ -481,31 +465,6 @@ mod tests {
         let error = refresh_function_array_write_witnesses(&mut function)
             .expect_err("residual legacy array write must reject");
         assert!(error.contains(RESIDUAL_CALL_TAG), "{error}");
-    }
-
-    #[test]
-    fn owner_enforces_kind_index_shape() {
-        assert!(instruction(
-            ArrayWriteSiteId::new(1),
-            None,
-            ArrayElementWriteKind::Push,
-            ArrayWriteProducerKind::MethodCall,
-            ValueId::new(0),
-            None,
-            ValueId::new(1),
-        )
-        .is_ok());
-        let error = instruction(
-            ArrayWriteSiteId::new(2),
-            None,
-            ArrayElementWriteKind::Set,
-            ArrayWriteProducerKind::IndexAssignment,
-            ValueId::new(0),
-            None,
-            ValueId::new(1),
-        )
-        .unwrap_err();
-        assert!(error.contains(INVALID_SHAPE_TAG));
     }
 
     #[test]

@@ -10608,6 +10608,60 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/birth-self-call/alias-transfer.hako",
+      "sha256": "5eb35480c982115a74f4df872a45cf28f8574610d855bcff589a797e25b88a78",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/birth-self-call/closure-capture.hako",
+      "sha256": "f5da68ba47238ddc17666b470e11d091d09cbac0183b4e26480abbcdad44e1f8",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/birth-self-call/positive.hako",
+      "sha256": "9d676123fee50e9b9552ee5abc3d2a415bb266e1d4d5d1dc48d288db3e4b176f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/birth-self-call/recursive.hako",
+      "sha256": "588985608a54c6f32e1eead4d8a8c8181224f487b592f7ddef9df0231b52310b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/birth-self-call/return-me.hako",
+      "sha256": "a6ccf2f67cd97b8955dc39adf82cded04e47e923a7397d5c83c287e668e3e110",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/birth-self-call/write-one-arm.hako",
+      "sha256": "4383b108088eab130ce1e901fbbd337067b2916b9c4d387c62d181342b8e4315",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every"
+    },
+    {
       "path": "apps/tests/corpus/bool-claim/t/e1.hako",
       "sha256": "538e0183d915a62cba66d2669f0b8980f7247345ae38a2d5c21268afcbef3e9e",
       "groups": [

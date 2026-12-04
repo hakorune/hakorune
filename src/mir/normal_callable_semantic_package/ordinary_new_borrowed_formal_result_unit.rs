@@ -241,10 +241,18 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) -> Result<bool, String> {
         let slots = self.lexical_instance_calls.borrow();
-        let Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) = slots.get(site) else { return Ok(false); };
-        if row.result() != Some(InvokeCallResultKind::Unit) { return Ok(false); }
-        let Some(loan) = self.constructor_unit_call_source_v1(row)? else { return Ok(false); };
-        if !Rc::ptr_eq(source, loan.source()) || source.child_call_source_v1(site)?.as_ref() != Some(&loan) {
+        let Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) = slots.get(site) else {
+            return Ok(false);
+        };
+        if row.result() != Some(InvokeCallResultKind::Unit) {
+            return Ok(false);
+        }
+        let Some(loan) = self.constructor_unit_call_source_v1(row)? else {
+            return Ok(false);
+        };
+        if !Rc::ptr_eq(source, loan.source())
+            || source.ordered_call_source_v1(site)?.as_ref() != Some(&loan)
+        {
             return Err(freeze("constructor-unit/plan-source-drift"));
         }
         let completion = row.unit_completion.as_ref().ok_or_else(|| freeze("constructor-unit/completion-missing"))?;
@@ -255,7 +263,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// by the existing ordinary call owner, never reconstructed from MIR.
     pub(crate) fn constructor_unit_call_source_v1(
         &self, row: &LexicalInstanceCallDispositionRowV1,
-    ) -> Result<Option<crate::mir::normal_callable_semantic_package::instance_construction::ConstructionChildCallSourceLoanV1>, String> {
+    ) -> Result<Option<crate::mir::normal_callable_semantic_package::instance_construction::ConstructionCallSourceLoanV1>, String>{
         self.corroborate_unit_discard_v1(row)?;
         let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("unit-call/incoming-missing"))?
             .as_ref().map_err(Clone::clone)?;

@@ -786,7 +786,7 @@ fn corroborate_stored_dispatch_v1(
                     || loan.call().site() != &reference.call_site
                     || loan.call().receiver_site() != &reference.receiver_site
                     || loan.call().receiver_binding() != receiver.parent_binding
-                    || loan.call().class() != receiver.child_class.as_ref()
+                    || loan.call().stored_child().is_none_or(|(_, _, class)| class != receiver.child_class.as_ref())
                     || loan.call().arguments() != reference.argument_sites.as_ref()
             }
         }

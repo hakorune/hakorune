@@ -687,10 +687,33 @@ pub(in crate::mir::builder) fn emit_constructor_unit(
     }
     let owner = row.call_site().owner();
     let mut bindings = Vec::new();
-    let (receiver, read) = lexical_receiver::prepare(builder, state, owner, &row, ledger, lexical_receiver::Fault::Constructor { frame, landing: fault_landing }, &mut bindings)?;
-    let read = read.ok_or_else(|| freeze("constructor-unit/stored-read-missing"))?;
-    let prepared = prepare_arguments(builder, state, ledger, owner, receiver, &[], &row, &mut bindings)?
-        .with_stored_receiver(read)?;
+    let (receiver, read) = lexical_receiver::prepare(
+        builder,
+        state,
+        owner,
+        &row,
+        ledger,
+        lexical_receiver::Fault::Constructor {
+            frame,
+            landing: fault_landing,
+        },
+        &mut bindings,
+    )?;
+    let prepared = prepare_arguments(
+        builder,
+        state,
+        ledger,
+        owner,
+        receiver,
+        &[],
+        &row,
+        &mut bindings,
+    )?;
+    let prepared = match (row.source_target().stored_receiver().is_some(), read) {
+        (true, Some(read)) => prepared.with_stored_receiver(read)?,
+        (false, None) => prepared,
+        _ => return Err(freeze("constructor-unit/receiver-projection")),
+    };
     let source = CallSource::instance(row);
     let call = prepared.materialize_using(owner, source.loan(), &[], Some(ledger))?;
     let normal = builder.next_block_id();

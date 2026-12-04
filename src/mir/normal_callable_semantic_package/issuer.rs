@@ -336,11 +336,18 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
             dynamic_calls_by_slot.insert(batch_slot, (dynamic, calls));
         }
     }
-    let field_writers = super::ordinary_new_coseal::OrdinaryNewFieldWriteClaimDraftV1::capture_sources(
-        &batch, &selected, &captured_constructors,
-    ).map_err(|error| NormalCallableSemanticPackageIssueV1::OrdinaryNew { _error: error })?;
-    let mut instance_constructors = captured_constructors.seal(&batch, &static_claim_index, &field_writers)
-        .map_err(|error| NormalCallableSemanticPackageIssueV1::InstanceConstructors { _error: error })?;
+    let field_writers =
+        super::ordinary_new_coseal::OrdinaryNewFieldWriteClaimDraftV1::capture_sources(
+            &batch,
+            &selected,
+            &captured_constructors,
+        )
+        .map_err(|error| NormalCallableSemanticPackageIssueV1::OrdinaryNew { _error: error })?;
+    let mut instance_constructors = captured_constructors
+        .seal(&batch, &static_claim_index, &selected, &field_writers)
+        .map_err(
+            |error| NormalCallableSemanticPackageIssueV1::InstanceConstructors { _error: error },
+        )?;
     let (source_core_method_calls, named_array_field_providers) = match brand_catalog {
         Some(brands) => issue_source_core_method_calls_with_named_arrays_and_dynamic_calls_v1(
             &catalog,
