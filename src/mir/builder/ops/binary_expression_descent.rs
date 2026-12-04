@@ -281,8 +281,7 @@ where
     if let Some(source) = source {
         match source {
             SelectedBinarySourceV1::Compare(source) => {
-                let record = port.complete_binary_source_v1(source, &completed)?;
-                super::super::ssa::local::checked_compare::install(builder, record)?;
+                port.complete_binary_source_v1(source, &completed)?;
             }
             SelectedBinarySourceV1::Scalar(source) => {
                 let function = builder.function_state.current_function.as_ref()

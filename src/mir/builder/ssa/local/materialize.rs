@@ -40,12 +40,12 @@ fn materialize_local_inner_v1(
         && builder
             .function_state
             .checked_compare_reuse
-            .contains_operand(v)
-        && !builder.function_state.checked_compare_reuse.contains(v)
+            .contains_operand(&builder.function_state.local_ssa_correspondence, v)
+        && !builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v)
     {
         return super::checked_compare::materialize_carrier(builder, v);
     }
-    if builder.function_state.checked_compare_reuse.contains(v) {
+    if builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v) {
         return super::checked_compare::materialize(builder, v);
     }
     let bb_opt = builder.function_state.current_block;

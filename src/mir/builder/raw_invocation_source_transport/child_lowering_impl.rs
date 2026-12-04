@@ -527,12 +527,12 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
                 builder
                     .function_state
                     .checked_compare_reuse
-                    .literal_observations(),
+                    .literal_observations(builder.local_ssa_physical_correspondence_v1()),
             )?;
             news.record_borrowed_compare_consumers_v1(
                 state.owner(),
                 function,
-                builder.function_state.checked_compare_reuse.observations(),
+                builder.function_state.checked_compare_reuse.observations(builder.local_ssa_physical_correspondence_v1(), function),
             )?;
             news.record_scalar_operation_consumers_v1(state.owner(), function,
                 builder.local_ssa_physical_correspondence_v1())?;

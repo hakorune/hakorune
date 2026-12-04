@@ -315,6 +315,18 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(record)
     }
 
+    pub(in crate::mir) fn borrowed_compare_producers(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Vec<std::rc::Rc<BorrowedCompareMaterializationV1>> {
+        self.borrowed_entry_values
+            .borrow()
+            .get(&owner)
+            .into_iter()
+            .flat_map(|entry| entry.comparisons.values().cloned())
+            .collect()
+    }
+
     /// Required-source coverage and SAME installed records; neither side may
     /// erase an original source binary and silently restore comparison replay.
     pub(in crate::mir) fn verify_borrowed_compare_reuse_v1<'a>(

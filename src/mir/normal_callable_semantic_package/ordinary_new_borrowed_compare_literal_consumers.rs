@@ -8,11 +8,11 @@ type Binding = (BasicBlockId, MirInstruction);
 type Literal = integer_literal::BorrowedCompareIntegerLiteralMaterializationV1;
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn record_borrowed_compare_literal_consumers_v1<'a>(
+    pub(in crate::mir) fn record_borrowed_compare_literal_consumers_v1<T: std::borrow::Borrow<Rc<Literal>>>(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
-        observations: impl Iterator<Item = (&'a Rc<Literal>, Vec<Binding>)>,
+        observations: impl Iterator<Item = (T, Vec<Binding>)>,
     ) -> Result<(), String> {
         let observations: Vec<_> = observations.collect();
         let mut entries = self.borrowed_entry_values.borrow_mut();
@@ -28,6 +28,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut consumers = BTreeMap::new();
         for (record, copies) in observations {
+            let record = record.borrow();
             if record.owner() != owner
                 || entry
                     .integer_literals

@@ -110,12 +110,12 @@ fn ensure_inner_with_policy(
     selected_scalar: bool,
 ) -> Result<ValueId, String> {
     let checked = require_checked
-        || builder.function_state.checked_compare_reuse.contains(v)
+        || builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v)
         || (kind == LocalKind::CompareOperand
             && builder
                 .function_state
                 .checked_compare_reuse
-                .contains_operand(v));
+                .contains_operand(&builder.function_state.local_ssa_correspondence, v));
     let result = materialize::materialize_local_v1(
         builder,
         v,
@@ -328,7 +328,7 @@ pub(in crate::mir::builder) fn try_cond(
     builder: &mut MirBuilder,
     v: ValueId,
 ) -> Result<ValueId, String> {
-    if builder.function_state.checked_compare_reuse.contains(v) {
+    if builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v) {
         ensure_inner(builder, v, LocalKind::Cond, false)
     } else {
         Ok(cond(builder, v))
@@ -357,7 +357,7 @@ pub(in crate::mir::builder) fn try_cmp_operand(
     if builder
         .function_state
         .checked_compare_reuse
-        .contains_operand(v)
+        .contains_operand(&builder.function_state.local_ssa_correspondence, v)
         || builder
             .function_state
             .local_ssa_correspondence

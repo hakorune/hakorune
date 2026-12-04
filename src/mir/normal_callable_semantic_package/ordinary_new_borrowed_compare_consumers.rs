@@ -8,13 +8,13 @@ type Binding = (BasicBlockId, MirInstruction);
 
 impl OrdinaryNewClaimLedgerV1 {
     /// Hand back successful append observations to the existing entry owner.
-    pub(in crate::mir) fn record_borrowed_compare_consumers_v1<'a>(
+    pub(in crate::mir) fn record_borrowed_compare_consumers_v1<T: std::borrow::Borrow<Rc<compare_materialization::BorrowedCompareMaterializationV1>>>(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         observations: impl Iterator<
             Item = (
-                &'a Rc<compare_materialization::BorrowedCompareMaterializationV1>,
+                T,
                 Vec<Binding>,
                 Vec<Binding>,
             ),
@@ -24,13 +24,14 @@ impl OrdinaryNewClaimLedgerV1 {
             let observations: Vec<_> = observations.collect();
             self.verify_borrowed_compare_reuse_v1(
                 owner,
-                observations.iter().map(|(record, _, _)| *record),
+                observations.iter().map(|(record, _, _)| record.borrow()),
             )?;
             if observations.is_empty() {
                 return Ok(());
             }
             let mut consumers = BTreeMap::new();
             for (record, copies, branches) in observations {
+                let record = record.borrow();
                 check_group(geometry, record.original(), &copies, &branches)?;
                 if consumers
                     .insert(record.value(), (copies, branches))

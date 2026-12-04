@@ -641,6 +641,19 @@ impl LocalSsaPhysicalIndexV1 {
         Ok(())
     }
 
+    pub(super) fn direct_copies_from(
+        &self,
+        from: ValueId,
+    ) -> impl Iterator<Item = &PhysicalBinding> {
+        self.rows
+            .range((from, ValueId(0))..=(from, ValueId(u32::MAX)))
+            .filter_map(move |(_, relation)| {
+                let binding = relation.target_binding()?;
+                matches!(binding.1, MirInstruction::Copy { src, .. } if src == from)
+                    .then_some(binding)
+            })
+    }
+
     /// An absent/ambiguous producer never adds a legacy rejection or a loan.
     /// Observe the sole pin writer's actual Copy before slot redirection can
     /// reuse it. This is physical provenance, with no scalar/type authority.

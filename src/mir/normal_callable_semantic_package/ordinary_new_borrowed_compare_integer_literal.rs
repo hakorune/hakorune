@@ -48,6 +48,19 @@ impl BorrowedCompareIntegerLiteralMaterializationV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn borrowed_compare_literal_producers(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Vec<std::rc::Rc<BorrowedCompareIntegerLiteralMaterializationV1>> {
+        self.borrowed_entry_values
+            .borrow()
+            .get(&owner)
+            .into_iter()
+            .flat_map(|entry| entry.integer_literals.values().cloned())
+            .collect()
+    }
+
+
     /// Selection probe only; a known descriptor still demands its entry below.
     pub(crate) fn has_borrowed_compare_integer_literal_source_v1(
         &self,
