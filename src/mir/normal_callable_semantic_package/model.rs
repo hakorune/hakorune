@@ -11,7 +11,8 @@ use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1
 use crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1;
 use crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1;
 use crate::mir::resolved_semantics::{
-    BindingRefV1, FunctionOwnerIdV1, ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1,
+    BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, ResolvedMethodCallReceiverSourceV1,
+    SourceExprSiteV1,
 };
 use crate::parser::{ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1};
 use std::collections::BTreeMap;
@@ -85,6 +86,7 @@ impl VerifiedQualifiedReceiverCatalogRowV1 {
 pub(crate) struct VerifiedQualifiedReceiverCatalogRelationV1 {
     rows: Box<[VerifiedQualifiedReceiverCatalogRowV1]>,
     consumed: std::collections::BTreeSet<SourceExprSiteV1>,
+    ordinary_input_refusal: Option<String>,
 }
 
 #[derive(Debug)]
@@ -94,6 +96,12 @@ pub(crate) struct QualifiedReceiverCatalogTakeV1 {
 }
 
 impl VerifiedQualifiedReceiverCatalogRelationV1 {
+    pub(crate) fn root_route_refusal(relation: Option<&Self>) -> &str {
+        relation
+            .and_then(|relation| relation.ordinary_input_refusal.as_deref())
+            .unwrap_or("[freeze:contract][mir/callable-main/qualified-route-retired]")
+    }
+
     pub(crate) fn rows(&self) -> &[VerifiedQualifiedReceiverCatalogRowV1] {
         &self.rows
     }
@@ -399,6 +407,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
             return Ok(None);
         }
         let mut rows = Vec::new();
+        let mut ordinary_input_refusal = None;
         self.batch
             .with_lowering_input(main_slot, |input| {
                 let ledger = input
@@ -450,6 +459,14 @@ impl VerifiedNormalCallableSemanticPackageV1 {
                         return Err(
                             "[freeze:contract][mir/main-import-view/declaration-shape]".to_owned()
                         );
+                    }
+                    let call_site = OwnedExprSiteV1::new(input.owner(), site.clone());
+                    if let Some(refusal) = self
+                        .ordinary_new_claim_ledger
+                        .static_expression_input_refusal_at_v1(&call_site, declaration.key())?
+                    {
+                        ordinary_input_refusal.get_or_insert(refusal);
+                        continue;
                     }
                     let selected_key = crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(
                         declaration.key().clone(),
@@ -528,6 +545,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         Ok(Some(VerifiedQualifiedReceiverCatalogRelationV1 {
             rows: rows.into_boxed_slice(),
             consumed: std::collections::BTreeSet::new(),
+            ordinary_input_refusal,
         }))
     }
 
