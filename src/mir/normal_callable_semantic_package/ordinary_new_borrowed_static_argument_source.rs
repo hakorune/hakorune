@@ -399,22 +399,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter_map(|plan| plan.argument_frame())
             .filter(|frame| {
                 retained.is_none_or(|retained| Rc::ptr_eq(retained, frame))
-                    && frame.source().owner() == call.owner()
-                    && Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-                    && frame.evaluation().reference_coverage_is_exact()
-                    && matches!(
-                        frame.source().root(),
-                        ExpressionPlanRootV1::CallArgument {
-                            call: original,
-                            ordinal: original_ordinal,
-                            ..
-                        } if original.owner() == call.owner()
-                            && original.site() == call.site()
-                            && *original_ordinal == ordinal
-                            && original.arguments().get(ordinal as usize).is_some_and(|argument|
-                                argument.ordinal() == ordinal && argument.site() == site)
-                            && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-                    )
+                    && frame.matches_argument_site_v1(call, ordinal, site)
             });
         let Some(frame) = matches.next() else {
             return Ok(None);

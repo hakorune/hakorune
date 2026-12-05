@@ -10,24 +10,9 @@ pub(in crate::mir::builder) fn retained_argument_frame_v1(
     ordinal: u32,
     site: &SourceExprSiteV1,
 ) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>>, String> {
-    let mut matches = frames.iter().filter(|frame| {
-        frame.source().owner() == call.owner()
-            && std::rc::Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-            && frame.evaluation().reference_coverage_is_exact()
-            && matches!(
-                frame.source().root(),
-                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                    call: original,
-                    ordinal: original_ordinal,
-                    ..
-                } if original.owner() == call.owner()
-                    && original.site() == call.site()
-                    && *original_ordinal == ordinal
-                    && original.arguments().get(ordinal as usize).is_some_and(|argument|
-                        argument.ordinal() == ordinal && argument.site() == site)
-                    && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-            )
-    });
+    let mut matches = frames
+        .iter()
+        .filter(|frame| frame.matches_argument_site_v1(call, ordinal, site));
     let Some(frame) = matches.next() else {
         return Ok(None);
     };
@@ -81,23 +66,7 @@ pub(in crate::mir::builder) fn emit_with_checked_frame(
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
 ) -> Result<(ValueId, Projection), String> {
-    let source_identity = frame.source().owner() == call.owner()
-        && std::rc::Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-        && frame.evaluation().reference_coverage_is_exact()
-        && matches!(
-            frame.source().root(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                call: original,
-                ordinal: original_ordinal,
-                ..
-            } if original.owner() == call.owner()
-                && original.site() == call.site()
-                && *original_ordinal == ordinal
-                && original.arguments().get(ordinal as usize).is_some_and(|argument|
-                    argument.ordinal() == ordinal && argument.site() == site)
-                && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-        );
-    if !source_identity {
+    if !frame.matches_argument_site_v1(call, ordinal, site) {
         return Err(freeze("argument-expression/checked-frame-identity"));
     }
     if state.owner() != call.owner() {
