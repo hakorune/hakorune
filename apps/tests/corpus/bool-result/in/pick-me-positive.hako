@@ -1,0 +1,20 @@
+static box Main {
+  pick(skip, p) {
+    if skip == null {
+      return p
+    }
+    return 3
+  }
+  main() {
+    local flag = me.pick(null, true)
+    print("" + flag)
+    me.pick(null, true)
+    local number = me.pick(1, true)
+    if number > 2 {
+      if number < 4 {
+        return 3
+      }
+    }
+    return 0
+  }
+}

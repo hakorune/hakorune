@@ -129,6 +129,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedForm
     pub(super) dominated_view_sites: BTreeSet<OwnedExprSiteV1>,
     pub(super) forwards: Box<[BorrowedForwardUseDraftRowV1]>,
     pub(super) incoming: Box<[BorrowedIncomingCallDraftV1]>,
+    pub(super) checked_forward_input_counts: BTreeMap<FunctionOwnerIdV1, usize>,
     /// Raw source facts survive transport pruning; these grant no execution.
     pub(in crate::mir::normal_callable_semantic_package) static_arguments:
         BTreeMap<(OwnedExprSiteV1, u32), super::borrowed_static_argument::StaticArgumentSourceV1>,

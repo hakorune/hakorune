@@ -352,6 +352,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         },
                     )]),
                     ordered_arguments: staged.ordered_arguments.clone(),
+                    static_executable_arguments: Box::new([]),
                     dynamic_invocation_arguments: None,
                 },
             ));

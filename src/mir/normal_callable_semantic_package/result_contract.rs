@@ -361,6 +361,18 @@ impl VerifiedCallableResultContractRowV1 {
             completion: Rc::clone(&self.completion), terminals: Rc::clone(&self.terminal_relations),
         }
     }
+    pub(super) fn corroborates_static_carrier_v1(
+        &self, selected: &VerifiedSelectedCallableBatchMapV1, source: &super::StaticIncomingSourceV1,
+    ) -> bool {
+        let slot = source.target_batch_slot();
+        source.carries_owned_dynamic_result_v1()
+            && selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(source.target().clone())) == Some(slot)
+            && selected.identity_for_batch_slot(slot).is_some_and(|identity| identity.same_as(&self.identity))
+            && selected.role_for_batch_slot(slot) == Some(self.role)
+            && self.owner == source.callee_owner()
+            && self.terminal_invoke_result == Some(InvokeCallResultKind::OwnedDynamicCarrier)
+    }
+
     pub(super) fn completed_text_source_v1(&self, selected: &VerifiedSelectedCallableBatchMapV1,
         source: &super::StaticIncomingSourceV1) -> Option<CompletedCallResultSourceV1> {
         self.borrow().corroborates_static_text_source_v1(selected, source).then(|| self.result_source_loan_v1())
@@ -663,6 +675,13 @@ impl super::VerifiedNormalCallableSemanticPackageV1 {
         brand: &crate::mir::builder::SameModuleCallableCatalogBrandV1,
         target: &CanonicalSameModuleCallableKeyV1,
     ) -> Option<CallableResultContractRefV1<'_>> {
+        self.completed_static_result_v1(brand, target).filter(|result| result.has_complete_text_result_v1())
+    }
+
+    pub(crate) fn completed_static_result_v1(&self,
+        brand: &crate::mir::builder::SameModuleCallableCatalogBrandV1,
+        target: &CanonicalSameModuleCallableKeyV1,
+    ) -> Option<CallableResultContractRefV1<'_>> {
         if !brand.is_same(self.selected.catalog_brand()) { return None; }
         let key = SelectedNormalCallableKeyV1::Cataloged(target.clone());
         let slot = self.selected.batch_slot(&key)?;
@@ -673,7 +692,6 @@ impl super::VerifiedNormalCallableSemanticPackageV1 {
                 && declaration.owner() == row.owner() && declaration.identity().same_as(row.identity())) {
             return None;
         }
-        let result = row.borrow();
-        result.has_complete_text_result_v1().then_some(result)
+        Some(row.borrow())
     }
 }

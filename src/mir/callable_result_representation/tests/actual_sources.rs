@@ -14,6 +14,7 @@ fn exact(requirements: &[u32]) -> VerifiedCallableResultDispositionV1 {
 
 #[test]
 fn actual_string_helpers_and_parser_wrapper_share_one_complete_result_catalog() {
+    assert_checked_integer_normal_exits();
     let source = format!(
         "{}\n{}",
         include_str!(concat!(
@@ -111,7 +112,7 @@ fn actual_string_helpers_and_parser_wrapper_share_one_complete_result_catalog() 
             panic!("expected Core String result evidence")
         }
     };
-    let (function_rows, call_rows, _) = results.into_source_rows();
+    let (function_rows, call_rows, _, _) = results.into_source_rows();
     drop(targets);
     assert_eq!(function_rows.get(&to_i64), Some(&exact(&[])));
     let wrapper_row = &call_rows[&(wrapper.clone(), wrapper_site)];
@@ -141,5 +142,111 @@ fn actual_string_helpers_and_parser_wrapper_share_one_complete_result_catalog() 
             assert_eq!(contract.canonical, "length");
         }
         _ => panic!("owned projection must retain Core source evidence"),
+    }
+}
+
+fn assert_checked_integer_normal_exits() {
+    use super::super::function_proof::prove_function;
+    use super::super::normal_return::NormalResultV1;
+    use crate::mir::builder::SameModuleCallableNamespaceV1::StaticBoxMethod;
+    use std::collections::BTreeMap;
+
+    let source = format!(
+        "{}\n{}\n{}",
+        include_str!("../../../../lang/src/hako_alloc/memory/size_class_box.hako"),
+        include_str!("../../../../lang/src/shared/common/string_ops.hako"),
+        r#"
+            static box Flow {
+                reversed(value) {
+                    if 0 > value { return 1 }
+                    return value
+                }
+                checked_left(value, flag) {
+                    if value < 0 && flag { return 1 }
+                    return value
+                }
+                optional_check(value, flag) {
+                    if flag && value < 0 { return 1 }
+                    return value
+                }
+                required_check(value, flag) {
+                    if !(flag && value < 0) { return 1 }
+                    return value
+                }
+                same_value(value) {
+                    local alias = value
+                    if alias < 0 { return 1 }
+                    return value
+                }
+                unrelated(value, other) {
+                    if other < 0 { return 1 }
+                    return value
+                }
+                reassigned(value, other) {
+                    if value < 0 { return 1 }
+                    value = other
+                    return value
+                }
+                one_side(value, flag) {
+                    if flag {
+                        if value < 0 { return 1 }
+                    }
+                    return value
+                }
+                equality(value) {
+                    if value == 0 { return 1 }
+                    return value
+                }
+                arithmetic(value) {
+                    if value < 0 { return 1 }
+                    return value * 2
+                }
+                checked_subtraction(value, flag) {
+                    if flag { return 1 }
+                    local difference = value - 2
+                    return value
+                }
+                unmodeled_write(value) {
+                    if value < 0 { return 1 }
+                    local ignored = { value = true; false }
+                    return value
+                }
+            }
+        "#,
+    );
+    let declarations = declarations(&source);
+    let targets = qualified_targets(&declarations, &[], &[]);
+    let exact_normal = Some(true);
+    let carrier_normal = Some(false);
+    for (owner, name, arity, expected) in [
+        ("SizeClassBox", "normalize_size", 1, exact_normal),
+        ("StringOps", "index_of_from", 3, exact_normal),
+        ("Flow", "reversed", 1, exact_normal),
+        ("Flow", "checked_left", 2, exact_normal),
+        ("Flow", "optional_check", 2, carrier_normal),
+        ("Flow", "required_check", 2, exact_normal),
+        ("Flow", "same_value", 1, exact_normal),
+        ("Flow", "unrelated", 2, carrier_normal),
+        ("Flow", "reassigned", 2, carrier_normal),
+        ("Flow", "one_side", 2, carrier_normal),
+        ("Flow", "equality", 1, carrier_normal),
+        ("Flow", "arithmetic", 1, exact_normal),
+        ("Flow", "checked_subtraction", 2, exact_normal),
+        ("Flow", "unmodeled_write", 1, None),
+    ] {
+        let declaration = declarations
+            .declaration_for(StaticBoxMethod, owner, name, arity)
+            .unwrap();
+        let proof = prove_function(declaration, &targets, &BTreeMap::new(), &BTreeMap::new())
+            .expect("source proof must complete without caller premises");
+        assert_eq!(
+            proof
+                .normal_abi
+                .as_ref()
+                .map(|result| result == &NormalResultV1::I64),
+            expected,
+            "unexpected Normal result for {owner}.{name}/{arity}: {:?}",
+            proof.normal_abi,
+        );
     }
 }

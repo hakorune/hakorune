@@ -24,7 +24,7 @@ pub(in crate::mir::normal_callable_semantic_package) use instance_source::{
     recheck_pending_array_source_actuals_v1, source_instance_scalar_reads_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use model::PreparedBorrowedCallActualsV1;
-use model::{ArgumentExpressionV1, BorrowedCallActualEvidencePhaseV1};
+use model::{ArgumentExpressionV1, BorrowedCallActualEvidencePhaseV1, StaticArgumentTransportV1};
 pub(crate) use model::{BorrowedFormalActualSourceV1, PreparedBorrowedFormalActualV1};
 pub(in crate::mir::normal_callable_semantic_package) use static_source::project_pending_static_source_arguments_for_route_v1;
 
@@ -233,6 +233,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
         phase: BorrowedCallActualEvidencePhaseV1::Executable,
         opaque_actuals: Box::new([]),
         ordered_arguments: ordered_arguments.into_boxed_slice(),
+        static_executable_arguments: Box::new([]),
         dynamic_invocation_arguments: Some(model::DynamicInvocationArgumentSourcesV1 {
             source,
             candidates: actuals.to_vec().into_boxed_slice(),

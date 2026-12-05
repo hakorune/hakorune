@@ -586,8 +586,7 @@ pub(crate) fn issue_source_expression_call_v1<E>(
                         | crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::DiscardValue, .. })) => None,
         LocalCallResultSourceV1::DynamicInvocation(_) => None,
         // The enclosing expression verifies the carrier's one acquisition and End.
-        LocalCallResultSourceV1::Ordinary(loan) if loan.result().is_carrier()
-            && loan.instance_source().is_some() => None,
+        LocalCallResultSourceV1::Ordinary(loan) if loan.result().is_carrier() => None,
         _ => return expression_call_declined(site, 90),
     };
     let mut observation = result_observation_v1(

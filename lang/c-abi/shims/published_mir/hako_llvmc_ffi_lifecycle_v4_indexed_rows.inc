@@ -100,10 +100,10 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       /* A missing else projects a dead Unit row; it carries no lane and
          no operand position accepts the UNIT kind. */
     } else if (lv4_is(ins, "op", "const_null")) {
-      /* The null sentinel materializes only inside a nullable-result
-         callee or inside a function carrying the admitted borrowed/null
-         equality; it seeds a handle-lane slot that never owns a lease. */
-      if (!lv4_is(fn->function, "role", "ordinary_nullable_handle") &&
+      /* Materialization may borrow the exact null definition. The sentinel
+         seeds a handle-lane slot without acquiring a lease itself. */
+      if (!lv4_is(fn->function, "role", "ordinary_dynamic_carrier") &&
+          !lv4_is(fn->function, "role", "ordinary_nullable_handle") &&
           !lv4_is(fn->function, "role", "ordinary_nullable_text") &&
           !lv4_is(fn->function, "role", "ordinary_borrowed_nullable_handle") &&
           !lv4_is(fn->function, "role", "ordinary_mixed_handle") &&

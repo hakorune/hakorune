@@ -285,15 +285,15 @@ fn string_result_cannot_swallow_incompatible_call_row() {
     let path = crate::mir::resolved_semantics::SourcePathV1::root_body(0).child(Path::Value);
     let source_value_classes = std::collections::BTreeMap::new();
     let mut context =
-        ExpressionProofContextV1::new(&caller, declaration.params(), &targets, &result_rows, &source_value_classes)
+        ExpressionProofContextV1::new(&caller, declaration, &targets, &result_rows, &source_value_classes)
             .unwrap();
     assert_eq!(
-        context.prove_expression(expression, &path).unwrap(),
+        context.prove_expression(expression, &path).unwrap().admission,
         I64ExpressionFactV1::ExactString
     );
     // Reusing this exact site with a different caller requirement is a
     // structural ledger error, independent of its enclosing String result.
-    context.publish_binding("x", I64ExpressionFactV1::Exact([1].into()));
+    context.publish_binding("x", I64ExpressionFactV1::Exact([1].into()).into());
     assert!(matches!(
         context.prove_expression(expression, &path),
         Err(CallableResultCatalogErrorV1::DuplicateCallResultSite { .. })

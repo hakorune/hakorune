@@ -11,9 +11,16 @@ use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 
 use super::call_row::CallableResultCallRowsV1;
 use super::expression_proof::{
-    ExpressionEnvironmentV1, ExpressionProofContextV1, I64ExpressionFactV1,
+    ExpressionEnvironmentV1, ExpressionProofContextV1, ExpressionProofV1, I64ExpressionFactV1,
 };
+use super::normal_return::NormalResultV1;
 use super::requirements::{union_requirements, RequirementSetV1};
+use crate::mir::resolved_semantics::SourceStmtSiteV1;
+
+struct ReturnProofV1 {
+    site: SourceStmtSiteV1,
+    proof: ExpressionProofV1,
+}
 use super::{
     CallableResultCatalogErrorV1, CallableResultUnavailableReasonV1,
     VerifiedCallableResultDispositionV1,
@@ -32,6 +39,7 @@ pub(super) enum FunctionProofOutcomeV1 {
 pub(super) struct FunctionProofProductV1<'targets> {
     pub(super) outcome: FunctionProofOutcomeV1,
     pub(super) source_value_class: Option<super::CallableSourceValueClassV1>,
+    pub(super) normal_abi: Option<NormalResultV1>,
     pub(super) call_rows: CallableResultCallRowsV1<'targets>,
 }
 
@@ -55,7 +63,9 @@ impl FlowV1 {
 /// R1: a declaration names its result kind before any body is proved.
 pub(super) fn declares_bool_result(declaration: &VerifiedSameModuleCallableDeclarationV1) -> bool {
     matches!(
-        declaration.return_type_name().and_then(DeclaredResultKindV1::classify),
+        declaration
+            .return_type_name()
+            .and_then(DeclaredResultKindV1::classify),
         Some(DeclaredResultKindV1::Scalar(ExactTrivialScalarAbiV1::Bool))
     )
 }
@@ -64,7 +74,10 @@ pub(super) fn prove_function<'targets, 'catalog>(
     declaration: &'catalog VerifiedSameModuleCallableDeclarationV1,
     targets: &'targets VerifiedSourceStaticCallTargetCatalogV1<'catalog>,
     result_rows: &BTreeMap<CanonicalSameModuleCallableKeyV1, VerifiedCallableResultDispositionV1>,
-    source_value_classes: &BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
+    source_value_classes: &BTreeMap<
+        CanonicalSameModuleCallableKeyV1,
+        super::CallableSourceValueClassV1,
+    >,
 ) -> Result<FunctionProofProductV1<'targets>, CallableResultCatalogErrorV1> {
     let key = declaration.key();
     // R1/R2: the declaration fixes the signature first. A declared `i64` keeps its early exit; a
@@ -75,6 +88,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
             return Ok(FunctionProofProductV1 {
                 outcome: FunctionProofOutcomeV1::Exact(BTreeSet::new()),
                 source_value_class: None,
+                normal_abi: None,
                 call_rows: BTreeMap::new(),
             });
         }
@@ -84,19 +98,28 @@ pub(super) fn prove_function<'targets, 'catalog>(
         Some(Some(kind)) => Some(kind),
         None => None,
     };
-    let declared_nominal = declaration.return_type_name().and_then(Declared::nominal_reference);
-    if declaration.body().iter().any(contains_grouped_assignment) {
+    let declared_nominal = declaration
+        .return_type_name()
+        .and_then(Declared::nominal_reference);
+    let body_coverage = body_proof_coverage(declaration.body());
+    if body_coverage.grouped_assignment {
         return Ok(FunctionProofProductV1 {
             outcome: FunctionProofOutcomeV1::Unavailable(
                 CallableResultUnavailableReasonV1::UnsupportedExpressionKind,
             ),
             source_value_class: None,
+            normal_abi: None,
             call_rows: BTreeMap::new(),
         });
     }
 
-    let mut context =
-        ExpressionProofContextV1::new(key, declaration.params(), targets, result_rows, source_value_classes)?;
+    let mut context = ExpressionProofContextV1::new(
+        key,
+        declaration,
+        targets,
+        result_rows,
+        source_value_classes,
+    )?;
     let mut returns = Vec::new();
     let mut fatal = None;
     let paths = root_body_paths(declaration.body().len());
@@ -109,12 +132,37 @@ pub(super) fn prove_function<'targets, 'catalog>(
         &mut fatal,
     )?;
     // One return proof contributes two independent facts. No second AST walk.
+    let normal_abi = if declared.is_none()
+        && !body_coverage.unmodeled_expression_flow
+        && fatal.is_none()
+        && flow.fallthrough.is_none()
+    {
+        let exits = returns
+            .iter()
+            .map(|row| (row.site.clone(), row.proof.normal_kind()))
+            .collect::<Vec<_>>();
+        super::normal_return::combine_exits_v1(&exits)
+    } else {
+        None
+    };
+    let returns: Vec<_> = returns.into_iter().map(|row| row.proof.admission).collect();
     let mut source_value_class = if fatal.is_none() && flow.fallthrough.is_none() {
-        returns.iter().try_fold(None, |current: Option<super::CallableSourceValueClassV1>, fact| {
-            let next = fact.source_value_class()?;
-            Some(Some(match current { Some(current) => current.join(&next)?, None => next }))
-        }).flatten()
-    } else { None };
+        returns
+            .iter()
+            .try_fold(
+                None,
+                |current: Option<super::CallableSourceValueClassV1>, fact| {
+                    let next = fact.source_value_class()?;
+                    Some(Some(match current {
+                        Some(current) => current.join(&next)?,
+                        None => next,
+                    }))
+                },
+            )
+            .flatten()
+    } else {
+        None
+    };
     let outcome = if let Some(reason) = fatal {
         FunctionProofOutcomeV1::Unavailable(reason)
     } else if flow.fallthrough.is_some() {
@@ -127,20 +175,30 @@ pub(super) fn prove_function<'targets, 'catalog>(
     use FunctionProofOutcomeV1::*;
     let exits = match &outcome {
         ExactNominalBox(class, nullable, _) => Some(Some((class.as_str(), *nullable))),
-        Unavailable(KnownNonI64Return) if source_value_class == Some(SourceClass::Null) => Some(None),
+        Unavailable(KnownNonI64Return) if source_value_class == Some(SourceClass::Null) => {
+            Some(None)
+        }
         _ => None,
     };
-    let published = declared_nominal.as_ref().zip(exits).and_then(|((name, allows_null), exits)| {
-        DeclaredFunctionResultContractV1::match_object_result((name, *allows_null), exits)
-    });
+    let published =
+        declared_nominal
+            .as_ref()
+            .zip(exits)
+            .and_then(|((name, allows_null), exits)| {
+                DeclaredFunctionResultContractV1::match_object_result((name, *allows_null), exits)
+            });
     if let Some((class, true)) = published {
         source_value_class = Some(SourceClass::NullableNominalBox(class.into()));
     }
     let outcome = match (outcome, declared, published) {
-        (ExactNominalBox(class, _, requirements), Some(Declared::OwnedObject), Some((_, nullable))) =>
-            ExactNominalBox(class, nullable, requirements),
-        (Unavailable(KnownNonI64Return), _, Some((name, true))) =>
-            ExactNominalBox(name.into(), true, BTreeSet::new()),
+        (
+            ExactNominalBox(class, _, requirements),
+            Some(Declared::OwnedObject),
+            Some((_, nullable)),
+        ) => ExactNominalBox(class, nullable, requirements),
+        (Unavailable(KnownNonI64Return), _, Some((name, true))) => {
+            ExactNominalBox(name.into(), true, BTreeSet::new())
+        }
         (outcome @ (Unavailable(_) | PendingDependency), _, _) | (outcome, None, _) => outcome,
         (outcome @ ExactBool(_), Some(Declared::Scalar(ExactTrivialScalarAbiV1::Bool)), _)
         | (outcome @ ExactString, Some(Declared::OwnedText), _) => outcome,
@@ -149,19 +207,37 @@ pub(super) fn prove_function<'targets, 'catalog>(
     Ok(FunctionProofProductV1 {
         outcome,
         source_value_class,
+        normal_abi,
         call_rows: context.into_call_rows(),
     })
 }
 
-fn contains_grouped_assignment(root: &ASTNode) -> bool {
-    let mut worklist = vec![root];
+#[derive(Default)]
+struct BodyProofCoverageV1 {
+    grouped_assignment: bool,
+    unmodeled_expression_flow: bool,
+}
+
+fn body_proof_coverage(body: &[ASTNode]) -> BodyProofCoverageV1 {
+    let mut coverage = BodyProofCoverageV1::default();
+    let mut worklist: Vec<_> = body.iter().collect();
     while let Some(node) = worklist.pop() {
-        if matches!(node, ASTNode::GroupedAssignmentExpr { .. }) {
-            return true;
+        match node {
+            ASTNode::GroupedAssignmentExpr { .. } => {
+                coverage.grouped_assignment = true;
+                break;
+            }
+            // These can rebind a reaching value or leave through an exit
+            // outside the statements visited by the existing function proof.
+            ASTNode::BlockExpr { prelude_stmts, .. } if !prelude_stmts.is_empty() => {
+                coverage.unmodeled_expression_flow = true;
+            }
+            ASTNode::QMarkPropagate { .. } => coverage.unmodeled_expression_flow = true,
+            _ => {}
         }
         node.for_each_child(&mut |child| worklist.push(child));
     }
-    false
+    coverage
 }
 
 fn analyze_statements(
@@ -169,7 +245,7 @@ fn analyze_statements(
     statements: &[ASTNode],
     paths: &[SourcePathV1],
     loop_depth: usize,
-    returns: &mut Vec<I64ExpressionFactV1>,
+    returns: &mut Vec<ReturnProofV1>,
     fatal: &mut Option<CallableResultUnavailableReasonV1>,
 ) -> Result<FlowV1, CallableResultCatalogErrorV1> {
     debug_assert_eq!(statements.len(), paths.len());
@@ -208,7 +284,8 @@ fn analyze_statements(
                         )?,
                         None => I64ExpressionFactV1::Unknown(
                             CallableResultUnavailableReasonV1::UnknownExpression,
-                        ),
+                        )
+                        .into(),
                     };
                     context.publish_binding(name, fact);
                     context.publish_core_receiver_binding(name, receiver_fact);
@@ -235,14 +312,21 @@ fn analyze_statements(
             }
             ASTNode::Return {
                 value: Some(value), ..
-            } => returns.push(context.prove_expression(
-                value,
-                &expr_child_path(statement, path, ExprChildRoleV1::ReturnValue),
-            )?),
+            } => returns.push(ReturnProofV1 {
+                site: path.stmt(),
+                proof: context.prove_expression(
+                    value,
+                    &expr_child_path(statement, path, ExprChildRoleV1::ReturnValue),
+                )?,
+            }),
             ASTNode::Return { value: None, .. } => {
-                returns.push(I64ExpressionFactV1::Unknown(
-                    CallableResultUnavailableReasonV1::NoValueReturn,
-                ));
+                returns.push(ReturnProofV1 {
+                    site: path.stmt(),
+                    proof: I64ExpressionFactV1::Unknown(
+                        CallableResultUnavailableReasonV1::NoValueReturn,
+                    )
+                    .into(),
+                });
             }
             ASTNode::If {
                 condition,
@@ -250,17 +334,12 @@ fn analyze_statements(
                 else_body,
                 ..
             } => {
-                let before_condition = context.environment().clone();
-                let _ = context.prove_expression(
+                let condition_proof = context.prove_expression(
                     condition,
                     &expr_child_path(statement, path, ExprChildRoleV1::IfCondition),
                 )?;
-                if context.environment() != &before_condition {
-                    *fatal = Some(CallableResultUnavailableReasonV1::UnsupportedExpressionKind);
-                    break;
-                }
-                let base = context.environment().clone();
-                context.replace_environment(base.clone());
+                let (on_true, on_false) = context.condition_environments(condition_proof);
+                context.replace_environment(on_true);
                 let then_paths =
                     body_child_paths(statement, path, BodyChildRoleV1::IfThen, then_body.len());
                 let then_flow = analyze_statements(
@@ -271,13 +350,13 @@ fn analyze_statements(
                     returns,
                     fatal,
                 )?;
-                context.replace_environment(base.clone());
                 let else_flow = if let Some(else_body) = else_body {
+                    context.replace_environment(on_false);
                     let else_paths =
                         body_child_paths(statement, path, BodyChildRoleV1::IfElse, else_body.len());
                     analyze_statements(context, else_body, &else_paths, loop_depth, returns, fatal)?
                 } else {
-                    FlowV1::fallthrough(base)
+                    FlowV1::fallthrough(on_false)
                 };
                 flow.fallthrough =
                     merge_optional_environments(then_flow.fallthrough, else_flow.fallthrough);
@@ -298,10 +377,9 @@ fn analyze_statements(
                     condition,
                     &expr_child_path(statement, path, ExprChildRoleV1::LoopCondition),
                 )?;
-                if context.environment() != &before_condition {
-                    *fatal = Some(CallableResultUnavailableReasonV1::UnsupportedExpressionKind);
-                    break;
-                }
+                // The existing loop analysis joins backedges without reevaluating
+                // the condition. Keep its entry facts until that reach is modeled.
+                context.replace_environment(before_condition);
                 let body_paths =
                     body_child_paths(statement, path, BodyChildRoleV1::LoopBody, body.len());
                 let loop_flow = analyze_loop(context, body, &body_paths, returns, fatal)?;
@@ -335,7 +413,7 @@ fn analyze_loop(
     context: &mut ExpressionProofContextV1<'_, '_, '_>,
     body: &[ASTNode],
     body_paths: &[SourcePathV1],
-    returns: &mut Vec<I64ExpressionFactV1>,
+    returns: &mut Vec<ReturnProofV1>,
     fatal: &mut Option<CallableResultUnavailableReasonV1>,
 ) -> Result<FlowV1, CallableResultCatalogErrorV1> {
     let entry = context.environment().clone();
@@ -405,20 +483,40 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
             CallableResultUnavailableReasonV1::MissingReturn,
         );
     }
-    if returns
-        .iter()
-        .any(|fact| matches!(fact.admission_fact(), I64ExpressionFactV1::PendingDependency))
-    {
+    if returns.iter().any(|fact| {
+        matches!(
+            fact.admission_fact(),
+            I64ExpressionFactV1::PendingDependency
+        )
+    }) {
         return FunctionProofOutcomeV1::PendingDependency;
     }
 
     // Null only widens an otherwise proved nominal result; it supplies no class or input proof.
-    let nullable = returns.iter().any(|fact| matches!(fact.source_value_class(),
-        Some(super::CallableSourceValueClassV1::Null | super::CallableSourceValueClassV1::NullableNominalBox(_))));
-    let returns = returns.into_iter().filter(|fact| !(matches!(fact.source_value_class(), Some(super::CallableSourceValueClassV1::Null))
-        && matches!(fact.admission_fact(), I64ExpressionFactV1::KnownNonI64)))
-        .map(|fact| fact.admission_fact().clone()).collect::<Vec<_>>();
-    if returns.is_empty() { return FunctionProofOutcomeV1::Unavailable(CallableResultUnavailableReasonV1::KnownNonI64Return); }
+    let nullable = returns.iter().any(|fact| {
+        matches!(
+            fact.source_value_class(),
+            Some(
+                super::CallableSourceValueClassV1::Null
+                    | super::CallableSourceValueClassV1::NullableNominalBox(_)
+            )
+        )
+    });
+    let returns = returns
+        .into_iter()
+        .filter(|fact| {
+            !(matches!(
+                fact.source_value_class(),
+                Some(super::CallableSourceValueClassV1::Null)
+            ) && matches!(fact.admission_fact(), I64ExpressionFactV1::KnownNonI64))
+        })
+        .map(|fact| fact.admission_fact().clone())
+        .collect::<Vec<_>>();
+    if returns.is_empty() {
+        return FunctionProofOutcomeV1::Unavailable(
+            CallableResultUnavailableReasonV1::KnownNonI64Return,
+        );
+    }
     let mut requirements = BTreeSet::new();
     let mut saw_exact = false;
     let mut saw_string = false;
@@ -468,7 +566,9 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
                 saw_bool = true;
                 requirements = union_requirements(&requirements, &current);
             }
-            I64ExpressionFactV1::KnownValueClass { .. } => unreachable!("return admission facts are normalized"),
+            I64ExpressionFactV1::KnownValueClass { .. } => {
+                unreachable!("return admission facts are normalized")
+            }
             I64ExpressionFactV1::KnownNonI64 => saw_non_i64 = true,
             I64ExpressionFactV1::Unknown(reason) => {
                 return FunctionProofOutcomeV1::Unavailable(reason);
@@ -481,7 +581,11 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
             I64ExpressionFactV1::PendingDependency => unreachable!("handled before reduction"),
         }
     }
-    if nullable && exact_box.is_none() { return FunctionProofOutcomeV1::Unavailable(CallableResultUnavailableReasonV1::ConflictingReturnRepresentations); }
+    if nullable && exact_box.is_none() {
+        return FunctionProofOutcomeV1::Unavailable(
+            CallableResultUnavailableReasonV1::ConflictingReturnRepresentations,
+        );
+    }
     if saw_non_i64 {
         return FunctionProofOutcomeV1::Unavailable(
             if saw_exact || saw_string || saw_bool || exact_box.is_some() {

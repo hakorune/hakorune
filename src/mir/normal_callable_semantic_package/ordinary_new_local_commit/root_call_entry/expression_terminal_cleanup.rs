@@ -59,12 +59,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 let Some(Some(input)) = self.values.first() else {
                     return Err(freeze("expression/return-carrier-origin"));
                 };
-                let Operand::Dynamic(tagged) = input.as_operand()? else {
-                    return Err(freeze("expression/return-carrier-origin"));
-                };
+                let expected = input.owned_carrier_operand_v1(&self.frame)?;
                 if !matches!(&invoke.1, MirInstruction::Invoke {
-                    operation: InvokeOperation::DynamicMaterializeBorrowed { tagged: bound }, normal_landing, ..
-                } if bound == tagged && *normal_landing == normal.0)
+                    operation: InvokeOperation::DynamicMaterializeBorrowed { operand }, normal_landing, ..
+                } if *operand == expected && *normal_landing == normal.0)
                     || normal.1 != (MirInstruction::InvokeNormalResult { invoke_block: invoke.0, dst: value })
                     || !self.original.contains(invoke) || !self.original.contains(normal)
                 {

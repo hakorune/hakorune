@@ -143,7 +143,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
             };
             if !Rc::ptr_eq(&old.source, &identity.source)
                 || old.candidates != identity.candidates
-                || old.integer_evidence != identity.integer_evidence
+                || old.argument_transport != identity.argument_transport
                 || old.core_arguments.len() != identity.core_arguments.len()
                 || old.argument_sources.len() != identity.candidates.len()
             {
@@ -394,7 +394,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         || required_i64_arguments != identity.source.required_i64_arguments()
         || rows.ordered_arguments.len() != identity.source.argument_sites().len()
         || identity.candidates.len() != rows.ordered_arguments.len()
-        || identity.integer_evidence.len() != rows.ordered_arguments.len()
+        || identity.argument_transport.len() != rows.ordered_arguments.len()
         || !rows.opaque_actuals.is_empty()
     {
         return Err(freeze("borrowed-static/source-projection-identity"));
@@ -432,7 +432,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
         match (&candidate.value, plan.nodes()[0].source()) {
             (BorrowedCallActualValueV1::Expression, Node::Binary(_))
-                if identity.integer_evidence.get(index) == Some(&false) => {}
+                if identity.argument_transport.get(index) == Some(&StaticArgumentTransportV1::Unproved) => {}
             (BorrowedCallActualValueV1::Expression, _) => {
                 return Err(freeze("borrowed-static/argument-source-identity"))
             }
@@ -463,7 +463,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     || !prepared.ordinary_core_source_v1(&site).is_some_and(|original| Rc::ptr_eq(original, receipt))
                     || !std::sync::Arc::ptr_eq(method, receipt.source().source())
                     || method.owner() != site.owner() || method.site() != site.site()
-                    || identity.integer_evidence.get(index) != Some(&false)
+                    || identity.argument_transport.get(index) != Some(&StaticArgumentTransportV1::Unproved)
                     || !super::super::static_source::core_argument_source_v1(prepared, &site, method, &formal.kind)?
                         .is_some_and(|original| Rc::ptr_eq(&original, receipt))
                 { return Err(freeze("borrowed-static/core-source-identity")); }
@@ -473,7 +473,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     &OwnedExprSiteV1::new(site.owner(), candidate.site.clone()), method)?
                     .ok_or_else(|| freeze("borrowed-static/core-source-identity"))?;
                 if !original.accepts_argument_formal_v1(&formal.kind)
-                    || identity.integer_evidence.get(index) != Some(&false)
+                    || identity.argument_transport.get(index) != Some(&StaticArgumentTransportV1::Unproved)
                     || !corroborates_argument_source_v1(plan, &identity.source, candidate.ordinal, method) {
                     return Err(freeze("borrowed-static/core-source-identity"));
                 }
@@ -501,7 +501,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 CallableParameterContractKindV1::OpaqueHandle,
                 BorrowedCallActualValueV1::Expression,
                 LocalCallArgumentV1::Expression { ordinal, site: original },
-            ) if identity.integer_evidence.get(index) == Some(&false)
+            ) if identity.argument_transport.get(index) == Some(&StaticArgumentTransportV1::Unproved)
                 && *ordinal == formal.ordinal
                 && original == &candidate.site
                 && prepared

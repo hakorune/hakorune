@@ -13,6 +13,19 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
 ) -> bool {
     use ExpressionLeafClassV1 as Leaf;
     use ExpressionValueClassV1 as Class;
+    use crate::mir::resolved_value_profile::{
+        expression_plan::ExpressionPlanRootV1,
+        expression_root::StatementExpressionRoleV1,
+    };
+    if evaluation.root_class() == Leaf::Value(Class::Dynamic) {
+        return matches!(
+            evaluation.source().root(),
+            ExpressionPlanRootV1::Statement {
+                role: StatementExpressionRoleV1::DiscardValue,
+                ..
+            }
+        );
+    }
     matches!(
         evaluation.root_class(),
         Leaf::Value(Class::String | Class::I64)
@@ -134,6 +147,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
             Err(reason) => return Ok(Err(reason)),
         };
     let mut evaluation = CheckedExpressionEvaluationV1 {
+        scalar_carrier_return: None,
         source,
         ownership,
         prior_homes: prior_homes.into(),

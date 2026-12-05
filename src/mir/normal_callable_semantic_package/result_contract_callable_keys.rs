@@ -40,8 +40,18 @@ pub(in crate::mir::normal_callable_semantic_package) fn owns_dynamic_carrier_res
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
     completion.function_exit_contract().declared_result() == &DeclaredFunctionResultContractV1::Unannotated
         && complete_value_exits_v1(completion, relations, |value| {
-            matches!(value.returned(), TerminalReturnedSourceV1::DynamicExpression { source, .. }
-                if expression_return_source_v1(value, source, ExpressionValueClassV1::Dynamic))
+            let TerminalReturnedSourceV1::DynamicExpression { source, .. } = value.returned() else {
+                return false;
+            };
+            use crate::mir::callable_result_representation::NormalReturnValueV1 as Normal;
+            let class = match source.scalar_carrier_return_v1() {
+                Some(Normal::I64) => ExpressionValueClassV1::I64,
+                Some(Normal::Bool) => ExpressionValueClassV1::Bool,
+                Some(Normal::Null) => ExpressionValueClassV1::Null,
+                Some(_) => return false,
+                None => ExpressionValueClassV1::Dynamic,
+            };
+            expression_return_source_v1(value, source, class)
         })
 }
 

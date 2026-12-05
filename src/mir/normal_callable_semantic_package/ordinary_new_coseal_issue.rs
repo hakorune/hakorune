@@ -341,6 +341,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     super::super::qualified_static_call_claim::caller_key_for_function(
                         selected, batch_slot, is_app_main, app_main_source.map(|main| main.catalog_key()),
                     );
+                let normal_result = static_caller_key.as_ref()
+                    .and_then(|key| static_call_claims.result_catalog().normal_result_abi(key));
+                let input = input.with_normal_result(normal_result);
+                requests.require(
+                    ScanRequestV1::OwnedReturn,
+                    normal_result.is_some(),
+                );
                 let (mut local_static_call, has_current_owner_i64_source) =
                     super::super::qualified_static_call_claim::local_static_call_predicate(
                         static_call_claims,

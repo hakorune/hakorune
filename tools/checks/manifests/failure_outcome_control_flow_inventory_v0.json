@@ -1189,11 +1189,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/expression_value/cleanup.rs:340:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/builder/ordinary_new_admission/selected/expression_value/cleanup.rs:339:cleanup",
       "evidence": "/// the carrier. The common cleanup still owns its End on both edges.",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 340,
+      "line": 339,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -2473,11 +2473,11 @@
       "token": "cleanup"
     },
     {
-      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_terminal_cleanup.rs:479:cleanup",
+      "control_flow_evidence_id": "control.cleanup_precedence.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_terminal_cleanup.rs:477:cleanup",
       "evidence": "return Err(freeze(\"expression/normal-cleanup-kind\"));",
       "evidence_kind": "cleanup",
       "family": "cleanup_precedence",
-      "line": 479,
+      "line": 477,
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6925,11 +6925,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:128:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:129:fault_surface",
       "evidence": "fault(\"borrowed-incoming/static-definition-missing\")",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 128,
+      "line": 129,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6937,11 +6937,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:131:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:132:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/static-definition-drift\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 131,
+      "line": 132,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6949,11 +6949,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:137:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:138:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/static-definition-duplicate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 137,
+      "line": 138,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6961,11 +6961,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:152:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:153:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/result-mismatch\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 152,
+      "line": 153,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6973,11 +6973,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:154:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:155:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/result-mismatch\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 154,
+      "line": 155,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -6985,23 +6985,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:163:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:164:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/physical-coordinate-duplicate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 163,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:186:fault_surface",
-      "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/actuals-missing\"))?;",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 186,
+      "line": 164,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7010,7 +6998,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:187:fault_surface",
-      "evidence": "return Err(fault(\"borrowed-incoming/callee-carrier-missing\"));",
+      "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/actuals-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 187,
@@ -7021,11 +7009,23 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:192:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:188:fault_surface",
+      "evidence": "return Err(fault(\"borrowed-incoming/callee-carrier-missing\"));",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 188,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:193:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/callee-owner\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 192,
+      "line": 193,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7033,11 +7033,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:198:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:199:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/callee-function-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 198,
+      "line": 199,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7045,11 +7045,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:217:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:218:fault_surface",
       "evidence": "if !selected_slots.is_disjoint(&take_slots) { return Err(fault(\"borrowed-incoming/entry-coverage\")); }",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 217,
+      "line": 218,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7057,11 +7057,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:225:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:226:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/entry-correspondence\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 225,
+      "line": 226,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7069,11 +7069,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:229:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:230:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/entry-correspondence\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 229,
+      "line": 230,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7081,11 +7081,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:235:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:236:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/entry-coverage\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 235,
+      "line": 236,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7093,11 +7093,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:240:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:241:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/source-target\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 240,
+      "line": 241,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7105,11 +7105,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:246:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:247:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/actuals-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 246,
+      "line": 247,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7117,11 +7117,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:270:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:271:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/caller-missing\"))?",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 270,
+      "line": 271,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7129,11 +7129,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:273:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:274:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/caller-duplicate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 273,
+      "line": 274,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7141,11 +7141,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:278:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:279:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/coordinate-mismatch\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 278,
+      "line": 279,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7153,11 +7153,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:288:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:289:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/text-operand\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 288,
+      "line": 289,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7165,11 +7165,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:294:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:295:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/coordinate-mismatch\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 294,
+      "line": 295,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7177,11 +7177,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:307:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:308:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/declaration-target\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 307,
+      "line": 308,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7189,11 +7189,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:314:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:315:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/declaration-target\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 314,
+      "line": 315,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7201,11 +7201,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:319:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:320:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/callee-function-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 319,
+      "line": 320,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7213,11 +7213,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:322:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:323:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/declaration-owner\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 322,
+      "line": 323,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7225,11 +7225,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:326:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:327:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/declaration-projection\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 326,
+      "line": 327,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7237,11 +7237,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:338:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:339:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/coverage-mismatch\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 338,
+      "line": 339,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7249,11 +7249,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:357:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:358:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/actual-coordinate-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 357,
+      "line": 358,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7261,11 +7261,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:362:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:363:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/actual-call-mismatch\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 362,
+      "line": 363,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7309,11 +7309,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:67:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:68:fault_surface",
       "evidence": "return Err(fault(\"borrowed-incoming/callee-metadata\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 67,
+      "line": 68,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7321,11 +7321,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:74:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:75:fault_surface",
       "evidence": "Err(fault(\"borrowed-incoming/source-missing\"))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 74,
+      "line": 75,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7333,11 +7333,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:84:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:85:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/declaration-owner\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 84,
+      "line": 85,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7345,11 +7345,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:89:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:90:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/declaration-owner\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 89,
+      "line": 90,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7357,11 +7357,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:92:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:93:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/declaration-target\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 92,
+      "line": 93,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -7369,11 +7369,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:96:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:97:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"borrowed-incoming/callee-function-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 96,
+      "line": 97,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13417,11 +13417,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:237:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:250:fault_surface",
       "evidence": "let issued = rows.next().ok_or_else(|| fault(\"array-claim-unissued\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 237,
+      "line": 250,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13429,11 +13429,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:239:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:252:fault_surface",
       "evidence": "return Err(fault(\"array-claim-duplicate\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 239,
+      "line": 252,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13441,59 +13441,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:255:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:268:fault_surface",
       "evidence": "let input = abi_input.ok_or_else(|| fault(\"array-write-input-missing\"))?;",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 255,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:265:fault_surface",
-      "evidence": "if !shape || index.is_some() { return Err(fault(\"array-write-shape\")); }",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 265,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:266:fault_surface",
-      "evidence": "let (_, caller, (block, instruction)) = call_context.ok_or_else(|| fault(\"array-write-coordinate-missing\"))?;",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 266,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:273:fault_surface",
-      "evidence": "let issued = rows.next().ok_or_else(|| fault(\"array-write-unissued\"))?;",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 273,
-      "pending_reason": "ControlFlowOwnerPending",
-      "resolution": "Pending",
-      "site_ref": null,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
-      "token": "fault_surface"
-    },
-    {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:275:fault_surface",
-      "evidence": "return Err(fault(\"array-write-duplicate\"));",
-      "evidence_kind": "fault_surface",
-      "family": "fault_and_throw",
-      "line": 275,
+      "line": 268,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13502,7 +13454,7 @@
     },
     {
       "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:278:fault_surface",
-      "evidence": "if !operand.valid_for(*kind, *producer, *index) { return Err(fault(\"array-write-shape\")); }",
+      "evidence": "if !shape || index.is_some() { return Err(fault(\"array-write-shape\")); }",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
       "line": 278,
@@ -13513,11 +13465,59 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:281:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:279:fault_surface",
+      "evidence": "let (_, caller, (block, instruction)) = call_context.ok_or_else(|| fault(\"array-write-coordinate-missing\"))?;",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 279,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:286:fault_surface",
+      "evidence": "let issued = rows.next().ok_or_else(|| fault(\"array-write-unissued\"))?;",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 286,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:288:fault_surface",
+      "evidence": "return Err(fault(\"array-write-duplicate\"));",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 288,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:291:fault_surface",
+      "evidence": "if !operand.valid_for(*kind, *producer, *index) { return Err(fault(\"array-write-shape\")); }",
+      "evidence_kind": "fault_surface",
+      "family": "fault_and_throw",
+      "line": 291,
+      "pending_reason": "ControlFlowOwnerPending",
+      "resolution": "Pending",
+      "site_ref": null,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs",
+      "token": "fault_surface"
+    },
+    {
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:294:fault_surface",
       "evidence": "if !native && *kind != Kind::I64 { return Err(fault(\"field-array-write-representation\")); }",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 281,
+      "line": 294,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13525,11 +13525,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:285:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:298:fault_surface",
       "evidence": "_ => return Err(fault(\"field-array-write-representation\")),",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 285,
+      "line": 298,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13537,11 +13537,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:296:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:309:fault_surface",
       "evidence": "return Err(fault(\"site-on-birth-call\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 296,
+      "line": 309,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13549,11 +13549,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:314:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:327:fault_surface",
       "evidence": "return Err(fault(\"site-on-ordinary-call\"));",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 314,
+      "line": 327,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13561,11 +13561,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:457:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:470:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"native-array-input-missing\"))",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 457,
+      "line": 470,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -13573,11 +13573,11 @@
       "token": "fault_surface"
     },
     {
-      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:464:fault_surface",
+      "control_flow_evidence_id": "control.fault_and_throw.src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json_operation.rs:477:fault_surface",
       "evidence": ".ok_or_else(|| fault(\"operation-object\"))?",
       "evidence_kind": "fault_surface",
       "family": "fault_and_throw",
-      "line": 464,
+      "line": 477,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -16825,11 +16825,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/static_result_publication.rs:124:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/builder/calls/static_result_publication.rs:125:mir_return",
       "evidence": "\"static box Text {{ caller() {{ return me.text() }} text() {{ return {result} }} }}\"",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 124,
+      "line": 125,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
@@ -19297,11 +19297,11 @@
       "token": "mir_return"
     },
     {
-      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/return_expression_emission.rs:437:mir_return",
+      "control_flow_evidence_id": "control.return_unit.src/mir/normal_callable_semantic_package/ordinary_new_local_commit/return_expression_emission.rs:442:mir_return",
       "evidence": "if let Some(install) = &self.installed_map_return {",
       "evidence_kind": "mir_return",
       "family": "return_unit",
-      "line": 437,
+      "line": 442,
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,

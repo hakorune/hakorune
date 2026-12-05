@@ -83,6 +83,7 @@ impl StaticInputFinishV1 {
             }),
             opaque_actuals: actuals,
             ordered_arguments: snapshot.ordered_arguments.clone(),
+            static_executable_arguments: Box::new([]),
             dynamic_invocation_arguments: None,
         }
     }

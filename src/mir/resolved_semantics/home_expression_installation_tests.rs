@@ -46,6 +46,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                 &mut |_| None,
                 &mut |_| None,
                 &mut |_| None,
+                &mut |_| None,
                 &std::collections::BTreeMap::new(),
                 &mut |_| Ok(None),
                 &mut |plan| installation.approve(plan),
@@ -108,6 +109,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
     assert!(qualify_print_expression_v1::<()>(
         source,
         &[],
+        &mut |_| None,
         &mut |_| None,
         &mut |_| None,
         &mut |_| None,

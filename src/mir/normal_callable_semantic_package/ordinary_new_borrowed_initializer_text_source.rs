@@ -381,7 +381,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
             role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue,
             value, ..
         } if value == read)
-        && prepared.original_dynamic_return_request_v1(input.owner());
+        && (prepared.original_dynamic_return_request_v1(input.owner())
+            || matches!(plan.root(), ExpressionPlanRootV1::Statement { statement, .. }
+                if input.planned_carrier_return_v1(statement)
+                    == Some(crate::mir::callable_result_representation::NormalReturnValueV1::Borrowed)));
     Ok(Some(FiniteEntryReadV1 {
         requirement,
         sum,

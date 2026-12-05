@@ -252,7 +252,7 @@ impl BorrowedCallUses {
         }
         let tracked = state.tracked()?;
         source.with_finished_carrier_materializations_v1(owner, function, |read, coordinate, instruction| {
-            let MirInstruction::Invoke { operation: InvokeOperation::DynamicMaterializeBorrowed { tagged }, .. } = instruction else {
+            let MirInstruction::Invoke { operation: InvokeOperation::DynamicMaterializeBorrowed { operand: crate::mir::instruction::DynamicMaterializationOperandV1::Tagged(tagged) }, .. } = instruction else {
                 return Err(fault("borrowed-use/carrier-materialization"));
             };
             let (ordinal, formal) = read.requirement().formal();

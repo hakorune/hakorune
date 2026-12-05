@@ -26,7 +26,7 @@ pub use invoke::{
     FieldResidenceEndModeV1, ObjectEndStepV1, FaultFrameMode, BorrowedResultSupportV1, BorrowedResultAccessV1,
     InvokeCallResultKind, InvokeNormalResultKind, InvokeOperation, StringInvokeOperand, StringInvokeOperation,
     MapInvokeOperation, MapValueKind, DynamicCarrierArrayInvokeOperation, OwnedArrayInvokeOperation, OwnedArraySlotDescriptorV1, SharedInvokeOperation, SharedDescriptorV1,
-    DynamicInvocationOperandV1, DynamicInvocationOperationV1,
+    DynamicInvocationOperandV1, DynamicInvocationOperationV1, DynamicMaterializationOperandV1,
 };
 
 // (unused imports removed)

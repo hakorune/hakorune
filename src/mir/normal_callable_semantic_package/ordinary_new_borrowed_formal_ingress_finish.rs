@@ -281,6 +281,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     {
         return Err(freeze("borrowed-view/declared-object-class"));
     }
+    let mut checked_forward_input_counts: BTreeMap<_, _> = target_static
+        .iter()
+        .map(|(owner, cohort)| (*owner, cohort.incoming.len()))
+        .collect();
+    for row in &incoming {
+        if definitions.contains_key(&row.callee)
+            && matches!(&row.source, BorrowedIncomingSourceV1::Static(original)
+                if original.is_current_owner_i64_source_v1())
+        {
+            checked_forward_input_counts.entry(row.callee).or_insert(1);
+        }
+    }
     let static_terminal_sites = observation::static_terminal_sites_v1(batch, selected, contracts, app_main)?;
     Ok(PreparedBorrowedFormalIngressV1 {
         dynamic_provider_owners,
@@ -297,6 +309,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         dominated_view_sites,
         forwards,
         incoming,
+        checked_forward_input_counts,
         source_incoming: inventory,
         object_views,
         array_sources,

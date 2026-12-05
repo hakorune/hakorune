@@ -7,7 +7,9 @@ use super::ordinary_new_coseal::lexical_instance_call::{BorrowedResultCohortV1, 
 use super::ordinary_new_coseal::result_class_claim::{OrdinaryNewResultClassClaimsV1, OrdinaryNewResultClassV1};
 use super::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::builder::{CanonicalSameModuleCallableKeyV1 as Key, SelectedNormalCallableKeyV1};
-use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1 as StaticEvidence;
+use crate::mir::callable_result_representation::{
+    NormalCarrierResultPlanV1, VerifiedCallableResultDispositionV1 as StaticEvidence,
+};
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
 use std::{cell::OnceCell, collections::BTreeMap, rc::Rc};
@@ -21,6 +23,7 @@ pub(super) enum CalleeResultKindV1 {
     Nullable(Box<str>),
     Map,
     Unit,
+    OwnedDynamic,
 }
 impl CalleeResultKindV1 {
     pub(super) fn local_class(&self) -> Class {
@@ -32,6 +35,7 @@ impl CalleeResultKindV1 {
             Self::Nullable(_) => Class::Nullable,
             Self::Map => Class::Map,
             Self::Unit => Class::Unit,
+            Self::OwnedDynamic => Class::OwnedDynamic,
         }
     }
     fn from_static(row: &StaticEvidence) -> Option<Self> {
@@ -103,12 +107,33 @@ pub(super) struct CalleeResultKindCatalogV1 {
     // Own the original rows rather than maintaining a second static index.
     static_rows: BTreeMap<Key, StaticEvidence>,
     static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>,
+    normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
     resolved: OnceCell<BTreeMap<Key, ResultRowV1>>,
 }
 impl CalleeResultKindCatalogV1 {
-    pub(super) fn new(static_rows: BTreeMap<Key, StaticEvidence>, static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>) -> Self {
-        Self { static_rows, static_value_classes, resolved: OnceCell::new() }
+    pub(super) fn new(
+        static_rows: BTreeMap<Key, StaticEvidence>,
+        static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>,
+        normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
+    ) -> Self {
+        Self { static_rows, static_value_classes, normal_results, resolved: OnceCell::new() }
     }
+    pub(super) fn normal_result_abi(&self, key: &Key) -> Option<&NormalCarrierResultPlanV1> {
+        self.normal_results.get(key)
+    }
+
+    fn source_kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
+        match self.normal_result_abi(key) {
+            Some(_) => Some(CalleeResultKindV1::OwnedDynamic),
+            None => self.legacy_claim_kind(key),
+        }
+    }
+
+    fn legacy_claim_kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
+        self.static_evidence(key).and_then(CalleeResultKindV1::from_static)
+            .or_else(|| self.static_value_classes.get(key).and_then(CalleeResultKindV1::from_source_value_class))
+    }
+
     pub(super) fn static_evidence(&self, key: &Key) -> Option<&StaticEvidence> {
         self.static_rows.get(key)
     }
@@ -126,8 +151,7 @@ impl CalleeResultKindCatalogV1 {
     pub(super) fn kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
         match self.resolved.get() {
             Some(rows) => rows.get(key)?.kind.clone(),
-            None => self.static_evidence(key).and_then(CalleeResultKindV1::from_static)
-                .or_else(|| self.static_value_classes.get(key).and_then(CalleeResultKindV1::from_source_value_class)),
+            None => self.source_kind(key),
         }
     }
     pub(super) fn object(&self, key: &Key) -> Option<&OrdinaryNewResultClassV1> {
@@ -140,7 +164,7 @@ impl CalleeResultKindCatalogV1 {
         // Existing claim membership is an independent input/ABI restriction.
         self.static_evidence(key)?.admits_static_claim().then_some(())?;
         let requirements = self.static_input_requirements(key).verified()?;
-        Some((requirements, self.kind(key)?.local_class()))
+        Some((requirements, self.legacy_claim_kind(key)?.local_class()))
     }
     /// The preflight scalar evidence qualifies the source/input route. The
     /// completed result is the only result transported to the caller.
@@ -168,8 +192,8 @@ impl CalleeResultKindCatalogV1 {
         selected: &VerifiedSelectedCallableBatchMapV1, facts: &OrdinaryNewResultClassClaimsV1,
         scalar: &BorrowedResultCohortV1, ingress: &Result<PreparedBorrowedFormalIngressV1, String>,
     ) -> Result<(), String> {
-        let mut rows: BTreeMap<_, _> = self.static_rows.iter().map(|(key, proof)| (key.clone(), ResultRowV1 {
-            kind: CalleeResultKindV1::from_static(proof), ..ResultRowV1::default()
+        let mut rows: BTreeMap<_, _> = self.static_rows.keys().map(|key| (key.clone(), ResultRowV1 {
+            kind: self.source_kind(key), ..ResultRowV1::default()
         })).collect();
         for (key, class) in &self.static_value_classes {
             let row = rows.entry(key.clone()).or_default();
@@ -183,9 +207,11 @@ impl CalleeResultKindCatalogV1 {
         for declaration in batch.declarations() {
             let Some(SelectedNormalCallableKeyV1::Cataloged(key)) = selected.key_for_batch_slot(declaration.batch_slot()) else { continue; };
             let row = rows.entry(key.clone()).or_default();
-            row.normal_i64 = scalar.is_normal_i64_result_v1(&declaration.owner());
+            let normal = self.normal_result_abi(key);
+            row.normal_i64 =
+                normal.is_none() && scalar.is_normal_i64_result_v1(&declaration.owner());
             match scalar.source_result_class_v1(&declaration.owner()) {
-                Some(Class::I64) => row.source_i64 = true,
+                Some(Class::I64) if normal.is_none() => row.source_i64 = true,
                 Some(Class::Bool) => row.corroborate(key, Some(CalleeResultKindV1::Bool))?,
                 _ => {}
             }

@@ -261,10 +261,9 @@ impl LocalCallObservationV1 {
         &self,
     ) -> Option<crate::mir::dynamic_carrier_contract::DynamicCarrierLifecycleObligationV1> {
         if let Some(LocalCallResultSourceV1::Ordinary(loan)) = self.result_source.as_ref() {
-            // The static {Text, null} call publishes the same opaque carrier.
+            // The ordinary call publishes the same opaque carrier as dynamic dispatch.
             return (self.result.is_carrier()
                 && loan.result() == self.result
-                && loan.instance_source().is_some()
                 && self.is_expression_value()
                 && self.owner == self.site.owner()
                 && loan.call_site() == &self.site)

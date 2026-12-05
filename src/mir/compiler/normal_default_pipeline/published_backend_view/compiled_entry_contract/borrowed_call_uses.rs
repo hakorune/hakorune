@@ -355,7 +355,7 @@ impl FunctionUses {
             return Ok(());
         }
         match instruction {
-            MirInstruction::Invoke { operation: InvokeOperation::DynamicMaterializeBorrowed { tagged }, fault_frame, .. } => {
+            MirInstruction::Invoke { operation: InvokeOperation::DynamicMaterializeBorrowed { operand: crate::mir::instruction::DynamicMaterializationOperandV1::Tagged(tagged) }, fault_frame, .. } => {
                 if self.carrier_materializations.get(&coordinate) != Some(instruction)
                     || !tracked.contains_key(tagged)
                     || tracked.contains_key(fault_frame)

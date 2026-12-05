@@ -187,15 +187,26 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
   }
   if (lv4_is(op, "kind", "dynamic_borrowed_integer") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
-    uint32_t tagged = lv4_u(op, "tagged");
     int materializes = lv4_is(op, "kind", "dynamic_materialize_borrowed");
     const char* checked = materializes
         ? "nyash.dynamic.checked_materialize_borrowed_v1" : "nyash.dynamic.checked_borrowed_integer_v1";
+    char tag[32], payload[32];
+    yyjson_val* scalar = materializes ? yyjson_obj_get(op, "scalar") : NULL;
+    if (scalar) {
+      int kind = hako_physical_materialization_scalar_tag(scalar);
+      snprintf(tag, sizeof(tag), "%d", kind);
+      if (kind == 0) snprintf(payload, sizeof(payload), "0");
+      else snprintf(payload, sizeof(payload), "%%v%u", lv4_u(scalar, "value"));
+    } else {
+      uint32_t tagged = lv4_u(op, "tagged");
+      snprintf(tag, sizeof(tag), "%%k%u", tagged);
+      snprintf(payload, sizeof(payload), "%%v%u", tagged);
+    }
     fprintf(f,
-        "  %%dynstatus%u = call i32 @\"%s\"(ptr %%frame, i64 %llu, i32 %%k%u, i64 %%v%u, ptr %%%s%u)\n"
+        "  %%dynstatus%u = call i32 @\"%s\"(ptr %%frame, i64 %llu, i32 %s, i64 %s, ptr %%%s%u)\n"
         "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
-        block, checked, site, tagged, tagged, materializes ? "dynout" : "dynint", block,
+        block, checked, site, tag, payload, materializes ? "dynout" : "dynint", block,
         block, block, fault, block, normal);
     return !ferror(f);
   }

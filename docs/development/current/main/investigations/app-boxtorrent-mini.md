@@ -100,4 +100,6 @@ Refs: [RULES](../../../RULES.md), [CURRENT_STATE](../CURRENT_STATE.toml), [Home 
 - NR-2 の既存 scalar 条件テストに完成 MIR の演算子・左右の入れ替えを検査する負例を置く。source と writer が同じ誤りを共有する場合は通常の成功例だけでは検出できない。 VD-1 の Invoke テストは、単発の app smoke で見つけにくい順の揺れと、拒否が全件残ることを確かめる。
 - 選択smoke: `HAKO_ROOT=$PWD NYASH_ROOT=$PWD NYASH_BIN=$PWD/target/quick/hakorune NYASH_EMIT_EXE_NYRT=$PWD/target/quick BUILD_TIMEOUT_SECS=1200 bash tools/smokes/v2/profiles/integration/apps/boxtorrent_mini_exe.sh`（最適化版で約140秒。opt0版は`BUILD_TIMEOUT_SECS`既定300秒を超えるので使わない）。
 - 固定suite: 上記の`run.sh ... --timeout 420`。ビルド: `cargo quick-build --bin hakorune`（最適化CLI）、`cargo quick-build-lifecycle-fast`（runtime）、`bash tools/build_hako_llvmc_ffi.sh`（C shim）。`cargo quick-build-fast`は開発用opt0で`target/quick/hakorune`を上書きする点に注意。
-- 詳細履歴（Map借用整理series、Set receipt arm、Bool Local等）はGitに保持。決定29のkernel testは、既存のnullable Text試験が覆わない借用元のEnd後の内容、Boolと整数の区別、無効な入力での出力保持を検査する。既存のスカラー結果テストは混在・暗黙出口・不適合注釈の拒否を保持し、有限借用の結果が呼び手の型によらず owned Dynamic になることを確認する。
+- 詳細履歴（Map借用整理series、Set receipt arm、Bool Local等）はGitに保持。決定29のkernel testは、既存のnullable Text試験が覆わない借用元のEnd後の内容、Boolと整数の区別、無効な入力での出力保持を検査する。既存のスカラー結果テストは混在・暗黙出口・不適合注釈の拒否を保持し、有限借用の結果が呼び手の型によらず owned Dynamic になることを確認する。 SF-2 の名簿では、同じ static callee の借用と定数の両出口を正規 EXE で実行し、Bool の表示・破棄・整数比較の Fault を箱内と箱間で確認する。
+
+- SF-2b の既存結果証明テストでは、検査付き整数比較から同じ値に届く証明と、短絡・別の値・再代入・片側だけの合流で証明が失われる境界を確認する。固定 suite は `normalize_size` の結果を実際に使う 3 アプリで回帰を検出する。

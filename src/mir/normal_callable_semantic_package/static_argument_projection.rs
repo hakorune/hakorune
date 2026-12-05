@@ -84,26 +84,13 @@ pub(super) fn checked_executable_qualified_arguments_v1<'a>(
     }
     let arguments = rows.ordered_arguments_for_v1(call)?;
     for ordinal in required_i64_arguments {
-        let integer = match arguments.get(*ordinal as usize) {
-            Some(LocalCallArgumentV1::Integer(_) | LocalCallArgumentV1::Scalar(_)) => true,
-            Some(LocalCallArgumentV1::BorrowedActual { ordinal, .. }) => rows
-                .opaque_actuals
-                .iter()
-                .find(|actual| actual.ordinal == *ordinal)
-                .is_some_and(|actual| match &actual.source {
-                    BorrowedFormalActualSourceV1::Integer(_) => true,
-                    BorrowedFormalActualSourceV1::Scalar {
-                        kind: SourceScalarKind::Integer,
-                        ..
-                    } => true,
-                    BorrowedFormalActualSourceV1::Forwarded { formal, .. } => {
-                        prepared.candidate_integer_agreement(*formal)
-                    }
-                    _ => false,
-                }),
-            _ => false,
-        };
-        if !integer {
+        let opaque = rows.opaque_actuals.iter().find(|actual| actual.ordinal == *ordinal);
+        if !rows.static_executable_arguments.get(*ordinal as usize)
+            .zip(arguments.get(*ordinal as usize))
+            .is_some_and(|(evidence, argument)| evidence.corroborates_i64(
+                argument, opaque.map(|actual| &actual.source),
+            ))
+        {
             return Err(freeze("borrowed-static/required-integer-source-unproved"));
         }
     }
@@ -202,40 +189,42 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
     {
         return Err(freeze("borrowed-static/source-fact-required"));
     }
-    if let Some(original) = retained.filter(|row| prepared.uses_checked_forward_inputs_v1(row.callee_owner())) {
-        if let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish) = &rows.phase {
-            if let Some(snapshot) = finish.source_snapshot_v1() {
-                if !current_owner {
-                    return Err(freeze("borrowed-static/executable-current-owner-required"));
-                }
-                if required_i64_arguments != original.required_i64_arguments()
-                    || !finish.corroborates_snapshot_v1(original, &finish.completion, snapshot, rows)
-                {
-                    return Err(freeze("borrowed-static/executable-source-drift"));
-                }
-                let incoming = prepared.static_input_rows_v1(original.callee_owner())?;
-                let mut arguments = None;
-                for call in &incoming {
-                    let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source) = &call.source
-                    else { return Err(freeze("borrowed-static/executable-incoming-missing")); };
-                    let ready = pending.get(source.call_site())
-                        .ok_or_else(|| freeze("borrowed-static/executable-sibling-missing"))?
-                        .as_ref().map_err(Clone::clone)?;
-                    let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(proof) = &ready.phase
-                    else { return Err(freeze("borrowed-static/executable-sibling-unfinished")); };
-                    if !proof.source_snapshot_v1().is_some_and(|snapshot|
-                        proof.corroborates_snapshot_v1(source, &finish.completion, snapshot, ready))
-                    {
-                        return Err(freeze("borrowed-static/executable-sibling-drift"));
-                    }
-                    let ordered = ready.ordered_arguments_for_v1(call)?;
-                    if &call.call == site {
-                        arguments = Some(ordered.into());
-                    }
-                }
-                return arguments.map(Some)
-                    .ok_or_else(|| freeze("borrowed-static/executable-incoming-missing"));
+    if let (Some(original), BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish)) =
+        (retained, &rows.phase)
+    {
+        if let Some(snapshot) = finish.source_snapshot_v1()
+            .filter(|_| prepared.uses_checked_forward_inputs_v1(original.callee_owner()))
+        {
+            if !current_owner {
+                return Err(freeze("borrowed-static/executable-current-owner-required"));
             }
+            if required_i64_arguments != original.required_i64_arguments()
+                || !finish.corroborates_snapshot_v1(original, &finish.completion, snapshot, rows)
+            {
+                return Err(freeze("borrowed-static/executable-source-drift"));
+            }
+            let incoming = prepared.static_input_rows_v1(original.callee_owner())?;
+            let mut arguments = None;
+            for call in &incoming {
+                let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source) = &call.source
+                else { return Err(freeze("borrowed-static/executable-incoming-missing")); };
+                let ready = pending.get(source.call_site())
+                    .ok_or_else(|| freeze("borrowed-static/executable-sibling-missing"))?
+                    .as_ref().map_err(Clone::clone)?;
+                let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(proof) = &ready.phase
+                else { return Err(freeze("borrowed-static/executable-sibling-unfinished")); };
+                if !proof.source_snapshot_v1().is_some_and(|snapshot|
+                    proof.corroborates_snapshot_v1(source, &finish.completion, snapshot, ready))
+                {
+                    return Err(freeze("borrowed-static/executable-sibling-drift"));
+                }
+                let ordered = ready.ordered_arguments_for_v1(call)?;
+                if &call.call == site {
+                    arguments = Some(ordered.into());
+                }
+            }
+            return arguments.map(Some)
+                .ok_or_else(|| freeze("borrowed-static/executable-incoming-missing"));
         }
     }
     if let Some((finish, _)) = rows.numeric_static_finish_v1() {
@@ -273,29 +262,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
     // SourceStatic still owns no executable payload or physical permission.
     validate_qualified_argument_sources_v1(prepared, pending, site, identity)?;
     if required_i64_arguments.iter().any(|ordinal| {
-        if identity.integer_evidence.get(*ordinal as usize) == Some(&true)
-            || identity.argument_sources.get(ordinal).is_some_and(|slot| {
-                matches!(slot,
-                ArgumentExpressionV1::Qualified(frame) if frame.is_i64())
+        !matches!(
+            identity.argument_transport.get(*ordinal as usize),
+            Some(StaticArgumentTransportV1::I64 | StaticArgumentTransportV1::CheckedTaggedBorrow)
+        )
+            && !identity.argument_sources.get(ordinal).is_some_and(|slot| {
+                matches!(slot, ArgumentExpressionV1::Qualified(frame) if frame.is_i64())
             })
-        {
-            return false;
-        }
-        let index = *ordinal as usize;
-        let checked_forward = current_owner
-            && matches!(
-                identity.candidates.get(index).map(|row| &row.value),
-                Some(BorrowedCallActualValueV1::SelfRooted { .. })
-            )
-            && identity
-                .source
-                .parameters()
-                .get(index)
-                .is_some_and(|formal| {
-                    formal.kind.is_ordinary_borrowed_handle()
-                        && prepared.checked_static_input(formal.binding)
-                });
-        !checked_forward
     }) {
         if current_owner {
             return Ok(None);

@@ -13,6 +13,7 @@ use crate::mir::MirType;
 
 fn exact_physical_result_type(representation: &VerifiedCallableResultRepresentationV1) -> MirType {
     match representation {
+        VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier => MirType::DynamicCarrier,
         VerifiedCallableResultRepresentationV1::ExactI64 => MirType::Integer,
         VerifiedCallableResultRepresentationV1::ExactBool => MirType::Bool,
         VerifiedCallableResultRepresentationV1::ExactString => MirType::String,

@@ -66,6 +66,11 @@ pub(super) fn observe<E>(
         &mut |site| locals.text_reference(site),
         &mut |site| locals.loop_text_reference_v1(site, homes),
         &mut |site| locals.current_scalar_read_v1(site, local_calls),
+        &mut |site| {
+            use super::CheckedExpressionReferenceV1 as Reference;
+            locals.dynamic_invocation_result_reference_v1(site)
+                .map(Reference::DynamicInvocationResult)
+        },
         &mut |site| super::field_read::expression_field_read_request(input, &source, site, locals),
         &field_seeds,
         &mut |site| {

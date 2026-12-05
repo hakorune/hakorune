@@ -26,6 +26,7 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(super) references: std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
     pub(super) operations: Box<[Rc<CheckedExpressionOperationLoanV1>]>,
     pub(super) owned_results: Box<[usize]>,
+    pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,
 }
 impl CheckedExpressionEvaluationV1 {
@@ -38,7 +39,7 @@ impl CheckedExpressionEvaluationV1 {
     ) -> bool {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
         use crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1;
-        if !consumer_frame_free_proved
+        if self.scalar_carrier_return.is_some() || !consumer_frame_free_proved
             || !matches!(
                 self.root_class(),
                 ExpressionLeafClassV1::Value(
@@ -146,7 +147,11 @@ impl CheckedExpressionEvaluationV1 {
     }
 
     pub(crate) fn materializes_dynamic_root_v1(&self) -> bool {
-        self.materialized_dynamic_read_v1().is_some()
+        self.scalar_carrier_return.is_some() || self.materialized_dynamic_read_v1().is_some()
+    }
+
+    pub(in crate::mir) fn scalar_carrier_return_v1(&self) -> Option<crate::mir::callable_result_representation::NormalReturnValueV1> {
+        self.scalar_carrier_return
     }
 
     /// A Dynamic local may act as an opaque String carrier only when this

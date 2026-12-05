@@ -474,6 +474,9 @@ impl OrdinaryNewClaimLedgerV1 {
         if observation.arguments() != arguments {
             return Err(freeze(drift));
         }
+        if crate::config::env::builder_debug_enabled() && expression_observation.is_none() {
+            eprintln!("[static-packet/completion] site={:?} arguments={arguments:?}", original.call_site());
+        }
         Ok(())
     }
 

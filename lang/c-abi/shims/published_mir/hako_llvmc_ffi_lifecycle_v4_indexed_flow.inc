@@ -340,10 +340,8 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           carrier->origin < 0 || state[carrier->origin] != LV4_DYNAMIC_CARRIER_LIVE) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
-      uint32_t id = lv4_u(op, "tagged");
-      yyjson_val* origin = lv4_borrowed_formal_parameter(fn, lv4_index_value(fn, id));
-      if (!lv4_is(fn->function, "role", "ordinary_dynamic_carrier") || faulted ||
-          state[bi] || !origin || !hako_physical_input_domain(origin)) return 0;
+      if (!lv4_is(fn->function, "role", "ordinary_dynamic_carrier") || faulted || state[bi]) return 0;
+      if (!lv4_materialization_operand(fn, op)) return 0;
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_borrowed_integer")) {
       if (birth || faulted || state[bi] || !lv4_original_borrowed_formal(fn, lv4_u(op, "tagged"))) return 0;

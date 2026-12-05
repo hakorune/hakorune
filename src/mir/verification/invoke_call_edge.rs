@@ -283,3 +283,15 @@ fn call_argument_drift(
         ),
     }
 }
+
+/// The canonical static result lane uses the target's original argument count.
+pub(super) fn static_invoke_result_matches(
+    result: crate::mir::instruction::InvokeCallResultKind,
+    arity: Option<u32>,
+    actuals: usize,
+) -> bool {
+    use crate::mir::instruction::InvokeCallResultKind as Kind;
+    arity.is_some_and(|arity| arity as usize == actuals)
+        && matches!(result, Kind::I64 | Kind::Bool | Kind::Map | Kind::Handle
+            | Kind::NullableHandle | Kind::OwnedString | Kind::OwnedDynamicCarrier)
+}
