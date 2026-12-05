@@ -193,6 +193,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
                     (allow_tagged && source.has_tagged_static_input_v1(owner, original.parameters()))
+                        || original.carries_owned_dynamic_result_v1()
                         || finite_forward || text_source || signed_expression || exact_input_text
                         || self.observes_borrowed_static_return_v1(source, original)
                         || original.is_zeroarg_i64_v1()

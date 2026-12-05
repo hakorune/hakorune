@@ -524,15 +524,8 @@ fn check_function_inner(
                         Callee::Global(
                             target @ Global::SameModule(SameModule::StaticBoxMethod { .. }),
                         ),
-                        ResultKind::I64
-                        | ResultKind::Bool
-                        | ResultKind::Map
-                        | ResultKind::Handle
-                        | ResultKind::NullableHandle
-                        | ResultKind::OwnedString,
-                    ) => target
-                        .arity()
-                        .is_some_and(|arity| arity as usize == call.args.len()),
+                        result,
+                    ) => call_edge::static_invoke_result_matches(*result, target.arity(), call.args.len()),
                     (
                         Callee::Global(
                             target @ Global::SameModule(SameModule::FreeFunction { .. }),

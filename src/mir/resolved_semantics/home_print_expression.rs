@@ -63,6 +63,7 @@ pub(crate) fn qualify_print_expression_v1<E>(
     )>,
     loop_text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::LoopTextReadV1>,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
+    dynamic_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<CheckedExpressionReferenceV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     field_seeds: &BTreeMap<usize, ExpressionLeafClassV1>,
     source_call: &mut impl FnMut(
@@ -105,9 +106,13 @@ pub(crate) fn qualify_print_expression_v1<E>(
     else {
         return Ok(None);
     };
+    let dynamic_reads = source.nodes().iter().enumerate()
+        .filter(|(index, _)| prepared.is_active_reference(*index))
+        .filter_map(|(index, node)| dynamic_reference(node.site()).map(|read| (index, read)))
+        .collect();
     let Ok((evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
         prepared,
-        Vec::new(),
+        dynamic_reads,
         static_reference,
         residence_reference,
         loop_text_reference,

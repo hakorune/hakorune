@@ -132,11 +132,12 @@ impl QualifiedStaticCallClaimIndexV1 {
         let results =
             VerifiedSameModuleCallableResultCatalogV1::verify_for_package(declarations, &targets)
                 .map_err(QualifiedStaticCallClaimIndexIssueV1::ResultCatalog)?;
-        let (result_rows, call_result_rows, source_value_classes) = results.into_source_rows();
+        let (result_rows, call_result_rows, source_value_classes, normal_results) = results.into_source_rows();
         let result_catalog =
             std::rc::Rc::new(super::callee_result_kind::CalleeResultKindCatalogV1::new(
                 result_rows,
                 source_value_classes,
+                normal_results,
             ));
         let mut rows = BTreeMap::new();
         let mut current_owner_rows = BTreeMap::new();
@@ -477,6 +478,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1
             claims.claim(key, site.site()).is_some(),
             claims.current_owner_i64_source(key, site.site()).is_some()
         );
+    }
+    if claims.source_target(key, site.site()).is_some_and(|target| {
+        claims.result_catalog.normal_result_abi(target.target()).is_some()
+    }) {
+        // The ordinary expression owns this call's ordered input; the old
+        // scalar claim is still available to the independent preflight census.
+        return Ok(None);
     }
     let returns_call_value = site.owner() == input.owner()
         && input

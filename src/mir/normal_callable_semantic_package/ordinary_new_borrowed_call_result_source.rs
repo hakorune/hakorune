@@ -424,7 +424,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
         ordinary_text_argument_source_v1(prepared, site, original.method_source())?.is_some();
     let completed_text = has_completed_static_text_result_v1(selected, completed, original);
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
-    let result = if let Some(result) = static_primitive_result_v1(original)? {
+    let result = if original.carries_owned_dynamic_result_v1() {
+        let completion = completed.and_then(|rows| rows.row(original.target_batch_slot()));
+        if !completion.is_some_and(|row| row.corroborates_static_carrier_v1(selected, original)) {
+            return ordinary_result_absent(site, "the static callee's carrier completion is pending");
+        }
+        Class::OwnedDynamic
+    } else if let Some(result) = static_primitive_result_v1(original)? {
         result
     } else if catalog_text || completed_text {
         Class::Text

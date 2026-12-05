@@ -1,0 +1,18 @@
+static box Other {
+  pick(skip, p) {
+    if skip == null {
+      return p
+    }
+    return 3
+  }
+}
+
+static box Main {
+  main() {
+    local flag = Other.pick(null, true)
+    if flag > 1 {
+      return 7
+    }
+    return 0
+  }
+}

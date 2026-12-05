@@ -1,0 +1,15 @@
+static box Main {
+  pick(skip, p) {
+    if skip == null {
+      return p
+    }
+    return 3
+  }
+  main() {
+    local flag = me.pick(null, true)
+    if flag > 1 {
+      return 7
+    }
+    return 0
+  }
+}

@@ -18,6 +18,7 @@ pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
     forest: &'a VerifiedSemanticOwnerForestV1,
     body_shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
     callable_index: Option<&'a VerifiedCallableIndexV1>,
+    normal_result: Option<&'a crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
 }
 
 impl VerifiedResolvedSourceUnitV1 {
@@ -67,6 +68,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             forest,
             body_shape: None,
             callable_index: None,
+            normal_result: None,
         })
     }
 
@@ -100,6 +102,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         Ok(Self {
             owner, source, function, forest: self.forest, body_shape: Some(shape),
             callable_index: if owner == self.owner { self.callable_index } else { None },
+            normal_result: if owner == self.owner { self.normal_result } else { None },
         })
     }
 
@@ -131,6 +134,20 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
     ) -> Self {
         self.body_shape = Some(body_shape);
         self
+    }
+
+    pub(in crate::mir) fn with_normal_result(
+        mut self,
+        result: Option<&'a crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
+    ) -> Self {
+        self.normal_result = result;
+        self
+    }
+
+    pub(in crate::mir) fn planned_carrier_return_v1(
+        self, site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
+    ) -> Option<crate::mir::callable_result_representation::NormalReturnValueV1> {
+        self.normal_result?.at(site)
     }
 
     /// The annotation names the Return destination's contract. It supplies no

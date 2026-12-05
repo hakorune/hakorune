@@ -319,6 +319,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
                         | ExpressionLeafProfileV1::Argument
                         | ExpressionLeafProfileV1::LocalInitializer
                         | ExpressionLeafProfileV1::CheckedScalarDestination
+                        | ExpressionLeafProfileV1::Print
                 ) =>
             {
                 Class::Dynamic

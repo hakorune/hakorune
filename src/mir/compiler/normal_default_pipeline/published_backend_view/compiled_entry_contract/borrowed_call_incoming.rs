@@ -60,6 +60,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryI64 { .. }
                     | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryText { .. }
                     | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryBool { .. }
+                    | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryDynamicCarrier { .. }
             ))
             || carriers.len() != function.params().len()
             || callees.insert(key, function).is_some()

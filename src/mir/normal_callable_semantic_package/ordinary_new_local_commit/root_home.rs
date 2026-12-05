@@ -350,7 +350,8 @@ impl OrdinaryNewClaimLedgerV1 {
             expression_class::ExpressionValueClassV1 as Class,
             expression_projection::ExpressionLeafClassV1 as Leaf,
         };
-        if !matches!(frame.root_class(), Leaf::Value(Class::I64 | Class::Bool))
+        if frame.materializes_dynamic_root_v1()
+            || !matches!(frame.root_class(), Leaf::Value(Class::I64 | Class::Bool))
             || !frame.calls().is_empty()
             || !frame.owned_result_nodes().is_empty()
             || frame

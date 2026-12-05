@@ -192,6 +192,15 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
             if source.is_some_and(|source| source.omitted_closed_app_static_key(caller)) {
                 continue;
             }
+            if package.and_then(|package| package.completed_static_result_v1(declarations.brand(), &expected))
+                .is_some_and(|result| result.has_owned_dynamic_result_v1())
+            {
+                let handoff = VerifiedStaticCallResultPublicationHandoffV1::from_completed_carrier(
+                    catalog_identity, caller, site, &expected,
+                );
+                insert_selected(&mut selected_targets, &mut rows, key, expected, handoff)?;
+                continue;
+            }
             if let Some(general) = results.call_result(caller, site) {
                 let actual = general.static_target_key().ok_or_else(|| {
                     StaticCallResultPublicationOwnerErrorV1::GeneralRowMustBeSameModuleStatic {

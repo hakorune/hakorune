@@ -314,10 +314,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_tex
 pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_carrier_return_v1(
     builder: &mut MirBuilder,
     expression: &mut EmittedExpressionValueV1,
+    source: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
 ) -> Result<(), String> {
-    let Operand::Dynamic(tagged) = expression.value.as_operand()? else {
-        return Err(freeze("expression/return-carrier-origin"));
-    };
+    let operand = expression.value.owned_carrier_operand_v1(source)?;
     if expression.purpose_acquisition.is_some() {
         return Err(freeze("expression/return-carrier-origin"));
     }
@@ -325,7 +324,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_car
     let (value, _, pair) = emit_scalar_operation_with_pending_v1(
         builder,
         &mut RawRootGraphWriterV1,
-        InvokeOperation::DynamicMaterializeBorrowed { operand: crate::mir::instruction::DynamicMaterializationOperandV1::Tagged(*tagged) },
+        InvokeOperation::DynamicMaterializeBorrowed { operand },
         expression.body.required_fault_frame_v1()?,
         &pending,
         &mut expression.body.bindings,

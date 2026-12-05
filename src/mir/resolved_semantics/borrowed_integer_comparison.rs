@@ -1,7 +1,8 @@
 //! Decision 24's source qualification for comparing a borrowed original parameter.
 use super::{
-    BindingKindV1, BindingRefV1, OwnedExprSiteV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
-    ResolvedLiteralSourceV1, SourceExprSiteV1, SourceStmtSiteV1,
+    BindingKindV1, BindingRefV1, OwnedExprSiteV1, ResolvedAssignmentTargetV1,
+    ResolvedBinaryOperatorV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1, SourceExprSiteV1,
+    SourceStmtSiteV1,
 };
 use crate::ast::{ASTNode, Span};
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
@@ -12,6 +13,23 @@ use crate::mir::dynamic_operator_contract::{
 use crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1;
 use crate::mir::CompareOp;
 use std::collections::BTreeMap;
+
+/// The operand classes and order of the checked original-formal comparison.
+pub(crate) fn checked_borrowed_integer_order_v1(
+    operator: ResolvedBinaryOperatorV1,
+    tagged_on_left: bool,
+) -> Option<CompareOp> {
+    use DynamicOperatorValueClassV1::{Dynamic, I64};
+    let compare = operator.compare_op()?;
+    if matches!(compare, CompareOp::Eq | CompareOp::Ne) {
+        return None;
+    }
+    let family = comparison_operator_family_v1(operator)?;
+    let (lhs, rhs) = if tagged_on_left { (Dynamic, I64) } else { (I64, Dynamic) };
+    issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(family, lhs, rhs))
+        .ok()?;
+    Some(compare)
+}
 
 /// Immutable source authority retained while the Lower and Verify owners
 /// bind the original reads to the actual instruction sequence.
@@ -39,33 +57,17 @@ impl BorrowedIntegerComparisonSourceV1 {
         site: &SourceExprSiteV1,
         mut is_integer: impl FnMut(&SourceExprSiteV1) -> bool,
     ) -> Option<Self> {
-        use DynamicOperatorValueClassV1 as Class;
         let function = input.function();
         let expressions = function.expression_source();
         let binary = expressions.binary(site)?;
-        let operator = binary.operator().compare_op()?;
-        if matches!(operator, CompareOp::Eq | CompareOp::Ne) { return None; }
-        let family = comparison_operator_family_v1(binary.operator())?;
         let [left, right] = [binary.lhs(), binary.rhs()];
-        let tagged_on_left = match (
-            is_integer(left),
-            is_integer(right),
-        ) {
+        let tagged_on_left = match (is_integer(left), is_integer(right)) {
             (false, true) => true,
             (true, false) => false,
             _ => return None,
         };
-        let (read, lhs, rhs) = if tagged_on_left {
-            (left, Class::Dynamic, Class::I64)
-        } else {
-            (right, Class::I64, Class::Dynamic)
-        };
-        // The mixed signed-ordering envelope admits the original operand order.
-        // The exact formal-borrow proof below is still required for extraction.
-        issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
-            family, lhs, rhs,
-        ))
-        .ok()?;
+        let operator = checked_borrowed_integer_order_v1(binary.operator(), tagged_on_left)?;
+        let read = if tagged_on_left { left } else { right };
         let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(read)? else {
             return None;
         };

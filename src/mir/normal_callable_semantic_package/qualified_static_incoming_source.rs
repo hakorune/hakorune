@@ -66,6 +66,10 @@ impl StaticIncomingSourceV1 {
                 .all(|formal| formal.kind.is_i64_actual_v1())
     }
 
+    pub(in crate::mir) fn carries_owned_dynamic_result_v1(&self) -> bool {
+        self.result_catalog.normal_result_abi(&self.target).is_some()
+    }
+
     /// The original Call is the value carried by this Return expression.
     pub(in crate::mir) fn is_scalar_return_source_v1(
         &self,
@@ -101,7 +105,7 @@ impl StaticIncomingSourceV1 {
         self.route.result().required_i64_arguments()?;
         self.result_catalog
             .kind(&self.target)
-            .map(|kind| kind.local_class())
+            .map(|kind| kind.local_class()).filter(|class| class.scalar_invoke_result().is_some())
     }
 
     /// The original qualified scalar lane (R12), not general route membership.
@@ -226,6 +230,19 @@ impl StaticIncomingSourceV1 {
             && self.matches_publication_handoff_identity(handoff)
     }
 
+    pub(in crate::mir::normal_callable_semantic_package) fn corroborates_carrier_publication_v1(
+        &self,
+        handoff: &crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1,
+    ) -> bool {
+        self.carries_owned_dynamic_result_v1()
+            && handoff.catalog_identity() == self.catalog_brand.identity()
+            && handoff.caller() == &self.caller
+            && handoff.site() == self.call.site()
+            && handoff.target() == &self.target
+            && *handoff.representation() == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier
+            && handoff.required_callee_i64_arguments().is_empty()
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn matches_publication_handoff_identity(
         &self,
         handoff: &crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1,
@@ -278,6 +295,9 @@ impl StaticIncomingSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn required_i64_arguments(
         &self,
     ) -> &[u32] {
+        if self.carries_owned_dynamic_result_v1() {
+            return &[];
+        }
         self.result_catalog
             .static_input_requirements(&self.target)
             .verified()

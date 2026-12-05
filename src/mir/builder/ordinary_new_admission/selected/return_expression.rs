@@ -25,7 +25,7 @@ pub(in crate::mir::builder) fn emit(
             Class::String,
         ) => (true, false),
         crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-            Class::I64 | Class::Dynamic,
+            Class::I64 | Class::Dynamic | Class::Null,
         ) => (false, false),
         crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
             Class::Bool,
@@ -141,7 +141,7 @@ pub(in crate::mir::builder) fn emit(
         }
     };
     if carrier_materialization == Some(true) {
-        expression_value::materialize_carrier_return_v1(builder, &mut expression)?;
+        expression_value::materialize_carrier_return_v1(builder, &mut expression, &source)?;
     } else if dynamic_root && !owned_carrier {
         expression_value::check_i64_destination_v1(builder, &mut expression)?;
     }
@@ -165,7 +165,7 @@ pub(in crate::mir::builder) fn emit(
     } else {
         expression_value::finish_scalar_continuation(builder, &mut expression)?
     };
-    let value = if bool_root {
+    let value = if bool_root && !owned_carrier {
         // A Bool root is evaluated as its own value class, never as an operand.
         match &expression.value {
             crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1::Bool(

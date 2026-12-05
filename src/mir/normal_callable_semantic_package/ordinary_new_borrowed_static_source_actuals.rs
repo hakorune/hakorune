@@ -380,8 +380,9 @@ pub(super) fn selects_static_expression_source_v1(
     // Input observation retains the original target and input demand only.
     // Result meaning is issued separately from the same completed Return owner.
     let ordinary_input_source = original.is_some_and(|source|
-        source.qualified_scalar_result_v1().is_some()
-            && crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters()));
+        source.carries_owned_dynamic_result_v1()
+            || (source.qualified_scalar_result_v1().is_some()
+                && crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters())));
     let signed_expression_cohort = original.is_some_and(|source|
         prepared.has_signed_static_expression_input_v1(source.callee_owner()));
     Ok(original.is_some()

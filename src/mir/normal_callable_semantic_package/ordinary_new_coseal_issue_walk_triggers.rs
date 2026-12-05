@@ -304,35 +304,42 @@ pub(super) fn typed_static_walk_owners_v1(
     };
     for original in source.original_static_sources_v1() {
         let Ok(original) = original else { continue };
-        if (original.qualified_carried_result_v1().is_none() && !original.is_current_owner_i64_source_v1())
-            || original.parameters().iter().any(|formal| formal.kind != crate::mir::callable_parameter_contract::CallableParameterContractKindV1::ExactTrivial(
-                crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::I64)) { continue; }
-        // This consumer owns real Local initializers in checked Static/Main
-        // declarations. Terminal/condition/Instance/Birth sources keep theirs.
+        let carries_dynamic = original.carries_owned_dynamic_result_v1();
+        if !carries_dynamic && ((original.qualified_carried_result_v1().is_none()
+            && !original.is_current_owner_i64_source_v1())
+            || !original.has_exact_i64_inputs_v1())
+        {
+            continue;
+        }
         let Some(caller) = batch
             .declarations()
             .find(|row| row.owner() == original.call_site().owner())
         else {
             continue;
         };
-        if caller.mode() != crate::mir::callable_semantic_batch::ResolvedCallableDeclarationModeV1::StaticBoxMethod { continue; }
-        let genuine_local = batch
-            .with_lowering_input(caller.batch_slot(), |input| {
-                input
-                    .function()
-                    .expression_source()
-                    .initializers()
-                    .any(|initializer| {
-                        initializer.initializer_site() == Some(original.call_site().site())
-                            && matches!(
-                                initializer.declaration_site(),
-                                crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. }
-                            )
-                    })
-            })
-            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
-        if !genuine_local {
-            continue;
+        if !carries_dynamic {
+            // The existing direct scalar writer takes a bound local initializer.
+            if caller.mode() != crate::mir::callable_semantic_batch::ResolvedCallableDeclarationModeV1::StaticBoxMethod {
+                continue;
+            }
+            let genuine_local = batch
+                .with_lowering_input(caller.batch_slot(), |input| {
+                    input
+                        .function()
+                        .expression_source()
+                        .initializers()
+                        .any(|initializer| {
+                            initializer.initializer_site() == Some(original.call_site().site())
+                                && matches!(
+                                    initializer.declaration_site(),
+                                    crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. }
+                                )
+                        })
+                })
+                .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
+            if !genuine_local {
+                continue;
+            }
         }
         let target =
             crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(original.target().clone());
@@ -413,7 +420,7 @@ pub(super) fn text_completion_order_v1<'a>(
                 source.requires_text_return_walk_v1(input, results)
             })
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
-        if required && caller.batch_slot() != callee.batch_slot() {
+        if (required || original.carries_owned_dynamic_result_v1()) && caller.batch_slot() != callee.batch_slot() {
             let children = dependencies.entry(caller.batch_slot()).or_default();
             if !children.contains(&callee.batch_slot()) {
                 children.push(callee.batch_slot());

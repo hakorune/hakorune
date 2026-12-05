@@ -323,7 +323,7 @@ impl Graph<'_> {
                                 row.atoms.insert(Value::Other);
                             }
                         }
-                        None => row.invalid = true,
+                        Some(Rep::OwnedDynamicCarrier) | None => row.invalid = true,
                     }
                 }
                 let i64: Vec<_> = source

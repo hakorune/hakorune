@@ -170,6 +170,25 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         }))
     }
 
+    pub(super) fn from_completed_carrier(
+        catalog_identity: usize,
+        caller: &CanonicalSameModuleCallableKeyV1,
+        site: &SourceExprSiteV1,
+        target: &CanonicalSameModuleCallableKeyV1,
+    ) -> Self {
+        Self {
+            catalog_identity,
+            demand: VerifiedStaticCallResultPublicationDemandV1 {
+                caller: caller.clone(),
+                site: site.clone(),
+                target: target.clone(),
+                representation: VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier,
+                _seal: VerifiedStaticCallResultPublicationDemandSealV1,
+            },
+            required_callee_i64_arguments: Box::new([]),
+        }
+    }
+
     pub(super) fn from_general_call_result(
         catalog_identity: usize,
         caller: &CanonicalSameModuleCallableKeyV1,

@@ -20,6 +20,7 @@ pub(crate) struct VerifiedSameModuleCallableResultCatalogV1<'targets, 'catalog> 
     rows_by_key: BTreeMap<CanonicalSameModuleCallableKeyV1, VerifiedCallableResultDispositionV1>,
     source_value_classes: BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
     call_rows_by_site: CallableResultCallRowsV1<'targets>,
+    normal_results: BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalCarrierResultPlanV1>,
 }
 
 impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'catalog> {
@@ -167,9 +168,13 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
             });
         }
 
+        let mut normal_results = BTreeMap::new();
         let mut call_rows_by_site = CallableResultCallRowsV1::new();
         for (key, declaration) in proof_declarations {
             let product = prove_function(declaration, targets, &rows_by_key, &source_value_classes)?;
+            if let Some(super::normal_return::NormalResultV1::Carrier(plan)) = product.normal_abi {
+                normal_results.insert(key.clone(), plan);
+            }
             let stable = disposition(key, product.outcome)?;
             let Some(stored) = rows_by_key.get(key) else {
                 return Err(CallableResultCatalogErrorV1::StableResultDrift { key: key.clone() });
@@ -197,6 +202,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
             rows_by_key,
             source_value_classes,
             call_rows_by_site,
+            normal_results,
         })
     }
 
@@ -226,6 +232,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
             super::call_row::OwnedCallableResultCallSiteV1,
         >,
         BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
+        BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalCarrierResultPlanV1>,
     ) {
         (
             self.rows_by_key,
@@ -234,6 +241,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
                 .map(|(site, row)| (site, row.into_owned()))
                 .collect(),
             self.source_value_classes,
+            self.normal_results,
         )
     }
 

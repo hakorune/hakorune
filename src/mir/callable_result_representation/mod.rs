@@ -36,5 +36,8 @@ pub(crate) use static_exact_i64_requirement::{
     VerifiedStaticExactI64RequirementV1,
 };
 
+mod normal_return;
+pub(crate) use normal_return::{NormalCarrierResultPlanV1, NormalReturnValueV1};
+
 #[cfg(test)]
 mod tests;

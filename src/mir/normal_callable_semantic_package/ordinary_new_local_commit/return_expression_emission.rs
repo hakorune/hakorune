@@ -365,8 +365,8 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let carrier_materialization = self.owned_carrier_materialization_v1(owner, site);
         let owned_carrier = carrier_materialization.is_some();
-        let dynamic_purpose = if source.root_class() == Leaf::Value(Class::Dynamic)
-            && carrier_materialization != Some(false)
+        let dynamic_purpose = if (source.root_class() == Leaf::Value(Class::Dynamic)
+            || source.scalar_carrier_return_v1().is_some()) && carrier_materialization != Some(false)
         {
             materialize.clone()
         } else {
@@ -392,8 +392,13 @@ impl OrdinaryNewClaimLedgerV1 {
                         && source.owned_result_nodes().contains(&0)
                         && matches!(body.values.first(), Some(Some(crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1::Operand(
                             crate::mir::instruction::StringInvokeOperand::DynamicCarrier(carrier)))) if *carrier == value)) => None,
-            Leaf::Value(Class::I64 | Class::Bool)
-                if installs.is_empty() && materialize.is_none() && after_residency.is_none() =>
+            Leaf::Value(Class::I64 | Class::Bool | Class::Null)
+                if installs.is_empty() && after_residency.is_none()
+                    && (if source.scalar_carrier_return_v1().is_some() {
+                        owned_carrier && dynamic_purpose.is_some()
+                    } else {
+                        materialize.is_none() && source.root_class() != Leaf::Value(Class::Null)
+                    }) =>
             {
                 None
             }

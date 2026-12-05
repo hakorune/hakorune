@@ -28,6 +28,22 @@ impl EvaluatedExpressionValueV1 {
             }
         }
     }
+    pub(in crate::mir) fn owned_carrier_operand_v1(
+        &self,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+    ) -> Result<crate::mir::instruction::DynamicMaterializationOperandV1, String> {
+        use crate::mir::{callable_result_representation::NormalReturnValueV1 as Normal,
+            instruction::DynamicMaterializationOperandV1 as ResultOperand};
+        match (frame.scalar_carrier_return_v1(), self) {
+            (Some(Normal::I64), Self::Operand(Operand::NormalInteger(value))) => Ok(ResultOperand::I64(*value)),
+            (Some(Normal::Bool), Self::Bool(value)) => Ok(ResultOperand::Bool(*value)),
+            (Some(Normal::Null), Self::Null(value)) => Ok(ResultOperand::Null(*value)),
+            (None, Self::Operand(Operand::Dynamic(value))) if frame.materialized_dynamic_read_v1().is_some() =>
+                Ok(ResultOperand::Tagged(*value)),
+            _ => Err(freeze("expression/return-carrier-origin")),
+        }
+    }
+
     pub(in crate::mir) fn value(&self) -> Option<ValueId> {
         match self {
             Self::Operand(value) => value.value(),

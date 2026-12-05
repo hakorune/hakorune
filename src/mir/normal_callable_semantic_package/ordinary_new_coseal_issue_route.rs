@@ -13,6 +13,8 @@ pub(super) enum ScanRequestV1 {
     MapLiteral,
     /// Original I64 return evidence required by a call contract.
     IntegerReturn,
+    /// A sealed result contract which owns or transfers a carrier on Normal.
+    OwnedReturn,
     /// A read of a borrowed formal's field.
     FormalFieldRead,
     /// A Local initialized by a Dynamic invocation.

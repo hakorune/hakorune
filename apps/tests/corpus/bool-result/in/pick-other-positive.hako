@@ -1,0 +1,23 @@
+static box Other {
+  pick(skip, p) {
+    if skip == null {
+      return p
+    }
+    return 3
+  }
+}
+
+static box Main {
+  main() {
+    local flag = Other.pick(null, true)
+    print("" + flag)
+    Other.pick(null, true)
+    local number = Other.pick(1, true)
+    if number > 2 {
+      if number < 4 {
+        return 3
+      }
+    }
+    return 0
+  }
+}
