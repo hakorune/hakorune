@@ -17,7 +17,7 @@ Related:
   - docs/development/current/main/design/rune-v0-contract-rollout-ssot.md
   - docs/development/current/main/design/rep-mir-string-lowering-ssot.md
   - crates/hakorune_mir_core/src/effect.rs
-  - crates/hakorune_mir_defs/src/call_unified.rs
+  - crates/hakorune_mir_ir/src/call_unified.rs
   - crates/nyash_kernel/src/exports/string_helpers.rs
   - crates/nyash_kernel/src/exports/string_view.rs
   - crates/nyash_kernel/src/hako_forward_bridge.rs
