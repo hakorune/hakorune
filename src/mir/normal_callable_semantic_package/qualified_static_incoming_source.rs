@@ -84,7 +84,14 @@ impl StaticIncomingSourceV1 {
                     || (formal.kind.is_ordinary_borrowed_handle()
                         && formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Handle)
             })
-            && plan.owner() == self.call_site().owner()
+            && self.is_return_root_v1(plan)
+    }
+
+    pub(in crate::mir) fn is_return_root_v1(
+        &self,
+        plan: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    ) -> bool {
+        plan.owner() == self.call_site().owner()
             && matches!(plan.root(),
                 crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
                     role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, .. })
@@ -271,7 +278,7 @@ impl StaticIncomingSourceV1 {
             && handoff.catalog_identity() == self.catalog_brand.identity()
             && handoff.caller() == &self.caller && handoff.site() == self.call.site()
             && handoff.target() == &self.target
-            && handoff.representation() == &crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::ExactString
+            && result.static_text_representation_v1().as_ref() == Some(handoff.representation())
             && handoff.required_callee_i64_arguments() == self.required_i64_arguments()
     }
     pub(in crate::mir) fn call_site(&self) -> &OwnedExprSiteV1 {

@@ -1,0 +1,14 @@
+static box Source {
+  get(n: i64) { if n < 0 { return null }; return "ab" }
+}
+static box Forward {
+  get(n: i64) { return Source.get(n) }
+}
+static box Main {
+  test(n: i64) {
+    local value = Forward.get(n)
+    if value == null { return 7 }
+    return 2
+  }
+  main() { return me.test(1) }
+}

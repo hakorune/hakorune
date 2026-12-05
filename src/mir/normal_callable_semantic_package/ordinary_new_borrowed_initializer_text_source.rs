@@ -564,6 +564,10 @@ impl PreparedBorrowedFormalIngressV1 {
         &self,
         input: ResolvedFunctionLoweringInputV1<'_>,
         results: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1,
+        completed: Option<(
+            &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
+            &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
+        )>,
     ) -> bool {
         // A new lifecycle Return needs an original consumer. Passive generated
         // methods and self-recursive-only unused helpers keep their prior lane.
@@ -592,6 +596,15 @@ impl PreparedBorrowedFormalIngressV1 {
                 Some(crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(
                     crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_))))
                 || self.requires_text_expression_plan_v1(input, &plan)
+                || input.has_unannotated_result_v1() && completed.zip(plan.nodes().first()).is_some_and(|((selected, completed), root)| {
+                    let site = OwnedExprSiteV1::new(input.owner(), root.site().clone());
+                    super::static_source::original_static_source_v1(self, &site)
+                        .ok().flatten()
+                        .filter(|source| source.is_return_root_v1(&plan))
+                        .and_then(|source| completed.row(source.target_batch_slot())
+                            .and_then(|row| row.completed_static_nullable_result_v1(selected, source)))
+                        .is_some_and(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::is_carrier)
+                })
         })
     }
 

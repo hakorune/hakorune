@@ -39,6 +39,7 @@ enum NormalizedResultDispositionV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum NormalizedResultRepresentationV1 {
     OwnedDynamicCarrier,
+    NullableText,
     ExactI64,
     ExactString,
     ExactBool,
@@ -153,6 +154,9 @@ fn normalize_representation(
 ) -> NormalizedResultRepresentationV1 {
     match representation {
         VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier => NormalizedResultRepresentationV1::OwnedDynamicCarrier,
+        VerifiedCallableResultRepresentationV1::NullableText => {
+            NormalizedResultRepresentationV1::NullableText
+        }
         VerifiedCallableResultRepresentationV1::ExactI64 => {
             NormalizedResultRepresentationV1::ExactI64
         }

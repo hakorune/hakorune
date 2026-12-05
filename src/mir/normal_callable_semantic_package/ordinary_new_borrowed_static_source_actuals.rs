@@ -441,11 +441,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
         original.source_result(),
         VerifiedCallableResultDispositionV1::Unavailable(_)
     ) || !original.has_exact_i64_inputs_v1()
-        || !has_completed_static_text_result_v1(
-            selected,
-            Some(completed),
-            original,
-        )
+        || !has_completed_static_text_result_v1(selected, Some(completed), original)
     {
         return Ok(None);
     }

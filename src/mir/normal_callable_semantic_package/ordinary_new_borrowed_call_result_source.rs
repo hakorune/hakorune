@@ -193,6 +193,15 @@ impl OrdinaryResultSourceLoanV1 {
     pub(crate) fn result(&self) -> LocalCallResultClassV1 {
         self.result
     }
+    /// An ordinary Static carrier issued from an unavailable catalog result
+    /// was lent by the completed NullableText result or its proven forwarding.
+    pub(in crate::mir::normal_callable_semantic_package) fn is_completed_static_carrier_v1(&self) -> bool {
+        use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1;
+        self.result.is_carrier() && self.static_source().is_some_and(|source| {
+            matches!(source.source_result(), VerifiedCallableResultDispositionV1::Unavailable(_))
+        })
+    }
+
     pub(crate) fn has_ordinary_static_input_v1(&self) -> bool {
         self.static_source().is_some_and(|source|
             crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters()))
@@ -289,7 +298,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         let scalar_return = expression.is_some_and(|plan| original.is_scalar_return_source_v1(plan))
             && (original.has_exact_i64_inputs_v1()
                 || (prepared.can_extend_static_return_v1(original) && pending.contains_key(site)));
-        if static_return && !scalar_return {
+        let carrier_return = static_return
+            && expression.is_some_and(|plan| original.is_return_root_v1(plan))
+            && completed
+                .and_then(|rows| rows.row(original.target_batch_slot()))
+                .and_then(|row| row.completed_static_nullable_result_v1(selected, original))
+                .is_some_and(LocalCallResultClassV1::is_carrier);
+        if static_return && !scalar_return && !carrier_return {
             return ordinary_result_absent(site, "the original static Return uses a different input owner");
         }
         if original.source_scalar_result_v1().is_some()
@@ -432,6 +447,22 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
         Class::OwnedDynamic
     } else if let Some(result) = static_primitive_result_v1(original)? {
         result
+    } else if let Some(result) = completed
+        .and_then(|rows| rows.row(original.target_batch_slot()))
+        .and_then(|row| row.completed_static_nullable_result_v1(selected, original))
+    {
+        // Completion proves the callee's result. The original call owns its
+        // inputs, and its established observer retains any pending refusal.
+        if result.is_carrier() && !pending.get(site).is_some_and(|actuals| {
+            actuals.as_ref().is_ok_and(|rows| {
+                rows.source_static_snapshot_v1().is_some()
+                    || (matches!(rows.phase, BorrowedCallActualEvidencePhaseV1::Executable)
+                        && expression.is_some_and(|plan| original.is_return_root_v1(plan)))
+            })
+        }) {
+            return ordinary_result_absent(site, "the original static carrier inputs are pending");
+        }
+        result
     } else if catalog_text || completed_text {
         Class::Text
     } else {
@@ -480,7 +511,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
         validate_qualified_argument_sources_v1(prepared, pending, site, identity)?;
         snapshot.ordered_arguments.clone()
     } else {
-        if !expression.is_some_and(|plan| original.is_scalar_return_source_v1(plan)) {
+        if !expression.is_some_and(|plan| {
+            original.is_scalar_return_source_v1(plan)
+                || result.is_carrier() && original.is_return_root_v1(plan)
+        }) {
             return Err(freeze("borrowed-static/source-phase-required"));
         }
         super::static_source::checked_executable_qualified_arguments_v1(

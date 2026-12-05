@@ -54404,6 +54404,58 @@
           "refusal": "ordinary-new/object-input/callee-exit"
         }
       }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/static-nullable-text-local.hako",
+      "sha256": "db2a0b44d0f8f0484aef395958063a8808a8e3799ca24baf802f37475d617b72",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/static-nullable-null-local.hako",
+      "sha256": "75e61ff851a21bdf4a2d4c0acb0bf6659c4fa66ab50cce3bc8ef1c197b1c2cb5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/static-nullable-forward-local.hako",
+      "sha256": "0e12b10997962809b8363ab66f73a25addacde44fac0239f3b0cce60260a62c5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/static-nullable-forward-qualified.hako",
+      "sha256": "27b9aba0fbc46879b1aa3ad6a8024854fbb160cdb0704711d5683196b82ef058",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
     }
   ]
 }

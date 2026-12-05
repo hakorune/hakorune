@@ -1,0 +1,17 @@
+static box Main {
+  get(n: i64) {
+    if n < 0 { return null }
+    return "ab"
+  }
+  forward(n: i64) {
+    return me.get(n)
+  }
+  inspect(n: i64) {
+    local value = me.forward(n)
+    local text = "" + value
+    return text.length()
+  }
+  main() {
+    return me.inspect(1)
+  }
+}

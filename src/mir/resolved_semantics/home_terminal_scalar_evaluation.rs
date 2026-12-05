@@ -207,9 +207,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             Some(super::super::super::BorrowedCallArgumentsV1::SourceResult {
                 loan: super::super::super::LocalCallResultSourceV1::Ordinary(loan),
                 ..
-            }) if loan
-                .static_source()
-                .is_some_and(|original| original.is_scalar_return_source_v1(&source)) =>
+            }) if loan.static_source().is_some_and(|original| {
+                original.is_scalar_return_source_v1(&source)
+                    || unannotated && loan.result().is_carrier()
+                        && original.is_return_root_v1(&source)
+            }) =>
             {
                 Some(loan.result())
             }
@@ -243,8 +245,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     // The unannotated Return uses the exact Core or ordinary call result
     // when that source has been proved. A Dynamic candidate alone cannot
     // replace a known result (e.g. the length of a checked Text receiver).
+    let returns_nullable_carrier = unannotated
+        && root_call_class.is_some_and(super::super::super::LocalCallResultClassV1::is_carrier);
     let dynamic_return = materializes_dynamic
         || checked_i64
+        || returns_nullable_carrier
         || (unannotated && dynamic_source && !previous_scalar_candidate
             && root_call_class.is_none() && core_result_class.is_none());
     let root_core = root_core.map(|(core, _)| core);

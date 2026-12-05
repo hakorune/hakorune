@@ -188,8 +188,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     });
                     let exact_input_text = original.is_i64_input_text_v1()
                         || original.has_exact_i64_inputs_v1()
-                            && self.observes_static_result_v1(original,
-                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Text);
+                            && [
+                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Text,
+                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Dynamic,
+                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic,
+                            ].into_iter().any(|result| self.observes_static_result_v1(original, result));
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
                     (allow_tagged && source.has_tagged_static_input_v1(owner, original.parameters()))

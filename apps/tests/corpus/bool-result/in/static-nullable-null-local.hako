@@ -1,0 +1,12 @@
+static box Main {
+  get() {
+    if true { return null }
+    return "ab"
+  }
+  test() {
+    local value = me.get()
+    if value == null { return 7 }
+    return 2
+  }
+  main() { return me.test() }
+}
