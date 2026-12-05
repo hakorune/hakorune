@@ -9,5 +9,6 @@ path = "src/lib.rs"
 
 [dependencies]
 hakorune-mir-core = { path = "../hakorune_mir_core" }
+hakorune-mir-defs = { path = "../hakorune_mir_defs" }
 serde = "1.0"
 serde_json = "1.0"

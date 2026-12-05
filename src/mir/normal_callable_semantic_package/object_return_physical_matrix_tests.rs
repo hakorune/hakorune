@@ -156,7 +156,7 @@ fn original_main_object_return_matrix_preserves_source_cleanup_and_finished_refu
                 });
                 let calls: Vec<_> = function.blocks.iter().filter_map(|(id, block)| match block.terminator.as_ref() {
                     Some(MirInstruction::Invoke { operation: InvokeOperation::Call { call, result }, normal_landing, fault_landing, .. })
-                        if matches!(&call.callee, hakorune_mir_defs::Callee::SameModuleInstance { key, .. } if key == &expected_target) => {
+                        if matches!(&call.callee, hakorune_mir_ir::Callee::SameModuleInstance { key, .. } if key == &expected_target) => {
                         assert_eq!(*result, if nullable { InvokeCallResultKind::NullableHandle } else { InvokeCallResultKind::Handle }, "{label}");
                         Some((*id, *normal_landing, *fault_landing))
                     }, _ => None,
@@ -398,7 +398,7 @@ fn object_return_actual_instance_matrix_preserves_normal_fault_and_finished_bind
                     lower_relay(&package).unwrap_or_else(|e| panic!("{label}: {e}"));
                 let calls: Vec<_> = function.blocks.iter().filter_map(|(id, block)| match block.terminator.as_ref() {
                     Some(MirInstruction::Invoke { operation: InvokeOperation::Call { result, call }, normal_landing, fault_landing, .. })
-                        if matches!(&call.callee, hakorune_mir_defs::Callee::SameModuleInstance { key, .. } if key == &expected_target) => {
+                        if matches!(&call.callee, hakorune_mir_ir::Callee::SameModuleInstance { key, .. } if key == &expected_target) => {
                         assert_eq!(*result, expected_kind, "{label}");
                         Some((*id, *normal_landing, *fault_landing))
                     }

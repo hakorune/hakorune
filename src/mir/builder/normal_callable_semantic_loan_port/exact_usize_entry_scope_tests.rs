@@ -127,7 +127,7 @@ fn scope(mode: &str) -> Result<(), String> {
                     Rc::clone(&ledger),
                     Some(owned_array_source),
                     |inner, _transport| {
-                        use hakorune_mir_defs::PhysicalCallableLaneCarrierV1 as Carrier;
+                        use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
                         let function = builder.function_state.current_function.as_mut().unwrap();
                         match mode {
                             "ok" => {},

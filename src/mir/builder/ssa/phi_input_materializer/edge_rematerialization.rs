@@ -6,7 +6,7 @@
 //! predecessor before PHI insertion.
 
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
-use hakorune_mir_defs::CalleeBoxKind;
+use hakorune_mir_ir::CalleeBoxKind;
 use std::collections::{HashMap, HashSet};
 
 pub(super) struct PhiInputMaterializationAnalysis {

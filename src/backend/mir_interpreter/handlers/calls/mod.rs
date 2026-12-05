@@ -43,7 +43,8 @@ mod tests {
     use crate::backend::vm_types::VMError;
     use crate::mir::definitions::MirCall;
     use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
-    use hakorune_mir_defs::{CalleeBoxKind, CanonicalGlobalTargetV1, TypeCertainty};
+    use hakorune_mir_defs::CanonicalGlobalTargetV1;
+    use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
     fn void_function(name: &str) -> MirFunction {
         let entry = BasicBlockId::new(0);

@@ -19,7 +19,7 @@ Related:
   - crates/nyash_kernel/src/user_box_registry.rs
   - src/core/instance_v2.rs
   - src/runtime/host_handles.rs
-  - crates/hakorune_mir_defs/src/call_unified.rs
+  - crates/hakorune_mir_ir/src/call_unified.rs
 ---
 
 # Primitive Family And User Box Fast Path SSOT

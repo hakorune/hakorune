@@ -462,7 +462,7 @@ route, fallback, retry, or production selector is opened by this cleanup.
 
 Historical note: `common_v2_physical_function_entry_input.rs` was removed in
 LC-1 (2026-11-25). The carrier tag `PhysicalCallableLaneCarrierV1` now lives in
-`crates/hakorune_mir_defs/src/physical_callable_lane.rs`.
+`crates/hakorune_mir_ir/src/physical_callable_lane.rs`.
 
 `common_v2_physical_function_entry_input.rs` was the transport-only consumer
 of the accepted physical-entry BoxShape. Inside the same installed S6C HRTB

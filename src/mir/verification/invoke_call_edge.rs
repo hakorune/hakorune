@@ -2,7 +2,7 @@
 use super::{borrowed_calls, error, CatalogedCallEdgePolicyV1};
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{instruction::InvokeOperation, BasicBlockId, MirFunction, MirInstruction};
-use hakorune_mir_defs::PhysicalCallableLaneCarrierV1 as Carrier;
+use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 
 /// Ask for retention when an emitted Normal/Fault call needs an original loan.
 /// The finished source verifier still matches every loan to its original site.
@@ -162,7 +162,7 @@ pub(super) fn check_call_edge(
             if !source_bound || expected != argument || module.canonical_object_definition(*object).is_none()
                 || !matches!(parameter, crate::mir::MirType::Box(_))
                 || callee.metadata.physical_param_carriers.as_deref().and_then(|rows| rows.get(index + receiver_params))
-                    != Some(&hakorune_mir_defs::PhysicalCallableLaneCarrierV1::ExistingCallableI64)
+                    != Some(&hakorune_mir_ir::PhysicalCallableLaneCarrierV1::ExistingCallableI64)
                 || borrowed_slots.is_some_and(|slots| slots.contains(&index)) {
                 errors.push(error(block, "borrowed-source-call-coverage"));
                 return;
@@ -171,7 +171,7 @@ pub(super) fn check_call_edge(
         }
         let tagged_formal = callee.metadata.physical_param_carriers.as_deref()
             .and_then(|rows| rows.get(index + receiver_params))
-            == Some(&hakorune_mir_defs::PhysicalCallableLaneCarrierV1::BorrowedTaggedValue);
+            == Some(&hakorune_mir_ir::PhysicalCallableLaneCarrierV1::BorrowedTaggedValue);
         if source_bound
             && tagged_formal != borrowed_slots.is_some_and(|slots| slots.contains(&index))
         {
@@ -191,7 +191,7 @@ pub(super) fn check_call_edge(
         let map_formal = match callee.metadata.physical_param_carriers.as_deref() {
             Some(carriers) => {
                 carriers.get(index + receiver_params).copied()
-                    == Some(hakorune_mir_defs::PhysicalCallableLaneCarrierV1::CheckedMapStorage)
+                    == Some(hakorune_mir_ir::PhysicalCallableLaneCarrierV1::CheckedMapStorage)
                     || named_map
             }
             None => named_map,

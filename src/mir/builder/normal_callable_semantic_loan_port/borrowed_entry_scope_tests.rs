@@ -201,7 +201,7 @@ fn scope(actual: &str) -> Result<(ValueId, ValueId), String> {
             .params,
         original_params
     );
-    use hakorune_mir_defs::PhysicalCallableLaneCarrierV1 as Carrier;
+    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
     let rows = ledger.borrowed_ordinary_entry_values_v1(owner);
     let expected = if rows.is_ok() {
         [Carrier::ExistingCallableI64, Carrier::BorrowedTaggedValue]

@@ -740,7 +740,7 @@ frontend の元の宣言・本体
 
 | crate | 段 | 持つ物 | 持たない物 | 依存 |
 |---|---|---|---|---|
-| `defs` | — | 宣言を指す共通の語彙(callable key、object・field の識別子)。宣言の表と MIR が同じ型を使う | 宣言が実在するか、どの呼び出しがそこを指すかの正本(`resolve`) | なし(今の `defs → core` は切る。27.4) |
+| `defs` | — | 宣言を指す共通の語彙(callable key、object・field の識別子)。宣言の表と MIR が同じ型を使う | 宣言が実在するか、どの呼び出しがそこを指すかの正本(`resolve`) | なし(CR-6 で `defs → core` を除去。27.4) |
 | `core` | — | SSA の値・block の ID、MIR の型・効果・辺の引数(`EdgeArgs`)など、単独で読める物理の語彙 | ある関数で実際に出した値・辺(関数の MIR が持つ)。source の意味 | なし |
 | `ir` | — | 命令・block・関数・module の表現と、完成した CFG を読む計算。取得・移転・終了と、Copy/PHI をたどった値の出所の正本 | source 由来の命令を作る権限(発行者に残す)。metadata の表(持ち主へ戻す) | `ir → core, defs` |
 | `resolve` | 1・2 | 宣言の module(同一性・明示の署名・名前空間・別名)と、意味の module(関数ごとの束縛・式の型・呼び先・評価の順・所有と失敗の規則)。拒否はここだけ | 物理の命令・block を作る事 | `resolve → defs` と frontend の source |
@@ -768,7 +768,7 @@ frontend の元の宣言・本体
 | 今 | 行き先 |
 |---|---|
 | `core` | **続ける。** `ValueId`・`BasicBlockId`・`EdgeArgs` は、ここが合う。同居する source の `BindingId` など、段 2 が要る共通の識別子は、要る時に定義ごと `defs` へ。旧名のために 2 つ目の ID を作らない |
-| `defs` | **続けて、中身を絞る。** `MirCall`(物理の `ValueId` を使う)と physical callable lane(`MirType` を使う)を、使い手と一緒に `ir` へ。これで `defs → core` が切れて、段 2 が物理の層を背負わない |
+| `defs` | **CR-6 で物理の呼び出し語彙を整理済み。** `MirCall`(物理の `ValueId` を使う)と physical callable lane(`MirType` を使う)の定義 2 ファイルを `ir` へ移した。root の使い手は元の場所にある。`defs` の依存は 0 で、`ir` が `core` と `defs` を使う |
 | `builder` | **続けて、今の実装をここへ寄せる。** 今は context 群と lowering の事実が中心。root の関数の作業場(`src/mir/builder/function_lowering_state.rs`)と発行者を 1 つずつつないで、古い書き手を消す。改名も、2 つ目の builder も要らない |
 | `plans` | **持ち主ごとに分けて、最適化だけになったら `opt` に改名。** 明示された field の物理の格納の語彙は `ir`、最適化の range・表現の候補は `opt`、source の期待が本当にあれば `resolve`。使い中の表を一括で廃止しない。書き手と読み手を移して、古い入口を閉じる |
 | `joinir`（旧） | **CR-5 で退役済。** Rust の使い手がなく、root の依存ごと外した。使い中の loop の制御と所有の規則は段 2、実際の PHI・辺は段 3 |

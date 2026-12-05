@@ -3,7 +3,7 @@ use super::VerificationError;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
-use hakorune_mir_defs::PhysicalCallableLaneCarrierV1;
+use hakorune_mir_ir::PhysicalCallableLaneCarrierV1;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 

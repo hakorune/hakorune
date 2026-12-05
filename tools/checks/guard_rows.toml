@@ -271,6 +271,12 @@ profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/llvm_codegen_route_identity_guard.sh"]
 
 [[rows]]
+id = "mir-ir-defs-unit-tests"
+label = "MIR instruction and declaration vocabulary unit tests"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/mir_ir_defs_unit_tests.sh"]
+
+[[rows]]
 id = "mir-owner-count"
 label = "MIR owner syntax count ratchet"
 profiles = ["quick-static"]
