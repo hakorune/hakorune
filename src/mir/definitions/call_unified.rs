@@ -1,1 +1,1 @@
-pub use hakorune_mir_defs::call_unified::*;
+pub use hakorune_mir_ir::call_unified::*;

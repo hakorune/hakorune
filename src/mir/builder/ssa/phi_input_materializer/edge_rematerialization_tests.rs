@@ -3,7 +3,7 @@ use super::test_support::test_signature;
 use crate::mir::{
     BasicBlock, BasicBlockId, Callee, ConstValue, EffectMask, MirFunction, MirInstruction, ValueId,
 };
-use hakorune_mir_defs::{CalleeBoxKind, TypeCertainty};
+use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
 #[test]
 fn rematerializes_runtime_data_substring_for_phi_pred() {

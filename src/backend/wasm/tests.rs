@@ -3,7 +3,7 @@ use crate::mir::{
     BasicBlock, BasicBlockId, Callee, ConstValue, FunctionSignature, MirFunction, MirInstruction,
     MirModule, MirType, ValueId,
 };
-use hakorune_mir_defs::{CalleeBoxKind, TypeCertainty};
+use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
 #[test]
 fn test_backend_creation() {

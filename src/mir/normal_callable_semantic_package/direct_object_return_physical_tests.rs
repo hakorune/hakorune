@@ -70,7 +70,7 @@ fn direct_object_return_actual_instance_draft_keeps_normal_result_and_prior_home
                                 call,
                             },
                             ..
-                        } if matches!(&call.callee, hakorune_mir_defs::Callee::SameModuleInstance { key, .. } if key == &expected_target)
+                        } if matches!(&call.callee, hakorune_mir_ir::Callee::SameModuleInstance { key, .. } if key == &expected_target)
                     )
                 })
                 .then_some((*invoke_block, *dst))

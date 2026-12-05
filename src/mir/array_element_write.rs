@@ -13,7 +13,7 @@ use crate::mir::{
     ArrayElementWriteKind, ArrayWriteProducerKind, ArrayWriteSiteId, Callee, EffectMask,
     MirFunction, MirInstruction, MirModule, ValueId,
 };
-use hakorune_mir_defs::{CalleeBoxKind, TypeCertainty};
+use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
 pub(crate) const RESIDUAL_CALL_TAG: &str = "[mir/array_write/residual_call]";
 pub(crate) const IDENTITY_DRIFT_TAG: &str = "[mir/array_write/identity_drift]";

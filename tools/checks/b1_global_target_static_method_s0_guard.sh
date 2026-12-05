@@ -7,7 +7,7 @@ CARD="$ROOT_DIR/docs/development/current/main/investigations/mir-call-global-tar
 STATE="$ROOT_DIR/docs/development/current/main/CURRENT_STATE.toml"
 MANIFEST="$ROOT_DIR/tools/checks/guard_rows.toml"
 CARRIER="$ROOT_DIR/crates/hakorune_mir_defs/src/global_target.rs"
-CALL_DEFS="$ROOT_DIR/crates/hakorune_mir_defs/src/call_unified.rs"
+CALL_DEFS="$ROOT_DIR/crates/hakorune_mir_ir/src/call_unified.rs"
 
 fail() {
   echo "[$TAG] $*" >&2

@@ -2517,15 +2517,13 @@ version = "0.1.0"
 [[package]]
 name = "hakorune-mir-defs"
 version = "0.1.0"
-dependencies = [
- "hakorune-mir-core",
-]
 
 [[package]]
 name = "hakorune-mir-ir"
 version = "0.1.0"
 dependencies = [
  "hakorune-mir-core",
+ "hakorune-mir-defs",
  "serde",
  "serde_json",
 ]

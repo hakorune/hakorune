@@ -216,7 +216,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
     // Original unannotated borrowed source and one-shot disposition, synthetic
     // CFG finishing only. This does not claim tagged ABI or EXE execution.
     let (ledger, _, packet, mut physical, _) = fixture_with_continuation(BasicBlockId(0), true);
-    use hakorune_mir_defs::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
+    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
 
     // The original forwarding fixture installs these exact entry values.
     physical.params = vec![ValueId(51), ValueId(72)];
@@ -421,7 +421,7 @@ pub(super) fn publish_borrowed_visitor_callee(
 ) {
     use super::super::super::super::ChildPhysicalValidation;
     use crate::mir::{ConstValue, EffectMask, FunctionSignature, MirFunction, MirType};
-    use hakorune_mir_defs::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
+    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
 
     let original = packet.original_source();
     let key = original.target().clone();

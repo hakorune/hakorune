@@ -6,9 +6,7 @@
  */
 
 use hakorune_mir_core::{Effect, EffectMask, ValueId};
-
-use crate::callable_key::CanonicalSameModuleCallableKeyV1;
-use crate::global_target::CanonicalGlobalTargetV1;
+use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleCallableKeyV1};
 
 /// Certainty of callee type information for method calls
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,8 +241,8 @@ impl Default for CallFlags {
 #[cfg(test)]
 mod tests {
     use super::{Callee, CalleeBoxKind, TypeCertainty};
-    use crate::global_target::CanonicalGlobalTargetV1;
     use hakorune_mir_core::ValueId;
+    use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleCallableKeyV1};
 
     #[test]
     fn callee_rewrite_value_operands_preserves_occurrence_order_and_duplicates() {
@@ -348,7 +346,7 @@ mod tests {
 
     #[test]
     fn same_module_instance_keeps_receiver_as_one_mandatory_operand() {
-        let key = crate::callable_key::CanonicalSameModuleCallableKeyV1::instance_box_method(
+        let key = CanonicalSameModuleCallableKeyV1::instance_box_method(
             "Probe", "wrap", 1,
         );
         let mut callee = Callee::SameModuleInstance {
@@ -371,7 +369,7 @@ mod tests {
             }
         );
         let mut birth = Callee::BirthConstructor {
-            key: crate::callable_key::CanonicalSameModuleCallableKeyV1::birth_constructor(
+            key: CanonicalSameModuleCallableKeyV1::birth_constructor(
                 "Probe", 1,
             ),
             receiver: ValueId::new(0),

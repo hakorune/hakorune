@@ -446,7 +446,7 @@ pub struct FunctionMetadata {
     /// every signature issuer.
     pub(in crate::mir) physical_param_carriers: Option<
         Box<
-            [hakorune_mir_defs::PhysicalCallableLaneCarrierV1],
+            [hakorune_mir_ir::PhysicalCallableLaneCarrierV1],
         >,
     >,
 

@@ -387,7 +387,7 @@ impl FinalizedRootSourceHandoffV1 {
         abi: &BirthAbiHandoffV1,
         function: &MirFunction,
     ) -> Result<(), String> {
-        use hakorune_mir_defs::PhysicalCallableLaneCarrierV1 as Carrier;
+        use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let retained = self
             .construction
             .iter()

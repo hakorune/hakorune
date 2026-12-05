@@ -1,5 +1,5 @@
 use super::*;
-use hakorune_mir_defs::PhysicalCallableLaneCarrierV1;
+use hakorune_mir_ir::PhysicalCallableLaneCarrierV1;
 use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature};
 use SameI64Definition::{Different, Same, Unresolved};
 

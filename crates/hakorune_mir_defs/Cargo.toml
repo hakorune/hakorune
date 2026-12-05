@@ -7,6 +7,3 @@ edition = "2021"
 name = "hakorune_mir_defs"
 path = "src/lib.rs"
 crate-type = ["rlib"]
-
-[dependencies]
-hakorune-mir-core = { path = "../hakorune_mir_core" }

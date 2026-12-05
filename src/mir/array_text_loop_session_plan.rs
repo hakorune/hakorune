@@ -384,7 +384,7 @@ mod tests {
     use crate::mir::array_string_len_window_plan::refresh_function_array_string_len_window_routes;
     use crate::mir::function::{FunctionSignature, RangeIndexFact, RangeIndexFactOriginKind};
     use crate::mir::{BasicBlock, Callee, EffectMask, MirType};
-    use hakorune_mir_defs::{CalleeBoxKind, TypeCertainty};
+    use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
     fn plan_with_flags(
         same_array_handle: bool,
