@@ -539,6 +539,9 @@ fn prepare_original_static_source_actuals_v1(
             }
             freeze("borrowed-static/source-actual-unavailable")
         };
+        let tagged_checked_input = formal.kind == CallableParameterContractKindV1::OpaqueHandle
+            && source.required_i64_arguments().contains(&actual.ordinal)
+            && prepared.has_tagged_static_input_v1(source.callee_owner(), source.parameters());
         let transport = match &actual.value {
             BorrowedCallActualValueV1::Integer(_) => Transport::I64,
             BorrowedCallActualValueV1::FreshConstruction(construction)
@@ -575,6 +578,8 @@ fn prepare_original_static_source_actuals_v1(
             {
                 Transport::Unproved
             }
+            BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Null
+                if tagged_checked_input => Transport::CheckedTaggedBorrow,
             BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Null => Transport::Unproved,
             BorrowedCallActualValueV1::String(_) if formal.kind.is_ordinary_borrowed_handle() => {
                 Transport::Unproved
@@ -593,11 +598,12 @@ fn prepare_original_static_source_actuals_v1(
             }
             BorrowedCallActualValueV1::SelfRooted { binding, root } => {
                 let forward_fact = prepared.static_arguments.contains_key(&(call.clone(), actual.ordinal));
+                let tagged_input = super::static_selected_actual::original_tagged_forward_source_v1(
+                    prepared, source, actual,
+                ).is_some();
                 let transport = if forward_fact {
                     Transport::forward(prepared, *root)
-                } else if super::static_selected_actual::original_tagged_forward_source_v1(
-                    prepared, source, actual,
-                ).is_some() {
+                } else if tagged_input {
                     Transport::TaggedBorrow
                 } else if binding.owner() == call.owner()
                     && root.owner() == call.owner()
@@ -610,9 +616,10 @@ fn prepare_original_static_source_actuals_v1(
                     return Err(freeze("borrowed-static/forward-source-missing"));
                 };
                 if transport != Transport::I64
-                    && source.is_current_owner_i64_source_v1()
-                    && formal.kind.is_ordinary_borrowed_handle()
-                    && prepared.checked_static_input(formal.binding)
+                    && ((tagged_input && tagged_checked_input)
+                        || (source.is_current_owner_i64_source_v1()
+                            && formal.kind.is_ordinary_borrowed_handle()
+                            && prepared.checked_static_input(formal.binding)))
                 {
                     Transport::CheckedTaggedBorrow
                 } else {

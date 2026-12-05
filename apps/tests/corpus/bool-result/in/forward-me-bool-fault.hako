@@ -1,0 +1,13 @@
+static box Main {
+  inspect(skip: i64, p) {
+    if skip == 0 { return 9 }
+    if p < 0 { return 1 }
+    return 7
+  }
+  forward(skip: i64, p) {
+    return me.inspect(skip, p)
+  }
+  main() {
+    return me.forward(1, true)
+  }
+}

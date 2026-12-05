@@ -11931,6 +11931,84 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/bool-result/in/forward-me-bool-fault.hako",
+      "sha256": "c7174dcc72a9988835ff88804bb946fd233e797543ade1e69cb6a0daf79bb161",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-me-early.hako",
+      "sha256": "fae3c7f36b03f545ef3e92509ff1962744fea7120352345d980607877ddaab82",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9,
+        "stdout": "Result: 9\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-me-integer.hako",
+      "sha256": "ad743ac1c487ce9fa96b94cab4c106e9785ea0ae5e18be28f50616e714e64874",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-other-bool-fault.hako",
+      "sha256": "05d418ecefbf8826c50d0d35efd186568b52d2ea390a3fb137230625ee90fce8",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-other-early.hako",
+      "sha256": "d6fe4cc1ce32e92c038c5543400cb5ea25dd0d9ab965c8f09f7a5df07d7ce21e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9,
+        "stdout": "Result: 9\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-other-integer.hako",
+      "sha256": "e30a34fbc924895c58dee97834625196b279a2396349a3836835c552430c884b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/bool-result/in/pick-me-fault.hako",
       "sha256": "93571765757497c1ed4fa4bfe62013aeada0bc381902584673b94e52df50a7d7",
       "groups": [
