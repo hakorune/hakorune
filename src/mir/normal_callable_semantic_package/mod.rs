@@ -318,7 +318,7 @@ pub(in crate::mir) use ordinary_new_coseal::{
     EmittedNewArgumentV1, EmittedNewExpressionV1, NewArgumentCleanupV1,
 };
 
-pub(in crate::mir) use ordinary_new_coseal::FinalizedBorrowedCallPacketV1;
+pub(in crate::mir) use ordinary_new_coseal::{BorrowedCallArgumentOriginV1, FinalizedBorrowedCallPacketV1};
 
 pub(in crate::mir) type I64OriginVisitorV1<'a> =
     dyn FnMut(&ExpressionReferenceReadV1) -> Result<(), String> + 'a;

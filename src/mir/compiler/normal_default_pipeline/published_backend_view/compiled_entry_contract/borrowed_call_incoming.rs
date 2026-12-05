@@ -2,6 +2,8 @@
 //! Metadata selects inspection; original source and finished packets prove it.
 use super::*;
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
+use crate::mir::normal_callable_semantic_package::BorrowedCallArgumentOriginV1;
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::MirModule;
 
 #[path = "borrowed_call_uses.rs"]
@@ -257,9 +259,13 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
             } else {
                 Box::new([])
             };
-            let origins = source.borrowed_call_entry_origins_v1(row.call_site(), actuals, &caller_entry)?;
-            uses.call(caller, (block, index), copies, &caller_entry, &origins)?;
-            uses.guarded_call(row.call_site(), caller, (block, index), origins)?;
+            let origins = source.borrowed_call_entry_origins_v1(packet, actuals, &caller_entry)?;
+            let formals = origins.iter().filter_map(|(&ordinal, origin)| match *origin {
+                BorrowedCallArgumentOriginV1::Formal { binding, formal } => Some((ordinal, (binding, formal))),
+                BorrowedCallArgumentOriginV1::Rebound { .. } => None,
+            }).collect();
+            uses.call(caller, (block, index), copies, &caller_entry, &formals)?;
+            uses.guarded_call(row.call_site(), caller, (block, index), formals)?;
             original.insert(row.call_site().clone());
             let mut callers = program
                 .functions()
@@ -278,6 +284,15 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 .get(&coordinate)
                 .ok_or_else(|| fault("borrowed-incoming/coordinate-mismatch"))?;
             corroborate_final_call(published_call.0, *published_call.1, caller, (block, index))?;
+            for (ordinal, origin) in origins {
+                if let BorrowedCallArgumentOriginV1::Rebound { producer } = origin {
+                    verify_integer_argument(
+                        &FunctionVerificationGeometry::new(caller),
+                        published_call.0.args.get(ordinal as usize).copied(),
+                        producer,
+                    )?;
+                }
+            }
             let mut computed_operands = BTreeMap::new();
             for actual in actuals {
                 if let Some(operand) = packet.borrowed_computed_argument_operand_v1(actual.ordinal,
@@ -344,6 +359,17 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
     Ok((witnessed, object_views))
 }
 
+fn verify_integer_argument(
+    function: &FunctionVerificationGeometry<'_>,
+    operand: Option<crate::mir::ValueId>,
+    producer: crate::mir::ValueId,
+) -> Result<(), String> {
+    if operand != Some(producer) || !crate::mir::verification::check_borrowed_call_integer_v1(function, producer) {
+        return Err(fault("borrowed-incoming/integer-argument-producer"));
+    }
+    Ok(())
+}
+
 /// Exact consumer boundary: a coordinate alone cannot prove a published Call.
 pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn corroborate_final_call(
     published: &crate::mir::definitions::MirCall,
@@ -363,4 +389,109 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
         return Err(fault("borrowed-incoming/actual-call-mismatch"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::verify_integer_argument;
+    use crate::mir::instruction::InvokeOperation;
+    use crate::mir::verification::geometry::FunctionVerificationGeometry;
+    use crate::mir::{
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        MirInstruction, MirType, ValueId,
+    };
+
+    #[test]
+    fn borrowed_integer_argument_checks_both_phi_arms_and_normal_invoke_edge() {
+        let [entry, invoke, normal, fault, other, join] = [0, 1, 2, 3, 4, 5].map(BasicBlockId);
+        let [condition, tagged, frame, extracted, literal, passed] = [0, 1, 2, 3, 4, 5].map(ValueId);
+        let mut function = MirFunction::new(
+            FunctionSignature {
+                name: "borrowed_integer_argument/0".into(),
+                params: vec![],
+                return_type: MirType::Integer,
+                effects: EffectMask::READ,
+            },
+            entry,
+        );
+        let entry_block = function.blocks.get_mut(&entry).unwrap();
+        for (dst, value) in [
+            (condition, ConstValue::Bool(true)),
+            (tagged, ConstValue::Integer(4)),
+            (frame, ConstValue::Null),
+        ] {
+            entry_block.add_instruction(MirInstruction::Const { dst, value });
+        }
+        entry_block.set_terminator(MirInstruction::Branch {
+            condition,
+            then_bb: invoke,
+            else_bb: other,
+            then_edge_args: None,
+            else_edge_args: None,
+        });
+        let mut invoke_block = BasicBlock::new(invoke);
+        invoke_block.set_terminator(MirInstruction::Invoke {
+            operation: InvokeOperation::DynamicBorrowedInteger { tagged },
+            normal_landing: normal,
+            fault_landing: fault,
+            fault_frame: frame,
+        });
+        function.add_block(invoke_block);
+
+        let jump = MirInstruction::Jump { target: join, edge_args: None };
+        let normal_result = MirInstruction::InvokeNormalResult { invoke_block: invoke, dst: extracted };
+        let mut normal_block = BasicBlock::new(normal);
+        normal_block.add_instruction(normal_result.clone());
+        normal_block.set_terminator(jump.clone());
+        function.add_block(normal_block);
+        let mut fault_block = BasicBlock::new(fault);
+        fault_block.set_terminator(MirInstruction::Return { value: Some(tagged) });
+        function.add_block(fault_block);
+        let mut other_block = BasicBlock::new(other);
+        other_block.add_instruction(MirInstruction::Const { dst: literal, value: ConstValue::Integer(7) });
+        other_block.set_terminator(jump.clone());
+        function.add_block(other_block);
+        let mut join_block = BasicBlock::new(join);
+        join_block.add_instruction(MirInstruction::Phi {
+            dst: passed,
+            inputs: vec![(normal, extracted), (other, literal)],
+            type_hint: Some(MirType::Integer),
+        });
+        join_block.set_terminator(MirInstruction::Return { value: Some(passed) });
+        function.add_block(join_block);
+        function.update_cfg();
+
+        let verify = |function: &MirFunction| {
+            verify_integer_argument(&FunctionVerificationGeometry::new(function), Some(passed), passed)
+        };
+        assert!(verify(&function).is_ok());
+
+        let mut missing = function.clone();
+        let MirInstruction::Phi { inputs, .. } =
+            &mut missing.blocks.get_mut(&join).unwrap().instructions[0]
+        else { unreachable!() };
+        inputs.pop();
+        assert!(verify(&missing).is_err());
+
+        let mut wrong_arm = function.clone();
+        let MirInstruction::Phi { inputs, .. } =
+            &mut wrong_arm.blocks.get_mut(&join).unwrap().instructions[0]
+        else { unreachable!() };
+        inputs[1].1 = condition;
+        assert!(verify(&wrong_arm).is_err());
+
+        let normal_block = function.blocks.get_mut(&normal).unwrap();
+        normal_block.instructions.clear();
+        normal_block.instruction_spans.clear();
+        normal_block.set_terminator(MirInstruction::Return { value: Some(tagged) });
+        let fault_block = function.blocks.get_mut(&fault).unwrap();
+        fault_block.add_instruction(normal_result);
+        fault_block.set_terminator(jump);
+        let MirInstruction::Phi { inputs, .. } =
+            &mut function.blocks.get_mut(&join).unwrap().instructions[0]
+        else { unreachable!() };
+        inputs[0].0 = fault;
+        function.update_cfg();
+        assert!(verify(&function).is_err());
+    }
 }

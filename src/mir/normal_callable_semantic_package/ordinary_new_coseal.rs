@@ -696,7 +696,7 @@ pub(in crate::mir) use local_commit::{
     EmittedNewArgumentV1, EmittedNewExpressionV1, NewArgumentCleanupV1,
 };
 
-pub(in crate::mir) use local_commit::FinalizedBorrowedCallPacketV1;
+pub(in crate::mir) use local_commit::{BorrowedCallArgumentOriginV1, FinalizedBorrowedCallPacketV1};
 
 impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn result_kind_catalog_v1(
