@@ -76,12 +76,14 @@ impl RootLifecyclePrefixBindingGroupV1 {
             PrefixPhysicalProofV1::Call(Some(packet)) => {
                 check_record(&|| packet.validate_recorded_projected(&self.bindings, coordinates))?;
                 packet
-                    .validate_expression_arguments_v1(
+                    .validate_expression_arguments_with_cancellation_v1(
                         context,
                         function,
                         finishing,
                         &self.bindings,
                         coordinates,
+                        None,
+                        &[],
                     )
                     .map(drop)
             }

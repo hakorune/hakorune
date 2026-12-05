@@ -211,10 +211,20 @@ pub(crate) enum CallableIndexSealErrorV1 {
     ParameterTypeOutsideProfile { index: usize },
     ReturnTypeOutsideProfile,
     ArityOverflow,
-    DuplicateSourceKey,
-    DuplicateCallableIdentity,
-    DuplicatePhysicalSymbol,
+    DuplicateSourceKey { first: ResolvedCallableRefV1, duplicate: ResolvedCallableRefV1 },
+    DuplicateCallableIdentity { callable: ResolvedCallableRefV1 },
+    DuplicatePhysicalSymbol { first: ResolvedCallableRefV1, duplicate: ResolvedCallableRefV1 },
     IndexCardinality { actual: usize },
+}
+
+impl CallableIndexSealErrorV1 {
+    pub(super) fn offending_owner(&self) -> Option<FunctionOwnerIdV1> {
+        match self {
+            Self::DuplicateSourceKey { duplicate, .. } | Self::DuplicatePhysicalSymbol { duplicate, .. } => Some(duplicate.owner()),
+            Self::DuplicateCallableIdentity { callable } => Some(callable.owner()),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -293,14 +303,17 @@ struct CallableIndexDraftV1 {
 
 impl CallableIndexDraftV1 {
     fn insert(&mut self, header: VerifiedCallableHeaderV1) -> Result<(), CallableIndexSealErrorV1> {
-        if self
-            .by_source_key
-            .insert(header.source_key.clone(), header)
-            .is_some()
-        {
-            return Err(CallableIndexSealErrorV1::DuplicateSourceKey);
+        use std::collections::btree_map::Entry;
+        match self.by_source_key.entry(header.source_key.clone()) {
+            Entry::Vacant(slot) => {
+                slot.insert(header);
+                Ok(())
+            }
+            Entry::Occupied(slot) => Err(CallableIndexSealErrorV1::DuplicateSourceKey {
+                first: slot.get().callable(),
+                duplicate: header.callable(),
+            }),
         }
-        Ok(())
     }
 
     fn seal(self) -> Result<VerifiedCallableIndexV1, CallableIndexSealErrorV1> {
@@ -308,16 +321,19 @@ impl CallableIndexDraftV1 {
             return Err(CallableIndexSealErrorV1::IndexCardinality { actual: 0 });
         }
         let mut key_by_callable = BTreeMap::new();
-        let mut seen_symbols = std::collections::BTreeSet::new();
+        let mut seen_symbols = BTreeMap::new();
         for (key, header) in &self.by_source_key {
             if key_by_callable
                 .insert(header.callable(), key.clone())
                 .is_some()
             {
-                return Err(CallableIndexSealErrorV1::DuplicateCallableIdentity);
+                return Err(CallableIndexSealErrorV1::DuplicateCallableIdentity { callable: header.callable() });
             }
-            if !seen_symbols.insert(header.symbol()) {
-                return Err(CallableIndexSealErrorV1::DuplicatePhysicalSymbol);
+            if let Some(first) = seen_symbols.insert(header.symbol(), header.callable()) {
+                return Err(CallableIndexSealErrorV1::DuplicatePhysicalSymbol {
+                    first,
+                    duplicate: header.callable(),
+                });
             }
         }
         Ok(VerifiedCallableIndexV1 {

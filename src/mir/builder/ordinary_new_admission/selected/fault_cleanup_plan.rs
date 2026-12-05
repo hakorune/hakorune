@@ -42,8 +42,8 @@ impl FaultCleanupPlanV1 {
         let mut pending = temporaries
             .iter()
             .rev()
-            .map(|(_, temporary)| temporary.end_operation().map(Into::into))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|(_, temporary)| temporary.end_operation().into())
+            .collect::<Vec<_>>();
         pending.extend(homes.iter().cloned());
         Ok(pending)
     }

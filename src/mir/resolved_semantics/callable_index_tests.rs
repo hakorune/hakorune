@@ -203,8 +203,8 @@ fn private_draft_rejects_zero_and_duplicate_rows() {
     let mut draft = CallableIndexDraftV1::default();
     draft.insert(header.clone()).unwrap();
     assert_eq!(
-        draft.insert(header),
-        Err(CallableIndexSealErrorV1::DuplicateSourceKey)
+        draft.insert(header.clone()),
+        Err(CallableIndexSealErrorV1::DuplicateSourceKey { first: header.callable(), duplicate: header.callable() })
     );
 }
 
@@ -220,17 +220,18 @@ fn malformed_private_draft_rejects_duplicate_identity_and_symbol() {
     duplicate_identity.insert(second.clone()).unwrap();
     assert_eq!(
         duplicate_identity.seal(),
-        Err(CallableIndexSealErrorV1::DuplicateCallableIdentity)
+        Err(CallableIndexSealErrorV1::DuplicateCallableIdentity { callable: first.callable() })
     );
 
     let mut colliding_symbol = second;
     colliding_symbol.callable = ResolvedCallableRefV1::new(owner());
     colliding_symbol.symbol = first.symbol().clone();
     let mut duplicate_symbol = CallableIndexDraftV1::default();
+    let reason = CallableIndexSealErrorV1::DuplicatePhysicalSymbol { first: first.callable(), duplicate: colliding_symbol.callable() };
     duplicate_symbol.insert(first).unwrap();
     duplicate_symbol.insert(colliding_symbol).unwrap();
     assert_eq!(
         duplicate_symbol.seal(),
-        Err(CallableIndexSealErrorV1::DuplicatePhysicalSymbol)
+        Err(reason)
     );
 }

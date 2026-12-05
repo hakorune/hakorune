@@ -226,6 +226,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 )?;
                 super::super::root_cleanup_graph::ordered_paths::validate(
                     function, bindings, entry, order, projection,
+                    &self.planned_text_array_releases(owner),
                 )?;
                 if let Some(projection) = projection {
                     super::super::root_cleanup_graph::ordered_structure::validate_projected(
@@ -331,6 +332,7 @@ impl OrdinaryNewClaimLedgerV1 {
             };
             super::super::root_cleanup_graph::ordered_paths::validate(
                 function, bindings, entry, order, None,
+                &self.planned_text_array_releases(owner),
             )?;
             super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
                 function,

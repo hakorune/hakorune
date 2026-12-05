@@ -320,11 +320,11 @@ impl BorrowedObjectCallPacketV1<'_, '_> {
     /// Complete cancellation operations for this Taken packet's projected
     /// candidate. The expression consumer must corroborate that real Normal
     /// producer and own the pending transfer/Fault path; no LOCAL is created.
-    pub(crate) fn cancellation_operations_v1(&self, value: crate::mir::ValueId) -> Vec<crate::mir::instruction::InvokeOperation> {
+    pub(crate) fn cancellation_operations_v1(&self, value: crate::mir::ValueId) -> Vec<crate::mir::normal_callable_semantic_package::HomeCleanupActionV1> {
         super::super::super::object_end::operations_v1(
             self.object, self.result() == InvokeCallResultKind::NullableHandle,
             self.teardown.and_then(|descriptor| descriptor.owned_children()).unwrap_or(&[]), value,
-        ).map(|(_, operation)| operation).collect()
+        ).map(|(_, operation)| operation.into()).collect()
     }
     pub(in crate::mir::normal_callable_semantic_package) fn teardown(&self) -> Option<&ObjectReturnTeardownDescriptorV1> {
         self.teardown

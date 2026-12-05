@@ -386,7 +386,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let mut ends = Vec::new();
             for (id, block) in &function.blocks {
                 for instruction in block.all_instructions() {
-                    if matches!(instruction, MirInstruction::Invoke { operation, .. } if operations.contains(operation))
+                    if operations.iter().any(|operation| operation.matches_instruction(instruction))
                     {
                         ends.push((*id, instruction.clone()));
                     }
@@ -414,24 +414,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 .blocks
                 .values()
                 .flat_map(|block| block.all_instructions())
-                .filter(|instruction| {
-                    matches!(
-                        instruction,
-                        MirInstruction::Invoke {
-                            operation: emitted,
-                            ..
-                        } if emitted == operation
-                    )
-                })
+                .filter(|instruction| operation.matches_instruction(instruction))
                 .count();
             let mut owed = 0usize;
             context.visit_exit_bindings_v1(row.owner, |bindings| {
                 owed += bindings
                     .iter()
-                    .filter(|(_, emitted)| {
-                        matches!(emitted,
-                    MirInstruction::Invoke { operation: emitted, .. } if emitted == operation)
-                    })
+                    .filter(|(_, emitted)| operation.matches_instruction(emitted))
                     .count();
             })?;
             let owed_exit = owed;
@@ -459,15 +448,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     | LocalCommitV1::DynamicCarrierResidence(_)
                     | LocalCommitV1::Shared(_) => &[],
                 })
-                .filter(|(_, instruction)| {
-                    matches!(
-                        instruction,
-                        MirInstruction::Invoke {
-                            operation: emitted,
-                            ..
-                        } if emitted == operation
-                    )
-                })
+                .filter(|(_, instruction)| operation.matches_instruction(instruction))
                 .count();
             let owed_rows = owed;
             // A recorded lexical-call binding group's fault-unwind chain
@@ -478,10 +459,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 Ok(groups
                     .iter()
                     .flat_map(|group| group.bindings())
-                    .filter(|(_, instruction)| {
-                        matches!(instruction,
-                    MirInstruction::Invoke { operation: emitted, .. } if emitted == operation)
-                    })
+                    .filter(|(_, instruction)| operation.matches_instruction(instruction))
                     .count())
             })?;
             if crate::config::env::builder_debug_enabled() && actual != owed {

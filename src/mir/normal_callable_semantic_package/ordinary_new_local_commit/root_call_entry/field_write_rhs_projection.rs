@@ -142,11 +142,11 @@ impl EmittedFieldWriteRhsV1 {
         {
             return Err(freeze("field-write-rhs/root-scope"));
         }
-        temporaries
+        Ok(temporaries
             .into_iter()
             .rev()
             .map(crate::mir::builder::ExpressionOwnedTemporaryV1::end_operation)
-            .collect()
+            .collect())
     }
     pub(in crate::mir) fn new(
         recipe: Rc<QualifiedFieldWriteRhsV1>,
@@ -588,9 +588,7 @@ mod tests;
 impl EmittedFieldWriteRhsV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.observations {
             FieldWriteRhsObservationsV1::Owned(owned) => self

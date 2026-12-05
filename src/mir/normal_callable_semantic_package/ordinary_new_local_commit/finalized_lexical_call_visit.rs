@@ -422,22 +422,10 @@ impl FinalizedLexicalCallContextV1<'_> {
                 ),
             Self::Local { group_site, .. }
             | Self::Discard { group_site }
-            | Self::Expression { group_site } => {
-                if copy {
-                    source.finished_local_call_copy_v1(owner, group_site, site, original, function)
-                } else {
-                    source.finished_local_call_producer_v1(
-                        owner, group_site, site, original, function,
-                    )
-                }
-            }
-            Self::Return { exit } => {
-                if copy {
-                    source.finished_terminal_call_copy_v1(owner, exit, site, original, function)
-                } else {
-                    source.finished_terminal_call_producer_v1(owner, exit, site, original, function)
-                }
-            }
+            | Self::Expression { group_site } =>
+                source.finished_local_call_binding_v1(owner, group_site, site, original, function, copy),
+            Self::Return { exit } =>
+                source.finished_terminal_call_binding_v1(owner, exit, site, original, function, copy),
         }
     }
 }

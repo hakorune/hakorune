@@ -183,12 +183,12 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_scalar_ope
         .normal_result_kind()
         .ok_or_else(|| freeze("expression/string-result"))?;
     let normal = writer.reserve_block(builder)?;
-    let graph = root_graph::emit_cleanup_suffixes_with_writer(
+    let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(
         writer,
         builder,
         fault_frame,
         normal,
-        pending,
+        pending, None,
         bindings,
     )?;
     emit_scalar_operation_to_landing_v1(
@@ -309,8 +309,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_dynamic_wi
         unwind,
     )?;
     plan.reject_duplicate_acquisition()?;
-    let graph = root_graph::emit_cleanup_suffixes_with_writer(
-        &mut writer, builder, fault_frame, continuation, &plan, bindings,
+    let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(
+        &mut writer, builder, fault_frame, continuation, &plan, None, bindings,
     )?;
     let (_, _, pair) = emit_scalar_operation_at_value_v1(
         builder, &mut writer, operation, fault_frame, normal, graph.acquisition_fault, value, bindings,

@@ -498,6 +498,7 @@ impl EmittedFieldArrayAppendV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
+            &ledger.planned_text_array_releases(self.source.site().owner()),
         )?;
         // Every instruction on the Fault graph belongs to the actual writer
         // packet, not just its terminators. No extra effect may hide in a block.
@@ -524,55 +525,13 @@ impl EmittedFieldArrayAppendV1 {
         function: &MirFunction,
         marker: &crate::mir::named_array_obligation::NamedArrayWriteMarkerV1,
     ) -> Result<(), String> {
-        let MirInstruction::Invoke {
-            operation:
-                original @ InvokeOperation::ArrayElementWrite {
-                    site_id,
-                    receiver,
-                    value,
-                    ..
-                },
-            ..
-        } = &self.invoke.1
-        else {
-            return Err(freeze("field-array-append/marker-source"));
-        };
-        if marker.owner != self.source.site().owner()
-            || marker.write != *site_id
-            || marker.receiver != *receiver
-            || &marker.argument != value
-        {
-            return Err(freeze("field-array-append/marker-drift"));
-        }
-        let mut found = 0;
-        for row in function
-            .blocks
-            .values()
-            .flat_map(|body| body.all_instructions())
-        {
-            match row {
-                MirInstruction::Invoke {
-                    operation:
-                        actual @ InvokeOperation::ArrayElementWrite {
-                            site_id: current, ..
-                        },
-                    ..
-                } if current == site_id => {
-                    if actual != original {
-                        return Err(freeze("field-array-append/marker-operation"));
-                    }
-                    found += 1;
-                }
-                MirInstruction::ArrayElementWrite {
-                    site_id: current, ..
-                } if current == site_id => return Err(freeze("field-array-append/bare-write")),
-                _ => {}
-            }
-        }
-        if found != 1 {
-            return Err(freeze("field-array-append/marker-cardinality"));
-        }
-        Ok(())
+        marker.validate_checked_invoke(function, &self.invoke.1, self.source.site().owner(), [
+            "field-array-append/marker-source",
+            "field-array-append/marker-drift",
+            "field-array-append/marker-operation",
+            "field-array-append/bare-write",
+            "field-array-append/marker-cardinality",
+        ], freeze)
     }
 }
 impl OrdinaryNewClaimLedgerV1 {
@@ -656,9 +615,7 @@ impl OrdinaryNewClaimLedgerV1 {
 impl EmittedFieldArrayAppendV1 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
-        visit: &mut dyn FnMut(
-            &crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1,
-        ) -> Result<(), String>,
+        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.argument {
             FieldAppendArgumentV1::CheckedInteger(value) => value.expression().visit_i64_origins_v1(visit),

@@ -21,8 +21,8 @@ pub(in crate::mir::builder) fn emit(
         return Err(freeze("field-array-append/source-operands"));
     }
     let operations = ledger.field_array_append_unwind_v1(&source)?;
-    let mut expression = super::expression_value::emit(builder, state, ledger, evaluation,
-        &mut |_, _, _, _, _, _| Err(freeze("field-array-append/source-operands")))?;
+    let mut expression = super::expression_value::emit(builder, state, ledger, evaluation, None, None, None,
+        &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("field-array-append/source-operands")))?;
     let crate::mir::instruction::StringInvokeOperand::NormalInteger(value) = *expression.value.as_operand()? else {
         return Err(freeze("field-array-append/source-operands"));
     };
@@ -106,8 +106,8 @@ pub(in crate::mir::builder) fn emit_text(builder: &mut MirBuilder, state: &mut C
     let (array, read_binding) = builder.complete_exact_field_read_v1(base, field.field(), frame.source().receiver(), ledger,
         crate::mir::builder::fields::PreparedExactFieldReadClaimV1::Local(Rc::clone(&field)))?;
     let receiver = receiver.ok_or_else(|| freeze("field-array-append/source-operands"))?;
-    let expression = super::expression_value::emit(builder, state, ledger, frame.evaluation(),
-        &mut |_, _, _, _, _, _| Err(freeze("field-array-append/source-operands")))?;
+    let expression = super::expression_value::emit(builder, state, ledger, frame.evaluation(), None, None, None,
+        &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("field-array-append/source-operands")))?;
     if !expression.value.as_operand()?.is_text() || expression.purpose_acquisition.is_some() || !expression.body.string_acquisitions_v1().is_empty()
         || !expression.body.calls.is_empty() || !expression.body.path_reads.is_empty() { return Err(freeze("field-array-append/source-operands")); }
     let payload = crate::mir::instruction::ArrayElementWriteValueV1::Text(expression.value.as_operand()?.clone());

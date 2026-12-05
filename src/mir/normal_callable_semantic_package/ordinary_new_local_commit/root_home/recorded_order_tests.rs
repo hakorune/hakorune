@@ -21,7 +21,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let last = reordered.len() - 1;
         reordered.swap(0, last);
         let wrapper = self.main_arguments_release_suffix_v1(owner, physical).unwrap();
-        assert!(ordered_paths::validate(physical, &reordered, entry, order, None).is_err()
+        assert!(ordered_paths::validate(physical, &reordered, entry, order, None, &Default::default()).is_err()
             || ordered_structure::validate_original_with_wrapper(
                 physical, &reordered, entry, order.ingress_result_for_entry(entry), &wrapper,
                 order.borrowed_expression_fault_v1(),
@@ -43,7 +43,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 *normal_landing = origins[2].block;
             }
             changed.blocks.get_mut(&first).unwrap().terminator = Some(instruction.clone());
-            let error = ordered_paths::validate(&changed, &changed_bindings, entry, order, None)
+            let error = ordered_paths::validate(&changed, &changed_bindings, entry, order, None, &Default::default())
                 .unwrap_err();
             assert!(error.contains("ordered-path/"), "{error}");
         }

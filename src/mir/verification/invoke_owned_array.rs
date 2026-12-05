@@ -74,6 +74,24 @@ impl<'f, 'g> Inventory<'f, 'g> {
             })
         )
     }
+    fn intrinsic_array_source(
+        &self, value: ValueId, identity: &'static str, allocation: &'static str,
+    ) -> Result<ValueId, &'static str> {
+        let array = self.identities.origin(value).ok_or(identity)?;
+        if !matches!(self.producer(array), Some(InvokeOperation::IntrinsicArrayNew)) {
+            return Err(allocation);
+        }
+        Ok(array)
+    }
+
+    fn record_nontext_array(&mut self, array: ValueId) -> Result<(), &'static str> {
+        if self.text_arrays.contains(&array) {
+            return Err("owned-array-profile-overlap");
+        }
+        self.arrays.insert(array);
+        Ok(())
+    }
+
     fn issue(function: &'g FunctionVerificationGeometry<'f>) -> Result<Option<Self>, &'static str> {
         if !function.blocks.values().any(|b| {
             b.all_instructions().any(|i| {
@@ -117,59 +135,36 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 }
             }
         }
-        for block in function.blocks.values() {
-            let Some(MirInstruction::Invoke {
-                operation:
-                    InvokeOperation::ArrayElementWrite {
-                        receiver,
-                        value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
-                        ..
-                    },
-                ..
-            }) = block.terminator.as_ref()
-            else {
-                continue;
-            };
-            if let Some(array) = row.identities.origin(*receiver) {
-                if matches!(
-                    row.producer(array),
-                    Some(InvokeOperation::IntrinsicArrayNew)
-                ) {
-                    row.text_arrays.insert(array);
-                    row.arrays.insert(array);
-                }
+        let invocations = function.blocks.values().filter_map(|block| {
+            let MirInstruction::Invoke { operation, .. } = block.terminator.as_ref()? else { return None; };
+            Some((block.id, operation))
+        });
+        for (_, op) in invocations.clone() {
+            let InvokeOperation::ArrayElementWrite {
+                receiver, value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_), ..
+            } = op else { continue; };
+            if let Ok(array) = row.intrinsic_array_source(
+                *receiver, "owned-array-holder-identity", "owned-array-original-allocation",
+            ) {
+                row.text_arrays.insert(array);
+                row.arrays.insert(array);
             }
         }
-        for block in function.blocks.values() {
-            let Some(MirInstruction::Invoke {
-                operation: InvokeOperation::DynamicCarrierArray(operation),
-                ..
-            }) = block.terminator.as_ref()
-            else {
-                continue;
-            };
-            let array = row
-                .identities
-                .origin(operation.array())
-                .ok_or("carrier-array-holder-identity")?;
-            if !matches!(
-                row.producer(array),
-                Some(InvokeOperation::IntrinsicArrayNew)
-            ) {
-                return Err("carrier-array-original-allocation");
-            }
-            if function.blocks.values().any(|candidate| {
-                matches!(candidate.terminator.as_ref(),
-                Some(MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(owned), .. })
-                    if row.identities.origin(owned.array()) == Some(array))
-            }) {
+        // Determine overlap before validating the owned lane's operations.
+        let owned_origins: BTreeSet<_> = invocations.clone().filter_map(|(_, op)| {
+            let InvokeOperation::OwnedArray(owned) = op else { return None; };
+            row.identities.origin(owned.array())
+        }).collect();
+        for (_, op) in invocations.clone() {
+            let InvokeOperation::DynamicCarrierArray(operation) = op else { continue; };
+            let array = row.intrinsic_array_source(
+                operation.array(), "carrier-array-holder-identity", "carrier-array-original-allocation",
+            )?;
+            if owned_origins.contains(&array) {
                 return Err("carrier-array-profile-overlap");
             }
-            if row.text_arrays.contains(&array) {
-                return Err("owned-array-profile-overlap");
-            }
+            row.record_nontext_array(array)?;
             row.carrier_arrays.insert(array);
-            row.arrays.insert(array);
             match operation {
                 CarrierArray::Append { carrier, .. } => {
                     let carrier = row
@@ -190,28 +185,12 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 CarrierArray::Claim { .. } | CarrierArray::End { .. } => {}
             }
         }
-        for block in function.blocks.values() {
-            let Some(MirInstruction::Invoke {
-                operation: InvokeOperation::OwnedArray(operation),
-                ..
-            }) = block.terminator.as_ref()
-            else {
-                continue;
-            };
-            let array = row
-                .identities
-                .origin(operation.array())
-                .ok_or("owned-array-holder-identity")?;
-            if !matches!(
-                row.producer(array),
-                Some(InvokeOperation::IntrinsicArrayNew)
-            ) {
-                return Err("owned-array-original-allocation");
-            }
-            if row.text_arrays.contains(&array) {
-                return Err("owned-array-profile-overlap");
-            }
-            row.arrays.insert(array);
+        for (id, op) in invocations {
+            let InvokeOperation::OwnedArray(operation) = op else { continue; };
+            let array = row.intrinsic_array_source(
+                operation.array(), "owned-array-holder-identity", "owned-array-original-allocation",
+            )?;
+            row.record_nontext_array(array)?;
             match operation {
                 Op::Get {
                     descriptor, index, ..
@@ -230,7 +209,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
                     }
                     let dst = *row
                         .results
-                        .get(&block.id)
+                        .get(&id)
                         .ok_or("owned-array-get-result-missing")?;
                     row.borrows.insert(dst, (array, *descriptor));
                 }

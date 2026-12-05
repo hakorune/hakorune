@@ -41,9 +41,7 @@ pub(crate) struct PreparedOwnedArrayConstructionV1 {
 #[derive(Debug)]
 enum ArrayConstructionAuthorityV1 {
     Typed(Rc<super::super::ordinary_new_coseal::ArrayHolderLifecycleRecipeV1>),
-    DynamicCarrier(super::super::NamedArrayHolderSourceLoanV1),
-    EmptyTransfer(super::super::NamedArrayHolderSourceLoanV1),
-    TextCopy(super::super::NamedArrayHolderSourceLoanV1),
+    Named(super::super::NamedArrayHolderSourceLoanV1),
 }
 impl PreparedOwnedArrayConstructionV1 {
     pub(crate) fn site(&self) -> crate::mir::resolved_semantics::OwnedExprSiteV1 {
@@ -58,9 +56,7 @@ impl PreparedOwnedArrayConstructionV1 {
     pub(crate) fn descriptor(&self) -> crate::mir::instruction::OwnedArraySlotDescriptorV1 {
         match &self.authority {
             ArrayConstructionAuthorityV1::Typed(recipe) => recipe.slot_descriptor_v1(),
-            ArrayConstructionAuthorityV1::DynamicCarrier(_)
-            | ArrayConstructionAuthorityV1::EmptyTransfer(_)
-            | ArrayConstructionAuthorityV1::TextCopy(_) => {
+            ArrayConstructionAuthorityV1::Named(_) => {
                 unreachable!("dynamic-profile Array has no object descriptor")
             }
         }
@@ -78,95 +74,48 @@ impl PreparedOwnedArrayConstructionV1 {
     ) -> Option<&Rc<super::super::ordinary_new_coseal::ArrayHolderLifecycleRecipeV1>> {
         match &self.authority {
             ArrayConstructionAuthorityV1::Typed(recipe) => Some(recipe),
-            ArrayConstructionAuthorityV1::DynamicCarrier(_)
-            | ArrayConstructionAuthorityV1::EmptyTransfer(_)
-            | ArrayConstructionAuthorityV1::TextCopy(_) => None,
+            ArrayConstructionAuthorityV1::Named(_) => None,
         }
     }
-    pub(crate) fn dynamic_carrier_source(
-        &self,
-    ) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
+    pub(in crate::mir::normal_callable_semantic_package) fn named_holder_source(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
         match &self.authority {
+            ArrayConstructionAuthorityV1::Named(source) => Some(source),
             ArrayConstructionAuthorityV1::Typed(_) => None,
-            ArrayConstructionAuthorityV1::DynamicCarrier(source) => Some(source),
-            ArrayConstructionAuthorityV1::EmptyTransfer(_)
-            | ArrayConstructionAuthorityV1::TextCopy(_) => None,
         }
     }
-    pub(crate) fn empty_transfer_source(
-        &self,
-    ) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
-        match &self.authority {
-            ArrayConstructionAuthorityV1::EmptyTransfer(source) => Some(source),
-            _ => None,
-        }
+
+    pub(crate) fn dynamic_carrier_source(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
+        self.named_holder_source().filter(|source| source.is_dynamic_carrier_append_only_v1())
     }
+
     pub(crate) fn text_copy_source(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
-        match &self.authority {
-            ArrayConstructionAuthorityV1::TextCopy(source) => Some(source),
-            _ => None,
-        }
+        self.named_holder_source().filter(|source| source.is_text_copy_v1())
     }
-    pub(crate) fn for_text_copy_v1(
+
+    pub(crate) fn for_holder_v1(
         source: super::super::NamedArrayHolderSourceLoanV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Self, String> {
-        if !source.is_text_copy_v1()
-            || source.binding() != relation.binding()
-            || relation.initializer_site() != Some(source.construction_site())
-            || !matches!(
-                relation.declaration_site(),
-                crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. }
-            )
-        {
-            return Err("[freeze:contract][text-array/construction-source-drift]".into());
-        }
-        Ok(Self {
-            authority: ArrayConstructionAuthorityV1::TextCopy(source),
-            relation,
-        })
-    }
-    pub(crate) fn uses_dynamic_carrier_array_abi(&self) -> bool {
-        matches!(&self.authority,
-            ArrayConstructionAuthorityV1::DynamicCarrier(_) | ArrayConstructionAuthorityV1::EmptyTransfer(_))
-    }
-    pub(crate) fn for_dynamic_carrier_v1(
-        source: super::super::NamedArrayHolderSourceLoanV1,
-        relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
-    ) -> Result<Self, String> {
-        if !source.is_dynamic_carrier_append_only_v1()
-            || source.binding() != relation.binding()
-            || relation.initializer_site() != Some(source.construction_site())
-            || !matches!(
-                relation.declaration_site(),
-                crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. }
-            )
-        {
-            return Err("[freeze:contract][carrier-array/construction-source-drift]".into());
-        }
-        Ok(Self {
-            authority: ArrayConstructionAuthorityV1::DynamicCarrier(source),
-            relation,
-        })
-    }
-    pub(crate) fn for_empty_transfer_v1(
-        source: super::super::NamedArrayHolderSourceLoanV1,
-        relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
-    ) -> Result<Self, String> {
-        if !source.is_exact_empty_transfer_v1()
-            || source.binding() != relation.binding()
-            || relation.initializer_site() != Some(source.construction_site())
-            || !matches!(
-                relation.declaration_site(),
-                crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. }
-            )
-        {
+        let drift = if source.is_text_copy_v1() {
+            "text-array/construction-source-drift"
+        } else if source.is_dynamic_carrier_append_only_v1() {
+            "carrier-array/construction-source-drift"
+        } else if source.is_exact_empty_transfer_v1() {
+            "empty-array-transfer/construction-source-drift"
+        } else {
             return Err("[freeze:contract][empty-array-transfer/construction-source-drift]".into());
+        };
+        if source.binding() != relation.binding()
+            || relation.initializer_site() != Some(source.construction_site())
+            || !matches!(relation.declaration_site(), crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. })
+        {
+            return Err(format!("[freeze:contract][{drift}]"));
         }
-        Ok(Self {
-            authority: ArrayConstructionAuthorityV1::EmptyTransfer(source),
-            relation,
-        })
+        Ok(Self { authority: ArrayConstructionAuthorityV1::Named(source), relation })
+    }
+
+    pub(crate) fn uses_dynamic_carrier_array_abi(&self) -> bool {
+        self.named_holder_source().is_some_and(|source| !source.is_text_copy_v1())
     }
 }
 impl OwnedArrayLifecycleSourceLoanV1<'_> {
@@ -270,12 +219,21 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
     }
 }
 
+use crate::mir::resolved_semantics::home_new_prefix::{
+    CheckedExpressionEvaluationV1, NamedArrayHomeObservationV1 as Observation,
+};
+use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourceStmtSiteV1};
+
 #[derive(Debug, Clone)]
 enum OwnedArrayAppendAuthorityV1 {
     Typed(Rc<super::super::ordinary_new_coseal::ArrayHolderLifecycleRecipeV1>),
     Observed {
-        observation: crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1,
+        holder: super::super::NamedArrayHolderSourceLoanV1,
         receiver: crate::mir::resolved_semantics::SourceExprSiteV1,
+        candidate: OwnedExprSiteV1,
+        text_evaluation: Option<Rc<CheckedExpressionEvaluationV1>>,
+        prior_homes: Box<[LiveHomeV1]>,
+        covered_statements: Box<[SourceStmtSiteV1]>,
     },
 }
 
@@ -294,13 +252,21 @@ impl OwnedArrayAppendSourceLoanV1 {
             OwnedArrayAppendAuthorityV1::Observed { .. } => None,
         }
     }
-    pub(crate) fn append_observation_v1(
-        &self,
-    ) -> Option<&crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
+    pub(crate) fn observed_holder_v1(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
         match &self.authority {
+            OwnedArrayAppendAuthorityV1::Observed { holder, .. } => Some(holder),
             OwnedArrayAppendAuthorityV1::Typed(_) => None,
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => Some(observation),
         }
+    }
+
+    pub(crate) fn matches_append_observation_v1(&self, actual: &Observation) -> bool {
+        matches!((&self.authority, actual),
+            (OwnedArrayAppendAuthorityV1::Observed { holder, candidate, text_evaluation, prior_homes, covered_statements, .. },
+             Observation::Append { source, call, candidate: actual_candidate, text_evaluation: actual_evaluation,
+                 availability: Ok(()), prior_homes: actual_homes, covered_statements: actual_statements })
+                if source == holder && call == &self.site && actual_candidate == candidate
+                && actual_evaluation == text_evaluation && actual_homes == prior_homes
+                && actual_statements == covered_statements)
     }
     pub(crate) fn dynamic_carrier_source(
         &self,
@@ -310,23 +276,14 @@ impl OwnedArrayAppendSourceLoanV1 {
                 let source = recipe.holder_source_loan_v1();
                 source.is_dynamic_carrier_append_only_v1().then_some(source)
             }
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                    source, ..
-                } = observation else { return None; };
-                source
-                    .is_dynamic_carrier_append_only_v1()
-                    .then(|| source.clone())
-            }
+            OwnedArrayAppendAuthorityV1::Observed { holder, .. } =>
+                holder.is_dynamic_carrier_append_only_v1().then(|| holder.clone()),
         }
     }
-    pub(crate) fn text_evaluation_v1(
-        &self,
-    ) -> Option<&Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>
-    {
-        match self.append_observation_v1()? {
-            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, text_evaluation, .. }
-                if source.is_text_copy_v1() => text_evaluation.as_ref(),
+    pub(crate) fn text_evaluation_v1(&self) -> Option<&Rc<CheckedExpressionEvaluationV1>> {
+        match &self.authority {
+            OwnedArrayAppendAuthorityV1::Observed { holder, text_evaluation, .. }
+                if holder.is_text_copy_v1() => text_evaluation.as_ref(),
             _ => None,
         }
     }
@@ -339,12 +296,7 @@ impl OwnedArrayAppendSourceLoanV1 {
             OwnedArrayAppendAuthorityV1::Typed(recipe) => {
                 *holder == recipe.holder_source_loan_v1()
             }
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                matches!(observation,
-                    crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                        source, ..
-                    } if source == holder)
-            }
+            OwnedArrayAppendAuthorityV1::Observed { holder: original, .. } => holder == original,
         };
         holder_matches && *candidate == self.candidate()
     }
@@ -354,12 +306,7 @@ impl OwnedArrayAppendSourceLoanV1 {
     pub(crate) fn holder(&self) -> crate::mir::resolved_semantics::BindingRefV1 {
         match &self.authority {
             OwnedArrayAppendAuthorityV1::Typed(recipe) => recipe.holder(),
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                    source, ..
-                } = observation else { unreachable!("Dynamic carrier Append observation") };
-                source.binding()
-            }
+            OwnedArrayAppendAuthorityV1::Observed { holder, .. } => holder.binding(),
         }
     }
     pub(crate) fn descriptor(
@@ -388,12 +335,7 @@ impl OwnedArrayAppendSourceLoanV1 {
                         .clone(),
                 )
             }
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                    candidate, ..
-                } = observation else { unreachable!("Dynamic carrier Append observation") };
-                candidate.clone()
-            }
+            OwnedArrayAppendAuthorityV1::Observed { candidate, .. } => candidate.clone(),
         }
     }
     pub(crate) fn null_candidate(&self) -> bool {
@@ -402,23 +344,13 @@ impl OwnedArrayAppendSourceLoanV1 {
                 .original_append_v1(&self.site)
                 .expect("original Append loan")
                 .2,
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                    source, call, ..
-                } = observation else { unreachable!("Dynamic carrier Append observation") };
-                source.append_candidate_is_null_v1(call) == Some(true)
-            }
+            OwnedArrayAppendAuthorityV1::Observed { holder, .. } => holder.append_candidate_is_null_v1(&self.site) == Some(true),
         }
     }
     pub(crate) fn prior_homes(&self) -> Result<&[LiveHomeV1], String> {
         match &self.authority {
             OwnedArrayAppendAuthorityV1::Typed(recipe) => recipe.append_prior_homes_v1(&self.site),
-            OwnedArrayAppendAuthorityV1::Observed { observation, .. } => {
-                let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                    prior_homes, ..
-                } = observation else { return Err("owned-array/carrier-append-purpose".into()); };
-                Ok(prior_homes)
-            }
+            OwnedArrayAppendAuthorityV1::Observed { prior_homes, .. } => Ok(prior_homes),
         }
     }
     pub(crate) fn check_candidate_v1(
@@ -455,17 +387,17 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
             return Err("[freeze:contract][owned-array/append-source-duplicate]".into());
         }
         if let Some(observation) = observed {
-            let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                source, call, candidate, availability, text_evaluation, ..
-            } = &observation else {
+            let Observation::Append {
+                source, call, candidate, availability, text_evaluation, prior_homes, covered_statements,
+            } = observation else {
                 return Err("[freeze:contract][owned-array/carrier-append-purpose]".into());
             };
             let receiver = source
-                .append_receiver_v1(call)
+                .append_receiver_v1(&call)
                 .ok_or("[freeze:contract][owned-array/carrier-append-receiver-missing]")?;
-            if call != site
+            if &call != site
                 || source.binding().owner() != site.owner()
-                || source.append_candidate(call).as_ref() != Some(candidate)
+                || source.append_candidate(&call).as_ref() != Some(&candidate)
                 || !(source.is_dynamic_carrier_append_only_v1()
                     || (source.is_text_copy_v1() && text_evaluation.is_some()))
             {
@@ -476,8 +408,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
                 .map_err(|_| "[freeze:contract][owned-array/carrier-append-unavailable]")?;
             found = Some(OwnedArrayAppendSourceLoanV1 {
                 authority: OwnedArrayAppendAuthorityV1::Observed {
-                    observation,
-                    receiver,
+                    holder: source, receiver, candidate, text_evaluation, prior_homes, covered_statements,
                 },
                 site: site.clone(),
             });

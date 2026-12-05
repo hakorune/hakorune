@@ -42,52 +42,29 @@ pub(in crate::mir::builder) enum ExpressionCallEmissionV1 {
     Dynamic(Rc<EmittedDynamicInvocationCallProjectionV1>),
 }
 
-pub(super) fn emit(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    frame: &CheckedExpressionEvaluationV1,
-    emit_call: &mut impl FnMut(
-        &mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
-    ) -> Result<EmittedLexicalCallProjectionV1, String>,
-) -> Result<EmittedExpressionValueV1, String> {
-    emit_with_dynamic_calls(builder, state, ledger, frame, None, None, &mut |builder, state, call, acquired, values, bindings| {
-        emit_call(builder, state, call, acquired, values, bindings)
-            .map(ExpressionCallEmissionV1::Lexical)
-    })
+impl From<EmittedLexicalCallProjectionV1> for ExpressionCallEmissionV1 {
+    fn from(call: EmittedLexicalCallProjectionV1) -> Self {
+        Self::Lexical(call)
+    }
 }
 
-pub(super) fn emit_with_prefix(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    frame: &CheckedExpressionEvaluationV1,
-    inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    emit_call: &mut impl FnMut(
-        &mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
-    ) -> Result<EmittedLexicalCallProjectionV1, String>,
-) -> Result<EmittedExpressionValueV1, String> {
-    emit_with_dynamic_calls(builder, state, ledger, frame, inherited, None, &mut |builder, state, call, acquired, values, bindings| {
-        emit_call(builder, state, call, acquired, values, bindings)
-            .map(ExpressionCallEmissionV1::Lexical)
-    })
-}
-
-pub(in crate::mir::builder) fn emit_with_dynamic_calls(
+pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     prior_home_unwind: Option<&[HomeCleanupActionV1]>,
+    root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(
         &mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
-    ) -> Result<ExpressionCallEmissionV1, String>,
+    ) -> Result<T, String>,
 ) -> Result<EmittedExpressionValueV1, String> {
-    let body = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, prior_home_unwind, None, emit_call)?;
+    let body = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, prior_home_unwind, root_cleanup,
+        &mut |builder, state, call, acquired, values, bindings|
+            emit_call(builder, state, call, acquired, values, bindings).map(Into::into),
+    )?;
     let value = body.values[0].clone().ok_or_else(|| freeze("print-expression/root-value"))?;
     Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
 }
@@ -104,8 +81,8 @@ pub(super) fn emit_binding_write_rhs_v1(
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
     retained_arguments: Option<&[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>]>,
 ) -> Result<EmittedExpressionValueV1, String> {
-    let mut expression = emit_with_dynamic_calls(
-        builder, state, ledger, evaluation, None, prior_home_unwind,
+    let mut expression = emit(
+        builder, state, ledger, evaluation, None, prior_home_unwind, None,
         &mut |builder, state, call, acquired, values, bindings| {
             if let Some(arguments) = retained_arguments {
                 terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
@@ -135,38 +112,6 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
                 builder, state, ledger, frame, call, acquired, values, bindings,
                 consume_receiver, None, retained_argument_frames, None,
             ))
-}
-
-/// A source-proved rebind lends the same old-residency unwind to every RHS
-/// acquisition and to the terminal cleanup. The purpose packet retains proof.
-pub(super) fn emit_with_prior_home_unwind(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
-    unwind: &[HomeCleanupActionV1],
-    emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
-        -> Result<EmittedLexicalCallProjectionV1, String>,
-) -> Result<EmittedExpressionValueV1, String> {
-    let body = emit_body_with_prefix(builder, state, ledger, frame, None, None, Some(unwind), None,
-        &mut |builder, state, call, acquired, values, bindings|
-            emit_call(builder, state, call, acquired, values, bindings).map(ExpressionCallEmissionV1::Lexical))?;
-    let value = body.values[0].clone().ok_or_else(|| freeze("print-expression/root-value"))?;
-    Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
-}
-
-pub(super) fn emit_with_root_cleanup_v1(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
-    boundary: (Binding, Option<BasicBlockId>),
-    emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
-        -> Result<EmittedLexicalCallProjectionV1, String>,
-) -> Result<EmittedExpressionValueV1, String> {
-    let body = emit_body_with_prefix(builder, state, ledger, frame, None, None, None, Some(boundary),
-        &mut |builder, state, call, acquired, values, bindings|
-            emit_call(builder, state, call, acquired, values, bindings).map(ExpressionCallEmissionV1::Lexical))?;
-    let value = body.values[0].clone().ok_or_else(|| freeze("print-expression/root-value"))?;
-    Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
 }
 
 fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,

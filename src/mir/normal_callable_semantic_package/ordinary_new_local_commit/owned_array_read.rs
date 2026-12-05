@@ -243,6 +243,7 @@ impl EmittedOwnedArrayReadV1 {
             fault_landing,
             &ledger.owned_array_read_fault_unwind_v1(&self.call, &self.source)?,
             Some(fault_frame),
+            &ledger.planned_text_array_releases(self.call.owner()),
         )?;
         Ok(())
     }

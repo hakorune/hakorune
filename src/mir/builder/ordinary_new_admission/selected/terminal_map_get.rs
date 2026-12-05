@@ -17,8 +17,8 @@ fn emit_read(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState
     receiver_source.require_receiver_v1(CallValidationContextV1::Lowering(ledger),
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &receiver)?;
     // The retained original key is passive. Do not materialize or transfer it.
-    let expression = expression_value::emit(builder, state, ledger, key,
-        &mut |_, _, _, _, _, _| Err(freeze("map-get-shape")))?;
+    let expression = expression_value::emit(builder, state, ledger, key, None, None, None,
+        &mut |_, _, _, _, _, _| Err::<expression_value::ExpressionCallEmissionV1, _>(freeze("map-get-shape")))?;
     if expression.purpose_acquisition.is_some() || !expression.body.string_acquisitions_v1().is_empty()
         || !expression.body.calls.is_empty() || !expression.body.path_reads.is_empty() {
         return Err(freeze("map-get-shape"));

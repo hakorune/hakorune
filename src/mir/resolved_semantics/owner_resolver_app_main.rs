@@ -81,13 +81,14 @@ impl FunctionSemanticResolverSessionV1 {
         ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1,
         SourceBoundSelectedCallableResolverRejectV1,
     > {
+        let explicit_file_calls = self.requires_explicit_file_calls();
         let mut trees = Vec::with_capacity(inputs.len());
         let mut first_deferred = None;
         let mut deferred_rest = Vec::new();
         for input in inputs {
             match construct_selected_callable_owner_tree_v1(input.view(), brand_catalog) {
                 Ok(mut tree) => {
-                    if self.requires_explicit_file_calls() {
+                    if explicit_file_calls {
                         let same_owner_has_method = |name: &str| {
                             let Some(owner) = static_owner(input) else { return false; };
                             inputs.iter().any(|candidate| {
@@ -150,8 +151,11 @@ impl FunctionSemanticResolverSessionV1 {
         }
 
         let mut headers = Vec::new();
+        let mut has_app_main_free_static_candidate = false;
         for (input, _tree, _origin, owner) in &reserved {
-            if !input.is_free_static_index_candidate() {
+            if !input.is_free_static_index_candidate()
+                || (explicit_file_calls && app_main_identity.is_none())
+            {
                 continue;
             }
             let Some(header) = input.header() else {
@@ -160,33 +164,32 @@ impl FunctionSemanticResolverSessionV1 {
                     AppMainFreeStaticResolverIssueV1::HeaderMissing,
                 ));
             };
-            // Unsupported headers are deliberately not index candidates. A
-            // call-free App Main must remain installable even when an
-            // unrelated helper lies outside the exact FreeStatic profile;
-            // a direct call to that helper is rejected by the root policy
-            // below instead of being repaired from its name or arity.
-            match classify_app_main_free_static_header_v1(header, input.is_top_level_callable()) {
-                AppMainFreeStaticHeaderDispositionV1::Candidate(header) => {
-                    headers.push(header.attach_owner(*owner))
+            if let AppMainFreeStaticHeaderDispositionV1::Candidate(header) =
+                classify_app_main_free_static_header_v1(header, input.is_top_level_callable())
+            {
+                has_app_main_free_static_candidate = app_main_identity.is_some();
+                if !explicit_file_calls {
+                    headers.push(header.attach_owner(*owner));
                 }
-                AppMainFreeStaticHeaderDispositionV1::OutsideExactProfile => {}
             }
         }
+        // File-mode static methods already belong to the qualified
+        // declaration catalog. A bare key cannot identify their Box.
         let callable_index = if headers.is_empty() {
             None
         } else {
-            Some(
-                super::super::VerifiedCallableIndexV1::seal_many(headers).map_err(|_| {
-                    Self::reject_app_main(
-                        inputs
-                            .first()
-                            .expect("a non-empty callable index has a source input")
-                            .source()
-                            .clone(),
-                        AppMainFreeStaticResolverIssueV1::IndexSeal,
+            Some(super::super::VerifiedCallableIndexV1::seal_many(headers).map_err(|reason| {
+                let failed = reason.offending_owner().and_then(|offender| {
+                    reserved.iter().find(|(_, _, _, owner)| *owner == offender)
+                });
+                let input = failed.map_or(inputs.first(), |(input, ..)| Some(*input))
+                    .expect("a non-empty callable index has a source input");
+                Self::reject_app_main(input.source().clone(), AppMainFreeStaticResolverIssueV1::IndexSeal)
+                    .with_index_seal_reason(
+                        reason,
+                        failed.and_then(|(input, ..)| input.header()).map(|header| header.span()),
                     )
-                })?,
-            )
+            })?)
         };
 
         let mut forests = Vec::with_capacity(reserved.len());
@@ -198,7 +201,7 @@ impl FunctionSemanticResolverSessionV1 {
                     .callable_identity()
                     .is_some_and(|candidate| candidate.same_as(identity))
             });
-            let is_free_static_root = input.is_free_static_index_candidate();
+            let is_free_static_root = !explicit_file_calls && input.is_free_static_index_candidate();
             if is_app_main {
                 if let Some(issue) =
                     app_main_direct_call_policy_issue(&tree, callable_index.as_ref())
@@ -250,6 +253,7 @@ impl FunctionSemanticResolverSessionV1 {
                 forests: forests.into_boxed_slice(),
                 body_shapes,
                 callable_index,
+                has_app_main_free_static_candidate,
             },
         )
     }

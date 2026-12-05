@@ -4,7 +4,7 @@ use crate::ast::ASTNode;
 use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, VerifiedSameModuleCallableDeclarationV1,
 };
-use crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1;
+use crate::mir::exact_trivial_scalar_abi::{DeclaredResultKindV1, ExactTrivialScalarAbiV1};
 use crate::mir::resolved_control_flow::DeclaredFunctionResultContractV1;
 use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourcePathV1};
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
@@ -55,8 +55,8 @@ impl FlowV1 {
 /// R1: a declaration names its result kind before any body is proved.
 pub(super) fn declares_bool_result(declaration: &VerifiedSameModuleCallableDeclarationV1) -> bool {
     matches!(
-        declaration.return_type_name().map(ExactTrivialScalarAbiV1::classify_result),
-        Some(Some(ExactTrivialScalarAbiV1::Bool))
+        declaration.return_type_name().and_then(DeclaredResultKindV1::classify),
+        Some(DeclaredResultKindV1::Scalar(ExactTrivialScalarAbiV1::Bool))
     )
 }
 

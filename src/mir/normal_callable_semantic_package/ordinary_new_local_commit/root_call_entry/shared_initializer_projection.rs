@@ -137,15 +137,17 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, owner: FunctionOwnerIdV1, statement: &crate::mir::resolved_semantics::SourceNodeSiteV1,
     ) -> Result<Option<(Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>, crate::mir::resolved_semantics::home_new_prefix::SharedPayloadSourceV1, Box<[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]>)>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SharedPayloadSourceV1 as P;
-        let Some(flow) = self.completion_for_owner(owner).and_then(|completion| completion.cleanup().root_flow()) else { return Ok(None); };
-        let mut rows = flow.expression_plans().iter().filter_map(|plan| plan.shared_initializer_v1())
-            .filter(|(source, _, _)| source.root().statement().node() == statement);
-        let row = rows.next().map(|(source, payload, prior)| (Rc::clone(source), payload.clone(), prior.into()));
-        if rows.next().is_some() || row.as_ref().is_some_and(|(source, payload, _)| source.owner() != owner || match payload {
+        let tag = "shared-initializer/source-owner-or-duplicate";
+        let row = self.unique_root_flow_row_v1(owner, |plan| {
+            plan.shared_initializer_v1()
+                .filter(|(source, _, _)| source.root().statement().node() == statement)
+                .map(|(source, payload, prior)| (Rc::clone(source), payload.clone(), prior.into()))
+        }, tag)?;
+        if row.as_ref().is_some_and(|(source, payload, _)| source.owner() != owner || match payload {
             P::Existing { from, acquisition, .. } => from.owner() != owner || acquisition.owner() != owner,
             P::Fresh { site } => site.owner() != owner,
         }) {
-            return Err(freeze("shared-initializer/source-owner-or-duplicate"));
+            return Err(freeze(tag));
         }
         Ok(row)
     }
@@ -205,7 +207,7 @@ impl SharedLocalCommitV1 {
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == mapped.0 && *dst == self.local)).count() != 1 {
             return Err(freeze("shared-initializer/normal-result"));
         }
-        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame))?;
+        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(self.binding.owner()))?;
         Ok(())
     }
 }

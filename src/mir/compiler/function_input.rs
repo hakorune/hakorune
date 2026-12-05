@@ -141,7 +141,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             self.source().root(),
         )
         .and_then(|syntax| {
-            syntax.header().return_type_name().and_then(ExactTrivialScalarAbiV1::classify_result)
+            syntax.header().return_type_name().and_then(ExactTrivialScalarAbiV1::classify)
         }) == Some(ExactTrivialScalarAbiV1::I64)
     }
 

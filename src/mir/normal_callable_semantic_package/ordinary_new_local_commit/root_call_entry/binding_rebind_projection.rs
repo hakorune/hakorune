@@ -330,24 +330,14 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         statement: &crate::mir::resolved_semantics::SourceNodeSiteV1,
     ) -> Result<Option<Rc<CheckedBindingRebindFrameV1>>, String> {
-        let Some(flow) = self
-            .completion_for_owner(owner)
-            .and_then(|row| row.cleanup().root_flow())
-        else {
-            return Ok(None);
-        };
-        let mut frames = flow
-            .expression_plans()
-            .iter()
-            .filter_map(|plan| plan.rebind_frame())
-            .filter(|frame| frame.source().root().statement().node() == statement);
-        let frame = frames.next().cloned();
-        if frames.next().is_some()
-            || frame
-                .as_ref()
-                .is_some_and(|frame| frame.source().owner() != owner)
-        {
-            return Err(freeze("rebind-expression/source-duplicate-or-owner"));
+        let tag = "rebind-expression/source-duplicate-or-owner";
+        let frame = self.unique_root_flow_row_v1(owner, |plan| {
+            plan.rebind_frame()
+                .filter(|frame| frame.source().root().statement().node() == statement)
+                .cloned()
+        }, tag)?;
+        if frame.as_ref().is_some_and(|frame| frame.source().owner() != owner) {
+            return Err(freeze(tag));
         }
         Ok(frame)
     }

@@ -348,6 +348,7 @@ fn app_main_qualified_receiver_relation_resolves_imported_alias_in_shared_view()
          static box Main { main() { return HelpersAlias.run(2) } }",
     );
     let mut resolver = FunctionSemanticResolverSessionV1::new(111).unwrap();
+    resolver.require_explicit_file_calls();
     let package = issue_normal_callable_semantic_package_v1(&mut resolver, source)
         .expect("qualified alias App Main package");
     let imports = crate::mir::source_call_target::VerifiedStaticImportAliasViewV1::seal(

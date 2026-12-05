@@ -367,9 +367,13 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         if !imports.is_branded_by(self.catalog.catalog()) {
             return Err("[freeze:contract][mir/main-import-view/catalog-brand]".into());
         }
-        let Some((main_slot, _callable_index)) = self.batch.main_callable_index() else {
+        if !self.batch.has_app_main_free_static_candidate() {
+            return Ok(None);
+        }
+        let Some(main_root) = self.app_main_root.as_ref() else {
             return Ok(None);
         };
+        let main_slot = main_root.batch_slot();
         let caller = app_main.catalog_key().clone();
         // An arity-bearing app main never takes a relation row here;
         // qualified static calls in it belong to the static result

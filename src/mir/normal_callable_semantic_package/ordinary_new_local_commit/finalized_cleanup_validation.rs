@@ -359,6 +359,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         order,
         finishing,
         Some(projection),
+        &ledger.planned_text_array_releases(owner),
     )?;
     match finishing {
         Some(finishing) => root_cleanup_graph::ordered_structure::validate_projected(

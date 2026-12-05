@@ -376,7 +376,7 @@ rg -q "'cmp-ge': 'param-field-cmp-ge'" "$PARAM_ACCEPTANCE_EXE_TEST"
 # incoming-edge drift, forged sequence. Dead pure definitions may be
 # omitted only when unrecorded, unused and uniquely defined.
 PHYSICAL_BOUNDARY_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/physical_boundary_tests.rs"
-ROOT_CLEANUP_GRAPH_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_graph_tests.rs"
+ROOT_CLEANUP_ORDER_PATH_TESTS="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_cleanup_order_path_tests.rs"
 rg -q 'walk_graph: BTreeMap<BasicBlockId, Node>' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'recorded_dsts: BTreeSet<ValueId>' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'single_definitions: BTreeSet<ValueId>' "$PHYSICAL_COPY_BOUNDARY"
@@ -389,8 +389,8 @@ rg -q 'incoming-drift' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'finished-sequence' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'duplicate-or-cycle' "$PHYSICAL_COPY_BOUNDARY"
 rg -q 'only_original_unrecorded_unused_constants_may_disappear' "$PHYSICAL_BOUNDARY_TESTS"
-rg -q 'finished_cleanup_rejects_operation_path_and_prefix_mutations' "$ROOT_CLEANUP_GRAPH_TESTS"
-rg -q 'exact_original_and_three_contractions_preserve_full_release' "$ROOT_CLEANUP_GRAPH_TESTS"
+rg -q 'root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_nodes' "$ROOT_CLEANUP_ORDER_PATH_TESTS"
+rg -q 'root_ordered_structure_and_paths_accept_finished_plain_entry_contraction' "$ROOT_CLEANUP_ORDER_PATH_TESTS"
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-NUMFIELD-S0:
 # the verifier's `ObjectFieldGet` field-type arm admits any non-weak
 # declared type recognized by `is_numeric_integer_type_name` — numeric

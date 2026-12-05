@@ -97,8 +97,8 @@ pub(in crate::mir::builder) fn emit(
             )
         };
     let mut expression = if dynamic_root {
-        expression_value::emit_with_dynamic_calls(
-            builder, state, ledger, &source, None, None,
+        expression_value::emit(
+            builder, state, ledger, &source, None, None, None,
             &mut |builder, state, call, acquired, values, bindings| {
                 terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                     builder, state, ledger, &source, call, acquired, values, bindings,
@@ -121,25 +121,23 @@ pub(in crate::mir::builder) fn emit(
             })
             .cloned()
             .ok_or_else(|| freeze("root-fault-sequence-shape"))?;
-        expression_value::emit_with_root_cleanup_v1(
+        expression_value::emit(
             builder,
             state,
             ledger,
-            &source,
-            (continuation, root.acquisition_fault),
+            &source, None, None, Some((continuation, root.acquisition_fault)),
             &mut emit_call,
         )?
     } else {
         match &unwind {
-            Some(unwind) => expression_value::emit_with_prior_home_unwind(
+            Some(unwind) => expression_value::emit(
                 builder,
                 state,
                 ledger,
-                &source,
-                unwind,
+                &source, None, Some(unwind), None,
                 &mut emit_call,
             )?,
-            None => expression_value::emit(builder, state, ledger, &source, &mut emit_call)?,
+            None => expression_value::emit(builder, state, ledger, &source, None, None, None, &mut emit_call)?,
         }
     };
     if carrier_materialization == Some(true) {

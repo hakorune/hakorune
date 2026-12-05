@@ -145,6 +145,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         {
             return Err(freeze("expression/inline-delimiter-drift"));
         }
+        let text_arrays = context.ledger().planned_text_array_releases(self.frame.source().owner());
         let ledger = context.ledger();
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         self.validate_source(context)?;
@@ -210,7 +211,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         if let Some(pair) = purpose_acquisition {
             original_order.extend(pair.iter().cloned());
         }
-        let (mut normal, fault_frame) = match &terminal.1 {
+        let (normal, fault_frame) = match &terminal.1 {
             MirInstruction::Invoke { fault_frame, .. } => {
                 original_order.push(terminal.clone());
                 let (_, current) = mapped(terminal)?;
@@ -333,7 +334,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     .ok_or_else(|| freeze("expression/residence-original-pair"))?,
                 None => root_fault,
             };
-            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame))?;
+            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame), &text_arrays)?;
             covered.retain(|block| !borrowed.contains(block));
         }
         if let Some((carrier, _)) = forwarded_dynamic_carrier {
@@ -411,14 +412,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .iter()
             .rev()
             .copied()
-            .map(|temporary| temporary.end_operation().map(HomeCleanupActionV1::from))
-            .chain(installed.map(|value| {
-                ExpressionOwnedTemporaryV1::String(value)
-                    .end_operation()
-                    .map(Into::into)
-            }))
-            .chain(homes.iter().cloned().map(Ok))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|temporary| temporary.end_operation().into())
+            .chain(installed.map(|value| ExpressionOwnedTemporaryV1::String(value).end_operation().into()))
+            .chain(homes.iter().cloned())
+            .collect();
         if matches!(
             &terminal.1,
             MirInstruction::Invoke {
@@ -437,6 +434,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 fault_landing,
                 &full,
                 Some(fault_frame),
+                &text_arrays,
             )?);
         }
         let mut normal_indices: Vec<_> = if defer_owned_argument {
@@ -465,35 +463,25 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 .ok_or_else(|| freeze("print-expression/continuation-removed"))?,
             None => continuation.0,
         };
-        for (step, index) in normal_indices.iter().enumerate() {
-            normal = paths::skip_until(function, normal, Some(stop))?;
-            let HomeCleanupActionV1::Invoke(operation) = &full[*index] else {
-                return Err(freeze("expression/normal-cleanup-kind"));
-            };
-            let (next, fault) = paths::release(function, normal, operation, Some(fault_frame))?;
-            covered.insert(normal);
-            let residual = match displaced_after.as_ref() {
+        let normal_ends: Vec<_> = normal_indices.iter().map(|index| full[*index].clone()).collect();
+        let residuals = (0..normal_indices.len()).map(|step| {
+            let indices = match displaced_after.as_ref() {
                 Some(after) => after[step].clone(),
-                None => super::super::super::fault_indices_after_normal_step_v2(
-                    full.len(),
-                    &normal_indices,
-                    step,
-                )?,
-            }
-            .into_iter()
-            .map(|index| full[index].clone())
-            .collect::<Vec<_>>();
-            covered.extend(paths::pending_operations(
-                function,
-                fault,
-                &residual,
-                Some(fault_frame),
-            )?);
-            normal = next;
-        }
-        if paths::skip_until(function, normal, Some(stop))? != stop {
-            return Err(freeze("print-expression/continue-path"));
-        }
+                None => super::super::super::fault_indices_after_normal_step_v2(full.len(), &normal_indices, step)?,
+            };
+            Ok(indices.into_iter().map(|index| full[index].clone()).collect())
+        }).collect::<Result<Vec<_>, String>>()?;
+        covered.extend(paths::validate_to_continuation_v2(
+            function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays,
+            &mut |_, _, operation| {
+                if !matches!(operation, HomeCleanupActionV1::Invoke(_)) {
+                    return Err(freeze("expression/normal-cleanup-kind"));
+                }
+                Ok(true)
+            },
+            Some("print-expression/continue-path"),
+        )?);
         // No recorded effect can hide behind a valid named source operation.
         for original in self.original {
             if matches!(

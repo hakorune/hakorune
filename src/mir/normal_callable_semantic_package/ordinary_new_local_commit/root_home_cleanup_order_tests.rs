@@ -1,5 +1,6 @@
 use super::super::{RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 use super::*;
+use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, FunctionOwnerIssuerV1, OwnedExprSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
@@ -370,7 +371,7 @@ fn root_cleanup_order_expands_original_received_homes_and_preserves_fault_only_h
         let conditional = home.end_plan();
         let [(
             RootHomeReleaseSubjectV1::Binding(binding),
-            crate::mir::instruction::InvokeOperation::ObjectEndIfOwned { object, value, end },
+            HomeCleanupActionV1::Invoke(InvokeOperation::ObjectEndIfOwned { object, value, end }),
         )] = conditional.as_ref()
         else {
             panic!("one conditional envelope for the entire End");

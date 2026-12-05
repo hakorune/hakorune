@@ -103,13 +103,13 @@ pub(in crate::mir::builder) fn emit_with_checked_frame(
     if state.owner() != call.owner() {
         return Err(freeze("argument-expression/state-owner"));
     }
-    let mut expression = expression_value::emit_with_dynamic_calls(
+    let mut expression = expression_value::emit(
         builder,
         state,
         ledger,
         frame.evaluation(),
         inherited,
-        None,
+        None, None,
         &mut |builder, state, call, acquired, values, bindings| {
             terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                 builder,

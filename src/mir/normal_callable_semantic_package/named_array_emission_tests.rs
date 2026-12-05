@@ -61,7 +61,7 @@ fn port(mut rows: Rows) -> NamedArrayWriteEmissionPortV1 {
 }
 
 fn emitted(port: &NamedArrayWriteEmissionPortV1) -> EmittedNamedArrayRequirementV1 {
-    port.record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2))
+    port.record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2), None)
         .unwrap();
     port.take_completed().unwrap()
 }
@@ -154,7 +154,7 @@ fn recipe_clones_share_one_write_and_one_completion() {
     let original = port(source);
     let cloned = original.clone();
     original
-        .record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2))
+        .record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2), None)
         .unwrap();
     let row = cloned.take_completed().unwrap();
     assert!(original
@@ -165,11 +165,11 @@ fn recipe_clones_share_one_write_and_one_completion() {
     assert_eq!(collector.finish().unwrap().len(), 1);
     let duplicate = port(rows());
     duplicate
-        .record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2))
+        .record_write(ArrayWriteSiteId(0), ValueId::new(1), ValueId::new(2), None)
         .unwrap();
     assert!(duplicate
         .clone()
-        .record_write(ArrayWriteSiteId(1), ValueId::new(1), ValueId::new(2))
+        .record_write(ArrayWriteSiteId(1), ValueId::new(1), ValueId::new(2), None)
         .unwrap_err()
         .contains("duplicate-physical-write"));
 }
@@ -212,6 +212,7 @@ fn two_source_writes_share_one_exact_construction() {
             ArrayWriteSiteId(index as u32),
             ValueId::new(1),
             ValueId::new(2),
+            None,
         )
         .unwrap();
         emitted_rows.push(port.take_completed().unwrap());

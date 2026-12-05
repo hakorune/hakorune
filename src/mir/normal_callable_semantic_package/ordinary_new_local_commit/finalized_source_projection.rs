@@ -59,30 +59,40 @@ impl FinalizedRootSourceHandoffV1 {
         }
     }
 
-    /// Only an exact producer from an original retained node can use this map.
-    /// Cleanup/frame membership and a matching finished instruction are insufficient.
-    pub(in crate::mir) fn finished_local_call_producer_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        group_site: &OwnedExprSiteV1,
-        node_site: &OwnedExprSiteV1,
-        original: &Binding,
-        function: &MirFunction,
+    /// A finished binding must belong to the named original Call node.
+    pub(in crate::mir) fn finished_local_call_binding_v1(
+        &self, owner: FunctionOwnerIdV1, group_site: &OwnedExprSiteV1, node_site: &OwnedExprSiteV1,
+        original: &Binding, function: &MirFunction, copy: bool,
     ) -> Result<(BasicBlockId, usize), String> {
+        let [wrong_owner, missing, duplicate] = if copy {
+            ["finished-copy/owner", "finished-copy/group", "finished-copy/group-duplicate"]
+        } else {
+            ["finished-local-call/owner", "finished-local-call/group-missing", "finished-local-call/group-duplicate"]
+        };
         if group_site.owner() != owner || node_site.owner() != owner {
-            return Err(freeze("finished-local-call/owner"));
+            return Err(freeze(wrong_owner));
         }
-        CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(owner, |groups| {
-            let mut groups = groups.iter().filter(|group| group.matches_lexical_site_v1(group_site));
-            let group = groups
-                .next()
-                .ok_or_else(|| freeze("finished-local-call/group-missing"))?;
-            if groups.next().is_some() {
-                return Err(freeze("finished-local-call/group-duplicate"));
+        let context = CallValidationContextV1::Finalized(self);
+        context.with_local_call_group_tree_v2(owner, |groups| {
+            let mut matching = groups.iter().filter(|group| group.matches_lexical_site_v1(group_site));
+            let group = matching.next().ok_or_else(|| freeze(missing))?;
+            if matching.next().is_some() {
+                return Err(freeze(duplicate));
             }
-            let mut packets = group
-                .lexical_packets()
-                .filter(|packet| packet.has_producer_at(node_site, original));
+            if copy {
+                let mut found = None;
+                for packet in group.lexical_packets() {
+                    if packet.copy_dependencies_in_context(context)?.iter()
+                        .any(|(node, binding)| node == node_site && binding == original)
+                        && found.replace(packet).is_some()
+                    {
+                        return Err(freeze("finished-copy/packet-duplicate"));
+                    }
+                }
+                let packet = found.ok_or_else(|| freeze("finished-copy/packet"))?;
+                return self.finished_packet_copy(owner, packet, node_site, original, function);
+            }
+            let mut packets = group.lexical_packets().filter(|packet| packet.has_producer_at(node_site, original));
             if packets.next().is_none() || packets.next().is_some() {
                 return Err(freeze("finished-local-call/original-producer"));
             }
@@ -129,89 +139,27 @@ impl FinalizedRootSourceHandoffV1 {
         read(&packet)
     }
 
-    pub(in crate::mir) fn finished_terminal_call_producer_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        exit: &SourceStmtSiteV1,
-        node_site: &OwnedExprSiteV1,
-        original: &Binding,
-        function: &MirFunction,
+    pub(in crate::mir) fn finished_terminal_call_binding_v1(
+        &self, owner: FunctionOwnerIdV1, exit: &SourceStmtSiteV1, node_site: &OwnedExprSiteV1,
+        original: &Binding, function: &MirFunction, copy: bool,
     ) -> Result<(BasicBlockId, usize), String> {
         if node_site.owner() != owner {
-            return Err(freeze("finished-terminal-call/owner"));
+            return Err(freeze(if copy { "finished-copy/owner" } else { "finished-terminal-call/owner" }));
         }
         if let Some(coordinate) = self.finished_return_expression_call_binding_v1(
-            owner, exit, node_site, original, function, false,
+            owner, exit, node_site, original, function, copy,
         )? {
             return Ok(coordinate);
         }
         self.with_terminal_call_packet_v1(owner, exit, |packet| {
+            if copy {
+                return self.finished_packet_copy(owner, packet, node_site, original, function);
+            }
             if !packet.has_producer_at(node_site, original) {
                 return Err(freeze("finished-terminal-call/original-producer"));
             }
             let (symbol, finished) = self.ledger.finished_binding_for_owner(owner, original)?;
             find_finished_producer(&symbol, &finished, function)
-        })
-    }
-
-    /// Copy dependencies belong to the original call node, not its emitted argument group.
-    pub(in crate::mir) fn finished_local_call_copy_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        group_site: &OwnedExprSiteV1,
-        node_site: &OwnedExprSiteV1,
-        original: &Binding,
-        function: &MirFunction,
-    ) -> Result<(BasicBlockId, usize), String> {
-        if group_site.owner() != owner || node_site.owner() != owner {
-            return Err(freeze("finished-copy/owner"));
-        }
-        CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(owner, |groups| {
-            let mut groups = groups.iter().filter(|group| group.matches_lexical_site_v1(group_site));
-            let group = groups.next().ok_or_else(|| freeze("finished-copy/group"))?;
-            if groups.next().is_some() {
-                return Err(freeze("finished-copy/group-duplicate"));
-            }
-            let mut found = None;
-            for packet in group.lexical_packets() {
-                if packet
-                    .copy_dependencies_in_context(CallValidationContextV1::Finalized(self))?
-                    .iter()
-                    .any(|(node, copy)| node == node_site && copy == original)
-                {
-                    if found.replace(packet).is_some() {
-                        return Err(freeze("finished-copy/packet-duplicate"));
-                    }
-                }
-            }
-            self.finished_packet_copy(
-                owner,
-                found.ok_or_else(|| freeze("finished-copy/packet"))?,
-                node_site,
-                original,
-                function,
-            )
-        })
-    }
-
-    pub(in crate::mir) fn finished_terminal_call_copy_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        exit: &SourceStmtSiteV1,
-        node_site: &OwnedExprSiteV1,
-        original: &Binding,
-        function: &MirFunction,
-    ) -> Result<(BasicBlockId, usize), String> {
-        if node_site.owner() != owner {
-            return Err(freeze("finished-copy/owner"));
-        }
-        if let Some(coordinate) = self.finished_return_expression_call_binding_v1(
-            owner, exit, node_site, original, function, true,
-        )? {
-            return Ok(coordinate);
-        }
-        self.with_terminal_call_packet_v1(owner, exit, |packet| {
-            self.finished_packet_copy(owner, packet, node_site, original, function)
         })
     }
 

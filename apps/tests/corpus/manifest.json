@@ -4871,6 +4871,42 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/app-main/duplicate-index-seal.hako",
+      "sha256": "73eab26f0a49446ba36176acaf1603d96acc6aa02eb6e0283d310d6fe4509ddf",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "dump": {
+          "exit": 1,
+          "refusal": "parser-refusal"
+        },
+        "compile": {
+          "exit": 1,
+          "refusal": "parser-refusal"
+        },
+        "public_json": {
+          "exit": 1,
+          "refusal": "parser-refusal"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main/imported-index-seal.hako",
+      "sha256": "7e0cdd016c3cd1c0f8390a35531191e332a040e90e1ab98a6b1070301f96fa01",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/app-main/imported-static.hako",
       "sha256": "d38846b5e7d11ba29440c7b556c4c17ebad3f2af3a6a79af676511c472b35e36",
       "groups": [

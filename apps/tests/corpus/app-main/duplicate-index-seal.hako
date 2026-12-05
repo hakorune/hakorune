@@ -1,0 +1,13 @@
+static box Main {
+    advance(value: i64): i64 {
+        return value
+    }
+
+    advance(value: i64): i64 {
+        return value + 1
+    }
+
+    main() {
+        return me.advance(6)
+    }
+}

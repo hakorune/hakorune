@@ -407,6 +407,7 @@ impl EmittedLexicalCallProjectionV1 {
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
+        let text_arrays = context.ledger().planned_text_array_releases(self.call_site().owner());
         // Every wrapper and nested Call uses the same original result projection.
         // An outer expression may corroborate this cancellation, never replace it.
         let result_cancellation = if matches!(self.row.loan().result(),
@@ -424,9 +425,9 @@ impl EmittedLexicalCallProjectionV1 {
                 return Err(freeze("call-argument/invoke-shape"));
             }
             if self.row.loan().result() == Some(InvokeCallResultKind::OwnedString) {
-                vec![InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *dst })]
+                vec![InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *dst }).into()]
             } else {
-                vec![InvokeOperation::DynamicCarrierEnd { carrier: *dst }]
+                vec![InvokeOperation::DynamicCarrierEnd { carrier: *dst }.into()]
             }
         } else if let CallPacketSourceLoanV1::Instance(row) = self.row.loan() {
             if matches!(row.result(), Some(InvokeCallResultKind::Handle | InvokeCallResultKind::NullableHandle))
@@ -447,10 +448,6 @@ impl EmittedLexicalCallProjectionV1 {
         } else {
             Vec::new()
         };
-        let result_cancellation: Vec<_> = result_cancellation
-            .into_iter()
-            .map(HomeCleanupActionV1::from)
-            .collect();
         let normal_fault_cancellation = if result_cancellation.is_empty() {
             normal_fault_cancellation
         } else {
@@ -479,7 +476,7 @@ impl EmittedLexicalCallProjectionV1 {
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if !matches!(mapped(&self.invoke)?.1, MirInstruction::Invoke { fault_frame: outer, .. }
                 if outer == fault_frame) { return Err(freeze("call-argument/invoke-shape")); }
-            receiver_covered.extend(paths::pending_operations(function, fault_landing, &required, Some(fault_frame))?);
+            receiver_covered.extend(paths::pending_operations(function, fault_landing, &required, Some(fault_frame), &text_arrays)?);
             receiver_covered.insert(invoke.0);
         }
         let checked_call = matches!(checked_receiver, Some(StoredReceiverReadV1::Checked { owner: StoredReceiverFaultV1::Call, .. }));
@@ -563,7 +560,7 @@ impl EmittedLexicalCallProjectionV1 {
             return Err(freeze("call-argument/invoke-shape"));
         };
         let mut covered =
-            paths::pending_operations(function, fault_landing, &operations, Some(fault_frame))?;
+            paths::pending_operations(function, fault_landing, &operations, Some(fault_frame), &text_arrays)?;
         covered.insert(invoke.0);
         covered.extend(receiver_covered);
         if let Some(StoredReceiverReadV1::Checked { invoke: read, owner: StoredReceiverFaultV1::Call, .. }) = checked_receiver {
@@ -571,7 +568,7 @@ impl EmittedLexicalCallProjectionV1 {
             let MirInstruction::Invoke { fault_frame: read_frame, fault_landing: read_fault, .. } = read.1
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if read_frame != fault_frame { return Err(freeze("call-argument/invoke-shape")); }
-            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame))?);
+            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &text_arrays)?);
             covered.insert(read.0);
         }
         if let Some((_, suffix)) = self.root_cleanup_suffixes_v1(finishing)? {
@@ -629,40 +626,25 @@ impl EmittedLexicalCallProjectionV1 {
                 .ok_or_else(|| freeze("call-argument/continuation-removed"))?,
             None => cleanup.continuation.0,
         };
-        let mut normal = normal_landing;
-        for (index, operation) in ends.iter().enumerate() {
-            normal = paths::skip_until(function, normal, Some(stop))?;
-            let observed = mapped(&cleanup.normal[index])?;
-            if observed.0 != normal
-                || !super::super::super::physical_boundary::check_binding(
-                    function,
-                    None,
-                    observed.0,
-                    &observed.1,
-                )?
-            {
-                return Err(freeze("call-argument/normal-end-origin"));
-            }
-            let (next, fault) = paths::release(function, normal, operation, Some(fault_frame))?;
-            covered.insert(normal);
-            let after_fault: Vec<_> = ends[index + 1..]
-                .iter()
-                .cloned()
-                .map(HomeCleanupActionV1::from)
-                .chain(normal_fault_cancellation.iter().cloned())
-                .chain(entered_suffix.iter().cloned())
-                .collect();
-            covered.extend(paths::pending_operations(
-                function,
-                fault,
-                &after_fault,
-                Some(fault_frame),
-            )?);
-            normal = next;
-        }
-        if paths::skip_until(function, normal, Some(stop))? != stop {
-            return Err(freeze("call-argument/normal-continuation"));
-        }
+        let normal_ends: Vec<_> = ends.into_iter().map(HomeCleanupActionV1::from).collect();
+        let residuals = (1..=normal_ends.len()).map(|next| {
+            normal_ends[next..].iter().chain(normal_fault_cancellation)
+                .chain(&entered_suffix).cloned().collect()
+        }).collect::<Vec<_>>();
+        covered.extend(paths::validate_to_continuation_v2(
+            function, normal_landing, stop, &normal_ends, &residuals, Some(fault_frame),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays,
+            &mut |index, normal, _| {
+                let observed = mapped(&cleanup.normal[index])?;
+                if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
+                    function, None, observed.0, &observed.1,
+                )? {
+                    return Err(freeze("call-argument/normal-end-origin"));
+                }
+                Ok(true)
+            },
+            Some("call-argument/normal-continuation"),
+        )?);
         Ok(covered)
     }
 }

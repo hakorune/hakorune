@@ -97,6 +97,7 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
         },
         &order,
         None,
+        &Default::default(),
     )
     .unwrap();
     // The same path owner also stops at an explicit Loop continuation instead
@@ -170,6 +171,9 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             &residuals,
             Some(ValueId(9)),
             &mut resolve,
+            &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap();
         assert!(ordered_paths::validate_to_continuation_v2(
@@ -179,7 +183,10 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             &normal,
             &residuals,
             Some(ValueId(9)),
-            &mut resolve
+            &mut resolve,
+            &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .is_err());
         assert!(ordered_paths::validate_to_continuation_v2(
@@ -189,7 +196,10 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             &normal,
             &residuals,
             Some(ValueId(9)),
-            &mut resolve
+            &mut resolve,
+            &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("early-continuation"));
@@ -232,7 +242,10 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             &normal,
             &residuals,
             Some(ValueId(9)),
-            &mut resolve
+            &mut resolve,
+            &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("fault-continuation"));
@@ -254,7 +267,10 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
             &normal,
             &residuals,
             Some(ValueId(9)),
-            &mut resolve
+            &mut resolve,
+            &Default::default(),
+            &mut |_, _, _| Ok(true),
+            None,
         )
         .unwrap_err()
         .contains("ordered-path/operation"));
@@ -281,7 +297,8 @@ fn root_ordered_paths_reject_joint_record_and_mir_fault_omission() {
             local_bindings: vec![]
         },
         &order,
-        None
+        None,
+        &Default::default(),
     )
     .unwrap_err()
     .contains("ordered-path/operation"));
@@ -318,7 +335,8 @@ fn root_ordered_paths_reject_normal_substitution_fault_retry_and_wrong_outcome()
                 local_bindings: vec![]
             },
             &order,
-            None
+            None,
+            &Default::default(),
         )
         .is_err());
     }
@@ -565,7 +583,17 @@ fn root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_node
 
 #[test]
 fn root_ordered_structure_and_paths_accept_finished_plain_entry_contraction() {
-    let (order, original, bindings) = fixture();
+    let (mut order, mut original, mut bindings) = fixture();
+    let release = InvokeOperation::ObjectEndIfOwned {
+        object: hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(1).unwrap(),
+        value: ValueId(2),
+        end: Box::new([crate::mir::instruction::ObjectEndStepV1::ReleaseOuter]),
+    };
+    order.full[1].operation = release.clone().into();
+    let (_, row) = bindings.iter_mut().find(|(id, _)| *id == BasicBlockId(4)).unwrap();
+    let MirInstruction::Invoke { operation, .. } = row else { panic!("Normal release") };
+    *operation = release;
+    original.blocks.get_mut(&BasicBlockId(4)).unwrap().set_terminator(row.clone());
     let boundary = super::super::super::super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
         &original, &bindings,
         &[],
@@ -595,8 +623,16 @@ fn root_ordered_structure_and_paths_accept_finished_plain_entry_contraction() {
         None,
     )
     .unwrap();
-    ordered_paths::validate(&function, &bindings, &entry, &order, Some(&projection)).unwrap();
+    ordered_paths::validate(&function, &bindings, &entry, &order, Some(&projection), &Default::default()).unwrap();
     boundary
         .validate_complete(&function, &mut projection, &bindings)
         .unwrap();
+    for end_body in [Vec::new(), vec![crate::mir::instruction::ObjectEndStepV1::ReleaseOuter; 2]] {
+        let mut changed = function.clone();
+        let Some(MirInstruction::Invoke { operation: InvokeOperation::ObjectEndIfOwned { end, .. }, .. }) =
+            &mut changed.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator
+        else { panic!("contracted release"); };
+        *end = end_body.into_boxed_slice();
+        assert!(ordered_paths::validate(&changed, &bindings, &entry, &order, Some(&projection), &Default::default()).is_err());
+    }
 }

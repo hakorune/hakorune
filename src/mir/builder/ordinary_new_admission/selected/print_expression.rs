@@ -24,7 +24,7 @@ pub(in crate::mir::builder) fn emit(
         builder,
         state,
         ledger,
-        frame.evaluation(),
+        frame.evaluation(), None, None, None,
         &mut |builder, state, call, acquired, values, bindings| {
             terminal_call::emit_expression_call(
                 builder,

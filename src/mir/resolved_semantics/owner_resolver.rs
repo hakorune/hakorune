@@ -3,7 +3,7 @@
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::callable_index::VerifiedCallableIndexV1;
+use super::callable_index::{CallableIndexSealErrorV1, VerifiedCallableIndexV1};
 use super::function_view::FunctionSyntaxViewV1;
 use super::ids::{BindingRefV1, FunctionOwnerIdV1, ScopeId};
 use super::owner_construction_tree::{
@@ -82,14 +82,26 @@ pub(crate) enum ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1
         forests: Box<[VerifiedSemanticOwnerForestV1]>,
         body_shapes: BTreeMap<FunctionOwnerIdV1, VerifiedResolvedBodyShapeInventoryV1>,
         callable_index: Option<VerifiedCallableIndexV1>,
+        has_app_main_free_static_candidate: bool,
     },
     Deferred(SelectedCallableResolverDeferredBatchV1),
 }
 
-#[derive(Debug)]
 pub(crate) struct SourceBoundSelectedCallableResolverRejectV1 {
     source: SelectedCallableResolverSourceIdentityV1,
     error: ResolveOwnerForestErrorV1,
+    index_seal: Option<(CallableIndexSealErrorV1, Option<crate::ast::Span>)>,
+}
+
+impl std::fmt::Debug for SourceBoundSelectedCallableResolverRejectV1 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut diagnostic = f.debug_struct("SourceBoundSelectedCallableResolverRejectV1");
+        diagnostic.field("source", &self.source).field("error", &self.error);
+        if let Some((reason, site)) = &self.index_seal {
+            diagnostic.field("index_seal_reason", reason).field("declaration_site", site);
+        }
+        diagnostic.finish()
+    }
 }
 
 impl SourceBoundSelectedCallableResolverRejectV1 {
@@ -97,7 +109,16 @@ impl SourceBoundSelectedCallableResolverRejectV1 {
         source: SelectedCallableResolverSourceIdentityV1,
         error: ResolveOwnerForestErrorV1,
     ) -> Self {
-        Self { source, error }
+        Self { source, error, index_seal: None }
+    }
+
+    fn with_index_seal_reason(
+        mut self,
+        reason: CallableIndexSealErrorV1,
+        site: Option<crate::ast::Span>,
+    ) -> Self {
+        self.index_seal = Some((reason, site));
+        self
     }
 
     pub(crate) const fn source(&self) -> &SelectedCallableResolverSourceIdentityV1 {
