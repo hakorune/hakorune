@@ -428,7 +428,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // packet has no opaque actuals. Only an expression-origin call, whose
         // observation the caller already holds, takes this route.
         if let Some(observation) = expression_observation {
-            if (original.qualified_scalar_result_v1().is_some() || original.is_current_owner_i64_source_v1())
+            if original.is_scalar_argument_source_v1()
                 && !original.parameters().is_empty()
                 && original.parameters().iter().all(|formal| {
                     formal.kind

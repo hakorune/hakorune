@@ -217,8 +217,7 @@ pub(super) fn checked_ready_scalar_rows_v1<'a>(
             || !matches!(&call.source,
                 super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source)
                     if Rc::ptr_eq(source, original))
-            || !(original.is_current_owner_i64_source_v1()
-                || original.qualified_scalar_result_v1().is_some())
+            || !original.is_scalar_argument_source_v1()
             || !(original.required_i64_arguments() == [0]
                 || original.required_i64_arguments().is_empty())
             || original.parameters().len() != 1
@@ -503,8 +502,7 @@ impl OrdinaryNewClaimLedgerV1 {
             )
                 });
             if cohort.iter().any(|original| {
-                !(original.is_current_owner_i64_source_v1()
-                    || original.qualified_scalar_result_v1().is_some())
+                !original.is_scalar_argument_source_v1()
                     || (if forward_only {
                         !original.required_i64_arguments().is_empty()
                     } else if compare_only {
