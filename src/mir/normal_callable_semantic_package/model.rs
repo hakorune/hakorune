@@ -367,9 +367,12 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         if !imports.is_branded_by(self.catalog.catalog()) {
             return Err("[freeze:contract][mir/main-import-view/catalog-brand]".into());
         }
-        let Some((main_slot, _callable_index)) = self.batch.main_callable_index() else {
+        // The verified Main root already identifies the original batch row.
+        // Qualified receivers use the Box catalog even without a bare-call index.
+        let Some(main_root) = self.app_main_root.as_ref() else {
             return Ok(None);
         };
+        let main_slot = main_root.batch_slot();
         let caller = app_main.catalog_key().clone();
         // An arity-bearing app main never takes a relation row here;
         // qualified static calls in it belong to the static result
