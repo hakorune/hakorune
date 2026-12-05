@@ -403,7 +403,7 @@ impl EmittedBoolConditionProjectionV1 {
                     };
                     let lhs = self.node(index(original.lhs())?)?;
                     let rhs = self.node(index(original.rhs())?)?;
-                    let ordered = if let Some(comparison) = crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(function, node.value) {
+                    let ordered = if let Some(comparison) = crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {
                         let right_block = function.blocks.get(&rhs.exit.block);
                         let extraction = right_block.and_then(|block| block.terminator.as_ref());
                         allowed.extend(comparison.support.iter().cloned());

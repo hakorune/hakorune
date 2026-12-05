@@ -2,7 +2,7 @@
 use super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
 use super::*;
 use crate::mir::builder::ops::CompletedOrdinaryBinaryV1;
-use crate::mir::verification::borrowed_integer_comparison::CompletedOrdinaryComparisonV1;
+use crate::mir::function::integer_comparison_record::CompletedOrdinaryComparisonV1;
 use crate::mir::dynamic_operator_contract::{
     DynamicOperatorNormalResultV1 as Normal,
     DynamicOperatorValueClassV1 as Class, VerifiedDynamicOperatorExecutionEnvelopeV1,
@@ -391,7 +391,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn record_borrowed_integer_check(
         &self,
         owner: FunctionOwnerIdV1,
-        check: &crate::mir::verification::borrowed_integer_comparison::ComparisonBinding,
+        check: &crate::mir::function::integer_comparison_record::ComparisonBinding,
         frame: (crate::mir::BasicBlockId, MirInstruction),
     ) -> Result<(), String> {
         let mut entries = self.borrowed_entry_values.borrow_mut();

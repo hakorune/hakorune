@@ -13,6 +13,7 @@ mod dynamic_v2_aot_metadata_slot;
 mod facts;
 mod fastmem;
 mod function_impl;
+pub(in crate::mir) mod integer_comparison_record;
 mod metadata;
 mod module_impl;
 mod object_definition;

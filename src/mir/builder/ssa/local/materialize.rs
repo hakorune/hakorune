@@ -234,7 +234,7 @@ fn materialize_local_inner_v1(
             .current_function
             .as_ref()
             .and_then(|function| {
-                crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+                crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(
                     function, v,
                 )
             })

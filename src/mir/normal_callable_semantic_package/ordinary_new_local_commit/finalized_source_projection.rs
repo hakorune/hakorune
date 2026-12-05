@@ -305,7 +305,7 @@ impl FinalizedRootSourceHandoffV1 {
                     let finished = project(record.original())?;
                     let coordinate = find_finished_producer(symbol, &finished, function)?;
                     let checked_integer = finished.1.dst_value().is_some_and(|value| {
-                        crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+                        crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(
                             function, value,
                         ).is_some()
                     });

@@ -55,7 +55,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             .current_function
             .as_ref()
             .ok_or_else(missing)?;
-        if !crate::mir::verification::borrowed_integer_comparison::is_original_read(
+        if !crate::mir::function::integer_comparison_record::is_original_read(
             function, tagged, observed,
         ) {
             return Err(missing());
@@ -82,7 +82,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             .ok_or_else(missing)?;
         let frame_binding = state.borrow().fault_frame_binding(function)?;
         let check =
-            crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+            crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(
                 function,
                 completed.value,
             )
