@@ -12009,6 +12009,71 @@
       }
     },
     {
+      "path": "apps/tests/corpus/bool-result/in/forward-distinct-value.hako",
+      "sha256": "b5fdad1bd597b99f0c137851541219fc6054e751e3ccf89c3bcf129f15876889",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 11,
+        "stdout": "Result: 11\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-me-join.hako",
+      "sha256": "e4a4be5f13eb8ee75354b5a53315e425d998b73b9c1c3bbe7b9e0ec5e66140b8",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 10,
+        "stdout": "Result: 10\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-one-arm.hako",
+      "sha256": "265023060c27467984c0787334d7206a5e0f02193805df4e0ee3bc9af1c8a395",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 11,
+        "stdout": "Result: 11\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-other-join.hako",
+      "sha256": "224813c4ea7422c3117a8e144c531d818aaf85dc9a9bf88f92f375d8c836afe5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 10,
+        "stdout": "Result: 10\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/bool-result/in/forward-short-circuit.hako",
+      "sha256": "0c22c4f6374936d5c6a863f19666e908c849e1968ea26e0e5856c19581c064db",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 11,
+        "stdout": "Result: 11\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/bool-result/in/pick-me-fault.hako",
       "sha256": "93571765757497c1ed4fa4bfe62013aeada0bc381902584673b94e52df50a7d7",
       "groups": [

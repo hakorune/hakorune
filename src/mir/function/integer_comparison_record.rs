@@ -35,6 +35,28 @@ impl ComparisonBinding {
             .find(|proof| proof.append.value == result)
     }
 
+    pub(in crate::mir) fn for_source<'a>(
+        function: &'a MirFunction,
+        source: &BorrowedIntegerComparisonSourceV1,
+    ) -> Option<&'a Self> {
+        let mut rows = function.metadata.borrowed_integer_comparisons.iter()
+            .filter(|row| &row.source == source);
+        let row = rows.next()?;
+        rows.next().is_none().then_some(row)
+    }
+
+    /// The writer appends the Normal projection after the Invoke and cleanup.
+    pub(in crate::mir) fn normal_binding_for_source<'a>(
+        function: &'a MirFunction,
+        source: &BorrowedIntegerComparisonSourceV1,
+    ) -> Option<&'a (BasicBlockId, MirInstruction)> {
+        let comparison = Self::for_source(function, source)?;
+        comparison.support.last().filter(|(_, row)| {
+            matches!(row,
+            MirInstruction::InvokeNormalResult { dst, .. } if *dst == comparison.extracted)
+        })
+    }
+
     pub(crate) fn observed(&self) -> ValueId {
         let (lhs, rhs) = self.original_operands();
         if self.source.tagged_on_left() {

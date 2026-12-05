@@ -271,6 +271,27 @@ impl EmittedLexicalCallProjectionV1 {
 }
 
 impl EmittedLexicalCallProjectionV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn check_finished_integer_join_argument(
+        &self,
+        ordinal: u32,
+        source: &crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1,
+        function: &crate::mir::MirFunction,
+        context: CallValidationContextV1<'_>,
+        finishing: &FinishedBindings,
+    ) -> Result<ValueId, String> {
+        let fault = || freeze("borrowed-use/checked-integer-argument-source");
+        let Some(projection @ LexicalCallArgumentProjectionV1::BorrowedRead { read, .. }) =
+            self.prepared.arguments.get(ordinal as usize)
+        else {
+            return Err(fault());
+        };
+        let original = self.original_source();
+        let operand = value(projection, self.call_site().owner(), original, ordinal, source.read(), context)?;
+        let point = read.loan_scalar_join_v1(source.producer())?;
+        point.branch().ok_or_else(fault)?.validate(context, function, Some(finishing))?;
+        Ok(operand)
+    }
+
     /// Borrow the exact physical actuals from this same packet; no formal rebasing.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_received_field_support_v1(
         &self,

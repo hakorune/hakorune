@@ -40,6 +40,7 @@ pub(super) struct FunctionProofProductV1<'targets> {
     pub(super) outcome: FunctionProofOutcomeV1,
     pub(super) source_value_class: Option<super::CallableSourceValueClassV1>,
     pub(super) normal_abi: Option<NormalResultV1>,
+    pub(super) normal_integer_branches: super::NormalIntegerBranchesV1,
     pub(super) call_rows: CallableResultCallRowsV1<'targets>,
 }
 
@@ -89,6 +90,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
                 outcome: FunctionProofOutcomeV1::Exact(BTreeSet::new()),
                 source_value_class: None,
                 normal_abi: None,
+                normal_integer_branches: BTreeMap::new(),
                 call_rows: BTreeMap::new(),
             });
         }
@@ -109,6 +111,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
             ),
             source_value_class: None,
             normal_abi: None,
+            normal_integer_branches: BTreeMap::new(),
             call_rows: BTreeMap::new(),
         });
     }
@@ -122,6 +125,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
     )?;
     let mut returns = Vec::new();
     let mut fatal = None;
+    let mut normal_integer_branches = BTreeMap::new();
     let paths = root_body_paths(declaration.body().len());
     let flow = analyze_statements(
         &mut context,
@@ -129,6 +133,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
         &paths,
         0,
         &mut returns,
+        &mut normal_integer_branches,
         &mut fatal,
     )?;
     // One return proof contributes two independent facts. No second AST walk.
@@ -208,6 +213,11 @@ pub(super) fn prove_function<'targets, 'catalog>(
         outcome,
         source_value_class,
         normal_abi,
+        normal_integer_branches: if body_coverage.unmodeled_expression_flow {
+            BTreeMap::new()
+        } else {
+            normal_integer_branches
+        },
         call_rows: context.into_call_rows(),
     })
 }
@@ -246,6 +256,7 @@ fn analyze_statements(
     paths: &[SourcePathV1],
     loop_depth: usize,
     returns: &mut Vec<ReturnProofV1>,
+    normal_integer_branches: &mut super::NormalIntegerBranchesV1,
     fatal: &mut Option<CallableResultUnavailableReasonV1>,
 ) -> Result<FlowV1, CallableResultCatalogErrorV1> {
     debug_assert_eq!(statements.len(), paths.len());
@@ -334,11 +345,26 @@ fn analyze_statements(
                 else_body,
                 ..
             } => {
-                let condition_proof = context.prove_expression(
-                    condition,
-                    &expr_child_path(statement, path, ExprChildRoleV1::IfCondition),
-                )?;
+                let condition_path = expr_child_path(statement, path, ExprChildRoleV1::IfCondition);
+                let condition_proof = context.prove_expression(condition, &condition_path)?;
                 let (on_true, on_false) = context.condition_environments(condition_proof);
+                if loop_depth == 0 {
+                    let branches = [
+                        on_true.normal_integer_comparisons_v1(),
+                        on_false.normal_integer_comparisons_v1(),
+                    ];
+                    // The outer If consumes its completed condition. A
+                    // comparison on a short-circuit RHS does not by itself
+                    // supply an SSA value across that condition's merge.
+                    let common = branches[0]
+                        .iter()
+                        .filter(|fact| branches[1].contains(fact))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if !common.is_empty() {
+                        normal_integer_branches.insert(path.stmt(), common);
+                    }
+                }
                 context.replace_environment(on_true);
                 let then_paths =
                     body_child_paths(statement, path, BodyChildRoleV1::IfThen, then_body.len());
@@ -348,13 +374,22 @@ fn analyze_statements(
                     &then_paths,
                     loop_depth,
                     returns,
+                    normal_integer_branches,
                     fatal,
                 )?;
                 let else_flow = if let Some(else_body) = else_body {
                     context.replace_environment(on_false);
                     let else_paths =
                         body_child_paths(statement, path, BodyChildRoleV1::IfElse, else_body.len());
-                    analyze_statements(context, else_body, &else_paths, loop_depth, returns, fatal)?
+                    analyze_statements(
+                        context,
+                        else_body,
+                        &else_paths,
+                        loop_depth,
+                        returns,
+                        normal_integer_branches,
+                        fatal,
+                    )?
                 } else {
                     FlowV1::fallthrough(on_false)
                 };
@@ -382,7 +417,14 @@ fn analyze_statements(
                 context.replace_environment(before_condition);
                 let body_paths =
                     body_child_paths(statement, path, BodyChildRoleV1::LoopBody, body.len());
-                let loop_flow = analyze_loop(context, body, &body_paths, returns, fatal)?;
+                let loop_flow = analyze_loop(
+                    context,
+                    body,
+                    &body_paths,
+                    returns,
+                    normal_integer_branches,
+                    fatal,
+                )?;
                 flow.fallthrough = loop_flow.fallthrough;
             }
             ASTNode::Break { .. } if loop_depth != 0 => {
@@ -414,6 +456,7 @@ fn analyze_loop(
     body: &[ASTNode],
     body_paths: &[SourcePathV1],
     returns: &mut Vec<ReturnProofV1>,
+    normal_integer_branches: &mut super::NormalIntegerBranchesV1,
     fatal: &mut Option<CallableResultUnavailableReasonV1>,
 ) -> Result<FlowV1, CallableResultCatalogErrorV1> {
     let entry = context.environment().clone();
@@ -427,7 +470,15 @@ fn analyze_loop(
         let call_rows_before_iteration = context.call_row_state();
         let returns_before_iteration = returns.len();
         context.replace_environment(invariant.clone());
-        let body_flow = analyze_statements(context, body, body_paths, 1, returns, fatal)?;
+        let body_flow = analyze_statements(
+            context,
+            body,
+            body_paths,
+            1,
+            returns,
+            normal_integer_branches,
+            fatal,
+        )?;
         if fatal.is_some() {
             return Ok(FlowV1 {
                 fallthrough: None,

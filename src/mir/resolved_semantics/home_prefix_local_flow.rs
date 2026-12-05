@@ -301,6 +301,70 @@ impl<'source> PrefixLocalFlow<'source> {
         }
     }
 
+    fn normal_edge_comparisons<'a>(
+        &'a self,
+        statement: &'a SourceStmtSiteV1,
+    ) -> impl Iterator<Item = &'a borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1> + 'a
+    {
+        self.input
+            .normal_integer_comparisons_at_v1(statement)
+            .iter()
+            .filter_map(|fact| {
+                let statement = self
+                    .input
+                    .function()
+                    .source_site_inventory()
+                    .containing_statement(&fact.site)?;
+                self.comparison_sources
+                    .get(statement)?
+                    .iter()
+                    .find(|source| {
+                        source.ordinal() == fact.formal
+                            && source.site().site() == &fact.site
+                            && self.has_comparison_prefix(source.site())
+                    })
+            })
+    }
+
+    pub(super) fn apply_normal_integer_edge(&mut self, statement: &SourceStmtSiteV1) {
+        let function = self.input.function();
+        let Some(flow) = function.expression_source().value_flow() else {
+            return;
+        };
+        let checked: BTreeSet<_> = self
+            .normal_edge_comparisons(statement)
+            .map(|source| source.formal())
+            .collect();
+        if checked.is_empty() {
+            return;
+        }
+        let bindings: Vec<_> = checked
+            .into_iter()
+            .filter(|binding| {
+                self.opaque_formals.contains(binding)
+                    && match self.locals.get(binding) {
+                        Some(StoredLocal::Handle(root)) => root == binding,
+                        Some(StoredLocal::TaggedDynamic) => true,
+                        _ => false,
+                    }
+                    && flow
+                        .branch_join(statement, *binding)
+                        .is_some_and(|(_, incoming)| {
+                            incoming.iter().any(|(_, value)| {
+                                flow.alias_entry_origin(*value, |site| function.variable_ref(site))
+                                    == Some(*binding)
+                            })
+                        })
+            })
+            .collect();
+        for binding in bindings {
+            self.store(
+                binding,
+                StoredLocal::Trivial(Some(SourceScalarKind::Integer)),
+            );
+        }
+    }
+
     pub(super) fn has_comparison_prefix(&self, site: &OwnedExprSiteV1) -> bool {
         self.comparison_prefix_homes
             .borrow()

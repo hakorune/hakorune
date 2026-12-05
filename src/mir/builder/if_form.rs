@@ -40,9 +40,19 @@ impl IfConditionMaterializationV1 {
 }
 
 pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
-    fn enter_branch(&mut self, _branch: IfBranchKindV1) -> Result<(), String> { Ok(()) }
-    fn finished_branch(&mut self, _branch: IfBranchKindV1) -> Result<(), String> { Ok(()) }
-    fn completed_merge(&mut self, _builder: &mut MirBuilder,
+    fn enter_branch(&mut self, _branch: IfBranchKindV1) -> Result<(), String> {
+        Ok(())
+    }
+    fn finished_branch(
+        &mut self,
+        _builder: &mut MirBuilder,
+        _branch: IfBranchKindV1,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+    fn completed_merge(
+        &mut self,
+        _builder: &mut MirBuilder,
         _normal_exits: [Option<crate::mir::BasicBlockId>; 2],
     ) -> Result<(), String> { Ok(()) }
     fn before_branches(&mut self, function: &crate::mir::MirFunction,
@@ -187,7 +197,9 @@ impl MirBuilder {
         }
         if let Some(observer) = observer.as_deref_mut() { observer.enter_branch(IfBranchKindV1::Then)?; }
         let then_value_raw = lower_branch(self, IfBranchKindV1::Then)?;
-        if let Some(observer) = observer.as_deref_mut() { observer.finished_branch(IfBranchKindV1::Then)?; }
+        if let Some(observer) = observer.as_deref_mut() {
+            observer.finished_branch(self, IfBranchKindV1::Then)?;
+        }
         let then_exit_block = self.current_block()?;
         let then_reaches_merge = !self.is_current_block_terminated();
         let then_var_map_end = self.function_state.variable_ctx.variable_map.clone();
@@ -225,8 +237,10 @@ impl MirBuilder {
         } else {
             implicit_else(self)?
         };
+        if let Some(observer) = observer.as_deref_mut() {
+            observer.finished_branch(self, IfBranchKindV1::Else)?;
+        }
         let else_var_map_end = self.function_state.variable_ctx.variable_map.clone();
-        if let Some(observer) = observer.as_deref_mut() { observer.finished_branch(IfBranchKindV1::Else)?; }
         let else_exit_block = self.current_block()?;
         let else_reaches_merge = !self.is_current_block_terminated();
         if else_reaches_merge {

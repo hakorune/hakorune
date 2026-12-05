@@ -259,10 +259,10 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
             } else {
                 Box::new([])
             };
-            let origins = source.borrowed_call_entry_origins_v1(packet, actuals, &caller_entry)?;
+            let origins = source.borrowed_call_entry_origins_v1(packet, actuals, caller, &caller_entry)?;
             let formals = origins.iter().filter_map(|(&ordinal, origin)| match *origin {
                 BorrowedCallArgumentOriginV1::Formal { binding, formal } => Some((ordinal, (binding, formal))),
-                BorrowedCallArgumentOriginV1::Rebound { .. } => None,
+                BorrowedCallArgumentOriginV1::Rebound { .. } | BorrowedCallArgumentOriginV1::CheckedNormal { .. } => None,
             }).collect();
             uses.call(caller, (block, index), copies, &caller_entry, &formals)?;
             uses.guarded_call(row.call_site(), caller, (block, index), formals)?;
@@ -285,7 +285,9 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 .ok_or_else(|| fault("borrowed-incoming/coordinate-mismatch"))?;
             corroborate_final_call(published_call.0, *published_call.1, caller, (block, index))?;
             for (ordinal, origin) in origins {
-                if let BorrowedCallArgumentOriginV1::Rebound { producer } = origin {
+                if let BorrowedCallArgumentOriginV1::Rebound { producer }
+                    | BorrowedCallArgumentOriginV1::CheckedNormal { producer } = origin
+                {
                     verify_integer_argument(
                         &FunctionVerificationGeometry::new(caller),
                         published_call.0.args.get(ordinal as usize).copied(),

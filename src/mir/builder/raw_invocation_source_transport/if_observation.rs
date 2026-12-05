@@ -90,10 +90,29 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         self.state.borrow_mut().restore_source_values(baseline);
         Ok(())
     }
-    fn finished_branch(&mut self, branch: crate::mir::builder::if_form::IfBranchKindV1) -> Result<(), String> {
+    fn finished_branch(&mut self, builder: &mut MirBuilder, branch: crate::mir::builder::if_form::IfBranchKindV1) -> Result<(), String> {
         let index = match branch { crate::mir::builder::if_form::IfBranchKindV1::Then => 0,
             crate::mir::builder::if_form::IfBranchKindV1::Else => 1 };
         if self.arms[index].is_some() { return Err("If source value arm observed twice".into()); }
+        use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1;
+        use crate::mir::function::integer_comparison_record::ComparisonBinding;
+
+        for source in &self.sources {
+            let CurrentScalarProducerV1::CheckedInteger(comparison) = &source.incoming()[index].2 else { continue; };
+            let binding = source.binding();
+            let name = &self.slots.iter().find(|(slot, _)| *slot == binding)
+                .ok_or("If checked integer slot missing")?.1;
+            let function = builder.function_state.current_function.as_ref().ok_or("If checked integer function missing")?;
+            let compared = ComparisonBinding::for_source(function, comparison)
+                .ok_or("If checked integer comparison missing")?;
+            let mut state = self.state.borrow_mut();
+            // The source plan already selected this unchanged incoming generation.
+            let original = state.observe_snapshot_binding_v1(
+                self.baseline.as_ref().ok_or("If source value baseline missing")?, binding,
+            ).map_err(|error| error.to_string())?.binding_value().1;
+            state.project_if_normal_integer_v1(binding, original, compared.extracted)?;
+            builder.function_state.variable_ctx.variable_map.insert(name.clone(), compared.extracted);
+        }
         self.arms[index] = Some(self.state.borrow().source_values_snapshot());
         Ok(())
     }

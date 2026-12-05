@@ -19,6 +19,7 @@ pub(in crate::mir) enum FinalizedBorrowedCallPacketV1<'source> {
 pub(in crate::mir) enum BorrowedCallArgumentOriginV1 {
     Formal { binding: BindingRefV1, formal: BindingRefV1 },
     Rebound { producer: ValueId },
+    CheckedNormal { producer: ValueId },
 }
 
 impl<'source> FinalizedBorrowedCallPacketV1<'source> {
@@ -434,21 +435,36 @@ impl FinalizedRootSourceHandoffV1 {
         &self,
         packet: FinalizedBorrowedCallPacketV1<'_>,
         actuals: &[PreparedBorrowedFormalActualV1],
+        caller: &MirFunction,
         caller_entry: &[(u32, BindingRefV1, ValueId)],
     ) -> Result<BTreeMap<u32, BorrowedCallArgumentOriginV1>, String> {
         use crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1 as Source;
-        use BorrowedCallArgumentOriginV1::{Formal, Rebound};
+        use BorrowedCallArgumentOriginV1::{CheckedNormal, Formal, Rebound};
         let call = packet.call_site();
         let mut origins = BTreeMap::new();
         for actual in actuals {
             let origin = match &actual.source {
-                Source::Scalar { binding, .. }
-                    if caller_entry.iter().any(|(_, root, _)| root == binding) =>
-                {
-                    if self.ledger.static_scalar_actual_rebound_v1(call, actual, *binding)? {
-                        Some(Rebound { producer: packet.rebound_operand_v1(actual.ordinal)? })
+                Source::Scalar { binding, .. } => {
+                    if let Some(read) = self.ledger.static_checked_join_actual_v1(call, actual, *binding)? {
+                        let FinalizedBorrowedCallPacketV1::Lexical(packet) = packet else {
+                            return Err(freeze("borrowed-use/checked-integer-argument-source"));
+                        };
+                        let producer = self.ledger.with_finished_projection(call.owner(), |symbol, finishing| {
+                            if symbol != caller.signature.name {
+                                return Err(freeze("borrowed-use/checked-integer-argument-source"));
+                            }
+                            packet.check_finished_integer_join_argument(actual.ordinal, read, caller,
+                                CallValidationContextV1::Finalized(self), finishing)
+                        })?;
+                        Some(CheckedNormal { producer })
+                    } else if caller_entry.iter().any(|(_, root, _)| root == binding) {
+                        if self.ledger.static_scalar_actual_rebound_v1(call, actual, *binding)? {
+                            Some(Rebound { producer: packet.rebound_operand_v1(actual.ordinal)? })
+                        } else {
+                            Some(Formal { binding: *binding, formal: *binding })
+                        }
                     } else {
-                        Some(Formal { binding: *binding, formal: *binding })
+                        None
                     }
                 }
                 Source::DeclaredFormal { root, .. }

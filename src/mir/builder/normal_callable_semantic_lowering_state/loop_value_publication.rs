@@ -111,6 +111,18 @@ impl CallableSemanticLoweringState {
     ) {
         self.values = snapshot;
     }
+    pub(in crate::mir::builder) fn project_if_normal_integer_v1(
+        &mut self,
+        binding: BindingRefV1,
+        expected: ValueId,
+        scalar: ValueId,
+    ) -> Result<(), String> {
+        if binding.owner() != self.owner || self.values.get(&binding) != Some(&expected) {
+            return Err("If checked integer source binding changed".into());
+        }
+        self.values.insert(binding, scalar);
+        Ok(())
+    }
     pub(in crate::mir::builder) fn attach_branch_scalar_phi_v1(&mut self,
         observed: Rc<crate::mir::normal_callable_semantic_package::BranchScalarPhiObservationV1>,
     ) -> Result<(), String> {

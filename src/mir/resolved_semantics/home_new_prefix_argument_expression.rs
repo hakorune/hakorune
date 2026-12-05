@@ -155,6 +155,7 @@ pub(super) fn observe<E>(
             locals,
             port,
         )?;
+        let read = locals.current_scalar_read_v1(&actual.site, local_calls);
         let source = if let Some(holder) = append_holder.as_ref() {
             let appended = port(
                 call_site,
@@ -172,13 +173,14 @@ pub(super) fn observe<E>(
                     BorrowedCallActualRequestV1::ArgumentExpressionSource(
                         input,
                         actual.ordinal,
+                        read.as_ref(),
                     ),
                 )?
             }
         } else {
             port(
                 call_site,
-                BorrowedCallActualRequestV1::ArgumentExpressionSource(input, actual.ordinal),
+                BorrowedCallActualRequestV1::ArgumentExpressionSource(input, actual.ordinal, read.as_ref()),
             )?
         };
         let Some(BorrowedCallArgumentsV1::ArgumentExpressionSource(loan)) = source else {

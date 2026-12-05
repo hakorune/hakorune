@@ -21,6 +21,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
     ArgumentExpressionSource(
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
         u32,
+        Option<&'a super::CurrentScalarReadV1>,
     ),
     /// Exact Dynamic carrier result used as the candidate of this named
     /// append-only Array. It grants no other argument destination.

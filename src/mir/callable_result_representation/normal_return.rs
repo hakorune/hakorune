@@ -1,6 +1,6 @@
 //! Value and acquisition at a Normal return, independent of the original
 //! prospective i64-argument obligations used by static preflight.
-use crate::mir::resolved_semantics::SourceStmtSiteV1;
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceStmtSiteV1};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -48,3 +48,13 @@ pub(super) fn combine_exits_v1(
         exits.iter().cloned().collect(),
     )))
 }
+
+/// The original comparison which must have completed on the given Normal edge.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct NormalIntegerComparisonV1 {
+    pub(crate) formal: u32,
+    pub(crate) site: SourceExprSiteV1,
+}
+
+pub(crate) type NormalIntegerBranchesV1 =
+    BTreeMap<SourceStmtSiteV1, Vec<NormalIntegerComparisonV1>>;

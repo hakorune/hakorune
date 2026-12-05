@@ -19,6 +19,7 @@ pub(super) struct StaticInputFinishV1 {
     pub(super) source: Rc<StaticIncomingSourceV1>,
     pub(super) completion: Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
     pub(super) evidence: StaticInputEvidenceV1,
+    original_observation: Option<Box<PreparedBorrowedCallActualsV1>>,
     pub(super) text_result: Option<
         crate::mir::normal_callable_semantic_package::result_contract::CompletedCallResultSourceV1,
     >,
@@ -27,7 +28,6 @@ pub(super) struct StaticInputFinishV1 {
 pub(super) enum StaticInputEvidenceV1 {
     Numeric(super::static_numeric_evidence::StaticScalarActualV1),
     Qualified {
-        snapshot: Box<PreparedBorrowedCallActualsV1>,
         /// `None` when the callee has no borrowed formal: every formal is an i64 actual (K21).
         uses: Option<Rc<super::super::borrowed_formal_uses::OriginalFormalUseSourceV1>>,
         domains: Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]>,
@@ -39,16 +39,14 @@ impl PartialEq for StaticInputEvidenceV1 {
             (Self::Numeric(a), Self::Numeric(b)) => a == b,
             (
                 Self::Qualified {
-                    snapshot: a,
                     uses: au,
                     domains: ad,
                 },
                 Self::Qualified {
-                    snapshot: b,
                     uses: bu,
                     domains: bd,
                 },
-            ) => a == b && au.as_ref().map(Rc::as_ptr) == bu.as_ref().map(Rc::as_ptr) && ad == bd,
+            ) => au.as_ref().map(Rc::as_ptr) == bu.as_ref().map(Rc::as_ptr) && ad == bd,
             _ => false,
         }
     }
@@ -59,6 +57,7 @@ impl PartialEq for StaticInputFinishV1 {
         Rc::ptr_eq(&self.source, &other.source)
             && Rc::ptr_eq(&self.completion, &other.completion)
             && self.evidence == other.evidence
+            && self.original_observation == other.original_observation
             && self.text_result == other.text_result
     }
 }
@@ -79,6 +78,11 @@ impl StaticInputFinishV1 {
                 source: Rc::clone(source),
                 completion: Rc::clone(completion),
                 evidence,
+                original_observation: matches!(
+                    snapshot.phase,
+                    BorrowedCallActualEvidencePhaseV1::SourceStatic(_)
+                )
+                .then(|| Box::new(snapshot.clone())),
                 text_result,
             }),
             opaque_actuals: actuals,
@@ -103,10 +107,16 @@ impl StaticInputFinishV1 {
     }
 
     pub(super) fn source_snapshot_v1(&self) -> Option<&PreparedBorrowedCallActualsV1> {
-        match &self.evidence {
-            StaticInputEvidenceV1::Qualified { snapshot, .. } => Some(snapshot),
-            _ => None,
+        if matches!(self.evidence, StaticInputEvidenceV1::Qualified { .. }) {
+            self.original_observation_v1()
+        } else {
+            None
         }
+    }
+
+    /// Retain the same original ordinal observation for both finished input protocols.
+    pub(super) fn original_observation_v1(&self) -> Option<&PreparedBorrowedCallActualsV1> {
+        self.original_observation.as_deref()
     }
 }
 
@@ -326,7 +336,6 @@ impl OrdinaryNewClaimLedgerV1 {
                             completion,
                             snapshot,
                             StaticInputEvidenceV1::Qualified {
-                                snapshot: Box::new(snapshot.clone()),
                                 uses: uses.clone(),
                                 domains: domains.clone(),
                             },

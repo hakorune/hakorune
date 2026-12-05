@@ -1,6 +1,24 @@
 //! Original argument source loans and purpose-specific reads.
 use super::*;
 
+use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1;
+
+fn checked_join_argument_v1(
+    transport: Option<&[StaticArgumentTransportV1]>,
+    candidate: &BorrowedCallActualCandidateV1,
+    read: Option<&CurrentScalarReadV1>,
+) -> bool {
+    transport.and_then(|rows| rows.get(candidate.ordinal as usize))
+        == Some(&StaticArgumentTransportV1::I64)
+        && read.is_some_and(|read| {
+            read.has_checked_integer_join()
+                && read.read() == &candidate.site
+                && matches!(candidate.value,
+                    BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
+                        if binding == read.binding())
+        })
+}
+
 /// Select the evaluator's I64 result requirement from the original formal or
 /// from the actual's own reaching values. The latter proves an expression
 /// class only. The caller prefix and the whole callee transport still need
@@ -10,6 +28,7 @@ fn argument_expression_requires_i64_v1(
     formal: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1,
     candidate: &BorrowedCallActualCandidateV1,
     plan: &ExpressionSourcePlanV1,
+    checked_join: bool,
 ) -> bool {
     use crate::mir::resolved_semantics::ResolvedLexicalRefV1;
     use crate::mir::resolved_value_profile::{
@@ -30,7 +49,7 @@ fn argument_expression_requires_i64_v1(
     {
         return false;
     }
-    prepared.source_value_sum_v1(formal.binding).is_some_and(|sum| sum.signed_only())
+    checked_join || prepared.source_value_sum_v1(formal.binding).is_some_and(|sum| sum.signed_only())
         || project_expression_class_v1(plan, |index| {
             let node = &plan.nodes()[index];
             let Node::Reference(ResolvedLexicalRefV1::Local(binding)) = node.source() else {
@@ -53,7 +72,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_argument_expression
     site: &OwnedExprSiteV1,
     ordinal: u32,
 ) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
-    lend_argument_source_inner_v1(prepared, pending, Some(contracts), site, ordinal)
+    lend_argument_source_inner_v1(prepared, pending, Some(contracts), site, ordinal, None)
 }
 pub(super) fn lend_argument_source_inner_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
@@ -61,8 +80,9 @@ pub(super) fn lend_argument_source_inner_v1(
     contracts: Option<&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1>,
     site: &OwnedExprSiteV1,
     ordinal: u32,
+    read: Option<&CurrentScalarReadV1>,
 ) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
-    lend_argument_source_inner_for_array_v1(prepared, pending, contracts, site, ordinal, None, &[])
+    lend_argument_source_inner_for_array_v1(prepared, pending, contracts, site, ordinal, None, &[], read)
 }
 fn lend_argument_source_inner_for_array_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
@@ -74,6 +94,7 @@ fn lend_argument_source_inner_for_array_v1(
         crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
     >,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    read: Option<&CurrentScalarReadV1>,
 ) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
     let rows = pending
         .get(site)
@@ -139,7 +160,8 @@ fn lend_argument_source_inner_for_array_v1(
         .formals
         .get(ordinal as usize)
         .ok_or_else(|| freeze("borrowed-static/argument-formal"))?;
-    let i64_result = argument_expression_requires_i64_v1(prepared, formal, candidate, plan);
+    let checked_join = checked_join_argument_v1(identity.transport, candidate, read);
+    let i64_result = argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join);
     Ok(Some(ArgumentExpressionSourceLoanV1 {
         plan: Rc::clone(plan),
         result: if i64_result { ArgumentExpressionResultV1::I64 } else { ArgumentExpressionResultV1::Text },
@@ -301,6 +323,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
     ordinal: u32,
+    read: Option<&CurrentScalarReadV1>,
 ) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
     if input.owner() != site.owner() {
         return Err(freeze("borrowed-static/core-source-identity"));
@@ -355,7 +378,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     {
         return lend_argument_expression_source_v1(prepared, pending, contracts, site, ordinal);
     }
-    if argument_expression_requires_i64_v1(prepared, formal, candidate, plan) {
+    let checked_join = checked_join_argument_v1(identity.transport, candidate, read);
+    let i64_result = argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join);
+    if i64_result {
         let eligible = match crate::mir::resolved_semantics::home_new_prefix::borrowed_actual_source_atom_v1(input, arg.site()) {
             Some(BorrowedCallActualValueV1::Expression) => true,
             Some(BorrowedCallActualValueV1::Binding(_)) => matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle),
@@ -374,7 +399,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
         if !eligible {
             return Ok(None);
         }
-        return lend_argument_expression_source_v1(prepared, pending, contracts, site, ordinal);
+        return lend_argument_source_inner_v1(prepared, pending, Some(contracts), site, ordinal, read);
     }
     if let Some(core) =
         prepared.ordinary_core_source_v1(&OwnedExprSiteV1::new(site.owner(), arg.site().clone()))

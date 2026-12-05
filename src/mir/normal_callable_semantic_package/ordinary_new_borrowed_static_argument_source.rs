@@ -210,6 +210,7 @@ impl ArgumentExpressionSourceLoanV1 {
 struct ArgumentSourceIdentityRefV1<'a> {
     source: super::super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1<'a>,
     candidates: &'a [BorrowedCallActualCandidateV1],
+    transport: Option<&'a [StaticArgumentTransportV1]>,
     slots: &'a BTreeMap<u32, ArgumentExpressionV1>,
     formals: &'a [crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1],
 }
@@ -253,6 +254,7 @@ fn argument_source_identity_v1<'a>(
             Ok(Some(ArgumentSourceIdentityRefV1 {
                 source: Loan::Static(&identity.source),
                 candidates: &identity.candidates,
+                transport: Some(&identity.argument_transport),
                 slots: &identity.argument_sources,
                 formals: identity.source.parameters(),
             }))
@@ -276,6 +278,7 @@ fn argument_source_identity_v1<'a>(
             Ok(Some(ArgumentSourceIdentityRefV1 {
                 source: Loan::Instance(&identity.source),
                 candidates: &identity.candidates,
+                transport: None,
                 slots: &identity.argument_sources,
                 formals: &contract.parameters,
             }))
@@ -304,6 +307,7 @@ fn argument_source_identity_v1<'a>(
             Ok(Some(ArgumentSourceIdentityRefV1 {
                 source: Loan::Instance(&identity.source),
                 candidates: &identity.candidates,
+                transport: None,
                 slots: &identity.argument_sources,
                 formals: &contract.parameters,
             }))
@@ -488,12 +492,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 freeze("argument-expression/frame-missing")
             ));
         };
-        let source = lend_argument_expression_source_v1(
+        let source = lend_argument_source_inner_v1(
             prepared,
             &self.borrowed_formal_actuals,
-            contracts,
+            Some(contracts),
             call,
             ordinal,
+            lifecycle::frame_checked_join_read(retained),
         )?
         .ok_or_else(|| freeze("argument-expression/source-missing"))?;
         let frame = self

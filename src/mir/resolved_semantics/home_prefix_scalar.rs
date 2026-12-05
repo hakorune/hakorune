@@ -21,6 +21,7 @@ pub(crate) enum SourceScalarKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CurrentScalarProducerV1 {
     SignedEntry(BindingRefV1),
+    CheckedInteger(borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1),
     Integer {
         site: SourceExprSiteV1,
         binding: BindingRefV1,
@@ -132,6 +133,13 @@ impl PartialEq for CurrentScalarReadV1 {
 }
 impl Eq for CurrentScalarReadV1 {}
 impl CurrentScalarReadV1 {
+    pub(crate) fn has_checked_integer_join(&self) -> bool {
+        matches!(self.producer(), CurrentScalarProducerV1::BranchNormal(join)
+            if join.corroborates_original()
+                && join.incoming().iter().any(|(_, _, producer)|
+                    matches!(producer, CurrentScalarProducerV1::CheckedInteger(_))))
+    }
+
     /// Borrow the SAME original point for the independent source SUM solver.
     pub(crate) fn point_for_original_flow_v1(
         &self,
@@ -339,12 +347,24 @@ impl PrefixLocalFlow<'_> {
                         {
                             return None;
                         }
+                        let statement = SourceStmtSiteV1::from_node(site.node().clone());
                         let inputs = incoming
                             .iter()
                             .map(|(edge, value)| {
-                                let (_, producer) = self.scalar_producer_with_path_v1(
-                                    *original, *value, calls, path, completed,
-                                )?;
+                                let producer = self
+                                    .scalar_producer_with_path_v1(
+                                        *original, *value, calls, path, completed,
+                                    )
+                                    .map(|(_, producer)| producer)
+                                    .or_else(|| {
+                                        let formal = flow.alias_entry_origin(*value, |at| {
+                                            function.variable_ref(at)
+                                        })?;
+                                        self.normal_edge_comparisons(&statement)
+                                            .find(|source| source.formal() == formal)
+                                            .cloned()
+                                            .map(CurrentScalarProducerV1::CheckedInteger)
+                                    })?;
                                 Some((edge.clone(), *value, producer))
                             })
                             .collect::<Option<Vec<_>>>()?;
@@ -352,7 +372,7 @@ impl PrefixLocalFlow<'_> {
                             flow: Arc::clone(flow),
                             value: origin,
                             binding: *original,
-                            site: SourceStmtSiteV1::from_node(site.node().clone()),
+                            site: statement,
                             incoming: inputs.into_boxed_slice(),
                         });
                         if !basis.corroborates_original() {

@@ -33,7 +33,9 @@ pub(in super::super) fn initializer_value(
         Producer::Initializer(frame) => {
             Some(context.with_original_initializer_v1(frame, |packet| Ok(packet.value()))?)
         }
-        Producer::SignedEntry(_) => return Err(freeze("expression/scalar-entry-not-initializer")),
+        Producer::SignedEntry(_) | Producer::CheckedInteger(_) => {
+            return Err(freeze("expression/scalar-entry-not-initializer"));
+        }
         Producer::BranchNormal(_) => return Err(freeze("expression/scalar-producer-kind")),
         Producer::BindingRebind(_) => {
             return Err(freeze("expression/scalar-rebind-not-initializer"))

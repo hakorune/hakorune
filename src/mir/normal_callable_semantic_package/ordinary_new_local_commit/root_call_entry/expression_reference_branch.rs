@@ -504,7 +504,25 @@ pub(super) fn validate_scalar_binding_observation_with_branches_v1(
     branches: &mut impl FnMut(&std::rc::Rc<BranchScalarPhiObservationV1>) -> Result<(), String>,
 ) -> Result<(), String> {
     validate_entry_layout(binding, source, producer, context, function)?;
-    validate_scalar_origin(binding, source, read, producer, context)?;
+    if let Producer::CheckedInteger(source) = source {
+        let (block, instruction) =
+            crate::mir::function::integer_comparison_record::ComparisonBinding::normal_binding_for_source(
+                function, source,
+            )
+            .ok_or_else(|| freeze("expression/checked-integer-comparison"))?;
+        let block = *block;
+        let value = read
+            .value_for(binding.owner(), binding)
+            .map_err(|error| error.to_string())?;
+        if source.site().owner() != binding.owner()
+            || instruction.dst_value() != Some(value)
+            || !matches!(producer, ReferenceProducerV1::Definition((at, row)) if *at == block && row == instruction)
+        {
+            return Err(freeze("expression/checked-integer-origin"));
+        }
+    } else {
+        validate_scalar_origin(binding, source, read, producer, context)?;
+    }
     let finite_initializer_entry = matches!((source, producer),
         (Producer::Initializer(frame), ReferenceProducerV1::Entry(_))
             if matches!(frame.evaluation().references().get(&0), Some(Reference::FiniteEntry { .. })));

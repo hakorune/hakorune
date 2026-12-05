@@ -177,6 +177,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
                     BorrowedCallActualRequestV1::ArgumentExpressionSource(
                         input,
                         argument.ordinal(),
+                        locals.current_scalar_read_v1(argument.site(), calls).as_ref(),
                     ),
                 )? {
                     // Text arguments retain the checked evaluation even for a

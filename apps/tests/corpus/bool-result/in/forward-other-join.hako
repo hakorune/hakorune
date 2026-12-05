@@ -1,0 +1,22 @@
+static box Target {
+  consume(n) {
+    if n < 0 { return 1 }
+    if n < 3 { return 3 }
+    return 7
+  }
+}
+static box Main {
+  clamp(p) {
+    if p < 0 { p = 0 }
+    return Target.consume(p)
+  }
+  forward(p) {
+    return me.clamp(p)
+  }
+  invalid_input() {
+    return me.forward(false)
+  }
+  main() {
+    return me.forward(-3) + me.forward(4)
+  }
+}

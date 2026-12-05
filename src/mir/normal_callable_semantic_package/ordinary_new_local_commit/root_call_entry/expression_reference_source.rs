@@ -38,6 +38,7 @@ pub(super) fn prepare_scalar_binding_producer(
                                         Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::Original(read)) =>
                                             match read.producer() {
                                                 Producer::SignedEntry(formal) => format!("SignedEntry({formal:?})"),
+                                                Producer::CheckedInteger(_) => "CheckedInteger".to_owned(),
                                                 Producer::Initializer(_) => "Initializer".to_owned(),
                                                 Producer::Operation(_) => "Operation".to_owned(),
                                                 Producer::Integer { value, .. } => format!("Integer({value})"),
@@ -76,6 +77,15 @@ pub(super) fn prepare_scalar_binding_producer(
             }
             Ok(packet.root_producer().clone())
         })?,
+        Producer::CheckedInteger(source) => {
+            let (block, instruction) =
+                crate::mir::function::integer_comparison_record::ComparisonBinding::normal_binding_for_source(
+                    function, source,
+                )
+                .ok_or_else(|| freeze("expression/checked-integer-comparison"))?;
+            let block = *block;
+            ReferenceProducerV1::Definition((block, instruction.clone()))
+        }
         Producer::SignedEntry(formal) => {
             let (ordinal, _, _, _) = signed_entry_layout(binding, *formal, context)?;
             let value = *function

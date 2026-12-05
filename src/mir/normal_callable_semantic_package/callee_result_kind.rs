@@ -8,7 +8,8 @@ use super::ordinary_new_coseal::result_class_claim::{OrdinaryNewResultClassClaim
 use super::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::builder::{CanonicalSameModuleCallableKeyV1 as Key, SelectedNormalCallableKeyV1};
 use crate::mir::callable_result_representation::{
-    NormalCarrierResultPlanV1, VerifiedCallableResultDispositionV1 as StaticEvidence,
+    NormalCarrierResultPlanV1, NormalIntegerBranchesV1,
+    VerifiedCallableResultDispositionV1 as StaticEvidence,
 };
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
@@ -108,6 +109,7 @@ pub(super) struct CalleeResultKindCatalogV1 {
     static_rows: BTreeMap<Key, StaticEvidence>,
     static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>,
     normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
+    normal_integer_branches: BTreeMap<Key, NormalIntegerBranchesV1>,
     resolved: OnceCell<BTreeMap<Key, ResultRowV1>>,
 }
 impl CalleeResultKindCatalogV1 {
@@ -115,11 +117,22 @@ impl CalleeResultKindCatalogV1 {
         static_rows: BTreeMap<Key, StaticEvidence>,
         static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>,
         normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
+        normal_integer_branches: BTreeMap<Key, NormalIntegerBranchesV1>,
     ) -> Self {
-        Self { static_rows, static_value_classes, normal_results, resolved: OnceCell::new() }
+        Self {
+            static_rows,
+            static_value_classes,
+            normal_results,
+            normal_integer_branches,
+            resolved: OnceCell::new(),
+        }
     }
     pub(super) fn normal_result_abi(&self, key: &Key) -> Option<&NormalCarrierResultPlanV1> {
         self.normal_results.get(key)
+    }
+
+    pub(super) fn normal_integer_branches_v1(&self, key: &Key) -> Option<&NormalIntegerBranchesV1> {
+        self.normal_integer_branches.get(key)
     }
 
     fn source_kind(&self, key: &Key) -> Option<CalleeResultKindV1> {

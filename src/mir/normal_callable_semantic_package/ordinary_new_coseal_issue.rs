@@ -343,7 +343,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     );
                 let normal_result = static_caller_key.as_ref()
                     .and_then(|key| static_call_claims.result_catalog().normal_result_abi(key));
-                let input = input.with_normal_result(normal_result);
+                let normal_integer_branches = static_caller_key.as_ref()
+                    .and_then(|key| static_call_claims.result_catalog().normal_integer_branches_v1(key));
+                let input = input.with_normal_result(normal_result, normal_integer_branches);
                 requests.require(
                     ScanRequestV1::OwnedReturn,
                     normal_result.is_some(),

@@ -165,6 +165,7 @@ fn producer_is_covered_in_query(
                     CurrentScalarProducerV1::FieldRead(source) => {
                         return port.covered.contains(source.statement_v1())
                     }
+                    CurrentScalarProducerV1::CheckedInteger(_) => return false,
                     CurrentScalarProducerV1::Integer { .. }
                     | CurrentScalarProducerV1::SignedEntry(_)
                     | CurrentScalarProducerV1::LoopHeader(_) => return true,
