@@ -318,6 +318,14 @@ for row in "${CASES[@]}"; do
   run_case "$name" "$app" "$expected_rc" "$expected_line" "$flag" "$profile" || exit 1
   ran=$((ran + 1))
 done
+if [ -z "$ONLY_CASE" ] || [ "$ONLY_CASE" = dynamic_carrier_materialization ]; then
+  if ! timeout "$RUN_TIMEOUT_SECS" python3 "$HAKO_ROOT/lang/c-abi/tests/published_lifecycle_v4_materialization_test.py" \
+      "$NYRT_DIR/libnyash_lifecycle_kernel.a"; then
+    test_fail "$SMOKE_NAME: carrier acquisition wire contract failed"
+    exit 1
+  fi
+  ran=$((ran + 1))
+fi
 if [ "$ran" -eq 0 ]; then
   test_fail "$SMOKE_NAME: unknown case: $ONLY_CASE"
   exit 2
