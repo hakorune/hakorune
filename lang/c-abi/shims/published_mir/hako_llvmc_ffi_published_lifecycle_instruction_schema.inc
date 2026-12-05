@@ -1,3 +1,11 @@
+/* Scalar acquisition keeps the existing checked runtime tag numbers. */
+static int hako_physical_materialization_scalar_tag(yyjson_val* scalar) {
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "null")) return 0;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "i64")) return 1;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "bool")) return 2;
+  return -1;
+}
+
 static int hako_physical_counted_kind(const char* kind) {
   return kind && (!strcmp(kind, "counted_box_retain") || !strcmp(kind, "counted_box_release"));
 }
@@ -255,6 +263,19 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         hako_physical_u32(yyjson_obj_get(operation, "carrier"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
         hako_physical_u64(yyjson_obj_get(operation, "site"), NULL);
+  }
+  if (!strcmp(kind, "dynamic_materialize_borrowed")) {
+    yyjson_val* scalar = yyjson_obj_get(operation, "scalar");
+    if (scalar) {
+      static const char* const keys[] = {"kind", "scalar", "site"};
+      static const char* const scalar_keys[] = {"kind", "value"};
+      return !native && hako_physical_exact_keys(operation, keys, 3) &&
+          hako_physical_exact_keys(scalar, scalar_keys, 2) &&
+          hako_physical_materialization_scalar_tag(scalar) >= 0 &&
+          hako_physical_u32(yyjson_obj_get(scalar, "value"), &value) &&
+          hako_physical_value_available_at(function, value, block, index) &&
+          hako_physical_u64(yyjson_obj_get(operation, "site"), NULL);
+    }
   }
   if (!strcmp(kind, "dynamic_borrowed_integer") || !strcmp(kind, "dynamic_materialize_borrowed")) {
     static const char* const keys[] = {"kind", "tagged", "site"};

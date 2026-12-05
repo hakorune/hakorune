@@ -63,7 +63,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     return Err(freeze("expression/return-carrier-origin"));
                 };
                 if !matches!(&invoke.1, MirInstruction::Invoke {
-                    operation: InvokeOperation::DynamicMaterializeBorrowed { tagged: bound }, normal_landing, ..
+                    operation: InvokeOperation::DynamicMaterializeBorrowed { operand: crate::mir::instruction::DynamicMaterializationOperandV1::Tagged(bound) }, normal_landing, ..
                 } if bound == tagged && *normal_landing == normal.0)
                     || normal.1 != (MirInstruction::InvokeNormalResult { invoke_block: invoke.0, dst: value })
                     || !self.original.contains(invoke) || !self.original.contains(normal)

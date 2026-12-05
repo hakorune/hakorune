@@ -194,3 +194,13 @@ Null records existing TypeError reason 302 on this Call's Fault edge, without
 entering the callee. A nullable receiver with `take` parameters stays refused:
 pre-entry argument cleanup cannot be delegated to a callee that was not entered.
 No schema key, descriptor or opcode is added by this receiver check.
+
+### Dynamic result acquisition
+
+`dynamic_materialize_borrowed` accepts exactly one operand alongside `kind`
+and `site`. The existing `tagged` operand names the original borrowed formal.
+The additional `scalar` operand has exactly two keys, `kind` and `value`, with
+`value` naming an available SSA definition and `kind` equal to `i64`, `bool`,
+or `null`. Scalar null requires a `const_null` definition. The selected
+consumer checks the definition before mapping it to the existing runtime
+tag and payload. Both forms publish one owned carrier only on Normal.

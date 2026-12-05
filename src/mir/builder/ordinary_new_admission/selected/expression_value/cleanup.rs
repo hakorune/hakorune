@@ -325,7 +325,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_car
     let (value, _, pair) = emit_scalar_operation_with_pending_v1(
         builder,
         &mut RawRootGraphWriterV1,
-        InvokeOperation::DynamicMaterializeBorrowed { tagged: *tagged },
+        InvokeOperation::DynamicMaterializeBorrowed { operand: crate::mir::instruction::DynamicMaterializationOperandV1::Tagged(*tagged) },
         expression.body.required_fault_frame_v1()?,
         &pending,
         &mut expression.body.bindings,

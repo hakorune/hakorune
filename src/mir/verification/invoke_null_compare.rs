@@ -50,7 +50,7 @@ fn definition<'a>(
         .map(|(block, _, row)| (block, row))
 }
 
-fn direct_null(function: &super::FunctionVerificationGeometry<'_>, value: ValueId) -> bool {
+pub(super) fn direct_null(function: &super::FunctionVerificationGeometry<'_>, value: ValueId) -> bool {
     matches!(
         definition(function, value),
         Some((

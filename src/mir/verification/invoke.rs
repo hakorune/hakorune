@@ -5,6 +5,9 @@ use super::cfg;
 use super::geometry::{FunctionVerificationGeometry, ModuleGeometry};
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 
+#[path = "invoke_dynamic_materialization.rs"]
+mod dynamic_materialization;
+
 #[path = "invoke_borrowed_calls.rs"]
 mod borrowed_calls;
 pub(in crate::mir) use borrowed_calls::requires_dynamic_field_source_uses;
@@ -469,6 +472,7 @@ fn check_function_inner(
             if *normal_landing == function.entry_block || normal_landing == id {
                 errors.push(error(*id, "normal-landing-before-invocation"));
             }
+            errors.extend(dynamic_materialization::check(function, *id, operation));
             if let InvokeOperation::Birth(call) = operation {
                 if call.key.namespace()
                     != hakorune_mir_defs::SameModuleCallableNamespaceV1::BirthConstructor

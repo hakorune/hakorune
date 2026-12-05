@@ -225,6 +225,22 @@ static int lv4_string_indexed_integer_operand(hako_lv4_function_index* fn,
       value->kind == LV4_TAGGED && lv4_borrowed_tagged_formal(fn, value);
 }
 
+/* Admission checks the indexed producer independently of the schema. */
+static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* op) {
+  yyjson_val* scalar = yyjson_obj_get(op, "scalar");
+  if (!scalar) {
+    yyjson_val* origin = lv4_borrowed_formal_parameter(fn,
+        lv4_index_value(fn, lv4_u(op, "tagged")));
+    return origin && hako_physical_input_domain(origin);
+  }
+  hako_lv4_value* value = lv4_index_value(fn, lv4_u(scalar, "value"));
+  int tag = hako_physical_materialization_scalar_tag(scalar);
+  return value && ((tag == 1 && value->kind == LV4_I64) ||
+      (tag == 2 && value->kind == LV4_BOOL) ||
+      (tag == 0 && value->kind == LV4_HANDLE &&
+       lv4_is(value->instruction, "op", "const_null")));
+}
+
 static int lv4_dynamic_invoke_operands_live(const hako_lv4_input* in,
     hako_lv4_function_index* fn, yyjson_val* op, const hako_lv4_state* state);
 

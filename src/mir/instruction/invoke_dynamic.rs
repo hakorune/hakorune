@@ -7,6 +7,30 @@ use crate::mir::ValueId;
 
 pub use hakorune_mir_ir::DynamicInvocationOperandV1;
 
+/// Input to the existing checked carrier acquisition. Scalar forms name
+/// the SSA definition whose language kind must survive the acquisition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DynamicMaterializationOperandV1 {
+    Tagged(ValueId),
+    I64(ValueId),
+    Bool(ValueId),
+    Null(ValueId),
+}
+
+impl DynamicMaterializationOperandV1 {
+    pub(crate) fn value(&self) -> ValueId {
+        match self {
+            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value) => *value,
+        }
+    }
+
+    pub(super) fn rewrite_value(&mut self, rewrite: impl FnOnce(&mut ValueId)) {
+        match self {
+            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value) => rewrite(value),
+        }
+    }
+}
+
 /// A selector and ordered actuals retained from one admitted source call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DynamicInvocationOperationV1 {
