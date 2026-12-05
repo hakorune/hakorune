@@ -342,7 +342,23 @@ pub(super) fn construct_borrowed_call_actuals_v1(
             }
         })
         .collect::<Result<Vec<_>, String>>()?;
+    let static_executable_arguments: Box<[_]> = if matches!(
+        &incoming_row.source,
+        super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(_)
+    ) {
+        ordered_arguments
+            .iter()
+            .enumerate()
+            .map(|(index, argument)| {
+                let actual = rows.iter().find(|row| row.ordinal as usize == index);
+                model::StaticExecutableArgumentV1::issue(prepared, argument, actual)
+            })
+            .collect()
+    } else {
+        Box::new([])
+    };
     Ok(Some(PreparedBorrowedCallActualsV1 {
+        static_executable_arguments,
         phase: BorrowedCallActualEvidencePhaseV1::Executable,
         opaque_actuals: rows.into_boxed_slice(),
         ordered_arguments: ordered_arguments.into_boxed_slice(),

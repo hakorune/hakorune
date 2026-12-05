@@ -34,7 +34,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
             assert!(std::sync::Arc::ptr_eq(receipt.unwrap().source().source(), method));
             assert!(Rc::ptr_eq(receipt.unwrap().operands(), ingress.closed_core_source_v1(&site).unwrap()));
             assert!(Rc::ptr_eq(&identity.core_arguments[&0], receipt.unwrap()));
-            assert_eq!(identity.integer_evidence.as_ref(), [false]);
+            assert_eq!(identity.argument_transport.as_ref(), [StaticArgumentTransportV1::Unproved]);
             let plan = &identity.argument_sources[&0];
             assert!(matches!(plan.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, statement }
                 if std::sync::Arc::ptr_eq(call, original.method_source())
@@ -80,7 +80,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
                     3 => { identity.argument_sources.insert(1, Rc::clone(plan).into()); }
                     4 => { identity.core_arguments.insert(0, crate::mir::normal_callable_semantic_package::core_method_source::issue_ordinary_core_source_v1(input, receipt.unwrap().operands()).unwrap()); }
                     5 => { identity.candidates[0].ordinal = 1; }
-                    6 => { identity.integer_evidence[0] = true; }
+                    6 => { identity.argument_transport[0] = StaticArgumentTransportV1::I64; }
                     _ => unreachable!(),
                 }
                 let pending = BTreeMap::from([(original.call_site().clone(), Ok(drift))]);

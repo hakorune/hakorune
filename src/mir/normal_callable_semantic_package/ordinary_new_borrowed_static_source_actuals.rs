@@ -39,7 +39,7 @@ pub(in crate::mir::normal_callable_semantic_package) use initializer_source::{
 pub(super) struct StaticSourceActualIdentityV1 {
     pub(super) source: Rc<StaticIncomingSourceV1>,
     pub(super) candidates: Box<[BorrowedCallActualCandidateV1]>,
-    pub(super) integer_evidence: Box<[bool]>,
+    pub(super) argument_transport: Box<[StaticArgumentTransportV1]>,
     pub(super) argument_sources: BTreeMap<u32, ArgumentExpressionV1>,
     pub(super) core_arguments: BTreeMap<u32, Rc<crate::mir::normal_callable_semantic_package::core_method_source::OrdinaryCoreSourceCallV1>>,
 }
@@ -53,7 +53,7 @@ impl StaticSourceActualIdentityV1 {
     fn same_original_source_v1(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.source, &other.source)
             && self.candidates == other.candidates
-            && self.integer_evidence == other.integer_evidence
+            && self.argument_transport == other.argument_transport
             && self.argument_sources.len() == other.argument_sources.len()
             && self.argument_sources.iter().all(|(ordinal, plan)| {
                 other
@@ -152,8 +152,8 @@ pub(super) fn has_original_integer_static_input_v1(
     staged: &PreparedBorrowedCallActualsV1,
     ordinal: u32,
 ) -> bool {
-    identity.integer_evidence.len() == identity.candidates.len()
-        && identity.integer_evidence.get(ordinal as usize) == Some(&true)
+    identity.argument_transport.len() == identity.candidates.len()
+        && identity.argument_transport.get(ordinal as usize) == Some(&StaticArgumentTransportV1::I64)
         && staged.opaque_actuals.is_empty()
         && original_static_borrowed_argument_v1(original, identity, staged, ordinal).is_some()
 }
@@ -489,8 +489,9 @@ fn prepare_original_static_source_actuals_v1(
     {
         return Err(freeze("borrowed-static/source-actual-identity"));
     }
+    use StaticArgumentTransportV1 as Transport;
     let mut arguments = Vec::with_capacity(actuals.len());
-    let mut integer_evidence = Vec::with_capacity(actuals.len());
+    let mut argument_transport = Vec::with_capacity(actuals.len());
     let mut core_arguments = BTreeMap::new();
     for (index, ((formal, original), actual)) in contract
         .parameters
@@ -537,10 +538,10 @@ fn prepare_original_static_source_actuals_v1(
             }
             freeze("borrowed-static/source-actual-unavailable")
         };
-        let integer = match &actual.value {
-            BorrowedCallActualValueV1::Integer(_) => true,
+        let transport = match &actual.value {
+            BorrowedCallActualValueV1::Integer(_) => Transport::I64,
             BorrowedCallActualValueV1::FreshConstruction(construction)
-                if prepared.has_original_fresh_take_v1(call, actual.ordinal, construction, contracts)? => false,
+                if prepared.has_original_fresh_take_v1(call, actual.ordinal, construction, contracts)? => Transport::Unproved,
             BorrowedCallActualValueV1::Home { binding, root, acquisition, moved }
                 if binding.owner() == call.owner()
                     && root.owner() == call.owner()
@@ -559,55 +560,62 @@ fn prepare_original_static_source_actuals_v1(
             {
                 // Retain the original read. The common actual constructor
                 // proves its acquisition and keeps the caller's Home for a borrow.
-                false
+                Transport::Unproved
             }
             BorrowedCallActualValueV1::Expression
                 if matches!(&formal.kind,
                 CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64()) =>
             {
-                false
+                Transport::Unproved
             }
             BorrowedCallActualValueV1::Expression
                 if source_expression
                     && matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) =>
             {
-                false
+                Transport::Unproved
             }
-            BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Null => false,
+            BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Null => Transport::Unproved,
             BorrowedCallActualValueV1::String(_) if formal.kind.is_ordinary_borrowed_handle() => {
-                false
+                Transport::Unproved
             }
             BorrowedCallActualValueV1::Binding(binding)
                 if binding.owner() == call.owner() && formal.kind.is_ordinary_borrowed_handle() =>
             {
-                false
+                Transport::Unproved
             }
             BorrowedCallActualValueV1::Scalar(binding, kind) if binding.owner() == call.owner() => {
-                *kind == SourceScalarKind::Integer
+                if *kind == SourceScalarKind::Integer {
+                    Transport::I64
+                } else {
+                    Transport::Unproved
+                }
             }
             BorrowedCallActualValueV1::SelfRooted { binding, root } => {
-                if prepared
-                    .static_arguments
-                    .contains_key(&(call.clone(), actual.ordinal))
-                {
-                    prepared.candidate_integer_agreement(*root)
+                let forward_fact = prepared.static_arguments.contains_key(&(call.clone(), actual.ordinal));
+                let transport = if forward_fact {
+                    Transport::forward(prepared, *root)
                 } else if super::static_selected_actual::original_tagged_forward_source_v1(
                     prepared, source, actual,
                 ).is_some() {
-                    // A newly supported entry read forwards the existing
-                    // pair without supplying a scalar proof.
-                    false
+                    Transport::TaggedBorrow
                 } else if binding.owner() == call.owner()
                     && root.owner() == call.owner()
                     && formal.kind.is_ordinary_borrowed_handle()
                     && original_text_formal(*root)
                 {
-                    // Full-census Text source stays passive. The binder checks
-                    // exact Entry provenance; the covered purpose checks current
-                    // roots. No legacy forward fact or Integer proof is minted.
-                    false
+                    // Text source stays passive and supplies no Integer proof.
+                    Transport::Unproved
                 } else {
                     return Err(freeze("borrowed-static/forward-source-missing"));
+                };
+                if transport != Transport::I64
+                    && source.is_current_owner_i64_source_v1()
+                    && formal.kind.is_ordinary_borrowed_handle()
+                    && prepared.checked_static_input(formal.binding)
+                {
+                    Transport::CheckedTaggedBorrow
+                } else {
+                    transport
                 }
             }
             BorrowedCallActualValueV1::MethodCall(method) => {
@@ -621,13 +629,13 @@ fn prepare_original_static_source_actuals_v1(
                     } else {
                         arguments.push(LocalCallArgumentV1::BorrowedActual { ordinal: actual.ordinal, site: actual.site.clone() });
                     }
-                    integer_evidence.push(false);
+                    argument_transport.push(Transport::Unproved);
                     continue;
                 }
                 let receipt = core_argument_source_v1(prepared, &site, method, &formal.kind)?
                     .ok_or_else(unavailable)?;
                 core_arguments.insert(actual.ordinal, receipt);
-                false
+                Transport::Unproved
             }
             _ => return Err(unavailable()),
         };
@@ -681,16 +689,17 @@ fn prepare_original_static_source_actuals_v1(
             _ => return Err(freeze("borrowed-static/input-contract-unsupported")),
         };
         arguments.push(argument);
-        integer_evidence.push(integer);
+        argument_transport.push(transport);
     }
     Ok(Some(PreparedBorrowedCallActualsV1 {
         opaque_actuals: Box::new([]),
         ordered_arguments: arguments.into_boxed_slice(),
+        static_executable_arguments: Box::new([]),
         dynamic_invocation_arguments: None,
         phase: BorrowedCallActualEvidencePhaseV1::SourceStatic(StaticSourceActualIdentityV1 {
             source: Rc::clone(source),
             candidates: actuals.to_vec().into_boxed_slice(),
-            integer_evidence: integer_evidence.into_boxed_slice(),
+            argument_transport: argument_transport.into_boxed_slice(),
             core_arguments,
             argument_sources: BTreeMap::new(),
         }),

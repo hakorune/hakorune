@@ -287,7 +287,7 @@ pub(super) fn original_scalar_source_v1(
                 return Ok(None);
             };
             if candidate.ordinal != 0
-                || identity.integer_evidence.as_ref() != [true]
+                || identity.argument_transport.as_ref() != [StaticArgumentTransportV1::I64]
                 || !actual.opaque_actuals.is_empty()
             {
                 return Err(freeze("borrowed-static/loop-scalar-source-drift"));

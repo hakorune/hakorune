@@ -6,13 +6,8 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 impl PreparedBorrowedFormalIngressV1 {
-    /// Enrollment is established by the original CurrentOwner transport census.
     pub(super) fn uses_checked_forward_inputs_v1(&self, owner: FunctionOwnerIdV1) -> bool {
-        self.target_static.contains_key(&owner)
-            || (self.definitions.contains_key(&owner)
-                && self.incoming.iter().any(|row| row.callee == owner && matches!(&row.source,
-                    super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
-                        if original.is_current_owner_i64_source_v1())))
+        self.checked_forward_input_counts.contains_key(&owner)
     }
 
     pub(super) fn static_input_rows_v1(
@@ -20,11 +15,10 @@ impl PreparedBorrowedFormalIngressV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Box<[super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1]>, String> {
         let owners = BTreeSet::from([owner]);
-        if self.uses_checked_forward_inputs_v1(owner) {
+        if let Some(expected) = self.checked_forward_input_counts.get(&owner) {
             let rows = self.source_incoming.project(&owners)
                 .map_err(|issue| format!("{}: {issue:?}", freeze("static-cohort/incoming-veto")))?;
-            let expected = self.target_static.get(&owner).map_or(1, |target| target.incoming.len());
-            if rows.len() != expected {
+            if rows.len() != *expected {
                 return Err(freeze("static-one/whole-cohort"));
             }
             return Ok(rows);

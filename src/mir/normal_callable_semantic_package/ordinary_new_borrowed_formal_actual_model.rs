@@ -144,6 +144,78 @@ pub(crate) struct PreparedBorrowedFormalActualV1 {
     pub(crate) source: BorrowedFormalActualSourceV1,
 }
 
+/// Transport evidence for one original static argument. A tagged read is
+/// separate from a proof that the payload is an integer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum StaticArgumentTransportV1 {
+    I64,
+    TaggedBorrow,
+    CheckedTaggedBorrow,
+    Unproved,
+}
+
+impl StaticArgumentTransportV1 {
+    pub(super) fn forward(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        root: BindingRefV1,
+    ) -> Self {
+        if ingress.candidate_integer_agreement(root) {
+            Self::I64
+        } else {
+            Self::TaggedBorrow
+        }
+    }
+}
+
+/// Executable I64 evidence is bound to the operand already selected by the
+/// actual constructor. Projection can check identity without inferring types.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct StaticExecutableArgumentV1 {
+    argument: LocalCallArgumentV1,
+    opaque_source: Option<BorrowedFormalActualSourceV1>,
+    transport: StaticArgumentTransportV1,
+}
+
+impl StaticExecutableArgumentV1 {
+    pub(super) fn issue(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        argument: &LocalCallArgumentV1,
+        opaque: Option<&PreparedBorrowedFormalActualV1>,
+    ) -> Self {
+        use BorrowedFormalActualSourceV1 as Source;
+        use StaticArgumentTransportV1 as Transport;
+        let opaque_source = opaque.map(|actual| &actual.source);
+        let transport = match (argument, opaque_source) {
+            (LocalCallArgumentV1::Integer(_) | LocalCallArgumentV1::Scalar(_), _) => {
+                Transport::I64
+            }
+            (
+                LocalCallArgumentV1::BorrowedActual { .. },
+                Some(Source::Integer(_) | Source::Scalar { kind: SourceScalarKind::Integer, .. }),
+            ) => Transport::I64,
+            (LocalCallArgumentV1::BorrowedActual { .. }, Some(Source::Forwarded { formal, .. })) => {
+                Transport::forward(ingress, *formal)
+            }
+            _ => Transport::Unproved,
+        };
+        Self {
+            argument: argument.clone(),
+            opaque_source: opaque_source.cloned(),
+            transport,
+        }
+    }
+
+    pub(super) fn corroborates_i64(
+        &self,
+        argument: &LocalCallArgumentV1,
+        opaque_source: Option<&BorrowedFormalActualSourceV1>,
+    ) -> bool {
+        self.transport == StaticArgumentTransportV1::I64
+            && &self.argument == argument
+            && self.opaque_source.as_ref() == opaque_source
+    }
+}
+
 /// The same pending call owns both its opaque proofs and the full ordered
 /// argument projection. No second site inventory or domain authority is minted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -167,6 +239,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedCall
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) ordered_arguments:
         Box<[LocalCallArgumentV1]>,
     pub(super) dynamic_invocation_arguments: Option<DynamicInvocationArgumentSourcesV1>,
+    pub(super) static_executable_arguments: Box<[StaticExecutableArgumentV1]>,
 }
 
 impl PreparedBorrowedCallActualsV1 {

@@ -78,7 +78,7 @@ pub(super) fn checked_terminal_static_literal_v1(
     let (parameter, candidate) =
         static_source::original_static_borrowed_argument_v1(original, identity, rows, candidate.ordinal)
             .ok_or_else(|| freeze("static-tagged/literal-identity"))?;
-    if identity.integer_evidence.as_ref() != [true] || parameter.binding != formal {
+    if identity.argument_transport.as_ref() != [StaticArgumentTransportV1::I64] || parameter.binding != formal {
         return Err(freeze("static-tagged/literal-identity"));
     }
     Ok(Some(static_argument_actual_v1(
