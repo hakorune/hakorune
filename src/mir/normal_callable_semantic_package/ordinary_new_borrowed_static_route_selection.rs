@@ -72,33 +72,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
 
-    /// Borrow the ordinary input decision and retain its refusal for the
-    /// existing root guard. Input ownership does not grant execution.
-    pub(in crate::mir::normal_callable_semantic_package) fn static_expression_input_refusal_at_v1(
-        &self,
-        site: &OwnedExprSiteV1,
-        target: &crate::mir::builder::CanonicalSameModuleCallableKeyV1,
-    ) -> Result<Option<String>, String> {
-        let Some(Ok(source)) = self.borrowed_formal_source.as_ref() else {
-            return Ok(None);
-        };
-        let Some(original) =
-            super::super::borrowed_formal_actuals::original_static_source_v1(source, site)?
-        else {
-            return Ok(None);
-        };
-        if original.target() != target {
-            return Err(freeze("borrowed-static/core-source-identity"));
-        }
-        if !self.is_static_expression_input_owner_v1(source, original.callee_owner()) {
-            return Ok(None);
-        }
-        let refusal = self.check_static_local_source_v1(site)
-            .err()
-            .unwrap_or_else(|| freeze("borrowed-static/local-route-not-sealed"));
-        Ok(Some(refusal))
-    }
-
     fn check_static_local_source_v1(
         &self,
         site: &OwnedExprSiteV1,

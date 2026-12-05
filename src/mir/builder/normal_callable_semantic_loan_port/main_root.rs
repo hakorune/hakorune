@@ -5,9 +5,7 @@ use crate::mir::builder::normal_callable_binding_materialization_port::{
     CallableBindingMaterializationPortV1, CallableEntryShapeV1,
 };
 use crate::mir::builder::raw_invocation_source_transport::RawSourceTransportPortV1;
-use crate::mir::normal_callable_semantic_package::{
-    DirectCallDispositionRowV1, VerifiedQualifiedReceiverCatalogRelationV1,
-};
+use crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1;
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1,
 };
@@ -53,9 +51,6 @@ pub(super) fn lower_app_main_root_body_v1(
         app_main.catalog_key().clone()
     };
     adapter.install_app_main_qualified_receiver_relation()?;
-    let route_refusal = VerifiedQualifiedReceiverCatalogRelationV1::root_route_refusal(
-        adapter.qualified_main_relation.as_ref(),
-    );
     let inner = &mut *adapter.inner;
     let ordinary_new_claim_ledger = adapter.package.ordinary_new_claim_ledger();
     let owned_array_source = adapter.package.owned_array_lifecycle_source_v1();
@@ -176,7 +171,9 @@ pub(super) fn lower_app_main_root_body_v1(
                             })
                         {
                             builder.function_state.resolved_binding_state = Default::default();
-                            return Err(route_refusal.to_owned());
+                            return Err(
+                                "[freeze:contract][mir/callable-main/qualified-route-retired]".to_owned(),
+                            );
                         }
                         let value = inner.lower_body(builder, body)?;
                         inner.complete_construction_stores_v1(builder)?;

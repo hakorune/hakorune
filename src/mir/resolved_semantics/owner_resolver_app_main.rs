@@ -5,7 +5,33 @@
 //! a batch-wide index into unrelated lowering inputs.
 
 use super::*;
-use crate::mir::resolved_semantics::VerifiedOwnerFreeCallableHeaderV1;
+use crate::mir::resolved_semantics::{
+    CallableHeaderSyntaxViewV1, VerifiedOwnerFreeCallableHeaderV1,
+};
+
+/// A callable header is either an exact candidate for the bounded App Main
+/// FreeStatic index or an explicitly out-of-profile helper.  Keeping the
+/// latter as a named state prevents an `Err(..) => continue` branch from
+/// looking like an accidental loss of source coverage.
+enum AppMainFreeStaticHeaderDispositionV1 {
+    Candidate(VerifiedOwnerFreeCallableHeaderV1),
+    OutsideExactProfile,
+}
+
+fn classify_app_main_free_static_header_v1(
+    view: CallableHeaderSyntaxViewV1<'_>,
+    top_level: bool,
+) -> AppMainFreeStaticHeaderDispositionV1 {
+    let result = if top_level {
+        VerifiedOwnerFreeCallableHeaderV1::seal_top_level(view)
+    } else {
+        VerifiedOwnerFreeCallableHeaderV1::seal(view)
+    };
+    match result {
+        Ok(header) => AppMainFreeStaticHeaderDispositionV1::Candidate(header),
+        Err(_outside_exact_profile) => AppMainFreeStaticHeaderDispositionV1::OutsideExactProfile,
+    }
+}
 
 impl FunctionSemanticResolverSessionV1 {
     /// Co-issue exact FreeStatic root targets from this same source traversal
@@ -125,8 +151,11 @@ impl FunctionSemanticResolverSessionV1 {
         }
 
         let mut headers = Vec::new();
+        let mut has_app_main_free_static_candidate = false;
         for (input, _tree, _origin, owner) in &reserved {
-            if explicit_file_calls || !input.is_free_static_index_candidate() {
+            if !input.is_free_static_index_candidate()
+                || (explicit_file_calls && app_main_identity.is_none())
+            {
                 continue;
             }
             let Some(header) = input.header() else {
@@ -135,18 +164,13 @@ impl FunctionSemanticResolverSessionV1 {
                     AppMainFreeStaticResolverIssueV1::HeaderMissing,
                 ));
             };
-            // Unsupported headers are deliberately not index candidates. A
-            // call-free App Main must remain installable even when an
-            // unrelated helper lies outside the exact FreeStatic profile;
-            // a direct call to that helper is rejected by the root policy
-            // below instead of being repaired from its name or arity.
-            let sealed = if input.is_top_level_callable() {
-                VerifiedOwnerFreeCallableHeaderV1::seal_top_level(header)
-            } else {
-                VerifiedOwnerFreeCallableHeaderV1::seal(header)
-            };
-            if let Ok(header) = sealed {
-                headers.push(header.attach_owner(*owner));
+            if let AppMainFreeStaticHeaderDispositionV1::Candidate(header) =
+                classify_app_main_free_static_header_v1(header, input.is_top_level_callable())
+            {
+                has_app_main_free_static_candidate = app_main_identity.is_some();
+                if !explicit_file_calls {
+                    headers.push(header.attach_owner(*owner));
+                }
             }
         }
         // File-mode static methods already belong to the qualified
@@ -229,6 +253,7 @@ impl FunctionSemanticResolverSessionV1 {
                 forests: forests.into_boxed_slice(),
                 body_shapes,
                 callable_index,
+                has_app_main_free_static_candidate,
             },
         )
     }

@@ -82,6 +82,7 @@ pub(crate) enum ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1
         forests: Box<[VerifiedSemanticOwnerForestV1]>,
         body_shapes: BTreeMap<FunctionOwnerIdV1, VerifiedResolvedBodyShapeInventoryV1>,
         callable_index: Option<VerifiedCallableIndexV1>,
+        has_app_main_free_static_candidate: bool,
     },
     Deferred(SelectedCallableResolverDeferredBatchV1),
 }

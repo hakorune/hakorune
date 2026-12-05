@@ -76,6 +76,7 @@ pub(crate) struct VerifiedResolvedCallableSemanticBatchV1 {
     /// receive this product.
     pub(super) callable_index: Option<crate::mir::resolved_semantics::VerifiedCallableIndexV1>,
     pub(super) main_callable_slot: Option<u32>,
+    pub(super) has_app_main_free_static_candidate: bool,
     /// Resolver-owned source relation for exact root `me.method(...)` calls.
     /// This is facts-only; target, receiver ValueId, effects, and ABI remain
     /// downstream responsibilities.
@@ -185,6 +186,13 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             .filter(|row| row.batch_slot == batch_slot)
             .map(|row| &row.block_expr_expectation)
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)
+    }
+
+    /// The original Main import check was scoped by the presence of an exact
+    /// header anywhere in the batch. File mode retains that scope independently
+    /// of whether it can issue the bare FreeStatic index.
+    pub(crate) fn has_app_main_free_static_candidate(&self) -> bool {
+        self.has_app_main_free_static_candidate
     }
 
     pub(crate) fn main_callable_index(

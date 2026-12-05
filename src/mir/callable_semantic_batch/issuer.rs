@@ -145,7 +145,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
     app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
     issue_freestatic_targets: bool,
 ) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
-    let (rows, callable_index, declared_instance_call_source, declared_instance_call_effect_source) = source
+    let (rows, callable_index, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
         .with_callable_semantic_syntax(|loan| {
             let mut candidates = Vec::with_capacity(loan.rows().len());
             let mut resolver_inputs = Vec::with_capacity(loan.rows().len());
@@ -195,7 +195,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
                 ));
             }
 
-            let (forests, mut body_shapes, callable_index) = if let Some(app_main_identity) =
+            let (forests, mut body_shapes, callable_index, has_app_main_free_static_candidate) = if let Some(app_main_identity) =
                 app_main_identity
             {
                 match resolver
@@ -210,7 +210,8 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
                         forests,
                         body_shapes,
                         callable_index,
-                    } => (forests, body_shapes, callable_index),
+                        has_app_main_free_static_candidate,
+                    } => (forests, body_shapes, callable_index, has_app_main_free_static_candidate),
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -231,7 +232,8 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
                         forests,
                         body_shapes,
                         callable_index,
-                    } => (forests, body_shapes, callable_index),
+                        has_app_main_free_static_candidate,
+                    } => (forests, body_shapes, callable_index, has_app_main_free_static_candidate),
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -251,7 +253,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
                     ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1::Complete {
                         forests,
                         body_shapes,
-                    } => (forests, body_shapes, None),
+                    } => (forests, body_shapes, None, false),
                     ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -492,6 +494,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
             Ok((
                 resolved.into_boxed_slice(),
                 callable_index,
+                has_app_main_free_static_candidate,
                 declared_instance_call_source,
                 declared_instance_call_effect_source,
             ))
@@ -526,6 +529,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
         rows,
         callable_index,
         main_callable_slot,
+        has_app_main_free_static_candidate,
         declared_instance_call_source,
         declared_instance_call_effect_source,
     })
