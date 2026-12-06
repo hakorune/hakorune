@@ -296,10 +296,10 @@ impl OrdinaryNewClaimLedgerV1 {
         if matches!(preview, prepare::RootHomePreparationV1::NotSelected) {
             return Ok(false);
         }
-        let exit = SourceStmtSiteV1::from_node(site.clone());
+        let exit = RootHomeExitKeyV1::from(SourceStmtSiteV1::from_node(site.clone()));
         let mut exits = self.root_exits.borrow_mut();
         let progress = exits
-            .entry((owner, exit.clone().into()))
+            .entry((owner, exit.clone()))
             .or_insert(RootHomeExitProgress::Unprepared);
         if !matches!(*progress, RootHomeExitProgress::Unprepared) {
             return Err(freeze("duplicate-root-exit-prepare"));
@@ -307,7 +307,8 @@ impl OrdinaryNewClaimLedgerV1 {
         *progress = match preview {
             prepare::RootHomePreparationV1::NotSelected => unreachable!(),
             prepare::RootHomePreparationV1::Unavailable => RootHomeExitProgress::Unavailable,
-            prepare::RootHomePreparationV1::Prepared { order, .. } => {
+            prepare::RootHomePreparationV1::Prepared { mut order, .. } => {
+                self.adopt_return_text_ends_v1(owner, &exit, &mut order)?;
                 RootHomeExitProgress::Prepared(order)
             }
         };
@@ -692,7 +693,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(freeze("root-exit-not-emitting"));
         };
-        self.complete_root_home_ends_v1(owner, exit, order)?;
+        self.prepend_root_argument_maps_v1(owner, exit, order)?;
         Ok(order.normal())
     }
 

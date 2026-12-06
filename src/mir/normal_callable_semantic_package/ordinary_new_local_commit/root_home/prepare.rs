@@ -152,6 +152,16 @@ impl OrdinaryNewClaimLedgerV1 {
         exit: &RootHomeExitKeyV1,
         order: &mut RootHomeCleanupOrderV1,
     ) -> Result<(), String> {
+        self.prepend_root_argument_maps_v1(owner, exit, order)?;
+        self.adopt_return_text_ends_v1(owner, exit, order)
+    }
+
+    pub(super) fn prepend_root_argument_maps_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        exit: &RootHomeExitKeyV1,
+        order: &mut RootHomeCleanupOrderV1,
+    ) -> Result<(), String> {
         // Call-argument maps are the youngest caller-owned resources: they
         // are constructed inside the terminal expression, the callee borrows
         // their storage for the call's duration, and the caller Ends them on
@@ -201,7 +211,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        order.prepend_argument_maps(operations)?;
-        self.adopt_return_text_ends_v1(owner, exit, order)
+        order.prepend_argument_maps(operations)
     }
 }
