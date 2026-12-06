@@ -256,13 +256,8 @@ impl FinalizedRootSourceHandoffV1 {
                     expression.require_source_v1(owner, exit)?;
                     expression.validate(context, function, Some(projection))?;
                     for original in order.return_value_bindings_v1(context)?.into_iter().filter(|(_, row)| {
-                        match row {
-                            MirInstruction::Copy { .. }
-                            | MirInstruction::Phi { .. }
-                            | MirInstruction::BinOp { .. }
-                            | MirInstruction::Compare { .. } => true,
-                            _ => false,
-                        }
+                        matches!(row, MirInstruction::Copy { .. } | MirInstruction::Phi { .. }
+                            | MirInstruction::BinOp { .. } | MirInstruction::Compare { .. })
                     }) {
                         if let Some(finished) = projection.relation_binding(function, &original)? {
                             let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
