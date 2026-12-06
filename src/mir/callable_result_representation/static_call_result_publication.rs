@@ -26,18 +26,6 @@ pub(crate) struct VerifiedStaticCallResultPublicationDemandV1 {
 struct VerifiedStaticCallResultPublicationDemandSealV1;
 
 impl VerifiedStaticCallResultPublicationDemandV1 {
-    pub(crate) fn from_exact_i64_requirement(
-        requirement: VerifiedStaticExactI64RequirementV1<'_, '_>,
-    ) -> Self {
-        Self {
-            caller: requirement.caller().clone(),
-            site: requirement.site().clone(),
-            target: requirement.target().clone(),
-            representation: requirement.representation().clone(),
-            _seal: VerifiedStaticCallResultPublicationDemandSealV1,
-        }
-    }
-
     pub(crate) const fn caller(&self) -> &CanonicalSameModuleCallableKeyV1 {
         &self.caller
     }
@@ -72,17 +60,34 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
     pub(crate) fn from_exact_i64_requirement(
         requirement: VerifiedStaticExactI64RequirementV1<'_, '_>,
     ) -> Self {
-        let catalog_identity = requirement.catalog_identity();
-        let required_callee_i64_arguments = requirement
-            .required_i64_arguments()
-            .to_vec()
-            .into_boxed_slice();
-        let demand =
-            VerifiedStaticCallResultPublicationDemandV1::from_exact_i64_requirement(requirement);
+        Self::from_verified_source(
+            requirement.catalog_identity(),
+            requirement.caller(),
+            requirement.site(),
+            requirement.target(),
+            requirement.representation().clone(),
+            requirement.required_i64_arguments(),
+        )
+    }
+
+    pub(super) fn from_verified_source(
+        catalog_identity: usize,
+        caller: &CanonicalSameModuleCallableKeyV1,
+        site: &SourceExprSiteV1,
+        target: &CanonicalSameModuleCallableKeyV1,
+        representation: VerifiedCallableResultRepresentationV1,
+        required_callee_i64_arguments: &[u32],
+    ) -> Self {
         Self {
             catalog_identity,
-            demand,
-            required_callee_i64_arguments,
+            demand: VerifiedStaticCallResultPublicationDemandV1 {
+                caller: caller.clone(),
+                site: site.clone(),
+                target: target.clone(),
+                representation,
+                _seal: VerifiedStaticCallResultPublicationDemandSealV1,
+            },
+            required_callee_i64_arguments: required_callee_i64_arguments.into(),
         }
     }
 
@@ -95,20 +100,7 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         results: &super::VerifiedSameModuleCallableResultCatalogV1<'_, '_>,
     ) -> Result<Self, super::StaticExactI64RequirementErrorV1> {
         use super::StaticExactI64RequirementErrorV1 as Error;
-        if !targets.is_branded_by(declarations) {
-            return Err(Error::TargetCatalogBrandMismatch);
-        }
-        if !results.is_branded_by(declarations, targets) {
-            return Err(Error::ResultCatalogBrandMismatch);
-        }
-        let caller = declarations
-            .declaration(caller)
-            .ok_or(Error::CallerOutsideCatalog)?
-            .key();
-        let target = targets
-            .target(caller, site)
-            .ok_or(Error::SourceTargetUnavailable)?
-            .target();
+        let (caller, target) = verified_result_source(declarations, caller, site, targets, results)?;
         if target.namespace() != crate::mir::builder::SameModuleCallableNamespaceV1::StaticBoxMethod
         {
             return Err(Error::TargetMustBeStatic);
@@ -127,18 +119,9 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         if results.call_result(caller, site).is_some() {
             return Err(Error::GeneralCallResultAlreadyAvailable);
         }
-        Ok(Self {
-            catalog_identity: declarations.brand().identity(),
-            demand: VerifiedStaticCallResultPublicationDemandV1 {
-                caller: caller.clone(),
-                site: site.clone(),
-                target: target.clone(),
-                representation,
-                _seal: VerifiedStaticCallResultPublicationDemandSealV1,
-            },
-            // Unconditional normal-result proof has no I64 argument requirements.
-            required_callee_i64_arguments: Box::new([]),
-        })
+        Ok(Self::from_verified_source(
+            declarations.brand().identity(), caller, site, target, representation, &[],
+        ))
     }
 
     /// Complete an unavailable catalog output from the same package Return owner.
@@ -151,10 +134,7 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         results: &super::VerifiedSameModuleCallableResultCatalogV1<'_, '_>,
     ) -> Result<Option<Self>, super::StaticExactI64RequirementErrorV1> {
         use super::StaticExactI64RequirementErrorV1 as Error;
-        if !targets.is_branded_by(declarations) { return Err(Error::TargetCatalogBrandMismatch); }
-        if !results.is_branded_by(declarations, targets) { return Err(Error::ResultCatalogBrandMismatch); }
-        let caller = declarations.declaration(caller).ok_or(Error::CallerOutsideCatalog)?.key();
-        let target = targets.target(caller, site).ok_or(Error::SourceTargetUnavailable)?.target();
+        let (caller, target) = verified_result_source(declarations, caller, site, targets, results)?;
         if !matches!(results.disposition(target), Some(super::VerifiedCallableResultDispositionV1::Unavailable(_))) {
             return Ok(None);
         }
@@ -165,32 +145,9 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
             return Err(Error::TargetMustBeStatic);
         }
         if results.call_result(caller, site).is_some() { return Err(Error::GeneralCallResultAlreadyAvailable); }
-        Ok(Some(Self {
-            catalog_identity: declarations.brand().identity(),
-            demand: VerifiedStaticCallResultPublicationDemandV1 { caller: caller.clone(), site: site.clone(),
-                target: target.clone(), representation,
-                _seal: VerifiedStaticCallResultPublicationDemandSealV1 },
-            required_callee_i64_arguments: Box::new([]),
-        }))
-    }
-
-    pub(super) fn from_completed_carrier(
-        catalog_identity: usize,
-        caller: &CanonicalSameModuleCallableKeyV1,
-        site: &SourceExprSiteV1,
-        target: &CanonicalSameModuleCallableKeyV1,
-    ) -> Self {
-        Self {
-            catalog_identity,
-            demand: VerifiedStaticCallResultPublicationDemandV1 {
-                caller: caller.clone(),
-                site: site.clone(),
-                target: target.clone(),
-                representation: VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier,
-                _seal: VerifiedStaticCallResultPublicationDemandSealV1,
-            },
-            required_callee_i64_arguments: Box::new([]),
-        }
+        Ok(Some(Self::from_verified_source(
+            declarations.brand().identity(), caller, site, target, representation, &[],
+        )))
     }
 
     pub(super) fn from_general_call_result(
@@ -199,21 +156,12 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         site: &SourceExprSiteV1,
         result: &VerifiedCallableResultCallSiteV1<'_>,
     ) -> Option<Self> {
-        let target = result.static_target_key()?.clone();
+        let target = result.static_target_key()?;
         let (_, required_callee_i64_arguments) = result.same_module_static_evidence()?;
-        Some(Self {
-            catalog_identity,
-            demand: VerifiedStaticCallResultPublicationDemandV1 {
-                caller: caller.clone(),
-                site: site.clone(),
-                target,
-                representation: result.result_representation(),
-                _seal: VerifiedStaticCallResultPublicationDemandSealV1,
-            },
-            required_callee_i64_arguments: required_callee_i64_arguments
-                .to_vec()
-                .into_boxed_slice(),
-        })
+        Some(Self::from_verified_source(
+            catalog_identity, caller, site, target, result.result_representation(),
+            required_callee_i64_arguments,
+        ))
     }
 
     pub(crate) const fn catalog_identity(&self) -> usize {
@@ -243,6 +191,28 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
     pub(crate) fn consume(self) -> (VerifiedStaticCallResultPublicationDemandV1, Box<[u32]>) {
         (self.demand, self.required_callee_i64_arguments)
     }
+}
+
+fn verified_result_source<'a>(
+    declarations: &'a crate::mir::builder::VerifiedSameModuleCallableDeclarationCatalogV1,
+    caller: &CanonicalSameModuleCallableKeyV1,
+    site: &SourceExprSiteV1,
+    targets: &'a crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1<'_>,
+    results: &super::VerifiedSameModuleCallableResultCatalogV1<'_, '_>,
+) -> Result<(
+    &'a CanonicalSameModuleCallableKeyV1,
+    &'a CanonicalSameModuleCallableKeyV1,
+), super::StaticExactI64RequirementErrorV1> {
+    use super::StaticExactI64RequirementErrorV1 as Error;
+    if !targets.is_branded_by(declarations) {
+        return Err(Error::TargetCatalogBrandMismatch);
+    }
+    if !results.is_branded_by(declarations, targets) {
+        return Err(Error::ResultCatalogBrandMismatch);
+    }
+    let caller = declarations.declaration(caller).ok_or(Error::CallerOutsideCatalog)?.key();
+    let target = targets.target(caller, site).ok_or(Error::SourceTargetUnavailable)?.target();
+    Ok((caller, target))
 }
 
 #[cfg(test)]
