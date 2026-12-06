@@ -43782,7 +43782,7 @@
     },
     {
       "path": "lang/src/compiler/build/build_box.hako",
-      "sha256": "e3414ec00fdd842791fefcd869d7a30416bc25c9b77adda013094e952ca69107",
+      "sha256": "eba2475c36a7c87cfd20fa434014c9ac78c45705ef47012533eb2a66c0f55d37",
       "groups": [
         "A",
         "B"
@@ -43792,7 +43792,7 @@
     },
     {
       "path": "lang/src/compiler/build/build_bundle_facade_box.hako",
-      "sha256": "83f326d1b9fcc77330e934e384aec648c15155722d2b99500ca94eeb079e4edb",
+      "sha256": "80c3e5af329d2895bfac95c82f77fe8955bb440cf5a97df26dcba86b4cd9492a",
       "groups": [
         "A",
         "B"
@@ -43802,7 +43802,7 @@
     },
     {
       "path": "lang/src/compiler/build/build_bundle_input_box.hako",
-      "sha256": "7229ff5199c1947f9bcf34911083d37a9530edb5fd6afc3fb996bd694a339d27",
+      "sha256": "3d2b922b616a9e7ee5bfcd47aea4ba3a382c01a6e99660ec7ef8fb3a227c6698",
       "groups": [
         "A",
         "B"
@@ -43992,7 +43992,7 @@
     },
     {
       "path": "lang/src/compiler/entry/bundle_resolver.hako",
-      "sha256": "bf1e0ce4b1fc3a8690775690470c066fe8016a20f961f622d4c5c01c6d0acfbd",
+      "sha256": "a8c6afb4f029fc2a1fc50b323ad9d06b49225ee24d94ebf476c2a274ab5b783c",
       "groups": [
         "A",
         "B"
@@ -44102,7 +44102,7 @@
     },
     {
       "path": "lang/src/compiler/entry/stageb_build_options_box.hako",
-      "sha256": "a73597a7b8b350ea576d1a4019ab500dd50e758f477e8b1e1fa2d1b1b4cd95da",
+      "sha256": "de166d44f866a2937f7732952be9777d1e47192555eb0f471b7b40bb027ae2b2",
       "groups": [
         "A",
         "B"
@@ -47492,7 +47492,7 @@
     },
     {
       "path": "lang/src/compiler/parser/program/parser_program_box.hako",
-      "sha256": "0879889f45f891d587010f91cf2d2b6162178a312fb85fc054a86838e6a9808c",
+      "sha256": "acf92195b8a0e00af34ec66ab917d8cb1668fd45d3e215db4cf6e53526722549",
       "groups": [
         "A",
         "B"
@@ -48748,7 +48748,7 @@
     },
     {
       "path": "lang/src/hako_alloc/memory/arc_box.hako",
-      "sha256": "db1125ef92e74ff8fd62e3556c28765a612d4debf699dc1388114f035c1e546f",
+      "sha256": "1adb6a4c4e35f4c1f6162194e343fc6c293dd2834faaf7e1821bec23393930ab",
       "groups": [
         "B"
       ],
@@ -50812,7 +50812,7 @@
     },
     {
       "path": "lang/src/llvm_ir/instructions/phi.hako",
-      "sha256": "486465b0737baf141618af8e755d7fc0e885ea281a9b37285542357fc6286e4a",
+      "sha256": "213e40f0dea1cf9025594db53f678a02689aa5f1ef278a415aeb3dd4ed4a91d8",
       "groups": [
         "B"
       ],
@@ -50932,7 +50932,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/builder_config_box.hako",
-      "sha256": "d9ba79da314c1d13cd67f866a2f5aa0a9ffc2eb68fe698aeb5868404f115b9a1",
+      "sha256": "41b79d762beb87009714ee9bb64ab74e75ad651d89051f370c66afd5e470c1b1",
       "groups": [
         "B"
       ],
@@ -51852,7 +51852,7 @@
     },
     {
       "path": "lang/src/runtime/collections/string_core_box.hako",
-      "sha256": "ec2127d2b9259f6384518a70c93aea43d7544520a3bc7f0c1e5ea4605e7e8d7c",
+      "sha256": "5d78bd1a35f602e5881fbaa8b9b17ec49bab3b02a0a89dc810f88779e1ed37b0",
       "groups": [
         "B"
       ],
@@ -51860,7 +51860,7 @@
     },
     {
       "path": "lang/src/runtime/gc/gc_box.hako",
-      "sha256": "1f7143c570224c83528f9f3a0667cf24b58334c0ee9f3c6152c344c7276a73b0",
+      "sha256": "81a70eacd1059917d0db51b7c4bded7f9435b71b023913e92a62fcc63b052142",
       "groups": [
         "B"
       ],
@@ -52452,7 +52452,7 @@
     },
     {
       "path": "lang/src/shared/mir/mir_io_box.hako",
-      "sha256": "8e587a933c5b991912839f7b6917eb78dfe21cafe179f0436e518deec227233e",
+      "sha256": "086fcaf48b7e6d87e340b55887749dbc0bb3a20f6a6e5b272b8d7064619086e6",
       "groups": [
         "B"
       ],
@@ -52684,7 +52684,7 @@
     },
     {
       "path": "lang/src/vm/boxes/mir_call_v1_handler.hako",
-      "sha256": "3dca8a59d8022c50a4e180eebec61556708d88b0ccca90e3a8c4c547c883a205",
+      "sha256": "6f2bc3a63b16ea0800267f925656aba63fb85744323b4f7a7ae70c3d598bceb2",
       "groups": [
         "B"
       ],
