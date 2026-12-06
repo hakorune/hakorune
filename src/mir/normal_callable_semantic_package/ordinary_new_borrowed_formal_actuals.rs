@@ -6,7 +6,7 @@ use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
 use crate::mir::normal_callable_semantic_package::model::{OwnedCallableParameterContractDeclarationV1, OwnedCallableParameterContractsV1};
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, LocalCallArgumentV1, SourceScalarKind,
+    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, BorrowedCarrierOriginV1, LocalCallArgumentV1, SourceScalarKind,
 };
 use std::collections::BTreeMap;
 use std::rc::Rc;

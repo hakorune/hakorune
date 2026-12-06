@@ -262,7 +262,7 @@ use local_flow::{LocalExpressionTextReadsV1, OrdinaryObservation, PrefixLocalFlo
 mod local_call_flow;
 pub(crate) use local_call_flow::{
     borrowed_actual_source_atom_v1, issue_source_expression_call_v1, ArgumentCallObservationV1,
-    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, LocalCallArgumentV1,
+    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, BorrowedCarrierOriginV1, LocalCallArgumentV1,
     LocalCallObservationV1, LocalCallResultClassV1, LocalCallResultSourceV1,
     QualifiedStaticCallClaimV1,
 };

@@ -578,7 +578,7 @@ fn prepare_original_static_source_actuals_v1(
             BorrowedCallActualValueV1::String(_) if formal.kind.is_ordinary_borrowed_handle() => {
                 Transport::Unproved
             }
-            BorrowedCallActualValueV1::BorrowedCarrier(frame)
+            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame))
                 if frame.binding().owner() == call.owner()
                     && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
             {

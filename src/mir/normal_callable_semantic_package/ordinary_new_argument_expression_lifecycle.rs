@@ -461,7 +461,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             (BorrowedCallActualValueV1::Binding(_), _) => {
                 return Err(freeze("borrowed-static/argument-source-identity"))
             }
-            (BorrowedCallActualValueV1::BorrowedCarrier(frame), Node::Reference(Ref::Local(binding)))
+            (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)), Node::Reference(Ref::Local(binding)))
                 if frame.binding() == *binding && identity.argument_transport.get(index)
                     == Some(&StaticArgumentTransportV1::BorrowedCarrier) => {}
             (BorrowedCallActualValueV1::BorrowedCarrier(_), _) => {

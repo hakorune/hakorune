@@ -64,7 +64,7 @@ fn static_argument_loan_result_v1(
     if transport.and_then(|rows| rows.get(candidate.ordinal as usize))
         == Some(&StaticArgumentTransportV1::BorrowedCarrier)
     {
-        let BorrowedCallActualValueV1::BorrowedCarrier(frame) = &candidate.value else {
+        let BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)) = &candidate.value else {
             return Err(freeze("borrowed-static/carrier-source-identity"));
         };
         return Ok(ArgumentExpressionResultV1::BorrowedCarrier(Rc::clone(frame)));

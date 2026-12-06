@@ -735,8 +735,9 @@ pub(super) fn validate_computed_actual_source_v1(
             }
             if let BorrowedCallActualValueV1::BorrowedCarrier(original) = &actual.value {
                 if !frame.is_borrowed_carrier_v1()
-                    || !frame.source_loan().borrowed_carrier_v1()
-                        .is_some_and(|retained| Rc::ptr_eq(retained, original))
+                    || !matches!(original, BorrowedCarrierOriginV1::Local(original)
+                        if frame.source_loan().borrowed_carrier_v1()
+                            .is_some_and(|retained| Rc::ptr_eq(retained, original)))
                 {
                     return Err(freeze("borrowed-actual/expression-source-drift"));
                 }

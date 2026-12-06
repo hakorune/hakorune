@@ -4,6 +4,13 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::BindingKindV1;
 
+/// Source of a carrier lent for the duration of the enclosing call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BorrowedCarrierOriginV1 {
+    Local(std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>),
+    ComputedRoot(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BorrowedCallActualValueV1 {
     DeclaredRead(crate::mir::resolved_semantics::home_new_prefix::DeclaredReadValueV1),
@@ -26,8 +33,7 @@ pub(crate) enum BorrowedCallActualValueV1 {
         root: BindingRefV1,
     },
     Binding(BindingRefV1),
-    /// Reaching caller-owned invocation result, with its original initializer proof.
-    BorrowedCarrier(std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>),
+    BorrowedCarrier(BorrowedCarrierOriginV1),
     /// Exact original MethodCall membership; no result class or execution proof.
     MethodCall(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
     /// Original destination-less construction. The take contract and
@@ -200,7 +206,8 @@ fn observe_one_borrowed_call_actuals(
                                         | super::super::ResolvedMethodCallReceiverSourceV1::CurrentOwner) => {
                                         locals.dynamic_invocation_result_reference_v1(read_site)
                                             .map_or(BorrowedCallActualValueV1::Binding(binding),
-                                                BorrowedCallActualValueV1::BorrowedCarrier)
+                                                |frame| BorrowedCallActualValueV1::BorrowedCarrier(
+                                                    BorrowedCarrierOriginV1::Local(frame)))
                                     }
                                     _ => BorrowedCallActualValueV1::Binding(binding),
                                 },
