@@ -153,6 +153,7 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::FieldAccess
             | BorrowedCallActualValueV1::MethodCall(_)
             | BorrowedCallActualValueV1::String(_)
+            | BorrowedCallActualValueV1::BorrowedCarrier(_)
             | BorrowedCallActualValueV1::SelfRooted { .. }
             | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
                 locals.current_scalar_read_v1(&actual.site, local_calls),
@@ -242,6 +243,10 @@ pub(super) fn observe<E>(
         let mut ready = true;
         for node in loan.plan().nodes() {
             if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
+                continue;
+            }
+            // This root's reference is already fixed by the argument loan.
+            if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
                 continue;
             }
             if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())

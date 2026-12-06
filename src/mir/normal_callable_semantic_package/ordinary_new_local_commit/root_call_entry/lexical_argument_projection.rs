@@ -72,7 +72,7 @@ impl LexicalCallArgumentProjectionV1 {
             else { return Err(freeze("argument-expression/source-purpose")) };
         if !std::rc::Rc::ptr_eq(original.frame(), &packet.frame)
             || packet.completion
-                != if packet.frame.is_i64() {
+                != if packet.frame.has_scalar_completion() {
                     ArgumentCompletionV1::ScalarCompleted
                 } else if packet.frame.is_dynamic_carrier_append_v1() {
                     ArgumentCompletionV1::DynamicCarrierDeferred
@@ -674,6 +674,8 @@ impl EmittedLexicalCallProjectionV1 {
         )?;
         Ok(Some(if source.frame().is_i64() {
             crate::mir::instruction::StringInvokeOperand::NormalInteger(value)
+        } else if source.frame().is_borrowed_carrier_v1() {
+            crate::mir::instruction::StringInvokeOperand::DynamicCarrier(value)
         } else {
             crate::mir::instruction::StringInvokeOperand::OwnedString(value)
         }))

@@ -293,10 +293,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         // The scalar expression loan belongs to a CallArgument frame. Other
         // scalar consumers keep their existing input protocol, selected from
         // the source purpose before any protocol validation is attempted.
-        let tagged = prepared.has_tagged_static_input_v1(original.callee_owner(), original.parameters())
-            && pending.get(site).is_some_and(|rows| rows.as_ref().is_ok_and(|row| row.source_static_snapshot_v1().is_some()));
+        let actuals = pending.get(site).and_then(|rows| rows.as_ref().ok());
+        let carrier_input = actuals.is_some_and(|rows| rows.has_qualified_carrier_argument_v1(original));
+        let tagged = carrier_input
+            || prepared.has_tagged_static_input_v1(original.callee_owner(), original.parameters())
+                && actuals.is_some_and(|row| row.source_static_snapshot_v1().is_some());
         let scalar_return = expression.is_some_and(|plan| original.is_scalar_return_source_v1(plan))
-            && (original.has_exact_i64_inputs_v1()
+            && (carrier_input || original.has_exact_i64_inputs_v1()
                 || (prepared.can_extend_static_return_v1(original) && pending.contains_key(site)));
         let carrier_return = static_return
             && expression.is_some_and(|plan| original.is_return_root_v1(plan))

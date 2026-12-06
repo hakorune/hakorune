@@ -19,52 +19,7 @@ pub(super) mod field_write_source;
 #[path = "ordinary_new_borrowed_array_set_source.rs"]
 pub(super) mod array_set_source;
 
-/// Complete canonical alternatives for one original borrowed formal. Equality
-/// includes source identity; equal reissued alternatives are not the same loan.
-#[derive(Debug, Clone)]
-pub(crate) struct BorrowedFormalDomainV1 {
-    ordinal: u32,
-    binding: BindingRefV1,
-    sum: Rc<super::borrowed_formal_source::SourceValueSumV1>,
-}
-impl BorrowedFormalDomainV1 {
-    pub(super) fn from_source_v1(ordinal: u32, binding: BindingRefV1, sum: Rc<super::borrowed_formal_source::SourceValueSumV1>) -> Self {
-        Self { ordinal, binding, sum }
-    }
-    pub(in crate::mir) fn ordinal(&self) -> u32 { self.ordinal }
-    pub(in crate::mir) fn binding(&self) -> BindingRefV1 { self.binding }
-    pub(in crate::mir) fn text_only(&self) -> bool { self.sum.text_only() }
-    pub(in crate::mir) fn permits_text_actual_v1(&self) -> bool {
-        self.sum.alternatives().contains(&super::borrowed_formal_source::SourceValueAlternativeV1::Text)
-    }
-    pub(in crate::mir) fn permits_integer_actual_v1(&self) -> bool {
-        self.sum.alternatives().contains(&super::borrowed_formal_source::SourceValueAlternativeV1::SignedI64)
-    }
-    pub(in crate::mir) fn signed_only(&self) -> bool { self.sum.signed_only() }
-    pub(in crate::mir) fn bool_only(&self) -> bool { self.sum.bool_only() }
-    pub(in crate::mir) fn single_object_class_v1(&self) -> Option<&str> {
-        if self.sum.alternatives().len() != 1 { return None; }
-        match self.sum.alternatives().first()? {
-            super::borrowed_formal_source::SourceValueAlternativeV1::Object(class) => Some(class),
-            _ => None,
-        }
-    }
-    pub(in crate::mir) fn finite_alternatives_v1(&self) -> Option<&BTreeSet<super::borrowed_formal_source::SourceValueAlternativeV1>> {
-        self.sum.finite_input().then(|| self.sum.alternatives())
-    }
-    pub(in crate::mir) fn corroborates_finite_read_v1(&self, read: &crate::mir::normal_callable_semantic_package::FiniteEntryReadV1) -> bool {
-        read.requirement().formal() == (self.ordinal, self.binding)
-            && read.corroborates_finite_domain_v1(&self.sum)
-    }
-    #[cfg(test)]
-    pub(super) fn source_sum_v1(&self) -> &Rc<super::borrowed_formal_source::SourceValueSumV1> { &self.sum }
-}
-impl PartialEq for BorrowedFormalDomainV1 {
-    fn eq(&self, other: &Self) -> bool {
-        self.ordinal == other.ordinal && self.binding == other.binding && Rc::ptr_eq(&self.sum, &other.sum)
-    }
-}
-impl Eq for BorrowedFormalDomainV1 {}
+pub(crate) use entry_contract::BorrowedFormalDomainV1;
 
 #[derive(Debug)]
 pub(crate) struct BorrowedOrdinaryEntrySourceRefV1<'ledger> {

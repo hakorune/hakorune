@@ -64,9 +64,18 @@ impl CheckedArgumentExpressionFrameV1 {
         self.evaluation.root_class() == Leaf::Value(expected)
     }
 
+    pub(crate) fn is_borrowed_carrier_v1(&self) -> bool {
+        self.source_loan.borrowed_carrier_v1().is_some_and(|original|
+            self.evaluation.dynamic_local_carrier_read_v1(0)
+                && matches!(self.evaluation.references().get(&0),
+                    Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame))
+                        if Rc::ptr_eq(frame, original)))
+    }
+
     pub(crate) fn has_borrowable_static_result_v1(&self) -> bool {
         matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::String))
             || self.is_dynamic_carrier_append_v1()
+            || self.is_borrowed_carrier_v1()
     }
 
     pub(crate) fn has_scalar_completion(&self) -> bool {
@@ -356,6 +365,18 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         return Ok(None);
     };
     let mut initial = Vec::new();
+    if let Some(frame) = core.borrowed_carrier_v1() {
+        let proof = CheckedExpressionReferenceV1::DynamicInvocationResult(Rc::clone(frame));
+        if !proof.matches_node(&source, 0)
+            || prepared.transfers_node_v1(0)
+            || !frame.dynamic_home_binding_v1().is_some_and(|owner|
+                prior_homes.contains(&LiveHomeV1::Stable(owner)))
+            || !seed_nodes.insert(0)
+        {
+            return Ok(None);
+        }
+        initial.push((0, proof));
+    }
     for (node, proof) in finite_proofs
         .into_iter()
         .chain(dynamic_proofs)
@@ -439,7 +460,8 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         match evaluation.root_class() {
             Leaf::Value(Class::I64 | Class::Bool | Class::String | Class::Null) => true,
             Leaf::Value(Class::Dynamic) => matches!(evaluation.references().get(&0),
-                Some(CheckedExpressionReferenceV1::DynamicEntry(_))),
+                Some(CheckedExpressionReferenceV1::DynamicEntry(_)
+                    | CheckedExpressionReferenceV1::DynamicInvocationResult(_))),
             _ => false,
         }
     } else {
@@ -486,7 +508,7 @@ fn static_argument_result_class_v1(
 ) -> Class {
     if source.requires_i64_v1() {
         Class::I64
-    } else if dynamic_append_at_root {
+    } else if dynamic_append_at_root || source.borrowed_carrier_v1().is_some() {
         Class::Dynamic
     } else {
         Class::String

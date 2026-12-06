@@ -522,6 +522,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         };
                         let binding = completed.arithmetic_original().ok_or_else(|| freeze("print-expression/integer-append"))?.clone();
                         let value = binding.1.dst_value().ok_or_else(|| freeze("print-expression/integer-result"))?;
+                        // A checked operation already proves the result's
+                        // scalar kind, including an opaque entry's I64 view.
+                        builder.function_state.type_ctx.value_types.entry(value).or_insert(MirType::Integer);
                         bindings.push(binding);
                         Operand::NormalInteger(value)
                     }

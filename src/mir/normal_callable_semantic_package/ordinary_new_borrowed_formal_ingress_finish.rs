@@ -87,7 +87,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         batch, selected, entry_home_loans, constructors, callable_result_classes,
         local_candidates, contracts, definitions, &inventory, guarded_actuals, static_claims, array_i64_fields,
         array_field_write_candidates, array_field_get_candidates,
-        app_main.map(|main| main.caller_source_ref_v1()), omitted, fields,
+        app_main.map(|main| main.caller_source_ref_v1()), omitted, fields, dynamic_calls,
     )?;
     Ok(source_seeds::OriginalBorrowedFormalSourceV1 { inventory, seeds, array_sources })
 }

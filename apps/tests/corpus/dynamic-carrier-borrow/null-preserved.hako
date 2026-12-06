@@ -1,0 +1,11 @@
+static box Main {
+  get(x) { if x < 0 { return null }; return "ab" }
+  sink(t) { if t == null { return 7 }; return 1 }
+  read(n) {
+    local v = me.get(n)
+    return me.sink(v)
+  }
+  main() {
+    return me.read(-1)
+  }
+}

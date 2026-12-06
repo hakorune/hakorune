@@ -264,7 +264,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
             Some(StaticArgumentTransportV1::I64 | StaticArgumentTransportV1::CheckedTaggedBorrow)
         )
             && !identity.argument_sources.get(ordinal).is_some_and(|slot| {
-                matches!(slot, ArgumentExpressionV1::Qualified(frame) if frame.is_i64())
+                matches!(slot, ArgumentExpressionV1::Qualified(frame) if frame.is_i64()
+                    || frame.is_borrowed_carrier_v1()
+                        && identity.source.parameters().get(*ordinal as usize).is_some_and(|formal|
+                            prepared.requires_carrier_integer_check_v1(formal.binding)))
             })
     }) {
         if current_owner {

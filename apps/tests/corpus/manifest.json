@@ -54456,6 +54456,162 @@
         "exit": 2,
         "stdout": "Result: 2\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/dynamic-text.hako",
+      "sha256": "4dcaa105b250ab3b1a0d3a4a55b1679af41171d55d8e5cb6a37e57124b1e8025",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/null-preserved.hako",
+      "sha256": "5ae06bdbe830a51d5443fe59b8def04973e492bd4b638a4a993fb3dc783b7ef9",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/alias-source.hako",
+      "sha256": "3dab7e77da5618c1b3310026a502f4a7966c53c59690f6277b2a04da394255e3",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/unicode-carrier.hako",
+      "sha256": "d7730946ba35f0108d362a8c23779368d4703ca04ae6c5a4d84cc89e47e80db0",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/text-equality.hako",
+      "sha256": "91067ac0ba2b1621e0e59796fe2ffc3f8e23a2f66db628ff7e9b2645f5513a27",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 11,
+        "stdout": "Result: 11\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/nullable-local.hako",
+      "sha256": "0a1b35245162300e89e3482a9c7c8642b7b80c0dc78f908f97861f2faf6c91a7",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/nullable-return.hako",
+      "sha256": "a887949d6bc604e5e21b1d218b5842a1878e5a5b99a9b519577c32ab1a414b2a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/dynamic-integer.hako",
+      "sha256": "e17627b2dda801797398d7f5e5b12b59966298e070cda27abb07598e82a4737f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 4,
+        "stdout": "Result: 4\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/text-to-integer-fault.hako",
+      "sha256": "870411c3042f6869a030d9951d244a5d2183a0e1f2d0ff31a349f2af24d9ff9c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/null-to-integer-fault.hako",
+      "sha256": "1973da107a3eb5fbd2be6bcebcb4bfd26e29a1aacef33874c8a5e369451c0fdd",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/later-actual-fault.hako",
+      "sha256": "b2fbf73c4bcc1c51e04a340092a2390520a323176129e63c3f578884389923f5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/retransmitted-text.hako",
+      "sha256": "ae77de0a46a2cdf37e295e4bc52337c2c20f11fffa399532396997eafcae1055",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "Result: 2\n"
+      }
     }
   ]
 }

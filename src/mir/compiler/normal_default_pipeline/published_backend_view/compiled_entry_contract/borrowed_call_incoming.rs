@@ -61,6 +61,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 function.role(),
                 PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryI64 { .. }
                     | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryText { .. }
+                    | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryNullableText { .. }
                     | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryBool { .. }
                     | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryDynamicCarrier { .. }
             ))
@@ -301,6 +302,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                     crate::mir::normal_callable_semantic_package::CallValidationContextV1::Finalized(source))? {
                     if !matches!(operand, crate::mir::instruction::StringInvokeOperand::OwnedString(value)
                         | crate::mir::instruction::StringInvokeOperand::NormalInteger(value)
+                        | crate::mir::instruction::StringInvokeOperand::DynamicCarrier(value)
                         if published_call.0.args.get(actual.ordinal as usize) == Some(&value))
                         || computed_operands.insert(actual.ordinal, operand).is_some() {
                         return Err(fault("borrowed-incoming/text-operand"));

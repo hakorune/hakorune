@@ -206,10 +206,11 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(())
     }
 
-    /// Exact finite-entry Local copies and SAME source-Loop edge transports.
+    /// Exact scalar Local, Loop and checked carrier entry Return bindings.
     /// This lends SSA definitions only, not a mutable binding's formal origin.
     pub(in crate::mir) fn with_finished_scalar_bindings_v1(
         &self, owner: FunctionOwnerIdV1, function: &MirFunction,
+        checked_carrier_entry: bool,
         mut visit: impl FnMut(&(BasicBlockId, MirInstruction), (BasicBlockId, usize)) -> Result<(), String>,
     ) -> Result<(), String> {
         self.ledger.with_finished_projection(owner, |symbol, projection| {
@@ -236,7 +237,36 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                 }
                 Ok(())
-            })
+            })?;
+            if checked_carrier_entry {
+                use crate::mir::resolved_value_profile::{
+                    expression_class::ExpressionValueClassV1 as Class,
+                    expression_projection::ExpressionLeafClassV1 as Leaf,
+                };
+                for ((_, exit), progress) in self.ledger.root_exits.borrow().iter()
+                    .filter(|((found, _), _)| *found == owner)
+                {
+                    let order = match progress {
+                        RootHomeExitProgress::Emitted { order, .. } | RootHomeExitProgress::Finalized(order) => order,
+                        _ => continue,
+                    };
+                    let Some(expression) = order.return_expression_v1() else { continue };
+                    if expression.contract.source.root_class() != Leaf::Value(Class::I64) { continue; }
+                    let exit = exit.explicit_site().ok_or_else(|| freeze("finished-terminal-call/exit-missing"))?;
+                    expression.require_source_v1(owner, exit)?;
+                    expression.validate(context, function, Some(projection))?;
+                    for original in order.return_value_bindings_v1(context)?.into_iter().filter(|(_, row)| {
+                        matches!(row, MirInstruction::Copy { .. } | MirInstruction::Phi { .. }
+                            | MirInstruction::BinOp { .. } | MirInstruction::Compare { .. })
+                    }) {
+                        if let Some(finished) = projection.relation_binding(function, &original)? {
+                            let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+                            visit(&finished, coordinate)?;
+                        }
+                    }
+                }
+            }
+            Ok(())
         })
     }
 
@@ -260,6 +290,24 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("finished-terminal-call/owner"));
             }
             let context = CallValidationContextV1::Finalized(self);
+            let mut visit_packet = |
+                packet: &EmittedDynamicInvocationCallProjectionV1,
+                checked_scalar,
+            | -> Result<(), String> {
+                let loan = packet.source().dynamic_invocation_source_v1()
+                    .ok_or_else(|| freeze("dynamic-expression/source-loan"))?;
+                let finished = projection.required_effect_binding(function, packet.invoke_binding())?;
+                let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+                let mut copies = Vec::new();
+                for original in packet.scope_bindings_in_context_v1(context)?.1.iter() {
+                    if let Some(row) = projection.relation_binding(function, original)? {
+                        let at = super::finalized_source_projection::find_finished_producer(symbol, &row, function)?;
+                        copies.push((row, at));
+                    }
+                }
+                visit(loan.target().dynamic_origin(), packet.original_argument_formals_v1()?,
+                    coordinate, finished.1, copies, checked_scalar)
+            };
             let exits = self.ledger.root_exits.borrow();
             for ((exit_owner, key), progress) in exits.iter().filter(|((exit_owner, _), _)| *exit_owner == owner) {
                 let order = match progress {
@@ -278,21 +326,22 @@ impl FinalizedRootSourceHandoffV1 {
                     super::finalized_source_projection::find_finished_producer(symbol, &row, function)
                 }).transpose()?;
                 for packet in packets {
-                    let loan = packet.source().dynamic_invocation_source_v1()
-                        .ok_or_else(|| freeze("dynamic-expression/source-loan"))?;
-                    let finished = projection.required_effect_binding(function, packet.invoke_binding())?;
-                    let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
-                    let mut copies = Vec::new();
-                    for original in packet.scope_bindings_in_context_v1(context)?.1.iter() {
-                        if let Some(row) = projection.relation_binding(function, original)? {
-                            let at = super::finalized_source_projection::find_finished_producer(symbol, &row, function)?;
-                            copies.push((row, at));
-                        }
-                    }
-                    visit(loan.target().dynamic_origin(), packet.original_argument_formals_v1()?,
-                        coordinate, finished.1, copies, checked_scalar)?;
+                    visit_packet(packet, checked_scalar)?;
                 }
             }
+            drop(exits);
+            context.with_local_call_group_tree_v2(owner, |groups| {
+                for group in groups {
+                    let Some(initializer) = group.initializer() else { continue; };
+                    let mut packets = initializer.dynamic_calls_v1().peekable();
+                    if packets.peek().is_none() { continue; }
+                    group.validate_recorded_in_context(context, function, Some(projection))?;
+                    for packet in packets {
+                        visit_packet(packet, None)?;
+                    }
+                }
+                Ok(())
+            })?;
             Ok(())
         })
     }

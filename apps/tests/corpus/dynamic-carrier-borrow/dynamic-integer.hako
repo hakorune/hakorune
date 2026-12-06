@@ -1,0 +1,16 @@
+static box Sink {
+  apply(k) { return k + 1 }
+}
+static box Main {
+  read(src): i64 {
+    local piece = src.length()
+
+    return Sink.apply(piece)
+  }
+  retain_untyped_input() {
+    return me.read(false)
+  }
+  main() {
+    return me.read("abc")
+  }
+}

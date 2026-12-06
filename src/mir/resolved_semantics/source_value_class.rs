@@ -84,6 +84,7 @@ pub(crate) struct SourceValueClassFactsV1 {
     tagged_dynamic_formals: BTreeSet<BindingRefV1>,
     tagged_dynamic_points: BTreeSet<SourceValueRefV1>,
     signed_i64_formals: BTreeSet<BindingRefV1>,
+    checked_i64_inputs: BTreeSet<BindingRefV1>,
 }
 impl SourceValueClassFactsV1 {
     pub(in crate::mir) fn new(
@@ -92,15 +93,19 @@ impl SourceValueClassFactsV1 {
         tagged_dynamic_formals: BTreeSet<BindingRefV1>,
         tagged_dynamic_points: BTreeSet<SourceValueRefV1>,
         signed_i64_formals: BTreeSet<BindingRefV1>,
+        checked_i64_inputs: BTreeSet<BindingRefV1>,
     ) -> Self {
-        Self { owner, flow, tagged_dynamic_formals, tagged_dynamic_points, signed_i64_formals }
+        Self { owner, flow, tagged_dynamic_formals, tagged_dynamic_points, signed_i64_formals, checked_i64_inputs }
     }
 
     pub(in crate::mir) fn proves_formal(&self, binding: BindingRefV1) -> bool {
         binding.owner() == self.owner && self.tagged_dynamic_formals.contains(&binding)
     }
+    /// The checked view is conditional on the original call's pre-entry I64
+    /// check. It leaves the source value class unchanged.
     pub(in crate::mir) fn proves_signed_i64_formal(&self, binding: BindingRefV1) -> bool {
-        binding.owner() == self.owner && self.signed_i64_formals.contains(&binding)
+        binding.owner() == self.owner
+            && (self.signed_i64_formals.contains(&binding) || self.checked_i64_inputs.contains(&binding))
     }
     pub(in crate::mir) fn proves_value(
         &self,

@@ -154,16 +154,19 @@ impl FunctionUses {
         coordinate: Coordinate, instruction: &MirInstruction,
     ) -> bool {
         if matches!(instruction, MirInstruction::NullCompare { .. }) { return false; }
-        if !self.finite_input || self.finite_scalar_bindings.get(&coordinate) != Some(instruction) { return false; }
+        if self.finite_scalar_bindings.get(&coordinate) != Some(instruction) { return false; }
         // Raw tag equality must consume the exact null-use admission even for
         // a signed-only/Bool-only incoming SUM. Scalar permission cannot skip it.
         if matches!(instruction, MirInstruction::Compare { op: crate::mir::CompareOp::Eq, lhs, rhs, .. }
             if views.null_consts.contains(lhs) || views.null_consts.contains(rhs)) { return false; }
         match instruction {
-            MirInstruction::Branch { .. } => self.scalar_operands_v1(tracked, views, instruction, BorrowedFormalDomainV1::bool_only),
-            MirInstruction::BinOp { .. } => self.scalar_operands_v1(tracked, views, instruction, BorrowedFormalDomainV1::signed_only),
+            MirInstruction::Branch { .. } => self.finite_input
+                && self.scalar_operands_v1(tracked, views, instruction, BorrowedFormalDomainV1::bool_only),
+            MirInstruction::BinOp { .. } => self.scalar_operands_v1(tracked, views, instruction,
+                |domain| domain.caller_integer_check() || self.finite_input && domain.signed_only()),
             MirInstruction::Copy { .. } | MirInstruction::Phi { .. } | MirInstruction::Compare { .. } =>
-                self.scalar_operands_v1(tracked, views, instruction, |domain| domain.signed_only() || domain.bool_only()),
+                self.scalar_operands_v1(tracked, views, instruction, |domain|
+                    domain.caller_integer_check() || self.finite_input && (domain.signed_only() || domain.bool_only())),
             _ => false,
         }
     }

@@ -4,6 +4,57 @@ use super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
 use super::*;
 
 impl PreparedBorrowedFormalIngressV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_formal_uses_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<&Rc<OriginalFormalUseSourceV1>, String> {
+        if !self.corroborated_original_v1() {
+            return Err(freeze("borrowed-use/original-census-drift"));
+        }
+        let originals = self
+            .original_formal_seeds
+            .original_uses
+            .as_ref()
+            .ok_or_else(|| freeze("borrowed-use/original-source-unjoined"))?;
+        if originals.keys().copied().collect::<BTreeSet<_>>()
+            != self.original_formal_seeds.original_use_owners
+            || !self
+                .source_incoming
+                .source_registered_owners_v1()
+                .contains(&owner)
+        {
+            return Err(freeze("borrowed-use/original-owner-coverage"));
+        }
+        originals
+            .get(&owner)
+            .ok_or_else(|| freeze("borrowed-use/original-owner-missing"))
+    }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_formal_read_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        formal: BindingRefV1,
+    ) -> Result<OriginalFormalReadLoanV1, String> {
+        self.original_formal_uses_v1(owner)?
+            .lend_read(site, binding, formal)
+            .ok_or_else(|| freeze("borrowed-use/original-read-unproved"))
+    }
+}
+
+impl PreparedBorrowedFormalIngressV1 {
+    /// A prewalk obligation only: the executable input finisher must
+    /// corroborate every original slot before this check grants an I64 read.
+    pub(in crate::mir::normal_callable_semantic_package) fn requires_carrier_integer_check_v1(&self, formal: BindingRefV1) -> bool {
+        self.corroborated_original_v1()
+            && self.original_formal_seeds.carrier_inputs.get(&formal) == Some(&true)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn has_original_tagged_carrier_input_v1(&self, formal: BindingRefV1) -> bool {
+        self.corroborated_original_v1()
+            && self.original_formal_seeds.carrier_inputs.get(&formal) == Some(&false)
+    }
+
     /// Conditional Normal-use requirement, not an Integer classification or
     /// entry/transport grant for any incoming actual.
     pub(in crate::mir::normal_callable_semantic_package) fn checked_static_input(

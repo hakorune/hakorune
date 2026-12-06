@@ -248,6 +248,12 @@ pub(super) fn encode_ordinary_call(
                 let issued = issued_call.ok_or_else(|| fault("borrowed-expression/call-missing"))?;
                 let operand = issued.borrowed_computed_operand_v1(proof.ordinal)
                     .ok_or_else(|| fault("borrowed-expression/descriptor-missing"))?;
+                if matches!((&proof.source, operand),
+                    (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::DynamicCarrier(original))
+                        if source.frame().is_borrowed_carrier_v1() && original == value)
+                {
+                    return Ok(json!({"kind":"borrowed_carrier", "value":value.0}));
+                }
                 let parameter = callee.params().get(index + offset).ok_or_else(|| fault("borrowed-expression/formal-missing"))?;
                 let input = abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?;
                 let domain = input.entry().borrowed_formal_domain_v1(*target, parameter.0)

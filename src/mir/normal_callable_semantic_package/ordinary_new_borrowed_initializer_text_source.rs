@@ -20,6 +20,7 @@ pub(crate) struct FiniteEntryReadV1 {
     value: SourceValueRefV1,
     null_compare: Option<OwnedExprSiteV1>,
     materialized_return: bool,
+    tagged_carrier_ingress: bool,
 }
 impl PartialEq for FiniteEntryReadV1 {
     fn eq(&self, other: &Self) -> bool {
@@ -28,6 +29,7 @@ impl PartialEq for FiniteEntryReadV1 {
             && self.value == other.value
             && self.null_compare == other.null_compare
             && self.materialized_return == other.materialized_return
+            && self.tagged_carrier_ingress == other.tagged_carrier_ingress
             && self.requirement == other.requirement
             && Rc::ptr_eq(
                 self.requirement.source_plan(),
@@ -93,6 +95,25 @@ impl FiniteEntryReadV1 {
             }
         }
         Leaf::from_classes(classes)
+    }
+
+    /// A nullable Text formal fed by an original carrier can use the
+    /// existing tagged String-add protocol until a real branch excludes null.
+    pub(crate) fn requires_tagged_text_operand_v1(
+        &self,
+        exclusion: Option<&crate::mir::resolved_semantics::home_new_prefix::SourceNullExclusionV1>,
+    ) -> bool {
+        let plan = self.requirement.source_plan();
+        self.tagged_carrier_ingress
+            && self.sum.alternatives().len() == 2
+            && self.sum.alternatives().contains(&SourceValueAlternativeV1::Text)
+            && self.sum.alternatives().contains(&SourceValueAlternativeV1::Null)
+            && self.leaf_class(exclusion).is_none()
+            && plan.nodes().iter().any(|node| {
+                node.binary().is_some_and(|binary|
+                    binary.operator().text_left_returns_text()
+                        && binary.rhs() == self.requirement.read())
+            })
     }
 
     /// Keep a multi-class finite formal tagged when every non-null case is
@@ -392,6 +413,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
         value,
         null_compare,
         materialized_return,
+        tagged_carrier_ingress: prepared.has_original_tagged_carrier_input_v1(root),
     }))
 }
 
