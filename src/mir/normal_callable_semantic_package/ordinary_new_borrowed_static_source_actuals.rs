@@ -439,8 +439,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
         original.source_result(),
         VerifiedCallableResultDispositionV1::Unavailable(_)
     ) || !original.has_exact_i64_inputs_v1()
-        || completed.row(original.target_batch_slot())
-            .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original)).is_none()
+        || completed.completed_static_lifecycle_class_v1(selected, original).is_none()
     {
         return Ok(None);
     }

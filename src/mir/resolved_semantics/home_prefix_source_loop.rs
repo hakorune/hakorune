@@ -220,42 +220,6 @@ impl PrefixLocalFlow<'_> {
         self.source_loop.as_ref()?.headers.get(&binding)
     }
 
-    /// Borrow the exact Text value at this active Loop Header. The header
-    /// basis must come from the original value-flow join for this read.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_header_text_reference_v1(
-        &self,
-        site: &SourceExprSiteV1,
-    ) -> Option<LoopTextReadV1> {
-        let function = self.input.function();
-        let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
-            return None;
-        };
-        let flow = function.expression_source().value_flow()?;
-        let value = flow.read(site, binding)?;
-        let active = self.source_loop.as_ref()?;
-        let prefix = active.source.site().node().segments();
-        let segments = site.node().segments();
-        if !segments.starts_with(prefix)
-            || !matches!(
-                segments.get(prefix.len()),
-                Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
-            )
-        {
-            return None;
-        }
-        let basis = active.header_for_value(flow, value)?;
-        if basis.binding() != binding
-            || basis.entry_producer().class()
-                != crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String {
-            return None;
-        }
-        Some(LoopTextReadV1 {
-            read: site.clone(),
-            value,
-            producer: SourceLoopTextProducerV1::Header(Rc::clone(basis)),
-        })
-    }
-
     /// Read a Text value at its exact source-loop point. Active loop-body
     /// reads use Header; source-continuation reads use the same product's After.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_join_reference_v1(
@@ -273,9 +237,6 @@ impl PrefixLocalFlow<'_> {
         site: &SourceExprSiteV1,
         homes: &[LiveHomeV1],
     ) -> Option<LoopTextReadV1> {
-        if let Some(read) = self.loop_header_text_reference_v1(site) {
-            return Some(read);
-        }
         let function = self.input.function();
         let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
             return None;
@@ -292,6 +253,17 @@ impl PrefixLocalFlow<'_> {
                 )
             {
                 return None;
+            }
+            if let Some(basis) = active.header_for_value(flow, value).filter(|basis| {
+                basis.binding() == binding
+                    && basis.entry_producer().class()
+                        == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String
+            }) {
+                return Some(LoopTextReadV1 {
+                    read: site.clone(),
+                    value,
+                    producer: SourceLoopTextProducerV1::Header(Rc::clone(basis)),
+                });
             }
         }
         if homes.iter().any(|home| home.binding() == binding) {
