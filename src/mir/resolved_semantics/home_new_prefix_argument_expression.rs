@@ -103,24 +103,6 @@ pub(super) fn dynamic_formal_reference(
     .then_some((binding, binding))
 }
 
-/// Lend the available read at the original argument position. Only a
-/// checked scalar carries an extra loan into the argument source request.
-fn binding_argument_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    locals: &PrefixLocalFlow<'_>,
-    site: &SourceExprSiteV1,
-    homes: &[LiveHomeV1],
-    local_calls: &[LocalCallObservationV1],
-) -> Option<Option<CurrentScalarReadV1>> {
-    let scalar = locals.current_scalar_read_v1(site, local_calls);
-    locals.static_text_reference(site).map(|_| ())
-        .or_else(|| locals.text_reference(site).map(|_| ()))
-        .or_else(|| locals.lexical_text_join_reference_v1(site, homes).map(|_| ()))
-        .or_else(|| entry_formal_reference(input, locals, site).map(|_| ()))
-        .or_else(|| scalar.as_ref().map(|_| ()))
-        .map(|()| scalar)
-}
-
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
@@ -144,6 +126,8 @@ pub(super) fn observe<E>(
         return Ok(());
     }
     for actual in actuals {
+        let mut local_text = LocalExpressionTextReadsV1::default();
+        let mut checked_root = None;
         let read = match &actual.value {
             // A Dynamic invocation retains every operand through its ordered
             // argument-expression source, including literal i64 operands.
@@ -160,10 +144,15 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
                 locals.current_scalar_read_v1(&actual.site, local_calls),
             BorrowedCallActualValueV1::Binding(_) => {
-                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, homes, local_calls) else {
+                let site = &actual.site;
+                let scalar = locals.current_scalar_read_v1(site, local_calls);
+                checked_root = Some(site);
+                if !local_text.read(locals, site, homes)
+                    && entry_formal_reference(input, locals, site).is_none() && scalar.is_none()
+                {
                     continue;
-                };
-                read
+                }
+                scalar
             }
             _ => continue,
         };
@@ -238,6 +227,7 @@ pub(super) fn observe<E>(
             })?.is_some() { installation.commit(); }
             continue;
         }
+        local_text.collect(locals, loan.plan(), homes, checked_root);
         let mut reads = Vec::new();
         let mut finite_reads = Vec::new();
         let mut dynamic_reads = Vec::new();
@@ -274,10 +264,7 @@ pub(super) fn observe<E>(
                 && !(loan.preserves_original_kind()
                     && locals.current_scalar_read_v1(node.site(), local_calls).is_some())
             {
-                if locals.static_text_reference(node.site()).is_some()
-                    || locals.text_reference(node.site()).is_some()
-                    || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
-                {
+                if local_text.contains(node.site()) {
                     continue;
                 }
                 let Some((binding, root)) = text_reference(input, locals, node.site()) else {
@@ -370,7 +357,7 @@ pub(super) fn observe<E>(
         }
         let source = std::rc::Rc::clone(loan.plan());
         let mut installation = None;
-        let qualified = qualify_argument_expression_v1(
+        let qualified = super::expression_plan::qualify_argument_expression_v1(
             loan,
             statement.site(),
             homes,
@@ -379,9 +366,7 @@ pub(super) fn observe<E>(
             &dynamic_reads,
             &loop_dynamic_reads,
             &mut |site| text_reference(input, locals, site),
-            &mut |site| locals.static_text_reference(site),
-            &mut |site| locals.text_reference(site),
-            &mut |site| locals.lexical_text_join_reference_v1(site, homes),
+            &local_text,
             &mut |site| locals.current_scalar_read_v1(site, local_calls),
             &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
             &mut |site| {

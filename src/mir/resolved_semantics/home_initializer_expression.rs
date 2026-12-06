@@ -139,7 +139,7 @@ impl CheckedInitializerExpressionFrameV1 {
     }
 }
 
-pub(crate) fn qualify_initializer_expression_v1<E>(
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_expression_v1<E>(
     prepared: super::leaves::PreparedExpressionCallsV1,
     entry_reads: &[FiniteEntryReadV1],
     dynamic_entry_reads: &[crate::mir::normal_callable_semantic_package::DynamicEntryReadV1],
@@ -158,15 +158,7 @@ pub(crate) fn qualify_initializer_expression_v1<E>(
     ) -> Option<
         Rc<crate::mir::resolved_semantics::home_new_prefix::SourceNullExclusionV1>,
     >,
-    residence_reference: &mut impl FnMut(
-        &SourceExprSiteV1,
-    ) -> Option<(
-        BindingRefV1,
-        BindingRefV1,
-        TextResidenceAcquisitionV1,
-    )>,
-    static_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::StaticTextReadV1>,
-    lexical_join_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::LoopTextReadV1>,
+    local_text: &super::super::local_flow::LocalExpressionTextReadsV1,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     can_install: &mut impl FnMut(&HomeExpressionPlanV1) -> bool,
@@ -242,9 +234,9 @@ pub(crate) fn qualify_initializer_expression_v1<E>(
     let Ok((evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
         prepared,
         initial,
-        static_reference,
-        residence_reference,
-        lexical_join_reference,
+        &mut |site| local_text.statics.get(site).cloned(),
+        &mut |site| local_text.residences.get(site).cloned(),
+        &mut |site| local_text.joins.get(site).cloned(),
         &mut |site| {
             scalar_reference(site).map(super::evaluation::CheckedScalarReferenceV1::Original)
         },

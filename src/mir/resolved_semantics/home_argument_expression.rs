@@ -118,7 +118,7 @@ impl CheckedArgumentExpressionFrameV1 {
     }
 }
 
-pub(crate) fn qualify_argument_expression_v1<E>(
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expression_v1<E>(
     core: ArgumentExpressionSourceLoanV1,
     statement: &SourceStmtSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -127,15 +127,7 @@ pub(crate) fn qualify_argument_expression_v1<E>(
     dynamic_entry_reads: &[crate::mir::normal_callable_semantic_package::DynamicEntryReadV1],
     loop_dynamic_reads: &[super::super::LoopDynamicReadV1],
     text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<(BindingRefV1, BindingRefV1)>,
-    static_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::StaticTextReadV1>,
-    residence_reference: &mut impl FnMut(
-        &SourceExprSiteV1,
-    ) -> Option<(
-        BindingRefV1,
-        BindingRefV1,
-        TextResidenceAcquisitionV1,
-    )>,
-    branch_text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<crate::mir::resolved_semantics::home_new_prefix::LoopTextReadV1>,
+    local_text: &super::super::local_flow::LocalExpressionTextReadsV1,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     source_call: &mut impl FnMut(
@@ -307,13 +299,13 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         if !core.text_operand_is(node.site()) {
             continue;
         }
-        if let Some(read) = static_reference(node.site()) {
+        if let Some(read) = local_text.statics.get(node.site()).cloned() {
             if read.read() != node.site() || read.binding() != *binding || !seed_nodes.insert(index)
             {
                 return Ok(None);
             }
             static_reads.push(read);
-        } else if let Some((current, root, acquisition)) = residence_reference(node.site()) {
+        } else if let Some((current, root, acquisition)) = local_text.residences.get(node.site()).cloned() {
             if current != *binding
                 || root != acquisition.binding()
                 || acquisition.source().owner() != source.owner()
@@ -417,7 +409,7 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         if !prepared.is_active_reference(node) || seed_nodes.contains(&node) {
             continue;
         }
-        if let Some(read) = branch_text_reference(original.site()) {
+        if let Some(read) = local_text.joins.get(original.site()).cloned() {
             let proof = CheckedExpressionReferenceV1::LoopText(read);
             if !proof.matches_node(&source, node) {
                 return Ok(None);

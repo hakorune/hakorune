@@ -230,8 +230,7 @@ mod binding_rebind;
 #[path = "home_expression_plan.rs"]
 mod expression_plan;
 pub(crate) use expression_plan::{
-    qualify_argument_expression_v1,
-    qualify_binding_rebind_expression_with_loop_dynamic_v1, qualify_condition_expression_v1, qualify_initializer_expression_v1,
+    qualify_binding_rebind_expression_with_loop_dynamic_v1, qualify_condition_expression_v1,
     qualify_print_expression_v1, BindingRebindDestinationV1, CheckedArgumentExpressionFrameV1,
     CheckedBindingRebindFrameV1, CheckedBoolConditionFrameV1, CheckedExpressionEvaluationV1,
     ComparisonExecutionKindV1, ComparisonExecutionPlanV1,
@@ -258,7 +257,7 @@ pub(crate) use local_flow::{
     StaticTextReadV1, TextResidenceAcquisitionV1,
 };
 pub(crate) use local_flow::TaggedDynamicReadV1;
-use local_flow::{OrdinaryObservation, PrefixLocalFlow};
+use local_flow::{LocalExpressionTextReadsV1, OrdinaryObservation, PrefixLocalFlow};
 #[path = "home_local_call_flow.rs"]
 mod local_call_flow;
 pub(crate) use local_call_flow::{

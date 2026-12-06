@@ -368,6 +368,50 @@ impl PrefixLocalFlow<'_> {
     }
 }
 
+#[derive(Default)]
+pub(in crate::mir::resolved_semantics::home_new_prefix) struct LocalExpressionTextReadsV1 {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) statics: BTreeMap<SourceExprSiteV1, StaticTextReadV1>,
+    pub(in crate::mir::resolved_semantics::home_new_prefix) residences: BTreeMap<SourceExprSiteV1, (BindingRefV1, BindingRefV1, TextResidenceAcquisitionV1)>,
+    pub(in crate::mir::resolved_semantics::home_new_prefix) joins: BTreeMap<SourceExprSiteV1, LoopTextReadV1>,
+}
+
+impl LocalExpressionTextReadsV1 {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn collect(
+        &mut self,
+        locals: &PrefixLocalFlow<'_>,
+        source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+        homes: &[LiveHomeV1],
+        checked_root: Option<&SourceExprSiteV1>,
+    ) {
+        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
+        for node in source.nodes() {
+            let site = node.site();
+            if Some(site) != checked_root && matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
+                self.read(locals, site, homes);
+            }
+        }
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn read(
+        &mut self, locals: &PrefixLocalFlow<'_>, site: &SourceExprSiteV1, homes: &[LiveHomeV1],
+    ) -> bool {
+        if let Some(read) = locals.static_text_reference(site) {
+            self.statics.insert(site.clone(), read);
+        } else if let Some(read) = locals.text_reference(site) {
+            self.residences.insert(site.clone(), read);
+        } else if let Some(read) = locals.lexical_text_join_reference_v1(site, homes) {
+            self.joins.insert(site.clone(), read);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn contains(&self, site: &SourceExprSiteV1) -> bool {
+        self.statics.contains_key(site) || self.residences.contains_key(site) || self.joins.contains_key(site)
+    }
+}
+
 #[cfg(test)]
 pub(crate) fn assert_identity_for_test(
     input: ResolvedFunctionLoweringInputV1<'_>,
