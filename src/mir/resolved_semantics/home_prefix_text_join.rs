@@ -31,6 +31,16 @@ impl<'source> PrefixLocalFlow<'source> {
         joined.ok()
     }
 
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_joins_v1(
+        &self, site: &SourceStmtSiteV1,
+    ) -> Vec<std::rc::Rc<BranchNormalTextSourceV1>> {
+        if self.source_loop.is_some() { return Vec::new(); }
+        self.locals.values().filter_map(|local| match local {
+            StoredLocal::TextBranch { source } if source.site() == site => Some(source.clone()),
+            _ => None,
+        }).collect()
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_producer_v1(
         &self, binding: BindingRefV1, value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
         flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,

@@ -135,6 +135,7 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         BindingRefV1,
         TextResidenceAcquisitionV1,
     )>,
+    branch_text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<crate::mir::resolved_semantics::home_new_prefix::LoopTextReadV1>,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     source_call: &mut impl FnMut(
@@ -413,10 +414,18 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         }
     }
     for (node, original) in source.nodes().iter().enumerate() {
-        if !prepared.is_active_reference(node)
-            || seed_nodes.contains(&node)
-            || !(core.signed_operand_contains(original.site()) || core_i64_inputs.contains(&node))
-        {
+        if !prepared.is_active_reference(node) || seed_nodes.contains(&node) {
+            continue;
+        }
+        if let Some(read) = branch_text_reference(original.site()) {
+            let proof = CheckedExpressionReferenceV1::LoopText(read);
+            if !proof.matches_node(&source, node) {
+                return Ok(None);
+            }
+            initial.push((node, proof));
+            continue;
+        }
+        if !(core.signed_operand_contains(original.site()) || core_i64_inputs.contains(&node)) {
             continue;
         }
         let Some(read) = scalar_reference(original.site()) else {

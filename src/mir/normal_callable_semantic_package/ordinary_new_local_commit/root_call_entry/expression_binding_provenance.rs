@@ -111,7 +111,15 @@ impl ExpressionReferenceReadV1 {
                             if *dst == value && text == utf8.as_ref()) {
                         return Err(freeze("source-loop/text-static-value"));
                     }
-                    Ok((block, row.clone()))
+                    let observed = (block, row.clone());
+                    if let Some(projection) = finishing {
+                        let original = projection.captured_definition(value)?;
+                        if projection.relation_binding_with_geometry(geometry, original)?.as_ref() != Some(&observed) {
+                            return Err(freeze("source-loop/text-static-definition"));
+                        }
+                        return Ok(original.clone());
+                    }
+                    Ok(observed)
                 })?);
             }
             Source::Residence(acquisition) => {

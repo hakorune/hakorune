@@ -66,10 +66,11 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             return Err(freeze("source-loop/cleanup-origin-repeat"));
         }
         let original = operation.clone();
-        // An owned String pair is not a scalar: its source End must borrow
-        // the original producer, never a LocalSSA Copy of its representation.
+        // Both String Ends use the original descriptor, including disposal
+        // on the Fault path.
+        use crate::mir::instruction::StringInvokeOperation as StringOp;
         let original_string_end = matches!(operation,
-            InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { .. }));
+            InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. }));
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;

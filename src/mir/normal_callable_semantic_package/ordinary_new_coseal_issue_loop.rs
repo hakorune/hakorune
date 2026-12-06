@@ -100,32 +100,17 @@ impl super::OrdinaryNewClaimLedgerV1 {
         output
     }
 
-    pub(in crate::mir) fn selected_source_loop_text_branch_joins_v2(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn selected_source_loop_text_branch_joins_v2(
         &self,
         owner: FunctionOwnerIdV1,
-        site: &SourceStmtSiteV1,
-    ) -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> {
-        let branch_path = site.node().segments();
-        let mut output: Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> = Vec::new();
-        for ((actual_owner, loop_site), row) in &self.selected_loop_products {
-            if *actual_owner != owner || !branch_path.starts_with(loop_site.node().segments()) {
-                continue;
-            }
-            let Ok(retained) = row else {
-                continue;
-            };
-            let Some(Ok(product)) = retained.source_recipe() else {
-                continue;
-            };
-            for join in product.schedule().text_branch_joins_v2()
-                .filter(|join| join.source.site() == site)
-            {
-                if !output.iter().any(|old| old.as_ref() == join.source.as_ref()) {
-                    output.push(std::rc::Rc::clone(&join.source));
-                }
-            }
-        }
-        output
+    ) -> impl Iterator<Item = &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> {
+        self.selected_loop_products.iter().filter_map(move |((actual_owner, loop_site), row)| {
+            if *actual_owner != owner { return None; }
+            let product = row.as_ref().ok()?.source_recipe()?.as_ref().ok()?;
+            Some(product.schedule().text_branch_joins_v2().filter_map(move |join|
+                join.source.site().node().segments().starts_with(loop_site.node().segments())
+                    .then_some(&join.source)))
+        }).flatten()
     }
 
     /// The existing selected row retains original source after affine plan take.

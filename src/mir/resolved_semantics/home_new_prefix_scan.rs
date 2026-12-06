@@ -116,6 +116,7 @@ pub(super) fn scan_statement_flow<'a, E>(
         }
         if unavailable.is_none() {
             locals.observe_comparison_prefix_homes(statement.site(), homes);
+            locals.observe_branch_text_ends_v1(statement.site(), homes);
         }
         locals.invalidate_dynamic_field_sources(&statement);
         local_call_flow::stage_statement_actuals(
@@ -212,9 +213,14 @@ pub(super) fn scan_statement_flow<'a, E>(
             return Ok(true);
         }
         if matches!(statement.node(), ASTNode::If { .. }) {
+            use crate::mir::resolved_semantics::SourceBodyKindV1 as BodyKind;
+            let closing_scope = (index + 1 == body.statements().len()
+                && matches!(body.site().kind(), BodyKind::IfThen | BodyKind::IfElse))
+                .then(|| function.exact_scope_containing(statement.site().node())).flatten();
             let terminated = super::branch::observe_if_statement(
                 input,
                 &statement,
+                closing_scope,
                 exit_sites,
                 selected,
                 result_sites,

@@ -166,6 +166,7 @@ pub(crate) fn qualify_initializer_expression_v1<E>(
         TextResidenceAcquisitionV1,
     )>,
     static_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::StaticTextReadV1>,
+    lexical_join_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::LoopTextReadV1>,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     can_install: &mut impl FnMut(&HomeExpressionPlanV1) -> bool,
@@ -243,7 +244,7 @@ pub(crate) fn qualify_initializer_expression_v1<E>(
         initial,
         static_reference,
         residence_reference,
-        &mut |_| None,
+        lexical_join_reference,
         &mut |site| {
             scalar_reference(site).map(super::evaluation::CheckedScalarReferenceV1::Original)
         },

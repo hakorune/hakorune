@@ -301,6 +301,7 @@ impl OrdinaryNewClaimLedgerV1 {
             main_arguments: RefCell::new(None),
             child_physical_validation: RefCell::new(BTreeMap::new()),
             root_exits: RefCell::new(BTreeMap::new()),
+            branch_text_phis: RefCell::new(BTreeMap::new()),
             lexical_cleanup: RefCell::new(BTreeMap::new()),
             loop_return_text_ends: RefCell::new(BTreeMap::new()),
             loop_call_text_ends: RefCell::new(BTreeMap::new()),

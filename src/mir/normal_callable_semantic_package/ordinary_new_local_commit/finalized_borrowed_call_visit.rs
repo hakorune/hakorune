@@ -636,9 +636,8 @@ impl FinalizedRootSourceHandoffV1 {
     }
 }
 
-/// Ephemeral final view of one source carrier. Construction stays with the
-/// original Loop owner and its existing finished projection, never MIR search.
-pub(in crate::mir) struct FinalizedTextLoopViewV2 {
+/// Ephemeral final view of one source carrier and its validated physical projection.
+pub(in crate::mir) struct FinalizedTextCarrierViewV2 {
     pub(in crate::mir) slot: ValueId,
     pub(in crate::mir) edges: Vec<((BasicBlockId, MirInstruction), BasicBlockId, ValueId)>,
     pub(in crate::mir) dependencies: Vec<(BasicBlockId, MirInstruction)>,
@@ -646,11 +645,12 @@ pub(in crate::mir) struct FinalizedTextLoopViewV2 {
     pub(in crate::mir) normal_ends: Vec<((BasicBlockId, MirInstruction), ValueId)>,
 }
 impl FinalizedRootSourceHandoffV1 {
-    pub(in crate::mir) fn visit_finished_text_loops_v2(
+    pub(in crate::mir) fn visit_finished_text_carriers_v2(
         &self, module: &MirModule,
-        mut visit: impl FnMut(&MirFunction, &FinalizedTextLoopViewV2) -> Result<(), String>,
+        mut visit: impl FnMut(&MirFunction, &FinalizedTextCarrierViewV2) -> Result<(), String>,
     ) -> Result<(), String> {
         self.validate_finalized_root_cleanup_v1(module)?;
+        self.visit_finished_lexical_text_v1(module, &mut visit)?;
         for ((owner, _), role) in self.ledger.loop_cond_after_roles.borrow().iter() {
             let proof = role.source_proof_v2();
             if proof.product().source.source.owner() != *owner {
@@ -660,7 +660,7 @@ impl FinalizedRootSourceHandoffV1 {
                 let function = module.functions.get(symbol)
                     .filter(|function| function.signature.name == symbol)
                     .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
-                let mut views = std::collections::BTreeMap::<ValueId, FinalizedTextLoopViewV2>::new();
+                let mut views = std::collections::BTreeMap::<ValueId, FinalizedTextCarrierViewV2>::new();
                 proof.visit_text_edges_v2(|slot, original_phi, predecessor, incoming, originals, normal_ends| {
                     let phi = projection.relation_binding(function, original_phi)?
                         .ok_or_else(|| freeze("source-loop/phi-removed"))?;
@@ -670,7 +670,7 @@ impl FinalizedRootSourceHandoffV1 {
                         if inputs.iter().filter(|(pred, value)| *pred == predecessor && *value == incoming).count() == 1) {
                         return Err(freeze("source-loop/phi-kind"));
                     }
-                    let view = views.entry(slot).or_insert_with(|| FinalizedTextLoopViewV2 {
+                    let view = views.entry(slot).or_insert_with(|| FinalizedTextCarrierViewV2 {
                         slot, edges: Vec::new(), dependencies: Vec::new(), operations: Vec::new(), normal_ends: Vec::new(),
                     });
                     view.edges.push((phi, predecessor, incoming));
@@ -714,19 +714,7 @@ impl FinalizedRootSourceHandoffV1 {
                     };
                     originals.extend(order.return_value_bindings_v1(context)?);
                 }
-                let mut operations = Vec::new();
-                for original in originals {
-                    let selected = matches!(original.1,
-                        MirInstruction::StringResidenceInstall { .. } | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. } | MirInstruction::Invoke { .. });
-                    if !selected { continue; }
-                    let finished = projection.binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
-                    if !projection.recorded().contains(&finished) {
-                        return Err(freeze("finished-local-call/producer-unrecorded"));
-                    }
-                    super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
-                    if !operations.contains(&finished) { operations.push(finished); }
-                }
+                let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 for mut view in views.into_values() {
                     view.operations.clone_from(&operations);
                     visit(function, &view)?;
@@ -736,6 +724,103 @@ impl FinalizedRootSourceHandoffV1 {
         }
         Ok(())
     }
+    fn visit_finished_lexical_text_v1(
+        &self,
+        module: &MirModule,
+        visit: &mut impl FnMut(&MirFunction, &FinalizedTextCarrierViewV2) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let phis = self.ledger.branch_text_phis.borrow();
+        let mut owners = BTreeMap::<_, Vec<_>>::new();
+        for proof in phis.values() {
+            owners.entry(proof.source().binding().owner()).or_default().push(proof);
+        }
+        for (owner, proofs) in owners {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                let function = module.functions.get(symbol)
+                    .filter(|function| function.signature.name == symbol)
+                    .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
+                let context = CallValidationContextV1::Finalized(self);
+                let mut originals = Vec::new();
+                context.with_local_call_groups_v1(owner, |groups| {
+                    for group in groups { originals.extend_from_slice(group.bindings()); }
+                    Ok(())
+                })?;
+                context.visit_exit_bindings_v1(owner, |rows| originals.extend_from_slice(rows))?;
+                if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
+                    for row in rows { originals.extend_from_slice(&row.bindings); }
+                }
+                let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
+                let mut slots = BTreeMap::new();
+                for proof in proofs {
+                    proof.validate(context, function, Some(projection))?;
+                    let original = proof.relation().identity_phi_binding_v1()?;
+                    let phi = projection.relation_binding(function, original)?
+                        .ok_or_else(|| freeze("source-loop/phi-removed"))?;
+                    let MirInstruction::Phi { dst: slot, inputs, .. } = &phi.1 else {
+                        return Err(freeze("source-loop/phi-kind"));
+                    };
+                    let slot = *slots.entry(proof.source().binding()).or_insert(*slot);
+                    let mut view = FinalizedTextCarrierViewV2 {
+                        slot, edges: Vec::new(), dependencies: Vec::new(),
+                        operations: operations.clone(), normal_ends: Vec::new(),
+                    };
+                    for (predecessor, incoming) in proof.normal_inputs_v1() {
+                        let predecessor = projection.destination(predecessor)
+                            .ok_or_else(|| freeze("source-loop/aggregate-correspondence"))?;
+                        let (predecessor, incoming) = inputs.iter().copied()
+                            .find(|(actual, value)| *actual == predecessor && *value == incoming)
+                            .ok_or_else(|| freeze("source-loop/phi-kind"))?;
+                        view.edges.push((phi.clone(), predecessor, incoming));
+                        // The original input has already been checked against its source
+                        // producer. Follow only that input's captured writer and aliases.
+                        let mut value = incoming;
+                        let mut seen = BTreeSet::new();
+                        while seen.insert(value) {
+                            let original = projection.captured_definition(value)?;
+                            let Some(finished) = projection.relation_binding(function, original)? else {
+                                return Err(freeze("source-loop/phi-kind"));
+                            };
+                            let source = match &finished.1 {
+                                MirInstruction::Copy { src, .. } => Some(*src),
+                                _ => None,
+                            };
+                            if !view.dependencies.contains(&finished) {
+                                view.dependencies.push(finished);
+                            }
+                            let Some(source) = source else { break };
+                            value = source;
+                        }
+                    }
+                    visit(function, &view)?;
+                }
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+
+    fn project_text_operations_v1(
+        function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
+        originals: &[(BasicBlockId, MirInstruction)],
+    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        let mut operations = Vec::new();
+        for original in originals {
+            let selected = matches!(original.1,
+                MirInstruction::StringResidenceInstall { .. } | MirInstruction::StringLength { .. }
+                | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. }
+                | MirInstruction::Invoke { .. });
+            if !selected { continue; }
+            let finished = projection.binding(original.0, &original.1)?
+                .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+            if !projection.recorded().contains(&finished) {
+                return Err(freeze("finished-local-call/producer-unrecorded"));
+            }
+            super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+            if !operations.contains(&finished) { operations.push(finished); }
+        }
+        Ok(operations)
+    }
+
 }
 
 impl FinalizedRootSourceHandoffV1 {

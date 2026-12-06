@@ -72,7 +72,7 @@ pub(super) fn images_for_module(
     let Some(source) = root.and_then(|root| root.root_source()) else {
         return Ok(images);
     };
-    source.visit_finished_text_loops_v2(module, |function, view| {
+    source.visit_finished_text_carriers_v2(module, |function, view| {
         let image = images.entry(function.signature.name.clone()).or_default();
         for (phi, predecessor, incoming) in &view.edges {
             let MirInstruction::Phi { dst, .. } = &phi.1 else {

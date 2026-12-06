@@ -61,14 +61,22 @@ impl RawInvocationChildPortV1<'_, '_> {
         if let (Some(ledger), Some(state)) =
             (&self.ordinary_new_claim_ledger, self.source_ledger.callable())
         {
-            let owner = state.borrow().owner();
-            if let Some(plan) = ledger.prepare_lexical_body_cleanup(owner, site)? {
-                let emitted = std::rc::Rc::new(crate::mir::builder::ordinary_new_admission::selected::
-                    source_loop_cleanup::emit(builder, &mut state.borrow_mut(), plan)?);
-                ledger.record_lexical_body_cleanup(owner, emitted.clone())?;
-                return Ok(Some(emitted));
-            }
+            return emit_lexical_cleanup_v1(builder, ledger, state, site);
         }
         Ok(None)
     }
+}
+
+pub(super) fn emit_lexical_cleanup_v1(
+    builder: &mut MirBuilder,
+    ledger: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
+    state: &std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>,
+    site: &SourceNodeSiteV1,
+) -> Result<Option<std::rc::Rc<crate::mir::builder::EmittedSourceCleanupV2<SourceNodeSiteV1>>>, String> {
+    let owner = state.borrow().owner();
+    let Some(plan) = ledger.prepare_lexical_body_cleanup(owner, site)? else { return Ok(None) };
+    let emitted = std::rc::Rc::new(crate::mir::builder::ordinary_new_admission::selected::
+        source_loop_cleanup::emit(builder, &mut state.borrow_mut(), plan)?);
+    ledger.record_lexical_body_cleanup(owner, emitted.clone())?;
+    Ok(Some(emitted))
 }

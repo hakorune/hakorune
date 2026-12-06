@@ -121,6 +121,22 @@ impl BranchNormalTextSourceV1 {
             self.site.clone(),
         )
     }
+    pub(crate) fn includes_branch_v1(&self, original: &Self) -> bool {
+        let mut pending = vec![self];
+        let mut seen = BTreeSet::new();
+        while let Some(source) = pending.pop() {
+            if source == original {
+                return true;
+            }
+            if seen.insert(source.identity_v1()) {
+                pending.extend(source.incoming.iter().filter_map(|(_, _, producer)| match producer {
+                    SourceLoopTextProducerV1::BranchNormal(child) => Some(child.as_ref()),
+                    _ => None,
+                }));
+            }
+        }
+        false
+    }
     pub(crate) fn is_owned_residence_tree_v1(&self) -> bool {
         self.summary(None).is_ok_and(|summary| summary.owned)
     }

@@ -186,6 +186,7 @@ pub(super) fn observe<E>(
                 .iter()
                 .any(|read| read.requirement().node() == index)
             || locals.text_reference(node.site()).is_some()
+            || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
     });
     let signed_entry = root_reference
         && reads
@@ -231,6 +232,7 @@ pub(super) fn observe<E>(
         &mut |site, binding, root| locals.entry_null_exclusion(site, binding, root),
         &mut |site| locals.text_reference(site),
         &mut |site| locals.static_text_reference(site),
+        &mut |site| locals.lexical_text_join_reference_v1(site, homes),
         &mut |site| locals.current_scalar_read_v1(site, local_calls),
         &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
         &mut |plan| {

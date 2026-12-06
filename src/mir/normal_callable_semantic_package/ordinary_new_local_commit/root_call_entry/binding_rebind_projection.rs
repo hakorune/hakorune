@@ -289,14 +289,6 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
     }
 }
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn branch_text_sources_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
-    ) -> Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> {
-        self.selected_source_loop_text_branch_joins_v2(owner, site)
-    }
-
     pub(in crate::mir) fn require_branch_text_source_v1(
         &self,
         source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,

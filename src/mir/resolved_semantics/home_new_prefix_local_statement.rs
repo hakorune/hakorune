@@ -547,7 +547,7 @@ pub(super) fn observe<'a, E>(
                     map_compatible,
                 )? {
                     Ok((map, remaining)) => {
-                        homes.commit(remaining);
+                        homes.retain_live_homes_v1(&remaining);
                         locals.acquire_map(homes, binding);
                         maps.push(map_flow::MapHomeObservation::Complete(map));
                     }

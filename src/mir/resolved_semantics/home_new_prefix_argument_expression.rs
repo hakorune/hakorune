@@ -109,11 +109,13 @@ fn binding_argument_read_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
+    homes: &[LiveHomeV1],
     local_calls: &[LocalCallObservationV1],
 ) -> Option<Option<CurrentScalarReadV1>> {
     let scalar = locals.current_scalar_read_v1(site, local_calls);
     locals.static_text_reference(site).map(|_| ())
         .or_else(|| locals.text_reference(site).map(|_| ()))
+        .or_else(|| locals.lexical_text_join_reference_v1(site, homes).map(|_| ()))
         .or_else(|| entry_formal_reference(input, locals, site).map(|_| ()))
         .or_else(|| scalar.as_ref().map(|_| ()))
         .map(|()| scalar)
@@ -158,7 +160,7 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
                 locals.current_scalar_read_v1(&actual.site, local_calls),
             BorrowedCallActualValueV1::Binding(_) => {
-                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, local_calls) else {
+                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, homes, local_calls) else {
                     continue;
                 };
                 read
@@ -274,6 +276,7 @@ pub(super) fn observe<E>(
             {
                 if locals.static_text_reference(node.site()).is_some()
                     || locals.text_reference(node.site()).is_some()
+                    || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
                 {
                     continue;
                 }
@@ -378,6 +381,7 @@ pub(super) fn observe<E>(
             &mut |site| text_reference(input, locals, site),
             &mut |site| locals.static_text_reference(site),
             &mut |site| locals.text_reference(site),
+            &mut |site| locals.lexical_text_join_reference_v1(site, homes),
             &mut |site| locals.current_scalar_read_v1(site, local_calls),
             &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
             &mut |site| {

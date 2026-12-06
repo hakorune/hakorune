@@ -146,6 +146,9 @@ pub(in crate::mir::builder) struct IfObserversV1<'a> {
     pub(in crate::mir::builder) condition: Option<&'a mut dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>,
 }
 impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_> {
+    fn scope_ending_names_v1(&self) -> &[String] {
+        self.state.as_deref().map_or(&[], |state| state.scope_ending_names_v1())
+    }
     fn before_branches(&mut self, function: &crate::mir::MirFunction,
         pending: std::rc::Rc<crate::mir::builder::if_form::IfConditionMaterializationV1>,
     ) -> Result<(), String> {

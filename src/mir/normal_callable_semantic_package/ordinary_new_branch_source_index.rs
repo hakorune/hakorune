@@ -3,6 +3,7 @@
 use super::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     BorrowedReadFlowV1 as ReadFlow, BranchNormalScalarSourceV1 as Branch,
+    BranchNormalTextSourceV1 as TextBranch, SourceLoopTextProducerV1 as TextProducer,
     CheckedExpressionReferenceV1 as Reference, CurrentScalarProducerV1 as Producer,
     DeclaredReadValueV1, ExpressionScalarOperationLoanV1 as Scalar, NullableResultReferenceV1,
 };
@@ -16,6 +17,7 @@ type Key = (usize, SourceValueRefV1, BindingRefV1, SourceStmtSiteV1);
 pub(super) struct FunctionSourceInventory {
     seen: BTreeSet<Key>,
     by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<Branch>>>,
+    text_by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     read_flows: BTreeMap<SourceStmtSiteV1, Vec<Rc<ReadFlow>>>,
     scalars: BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
@@ -41,6 +43,21 @@ impl FunctionSourceInventory {
             pending.extend(source.incoming().iter().rev().map(|(_, _, source)| source));
         }
     }
+    fn retain_text_branch(&mut self, source: &Rc<TextBranch>, owner: FunctionOwnerIdV1) {
+        if source.binding().owner() != owner {
+            return;
+        }
+        let rows = self.text_by_site.entry(source.site().clone()).or_default();
+        if rows.iter().any(|old| old == source) {
+            return;
+        }
+        rows.push(source.clone());
+        for (_, _, producer) in source.incoming() {
+            if let TextProducer::BranchNormal(source) = producer {
+                self.retain_text_branch(source, owner);
+            }
+        }
+    }
     fn retain_scalar(&mut self, source: &Rc<Scalar>, owner: FunctionOwnerIdV1, same_plan: bool) {
         if self.scalar_error.is_some() {
             return;
@@ -58,10 +75,16 @@ impl FunctionSourceInventory {
     }
     fn build(ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1) -> Self {
         let mut index = Self::default();
+        for source in ledger.selected_source_loop_text_branch_joins_v2(owner) {
+            index.retain_text_branch(source, owner);
+        }
         if let Some(flow) = ledger
             .completion_for_owner(owner)
             .and_then(|row| row.cleanup().root_flow())
         {
+            for end in flow.branch_text_ends_v1() {
+                index.retain_text_branch(&end.source, owner);
+            }
             for source in flow.scalar_operations() {
                 index.retain_scalar(source, owner, true);
             }
@@ -85,6 +108,11 @@ impl FunctionSourceInventory {
                             if !rows.iter().any(|old| old == source) {
                                 rows.push(Rc::clone(source));
                             }
+                        }
+                    }
+                    if let Reference::LoopText(read) = reference {
+                        if let TextProducer::BranchNormal(source) = read.producer() {
+                            index.retain_text_branch(source, owner);
                         }
                     }
                     if let Reference::Scalar(read) = reference {
@@ -259,6 +287,13 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         Ok(output)
+    }
+
+    pub(in crate::mir) fn branch_text_sources_v1(
+        &self, owner: FunctionOwnerIdV1, site: &SourceStmtSiteV1,
+    ) -> Vec<Rc<TextBranch>> {
+        self.with_source_inventory_v1(owner, |index|
+            index.text_by_site.get(site).cloned().unwrap_or_default())
     }
 
     pub(in crate::mir) fn branch_scalar_sources_v1(

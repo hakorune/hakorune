@@ -111,7 +111,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     let check_home_operation = !matches!(
                         expected.subject(),
                         RootHomeReleaseSubjectV1::ArgumentMap { .. }
-                            | RootHomeReleaseSubjectV1::LoopTextCarrier(_)
+                            | RootHomeReleaseSubjectV1::TextCarrier(_)
                     );
                     if emitted.origin.subject() != expected.subject()
                         || (check_home_operation && emitted.origin.operation() != expected.operation())
