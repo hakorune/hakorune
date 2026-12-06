@@ -249,7 +249,7 @@ pub(crate) use local_flow::assert_text_residence_identity_for_test;
 pub(crate) use local_flow::source_loop::{
     BranchNormalTextSourceV1, CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, LoopDynamicReadV1, SourceLoopPortKindV1,
     SourceLoopDynamicProducerV1, SourceLoopReturnV1, SourceLoopScanSummaryV1,
-    SourceLoopTextProducerV1, SourceLoopValueProducerV1,
+    SourceLoopTextProducerV1, SourceLoopValueProducerV1, TextBranchJoinFailureV1,
 };
 pub(crate) use local_flow::{
     HomesV1, BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, FieldAliasPathV1,

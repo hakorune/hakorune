@@ -1,5 +1,6 @@
 //! One query-local fold of the original Text branch witness DAG.
 use super::*;
+use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 use crate::mir::resolved_semantics::source_value_flow::{
     with_completed_source_node_v1, SourceBranchIdentityV1,
 };
@@ -44,14 +45,42 @@ impl PartialEq for BranchNormalTextSourceV1 {
     }
 }
 impl Eq for BranchNormalTextSourceV1 {}
+pub(crate) enum TextBranchJoinFailureV1<'flow> {
+    Owner,
+    Missing,
+    Arms(&'flow [(Edge, SourceValueRefV1)]),
+    Order(&'flow Edge, &'flow Edge),
+    ThenProducer,
+    ElseProducer,
+    Witness,
+}
+
 impl BranchNormalTextSourceV1 {
-    pub(crate) fn new(
-        flow: Arc<VerifiedSourceValueFlowV1>,
-        value: SourceValueRefV1,
+    pub(crate) fn prepare<'flow>(
+        flow: &'flow Arc<VerifiedSourceValueFlowV1>,
+        owner: FunctionOwnerIdV1,
         binding: BindingRefV1,
-        site: SourceStmtSiteV1,
-        incoming: Box<[(Edge, SourceValueRefV1, SourceLoopTextProducerV1)]>,
-    ) -> Option<Rc<Self>> {
+        site: &SourceStmtSiteV1,
+        then_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
+        else_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
+    ) -> Result<Rc<Self>, TextBranchJoinFailureV1<'flow>> {
+        use TextBranchJoinFailureV1 as Failure;
+        if flow.owner() != owner {
+            return Err(Failure::Owner);
+        }
+        let (value, incoming) = flow.branch_join(site, binding).ok_or(Failure::Missing)?;
+        let [(then_edge, then_value), (else_edge, else_value)] = incoming else {
+            return Err(Failure::Arms(incoming));
+        };
+        if !matches!((then_edge, else_edge), (Edge::ThenNormal, Edge::ElseNormal)) {
+            return Err(Failure::Order(then_edge, else_edge));
+        }
+        let incoming = Box::new([
+            (then_edge.clone(), *then_value, then_producer(*then_value).ok_or(Failure::ThenProducer)?),
+            (else_edge.clone(), *else_value, else_producer(*else_value).ok_or(Failure::ElseProducer)?),
+        ]);
+        let flow = Arc::clone(flow);
+        let site = site.clone();
         let source = Rc::new(Self {
             flow,
             value,
@@ -59,7 +88,7 @@ impl BranchNormalTextSourceV1 {
             site,
             incoming,
         });
-        source.corroborates_original().then_some(source)
+        source.corroborates_original().then_some(source).ok_or(Failure::Witness)
     }
     pub(crate) fn binding(&self) -> BindingRefV1 {
         self.binding

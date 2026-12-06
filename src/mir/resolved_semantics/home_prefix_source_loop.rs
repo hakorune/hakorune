@@ -33,7 +33,7 @@ pub(crate) enum SourceLoopValueProducerV1 {
 }
 #[path = "home_prefix_source_loop_text_branch.rs"]
 mod text_branch;
-pub(crate) use text_branch::{BranchNormalTextSourceV1, SourceLoopTextProducerV1};
+pub(crate) use text_branch::{BranchNormalTextSourceV1, SourceLoopTextProducerV1, TextBranchJoinFailureV1};
 
 impl SourceLoopValueProducerV1 {
     pub(crate) fn scalar(&self) -> Option<&CurrentScalarProducerV1> {
