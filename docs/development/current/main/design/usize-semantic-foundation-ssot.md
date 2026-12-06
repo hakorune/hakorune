@@ -199,6 +199,37 @@ compiler/backend reality, but the target-width owner must make that explicit.
 It must not silently call a 64-bit implementation "pointer-sized" on a 32-bit
 target.
 
+## Width Lives In Types, Not In Dynamic Tags (2026-12-06)
+
+Accepted direction (maintainer, 2026-12-06):
+
+- Exact width and signedness belong to declarations. A `: usize`, `: u8` or
+  other exact numeric annotation is resolved once in the upper stage, and
+  storage, arithmetic, comparison and shifts read that fact. Typed storage
+  should eventually hold the declared width (layout and speed matter for the
+  allocator and for the selfhost performance goal).
+- Untyped (Dynamic) values do not get one tag per width. The current integer
+  tag (tag 1, I64) stays the only integer tag on the untyped side, so tag
+  readers (compare, display, arithmetic, transport, cleanup) do not multiply.
+- At a typed → untyped boundary, a `usize` value that its owning boundary has
+  already range-checked and that the product holds as current I64 travels in
+  tag 1. Nothing is re-checked per call, and nothing is checked again on
+  unannotated returns or argument forwarding. Range checks stay at the
+  boundary that owns them (for example the `: usize` return exit).
+- A wider untyped integer tag (for `u64`/`usize` values above `i64::MAX`, such
+  as addresses or hashes) is added only when a real use needs one. It is one
+  tag, with a contract for every tag reader, decided by a separate card.
+
+Later work, not scheduled:
+
+1. Carry checked `usize` from typed callers into untyped formals in tag 1. This
+   is round "B" in the MirBuilder order. It moves up only when it becomes the
+   selfhost front wall.
+2. Product-backend exact-width storage and arithmetic for annotated values.
+   This is the post-selfhost performance phase, and it uses the rows in the
+   Required Feature Inventory below.
+3. The wider untyped tag, only on demand.
+
 ## VM Reference Executor Gate
 
 A VM row may land only if:
