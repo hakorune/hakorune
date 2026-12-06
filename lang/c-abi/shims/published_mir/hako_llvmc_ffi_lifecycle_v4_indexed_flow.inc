@@ -189,6 +189,10 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           const char* repr = yyjson_get_str(yyjson_obj_get(
               yyjson_arr_get(cparams, i), "representation"));
           const char* arg_kind = yyjson_get_str(yyjson_obj_get(arg, "kind"));
+          if (lv4_is(arg, "kind", "borrowed_carrier")) {
+            if (in->index[target].has_owned_parameters || !lv4_dynamic_carrier_live(value, state)) return 0;
+            continue;
+          }
           if (lv4_is(yyjson_arr_get(cparams, i), "ownership", "take")) {
             hako_lv4_value* root = lv4_take_call_argument_root(in, fn, call, i, lv4_u(block, "id"));
             if (!root || root->origin < 0 || (size_t)root->origin >= count ||

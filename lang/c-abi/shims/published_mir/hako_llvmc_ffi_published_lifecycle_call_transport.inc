@@ -119,6 +119,15 @@ static int hako_physical_validate_ordinary_call(yyjson_val* function, yyjson_val
         !hako_physical_u32(yyjson_obj_get(arg, "value"), &value) ||
         !hako_physical_value_available_at(function, value, block, index)) return 0;
     arg_kind = yyjson_get_str(yyjson_obj_get(arg, "kind"));
+    if (arg_kind && !strcmp(arg_kind, "borrowed_carrier")) {
+      /* Unknown carrier payloads enter only an opaque pair or the caller's
+         existing checked Integer view. Other refinements need an input proof. */
+      if (!hako_physical_string(yyjson_obj_get(param, "representation"), "borrowed_kind_payload_v1") ||
+          !yyjson_is_null(yyjson_obj_get(param, "object_view")) ||
+          (hako_physical_input_domain(param) &&
+           !yyjson_is_true(yyjson_obj_get(param, "integer_view")))) return 0;
+      continue;
+    }
     if (yyjson_is_true(yyjson_obj_get(param, "object_nonnull_view")) &&
         !(arg_kind && !strcmp(arg_kind, "tagged")) &&
         !(yyjson_is_uint(yyjson_obj_get(arg, "kind")) && yyjson_get_uint(yyjson_obj_get(arg, "kind")) == 3)) return 0;

@@ -238,22 +238,25 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
         "  %%arg_scalar_or_null%u = or i1 %%arg_scalar%u, %%arg_nulok%u\n",
         v,v,v,v,v,v,v,v,v,v,v,v,v,v,lv4_typed_store_tag(in),v,v,v,v,v,v,v,v,v,v,v,v,v,v,v);
     if (dispatched) {
-      /* Kernel validates these wire payloads and holds the originals for
-         the synchronous provider. An ordinary direct entry retains its law. */
+      /* Only the dispatch kernel lends host handles. */
       fprintf(f,
           "  %%arg_host%u = icmp eq i32 %%k%u, 3\n"
           "  %%arg_host_live%u = and i1 %%arg_host%u, %%arg_nonzero%u\n"
-          "  %%arg_ref_live%u = or i1 %%arg_live%u, %%arg_host_live%u\n"
-          "  %%arg_text%u = icmp eq i32 %%k%u, 4\n"
-          "  %%arg_textbits%u = and i64 %%v%u, 7\n"
-          "  %%arg_textaligned%u = icmp eq i64 %%arg_textbits%u, 0\n"
-          "  %%arg_textaddress%u = and i1 %%arg_textaligned%u, %%arg_nonzero%u\n"
-          "  %%arg_text_live%u = and i1 %%arg_text%u, %%arg_textaddress%u\n"
-          "  %%arg_borrow%u = or i1 %%arg_ref_live%u, %%arg_text_live%u\n",
-          v,v, v,v,v, v,v,v, v,v, v,v, v,v, v,v,v, v,v,v, v,v,v);
+          "  %%arg_ref_live%u = or i1 %%arg_live%u, %%arg_host_live%u\n",
+          v,v, v,v,v, v,v,v);
     }
+    /* The opaque formal can forward a descriptor without reading it. Text
+       consumers independently check its contents and token lifetime. */
     fprintf(f,
-        "  %%arg_ok%u = or i1 %%arg_scalar_or_null%u, %%%s%u\n"
+        "  %%arg_text%u = icmp eq i32 %%k%u, 4\n"
+        "  %%arg_textbits%u = and i64 %%v%u, 7\n"
+        "  %%arg_textaligned%u = icmp eq i64 %%arg_textbits%u, 0\n"
+        "  %%arg_textaddress%u = and i1 %%arg_textaligned%u, %%arg_nonzero%u\n"
+        "  %%arg_text_live%u = and i1 %%arg_text%u, %%arg_textaddress%u\n"
+        "  %%arg_borrow%u = or i1 %%%s%u, %%arg_text_live%u\n",
+        v,v, v,v, v,v, v,v,v, v,v,v, v,dispatched ? "arg_ref_live" : "arg_live",v,v);
+    fprintf(f,
+        "  %%arg_ok%u = or i1 %%arg_scalar_or_null%u, %%arg_borrow%u\n"
         "  br i1 %%arg_ok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-        v,v,dispatched ? "arg_borrow" : "arg_live",v, v,v,v);
+        v,v,v, v,v,v);
 }

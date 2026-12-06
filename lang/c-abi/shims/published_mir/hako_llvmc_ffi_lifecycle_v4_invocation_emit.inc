@@ -25,6 +25,7 @@ static void lv4_invocation_declarations(FILE* f) {
       "declare i32 @\"nyash.dynamic.checked_invoke_v1\"(ptr, i64, ptr, ptr, i64, ptr, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_array_get_v1\"(ptr, i64, i64, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_integer_v1\"(ptr, i64, i64, ptr)\n"
+      "declare i32 @\"nyash.dynamic.checked_borrow_tagged_v1\"(ptr, i64, i64, ptr, ptr, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_borrowed_integer_v1\"(ptr, i64, i32, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_materialize_borrowed_v1\"(ptr, i64, i32, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_sub_i64_v1\"(ptr, i64, i64, i64, ptr)\n"
@@ -252,14 +253,22 @@ static void lv4_emit_call_operand_preparation(FILE* f, const hako_lv4_input* in,
         yyjson_val* formals = yyjson_obj_get(callee, "params");
         for (size_t i = 0; i < yyjson_arr_size(args); i++) {
           yyjson_val* arg = yyjson_arr_get(args, i);
-          if (!lv4_is(arg, "kind", "tagged") ||
+          int borrowed_carrier = lv4_is(arg, "kind", "borrowed_carrier");
+          if (borrowed_carrier) lv4_emit_carrier_actual(f, lv4_u(arg, "value"), b, i, site);
+          if ((!borrowed_carrier && !lv4_is(arg, "kind", "tagged")) ||
               !yyjson_is_true(yyjson_obj_get(yyjson_arr_get(formals, i), "integer_view"))) continue;
           /* A take actual is modeled as consumed on both call edges, but
              a failing guard never enters the callee. Keep that case on
              its existing path until it has a pre-entry cleanup edge. */
           int record_type_error = !in->index[lv4_u(call, "target")].has_owned_parameters;
-          lv4_emit_tagged_integer_check(f, lv4_u(arg, "value"), b, ri, i,
-              fault_label, record_type_error);
+          if (borrowed_carrier) {
+            char tag[48];
+            snprintf(tag, sizeof(tag), "%%bk%u_%zu", b, i);
+            lv4_emit_integer_tag_check(f, tag, b, ri, i, fault_label, record_type_error);
+          } else {
+            lv4_emit_tagged_integer_check(f, lv4_u(arg, "value"), b, ri, i,
+                fault_label, record_type_error);
+          }
         }
 
 }
