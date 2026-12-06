@@ -6,6 +6,9 @@ use nyash_rust::runtime::dynamic_invocation::{
 };
 use std::{ffi::c_void, mem::size_of};
 
+#[path = "fault_checked_dynamic_borrow.rs"]
+mod borrow;
+
 pub(super) const TAGGED: u32 = 1;
 pub(super) const INTEGER: u32 = 2;
 pub(super) const BOOL: u32 = 3;
@@ -52,6 +55,9 @@ pub(super) unsafe fn decode(value: &Operand) -> Result<DynamicInvocationValueV1,
             0 if value.payload == 0 => Ok(DynamicInvocationValueV1::Null),
             1 => Ok(DynamicInvocationValueV1::Integer(value.payload as i64)),
             2 if value.payload <= 1 => Ok(DynamicInvocationValueV1::Bool(value.payload == 1)),
+            BORROWED_TEXT_TAG => unsafe {
+                super::checked_string::dynamic_borrowed_text(value.payload as *const _)
+            },
             3 if value.payload != 0 => {
                 let handle = value.payload;
                 if nyash_rust::runtime::weak_handles::is_weak_handle(handle as i64) {

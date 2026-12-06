@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "nyrt_fault_v1.h"
 
 /* Borrowed operands for one ordinary source-bound Dynamic invocation.
  * The caller provides live aligned storage, exclusively owns the FaultFrame,
@@ -103,6 +104,13 @@ uint32_t nyrt_dynamic_checked_materialize_borrowed_v1(
 uint32_t nyrt_dynamic_checked_borrowed_integer_v1(
     void *, uint64_t, uint32_t, uint64_t, int64_t *)
     __asm__("nyash.dynamic.checked_borrowed_integer_v1");
+/* Borrow a live caller-owned token for a synchronous call. The frame and
+ * output places must be live, aligned and nonoverlapping. Normal writes the
+ * tag and payload, and writes the descriptor only for Text (tag 4). Keep the
+ * descriptor and token live through the call. InvalidContract writes nothing. */
+uint32_t nyrt_dynamic_checked_borrow_tagged_v1(
+    void *, uint64_t, uint64_t, NyrtStringOperandV1 *, uint32_t *, uint64_t *)
+    __asm__("nyash.dynamic.checked_borrow_tagged_v1");
 /* Borrow an integer carrier, produce a fresh carrier on Normal, and leave the
  * input alive. Fault leaves the output untouched and publishes no carrier. */
 uint32_t nyrt_dynamic_checked_sub_i64_v1(void *, uint64_t, uint64_t, int64_t, uint64_t *)

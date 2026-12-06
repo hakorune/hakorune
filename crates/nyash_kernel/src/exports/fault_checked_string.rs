@@ -1,6 +1,7 @@
 //! Checked expression String ABI. The compiler owns source permissions and the
 //! Normal/Fault acquisition order; the existing lease owner owns exact End.
 use super::{Diagnostic, FaultFrame, Status};
+use nyash_rust::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
 use nyash_rust::runtime::dynamic_v2_lease as lease;
 use nyash_rust::boxes::string_ops::{self, StringIndexMode};
 use std::{ffi::c_void, io::Write, num::NonZeroU64};
@@ -26,6 +27,13 @@ pub(super) struct Operand {
     pub handle: u64,
     pub token: u64,
     pub integer: i64,
+}
+
+impl Operand {
+    pub(super) fn borrow_carrier(token: u64) -> Self {
+        Self { kind: DYNAMIC_CARRIER, reserved: 0, bytes: std::ptr::null(),
+            len: 0, handle: 0, token, integer: 0 }
+    }
 }
 
 /// Two scalar wire words, never an ordinary reusable Object handle.
@@ -104,11 +112,11 @@ fn tagged_integer(tag: u32, payload: u64) -> Result<i64, IntegerOperandFailure> 
     }
 }
 
-fn borrowed_tagged_integer(tag: u32, payload: u64) -> Result<i64, IntegerOperandFailure> {
+unsafe fn borrowed_tagged_integer(tag: u32, payload: u64) -> Result<i64, IntegerOperandFailure> {
     match tag {
-        super::checked_dynamic::BORROWED_TEXT_TAG
-            if payload != 0 && payload % std::mem::align_of::<Operand>() as u64 == 0 =>
-        {
+        super::checked_dynamic::BORROWED_TEXT_TAG => {
+            unsafe { validate_text_operand(payload as *const Operand) }
+                .map_err(|_| IntegerOperandFailure::InvalidContract)?;
             Err(IntegerOperandFailure::TypeError)
         }
         super::checked_program_dispatch::TYPED_STORE_BORROW if (payload as i64) < 0 => {
@@ -135,7 +143,7 @@ pub unsafe extern "C" fn borrowed_integer_payload(
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
-    match borrowed_tagged_integer(tag, payload) {
+    match unsafe { borrowed_tagged_integer(tag, payload) } {
         Ok(value) => {
             unsafe { out.write(value) };
             Status::Normal as u32
@@ -183,36 +191,14 @@ unsafe fn dynamic_text(value: &Operand) -> Result<String, DynamicDisplayFailure>
 /// registry text callback holds its read lock would deadlock. No Box stringify.
 unsafe fn text(value: &Operand) -> Result<String, Status> {
     let no_bytes = value.bytes.is_null() && value.len == 0;
-    match value.kind {
-        STATIC_TEXT if value.handle == 0 && value.token == 0 && value.integer == 0 => {
-            if value.len > isize::MAX as usize || (value.len != 0 && value.bytes.is_null()) {
-                return Err(Status::InvalidContract);
-            }
-            let bytes = if value.len == 0 {
-                &[]
-            } else {
-                unsafe { std::slice::from_raw_parts(value.bytes, value.len) }
-            };
-            std::str::from_utf8(bytes)
-                .map(str::to_owned)
-                .map_err(|_| Status::InvalidContract)
-        }
-        OWNED_TEXT if no_bytes && value.integer == 0 => {
-            let token = NonZeroU64::new(value.token).ok_or(Status::InvalidContract)?;
-            lease::with_end_authorized_text_pair(value.handle, token, str::to_owned)
-                .map_err(|_| Status::InvalidContract)
-        }
-        NORMAL_INTEGER if no_bytes && value.handle == 0 && value.token == 0 => {
-            Ok(value.integer.to_string())
-        }
-        _ => Err(Status::InvalidContract),
+    if value.kind == NORMAL_INTEGER && no_bytes && value.handle == 0 && value.token == 0 {
+        return Ok(value.integer.to_string());
     }
+    unsafe { text_operand(value) }
 }
 
 pub(super) unsafe fn text_operand(value: *const Operand) -> Result<String, Status> {
-    let value = unsafe { operand(value) }?;
-    if !matches!(value.kind, STATIC_TEXT | OWNED_TEXT) { return Err(Status::InvalidContract); }
-    unsafe { text(value) }
+    unsafe { with_text_operands([Some(value)], |[text]| text.unwrap_or_default().to_owned()) }
 }
 
 /// Every successful acquisition, including full/empty slices, is independent.
@@ -252,18 +238,13 @@ pub unsafe extern "C" fn compare(storage: *mut c_void, site: u64, op: u32,
 /// Separate valid non-Text payloads from null without assigning them Text equality.
 enum Comparable {
     Text(Operand),
-    Snapshot(String),
     Null,
     Other,
 }
 impl Comparable {
-    /// A snapshot keeps the carrier's existing copy boundary; it is borrowed
-    /// here without another copy and remains alive until the helper returns.
     fn text_descriptor(&self) -> Option<Operand> {
         match self {
             Self::Text(value) => Some(*value),
-            Self::Snapshot(value) => Some(Operand { kind: STATIC_TEXT, reserved: 0,
-                bytes: value.as_ptr(), len: value.len(), handle: 0, token: 0, integer: 0 }),
             Self::Null | Self::Other => None,
         }
     }
@@ -292,7 +273,7 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
             // The C emitter unwraps tag 4 into an exact Text descriptor.
             return Err(invalid);
         }
-        match borrowed_tagged_integer(descriptor.reserved, descriptor.integer as u64) {
+        match unsafe { borrowed_tagged_integer(descriptor.reserved, descriptor.integer as u64) } {
             Err(IntegerOperandFailure::InvalidContract) => return Err(invalid),
             Err(IntegerOperandFailure::TypeError) if descriptor.reserved == 0 => return Ok(Comparable::Null),
             _ => {}
@@ -313,16 +294,10 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
         return Ok(Comparable::Text(*descriptor));
     }
     let carrier = dynamic_carrier(descriptor)?;
-    match carrier.is_null_v1() {
-        Ok(true) => return Ok(Comparable::Null),
-        Ok(false) => {}
-        Err(_) => return Err(Status::InvalidContract as u32),
-    }
-    match carrier.text_snapshot_v1() {
-        Ok(text) => Ok(Comparable::Snapshot(text)),
-        Err(nyash_rust::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
-            Ok(Comparable::Other)
-        }
+    match carrier.borrow_sync_v1() {
+        Ok(DynamicCarrierBorrowV1::Null) => Ok(Comparable::Null),
+        Ok(DynamicCarrierBorrowV1::Text(_)) => Ok(Comparable::Text(*descriptor)),
+        Ok(_) => Ok(Comparable::Other),
         Err(_) => Err(Status::InvalidContract as u32),
     }
 }
@@ -335,6 +310,7 @@ unsafe fn with_text_operands<const N: usize, R>(
 ) -> Result<R, Status> {
     let mut literals = [None; N];
     let mut pairs = [None; N];
+    let mut carriers: [Option<DynamicCarrierTextBorrowV1>; N] = [const { None }; N];
     for (i, value) in values.into_iter().enumerate() {
         let Some(value) = value else { continue; };
         let value = unsafe { operand(value) }?;
@@ -351,20 +327,45 @@ unsafe fn with_text_operands<const N: usize, R>(
             OWNED_TEXT if value.bytes.is_null() && value.len == 0 && value.integer == 0 => {
                 pairs[i] = Some((value.handle, NonZeroU64::new(value.token).ok_or(Status::InvalidContract)?));
             }
+            DYNAMIC_CARRIER => {
+                let token = dynamic_carrier(value).map_err(|_| Status::InvalidContract)?;
+                let Ok(DynamicCarrierBorrowV1::Text(text)) = token.borrow_sync_v1() else {
+                    return Err(Status::InvalidContract);
+                };
+                carriers[i] = Some(text);
+            }
             _ => return Err(Status::InvalidContract),
         }
     }
+    let borrowed = std::array::from_fn(|i| carriers[i].as_ref().map(|v| v.as_str()).or(literals[i]));
     if pairs.iter().all(Option::is_none) {
-        return Ok(callback(literals));
+        return Ok(callback(borrowed));
     }
     lease::with_end_authorized_texts(pairs, |texts| {
-        callback(std::array::from_fn(|i| texts[i].or(literals[i])))
+        callback(std::array::from_fn(|i| texts[i].or(borrowed[i])))
     }).map_err(|_| Status::InvalidContract)
 }
 
 /// Check the borrowed descriptor without a copy or a lease across the call.
 pub(super) unsafe fn validate_text_operand(value: *const Operand) -> Result<(), Status> {
     unsafe { with_text_operands([Some(value)], |_| ()) }
+}
+
+/// A Dynamic invocation can forward the original live carrier. The
+/// provider's owned representation of a direct String descriptor is separate
+/// from the zero-copy carrier loan.
+pub(super) unsafe fn dynamic_borrowed_text(
+    value: *const Operand,
+) -> Result<nyash_rust::runtime::dynamic_invocation::DynamicInvocationValueV1, Status> {
+    use nyash_rust::runtime::dynamic_invocation::DynamicInvocationValueV1 as Dynamic;
+    let descriptor = unsafe { operand(value) }?;
+    if descriptor.kind == DYNAMIC_CARRIER {
+        let token = dynamic_carrier(descriptor).map_err(|_| Status::InvalidContract)?;
+        unsafe { validate_text_operand(value) }?;
+        return Ok(Dynamic::Carrier(token));
+    }
+    let text = unsafe { snapshot_borrowed_text(value) }?.ok_or(Status::InvalidContract)?;
+    Ok(Dynamic::Object(std::sync::Arc::new(nyash_rust::box_trait::StringBox::new(text))))
 }
 
 /// Copy a live Text descriptor while its original lease still protects its bytes.
@@ -460,9 +461,7 @@ pub unsafe extern "C" fn substring(storage: *mut c_void, site: u64, value: *cons
     start: i64, end: i64, out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
-    let value = match unsafe { text_operand(value) } { Ok(v) => v, Err(s) => return s as u32 };
-    let result = string_ops::substring(&value, start, Some(end), StringIndexMode::CodePoint);
-    unsafe { publish(frame, site, result, out) }
+    unsafe { substring_text(frame, site, value, start, end, out) }
 }
 
 /// Checked form for source expressions whose indices may retain a Dynamic
@@ -473,7 +472,7 @@ pub unsafe extern "C" fn substring_operands(storage: *mut c_void, site: u64,
     value: *const Operand, start: *const Operand, end: *const Operand, out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
-    let value = match unsafe { text_operand(value) } { Ok(v) => v, Err(s) => return s as u32 };
+    if let Err(status) = unsafe { validate_text_operand(value) } { return status as u32; }
     let start = match unsafe { integer_operand(start) } {
         Ok(v) => v,
         Err(IntegerOperandFailure::TypeError) => return fault(frame, site, TYPE_ERROR),
@@ -484,7 +483,17 @@ pub unsafe extern "C" fn substring_operands(storage: *mut c_void, site: u64,
         Err(IntegerOperandFailure::TypeError) => return fault(frame, site, TYPE_ERROR),
         Err(IntegerOperandFailure::InvalidContract) => return Status::InvalidContract as u32,
     };
-    let result = string_ops::substring(&value, start, Some(end), StringIndexMode::CodePoint);
+    unsafe { substring_text(frame, site, value, start, end, out) }
+}
+
+unsafe fn substring_text(frame: &mut FaultFrame, site: u64, value: *const Operand,
+    start: i64, end: i64, out: *mut OwnedText) -> u32 {
+    let result = match unsafe { with_text_operands([Some(value)], |[text]|
+        string_ops::substring(text.unwrap_or_default(), start, Some(end), StringIndexMode::CodePoint)) }
+    {
+        Ok(value) => value,
+        Err(status) => return status as u32,
+    };
     unsafe { publish(frame, site, result, out) }
 }
 
@@ -514,12 +523,12 @@ pub unsafe extern "C" fn add(
         Ok(v) => v,
         Err(s) => return s as u32,
     };
-    if !matches!(left.kind, STATIC_TEXT | OWNED_TEXT)
+    if !matches!(left.kind, STATIC_TEXT | OWNED_TEXT | DYNAMIC_CARRIER)
         || !matches!(right.kind, STATIC_TEXT | OWNED_TEXT | NORMAL_INTEGER | TAGGED_DYNAMIC | DYNAMIC_CARRIER)
     {
         return Status::InvalidContract as u32;
     }
-    let mut result = match unsafe { text(left) } {
+    let result = match unsafe { text(left) } {
         Ok(v) => v,
         Err(s) => return s as u32,
     };
@@ -531,6 +540,9 @@ pub unsafe extern "C" fn add(
         },
         DYNAMIC_CARRIER => {
             let carrier = match dynamic_carrier(right) { Ok(value) => value, Err(status) => return status };
+            if let Ok(DynamicCarrierBorrowV1::Text(text)) = carrier.borrow_sync_v1() {
+                return unsafe { append_text(frame, site, result, text.as_str(), out) };
+            }
             match carrier.string_add_suffix_v1() {
                 Ok(value) => value,
                 Err(nyash_rust::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
@@ -544,10 +556,15 @@ pub unsafe extern "C" fn add(
             Err(s) => return s as u32,
         },
     };
+    unsafe { append_text(frame, site, result, &suffix, out) }
+}
+
+unsafe fn append_text(frame: &mut FaultFrame, site: u64, mut result: String,
+    suffix: &str, out: *mut OwnedText) -> u32 {
     if result.try_reserve(suffix.len()).is_err() {
         return fault(frame, site, ALLOCATION_FAILED);
     }
-    result.push_str(&suffix);
+    result.push_str(suffix);
     unsafe { publish(frame, site, result, out) }
 }
 
