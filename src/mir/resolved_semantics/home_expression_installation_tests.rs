@@ -568,6 +568,7 @@ fn initializer_scope_keeps_its_original_profile_and_home_snapshot() {
             &mut |_, _, _| None,
             &mut |_| None,
             &mut |_| None,
+            &mut |_lexical_join_site| None,
             &mut |_| None,
             &mut |_| None,
             &mut |_| true,
