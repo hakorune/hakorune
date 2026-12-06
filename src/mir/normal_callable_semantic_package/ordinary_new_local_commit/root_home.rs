@@ -20,6 +20,7 @@ mod record;
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;
+pub(super) use cleanup_order::splice_cleanup_indices_v2;
 pub(crate) use cleanup_order::{
     order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
@@ -525,13 +526,8 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let mut insertions = Vec::new();
         for end in flow.branch_text_ends_at_v1(site) {
-            let older: Vec<_> = current.iter().filter(|home| end.older.contains(home))
-                .cloned().collect();
-            let suffix = self.prior_home_unwind_for(&older)?;
-            if !unwind.ends_with(&suffix) {
-                return Err(freeze("root-exit-origin-order"));
-            }
-            let at = unwind.len() - suffix.len();
+            let older = current.iter().filter(|home| end.older.contains(home)).cloned();
+            let at = self.text_end_insertion_v1(unwind, older, "root-exit-origin-order")?;
             insertions.push((at, self.lexical_text_end_operation_v1(end)?));
         }
         // Insert oldest first so entries at one boundary run youngest first.
@@ -560,16 +556,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let prefix = original
             .get(..*prior_len)
             .ok_or_else(|| freeze("loop-call-text-ends/homes"))?;
-        let retained: Vec<_> = current
-            .iter()
-            .filter(|home| prefix.contains(home))
-            .cloned()
-            .collect();
-        let suffix = self.prior_home_unwind_for(&retained)?;
-        if !unwind.ends_with(&suffix) {
-            return Err(freeze("loop-call-text-ends/suffix"));
-        }
-        let at = unwind.len() - suffix.len();
+        let retained = current.iter().filter(|home| prefix.contains(home)).cloned();
+        let at = self.text_end_insertion_v1(unwind, retained, "loop-call-text-ends/suffix")?;
         unwind.splice(at..at, ends.iter().cloned());
         Ok(())
     }

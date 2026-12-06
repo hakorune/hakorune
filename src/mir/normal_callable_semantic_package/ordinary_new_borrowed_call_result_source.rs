@@ -301,12 +301,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         let scalar_return = expression.is_some_and(|plan| original.is_scalar_return_source_v1(plan))
             && (carrier_input || original.has_exact_i64_inputs_v1()
                 || (prepared.can_extend_static_return_v1(original) && pending.contains_key(site)));
+        let completed_class = completed
+            .and_then(|rows| rows.completed_static_lifecycle_class_v1(selected, original));
         let carrier_return = static_return
             && expression.is_some_and(|plan| original.is_return_root_v1(plan))
-            && completed
-                .and_then(|rows| rows.row(original.target_batch_slot()))
-                .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original))
-                .is_some_and(LocalCallResultClassV1::is_carrier);
+            && completed_class.is_some_and(LocalCallResultClassV1::is_carrier);
         if static_return && !scalar_return && !carrier_return {
             return ordinary_result_absent(site, "the original static Return uses a different input owner");
         }
@@ -327,7 +326,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
             return ordinary_result_absent(site, "a whole-binding scalar result belongs to its statement-level writer");
         }
         return source_static_result_arguments_v1(
-            source, pending, contracts, site, selected, completed, expression,
+            prepared, pending, contracts, site, original, selected, completed, completed_class, expression,
         );
     }
     if static_return {
@@ -405,26 +404,20 @@ fn static_primitive_result_v1(
     Ok(Some(class))
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arguments_v1(
-    source: &Result<PreparedBorrowedFormalIngressV1, String>,
+fn source_static_result_arguments_v1(
+    prepared: &PreparedBorrowedFormalIngressV1,
     pending: &PendingBorrowedFormalActualsV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
+    original: &Rc<StaticIncomingSourceV1>,
     selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     completed: Option<&crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1>,
+    completed_class: Option<LocalCallResultClassV1>,
     expression: Option<
         &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
 ) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>, String>
 {
-    // Preserve scalar's existing unselected behavior when no source inventory
-    // exists. Its issuer still reports errors for selected Instance targets.
-    let Ok(prepared) = source else {
-        return Ok(None);
-    };
-    let Some(original) = original_static_source_v1(prepared, site)? else {
-        return Ok(None);
-    };
     let catalog_text =
         ordinary_text_argument_source_v1(prepared, site, original.method_source())?.is_some();
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
@@ -436,10 +429,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
         Class::OwnedDynamic
     } else if let Some(result) = static_primitive_result_v1(original)? {
         result
-    } else if let Some(result) = completed
-        .and_then(|rows| rows.row(original.target_batch_slot()))
-        .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original))
-    {
+    } else if let Some(result) = completed_class {
         // Completion proves the callee's result. The original call owns its
         // inputs, and its established observer retains any pending refusal.
         if result.is_carrier() && !pending.get(site).is_some_and(|actuals| {

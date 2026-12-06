@@ -54,6 +54,7 @@ pub(crate) use field_alias::{FieldAliasPathV1, FieldAliasRootSourceV1};
 #[cfg(test)]
 pub(crate) use text::assert_identity_for_test as assert_text_residence_identity_for_test;
 pub(crate) use text::{LiveHomeV1, StaticTextReadV1, TextResidenceAcquisitionV1};
+pub(super) use text::LocalExpressionTextReadsV1;
 
 /// Request for the original Loop at the current Home walk point.
 /// Value classes and After come from the resolved walk itself.

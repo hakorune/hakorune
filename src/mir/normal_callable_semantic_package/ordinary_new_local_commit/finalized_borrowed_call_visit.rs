@@ -7,6 +7,9 @@ use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
 use crate::mir::MirModule;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "finalized_dynamic_receiver_uses.rs"]
+mod dynamic_receiver_uses;
+
 /// Borrow the transport view of the retained original Call.
 #[derive(Clone, Copy)]
 pub(in crate::mir) enum FinalizedBorrowedCallPacketV1<'source> {
@@ -256,13 +259,8 @@ impl FinalizedRootSourceHandoffV1 {
                     expression.require_source_v1(owner, exit)?;
                     expression.validate(context, function, Some(projection))?;
                     for original in order.return_value_bindings_v1(context)?.into_iter().filter(|(_, row)| {
-                        match row {
-                            MirInstruction::Copy { .. }
-                            | MirInstruction::Phi { .. }
-                            | MirInstruction::BinOp { .. }
-                            | MirInstruction::Compare { .. } => true,
-                            _ => false,
-                        }
+                        matches!(row, MirInstruction::Copy { .. } | MirInstruction::Phi { .. }
+                            | MirInstruction::BinOp { .. } | MirInstruction::Compare { .. })
                     }) {
                         if let Some(finished) = projection.relation_binding(function, &original)? {
                             let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
@@ -277,80 +275,6 @@ impl FinalizedRootSourceHandoffV1 {
 
     /// Lend the original checked receiver and its finalized operation to the
     /// borrowed-formal verifier. The expression already owns source identity.
-    pub(in crate::mir) fn with_finished_dynamic_receiver_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-        mut visit: impl FnMut(
-            BindingRefV1,
-            Vec<Option<BindingRefV1>>,
-            (BasicBlockId, usize),
-            MirInstruction,
-            Vec<((BasicBlockId, MirInstruction), (BasicBlockId, usize))>,
-            Option<(BasicBlockId, usize)>,
-        ) -> Result<(), String>,
-    ) -> Result<(), String> {
-        self.ledger.with_finished_projection(owner, |symbol, projection| {
-            if symbol != function.signature.name {
-                return Err(freeze("finished-terminal-call/owner"));
-            }
-            let context = CallValidationContextV1::Finalized(self);
-            let mut visit_packet = |
-                packet: &EmittedDynamicInvocationCallProjectionV1,
-                checked_scalar,
-            | -> Result<(), String> {
-                let loan = packet.source().dynamic_invocation_source_v1()
-                    .ok_or_else(|| freeze("dynamic-expression/source-loan"))?;
-                let finished = projection.required_effect_binding(function, packet.invoke_binding())?;
-                let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
-                let mut copies = Vec::new();
-                for original in packet.scope_bindings_in_context_v1(context)?.1.iter() {
-                    if let Some(row) = projection.relation_binding(function, original)? {
-                        let at = super::finalized_source_projection::find_finished_producer(symbol, &row, function)?;
-                        copies.push((row, at));
-                    }
-                }
-                visit(loan.target().dynamic_origin(), packet.original_argument_formals_v1()?,
-                    coordinate, finished.1, copies, checked_scalar)
-            };
-            let exits = self.ledger.root_exits.borrow();
-            for ((exit_owner, key), progress) in exits.iter().filter(|((exit_owner, _), _)| *exit_owner == owner) {
-                let order = match progress {
-                    RootHomeExitProgress::Emitted { order, .. }
-                    | RootHomeExitProgress::Finalized(order) => order,
-                    _ => continue,
-                };
-                let Some(expression) = order.return_expression_v1() else { continue; };
-                let mut packets = expression.dynamic_calls_v1().peekable();
-                if packets.peek().is_none() { continue; }
-                let exit = key.explicit_site().ok_or_else(|| freeze("finished-terminal-call/exit-missing"))?;
-                expression.require_source_v1(*exit_owner, exit)?;
-                expression.validate(context, function, Some(projection))?;
-                let checked_scalar = expression.checked_scalar_operation_v1().map(|original| {
-                    let row = projection.required_effect_binding(function, original)?;
-                    super::finalized_source_projection::find_finished_producer(symbol, &row, function)
-                }).transpose()?;
-                for packet in packets {
-                    visit_packet(packet, checked_scalar)?;
-                }
-            }
-            drop(exits);
-            context.with_local_call_group_tree_v2(owner, |groups| {
-                for group in groups {
-                    let Some(initializer) = group.initializer() else { continue; };
-                    let mut packets = initializer.dynamic_calls_v1().peekable();
-                    if packets.peek().is_none() { continue; }
-                    group.validate_recorded_in_context(context, function, Some(projection))?;
-                    for packet in packets {
-                        visit_packet(packet, None)?;
-                    }
-                }
-                Ok(())
-            })?;
-            Ok(())
-        })
-    }
-
     /// Lend the finished image of a source-checked Return acquisition.
     pub(in crate::mir) fn with_finished_carrier_materializations_v1(
         &self,
@@ -657,9 +581,7 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("source-loop/aggregate-correspondence"));
             }
             self.ledger.with_finished_projection(*owner, |symbol, projection| {
-                let function = module.functions.get(symbol)
-                    .filter(|function| function.signature.name == symbol)
-                    .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
+                let function = Self::finished_text_function_v1(module, symbol)?;
                 let mut views = std::collections::BTreeMap::<ValueId, FinalizedTextCarrierViewV2>::new();
                 proof.visit_text_edges_v2(|slot, original_phi, predecessor, incoming, originals, normal_ends| {
                     let phi = projection.relation_binding(function, original_phi)?
@@ -677,12 +599,7 @@ impl FinalizedRootSourceHandoffV1 {
                     // A port's normal suffix may End a local while retaining
                     // the current carrier. Fault has no such retention grant.
                     for original in normal_ends {
-                        let finished = projection.binding(original.0, &original.1)?
-                            .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
-                        if !projection.recorded().contains(&finished) {
-                            return Err(freeze("finished-local-call/producer-unrecorded"));
-                        }
-                        super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+                        let finished = Self::project_text_producer_v1(function, symbol, projection, original)?;
                         if !view.normal_ends.contains(&(finished.clone(), incoming)) {
                             view.normal_ends.push((finished, incoming));
                         }
@@ -697,10 +614,7 @@ impl FinalizedRootSourceHandoffV1 {
                 if views.is_empty() { return Ok(()); }
                 let context = CallValidationContextV1::Finalized(self);
                 let mut originals = proof.bindings().to_vec();
-                context.with_local_call_groups_v1(*owner, |groups| {
-                    for group in groups { originals.extend_from_slice(group.bindings()); }
-                    Ok(())
-                })?;
+                originals.extend(self.text_call_bindings_v1(*owner).cloned());
                 // Return-expression packets keep their original scope even
                 // when direct terminal entries have moved into this handoff.
                 for ((exit_owner, _), progress) in self.ledger.root_exits.borrow().iter() {
@@ -736,15 +650,10 @@ impl FinalizedRootSourceHandoffV1 {
         }
         for (owner, proofs) in owners {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
-                let function = module.functions.get(symbol)
-                    .filter(|function| function.signature.name == symbol)
-                    .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
+                let function = Self::finished_text_function_v1(module, symbol)?;
                 let context = CallValidationContextV1::Finalized(self);
                 let mut originals = Vec::new();
-                context.with_local_call_groups_v1(owner, |groups| {
-                    for group in groups { originals.extend_from_slice(group.bindings()); }
-                    Ok(())
-                })?;
+                originals.extend(self.text_call_bindings_v1(owner).cloned());
                 context.visit_exit_bindings_v1(owner, |rows| originals.extend_from_slice(rows))?;
                 if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
                     for row in rows { originals.extend_from_slice(&row.bindings); }
@@ -799,6 +708,28 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(())
     }
 
+    fn finished_text_function_v1<'a>(module: &'a MirModule, symbol: &str) -> Result<&'a MirFunction, String> {
+        module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+            .ok_or_else(|| freeze("finished-local-call/child-not-finished"))
+    }
+
+    fn text_call_bindings_v1(&self, owner: FunctionOwnerIdV1) -> impl Iterator<Item = &(BasicBlockId, MirInstruction)> {
+        self.local_calls.get(&owner).into_iter().flatten().flat_map(|group| group.bindings())
+    }
+
+    fn project_text_producer_v1(
+        function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
+        original: &(BasicBlockId, MirInstruction),
+    ) -> Result<(BasicBlockId, MirInstruction), String> {
+        let finished = projection.binding(original.0, &original.1)?
+            .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+        if !projection.recorded().contains(&finished) {
+            return Err(freeze("finished-local-call/producer-unrecorded"));
+        }
+        super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+        Ok(finished)
+    }
+
     fn project_text_operations_v1(
         function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
         originals: &[(BasicBlockId, MirInstruction)],
@@ -810,12 +741,7 @@ impl FinalizedRootSourceHandoffV1 {
                 | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. }
                 | MirInstruction::Invoke { .. });
             if !selected { continue; }
-            let finished = projection.binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
-            if !projection.recorded().contains(&finished) {
-                return Err(freeze("finished-local-call/producer-unrecorded"));
-            }
-            super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+            let finished = Self::project_text_producer_v1(function, symbol, projection, original)?;
             if !operations.contains(&finished) { operations.push(finished); }
         }
         Ok(operations)

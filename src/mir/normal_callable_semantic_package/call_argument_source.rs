@@ -142,9 +142,13 @@ pub(super) fn bind_original_argument_plans_v1(
                 Some(BorrowedCallActualValueV1::Binding(original)),
             ) => binding == original,
             (
-                BorrowedCallActualValueV1::BorrowedCarrier(frame),
+                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)),
                 Some(BorrowedCallActualValueV1::Binding(original)),
             ) => frame.binding() == *original,
+            (
+                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method)),
+                Some(BorrowedCallActualValueV1::MethodCall(original)),
+            ) => std::sync::Arc::ptr_eq(method, original),
             (
                 BorrowedCallActualValueV1::ReceivedField { .. },
                 Some(BorrowedCallActualValueV1::FieldAccess),

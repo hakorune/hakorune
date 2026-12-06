@@ -59,15 +59,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 }).unwrap_or(full.len());
                 let operation = self.lexical_text_end_operation_v1(carrier)?;
                 full.insert(index, (None, super::super::super::RootHomeReleaseSubjectV1::TextCarrier(binding), operation));
-                for normal in &mut normal {
-                    if *normal >= index {
-                        *normal += 1;
-                    }
-                }
-                if end.normal_text_v1().contains(&binding) {
-                    let position = normal.partition_point(|entry| *entry < index);
-                    normal.insert(position, index);
-                }
+                super::super::super::root_home::splice_cleanup_indices_v2(
+                    &mut normal, index, 1, end.normal_text_v1().contains(&binding),
+                );
             }
         }
         SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)

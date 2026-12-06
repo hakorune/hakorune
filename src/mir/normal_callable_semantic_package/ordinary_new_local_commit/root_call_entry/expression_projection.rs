@@ -349,6 +349,15 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(())
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn computed_argument_dynamic_calls_v1(&self) -> Vec<&EmittedDynamicInvocationCallProjectionV1> {
+        let mut dynamic_calls = Vec::new();
+        for call in self.calls() {
+            call.collect_computed_argument_dynamic_calls_v1(&mut dynamic_calls);
+        }
+        dynamic_calls
+    }
+
     fn calls(&self) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
         self.calls.iter().map(Rc::as_ref)
     }

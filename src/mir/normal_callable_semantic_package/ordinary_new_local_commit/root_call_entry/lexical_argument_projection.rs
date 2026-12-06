@@ -74,7 +74,7 @@ impl LexicalCallArgumentProjectionV1 {
             || packet.completion
                 != if packet.frame.has_scalar_completion() {
                     ArgumentCompletionV1::ScalarCompleted
-                } else if packet.frame.is_dynamic_carrier_append_v1() {
+                } else if packet.frame.defers_dynamic_argument_end_v1() {
                     ArgumentCompletionV1::DynamicCarrierDeferred
                 } else {
                     ArgumentCompletionV1::OwnedTextDeferred
@@ -191,6 +191,26 @@ pub(crate) struct EmittedArgumentExpressionProjectionV1 {
         >,
     >,
 }
+impl LexicalCallArgumentProjectionV1 {
+    pub(super) fn collect_computed_argument_dynamic_calls_v1<'packet>(
+        &'packet self,
+        calls: &mut Vec<&'packet EmittedDynamicInvocationCallProjectionV1>,
+    ) {
+        match self {
+            Self::Expression(packet) => {
+                if packet.frame.is_computed_borrowed_carrier_v1() {
+                    calls.extend(packet.body.dynamic_calls.iter().map(std::rc::Rc::as_ref));
+                }
+                for call in &packet.body.calls {
+                    call.collect_computed_argument_dynamic_calls_v1(calls);
+                }
+            }
+            Self::CallResult(call) => call.collect_computed_argument_dynamic_calls_v1(calls),
+            _ => {}
+        }
+    }
+}
+
 impl EmittedLexicalCallProjectionV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn deferred_argument_ends_v1(
         &self,

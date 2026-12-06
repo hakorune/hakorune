@@ -142,6 +142,18 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_plans_v1
     Ok(available.then_some(result))
 }
 
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn splice_cleanup_indices_v2(
+    indices: &mut Vec<usize>, at: usize, inserted: usize, include: bool,
+) {
+    let position = indices.partition_point(|index| *index < at);
+    for index in &mut indices[position..] {
+        *index += inserted;
+    }
+    if include {
+        indices.splice(position..position, at..at + inserted);
+    }
+}
+
 /// Select complete Home plans with the same subset, order and retained-anchor
 /// policy for root exits and Loop ports. No synthetic exit identity is needed.
 pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_selection_v2(
@@ -395,19 +407,9 @@ impl RootHomeCleanupOrderV1 {
         let mut full = self.full.to_vec();
         full.splice(at..at, ends.iter().cloned());
         let with_ends = |indices: &[usize]| {
-            let mut sequence = Vec::with_capacity(indices.len() + ends.len());
-            let mut placed = false;
-            for index in indices {
-                if *index >= at && !placed {
-                    sequence.extend_from_slice(ends);
-                    placed = true;
-                }
-                sequence.push(self.full[*index].clone());
-            }
-            if !placed {
-                sequence.extend_from_slice(ends);
-            }
-            sequence
+            let mut indices = indices.to_vec();
+            splice_cleanup_indices_v2(&mut indices, at, ends.len(), true);
+            indices.into_iter().map(|index| full[index].clone()).collect::<Vec<_>>()
         };
         let normal = with_ends(&self.normal);
         let acquisition_fault = with_ends(&self.acquisition_fault);
@@ -563,6 +565,19 @@ impl super::RootHomeFaultSequencesV1 {
 // Entry values are the same once-recorded parameter correspondence used by
 // reads. Only the original take declaration grants this Home and complete End.
 impl super::OrdinaryNewClaimLedgerV1 {
+    /// Find the original Home suffix before inserting any carrier cleanup.
+    pub(super) fn text_end_insertion_v1(
+        &self,
+        unwind: &[HomeCleanupActionV1],
+        older: impl Iterator<Item = LiveHomeV1>,
+        reason: &str,
+    ) -> Result<usize, String> {
+        let suffix = self.prior_home_unwind_for(&older.collect::<Vec<_>>())?;
+        unwind.strip_suffix(suffix.as_slice())
+            .map(|prefix| prefix.len())
+            .ok_or_else(|| freeze(reason))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn source_home_installed_v1(
         &self,
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,

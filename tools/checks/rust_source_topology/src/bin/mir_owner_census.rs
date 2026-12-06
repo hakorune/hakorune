@@ -520,6 +520,28 @@ impl<'a> Visit<'a> for Census<'_> {
         visit::visit_expr_path(self, item);
     }
     fn visit_macro(&mut self, item: &'a syn::Macro) {
+        if item.path.is_ident("matches") {
+            let parse = |input: syn::parse::ParseStream<'_>| {
+                let subject: Expr = input.parse()?;
+                input.parse::<Token![,]>()?;
+                syn::Pat::parse_multi_with_leading_vert(input)?;
+                let guard = if input.peek(Token![if]) {
+                    input.parse::<Token![if]>()?;
+                    Some(input.parse::<Expr>()?)
+                } else {
+                    None
+                };
+                input.parse::<Option<Token![,]>>()?;
+                Ok((subject, guard))
+            };
+            if let Ok((subject, guard)) = parse.parse2(item.tokens.clone()) {
+                self.visit_expr(&subject);
+                if let Some(guard) = &guard {
+                    self.visit_expr(guard);
+                }
+                return;
+            }
+        }
         // Parsing expressions never turns Pat::Struct into Expr::Struct.
         if let Ok(expr) = syn::parse2::<Expr>(item.tokens.clone()) {
             self.visit_expr(&expr);

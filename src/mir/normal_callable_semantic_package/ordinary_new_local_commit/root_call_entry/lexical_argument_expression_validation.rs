@@ -146,7 +146,7 @@ impl EmittedArgumentExpressionProjectionV1 {
             (ArgumentCompletionV1::ScalarCompleted, Some(Value::Operand(Operand::DynamicCarrier(value))))
                 if self.frame.is_borrowed_carrier_v1() => *value,
             (ArgumentCompletionV1::DynamicCarrierDeferred, Some(Value::Operand(Operand::DynamicCarrier(value))))
-                if self.frame.is_dynamic_carrier_append_v1() => *value,
+                if self.frame.defers_dynamic_argument_end_v1() => *value,
             (ArgumentCompletionV1::OwnedTextDeferred, _) if materialized.is_some() => materialized.unwrap(),
             (ArgumentCompletionV1::OwnedTextDeferred, Some(Value::Operand(Operand::OwnedString(value))))
                 if self.frame.evaluation().owned_text_root_node_v1().is_some() => *value,

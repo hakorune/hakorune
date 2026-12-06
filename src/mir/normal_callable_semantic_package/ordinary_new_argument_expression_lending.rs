@@ -315,6 +315,70 @@ pub(super) fn dynamic_invocation_argument_source_v1(
     }))
 }
 
+/// Lend an original plan for qualification while its actual is still a MethodCall.
+pub(in crate::mir::normal_callable_semantic_package) fn prospective_computed_argument_source_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    prepared: &PreparedBorrowedFormalIngressV1,
+    pending: &PendingBorrowedFormalActualsV1,
+    site: &OwnedExprSiteV1,
+    actual: &BorrowedCallActualCandidateV1,
+    selected: &VerifiedSelectedCallableBatchMapV1,
+    completed: Option<&crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1>,
+) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
+    let BorrowedCallActualValueV1::MethodCall(method) = &actual.value else { return Ok(None) };
+    let Some(target) = static_source::original_static_source_v1(prepared, site)? else { return Ok(None) };
+    let index = actual.ordinal as usize;
+    if input.owner() != site.owner()
+        || method.owner() != site.owner()
+        || method.site() != &actual.site
+        || method.result_site() != &actual.site
+        || target.argument_sites().get(index) != Some(&actual.site)
+        || !target.parameters().get(index).is_some_and(|formal| {
+            formal.ordinal == actual.ordinal && formal.kind == CallableParameterContractKindV1::OpaqueHandle
+        })
+    {
+        return Ok(None);
+    }
+    let child = OwnedExprSiteV1::new(site.owner(), actual.site.clone());
+    let dynamic = pending.get(&child).and_then(|row| row.as_ref().ok())
+        .and_then(|row| row.dynamic_invocation_arguments.as_ref())
+        .is_some_and(|row| row.source.call_site() == &child);
+    let core = prepared.ordinary_core_source_v1(&child).is_some_and(|original| {
+        std::sync::Arc::ptr_eq(original.source().source(), method)
+            && original.is_array_dynamic_get_v1()
+            && !original.proves_text_result_v1()
+    });
+    let ordinary = !dynamic && !core && static_source::original_static_source_v1(prepared, &child)?
+        .is_some_and(|original| {
+            std::sync::Arc::ptr_eq(original.method_source(), method)
+                && (original.carries_owned_dynamic_result_v1()
+                    || completed.is_some_and(|rows| {
+                        rows.completed_static_lifecycle_class_v1(selected, &original)
+                            .is_some_and(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::is_carrier)
+                    }))
+        });
+    if !(dynamic || core || ordinary) {
+        return Ok(None);
+    }
+    let previous = pending.get(site).and_then(|row| row.as_ref().ok())
+        .and_then(|row| match &row.phase {
+            BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) => identity.argument_sources.get(&actual.ordinal),
+            _ => None,
+        });
+    let plan = if let Some(previous) = previous {
+        Rc::clone(previous)
+    } else {
+        call_argument_expression_source_plan_v1(input, target.method_source(), actual.ordinal)
+            .map_err(|_| freeze("borrowed-static/core-source-identity"))?
+    };
+    let calls = argument_method_sources_v1(prepared, &plan, false, &[])?;
+    Ok(Some(ArgumentExpressionSourceLoanV1 {
+        plan, calls,
+        result: ArgumentExpressionResultV1::ComputedCarrier(std::sync::Arc::clone(method)),
+        dynamic_array_carrier_append: None,
+    }))
+}
+
 /// The covered observer selects original Text source roles in the same pending
 /// argument product. Core results and local/reference reads keep distinct proof.
 pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source_v1(
@@ -372,6 +436,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     let candidate = identity.candidates.get(ordinal as usize)
         .filter(|candidate| candidate.ordinal == ordinal && &candidate.site == arg.site())
         .ok_or_else(reject)?;
+    // This exact child Call is already retained by the enclosing Static observation.
+    if let BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method)) = &candidate.value {
+        if formal.kind != CallableParameterContractKindV1::OpaqueHandle
+            || !input.function().method_call_source_v1(arg.site()).is_some_and(|row| std::sync::Arc::ptr_eq(row, method))
+        {
+            return Err(reject());
+        }
+        return lend_argument_source_inner_v1(prepared, pending, Some(contracts), site, ordinal, read);
+    }
     // Lend the same original plan only; field/lifetime/ABI remain separate.
     if formal.kind.is_ordinary_borrowed_handle()
         && matches!(candidate.value, BorrowedCallActualValueV1::FieldAccess)
@@ -577,9 +650,17 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_text_entry_read_v1(
     if !loan.text_operand_is(read)
         || call.site() != site.site()
         || loan.plan().owner() != site.owner()
-        || lend_argument_expression_source_v1(prepared, pending, contracts, site, *ordinal)?
-            .as_ref()
-            != Some(loan)
+        || if loan.computed_carrier_root_v1().is_some() {
+            !static_source::original_static_source_v1(prepared, site)?.is_some_and(|original| {
+                std::sync::Arc::ptr_eq(original.method_source(), call)
+                    && original.parameters().get(*ordinal as usize).is_some_and(|formal|
+                        formal.ordinal == *ordinal && formal.kind == CallableParameterContractKindV1::OpaqueHandle)
+            })
+        } else {
+            lend_argument_expression_source_v1(prepared, pending, contracts, site, *ordinal)?
+                .as_ref()
+                != Some(loan)
+        }
     {
         return Err(freeze("borrowed-text-entry/source-identity"));
     }

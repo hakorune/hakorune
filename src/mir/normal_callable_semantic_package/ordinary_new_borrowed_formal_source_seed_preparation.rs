@@ -676,8 +676,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 /// Source-only demand by original formal and its original I64 requirement.
-/// The reaching initializer establishes a possible carrier. The checked
-/// execution cohort must still corroborate each actual and its live home.
+/// The original actual or its reaching initializer establishes a possible
+/// carrier. The checked execution cohort still corroborates each acquisition.
 fn original_carrier_inputs_v1(
     inventory: &BorrowedIncomingInventoryV1,
     flows: &BTreeMap<FunctionOwnerIdV1, std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>>,
@@ -744,7 +744,8 @@ fn original_carrier_inputs_v1(
             let BorrowedIncomingSourceV1::Static(original) = &row.source else { continue; };
             for (ordinal, site, formal) in &row.arguments {
                 if eligible_parameter(original, *ordinal, *formal)
-                    && local_carrier(row.call.owner(), site).is_some()
+                    && (local_carrier(row.call.owner(), site).is_some()
+                        || carrier_roots.contains(&OwnedExprSiteV1::new(row.call.owner(), site.clone())))
                 {
                     candidates.insert((*formal, *ordinal, original.required_i64_arguments().contains(ordinal)));
                 }

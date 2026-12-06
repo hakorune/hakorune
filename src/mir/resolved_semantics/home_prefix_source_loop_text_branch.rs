@@ -26,6 +26,33 @@ pub(crate) enum SourceLoopTextProducerV1 {
     BranchNormal(Rc<BranchNormalTextSourceV1>),
 }
 
+impl SourceLoopTextProducerV1 {
+    /// A scheduled port closes only the carrier that has no current Home.
+    pub(crate) fn needs_port_end_v1(&self, has_home: bool) -> bool {
+        match self {
+            Self::Static { .. } => false,
+            Self::Header(basis) => Self::owns_header_conditionally_v1(basis),
+            Self::Residence(_) => !has_home,
+            _ => true,
+        }
+    }
+
+    pub(crate) fn permits_rebind_end_v1(&self, basis: &Rc<LoopHeaderValueBasisV1>) -> bool {
+        match self {
+            Self::Header(original) => Rc::ptr_eq(original, basis)
+                && Self::owns_header_conditionally_v1(basis),
+            Self::Residence(_) => true,
+            Self::BranchNormal(source) => source.is_owned_residence_tree_v1()
+                || source.is_loop_header_or_owned_residence_tree_v1(basis),
+            _ => false,
+        }
+    }
+
+    fn owns_header_conditionally_v1(basis: &LoopHeaderValueBasisV1) -> bool {
+        matches!(basis.entry_producer(), SourceLoopValueProducerV1::Text(Self::Static { .. }))
+    }
+}
+
 /// Exact, ordered normal inputs of one source Text branch join. This carries
 /// source ownership only; it does not choose an arm or issue a physical value.
 #[derive(Debug, Clone)]

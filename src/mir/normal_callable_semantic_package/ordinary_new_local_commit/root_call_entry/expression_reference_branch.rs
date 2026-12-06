@@ -2,7 +2,8 @@
 #[path = "expression_branch_geometry.rs"]
 mod geometry;
 use super::*;
-use geometry::validate_branch_geometry_v1;
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use geometry::BranchPhiPhysicalV1;
 type TextObservationKeyV1 = (
     crate::mir::resolved_semantics::source_value_flow::SourceBranchIdentityV1,
     usize,
@@ -14,13 +15,8 @@ type TextObservationKeyV1 = (
 pub(in crate::mir) struct BranchScalarPhiObservationV1 {
     source:
         std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>,
-    pending: std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1>,
-    branch: Binding,
-    exits: [BasicBlockId; 2],
-    jumps: [Binding; 2],
-    inputs: [BindingValueObservationV2; 2],
     producers: [ReferenceProducerV1; 2],
-    relation: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+    physical: BranchPhiPhysicalV1,
 }
 
 /// Exact physical observation for the ordered Normal inputs of a source Text
@@ -28,12 +24,7 @@ pub(in crate::mir) struct BranchScalarPhiObservationV1 {
 #[derive(Debug)]
 pub(in crate::mir) struct BranchTextPhiObservationV1 {
     source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
-    pending: std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1>,
-    branch: Binding,
-    exits: [BasicBlockId; 2],
-    jumps: [Binding; 2],
-    inputs: [BindingValueObservationV2; 2],
-    relation: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+    physical: BranchPhiPhysicalV1,
 }
 /// A non-owning branch value retains every original incoming and the SAME
 /// indexed SSA writer. Neither a Home nor a representative Call is issued.
@@ -48,12 +39,7 @@ enum ReadPhiSourceV1 {
 #[derive(Debug)]
 pub(in crate::mir) struct BranchReadPhiObservationV1 {
     source: ReadPhiSourceV1,
-    pending: std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1>,
-    branch: Binding,
-    exits: [BasicBlockId; 2],
-    jumps: [Binding; 2],
-    inputs: [BindingValueObservationV2; 2],
-    relation: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+    physical: BranchPhiPhysicalV1,
 }
 impl BranchReadPhiObservationV1 {
     pub(in crate::mir) fn binding(&self) -> crate::mir::resolved_semantics::BindingRefV1 {
@@ -71,7 +57,7 @@ impl BranchReadPhiObservationV1 {
     pub(in crate::mir) fn relation(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1> {
-        &self.relation
+        &self.physical.relation
     }
     fn input_loans_v1(
         &self,
@@ -79,8 +65,8 @@ impl BranchReadPhiObservationV1 {
         Vec<&crate::mir::normal_callable_semantic_package::BorrowedNullableLocalSourceLoanV1>,
         String,
     > {
-        let mut loans = Vec::with_capacity(self.inputs.len());
-        for (index, input) in self.inputs.iter().enumerate() {
+        let mut loans = Vec::with_capacity(self.physical.inputs.len());
+        for (index, input) in self.physical.inputs.iter().enumerate() {
             if input.binding_value().0 != self.binding() {
                 return Err(freeze("expression/reference-source-node"));
             }
@@ -134,7 +120,7 @@ impl BranchReadPhiObservationV1 {
             return Err(freeze("expression/reference-source-node"));
         }
         let mut original = None;
-        for (input, expected) in self.inputs.iter().zip(self.input_loans_v1()?) {
+        for (input, expected) in self.physical.inputs.iter().zip(self.input_loans_v1()?) {
             let (_, pair) = context.declared_result_binding_v1(expected, input)?;
             if original.as_ref().is_some_and(|previous| previous != &pair) {
                 return Err(freeze("expression/reference-source-node"));
@@ -154,10 +140,10 @@ impl BranchReadPhiObservationV1 {
         if source != read.source() {
             return Err(freeze("expression/reference-source-node"));
         }
-        for (input, loan) in self.inputs.iter().zip(self.input_loans_v1()?) {
+        for (input, loan) in self.physical.inputs.iter().zip(self.input_loans_v1()?) {
             context.declared_result_binding_v1(loan, input)?;
         }
-        self.relation.identity_phi_binding_v1().cloned()
+        self.physical.relation.identity_phi_binding_v1().cloned()
     }
     pub(in crate::mir) fn corroborates_phi_v1(
         &self,
@@ -172,7 +158,7 @@ impl BranchReadPhiObservationV1 {
             .into_iter()
             .any(|original| original == loan)
             || finishing
-                .relation_binding(function, self.relation.identity_phi_binding_v1()?)?
+                .relation_binding(function, self.physical.relation.identity_phi_binding_v1()?)?
                 .as_ref()
                 != Some(row)
         {
@@ -190,18 +176,12 @@ impl BranchReadPhiObservationV1 {
         if let ReadPhiSourceV1::Single { loan, .. } = &self.source {
             self.original_pair_v1(loan, context)?;
         }
-        validate_branch_geometry_v1(
-            &self.pending,
-            &self.branch,
-            self.exits,
-            &self.jumps,
-            self.inputs.each_ref().map(|input| input.binding_value().1),
-            &self.relation,
-            &crate::mir::verification::geometry::FunctionVerificationGeometry::new(function),
+        self.physical.validate(
+            &FunctionVerificationGeometry::new(function),
             finishing,
             "expression/reference-source-node",
         )?;
-        for (input, loan) in self.inputs.iter().zip(self.input_loans_v1()?) {
+        for (input, loan) in self.physical.inputs.iter().zip(self.input_loans_v1()?) {
             context.validate_declared_read_transport_v1(loan, input, function, finishing)?;
         }
         Ok(())
@@ -211,14 +191,17 @@ impl BranchReadPhiObservationV1 {
         context: CallValidationContextV1<'_>,
         rows: &mut Vec<Binding>,
     ) -> Result<(), String> {
-        rows.extend_from_slice(self.pending.bindings());
-        self.pending.relation().append_observed_bindings_v1(rows);
-        rows.push(self.branch.clone());
-        rows.extend_from_slice(&self.jumps);
-        for (input, loan) in self.inputs.iter().zip(self.input_loans_v1()?) {
+        rows.extend_from_slice(self.physical.pending.bindings());
+        self.physical
+            .pending
+            .relation()
+            .append_observed_bindings_v1(rows);
+        rows.push(self.physical.branch.clone());
+        rows.extend_from_slice(&self.physical.jumps);
+        for (input, loan) in self.physical.inputs.iter().zip(self.input_loans_v1()?) {
             context.append_declared_read_dependencies_v1(loan, input, rows)?;
         }
-        self.relation.append_observed_bindings_v1(rows);
+        self.physical.relation.append_observed_bindings_v1(rows);
         Ok(())
     }
     pub(in crate::mir) fn prepare_v1(
@@ -288,12 +271,14 @@ impl BranchReadPhiObservationV1 {
         };
         let observed = std::rc::Rc::new(Self {
             source,
-            pending,
-            branch,
-            exits: [left, right],
-            jumps: [jump(left)?, jump(right)?],
-            inputs,
-            relation,
+            physical: BranchPhiPhysicalV1 {
+                pending,
+                branch,
+                exits: [left, right],
+                jumps: [jump(left)?, jump(right)?],
+                inputs,
+                relation,
+            },
         });
         observed.validate_v1(context, function, None)?;
         Ok(observed)
@@ -304,14 +289,14 @@ impl BranchTextPhiObservationV1 {
     pub(in crate::mir) fn end_operation_v1(&self) -> crate::mir::instruction::InvokeOperation {
         use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
         InvokeOperation::String(StringInvokeOperation::EndIfOwned {
-            value: self.relation.values().0,
+            value: self.physical.relation.values().0,
         })
     }
 
     pub(in crate::mir) fn pending(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1> {
-        &self.pending
+        &self.physical.pending
     }
     pub(in crate::mir) fn source(
         &self,
@@ -322,7 +307,7 @@ impl BranchTextPhiObservationV1 {
     pub(in crate::mir) fn relation(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1> {
-        &self.relation
+        &self.physical.relation
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate(
         &self,
@@ -330,18 +315,31 @@ impl BranchTextPhiObservationV1 {
         function: &MirFunction,
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
-        self.validate_in_query(
-            context,
+        context.ledger().with_physical_geometry_v1(
             function,
             finishing,
-            &mut std::collections::BTreeSet::new(),
-            &mut std::collections::BTreeMap::new(),
+            context.is_finalized(),
+            |geometry, _| {
+                self.validate_in_query(
+                    context,
+                    function,
+                    finishing,
+                    geometry,
+                    &mut std::collections::BTreeSet::new(),
+                    &mut std::collections::BTreeMap::new(),
+                )
+            },
         )
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn normal_inputs_v1(
         &self,
     ) -> [(BasicBlockId, ValueId); 2] {
-        std::array::from_fn(|index| (self.exits[index], self.inputs[index].binding_value().1))
+        std::array::from_fn(|index| {
+            (
+                self.physical.exits[index],
+                self.physical.inputs[index].binding_value().1,
+            )
+        })
     }
 
     fn validate_in_query(
@@ -349,6 +347,7 @@ impl BranchTextPhiObservationV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&Finished>,
+        geometry: &FunctionVerificationGeometry<'_>,
         active: &mut std::collections::BTreeSet<TextObservationKeyV1>,
         completed: &mut std::collections::BTreeMap<TextObservationKeyV1, ()>,
     ) -> Result<(), String> {
@@ -362,32 +361,20 @@ impl BranchTextPhiObservationV1 {
                 context
                     .ledger()
                     .require_branch_text_source_v1(&self.source)?;
-                validate_branch_geometry_v1(
-                    &self.pending,
-                    &self.branch,
-                    self.exits,
-                    &self.jumps,
-                    [
-                        self.inputs[0].binding_value().1,
-                        self.inputs[1].binding_value().1,
-                    ],
-                    &self.relation,
-                    &crate::mir::verification::geometry::FunctionVerificationGeometry::new(
-                        function,
-                    ),
-                    finishing,
-                    "expression/text-producer-kind",
-                )?;
+                self.physical
+                    .validate(geometry, finishing, "expression/text-producer-kind")?;
                 for (index, (_, _, source)) in self.source.incoming().iter().enumerate() {
                     ExpressionReferenceReadV1::validate_text_binding_with_branches_v2(
                         self.source.binding(),
                         source,
-                        &self.inputs[index],
+                        &self.physical.inputs[index],
                         context,
                         function,
                         finishing,
                         &mut |child| {
-                            child.validate_in_query(context, function, finishing, active, completed)
+                            child.validate_in_query(
+                                context, function, finishing, geometry, active, completed,
+                            )
                         },
                     )?;
                 }
@@ -401,7 +388,7 @@ impl BranchScalarPhiObservationV1 {
     pub(in crate::mir) fn pending(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1> {
-        &self.pending
+        &self.physical.pending
     }
     pub(in crate::mir) fn source(
         &self,
@@ -412,7 +399,7 @@ impl BranchScalarPhiObservationV1 {
     pub(in crate::mir) fn relation(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1> {
-        &self.relation
+        &self.physical.relation
     }
     pub(in crate::mir) fn validate(
         self: &std::rc::Rc<Self>,
@@ -447,16 +434,7 @@ impl BranchScalarPhiObservationV1 {
                     context
                         .ledger()
                         .require_branch_scalar_source_v1(&point.source)?;
-                    validate_branch_geometry_v1(
-                        &point.pending,
-                        &point.branch,
-                        point.exits,
-                        &point.jumps,
-                        [
-                            point.inputs[0].binding_value().1,
-                            point.inputs[1].binding_value().1,
-                        ],
-                        &point.relation,
+                    point.physical.validate(
                         geometry,
                         finishing,
                         "expression/scalar-producer-kind",
@@ -466,7 +444,7 @@ impl BranchScalarPhiObservationV1 {
                         validate_scalar_binding_observation_with_branches_v1(
                             point.source.binding(),
                             source,
-                            &point.inputs[index],
+                            &point.physical.inputs[index],
                             &point.producers[index],
                             context,
                             function,
@@ -573,6 +551,21 @@ pub(super) fn validate_scalar_binding_observation_with_branches_v1(
     }
     Ok(())
 }
+fn branch_exit_jumps_v1(
+    function: &MirFunction,
+    [then_exit, else_exit]: [BasicBlockId; 2],
+) -> Result<[Binding; 2], String> {
+    let jump = |block| {
+        function
+            .blocks
+            .get(&block)
+            .and_then(|body| body.terminator.clone())
+            .map(|row| (block, row))
+            .ok_or_else(|| freeze("expression/reference-dependency-missing"))
+    };
+    Ok([jump(then_exit)?, jump(else_exit)?])
+}
+
 impl ExpressionReferenceReadV1 {
     pub(in crate::mir) fn prepare_branch_text_phi_v1(
         source: std::rc::Rc<
@@ -590,22 +583,17 @@ impl ExpressionReferenceReadV1 {
         let [Some(then_exit), Some(else_exit)] = exits else {
             return Err(freeze("expression/text-producer-kind"));
         };
-        let get_jump = |block| {
-            function
-                .blocks
-                .get(&block)
-                .and_then(|body| body.terminator.clone())
-                .map(|row| (block, row))
-                .ok_or_else(|| freeze("expression/reference-dependency-missing"))
-        };
+        let exits = [then_exit, else_exit];
         let observed = std::rc::Rc::new(BranchTextPhiObservationV1 {
             source,
-            pending,
-            branch,
-            exits: [then_exit, else_exit],
-            jumps: [get_jump(then_exit)?, get_jump(else_exit)?],
-            inputs,
-            relation,
+            physical: BranchPhiPhysicalV1 {
+                pending,
+                branch,
+                exits,
+                jumps: branch_exit_jumps_v1(function, exits)?,
+                inputs,
+                relation,
+            },
         });
         observed.validate(context, function, None)?;
         Ok(observed)
@@ -623,22 +611,13 @@ impl ExpressionReferenceReadV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
     ) -> Result<std::rc::Rc<BranchScalarPhiObservationV1>, String> {
-        let _physical_scope = context.ledger().physical_validation_scope_v1(
-            function,
-            None,
-            context.is_finalized(),
-        );
+        let _physical_scope =
+            context
+                .ledger()
+                .physical_validation_scope_v1(function, None, context.is_finalized());
         context.ledger().require_branch_scalar_source_v1(&source)?;
         let [Some(then_exit), Some(else_exit)] = exits else {
             return Err(freeze("expression/scalar-producer-kind"));
-        };
-        let get_jump = |block| {
-            function
-                .blocks
-                .get(&block)
-                .and_then(|body| body.terminator.clone())
-                .map(|row| (block, row))
-                .ok_or_else(|| freeze("expression/reference-dependency-missing"))
         };
         let producers = [
             prepare_scalar_binding_producer(
@@ -656,15 +635,18 @@ impl ExpressionReferenceReadV1 {
                 function,
             )?,
         ];
+        let exits = [then_exit, else_exit];
         let observed = std::rc::Rc::new(BranchScalarPhiObservationV1 {
             source,
-            pending,
-            branch,
-            exits: [then_exit, else_exit],
-            jumps: [get_jump(then_exit)?, get_jump(else_exit)?],
-            inputs,
             producers,
-            relation,
+            physical: BranchPhiPhysicalV1 {
+                pending,
+                branch,
+                exits,
+                jumps: branch_exit_jumps_v1(function, exits)?,
+                inputs,
+                relation,
+            },
         });
         observed.validate(context, function, None)?;
         Ok(observed)

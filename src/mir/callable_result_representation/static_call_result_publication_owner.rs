@@ -16,6 +16,7 @@ use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 use super::{
     project_static_exact_i64_requirement_v1, CallableResultUnavailableReasonV1,
     StaticExactI64RequirementErrorV1, VerifiedCallableResultDispositionV1,
+    VerifiedCallableResultRepresentationV1,
     VerifiedSameModuleCallableResultCatalogV1, VerifiedStaticCallResultPublicationHandoffV1,
 };
 
@@ -195,8 +196,9 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
             if package.and_then(|package| package.completed_static_result_v1(declarations.brand(), &expected))
                 .is_some_and(|result| result.has_owned_dynamic_result_v1())
             {
-                let handoff = VerifiedStaticCallResultPublicationHandoffV1::from_completed_carrier(
+                let handoff = VerifiedStaticCallResultPublicationHandoffV1::from_verified_source(
                     catalog_identity, caller, site, &expected,
+                    VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier, &[],
                 );
                 insert_selected(&mut selected_targets, &mut rows, key, expected, handoff)?;
                 continue;

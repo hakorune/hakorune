@@ -103,24 +103,6 @@ pub(super) fn dynamic_formal_reference(
     .then_some((binding, binding))
 }
 
-/// Lend the available read at the original argument position. Only a
-/// checked scalar carries an extra loan into the argument source request.
-fn binding_argument_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    locals: &PrefixLocalFlow<'_>,
-    site: &SourceExprSiteV1,
-    homes: &[LiveHomeV1],
-    local_calls: &[LocalCallObservationV1],
-) -> Option<Option<CurrentScalarReadV1>> {
-    let scalar = locals.current_scalar_read_v1(site, local_calls);
-    locals.static_text_reference(site).map(|_| ())
-        .or_else(|| locals.text_reference(site).map(|_| ()))
-        .or_else(|| locals.lexical_text_join_reference_v1(site, homes).map(|_| ()))
-        .or_else(|| entry_formal_reference(input, locals, site).map(|_| ()))
-        .or_else(|| scalar.as_ref().map(|_| ()))
-        .map(|()| scalar)
-}
-
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
@@ -137,6 +119,42 @@ pub(super) fn observe<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<(), E> {
+    let receiver = locals.declared_read_call_receiver_v1(call_site, prefix_known);
+    // Check the original argument expression before Observe can classify it.
+    let mut computed = Vec::new();
+    if prefix_known {
+        for actual in actuals {
+            if !matches!(actual.value, BorrowedCallActualValueV1::MethodCall(_)) {
+                continue;
+            }
+            let Some(BorrowedCallArgumentsV1::ArgumentExpressionSource(loan)) = port(
+                call_site, BorrowedCallActualRequestV1::ProspectiveComputedArgumentSource(input, actual),
+            )? else { continue };
+            let mut local_text = LocalExpressionTextReadsV1::default();
+            local_text.collect(locals, loan.plan(), homes, None);
+            if let Some((candidate, _approval)) = qualify_observed_argument_v1(
+                input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text, fields, port,
+            )? {
+                computed.push((actual.ordinal, candidate));
+            }
+        }
+    }
+    let canonical = if computed.is_empty() {
+        port(call_site, BorrowedCallActualRequestV1::Observe(input, actuals, receiver.as_ref()))?;
+        Box::default()
+    } else {
+        let frames: Vec<_> = computed.iter().map(|(_, plan)| {
+            std::rc::Rc::clone(plan.argument_frame().expect("computed argument plan retains its frame"))
+        }).collect();
+        let Some(BorrowedCallArgumentsV1::ComputedArgumentFrames(canonical)) = port(
+            call_site, BorrowedCallActualRequestV1::ObserveQualifiedArguments(input, actuals, receiver.as_ref(), &frames),
+        )? else {
+            unreachable!("computed observation must return its canonical frames");
+        };
+        assert_eq!(canonical.len(), computed.len());
+        canonical
+    };
+    let mut computed = computed.into_iter().zip(canonical.into_vec()).peekable();
     if !prefix_known {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[argument-expression] call={call_site:?} prefix unavailable");
@@ -144,6 +162,17 @@ pub(super) fn observe<E>(
         return Ok(());
     }
     for actual in actuals {
+        if computed.peek().is_some_and(|((ordinal, _), _)| *ordinal == actual.ordinal) {
+            let ((_, plan), frame) = computed.next().expect("computed argument at current ordinal");
+            let mut installation = locals.expression_installation();
+            assert!(installation.approve(&plan));
+            assert!(installation.retain_approved_argument(std::rc::Rc::clone(&frame)));
+            installation.commit();
+            retain_argument_calls_v1(&frame, local_calls, path_calls);
+            continue;
+        }
+        let mut local_text = LocalExpressionTextReadsV1::default();
+        let mut checked_root = None;
         let read = match &actual.value {
             // A Dynamic invocation retains every operand through its ordered
             // argument-expression source, including literal i64 operands.
@@ -160,10 +189,15 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
                 locals.current_scalar_read_v1(&actual.site, local_calls),
             BorrowedCallActualValueV1::Binding(_) => {
-                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, homes, local_calls) else {
+                let site = &actual.site;
+                let scalar = locals.current_scalar_read_v1(site, local_calls);
+                checked_root = Some(site);
+                if !local_text.read(locals, site, homes)
+                    && entry_formal_reference(input, locals, site).is_none() && scalar.is_none()
+                {
                     continue;
-                };
-                read
+                }
+                scalar
             }
             _ => continue,
         };
@@ -238,193 +272,10 @@ pub(super) fn observe<E>(
             })?.is_some() { installation.commit(); }
             continue;
         }
-        let mut reads = Vec::new();
-        let mut finite_reads = Vec::new();
-        let mut dynamic_reads = Vec::new();
-        let mut loop_dynamic_reads = Vec::new();
-        let mut ready = true;
-        for node in loan.plan().nodes() {
-            if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
-                continue;
-            }
-            // This root's reference is already fixed by the argument loan.
-            if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
-                continue;
-            }
-            if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())
-                .filter(|_| loan.preserves_original_kind() && loan.dynamic_operand_contains(node.site()))
-            {
-                if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
-                    call_site,
-                    BorrowedCallActualRequestV1::DynamicEntryRead {
-                        input, plan: loan.plan(), read: node.site(), binding, root, integer_order: None,
-                    },
-                )? {
-                    dynamic_reads.push(read);
-                    continue;
-                }
-                if dynamic_formal_reference(input, locals, node.site()).is_some() {
-                    // This source reads the original untyped formal. Without
-                    // its tag/payload loan it cannot become a Text argument.
-                    ready = false;
-                    break;
-                }
-            }
-            if loan.text_operand_is(node.site())
-                && !(loan.preserves_original_kind()
-                    && locals.current_scalar_read_v1(node.site(), local_calls).is_some())
-            {
-                if locals.static_text_reference(node.site()).is_some()
-                    || locals.text_reference(node.site()).is_some()
-                    || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
-                {
-                    continue;
-                }
-                let Some((binding, root)) = text_reference(input, locals, node.site()) else {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[argument-expression] call={call_site:?} ordinal={} text operand={:?} has no formal entry", actual.ordinal, node.site());
-                    }
-                    ready = false;
-                    break;
-                };
-                let Some(BorrowedCallArgumentsV1::TextEntryRead(read)) = port(
-                    call_site,
-                    BorrowedCallActualRequestV1::ArgumentTextEntryRead {
-                        source: &loan,
-                        read: node.site(),
-                        binding,
-                        root,
-                    },
-                )?
-                else {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[argument-expression] call={call_site:?} ordinal={} text operand={:?} entry read unavailable", actual.ordinal, node.site());
-                    }
-                    ready = false;
-                    break;
-                };
-                reads.push(read);
-            } else if loan.dynamic_operand_contains(node.site())
-                && locals.loop_dynamic_reference_v1(node.site()).is_some()
-            {
-                let Some(read) = locals.loop_dynamic_reference_v1(node.site()) else {
-                    ready = false;
-                    break;
-                };
-                loop_dynamic_reads.push(read);
-            } else if loan.signed_operand_contains(node.site())
-                && locals
-                    .current_scalar_read_v1(node.site(), local_calls)
-                    .is_none()
-            {
-                let Some((binding, root)) = text_reference(input, locals, node.site()) else {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[argument-expression] call={call_site:?} ordinal={} integer operand={:?} has no formal entry", actual.ordinal, node.site());
-                    }
-                    ready = false;
-                    break;
-                };
-                if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) = port(
-                    call_site,
-                    BorrowedCallActualRequestV1::FiniteEntryRead {
-                        input,
-                        plan: loan.plan(),
-                        read: node.site(),
-                        binding,
-                        root,
-                    },
-                )? {
-                    if read.signed_only() {
-                        finite_reads.push(read);
-                        continue;
-                    }
-                    ready = false;
-                    break;
-                }
-                if !loan.dynamic_operand_contains(node.site()) {
-                    ready = false;
-                    break;
-                }
-                let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
-                    call_site,
-                    BorrowedCallActualRequestV1::DynamicEntryRead {
-                        input,
-                        plan: loan.plan(),
-                        read: node.site(),
-                        binding,
-                        root, integer_order: None,
-                    },
-                )?
-                else {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[argument-expression] call={call_site:?} ordinal={} dynamic operand={:?} entry read unavailable", actual.ordinal, node.site());
-                    }
-                    ready = false;
-                    break;
-                };
-                dynamic_reads.push(read);
-            }
-        }
-        if !ready {
-            continue;
-        }
-        let source = std::rc::Rc::clone(loan.plan());
-        let mut installation = None;
-        let qualified = qualify_argument_expression_v1(
-            loan,
-            statement.site(),
-            homes,
-            &reads,
-            &finite_reads,
-            &dynamic_reads,
-            &loop_dynamic_reads,
-            &mut |site| text_reference(input, locals, site),
-            &mut |site| locals.static_text_reference(site),
-            &mut |site| locals.text_reference(site),
-            &mut |site| locals.lexical_text_join_reference_v1(site, homes),
-            &mut |site| locals.current_scalar_read_v1(site, local_calls),
-            &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
-            &mut |site| {
-                local_call_flow::issue_source_expression_call_v1(
-                    input,
-                    &source,
-                    site,
-                    homes,
-                    &mut |binding| locals.field_alias_call_path(binding),
-                    port,
-                )
-            },
-            &mut |plan| {
-                let Some(frame) = plan.argument_frame() else { return false; };
-                // Preflight before completing the pending actual or installing
-                // the frame: a same-site disagreement must publish neither.
-                if frame.evaluation().calls().iter().any(|call| local_calls.iter()
-                    .any(|old| old.site() == call.site() && old != call)) {
-                    return false;
-                }
-                let mut candidate = locals.expression_installation();
-                if !candidate.approve(plan) {
-                    return false;
-                }
-                installation = Some(candidate);
-                true
-            },
-            &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
-        )?;
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!(
-                "[argument-expression] qualified call={call_site:?} ordinal={} present={}",
-                actual.ordinal,
-                qualified.is_some()
-            );
-        }
-        if qualified.is_none() && crate::config::env::builder_debug_enabled() {
-            eprintln!(
-                "[argument-expression] call={call_site:?} ordinal={} qualification incomplete",
-                actual.ordinal
-            );
-        }
-        if let Some(candidate) = qualified {
+        local_text.collect(locals, loan.plan(), homes, checked_root);
+        if let Some((candidate, mut installation)) = qualify_observed_argument_v1(
+            input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text, fields, port,
+        )? {
             let frame = candidate
                 .argument_frame()
                 .expect("argument qualifier retains its frame");
@@ -451,24 +302,234 @@ pub(super) fn observe<E>(
             }
             // The approved candidate must use the same canonical frame that
             // the pending Call now owns for this current Home walk.
-            let mut installation = installation.expect("approved argument installation");
             assert!(
                 installation.retain_approved_argument(std::rc::Rc::clone(&frame)),
                 "completed argument must match the approved Home frame"
             );
             installation.commit();
-            // Only the canonical committed argument contributes calls to this
-            // reached path, just like Print/initializer evaluation. No second
-            // call inventory or speculative observation is published.
-            for call in frame.evaluation().calls() {
-                path_calls.insert(call.site().clone());
-                if !local_calls.iter().any(|old| old.site() == call.site()) {
-                    local_calls.push(call.clone());
-                }
-            }
+            retain_argument_calls_v1(&frame, local_calls, path_calls);
         }
     }
     Ok(())
+}
+
+fn qualify_observed_argument_v1<'flow, 'source, E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
+    call_site: &OwnedExprSiteV1,
+    actual: &BorrowedCallActualCandidateV1,
+    loan: crate::mir::normal_callable_semantic_package::ArgumentExpressionSourceLoanV1,
+    locals: &'flow PrefixLocalFlow<'source>,
+    homes: &[LiveHomeV1],
+    local_calls: &[LocalCallObservationV1],
+    local_text: &LocalExpressionTextReadsV1,
+    fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    port: &mut impl FnMut(
+        &OwnedExprSiteV1,
+        BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+) -> Result<Option<(HomeExpressionPlanV1, super::expression_plan::ExpressionPlanInstallationV1<'flow, 'flow>)>, E> {
+    if loan.plan().root().statement() != statement.site()
+        || loan.plan().nodes().first().is_none_or(|node| node.site() != &actual.site)
+    {
+        return Ok(None);
+    }
+    let mut reads = Vec::new();
+    let mut finite_reads = Vec::new();
+    let mut dynamic_reads = Vec::new();
+    let mut loop_dynamic_reads = Vec::new();
+    let mut ready = true;
+    for node in loan.plan().nodes() {
+        if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
+            continue;
+        }
+        // This root's reference is already fixed by the argument loan.
+        if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
+            continue;
+        }
+        if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())
+            .filter(|_| loan.preserves_original_kind() && loan.dynamic_operand_contains(node.site()))
+        {
+            if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
+                call_site,
+                BorrowedCallActualRequestV1::DynamicEntryRead {
+                    input, plan: loan.plan(), read: node.site(), binding, root, integer_order: None,
+                },
+            )? {
+                dynamic_reads.push(read);
+                continue;
+            }
+            if dynamic_formal_reference(input, locals, node.site()).is_some() {
+                // This source reads the original untyped formal. Without
+                // its tag/payload loan it cannot become a Text argument.
+                ready = false;
+                break;
+            }
+        }
+        if loan.text_operand_is(node.site())
+            && !(loan.preserves_original_kind()
+                && locals.current_scalar_read_v1(node.site(), local_calls).is_some())
+        {
+            if local_text.contains(node.site()) {
+                continue;
+            }
+            let Some((binding, root)) = text_reference(input, locals, node.site()) else {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[argument-expression] call={call_site:?} ordinal={} text operand={:?} has no formal entry", actual.ordinal, node.site());
+                }
+                ready = false;
+                break;
+            };
+            let Some(BorrowedCallArgumentsV1::TextEntryRead(read)) = port(
+                call_site,
+                BorrowedCallActualRequestV1::ArgumentTextEntryRead {
+                    source: &loan,
+                    read: node.site(),
+                    binding,
+                    root,
+                },
+            )?
+            else {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[argument-expression] call={call_site:?} ordinal={} text operand={:?} entry read unavailable", actual.ordinal, node.site());
+                }
+                ready = false;
+                break;
+            };
+            reads.push(read);
+        } else if loan.dynamic_operand_contains(node.site())
+            && locals.loop_dynamic_reference_v1(node.site()).is_some()
+        {
+            let Some(read) = locals.loop_dynamic_reference_v1(node.site()) else {
+                ready = false;
+                break;
+            };
+            loop_dynamic_reads.push(read);
+        } else if loan.signed_operand_contains(node.site())
+            && locals
+                .current_scalar_read_v1(node.site(), local_calls)
+                .is_none()
+        {
+            let Some((binding, root)) = text_reference(input, locals, node.site()) else {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[argument-expression] call={call_site:?} ordinal={} integer operand={:?} has no formal entry", actual.ordinal, node.site());
+                }
+                ready = false;
+                break;
+            };
+            if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) = port(
+                call_site,
+                BorrowedCallActualRequestV1::FiniteEntryRead {
+                    input,
+                    plan: loan.plan(),
+                    read: node.site(),
+                    binding,
+                    root,
+                },
+            )? {
+                if read.signed_only() {
+                    finite_reads.push(read);
+                    continue;
+                }
+                ready = false;
+                break;
+            }
+            if !loan.dynamic_operand_contains(node.site()) {
+                ready = false;
+                break;
+            }
+            let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
+                call_site,
+                BorrowedCallActualRequestV1::DynamicEntryRead {
+                    input,
+                    plan: loan.plan(),
+                    read: node.site(),
+                    binding,
+                    root, integer_order: None,
+                },
+            )?
+            else {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[argument-expression] call={call_site:?} ordinal={} dynamic operand={:?} entry read unavailable", actual.ordinal, node.site());
+                }
+                ready = false;
+                break;
+            };
+            dynamic_reads.push(read);
+        }
+    }
+    if !ready {
+        return Ok(None);
+    }
+    let source = std::rc::Rc::clone(loan.plan());
+    let mut installation = None;
+    let qualified = super::expression_plan::qualify_argument_expression_v1(
+        loan,
+        statement.site(),
+        homes,
+        &reads,
+        &finite_reads,
+        &dynamic_reads,
+        &loop_dynamic_reads,
+        &mut |site| text_reference(input, locals, site),
+        local_text,
+        &mut |site| locals.current_scalar_read_v1(site, local_calls),
+        &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
+        &mut |site| {
+            local_call_flow::issue_source_expression_call_v1(
+                input,
+                &source,
+                site,
+                homes,
+                &mut |binding| locals.field_alias_call_path(binding),
+                port,
+            )
+        },
+        &mut |plan| {
+            let Some(frame) = plan.argument_frame() else { return false; };
+            // Preflight before completing the pending actual or installing
+            // the frame: a same-site disagreement must publish neither.
+            if frame.evaluation().calls().iter().any(|call| local_calls.iter()
+                .any(|old| old.site() == call.site() && old != call)) {
+                return false;
+            }
+            let mut candidate = locals.expression_installation();
+            if !candidate.approve(plan) {
+                return false;
+            }
+            installation = Some(candidate);
+            true
+        },
+        &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
+    )?;
+    if crate::config::env::builder_debug_enabled() {
+        eprintln!(
+            "[argument-expression] qualified call={call_site:?} ordinal={} present={}",
+            actual.ordinal,
+            qualified.is_some()
+        );
+    }
+    if qualified.is_none() && crate::config::env::builder_debug_enabled() {
+        eprintln!(
+            "[argument-expression] call={call_site:?} ordinal={} qualification incomplete",
+            actual.ordinal
+        );
+    }
+    Ok(qualified.zip(installation))
+}
+
+fn retain_argument_calls_v1(
+    frame: &CheckedArgumentExpressionFrameV1,
+    local_calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+) {
+    // Only the committed frame contributes observations to this reached path.
+    for call in frame.evaluation().calls() {
+        path_calls.insert(call.site().clone());
+        if !local_calls.iter().any(|old| old.site() == call.site()) {
+            local_calls.push(call.clone());
+        }
+    }
 }
 
 #[cfg(test)]

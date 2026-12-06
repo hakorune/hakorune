@@ -341,10 +341,6 @@ pub(super) fn original_call_slots(
                             if source.frame().is_borrowed_carrier_v1()) => value,
                     _ => return Err("borrowed-source-text-operand".into()),
                 };
-                let instruction = caller.blocks.get(&coordinate.0).and_then(|block| block.all_instructions().nth(coordinate.1))
-                    .ok_or_else(|| "borrowed-source-text-coordinate".to_owned())?;
-                let MirInstruction::Invoke { operation: InvokeOperation::Call { call, .. }, .. } = instruction
-                    else { return Err("borrowed-source-text-call".into()) };
                 if call.args.get(actual.ordinal as usize) != Some(&value)
                     || matches!(operand, StringInvokeOperand::OwnedString(_))
                         && image.text.insert((caller.signature.name.clone(), coordinate.0, coordinate.1, actual.ordinal as usize), value).is_some() {

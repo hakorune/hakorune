@@ -14,9 +14,9 @@ use crate::mir::normal_callable_semantic_package::{
 mod argument_source;
 pub(crate) use argument_source::ArgumentExpressionSourceLoanV1;
 pub(in crate::mir::normal_callable_semantic_package) use argument_source::{
-    bind_argument_sources_v1, lend_argument_expression_source_v1, lend_expression_core_source_v1,
+    bind_argument_sources_v1, bind_computed_argument_plans_v1, lend_argument_expression_source_v1, lend_expression_core_source_v1,
     lend_field_array_text_entry_read_v1, lend_text_entry_read_v1, observed_argument_source_v1,
-    observed_carrier_array_append_argument_source_v1,
+    observed_carrier_array_append_argument_source_v1, prospective_computed_argument_source_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use argument_source::{
     complete_argument_expression_v1, stage_observed_call_actuals_v1,
@@ -383,8 +383,10 @@ pub(super) fn selects_static_expression_source_v1(
                 && crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters())));
     let signed_expression_cohort = original.is_some_and(|source|
         prepared.has_signed_static_expression_input_v1(source.callee_owner()));
+    let computed_carrier = actuals.iter().any(|actual| matches!(actual.value,
+        BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(_))));
     Ok(original.is_some()
-        && (core_source || source_expression || sibling_source || ordinary_input_source
+        && (computed_carrier || core_source || source_expression || sibling_source || ordinary_input_source
             || tagged_forward || signed_expression_cohort))
 }
 
@@ -439,8 +441,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
         original.source_result(),
         VerifiedCallableResultDispositionV1::Unavailable(_)
     ) || !original.has_exact_i64_inputs_v1()
-        || completed.row(original.target_batch_slot())
-            .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original)).is_none()
+        || completed.completed_static_lifecycle_class_v1(selected, original).is_none()
     {
         return Ok(None);
     }
@@ -579,8 +580,15 @@ fn prepare_original_static_source_actuals_v1(
             BorrowedCallActualValueV1::String(_) if formal.kind.is_ordinary_borrowed_handle() => {
                 Transport::Unproved
             }
-            BorrowedCallActualValueV1::BorrowedCarrier(frame)
+            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame))
                 if frame.binding().owner() == call.owner()
+                    && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
+            {
+                Transport::BorrowedCarrier
+            }
+            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method))
+                if method.owner() == call.owner()
+                    && method.site() == &actual.site
                     && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
             {
                 Transport::BorrowedCarrier

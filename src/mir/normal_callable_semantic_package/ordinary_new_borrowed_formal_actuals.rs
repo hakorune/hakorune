@@ -6,8 +6,9 @@ use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
 use crate::mir::normal_callable_semantic_package::model::{OwnedCallableParameterContractDeclarationV1, OwnedCallableParameterContractsV1};
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, LocalCallArgumentV1, SourceScalarKind,
+    BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, BorrowedCarrierOriginV1, LocalCallArgumentV1, SourceScalarKind,
 };
+use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -242,6 +243,36 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
     })
 }
 
+/// Completed source frames are the only authority for changing a MethodCall actual.
+pub(in crate::mir::normal_callable_semantic_package) fn refine_computed_carrier_actuals_v1(
+    outer: &OwnedExprSiteV1,
+    actuals: &mut std::borrow::Cow<'_, [BorrowedCallActualCandidateV1]>,
+    frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+) -> Result<(), String> {
+    for frame in frames {
+        let ExpressionPlanRootV1::CallArgument { ordinal, .. } = frame.source().root() else {
+            return Err(freeze("borrowed-static/argument-frame-identity"));
+        };
+        let index = *ordinal as usize;
+        let Some(actual) = actuals.get(index) else {
+            return Err(freeze("borrowed-static/argument-frame-identity"));
+        };
+        let BorrowedCallActualValueV1::MethodCall(method) = &actual.value else {
+            return Err(freeze("borrowed-static/argument-frame-identity"));
+        };
+        if !frame.matches_argument_site_v1(outer, *ordinal, &actual.site)
+            || !frame.is_computed_borrowed_carrier_v1()
+            || !frame.source_loan().computed_carrier_root_v1().is_some_and(|original| std::sync::Arc::ptr_eq(original, method))
+        {
+            return Err(freeze("borrowed-static/argument-frame-identity"));
+        }
+        actuals.to_mut()[index].value = BorrowedCallActualValueV1::BorrowedCarrier(
+            BorrowedCarrierOriginV1::ComputedRoot(std::sync::Arc::clone(method)),
+        );
+    }
+    Ok(())
+}
+
 pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_actuals_v1(
     prepared: &Result<PreparedBorrowedFormalIngressV1, String>,
     contracts: &OwnedCallableParameterContractsV1,
@@ -403,10 +434,10 @@ mod discard_tests;
 mod static_source;
 pub(in crate::mir::normal_callable_semantic_package) use static_source::project_pending_current_owner_static_source_arguments_v1;
 pub(in crate::mir::normal_callable_semantic_package) use static_source::{
-    bind_argument_sources_v1, complete_argument_expression_v1, lend_argument_expression_source_v1,
+    bind_argument_sources_v1, bind_computed_argument_plans_v1, complete_argument_expression_v1, lend_argument_expression_source_v1,
     lend_dynamic_entry_read_v1, lend_expression_core_source_v1,
     lend_field_array_text_entry_read_v1, lend_finite_entry_read_v1, lend_text_entry_read_v1,
-    observed_argument_source_v1, observed_carrier_array_append_argument_source_v1,
+    observed_argument_source_v1, observed_carrier_array_append_argument_source_v1, prospective_computed_argument_source_v1,
     original_static_source_v1, prepare_completed_static_lifecycle_actuals_v1,
     stage_observed_call_actuals_v1,
 };

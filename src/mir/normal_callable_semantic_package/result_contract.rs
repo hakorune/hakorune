@@ -455,6 +455,14 @@ impl VerifiedCallableResultContractBuilderV1 {
         Self { rows: Vec::new() }
     }
 
+    pub(super) fn completed_static_lifecycle_class_v1(
+        &self,
+        selected: &VerifiedSelectedCallableBatchMapV1,
+        source: &super::StaticIncomingSourceV1,
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1> {
+        self.row(source.target_batch_slot())?.completed_static_lifecycle_class_v1(selected, source)
+    }
+
     // Called inside the same source loan as ordinary-New candidate issuance.
 
     pub(super) fn push_completion_with_scalar_results(

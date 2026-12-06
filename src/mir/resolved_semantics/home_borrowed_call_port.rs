@@ -17,6 +17,16 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         &'a [BorrowedCallActualCandidateV1],
         Option<&'a super::DeclaredReadReceiverV1>,
     ),
+    ObserveQualifiedArguments(
+        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        &'a [BorrowedCallActualCandidateV1],
+        Option<&'a super::DeclaredReadReceiverV1>,
+        &'a [std::rc::Rc<super::CheckedArgumentExpressionFrameV1>],
+    ),
+    ProspectiveComputedArgumentSource(
+        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        &'a BorrowedCallActualCandidateV1,
+    ),
     /// Original argument plan and optional Core loan; no evaluation permission.
     ArgumentExpressionSource(
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
@@ -149,6 +159,7 @@ pub(crate) enum BorrowedCallArgumentsV1 {
     ArgumentExpressionSource(
         crate::mir::normal_callable_semantic_package::ArgumentExpressionSourceLoanV1,
     ),
+    ComputedArgumentFrames(Box<[std::rc::Rc<super::CheckedArgumentExpressionFrameV1>]>),
     ArgumentExpressionFrame(std::rc::Rc<super::CheckedArgumentExpressionFrameV1>),
     MixedLocalSource {
         loan: crate::mir::normal_callable_semantic_package::MixedLocalCallSourceLoanV1,

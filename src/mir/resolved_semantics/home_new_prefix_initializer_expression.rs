@@ -177,6 +177,8 @@ pub(super) fn observe<E>(
             dynamic_reads.push(read);
         }
     }
+    let mut local_text = LocalExpressionTextReadsV1::default();
+    local_text.collect(locals, &source, homes, None);
     let has_parent_text = source.nodes().iter().enumerate().any(|(index, node)| {
         matches!(
             node.source(),
@@ -185,8 +187,8 @@ pub(super) fn observe<E>(
             || dynamic_reads
                 .iter()
                 .any(|read| read.requirement().node() == index)
-            || locals.text_reference(node.site()).is_some()
-            || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
+            || local_text.residences.contains_key(node.site())
+            || local_text.joins.contains_key(node.site())
     });
     let signed_entry = root_reference
         && reads
@@ -221,7 +223,7 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 8);
     }
     let mut installation = None;
-    let plan = qualify_initializer_expression_v1(
+    let plan = super::expression_plan::qualify_initializer_expression_v1(
         prepared,
         &reads,
         &dynamic_reads,
@@ -230,9 +232,7 @@ pub(super) fn observe<E>(
         loop_scalar_requested,
         &mut |site| super::argument_expression::entry_formal_reference(input, locals, site),
         &mut |site, binding, root| locals.entry_null_exclusion(site, binding, root),
-        &mut |site| locals.text_reference(site),
-        &mut |site| locals.static_text_reference(site),
-        &mut |site| locals.lexical_text_join_reference_v1(site, homes),
+        &local_text,
         &mut |site| locals.current_scalar_read_v1(site, local_calls),
         &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
         &mut |plan| {
