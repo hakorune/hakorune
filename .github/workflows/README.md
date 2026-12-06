@@ -13,6 +13,10 @@ the boundary between the edit loop and merge-readiness validation.
 - Non-draft pull-request updates run the FULL gate when the sensitive-path
   selector requires it, and run the portability jobs.
 - Manual `workflow_dispatch` keeps the portability jobs available.
+- A push to `main` runs the fast `min-gate` `rust-check` steps (2026-12-06),
+  because maintainers integrate by pushing to `main` directly. The
+  pull-request-only steps (guard registry ratchet, FULL gate) stay PR-only, and
+  `fast-smoke` stays manual.
 
 The FULL gate remains a merge-readiness check. Draft skipping is a feedback
 tier, not a weakening of the language contract.
