@@ -268,7 +268,7 @@ impl StaticIncomingSourceV1 {
             && handoff.representation() == &representation
             && handoff.required_callee_i64_arguments() == self.required_i64_arguments()
     }
-    pub(in crate::mir::normal_callable_semantic_package) fn corroborates_completed_text_publication_v1(
+    pub(in crate::mir::normal_callable_semantic_package) fn corroborates_completed_lifecycle_publication_v1(
         &self,
         handoff: &crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1,
         selected: &super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -278,7 +278,7 @@ impl StaticIncomingSourceV1 {
             && handoff.catalog_identity() == self.catalog_brand.identity()
             && handoff.caller() == &self.caller && handoff.site() == self.call.site()
             && handoff.target() == &self.target
-            && result.static_text_representation_v1().as_ref() == Some(handoff.representation())
+            && result.static_lifecycle_representation_v1().as_ref() == Some(handoff.representation())
             && handoff.required_callee_i64_arguments() == self.required_i64_arguments()
     }
     pub(in crate::mir) fn call_site(&self) -> &OwnedExprSiteV1 {

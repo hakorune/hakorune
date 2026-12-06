@@ -315,7 +315,7 @@ impl<'a> CallPacketSourceLoanV1<'a> {
         if (matches!(self.result(), Some(InvokeCallResultKind::OwnedString | InvokeCallResultKind::NullableText))
                 || self.result() == Some(InvokeCallResultKind::OwnedDynamicCarrier)
                     && !original.carries_owned_dynamic_result_v1())
-            && !ledger.checked_completed_static_text_result_v1(original)?
+            && !ledger.checked_completed_static_lifecycle_result_v1(original)?
         {
             return Err(freeze("static-input/completed-source-drift"));
         }
@@ -348,7 +348,7 @@ impl<'a> CallPacketSourceLoanV1<'a> {
         };
         let handoff_agrees = original.corroborates_carrier_publication_v1(publication)
             || original.corroborates_publication_handoff(publication)
-            || ledger.corroborates_completed_static_text_publication_v1(original, publication)?
+            || ledger.corroborates_completed_static_lifecycle_publication_v1(original, publication)?
             // A completed whole input owns its argument/Completion proof;
             // publication must still identify this exact original call.
             || ledger.corroborates_completed_static_input_publication_v1(original, publication)?

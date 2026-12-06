@@ -245,11 +245,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     // The unannotated Return uses the exact Core or ordinary call result
     // when that source has been proved. A Dynamic candidate alone cannot
     // replace a known result (e.g. the length of a checked Text receiver).
-    let returns_nullable_carrier = unannotated
+    let returns_owned_carrier = unannotated
         && root_call_class.is_some_and(super::super::super::LocalCallResultClassV1::is_carrier);
     let dynamic_return = materializes_dynamic
         || checked_i64
-        || returns_nullable_carrier
+        || returns_owned_carrier
         || (unannotated && dynamic_source && !previous_scalar_candidate
             && root_call_class.is_none() && core_result_class.is_none());
     let root_core = root_core.map(|(core, _)| core);

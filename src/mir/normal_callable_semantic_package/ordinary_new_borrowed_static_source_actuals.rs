@@ -4,9 +4,7 @@ use super::*;
 use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1;
 use std::rc::Rc;
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
-use super::call_result_source::{
-    has_completed_static_text_result_v1, ordinary_argument_call_source_v1,
-};
+use super::call_result_source::ordinary_argument_call_source_v1;
 use crate::mir::normal_callable_semantic_package::{
     result_contract::VerifiedCallableResultContractBuilderV1,
     selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -424,7 +422,7 @@ pub(super) fn prepare_static_source_actuals_v1(
 }
 
 /// Stage the original input from a callee completion that proves Text exits.
-pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static_text_actuals_v1(
+pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static_lifecycle_actuals_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &OwnedCallableParameterContractsV1,
     call: &OwnedExprSiteV1,
@@ -441,7 +439,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
         original.source_result(),
         VerifiedCallableResultDispositionV1::Unavailable(_)
     ) || !original.has_exact_i64_inputs_v1()
-        || !has_completed_static_text_result_v1(selected, Some(completed), original)
+        || completed.row(original.target_batch_slot())
+            .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original)).is_none()
     {
         return Ok(None);
     }

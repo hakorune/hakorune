@@ -128,6 +128,13 @@ impl ArgumentExpressionSourceLoanV1 {
                 ))
                 .is_some_and(|candidate| candidate.site() == root.site())
     }
+
+    pub(crate) fn dynamic_array_carrier_call_root_v1(&self) -> bool {
+        self.dynamic_array_carrier_append_root_v1()
+            && self.plan.nodes().first().is_some_and(|root| {
+                self.dynamic_array_carrier_call_is_v1(root.site())
+            })
+    }
     pub(crate) fn ordinary_call_is(&self, site: &SourceExprSiteV1) -> bool {
         self.calls.iter().any(|(node, source)| matches!(source, ArgumentMethodSourceV1::OrdinaryCall(original)
             if original.call_site().owner() == self.plan.owner() && original.call_site().site() == site

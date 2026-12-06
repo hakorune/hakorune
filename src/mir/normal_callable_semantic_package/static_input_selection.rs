@@ -62,21 +62,20 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(self.checked_input_use_source_v1(contract)?.map(Some))
     }
 
-    fn observes_static_result_v1(
+    fn observed_static_result_v1(
         &self,
         original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-        result: crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1,
-    ) -> bool {
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1> {
         use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1;
 
         let site = original.call_site();
         self.local_call_for_owner(site.owner(), site.site())
-            .is_some_and(|call| {
+            .filter(|call| {
                 call.arguments().len() == original.argument_sites().len()
-                    && call.result() == result
                     && matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
                         if loan.static_source().is_some_and(|source| Rc::ptr_eq(source, original)))
             })
+            .map(|call| call.result())
     }
 
     fn observes_borrowed_static_return_v1(
@@ -87,7 +86,7 @@ impl OrdinaryNewClaimLedgerV1 {
         use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
         let site = original.call_site();
         source.can_extend_static_return_v1(original)
-            && self.observes_static_result_v1(original, LocalCallResultClassV1::I64)
+            && self.observed_static_result_v1(original) == Some(LocalCallResultClassV1::I64)
             && self.local_call_for_owner(site.owner(), site.site())
                 .and_then(|call| self.borrow_return_expression_evaluation_v1(site.owner(), call.statement()).ok().flatten())
                 .is_some_and(|evaluation| original.is_scalar_return_source_v1(evaluation.source()))
@@ -188,11 +187,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     });
                     let exact_input_text = original.is_i64_input_text_v1()
                         || original.has_exact_i64_inputs_v1()
-                            && [
-                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Text,
-                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Dynamic,
-                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic,
-                            ].into_iter().any(|result| self.observes_static_result_v1(original, result));
+                            && self.observed_static_result_v1(original).is_some_and(|result| {
+                                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
+                                result == LocalCallResultClassV1::Text || result.is_carrier()
+                            });
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
                     (allow_tagged && source.has_tagged_static_input_v1(owner, original.parameters()))

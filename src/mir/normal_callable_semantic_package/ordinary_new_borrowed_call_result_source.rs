@@ -302,7 +302,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
             && expression.is_some_and(|plan| original.is_return_root_v1(plan))
             && completed
                 .and_then(|rows| rows.row(original.target_batch_slot()))
-                .and_then(|row| row.completed_static_nullable_result_v1(selected, original))
+                .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original))
                 .is_some_and(LocalCallResultClassV1::is_carrier);
         if static_return && !scalar_return && !carrier_return {
             return ordinary_result_absent(site, "the original static Return uses a different input owner");
@@ -402,19 +402,6 @@ fn static_primitive_result_v1(
     Ok(Some(class))
 }
 
-pub(super) fn has_completed_static_text_result_v1(
-    selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
-    completed: Option<&crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1>,
-    original: &StaticIncomingSourceV1,
-) -> bool {
-    completed
-        .and_then(|rows| rows.row(original.target_batch_slot()))
-        .is_some_and(|row| {
-            row.borrow()
-                .corroborates_static_text_source_v1(selected, original)
-        })
-}
-
 pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arguments_v1(
     source: &Result<PreparedBorrowedFormalIngressV1, String>,
     pending: &PendingBorrowedFormalActualsV1,
@@ -437,7 +424,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
     };
     let catalog_text =
         ordinary_text_argument_source_v1(prepared, site, original.method_source())?.is_some();
-    let completed_text = has_completed_static_text_result_v1(selected, completed, original);
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
     let result = if original.carries_owned_dynamic_result_v1() {
         let completion = completed.and_then(|rows| rows.row(original.target_batch_slot()));
@@ -449,7 +435,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
         result
     } else if let Some(result) = completed
         .and_then(|rows| rows.row(original.target_batch_slot()))
-        .and_then(|row| row.completed_static_nullable_result_v1(selected, original))
+        .and_then(|row| row.completed_static_lifecycle_class_v1(selected, original))
     {
         // Completion proves the callee's result. The original call owns its
         // inputs, and its established observer retains any pending refusal.
@@ -463,7 +449,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_static_result_arg
             return ordinary_result_absent(site, "the original static carrier inputs are pending");
         }
         result
-    } else if catalog_text || completed_text {
+    } else if catalog_text {
         Class::Text
     } else {
         return Ok(None);

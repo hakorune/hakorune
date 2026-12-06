@@ -103,6 +103,22 @@ pub(super) fn dynamic_formal_reference(
     .then_some((binding, binding))
 }
 
+/// Lend the available read at the original argument position. Only a
+/// checked scalar carries an extra loan into the argument source request.
+fn binding_argument_read_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    locals: &PrefixLocalFlow<'_>,
+    site: &SourceExprSiteV1,
+    local_calls: &[LocalCallObservationV1],
+) -> Option<Option<CurrentScalarReadV1>> {
+    let scalar = locals.current_scalar_read_v1(site, local_calls);
+    locals.static_text_reference(site).map(|_| ())
+        .or_else(|| locals.text_reference(site).map(|_| ()))
+        .or_else(|| entry_formal_reference(input, locals, site).map(|_| ()))
+        .or_else(|| scalar.as_ref().map(|_| ()))
+        .map(|()| scalar)
+}
+
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
@@ -126,7 +142,7 @@ pub(super) fn observe<E>(
         return Ok(());
     }
     for actual in actuals {
-        match &actual.value {
+        let read = match &actual.value {
             // A Dynamic invocation retains every operand through its ordered
             // argument-expression source, including literal i64 operands.
             // Static calls may return no expression-source loan for a literal.
@@ -138,16 +154,16 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::MethodCall(_)
             | BorrowedCallActualValueV1::String(_)
             | BorrowedCallActualValueV1::SelfRooted { .. }
-            | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) => {}
-            BorrowedCallActualValueV1::Binding(_)
-                if locals.static_text_reference(&actual.site).is_some()
-                    || locals.text_reference(&actual.site).is_some()
-                    || entry_formal_reference(input, locals, &actual.site).is_some()
-                    || locals
-                        .current_scalar_read_v1(&actual.site, local_calls)
-                        .is_some() => {}
+            | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
+                locals.current_scalar_read_v1(&actual.site, local_calls),
+            BorrowedCallActualValueV1::Binding(_) => {
+                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, local_calls) else {
+                    continue;
+                };
+                read
+            }
             _ => continue,
-        }
+        };
         let append_holder = carrier_array_append_holder(
             input,
             call_site,
@@ -155,7 +171,6 @@ pub(super) fn observe<E>(
             locals,
             port,
         )?;
-        let read = locals.current_scalar_read_v1(&actual.site, local_calls);
         let source = if let Some(holder) = append_holder.as_ref() {
             let appended = port(
                 call_site,

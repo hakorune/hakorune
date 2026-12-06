@@ -48,10 +48,7 @@ impl CheckedArgumentExpressionFrameV1 {
             return false;
         };
         self.evaluation.root_class() == Leaf::Value(Class::Dynamic)
-            && self.source_loan.dynamic_array_carrier_append_root_v1()
-            && self
-                .source_loan
-                .dynamic_array_carrier_call_is_v1(root.site())
+            && self.source_loan.dynamic_array_carrier_call_root_v1()
             && self.evaluation.calls().iter().any(|call| {
                 call.site().site() == root.site()
                     && call.result()
@@ -59,6 +56,19 @@ impl CheckedArgumentExpressionFrameV1 {
                     && call.dynamic_invocation_result_lifecycle_v1().is_some()
             })
     }
+    /// The qualified frame owns the class used by the static source lender.
+    pub(crate) fn corroborates_static_result_v1(&self) -> bool {
+        let source = &self.source_loan;
+        let append = source.dynamic_array_carrier_call_root_v1();
+        let expected = static_argument_result_class_v1(source, append);
+        self.evaluation.root_class() == Leaf::Value(expected)
+    }
+
+    pub(crate) fn has_borrowable_static_result_v1(&self) -> bool {
+        matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::String))
+            || self.is_dynamic_carrier_append_v1()
+    }
+
     pub(crate) fn has_scalar_completion(&self) -> bool {
         self.is_i64() || self.source_loan.preserves_original_kind()
             && matches!(self.evaluation.root_class(),
@@ -417,15 +427,8 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         .calls()
         .iter()
         .find(|call| call.site().site() == root.site());
-    let dynamic_array_carrier_root = core.dynamic_array_carrier_append_root_v1()
-        && core.dynamic_array_carrier_call_is_v1(root.site());
-    let expected = if core.requires_i64_v1() {
-        Class::I64
-    } else if dynamic_array_carrier_root {
-        Class::Dynamic
-    } else {
-        Class::String
-    };
+    let dynamic_array_carrier_root = core.dynamic_array_carrier_call_root_v1();
+    let expected = static_argument_result_class_v1(&core, dynamic_array_carrier_root);
     let dynamic_producer_matches = !dynamic_array_carrier_root
         || root_call.is_some_and(|call| {
             call.result()
@@ -475,4 +478,17 @@ pub(crate) fn qualify_argument_expression_v1<E>(
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
         .map(Result::ok)
+}
+
+fn static_argument_result_class_v1(
+    source: &ArgumentExpressionSourceLoanV1,
+    dynamic_append_at_root: bool,
+) -> Class {
+    if source.requires_i64_v1() {
+        Class::I64
+    } else if dynamic_append_at_root {
+        Class::Dynamic
+    } else {
+        Class::String
+    }
 }

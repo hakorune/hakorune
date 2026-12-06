@@ -20,7 +20,7 @@ pub(super) struct StaticInputFinishV1 {
     pub(super) completion: Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
     pub(super) evidence: StaticInputEvidenceV1,
     original_observation: Option<Box<PreparedBorrowedCallActualsV1>>,
-    pub(super) text_result: Option<
+    pub(super) lifecycle_result: Option<
         crate::mir::normal_callable_semantic_package::result_contract::CompletedCallResultSourceV1,
     >,
 }
@@ -58,7 +58,7 @@ impl PartialEq for StaticInputFinishV1 {
             && Rc::ptr_eq(&self.completion, &other.completion)
             && self.evidence == other.evidence
             && self.original_observation == other.original_observation
-            && self.text_result == other.text_result
+            && self.lifecycle_result == other.lifecycle_result
     }
 }
 impl Eq for StaticInputFinishV1 {}
@@ -69,7 +69,7 @@ impl StaticInputFinishV1 {
         snapshot: &PreparedBorrowedCallActualsV1,
         evidence: StaticInputEvidenceV1,
         actuals: Box<[PreparedBorrowedFormalActualV1]>,
-        text_result: Option<
+        lifecycle_result: Option<
             crate::mir::normal_callable_semantic_package::result_contract::CompletedCallResultSourceV1,
         >,
     ) -> PreparedBorrowedCallActualsV1 {
@@ -83,7 +83,7 @@ impl StaticInputFinishV1 {
                     BorrowedCallActualEvidencePhaseV1::SourceStatic(_)
                 )
                 .then(|| Box::new(snapshot.clone())),
-                text_result,
+                lifecycle_result,
             }),
             opaque_actuals: actuals,
             ordered_arguments: snapshot.ordered_arguments.clone(),
@@ -299,11 +299,11 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Err(freeze("static-input/original-target"));
             }
-            let text_result = results
+            let lifecycle_result = results
                 .row(contract.batch_slot)
-                .and_then(|row| row.completed_text_source_v1(selected, original));
+                .and_then(|row| row.completed_static_lifecycle_source_v1(selected, original));
             if matches!(original.source_result(), crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactString)
-                && text_result.is_none() { debug_pending("text-result"); return Ok(TypedInputClosureV1::Pending); }
+                && lifecycle_result.is_none() { debug_pending("text-result"); return Ok(TypedInputClosureV1::Pending); }
             // Every caller keeps its original identity check above. Only a caller
             // recorded as omitted from this closed-app artifact may lack its row.
             let Some(rows) = self.borrowed_formal_actuals.get(&call.call) else {
@@ -340,7 +340,7 @@ impl OrdinaryNewClaimLedgerV1 {
                                 domains: domains.clone(),
                             },
                             actuals.into_boxed_slice(),
-                            text_result,
+                            lifecycle_result,
                         ),
                     ));
                 }

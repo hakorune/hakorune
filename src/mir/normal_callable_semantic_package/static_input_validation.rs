@@ -166,7 +166,7 @@ impl OrdinaryNewClaimLedgerV1 {
     }
 
     /// Reborrow the same completed Text source retained by whole-input finishing.
-    pub(in crate::mir) fn checked_completed_static_text_result_v1(
+    pub(in crate::mir) fn checked_completed_static_lifecycle_result_v1(
         &self,
         original: &Rc<StaticIncomingSourceV1>,
     ) -> Result<bool, String> {
@@ -177,7 +177,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish) = &rows.phase else {
             return Ok(false);
         };
-        let Some(text) = &finish.text_result else {
+        let Some(text) = &finish.lifecycle_result else {
             return Ok(false);
         };
         let (selected, _) = self
@@ -201,12 +201,12 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(true)
     }
 
-    pub(in crate::mir) fn corroborates_completed_static_text_publication_v1(
+    pub(in crate::mir) fn corroborates_completed_static_lifecycle_publication_v1(
         &self,
         original: &Rc<StaticIncomingSourceV1>,
         publication: &crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1,
     ) -> Result<bool, String> {
-        if !self.checked_completed_static_text_result_v1(original)? {
+        if !self.checked_completed_static_lifecycle_result_v1(original)? {
             return Ok(false);
         }
         let rows = self.borrowed_formal_actuals[original.call_site()]
@@ -215,14 +215,14 @@ impl OrdinaryNewClaimLedgerV1 {
         let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish) = &rows.phase else {
             return Ok(false);
         };
-        let Some(text) = &finish.text_result else {
+        let Some(text) = &finish.lifecycle_result else {
             return Ok(false);
         };
         let (selected, _) = self
             .original_instance_input_issuance
             .get()
             .ok_or_else(|| freeze("static-input/completed-source-drift"))?;
-        Ok(original.corroborates_completed_text_publication_v1(publication, selected, text))
+        Ok(original.corroborates_completed_lifecycle_publication_v1(publication, selected, text))
     }
 
     /// Publication borrows the completed input proof, without exposing or
@@ -361,8 +361,8 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Err(freeze("static-input/completed-source-drift"));
             }
-            if proof.text_result.is_some()
-                && !self.checked_completed_static_text_result_v1(original)?
+            if proof.lifecycle_result.is_some()
+                && !self.checked_completed_static_lifecycle_result_v1(original)?
             {
                 return Err(freeze("static-input/completed-source-drift"));
             }

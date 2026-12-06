@@ -1,7 +1,7 @@
 //! Source argument request dispatch, shared by every admitted Call context.
 use super::*;
 use super::super::lexical_instance_call::{
-    prepare_completed_static_text_actuals_v1, BorrowedResultCohortV1,
+    prepare_completed_static_lifecycle_actuals_v1, BorrowedResultCohortV1,
     PreparedLexicalInstanceCallSourceTargetsV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1};
@@ -564,7 +564,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                     prepared.refine_fresh_take_actuals_v1(input, site, contracts, actuals)
                 }).transpose()?;
                 if let (Ok(prepared), Some(completed)) = (source, completed) {
-                    if let Some(rows) = prepare_completed_static_text_actuals_v1(
+                    if let Some(rows) = prepare_completed_static_lifecycle_actuals_v1(
                         prepared,
                         contracts,
                         site,

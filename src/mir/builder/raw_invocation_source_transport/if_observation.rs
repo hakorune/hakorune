@@ -94,12 +94,11 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         let index = match branch { crate::mir::builder::if_form::IfBranchKindV1::Then => 0,
             crate::mir::builder::if_form::IfBranchKindV1::Else => 1 };
         if self.arms[index].is_some() { return Err("If source value arm observed twice".into()); }
-        use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1;
         use crate::mir::function::integer_comparison_record::ComparisonBinding;
 
-        for source in &self.sources {
-            let CurrentScalarProducerV1::CheckedInteger(comparison) = &source.incoming()[index].2 else { continue; };
-            let binding = source.binding();
+        for (binding, comparison) in self.sources.iter()
+            .filter_map(|source| source.checked_integer_incoming_v1(index))
+        {
             let name = &self.slots.iter().find(|(slot, _)| *slot == binding)
                 .ok_or("If checked integer slot missing")?.1;
             let function = builder.function_state.current_function.as_ref().ok_or("If checked integer function missing")?;

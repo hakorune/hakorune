@@ -22,18 +22,7 @@ impl BorrowedExpressionActualSourceV1 {
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
         >,
     ) -> Result<Self, String> {
-        use crate::mir::resolved_value_profile::{
-            expression_class::ExpressionValueClassV1 as Class,
-            expression_projection::ExpressionLeafClassV1 as Leaf,
-        };
-        let result_class = if frame.is_i64() {
-            Class::I64
-        } else if frame.is_dynamic_carrier_append_v1() {
-            Class::Dynamic
-        } else {
-            Class::String
-        };
-        if frame.evaluation().root_class() != Leaf::Value(result_class) {
+        if !frame.has_borrowable_static_result_v1() {
             return Err(freeze("borrowed-expression/source-result"));
         }
         Ok(Self { frame })

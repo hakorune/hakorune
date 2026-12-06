@@ -602,7 +602,7 @@ impl PreparedBorrowedFormalIngressV1 {
                         .ok().flatten()
                         .filter(|source| source.is_return_root_v1(&plan))
                         .and_then(|source| completed.row(source.target_batch_slot())
-                            .and_then(|row| row.completed_static_nullable_result_v1(selected, source)))
+                            .and_then(|row| row.completed_static_lifecycle_class_v1(selected, source)))
                         .is_some_and(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::is_carrier)
                 })
         })

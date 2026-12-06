@@ -555,10 +555,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     site: &OwnedExprSiteV1,
     identity: &StaticSourceActualIdentityV1,
 ) -> Result<(), String> {
-    use crate::mir::resolved_value_profile::{
-        expression_class::ExpressionValueClassV1 as Class,
-        expression_projection::ExpressionLeafClassV1 as Leaf,
-    };
     for actual in &identity.candidates {
         if super::super::static_selected_actual::original_tagged_forward_source_v1(
             prepared, &identity.source, actual,
@@ -630,20 +626,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         if !Rc::ptr_eq(frame.source(), slot)
             || frame.source_loan() != &original
             || !frame.evaluation().reference_coverage_is_exact()
-            || frame.evaluation().root_class()
-                != Leaf::Value(if original.requires_i64_v1() {
-                    Class::I64
-                } else if original.dynamic_array_carrier_append_root_v1()
-                    && original
-                        .plan()
-                        .nodes()
-                        .first()
-                        .is_some_and(|root| original.dynamic_array_carrier_call_is_v1(root.site()))
-                {
-                    Class::Dynamic
-                } else {
-                    Class::String
-                })
+            || !frame.corroborates_static_result_v1()
         {
             return Err(freeze("borrowed-static/argument-frame-identity"));
         }
