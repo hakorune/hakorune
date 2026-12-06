@@ -293,5 +293,5 @@ pub(super) fn static_invoke_result_matches(
     use crate::mir::instruction::InvokeCallResultKind as Kind;
     arity.is_some_and(|arity| arity as usize == actuals)
         && matches!(result, Kind::I64 | Kind::Bool | Kind::Map | Kind::Handle
-            | Kind::NullableHandle | Kind::OwnedString | Kind::OwnedDynamicCarrier)
+            | Kind::NullableHandle | Kind::OwnedString | Kind::NullableText | Kind::OwnedDynamicCarrier)
 }

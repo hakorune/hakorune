@@ -4,6 +4,7 @@ use super::super::call_result_source::{
     OrdinaryArgumentCallSourceV1, ordinary_argument_call_source_v1, original_argument_call_source_v1,
 };
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1;
 use crate::mir::resolved_value_profile::expression_plan::{
     call_argument_expression_source_plan_v1, ExpressionPlanRootV1, ExpressionSourcePlanV1,
 };
@@ -44,11 +45,36 @@ impl ArgumentMethodSourceV1 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum ArgumentExpressionResultV1 {
     I64,
     Text,
     OriginalKind,
+    BorrowedCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+}
+
+fn static_argument_loan_result_v1(
+    prepared: &PreparedBorrowedFormalIngressV1,
+    transport: Option<&[StaticArgumentTransportV1]>,
+    candidate: &BorrowedCallActualCandidateV1,
+    formal: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1,
+    plan: &ExpressionSourcePlanV1,
+    read: Option<&CurrentScalarReadV1>,
+) -> Result<ArgumentExpressionResultV1, String> {
+    if transport.and_then(|rows| rows.get(candidate.ordinal as usize))
+        == Some(&StaticArgumentTransportV1::BorrowedCarrier)
+    {
+        let BorrowedCallActualValueV1::BorrowedCarrier(frame) = &candidate.value else {
+            return Err(freeze("borrowed-static/carrier-source-identity"));
+        };
+        return Ok(ArgumentExpressionResultV1::BorrowedCarrier(Rc::clone(frame)));
+    }
+    let checked_join = lending::checked_join_argument_v1(transport, candidate, read);
+    Ok(if lending::argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join) {
+        ArgumentExpressionResultV1::I64
+    } else {
+        ArgumentExpressionResultV1::Text
+    })
 }
 
 /// One original source loan, never an evaluation, entry or ownership grant.
@@ -79,7 +105,15 @@ impl ArgumentExpressionSourceLoanV1 {
         self.result == ArgumentExpressionResultV1::Text
     }
     pub(crate) fn preserves_original_kind(&self) -> bool {
-        self.result == ArgumentExpressionResultV1::OriginalKind
+        matches!(self.result, ArgumentExpressionResultV1::OriginalKind | ArgumentExpressionResultV1::BorrowedCarrier(_))
+    }
+    pub(crate) fn borrowed_carrier_v1(
+        &self,
+    ) -> Option<&Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>> {
+        match &self.result {
+            ArgumentExpressionResultV1::BorrowedCarrier(frame) => Some(frame),
+            _ => None,
+        }
     }
     pub(crate) fn plan(&self) -> &Rc<ExpressionSourcePlanV1> {
         &self.plan
@@ -127,6 +161,13 @@ impl ArgumentExpressionSourceLoanV1 {
                     call.site().clone(),
                 ))
                 .is_some_and(|candidate| candidate.site() == root.site())
+    }
+
+    pub(crate) fn dynamic_array_carrier_call_root_v1(&self) -> bool {
+        self.dynamic_array_carrier_append_root_v1()
+            && self.plan.nodes().first().is_some_and(|root| {
+                self.dynamic_array_carrier_call_is_v1(root.site())
+            })
     }
     pub(crate) fn ordinary_call_is(&self, site: &SourceExprSiteV1) -> bool {
         self.calls.iter().any(|(node, source)| matches!(source, ArgumentMethodSourceV1::OrdinaryCall(original)

@@ -301,6 +301,13 @@ impl BranchReadPhiObservationV1 {
 }
 
 impl BranchTextPhiObservationV1 {
+    pub(in crate::mir) fn end_operation_v1(&self) -> crate::mir::instruction::InvokeOperation {
+        use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
+        InvokeOperation::String(StringInvokeOperation::EndIfOwned {
+            value: self.relation.values().0,
+        })
+    }
+
     pub(in crate::mir) fn pending(
         &self,
     ) -> &std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1> {
@@ -317,7 +324,7 @@ impl BranchTextPhiObservationV1 {
     ) -> &std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1> {
         &self.relation
     }
-    pub(super) fn validate(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate(
         &self,
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
@@ -331,6 +338,12 @@ impl BranchTextPhiObservationV1 {
             &mut std::collections::BTreeMap::new(),
         )
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn normal_inputs_v1(
+        &self,
+    ) -> [(BasicBlockId, ValueId); 2] {
+        std::array::from_fn(|index| (self.exits[index], self.inputs[index].binding_value().1))
+    }
+
     fn validate_in_query(
         &self,
         context: CallValidationContextV1<'_>,

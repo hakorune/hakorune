@@ -43,6 +43,14 @@ pub(super) fn observe<E>(
         .or_else(|| locals.rebind_destination_v1(*target, homes)) else {
         return Ok(false);
     };
+    let destination = match (destination, &locals.tail_text_retirement) {
+        (BindingRebindDestinationV1::TextStatic(definition), Some(retirement))
+            if &retirement.assignment == statement.site() && retirement.target == *target =>
+        {
+            BindingRebindDestinationV1::TextRetiresScope { definition, previous: retirement.prior.clone() }
+        }
+        (destination, _) => destination,
+    };
     let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
         return Ok(false);
     };

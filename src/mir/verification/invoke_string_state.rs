@@ -34,6 +34,11 @@ impl Live {
             Residence::Carrier(slot) => matches!(self.carriers.get(&slot), Some(Carrier::Owned(_))),
         }
     }
+    fn is_due(&self, home: Residence, faulted: bool) -> bool {
+        self.active(home)
+            && (faulted || !matches!(home, Residence::Home(value) if Some(value) == self.hold))
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.temporary.is_empty()
             && !self.homes.iter().any(|home| self.active(*home))
@@ -140,9 +145,7 @@ impl Live {
             }
         }
         let index = self.homes.iter().rposition(|home| {
-            self.active(*home)
-                && !keep.contains(home)
-                && (faulted || !matches!(home, Residence::Home(value) if Some(*value) == self.hold))
+            self.is_due(*home, faulted) && !keep.contains(home)
         });
         let Some(index) = index else {
             return false;
@@ -178,7 +181,7 @@ impl Live {
             }
             self.replacement = None;
         } else if matches!(state, Carrier::Owned(_))
-            && self.homes.iter().rev().find(|home| self.active(**home))
+            && self.homes.iter().rev().find(|home| self.is_due(**home, faulted))
                 != Some(&Residence::Carrier(slot))
         {
             return false;

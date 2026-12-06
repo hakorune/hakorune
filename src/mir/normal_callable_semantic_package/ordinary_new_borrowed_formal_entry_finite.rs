@@ -2,6 +2,87 @@
 //! Nominal object inputs keep the existing Uses owner and its actual checks.
 use super::*;
 
+/// Complete canonical alternatives for one original borrowed formal. Equality
+/// includes source identity; equal reissued alternatives are not the same loan.
+#[derive(Debug, Clone)]
+pub(crate) struct BorrowedFormalDomainV1 {
+    ordinal: u32,
+    binding: BindingRefV1,
+    evidence: BorrowedFormalDomainEvidenceV1,
+}
+
+#[derive(Debug, Clone)]
+enum BorrowedFormalDomainEvidenceV1 {
+    Source(Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>),
+    CallerIntegerCheck,
+}
+impl BorrowedFormalDomainV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn from_source_v1(ordinal: u32, binding: BindingRefV1, sum: Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>) -> Self {
+        Self { ordinal, binding, evidence: BorrowedFormalDomainEvidenceV1::Source(sum) }
+    }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn from_checked_carrier_entry_v1(ordinal: u32, binding: BindingRefV1) -> Self {
+        Self { ordinal, binding, evidence: BorrowedFormalDomainEvidenceV1::CallerIntegerCheck }
+    }
+    fn original_sum(&self) -> Option<&Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>> {
+        match &self.evidence {
+            BorrowedFormalDomainEvidenceV1::Source(sum) => Some(sum),
+            BorrowedFormalDomainEvidenceV1::CallerIntegerCheck => None,
+        }
+    }
+    pub(in crate::mir) fn ordinal(&self) -> u32 { self.ordinal }
+    pub(in crate::mir) fn binding(&self) -> BindingRefV1 { self.binding }
+    pub(in crate::mir) fn caller_integer_check(&self) -> bool {
+        matches!(self.evidence, BorrowedFormalDomainEvidenceV1::CallerIntegerCheck)
+    }
+    pub(in crate::mir) fn text_only(&self) -> bool {
+        self.original_sum().is_some_and(|sum| sum.text_only())
+    }
+    pub(in crate::mir) fn permits_text_actual_v1(&self) -> bool {
+        self.original_sum().is_some_and(|sum| sum.alternatives().contains(&crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1::Text))
+    }
+    pub(in crate::mir) fn permits_integer_actual_v1(&self) -> bool {
+        self.caller_integer_check()
+            || self.original_sum().is_some_and(|sum| sum.alternatives().contains(&crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1::SignedI64))
+    }
+    pub(in crate::mir) fn signed_only(&self) -> bool {
+        self.caller_integer_check() || self.original_sum().is_some_and(|sum| sum.signed_only())
+    }
+    pub(in crate::mir) fn bool_only(&self) -> bool {
+        self.original_sum().is_some_and(|sum| sum.bool_only())
+    }
+    pub(in crate::mir) fn single_object_class_v1(&self) -> Option<&str> {
+        let values = self.original_sum()?.alternatives();
+        if values.len() != 1 { return None; }
+        match values.first()? {
+            crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1::Object(class) => Some(class),
+            _ => None,
+        }
+    }
+    pub(in crate::mir) fn finite_alternatives_v1(&self) -> Option<&BTreeSet<crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1>> {
+        let sum = self.original_sum()?;
+        sum.finite_input().then(|| sum.alternatives())
+    }
+    pub(in crate::mir) fn corroborates_finite_read_v1(&self, read: &crate::mir::normal_callable_semantic_package::FiniteEntryReadV1) -> bool {
+        read.requirement().formal() == (self.ordinal, self.binding)
+            && self.original_sum().is_some_and(|sum| read.corroborates_finite_domain_v1(sum))
+    }
+    #[cfg(test)]
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_sum_v1(&self) -> &Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1> {
+        self.original_sum().expect("source input domain")
+    }
+}
+impl PartialEq for BorrowedFormalDomainV1 {
+    fn eq(&self, other: &Self) -> bool {
+        self.ordinal == other.ordinal && self.binding == other.binding
+            && match (self.original_sum(), other.original_sum()) {
+                (Some(left), Some(right)) => Rc::ptr_eq(left, right),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+impl Eq for BorrowedFormalDomainV1 {}
+
 impl OrdinaryNewClaimLedgerV1 {
     /// A complete original source-use cohort can select input preparation;
     /// only the existing finisher can promote its actuals to executable input.
@@ -46,6 +127,7 @@ impl OrdinaryNewClaimLedgerV1 {
         parameters: &[(u32, BindingRefV1, CallableParameterContractKindV1)],
         nominal_sibling_structure: bool,
         allow_tagged: bool,
+        carrier_input: bool,
         original_static_return: bool,
     ) -> Result<Option<BorrowedEntryStructureV1<'a>>, String> {
         use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
@@ -60,8 +142,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let borrowed: Vec<_> = contract.parameters.iter()
             .filter(|row| row.kind.is_ordinary_borrowed_handle()).collect();
         let dynamic_return = source.original_dynamic_return_request_v1(owner);
-        let tagged = allow_tagged && contract.mode == Mode::StaticBoxMethod
-            && source.has_tagged_static_input_v1(owner, &contract.parameters);
+        let tagged = contract.mode == Mode::StaticBoxMethod
+            && (carrier_input || allow_tagged && source.has_tagged_static_input_v1(owner, &contract.parameters));
         let mut domains = BTreeMap::new();
         if !tagged {
             // The source read lender uses this SAME full original membership.
@@ -345,7 +427,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(contract) = contracts.next() else { return Ok(false) };
         if contracts.next().is_some() { return Err(freeze("borrowed-entry/original-contract-duplicate")); }
         let parameters: Vec<_> = contract.parameters.iter().map(|row| (row.ordinal, row.binding, row.kind.clone())).collect();
-        Ok(Self::finite_input_entry_structure_v1(source, catalog, owner, &parameters, false, true, false)?.is_some())
+        Ok(Self::finite_input_entry_structure_v1(source, catalog, owner, &parameters, false, true, false, false)?.is_some())
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_entry) fn finite_entry_for_owner_v1(
@@ -369,7 +451,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let original_static_return = self.has_borrowed_static_return_inputs_v1(source, owner);
         Self::finite_input_entry_structure_v1(
             source, self.original_parameter_contracts.as_ref(), owner, parameters, true,
-            allow_tagged, original_static_return,
+            allow_tagged, self.uses_carrier_static_inputs_v1(source, owner), original_static_return,
         )
     }
 

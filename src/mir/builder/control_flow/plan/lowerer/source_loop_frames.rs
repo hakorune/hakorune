@@ -237,7 +237,7 @@ fn text_carrier_ends(
             }
             Producer::Residence(_) => continue,
             Producer::BranchNormal(_) =>
-                InvokeOperation::String(Op::EndIfOwned { value: read.loan_text_branch_v1(&producer)?.relation().values().0 }),
+                read.loan_text_branch_v1(&producer)?.end_operation_v1(),
             _ => return Err(freeze("loop-text-carrier/producer")),
         };
         ends.push((binding, end));

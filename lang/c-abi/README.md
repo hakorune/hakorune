@@ -651,6 +651,15 @@ the original object class, slot and runtime sign/range checks.
 The existing borrowed-ingress execution matrix covers Static/Instance Copy/Phi,
 Normal/Fault cleanup and domain/producer mutations without replacing artifacts.
 
+An ordinary borrowed actual can also spell `borrowed_carrier` when its exact
+caller-owned Dynamic token is live. The emitter prepares the original pair
+before the call and preserves its existing caller-owned End. A caller's
+`integer_view` check still precedes callee entry. Tag 4 may point to a Text
+operand of kind 1 (static), 2 (owned) or 5 (the caller's carrier token). The
+kernel's checked Text reader verifies the descriptor before reading bytes.
+A Dynamic carrier with an unsupported Box or Weak payload returns
+`InvalidContract` before entering the callee.
+
 ### V4 Return emission owner
 
 `hako_llvmc_ffi_lifecycle_v4_emit.inc` calls the private

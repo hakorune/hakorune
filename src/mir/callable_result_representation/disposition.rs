@@ -51,6 +51,7 @@ impl CallableSourceValueClassV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum VerifiedCallableResultRepresentationV1 {
     OwnedDynamicCarrier,
+    NullableText,
     ExactI64,
     ExactString,
     ExactBool,

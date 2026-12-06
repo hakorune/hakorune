@@ -210,12 +210,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     .and_then(|source| source.as_ref().ok())
                     .and_then(|source| source.lend_current_scalar_sum_v1(read)));
                 let formal_domain_signed = origins.get(&reference.binding()).is_some_and(|formal|
-                    match &structure.evidence {
-                        EntryStructureEvidenceV1::OriginalInputs { domains, .. } => domains
-                            .get(formal).is_some_and(|sum| sum.signed_only()),
-                        EntryStructureEvidenceV1::Uses(_) => structure.source
-                            .lend_source_value_sum_v1(*formal).is_some_and(|sum| sum.signed_only()),
-                    });
+                    self.has_checked_carrier_integer_entry_v1(structure.source, *formal)
+                        || match &structure.evidence {
+                            EntryStructureEvidenceV1::OriginalInputs { domains, .. } => domains
+                                .get(formal).is_some_and(|sum| sum.signed_only()),
+                            EntryStructureEvidenceV1::Uses(_) => structure.source
+                                .lend_source_value_sum_v1(*formal).is_some_and(|sum| sum.signed_only()),
+                        });
                 let direct_formal = origins.get(&reference.binding()) == Some(&reference.binding());
                 let original_scalar_read = scalar_read.is_some_and(|read|
                     read.read() == site && read.binding() == reference.binding());
@@ -269,38 +270,9 @@ impl OrdinaryNewClaimLedgerV1 {
         for observation in calls {
             let original = self.original_input_use_call_v1(structure.source, catalog, observation.site())?;
             let Some(original) = original.as_ref() else {
-                // An exact scalar call can have no borrowed-input row. Its
-                // original evaluation has already covered the checked join
-                // operand and must account for every read under this call.
-                let path = observation.site().site().node().segments();
-                if self.local_call_for_owner(contract.owner, observation.site().site())
-                    == Some(observation)
-                    && observation.result_source().is_some_and(|result| {
-                        result.call_site() == observation.site()
-                            && result.argument_sites().len() == observation.arguments().len()
-                            && result.argument_sites().iter().zip(observation.arguments()).enumerate()
-                                .any(|(ordinal, (site, argument))| {
-                                    use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1 as Argument;
-                                    checked_join_reads.iter().any(|(read, binding)| {
-                                        read == site && match argument {
-                                            Argument::Scalar(original) => original == binding,
-                                            Argument::Expression { ordinal: original_ordinal, site: original } =>
-                                                *original_ordinal as usize == ordinal && original == site,
-                                            _ => false,
-                                        }
-                                    })
-                                })
-                    })
-                    && uses
-                        .reads()
-                        .filter(|(site, _)| site.node().segments().starts_with(path))
-                        .all(|(site, reference)| {
-                            matches!(reference, ResolvedLexicalRefV1::Local(binding)
-                            if covered.contains(&(site.clone(), *binding)))
-                        })
-                {
-                    continue;
-                }
+                if self.cover_nonstatic_input_call_reads_v1(
+                    contract.owner, observation, uses, &origins, &checked_join_reads, &mut covered,
+                )? { continue; }
                 input_use_pending!("original-call-source")
             };
             let target = original.as_loan()?;
@@ -718,7 +690,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     actuals.push((&call.call, row.opaque_actuals.as_ref()));
                 }
                 let domains = if *tagged {
-                    Box::new([])
+                    structure.formals.iter()
+                        .filter(|(_, formal)| self.has_checked_carrier_integer_entry_v1(structure.source, *formal))
+                        .map(|(ordinal, formal)| BorrowedFormalDomainV1::from_checked_carrier_entry_v1(*ordinal, *formal))
+                        .collect()
                 } else {
                     structure.formals.iter().map(|(ordinal, binding)| {
                         let domain = domains.get(binding).ok_or_else(|| freeze("borrowed-entry/domain-formal"))?;
@@ -800,6 +775,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
 #[path = "ordinary_new_borrowed_formal_entry_finite.rs"]
 mod finite;
+pub(crate) use finite::BorrowedFormalDomainV1;
 
 /// Default-off diagnostic: the variant of a checked expression reference.
 fn reference_kind_name(

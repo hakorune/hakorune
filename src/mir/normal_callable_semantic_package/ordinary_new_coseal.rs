@@ -333,6 +333,10 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     root_exits: RefCell<
         BTreeMap<(FunctionOwnerIdV1, RootHomeExitKeyV1), local_commit::RootHomeExitProgress>,
     >,
+    branch_text_phis: RefCell<BTreeMap<
+        (SourceStmtSiteV1, BindingRefV1),
+        Rc<BranchTextPhiObservationV1>,
+    >>,
     // Physical closures of the original source flow’s lexical body ends.
     lexical_cleanup: RefCell<BTreeMap<
         FunctionOwnerIdV1,

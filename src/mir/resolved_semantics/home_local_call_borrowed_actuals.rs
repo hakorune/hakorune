@@ -26,6 +26,8 @@ pub(crate) enum BorrowedCallActualValueV1 {
         root: BindingRefV1,
     },
     Binding(BindingRefV1),
+    /// Reaching caller-owned invocation result, with its original initializer proof.
+    BorrowedCarrier(std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>),
     /// Exact original MethodCall membership; no result class or execution proof.
     MethodCall(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
     /// Original destination-less construction. The take contract and
@@ -192,6 +194,13 @@ fn observe_one_borrowed_call_actuals(
                                         if actual == binding && locals.is_received_mixed_v1(binding) =>
                                     {
                                         BorrowedCallActualValueV1::ReceivedMixed(binding)
+                                    }
+                                    _ if matches!(call.receiver(),
+                                        super::super::ResolvedMethodCallReceiverSourceV1::QualifiedUnbound
+                                        | super::super::ResolvedMethodCallReceiverSourceV1::CurrentOwner) => {
+                                        locals.dynamic_invocation_result_reference_v1(read_site)
+                                            .map_or(BorrowedCallActualValueV1::Binding(binding),
+                                                BorrowedCallActualValueV1::BorrowedCarrier)
                                     }
                                     _ => BorrowedCallActualValueV1::Binding(binding),
                                 },

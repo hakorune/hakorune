@@ -1,0 +1,11 @@
+static box Main {
+  get(x) { if x < 0 { return null }; return "ab" }
+  count(t) { local s = "" + t; return s.length() }
+  read(n) {
+    local v = me.get(n)
+    return me.count(v)
+  }
+  main() {
+    return me.read(1)
+  }
+}

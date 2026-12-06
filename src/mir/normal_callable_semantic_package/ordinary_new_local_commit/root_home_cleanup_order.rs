@@ -378,7 +378,7 @@ impl RootHomeCleanupOrderV1 {
 
     /// Younger than the loop's prior Homes, older than its own: the carrier
     /// Ends sit just before the first prior-Home obligation (or last).
-    pub(super) fn insert_loop_text_carrier_ends(
+    pub(super) fn insert_text_carrier_ends(
         &mut self,
         prior: &[crate::mir::resolved_semantics::BindingRefV1],
         ends: &[RootHomeReleaseOriginV1],

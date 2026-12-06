@@ -62,21 +62,20 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(self.checked_input_use_source_v1(contract)?.map(Some))
     }
 
-    fn observes_static_result_v1(
+    fn observed_static_result_v1(
         &self,
         original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-        result: crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1,
-    ) -> bool {
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1> {
         use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1;
 
         let site = original.call_site();
         self.local_call_for_owner(site.owner(), site.site())
-            .is_some_and(|call| {
+            .filter(|call| {
                 call.arguments().len() == original.argument_sites().len()
-                    && call.result() == result
                     && matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
                         if loan.static_source().is_some_and(|source| Rc::ptr_eq(source, original)))
             })
+            .map(|call| call.result())
     }
 
     fn observes_borrowed_static_return_v1(
@@ -87,7 +86,7 @@ impl OrdinaryNewClaimLedgerV1 {
         use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
         let site = original.call_site();
         source.can_extend_static_return_v1(original)
-            && self.observes_static_result_v1(original, LocalCallResultClassV1::I64)
+            && self.observed_static_result_v1(original) == Some(LocalCallResultClassV1::I64)
             && self.local_call_for_owner(site.owner(), site.site())
                 .and_then(|call| self.borrow_return_expression_evaluation_v1(site.owner(), call.statement()).ok().flatten())
                 .is_some_and(|evaluation| original.is_scalar_return_source_v1(evaluation.source()))
@@ -147,13 +146,86 @@ impl OrdinaryNewClaimLedgerV1 {
             })
     }
 
+    /// The same source rows can prepare an opaque entry when they retain a
+    /// completed carrier borrow. Every live caller and ordinal still owes
+    /// the normal entry-use and call-actual corroboration.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn uses_carrier_static_inputs_v1(
+        &self,
+        source: &PreparedBorrowedFormalIngressV1,
+        owner: FunctionOwnerIdV1,
+    ) -> bool {
+        use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
+
+        let mut has_carrier = false;
+        let complete = source.source_incoming.source_rows_v1()
+            .filter(|row| row.callee == owner && self.static_input_caller_owes_actuals_v1(row))
+            .all(|row| {
+                let BorrowedIncomingSourceV1::Static(original) = &row.source else {
+                    return false;
+                };
+                let Some(Ok(snapshot)) = self.borrowed_formal_actuals.get(&row.call) else {
+                    return false;
+                };
+                let Some(snapshot) = snapshot.source_static_snapshot_v1() else {
+                    return false;
+                };
+                let BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) = &snapshot.phase else {
+                    return false;
+                };
+                if !Rc::ptr_eq(original, &identity.source)
+                    || identity.argument_transport.len() != original.parameters().len()
+                {
+                    return false;
+                }
+                original.parameters().iter().enumerate().all(|(index, formal)| {
+                    if formal.kind.is_i64_actual_v1() {
+                        return true;
+                    }
+                    if formal.kind != CallableParameterContractKindV1::OpaqueHandle {
+                        return false;
+                    }
+                    let requires_i64 = original.required_i64_arguments().contains(&formal.ordinal);
+                    if identity.argument_transport[index] == StaticArgumentTransportV1::BorrowedCarrier {
+                        if requires_i64 && !source.requires_carrier_integer_check_v1(formal.binding) {
+                            return false;
+                        }
+                        let qualified = matches!(
+                            identity.argument_sources.get(&formal.ordinal),
+                            Some(super::ArgumentExpressionV1::Qualified(frame)) if frame.is_borrowed_carrier_v1()
+                        );
+                        has_carrier |= qualified;
+                        return qualified;
+                    }
+                    if requires_i64 {
+                        return identity.argument_transport[index] == StaticArgumentTransportV1::I64;
+                    }
+                    identity.candidates.get(index).is_some_and(|candidate| matches!(
+                        candidate.value,
+                        BorrowedCallActualValueV1::Integer(_) | BorrowedCallActualValueV1::Null
+                            | BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Scalar(_, _)
+                    ))
+                })
+            });
+        complete && has_carrier
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn has_checked_carrier_integer_entry_v1(
+        &self,
+        source: &PreparedBorrowedFormalIngressV1,
+        formal: BindingRefV1,
+    ) -> bool {
+        source.requires_carrier_integer_check_v1(formal)
+            && self.uses_carrier_static_inputs_v1(source, formal.owner())
+    }
+
     pub(super) fn uses_tagged_static_inputs_v1(
         &self,
         source: &PreparedBorrowedFormalIngressV1,
         contract: &OwnedCallableParameterContractDeclarationV1,
     ) -> bool {
-        source.has_tagged_static_input_v1(contract.owner, &contract.parameters)
-            && self.allows_general_tagged_static_input_v1(source, contract.owner)
+        self.uses_carrier_static_inputs_v1(source, contract.owner)
+            || source.has_tagged_static_input_v1(contract.owner, &contract.parameters)
+                && self.allows_general_tagged_static_input_v1(source, contract.owner)
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn is_static_expression_input_owner_v1(
@@ -188,11 +260,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     });
                     let exact_input_text = original.is_i64_input_text_v1()
                         || original.has_exact_i64_inputs_v1()
-                            && self.observes_static_result_v1(original,
-                                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Text);
+                            && self.observed_static_result_v1(original).is_some_and(|result| {
+                                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
+                                result == LocalCallResultClassV1::Text || result.is_carrier()
+                            });
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
-                    (allow_tagged && source.has_tagged_static_input_v1(owner, original.parameters()))
+                    (allow_tagged && (source.has_tagged_static_input_v1(owner, original.parameters())
+                        || self.uses_carrier_static_inputs_v1(source, owner)))
                         || original.carries_owned_dynamic_result_v1()
                         || finite_forward || text_source || signed_expression || exact_input_text
                         || self.observes_borrowed_static_return_v1(source, original)
@@ -217,7 +292,11 @@ impl OrdinaryNewClaimLedgerV1 {
         contract: &OwnedCallableParameterContractDeclarationV1,
     ) -> Option<Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]>> {
         if self.uses_tagged_static_inputs_v1(source, contract) {
-            return Some(Box::new([]));
+            return Some(contract.parameters.iter()
+                .filter(|formal| self.has_checked_carrier_integer_entry_v1(source, formal.binding))
+                .map(|formal| super::super::borrowed_formal_entry::BorrowedFormalDomainV1::from_checked_carrier_entry_v1(
+                    formal.ordinal, formal.binding,
+                )).collect());
         }
         contract
             .parameters

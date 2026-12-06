@@ -48,10 +48,7 @@ impl CheckedArgumentExpressionFrameV1 {
             return false;
         };
         self.evaluation.root_class() == Leaf::Value(Class::Dynamic)
-            && self.source_loan.dynamic_array_carrier_append_root_v1()
-            && self
-                .source_loan
-                .dynamic_array_carrier_call_is_v1(root.site())
+            && self.source_loan.dynamic_array_carrier_call_root_v1()
             && self.evaluation.calls().iter().any(|call| {
                 call.site().site() == root.site()
                     && call.result()
@@ -59,6 +56,28 @@ impl CheckedArgumentExpressionFrameV1 {
                     && call.dynamic_invocation_result_lifecycle_v1().is_some()
             })
     }
+    /// The qualified frame owns the class used by the static source lender.
+    pub(crate) fn corroborates_static_result_v1(&self) -> bool {
+        let source = &self.source_loan;
+        let append = source.dynamic_array_carrier_call_root_v1();
+        let expected = static_argument_result_class_v1(source, append);
+        self.evaluation.root_class() == Leaf::Value(expected)
+    }
+
+    pub(crate) fn is_borrowed_carrier_v1(&self) -> bool {
+        self.source_loan.borrowed_carrier_v1().is_some_and(|original|
+            self.evaluation.dynamic_local_carrier_read_v1(0)
+                && matches!(self.evaluation.references().get(&0),
+                    Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame))
+                        if Rc::ptr_eq(frame, original)))
+    }
+
+    pub(crate) fn has_borrowable_static_result_v1(&self) -> bool {
+        matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::String))
+            || self.is_dynamic_carrier_append_v1()
+            || self.is_borrowed_carrier_v1()
+    }
+
     pub(crate) fn has_scalar_completion(&self) -> bool {
         self.is_i64() || self.source_loan.preserves_original_kind()
             && matches!(self.evaluation.root_class(),
@@ -116,6 +135,7 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         BindingRefV1,
         TextResidenceAcquisitionV1,
     )>,
+    branch_text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<crate::mir::resolved_semantics::home_new_prefix::LoopTextReadV1>,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     source_call: &mut impl FnMut(
@@ -346,6 +366,18 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         return Ok(None);
     };
     let mut initial = Vec::new();
+    if let Some(frame) = core.borrowed_carrier_v1() {
+        let proof = CheckedExpressionReferenceV1::DynamicInvocationResult(Rc::clone(frame));
+        if !proof.matches_node(&source, 0)
+            || prepared.transfers_node_v1(0)
+            || !frame.dynamic_home_binding_v1().is_some_and(|owner|
+                prior_homes.contains(&LiveHomeV1::Stable(owner)))
+            || !seed_nodes.insert(0)
+        {
+            return Ok(None);
+        }
+        initial.push((0, proof));
+    }
     for (node, proof) in finite_proofs
         .into_iter()
         .chain(dynamic_proofs)
@@ -382,10 +414,18 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         }
     }
     for (node, original) in source.nodes().iter().enumerate() {
-        if !prepared.is_active_reference(node)
-            || seed_nodes.contains(&node)
-            || !(core.signed_operand_contains(original.site()) || core_i64_inputs.contains(&node))
-        {
+        if !prepared.is_active_reference(node) || seed_nodes.contains(&node) {
+            continue;
+        }
+        if let Some(read) = branch_text_reference(original.site()) {
+            let proof = CheckedExpressionReferenceV1::LoopText(read);
+            if !proof.matches_node(&source, node) {
+                return Ok(None);
+            }
+            initial.push((node, proof));
+            continue;
+        }
+        if !(core.signed_operand_contains(original.site()) || core_i64_inputs.contains(&node)) {
             continue;
         }
         let Some(read) = scalar_reference(original.site()) else {
@@ -417,15 +457,8 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         .calls()
         .iter()
         .find(|call| call.site().site() == root.site());
-    let dynamic_array_carrier_root = core.dynamic_array_carrier_append_root_v1()
-        && core.dynamic_array_carrier_call_is_v1(root.site());
-    let expected = if core.requires_i64_v1() {
-        Class::I64
-    } else if dynamic_array_carrier_root {
-        Class::Dynamic
-    } else {
-        Class::String
-    };
+    let dynamic_array_carrier_root = core.dynamic_array_carrier_call_root_v1();
+    let expected = static_argument_result_class_v1(&core, dynamic_array_carrier_root);
     let dynamic_producer_matches = !dynamic_array_carrier_root
         || root_call.is_some_and(|call| {
             call.result()
@@ -436,7 +469,8 @@ pub(crate) fn qualify_argument_expression_v1<E>(
         match evaluation.root_class() {
             Leaf::Value(Class::I64 | Class::Bool | Class::String | Class::Null) => true,
             Leaf::Value(Class::Dynamic) => matches!(evaluation.references().get(&0),
-                Some(CheckedExpressionReferenceV1::DynamicEntry(_))),
+                Some(CheckedExpressionReferenceV1::DynamicEntry(_)
+                    | CheckedExpressionReferenceV1::DynamicInvocationResult(_))),
             _ => false,
         }
     } else {
@@ -475,4 +509,17 @@ pub(crate) fn qualify_argument_expression_v1<E>(
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
         .map(Result::ok)
+}
+
+fn static_argument_result_class_v1(
+    source: &ArgumentExpressionSourceLoanV1,
+    dynamic_append_at_root: bool,
+) -> Class {
+    if source.requires_i64_v1() {
+        Class::I64
+    } else if dynamic_append_at_root || source.borrowed_carrier_v1().is_some() {
+        Class::Dynamic
+    } else {
+        Class::String
+    }
 }

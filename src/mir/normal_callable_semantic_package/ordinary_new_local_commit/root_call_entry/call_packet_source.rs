@@ -271,8 +271,7 @@ impl<'a> CallPacketSourceLoanV1<'a> {
                     LocalCallResultClassV1 as Class, LocalCallResultSourceV1,
                 };
                 match observation.result() {
-                    Class::OwnedDynamic if original.carries_owned_dynamic_result_v1()
-                        && *publication.representation() == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier
+                    Class::OwnedDynamic if *publication.representation() == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::OwnedDynamicCarrier
                         && matches!(observation.result_source(), Some(LocalCallResultSourceV1::Ordinary(source))
                             if source.result() == Class::OwnedDynamic && source.static_source().is_some_and(|retained| Rc::ptr_eq(retained, original))) =>
                         Some(InvokeCallResultKind::OwnedDynamicCarrier),
@@ -284,6 +283,8 @@ impl<'a> CallPacketSourceLoanV1<'a> {
                             if source.result() == Class::Bool && source.static_source().is_some_and(|retained| Rc::ptr_eq(retained, original)))) => Some(InvokeCallResultKind::Bool),
                     Class::Text if *publication.representation() == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::ExactString
                         && matches!(observation.result_source(), Some(LocalCallResultSourceV1::Ordinary(source)) if source.result() == Class::Text && source.static_source().is_some_and(|retained| Rc::ptr_eq(retained, original))) => Some(InvokeCallResultKind::OwnedString),
+                    Class::Dynamic if *publication.representation() == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::NullableText
+                        && matches!(observation.result_source(), Some(LocalCallResultSourceV1::Ordinary(source)) if source.result() == Class::Dynamic && source.static_source().is_some_and(|retained| Rc::ptr_eq(retained, original))) => Some(InvokeCallResultKind::NullableText),
                     _ => None,
                 }
             }
@@ -311,9 +312,10 @@ impl<'a> CallPacketSourceLoanV1<'a> {
             ledger.verify_original_static_packet_source_v1(original)?;
         }
         ledger.require_static_packet_result_v1(original.callee_owner())?;
-        if observation.result()
-            == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Text
-            && !ledger.checked_completed_static_text_result_v1(original)?
+        if (matches!(self.result(), Some(InvokeCallResultKind::OwnedString | InvokeCallResultKind::NullableText))
+                || self.result() == Some(InvokeCallResultKind::OwnedDynamicCarrier)
+                    && !original.carries_owned_dynamic_result_v1())
+            && !ledger.checked_completed_static_lifecycle_result_v1(original)?
         {
             return Err(freeze("static-input/completed-source-drift"));
         }
@@ -346,7 +348,7 @@ impl<'a> CallPacketSourceLoanV1<'a> {
         };
         let handoff_agrees = original.corroborates_carrier_publication_v1(publication)
             || original.corroborates_publication_handoff(publication)
-            || ledger.corroborates_completed_static_text_publication_v1(original, publication)?
+            || ledger.corroborates_completed_static_lifecycle_publication_v1(original, publication)?
             // A completed whole input owns its argument/Completion proof;
             // publication must still identify this exact original call.
             || ledger.corroborates_completed_static_input_publication_v1(original, publication)?

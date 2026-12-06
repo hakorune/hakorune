@@ -153,6 +153,12 @@ impl CallableSemanticLoweringState {
         Ok(rows)
     }
 
+    pub(in crate::mir::builder) fn end_if_scope_bindings_v1(&mut self, bindings: &[BindingRefV1]) {
+        for binding in bindings {
+            self.values.remove(binding);
+        }
+    }
+
     /// Restore the source slot projection at the same physical If merge.
     /// A physical join does not itself grant scalar/source provenance.
     pub(in crate::mir::builder) fn restore_if_normal_values_v1(

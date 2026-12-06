@@ -245,9 +245,8 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(false);
         };
         let source = source.as_ref().map_err(Clone::clone)?;
-        Ok(source
-            .lend_source_value_sum_v1(formal)
-            .is_some_and(|sum| sum.signed_only()))
+        Ok(source.lend_source_value_sum_v1(formal).is_some_and(|sum| sum.signed_only())
+            || self.has_checked_carrier_integer_entry_v1(source, formal))
     }
 }
 

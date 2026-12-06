@@ -78,11 +78,8 @@ impl CallableResultContractRefV1<'_> {
     pub(super) fn issue_terminal_invoke_result_v1(
         &self, scalar_results: Option<&BorrowedResultCohortV1>,
     ) -> Option<InvokeCallResultKind> {
-        if self.has_complete_text_result_v1() {
-            return Some(InvokeCallResultKind::OwnedString);
-        }
-        if self.has_nullable_text_result_v1() {
-            return Some(InvokeCallResultKind::NullableText);
+        if let Some(kind) = self.completed_text_kind_v1() {
+            return Some(kind);
         }
         if self.has_owned_dynamic_result_v1() {
             return Some(InvokeCallResultKind::OwnedDynamicCarrier);

@@ -4,6 +4,40 @@ use super::model::{ArgumentExpressionV1, BorrowedFormalActualSourceV1};
 use super::*;
 use std::collections::BTreeSet;
 
+/// A computed actual keeps its original argument-purpose frame. Equality is
+/// identity of that qualification, never structural equality of a rebuilt plan.
+#[derive(Debug, Clone)]
+pub(crate) struct BorrowedExpressionActualSourceV1 {
+    frame: std::rc::Rc<
+        crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
+    >,
+}
+impl PartialEq for BorrowedExpressionActualSourceV1 {
+    fn eq(&self, other: &Self) -> bool {
+        std::rc::Rc::ptr_eq(&self.frame, &other.frame)
+    }
+}
+impl Eq for BorrowedExpressionActualSourceV1 {}
+impl BorrowedExpressionActualSourceV1 {
+    pub(super) fn from_frame(
+        frame: std::rc::Rc<
+            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
+        >,
+    ) -> Result<Self, String> {
+        if !frame.has_borrowable_static_result_v1() {
+            return Err(freeze("borrowed-expression/source-result"));
+        }
+        Ok(Self { frame })
+    }
+    pub(crate) fn frame(
+        &self,
+    ) -> &std::rc::Rc<
+        crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
+    > {
+        &self.frame
+    }
+}
+
 impl BorrowedFormalActualSourceV1 {
     pub(crate) fn transfers_home_at_entry_v1(&self) -> bool {
         self.taken_home_v1().is_some() || matches!(self, Self::FreshTakenHome { .. })
@@ -107,6 +141,10 @@ pub(super) fn bind_original_argument_plans_v1(
                 | BorrowedCallActualValueV1::ReceivedMixed(binding),
                 Some(BorrowedCallActualValueV1::Binding(original)),
             ) => binding == original,
+            (
+                BorrowedCallActualValueV1::BorrowedCarrier(frame),
+                Some(BorrowedCallActualValueV1::Binding(original)),
+            ) => frame.binding() == *original,
             (
                 BorrowedCallActualValueV1::ReceivedField { .. },
                 Some(BorrowedCallActualValueV1::FieldAccess),

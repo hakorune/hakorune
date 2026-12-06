@@ -4,7 +4,9 @@
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 use crate::mir::instruction::{InvokeOperation, StringInvokeOperand};
-use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
+use crate::mir::normal_callable_semantic_package::{
+    BorrowedFormalActualSourceV1, CallValidationContextV1,
+};
 use crate::mir::{BasicBlockId, MirInstruction, MirModule, ValueId};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -331,8 +333,14 @@ pub(super) fn original_call_slots(
                     continue;
                 }
                 let Some(operand) = packet.borrowed_computed_argument_operand_v1(actual.ordinal, CallValidationContextV1::Finalized(source))? else { continue };
-                let value = match operand { StringInvokeOperand::OwnedString(value) | StringInvokeOperand::NormalInteger(value) => value,
-                    _ => return Err("borrowed-source-text-operand".into()) };
+                let value = match operand {
+                    StringInvokeOperand::OwnedString(value)
+                    | StringInvokeOperand::NormalInteger(value) => value,
+                    StringInvokeOperand::DynamicCarrier(value)
+                        if matches!(&actual.source, BorrowedFormalActualSourceV1::Expression(source)
+                            if source.frame().is_borrowed_carrier_v1()) => value,
+                    _ => return Err("borrowed-source-text-operand".into()),
+                };
                 let instruction = caller.blocks.get(&coordinate.0).and_then(|block| block.all_instructions().nth(coordinate.1))
                     .ok_or_else(|| "borrowed-source-text-coordinate".to_owned())?;
                 let MirInstruction::Invoke { operation: InvokeOperation::Call { call, .. }, .. } = instruction

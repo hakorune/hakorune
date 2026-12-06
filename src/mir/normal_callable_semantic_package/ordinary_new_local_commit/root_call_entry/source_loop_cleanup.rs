@@ -6,25 +6,25 @@ use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Produ
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use std::rc::Rc;
 
+type SourceCleanupRowV2 = (
+    Option<LiveHomeV1>,
+    super::super::RootHomeReleaseSubjectV1,
+    HomeCleanupActionV1,
+);
+
 #[derive(Debug)]
 pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
     exit: Exit,
-    full: Vec<(
-        LiveHomeV1,
-        super::super::RootHomeReleaseSubjectV1,
-        HomeCleanupActionV1,
-    )>,
+    owner: FunctionOwnerIdV1,
+    full: Vec<SourceCleanupRowV2>,
     normal: Vec<usize>,
     residuals: Vec<Vec<usize>>,
 }
 impl<Exit> SourceCleanupPlanV2<Exit> {
     fn new(
         exit: Exit,
-        full: Vec<(
-            LiveHomeV1,
-            super::super::RootHomeReleaseSubjectV1,
-            HomeCleanupActionV1,
-        )>,
+        owner: FunctionOwnerIdV1,
+        full: Vec<SourceCleanupRowV2>,
         normal: Vec<usize>,
     ) -> Result<Self, String> {
         // The Normal continuation can retain an outer Home, while Fault
@@ -32,7 +32,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         // for skipping a younger concrete Text Home on a Normal End.
         let mut retained_text = false;
         for (index, (home, _, _)) in full.iter().enumerate() {
-            if !matches!(home, LiveHomeV1::Text(_)) {
+            if !matches!(home, Some(LiveHomeV1::Text(_)) | None) {
                 continue;
             }
             if !normal.contains(&index) {
@@ -44,7 +44,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let residuals = (0..normal.len())
             .map(|step| super::super::fault_indices_after_normal_step_v2(full.len(), &normal, step))
             .collect::<Result<_, _>>()?;
-        Ok(Self { exit, full, normal, residuals })
+        Ok(Self { exit, owner, full, normal, residuals })
     }
     pub(in crate::mir) fn normal_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.normal
@@ -148,7 +148,8 @@ impl OrdinaryNewClaimLedgerV1 {
         .ok_or_else(|| freeze("source-loop/cleanup-end-unavailable"))?;
         SourceCleanupPlanV2::new(
             SourceLoopExitV2 { product: Rc::clone(product), port },
-            full,
+            product.source.source.owner(),
+            full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect(),
             normal,
         )
     }

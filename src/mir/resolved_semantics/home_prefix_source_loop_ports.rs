@@ -580,7 +580,7 @@ impl PrefixLocalFlow<'_> {
         let function = self.input.function();
         let crosses_program = crossed.iter().any(|&scope| function.program_body_root(scope).is_some());
         let unavailable = if crosses_program
-            && self.has_conditional_text_end_v1(&crossed, !normal_ends.is_empty())
+            && self.has_conditional_text_end_v1(&crossed, !normal_ends.is_empty(), &[])
         {
             unavailable.clone().or(Some(super::super::super::HomePrefixUnavailableV1::LexicalCarrierEndUnproved))
         } else {

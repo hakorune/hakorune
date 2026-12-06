@@ -202,6 +202,6 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         order.prepend_argument_maps(operations)?;
-        self.adopt_loop_return_text_ends_v1(owner, exit, order)
+        self.adopt_return_text_ends_v1(owner, exit, order)
     }
 }

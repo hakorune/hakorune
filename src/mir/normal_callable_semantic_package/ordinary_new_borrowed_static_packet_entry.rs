@@ -275,7 +275,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         if matches!(original.source_result(), crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactString)
             || (original.qualified_scalar_result_v1().is_none() && matches!(original.source_result(), crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactBool { .. }))
-            || self.checked_completed_static_text_result_v1(original)? {
+            || self.checked_completed_static_lifecycle_result_v1(original)? {
             self.checked_completed_static_expression_input_v1(original)?
                 .ok_or_else(&unfinished)?;
             return self.verify_original_static_source_v1(original);

@@ -1,0 +1,15 @@
+static box Sink {
+  apply(t) {
+    local s = "" + t
+    if s == "猫é" { return 11 }
+    return 4
+  }
+}
+static box Main {
+  read(src) {
+    local piece = src.substring(1, 3)
+    return Sink.apply(piece)
+  }
+  retain_untyped_input() { return me.read(false) }
+  main() { return me.read("a猫éb") }
+}

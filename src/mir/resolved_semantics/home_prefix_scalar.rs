@@ -80,6 +80,16 @@ impl BranchNormalScalarSourceV1 {
     ) -> &[(SourceValueEdgeV1, SourceValueRefV1, CurrentScalarProducerV1)] {
         &self.incoming
     }
+    pub(crate) fn checked_integer_incoming_v1(
+        &self,
+        arm: usize,
+    ) -> Option<(BindingRefV1, &borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1)> {
+        match &self.incoming[arm].2 {
+            CurrentScalarProducerV1::CheckedInteger(source) => Some((self.binding, source)),
+            _ => None,
+        }
+    }
+
     pub(crate) fn corroborates_original(&self) -> bool {
         self.flow.is_complete()
             && self.flow.owner() == self.binding.owner()

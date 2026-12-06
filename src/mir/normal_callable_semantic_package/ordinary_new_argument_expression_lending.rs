@@ -3,7 +3,7 @@ use super::*;
 
 use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1;
 
-fn checked_join_argument_v1(
+pub(super) fn checked_join_argument_v1(
     transport: Option<&[StaticArgumentTransportV1]>,
     candidate: &BorrowedCallActualCandidateV1,
     read: Option<&CurrentScalarReadV1>,
@@ -23,7 +23,7 @@ fn checked_join_argument_v1(
 /// from the actual's own reaching values. The latter proves an expression
 /// class only. The caller prefix and the whole callee transport still need
 /// their separate existing qualification.
-fn argument_expression_requires_i64_v1(
+pub(super) fn argument_expression_requires_i64_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     formal: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1,
     candidate: &BorrowedCallActualCandidateV1,
@@ -160,11 +160,12 @@ fn lend_argument_source_inner_for_array_v1(
         .formals
         .get(ordinal as usize)
         .ok_or_else(|| freeze("borrowed-static/argument-formal"))?;
-    let checked_join = checked_join_argument_v1(identity.transport, candidate, read);
-    let i64_result = argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join);
+    let result = static_argument_loan_result_v1(
+        prepared, identity.transport, candidate, formal, plan, read,
+    )?;
     Ok(Some(ArgumentExpressionSourceLoanV1 {
         plan: Rc::clone(plan),
-        result: if i64_result { ArgumentExpressionResultV1::I64 } else { ArgumentExpressionResultV1::Text },
+        result,
         calls,
         dynamic_array_carrier_append,
     }))

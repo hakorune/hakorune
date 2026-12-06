@@ -212,7 +212,7 @@ impl PrefixLocalFlow<'_> {
             }
             for (binding, _, _) in &entry.taken { self.consume_argument_home(*binding); }
         }
-        if ownership.has_transfers() { homes.commit(HomesV1::snapshot(ownership.end())); }
+        if ownership.has_transfers() { homes.retain_live_homes_v1(ownership.end()); }
         Ok(())
     }
 

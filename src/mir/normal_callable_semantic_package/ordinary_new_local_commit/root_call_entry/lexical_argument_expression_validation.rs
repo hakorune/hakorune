@@ -143,6 +143,8 @@ impl EmittedArgumentExpressionProjectionV1 {
             (ArgumentCompletionV1::ScalarCompleted,
                 Some(Value::Operand(Operand::Dynamic(value)) | Value::Bool(value) | Value::Null(value)))
                 if self.frame.has_scalar_completion() && !self.frame.is_i64() => *value,
+            (ArgumentCompletionV1::ScalarCompleted, Some(Value::Operand(Operand::DynamicCarrier(value))))
+                if self.frame.is_borrowed_carrier_v1() => *value,
             (ArgumentCompletionV1::DynamicCarrierDeferred, Some(Value::Operand(Operand::DynamicCarrier(value))))
                 if self.frame.is_dynamic_carrier_append_v1() => *value,
             (ArgumentCompletionV1::OwnedTextDeferred, _) if materialized.is_some() => materialized.unwrap(),

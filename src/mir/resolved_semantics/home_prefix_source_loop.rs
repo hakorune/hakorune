@@ -33,7 +33,7 @@ pub(crate) enum SourceLoopValueProducerV1 {
 }
 #[path = "home_prefix_source_loop_text_branch.rs"]
 mod text_branch;
-pub(crate) use text_branch::{BranchNormalTextSourceV1, SourceLoopTextProducerV1};
+pub(crate) use text_branch::{BranchNormalTextSourceV1, SourceLoopTextProducerV1, TextBranchJoinFailureV1};
 
 impl SourceLoopValueProducerV1 {
     pub(crate) fn scalar(&self) -> Option<&CurrentScalarProducerV1> {
@@ -258,6 +258,16 @@ impl PrefixLocalFlow<'_> {
 
     /// Read a Text value at its exact source-loop point. Active loop-body
     /// reads use Header; source-continuation reads use the same product's After.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_join_reference_v1(
+        &self, site: &SourceExprSiteV1, homes: &[LiveHomeV1],
+    ) -> Option<LoopTextReadV1> {
+        if self.source_loop.is_some() {
+            return None;
+        }
+        self.loop_text_reference_v1(site, homes)
+            .filter(|read| matches!(read.producer(), SourceLoopTextProducerV1::BranchNormal(_)))
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_text_reference_v1(
         &self,
         site: &SourceExprSiteV1,
@@ -272,19 +282,17 @@ impl PrefixLocalFlow<'_> {
         };
         let flow = function.expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
-        let Some(active) = self.source_loop.as_ref() else {
-            return self
-                .loop_after_terminal_return_text_reference_v1(site, binding, value, flow, homes);
-        };
-        let prefix = active.source.site().node().segments();
-        let segments = site.node().segments();
-        if !segments.starts_with(prefix)
-            || !matches!(
-                segments.get(prefix.len()),
-                Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
-            )
-        {
-            return None;
+        if let Some(active) = self.source_loop.as_ref() {
+            let prefix = active.source.site().node().segments();
+            let segments = site.node().segments();
+            if !segments.starts_with(prefix)
+                || !matches!(
+                    segments.get(prefix.len()),
+                    Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
+                )
+            {
+                return None;
+            }
         }
         if homes.iter().any(|home| home.binding() == binding) {
             return None;
@@ -297,6 +305,9 @@ impl PrefixLocalFlow<'_> {
                     producer: SourceLoopTextProducerV1::BranchNormal(Rc::clone(source)),
                 });
             }
+        }
+        if self.source_loop.is_none() {
+            return self.loop_after_terminal_return_text_reference_v1(site, binding, value, flow, homes);
         }
         let StoredLocal::LoopText { product } = self.locals.get(&binding)? else {
             return None;

@@ -17,6 +17,10 @@ pub(crate) enum BindingRebindDestinationV1 {
     Bool,
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
+    TextRetiresScope {
+        definition: SourceExprSiteV1,
+        previous: TextResidenceAcquisitionV1,
+    },
     TextResidence(TextResidenceAcquisitionV1),
     TextLoopCarrier(Rc<LoopHeaderValueBasisV1>),
 }
@@ -39,6 +43,7 @@ impl CheckedBindingRebindFrameV1 {
         matches!(
             self.destination,
             BindingRebindDestinationV1::TextStatic(_)
+                | BindingRebindDestinationV1::TextRetiresScope { .. }
                 | BindingRebindDestinationV1::TextResidence(_)
                 | BindingRebindDestinationV1::TextLoopCarrier(_)
         )
@@ -48,7 +53,14 @@ impl CheckedBindingRebindFrameV1 {
     }
     pub(crate) fn previous_text(&self) -> Option<&TextResidenceAcquisitionV1> {
         match &self.destination {
-            BindingRebindDestinationV1::TextResidence(previous) => Some(previous),
+            BindingRebindDestinationV1::TextResidence(previous)
+            | BindingRebindDestinationV1::TextRetiresScope { previous, .. } => Some(previous),
+            _ => None,
+        }
+    }
+    pub(crate) fn retired_scope_text_v1(&self) -> Option<&TextResidenceAcquisitionV1> {
+        match &self.destination {
+            BindingRebindDestinationV1::TextRetiresScope { previous, .. } => Some(previous),
             _ => None,
         }
     }
@@ -141,6 +153,13 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         | BindingRebindDestinationV1::Bool
         | BindingRebindDestinationV1::TextStatic(_)
             if prior_homes.iter().any(|home| home.binding() == *target) =>
+        {
+            return Ok(None)
+        }
+        BindingRebindDestinationV1::TextRetiresScope { previous, .. }
+            if previous.binding() == *target
+                || prior_homes.iter().any(|home| home.binding() == *target)
+                || prior_homes.last() != Some(&super::super::LiveHomeV1::Text(previous.clone())) =>
         {
             return Ok(None)
         }

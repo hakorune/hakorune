@@ -41,9 +41,7 @@ impl<'source> PrefixLocalFlow<'source> {
                     .source_value_class_facts
                     .as_ref()
                     .is_some_and(|facts| facts.proves_signed_i64_formal(binding));
-            if tagged_dynamic && source_signed_i64 {
-                return false;
-            }
+            let tagged_dynamic = tagged_dynamic && !source_signed_i64;
             if source_signed_i64 {
                 self.signed_formals.insert(binding);
             }

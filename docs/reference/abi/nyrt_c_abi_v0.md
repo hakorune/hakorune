@@ -737,6 +737,33 @@ reuse the tagged-integer read to distinguish valid mismatched tags from
 malformed inputs. Operator TypeError records reason 302 at the verified
 comparison site with zero detail words. The site supplies the source location.
 
+### Synchronous borrow of a Dynamic carrier
+
+An ordinary call can carry `{"kind":"borrowed_carrier","value":<ValueId>}`
+for the exact original ValueId of a live caller-owned Dynamic carrier. The
+payload can enter an opaque borrowed formal. For an `integer_view` formal,
+the caller checks the original tag on the call's existing Fault edge before
+the callee enters. C independently checks the original ValueId and the
+caller's live End obligation on every reaching edge.
+
+`nyash.dynamic.checked_borrow_tagged_v1` takes the existing fault frame and
+site, the carrier token, and distinct caller-allocated Text descriptor, tag,
+and payload outputs. On Normal it publishes the original null (tag 0 and
+payload zero), I64 (tag 1), Bool (tag 2) or Text (tag 4). The Text output uses
+the existing kind 5 `NyrtStringOperandV1` descriptor containing the same
+token. Its address is the tag 4 payload, and only Text writes the descriptor.
+The synchronous call and its nested calls may read that descriptor while
+the caller's token lives. The borrower neither copies Text on entry nor
+takes the End obligation. An escaping result needs independent ownership.
+The Dynamic invocation reader uses the same descriptor validation when it
+receives a forwarded tagged Text. For kind 5 it passes the original token
+to the provider for the synchronous operation.
+
+A Box or Weak payload, invalid token, or malformed output boundary returns
+`InvalidContract` without writing outputs, recording a Fault or allocating a
+host handle. Text consumers read kind 5 through the checked Text operand
+reader. It holds the immutable StringBox only for the duration of the read.
+
 ### Accepted task-4 null/object-view extension (actuals landed; field view pending)
 
 Decision (2026-10-03): extend only the selected compiler-private

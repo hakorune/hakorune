@@ -93,7 +93,7 @@ pub(super) fn observe_descendant_maps<E>(
             map_compatible,
         )? {
             Ok((map, remaining)) => {
-                homes.commit(remaining);
+                homes.retain_live_homes_v1(&remaining);
                 maps.push(MapHomeObservation::Complete(map));
             }
             Err(_) => maps.push(MapHomeObservation::Unavailable { site: owned }),

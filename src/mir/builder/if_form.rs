@@ -40,6 +40,9 @@ impl IfConditionMaterializationV1 {
 }
 
 pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
+    fn scope_ending_names_v1(&self) -> &[String] {
+        &[]
+    }
     fn enter_branch(&mut self, _branch: IfBranchKindV1) -> Result<(), String> {
         Ok(())
     }
@@ -167,7 +170,7 @@ impl MirBuilder {
         } else { None };
 
         // Snapshot variables before entering branches
-        let pre_if_var_map = self.function_state.variable_ctx.variable_map.clone();
+        let mut pre_if_var_map = self.function_state.variable_ctx.variable_map.clone();
 
         let trace_if = crate::config::env::builder_if_trace();
 
@@ -202,7 +205,7 @@ impl MirBuilder {
         }
         let then_exit_block = self.current_block()?;
         let then_reaches_merge = !self.is_current_block_terminated();
-        let then_var_map_end = self.function_state.variable_ctx.variable_map.clone();
+        let mut then_var_map_end = self.function_state.variable_ctx.variable_map.clone();
         if then_reaches_merge {
             // Scope leave for then-branch
             self.hint_scope_leave(0);
@@ -240,7 +243,7 @@ impl MirBuilder {
         if let Some(observer) = observer.as_deref_mut() {
             observer.finished_branch(self, IfBranchKindV1::Else)?;
         }
-        let else_var_map_end = self.function_state.variable_ctx.variable_map.clone();
+        let mut else_var_map_end = self.function_state.variable_ctx.variable_map.clone();
         let else_exit_block = self.current_block()?;
         let else_reaches_merge = !self.is_current_block_terminated();
         if else_reaches_merge {
@@ -298,6 +301,13 @@ impl MirBuilder {
             (normal_exits[1], else_value_raw),
         ])?;
 
+        if let Some(observer) = observer.as_deref() {
+            for name in observer.scope_ending_names_v1() {
+                pre_if_var_map.remove(name);
+                then_var_map_end.remove(name);
+                else_var_map_end.remove(name);
+            }
+        }
         if then_reaches_merge && else_reaches_merge {
             self.function_state.variable_ctx.variable_map = pre_if_var_map.clone();
         }

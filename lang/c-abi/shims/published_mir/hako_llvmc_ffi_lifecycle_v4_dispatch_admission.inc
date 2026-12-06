@@ -6,11 +6,10 @@ static int lv4_dynamic_operand_live(hako_lv4_function_index* fn, yyjson_val* ope
   if (lv4_is(operand, "kind", "integer")) return value->kind == LV4_I64;
   if (lv4_is(operand, "kind", "bool")) return value->kind == LV4_BOOL;
   if (lv4_is(operand, "kind", "tagged_dynamic"))
-    return value->kind == LV4_TAGGED && lv4_borrowed_tagged_formal(fn, value) &&
-        !(hako_physical_finite_domain(lv4_borrowed_formal_parameter(fn, value)) & (1u << 4));
-  return lv4_is(operand, "kind", "dynamic_carrier") &&
-      value->kind == LV4_DYNAMIC_CARRIER && value->origin >= 0 &&
-      state[value->origin] == LV4_DYNAMIC_CARRIER_LIVE;
+    /* The kernel validates a Text descriptor through the same checked
+       reader before calling a Dynamic provider. */
+    return value->kind == LV4_TAGGED && lv4_borrowed_tagged_formal(fn, value);
+  return lv4_is(operand, "kind", "dynamic_carrier") && lv4_dynamic_carrier_live(value, state);
 }
 
 static int lv4_dynamic_invoke_operands_live(const hako_lv4_input* in,

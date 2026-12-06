@@ -491,7 +491,6 @@ impl MaterializedValuesV1 {
     pub(super) fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
-    #[cfg(test)]
     pub(super) fn remove(&mut self, binding: &BindingRefV1) -> Option<ValueId> {
         self.entries.remove(binding).map(|entry| entry.value)
     }

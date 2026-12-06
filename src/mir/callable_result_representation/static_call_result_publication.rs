@@ -155,8 +155,12 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         if !results.is_branded_by(declarations, targets) { return Err(Error::ResultCatalogBrandMismatch); }
         let caller = declarations.declaration(caller).ok_or(Error::CallerOutsideCatalog)?.key();
         let target = targets.target(caller, site).ok_or(Error::SourceTargetUnavailable)?.target();
-        if !matches!(results.disposition(target), Some(super::VerifiedCallableResultDispositionV1::Unavailable(_)))
-            || package.completed_static_text_result_v1(declarations.brand(), target).is_none() { return Ok(None); }
+        if !matches!(results.disposition(target), Some(super::VerifiedCallableResultDispositionV1::Unavailable(_))) {
+            return Ok(None);
+        }
+        let Some(representation) = package.completed_static_text_result_v1(declarations.brand(), target)
+            .and_then(|result| result.completed_text_representation_v1())
+        else { return Ok(None); };
         if target.namespace() != crate::mir::builder::SameModuleCallableNamespaceV1::StaticBoxMethod {
             return Err(Error::TargetMustBeStatic);
         }
@@ -164,7 +168,7 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         Ok(Some(Self {
             catalog_identity: declarations.brand().identity(),
             demand: VerifiedStaticCallResultPublicationDemandV1 { caller: caller.clone(), site: site.clone(),
-                target: target.clone(), representation: VerifiedCallableResultRepresentationV1::ExactString,
+                target: target.clone(), representation,
                 _seal: VerifiedStaticCallResultPublicationDemandSealV1 },
             required_callee_i64_arguments: Box::new([]),
         }))

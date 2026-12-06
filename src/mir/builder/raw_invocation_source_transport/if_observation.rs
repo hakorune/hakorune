@@ -64,6 +64,9 @@ struct IfStateObserverV1 {
     state: Rc<std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>>,
     claims: Option<Rc<OrdinaryNewClaimLedgerV1>>,
     sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>,
+    else_scope_end: Option<SourceNodeSiteV1>,
+    scope_ending: Vec<crate::mir::resolved_semantics::BindingRefV1>,
+    scope_ending_names: Vec<String>,
     text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>>,
     read_sources: Vec<ReadBranchSourceV1>,
     pending: Option<Rc<IfConditionMaterializationV1>>,
@@ -73,6 +76,9 @@ struct IfStateObserverV1 {
     arms: [Option<crate::mir::builder::normal_callable_semantic_lowering_state::MaterializedValuesV1>; 2],
 }
 impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
+    fn scope_ending_names_v1(&self) -> &[String] {
+        &self.scope_ending_names
+    }
     fn before_branches(&mut self, _: &MirFunction, pending: Rc<IfConditionMaterializationV1>) -> Result<(), String> {
         if self.pending.replace(pending).is_some() { return Err("If condition observed twice".into()); }
         self.baseline = Some(self.state.borrow().source_values_snapshot());
@@ -91,15 +97,21 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         Ok(())
     }
     fn finished_branch(&mut self, builder: &mut MirBuilder, branch: crate::mir::builder::if_form::IfBranchKindV1) -> Result<(), String> {
-        let index = match branch { crate::mir::builder::if_form::IfBranchKindV1::Then => 0,
-            crate::mir::builder::if_form::IfBranchKindV1::Else => 1 };
+        let index = match branch {
+            crate::mir::builder::if_form::IfBranchKindV1::Then => 0,
+            crate::mir::builder::if_form::IfBranchKindV1::Else => {
+                if let (Some(claims), Some(site)) = (&self.claims, &self.else_scope_end) {
+                    super::transport_port::emit_lexical_cleanup_v1(builder, claims, &self.state, site)?;
+                }
+                1
+            }
+        };
         if self.arms[index].is_some() { return Err("If source value arm observed twice".into()); }
-        use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1;
         use crate::mir::function::integer_comparison_record::ComparisonBinding;
 
-        for source in &self.sources {
-            let CurrentScalarProducerV1::CheckedInteger(comparison) = &source.incoming()[index].2 else { continue; };
-            let binding = source.binding();
+        for (binding, comparison) in self.sources.iter()
+            .filter_map(|source| source.checked_integer_incoming_v1(index))
+        {
             let name = &self.slots.iter().find(|(slot, _)| *slot == binding)
                 .ok_or("If checked integer slot missing")?.1;
             let function = builder.function_state.current_function.as_ref().ok_or("If checked integer function missing")?;
@@ -155,10 +167,12 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             let index = &mut builder.function_state.local_ssa_correspondence;
             let relation = index.loan(function, value, value).ok_or("If text Phi relation missing")?;
             index.require_member(&relation)?;
-            observed_text.push(crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_text_phi_v1(
+            let observation = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_text_phi_v1(
                 Rc::clone(source), Rc::clone(self.pending.as_ref().ok_or("If text condition missing")?),
                 self.branch.clone().ok_or("If text branch missing")?, exits, inputs, relation,
-                crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function)?);
+                crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function)?;
+            claims.record_lexical_text_phi_v1(&observation)?;
+            observed_text.push(observation);
         }
         let mut observed_reads = Vec::new();
         for source in &self.read_sources {
@@ -186,6 +200,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         state.restore_if_normal_values_v1(baseline, arms,
             exits.map(|exit| exit.is_some()), &self.slots, &builder.function_state.variable_ctx.variable_map)?;
         for point in observed { state.attach_branch_scalar_phi_v1(point)?; }
+        state.end_if_scope_bindings_v1(&self.scope_ending);
         for point in observed_text { state.attach_branch_text_phi_v1(point)?; }
         for point in observed_reads { state.attach_branch_read_phi_v1(point)?; }
         Ok(())
@@ -194,7 +209,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
 impl RawInvocationChildPortV1<'_, '_> {
     pub(super) fn if_state_observer_v1(&self, builder: &MirBuilder) -> Result<Option<Box<dyn IfFormPhysicalObserverV1>>, String> {
         let Some(state) = self.source_ledger.callable() else { return Ok(None) };
-        let slots = state.borrow().source_if_value_slots_v1(&builder.function_state.variable_ctx.variable_map)?;
+        let mut slots = state.borrow().source_if_value_slots_v1(&builder.function_state.variable_ctx.variable_map)?;
         let mut sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>> = Vec::new();
         let mut text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> = Vec::new();
         if let (Some(claims), Some(owner), Some(node)) = (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), self.current_source_site_v1()) {
@@ -221,7 +236,21 @@ impl RawInvocationChildPortV1<'_, '_> {
             let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
             read_sources.extend(claims.branch_read_flow_sources_v1(owner, &statement)?.into_iter().map(ReadBranchSourceV1::Flow));
         }
-        Ok(Some(Box::new(IfStateObserverV1 { state: Rc::clone(state), slots, sources, text_sources, read_sources,
+        let else_scope_end = self.current_source_site_v1().map(|node|
+            SourcePathV1::from_node(&node).child(SourcePathSegmentV1::IfElseBody).node());
+        let scope_ending = match (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), &else_scope_end) {
+            (Some(claims), Some(owner), Some(site)) => claims.lexical_scope_ending_bindings_v1(owner, site),
+            _ => Vec::new(),
+        };
+        let mut scope_ending_names = Vec::with_capacity(scope_ending.len());
+        for binding in &scope_ending {
+            let (index, _) = slots.iter().enumerate().find(|(_, (slot, _))| slot == binding)
+                .ok_or("If text source has no original value slot")?;
+            scope_ending_names.push(slots.remove(index).1);
+        }
+        Ok(Some(Box::new(IfStateObserverV1 {
+            state: Rc::clone(state), slots, sources, text_sources, read_sources, else_scope_end,
+            scope_ending, scope_ending_names,
             claims: self.ordinary_new_claim_ledger.clone(), pending: None, branch: None, baseline: None, arms: [None, None] })))
     }
 }

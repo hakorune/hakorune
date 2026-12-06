@@ -103,6 +103,24 @@ pub(super) fn dynamic_formal_reference(
     .then_some((binding, binding))
 }
 
+/// Lend the available read at the original argument position. Only a
+/// checked scalar carries an extra loan into the argument source request.
+fn binding_argument_read_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    locals: &PrefixLocalFlow<'_>,
+    site: &SourceExprSiteV1,
+    homes: &[LiveHomeV1],
+    local_calls: &[LocalCallObservationV1],
+) -> Option<Option<CurrentScalarReadV1>> {
+    let scalar = locals.current_scalar_read_v1(site, local_calls);
+    locals.static_text_reference(site).map(|_| ())
+        .or_else(|| locals.text_reference(site).map(|_| ()))
+        .or_else(|| locals.lexical_text_join_reference_v1(site, homes).map(|_| ()))
+        .or_else(|| entry_formal_reference(input, locals, site).map(|_| ()))
+        .or_else(|| scalar.as_ref().map(|_| ()))
+        .map(|()| scalar)
+}
+
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
@@ -126,7 +144,7 @@ pub(super) fn observe<E>(
         return Ok(());
     }
     for actual in actuals {
-        match &actual.value {
+        let read = match &actual.value {
             // A Dynamic invocation retains every operand through its ordered
             // argument-expression source, including literal i64 operands.
             // Static calls may return no expression-source loan for a literal.
@@ -137,17 +155,18 @@ pub(super) fn observe<E>(
             | BorrowedCallActualValueV1::FieldAccess
             | BorrowedCallActualValueV1::MethodCall(_)
             | BorrowedCallActualValueV1::String(_)
+            | BorrowedCallActualValueV1::BorrowedCarrier(_)
             | BorrowedCallActualValueV1::SelfRooted { .. }
-            | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) => {}
-            BorrowedCallActualValueV1::Binding(_)
-                if locals.static_text_reference(&actual.site).is_some()
-                    || locals.text_reference(&actual.site).is_some()
-                    || entry_formal_reference(input, locals, &actual.site).is_some()
-                    || locals
-                        .current_scalar_read_v1(&actual.site, local_calls)
-                        .is_some() => {}
+            | BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer | SourceScalarKind::Bool) =>
+                locals.current_scalar_read_v1(&actual.site, local_calls),
+            BorrowedCallActualValueV1::Binding(_) => {
+                let Some(read) = binding_argument_read_v1(input, locals, &actual.site, homes, local_calls) else {
+                    continue;
+                };
+                read
+            }
             _ => continue,
-        }
+        };
         let append_holder = carrier_array_append_holder(
             input,
             call_site,
@@ -155,7 +174,6 @@ pub(super) fn observe<E>(
             locals,
             port,
         )?;
-        let read = locals.current_scalar_read_v1(&actual.site, local_calls);
         let source = if let Some(holder) = append_holder.as_ref() {
             let appended = port(
                 call_site,
@@ -229,6 +247,10 @@ pub(super) fn observe<E>(
             if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
                 continue;
             }
+            // This root's reference is already fixed by the argument loan.
+            if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
+                continue;
+            }
             if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())
                 .filter(|_| loan.preserves_original_kind() && loan.dynamic_operand_contains(node.site()))
             {
@@ -254,6 +276,7 @@ pub(super) fn observe<E>(
             {
                 if locals.static_text_reference(node.site()).is_some()
                     || locals.text_reference(node.site()).is_some()
+                    || locals.lexical_text_join_reference_v1(node.site(), homes).is_some()
                 {
                     continue;
                 }
@@ -358,6 +381,7 @@ pub(super) fn observe<E>(
             &mut |site| text_reference(input, locals, site),
             &mut |site| locals.static_text_reference(site),
             &mut |site| locals.text_reference(site),
+            &mut |site| locals.lexical_text_join_reference_v1(site, homes),
             &mut |site| locals.current_scalar_read_v1(site, local_calls),
             &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
             &mut |site| {

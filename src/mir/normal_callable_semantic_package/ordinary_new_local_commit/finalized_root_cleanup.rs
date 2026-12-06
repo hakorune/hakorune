@@ -67,7 +67,7 @@ impl FinalizedRootSourceHandoffV1 {
                             source.homes(),
                         )?
                         .ok_or_else(|| freeze("root-home-end-unavailable"))?;
-                    self.ledger.adopt_loop_return_text_ends_v1(
+                    self.ledger.adopt_return_text_ends_v1(
                         owner,
                         &site.clone().into(),
                         &mut expected,
@@ -143,7 +143,7 @@ impl FinalizedRootSourceHandoffV1 {
                             source.homes(),
                         )?
                         .ok_or_else(|| freeze("root-home-end-unavailable"))?;
-                    self.ledger.adopt_loop_return_text_ends_v1(
+                    self.ledger.adopt_return_text_ends_v1(
                         owner,
                         &site.clone().into(),
                         &mut expected,

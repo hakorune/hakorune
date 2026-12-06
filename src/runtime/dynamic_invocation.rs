@@ -31,6 +31,25 @@ pub enum DynamicInvocationFailureV1 {
 #[derive(Debug, PartialEq, Eq)]
 pub struct DynamicCarrierTokenV1(NonZeroU64);
 
+/// The currently supported payloads of a caller-owned synchronous borrow.
+pub enum DynamicCarrierBorrowV1 {
+    Null,
+    Integer(i64),
+    Bool(bool),
+    Text(DynamicCarrierTextBorrowV1),
+    Unsupported,
+}
+
+/// Keep the exact StringBox alive after releasing the carrier registry lock.
+pub struct DynamicCarrierTextBorrowV1(Arc<dyn NyashBox>);
+
+impl DynamicCarrierTextBorrowV1 {
+    pub fn as_str(&self) -> &str {
+        &self.0.as_any().downcast_ref::<StringBox>()
+            .expect("carrier Text borrow was checked at admission").value
+    }
+}
+
 impl DynamicCarrierTokenV1 {
     pub fn from_raw_v1(raw: u64) -> Result<Self, DynamicInvocationFailureV1> {
         if raw & CARRIER_TOKEN_BRAND == 0 {
@@ -43,6 +62,20 @@ impl DynamicCarrierTokenV1 {
 
     pub const fn raw_v1(&self) -> u64 {
         self.0.get()
+    }
+
+    /// Read the live caller-owned carrier without transferring its End obligation.
+    pub fn borrow_sync_v1(&self) -> Result<DynamicCarrierBorrowV1, DynamicInvocationFailureV1> {
+        use DynamicCarrierBorrowV1 as Borrow;
+        self.with_payload_v1(|payload| match payload {
+            CarrierPayloadV1::Null => Borrow::Null,
+            CarrierPayloadV1::Integer(value) => Borrow::Integer(*value),
+            CarrierPayloadV1::Bool(value) => Borrow::Bool(*value),
+            CarrierPayloadV1::Object(value) if value.as_any().is::<StringBox>() => {
+                Borrow::Text(DynamicCarrierTextBorrowV1(Arc::clone(value)))
+            }
+            CarrierPayloadV1::Object(_) | CarrierPayloadV1::Weak(_) => Borrow::Unsupported,
+        })
     }
 
     /// Read an integer payload for a separately admitted Dynamic operator.
@@ -73,14 +106,10 @@ impl DynamicCarrierTokenV1 {
     /// Copy an exact StringBox payload while borrowing the carrier. The token
     /// remains live and keeps its caller-owned End obligation.
     pub fn text_snapshot_v1(&self) -> Result<String, DynamicInvocationFailureV1> {
-        let CarrierPayloadV1::Object(value) = self.snapshot_v1()? else {
+        let DynamicCarrierBorrowV1::Text(value) = self.borrow_sync_v1()? else {
             return Err(DynamicInvocationFailureV1::ArgumentTypeMismatch);
         };
-        value
-            .as_any()
-            .downcast_ref::<StringBox>()
-            .map(|string| string.value.clone())
-            .ok_or(DynamicInvocationFailureV1::ArgumentTypeMismatch)
+        Ok(value.as_str().to_owned())
     }
 
     /// Borrow this carrier with the language's `String + Dynamic` display

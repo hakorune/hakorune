@@ -46,7 +46,10 @@ struct OriginalCallSeedsV1 {
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) struct OriginalFormalSeedProductV1 {
     pub(super) original_uses: Option<BTreeMap<FunctionOwnerIdV1, Rc<OriginalFormalUseSourceV1>>>,
-    original_use_owners: BTreeSet<FunctionOwnerIdV1>,
+    pub(super) original_use_owners: BTreeSet<FunctionOwnerIdV1>,
+    /// Conditional caller-side checks owed by a complete original static
+    /// input cohort. These are entry requirements, not actual value classes.
+    pub(super) carrier_inputs: BTreeMap<BindingRefV1, bool>,
     rows: Box<[OriginalCallSeedsV1]>,
     owners: BTreeSet<FunctionOwnerIdV1>,
     source_owners: BTreeSet<FunctionOwnerIdV1>,
@@ -769,44 +772,5 @@ impl PreparedBorrowedFormalIngressV1 {
             return Ok(Some(source));
         }
         Ok(None)
-    }
-}
-
-impl PreparedBorrowedFormalIngressV1 {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_formal_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> Result<&Rc<OriginalFormalUseSourceV1>, String> {
-        if !self.corroborated_original_v1() {
-            return Err(freeze("borrowed-use/original-census-drift"));
-        }
-        let originals = self
-            .original_formal_seeds
-            .original_uses
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-use/original-source-unjoined"))?;
-        if originals.keys().copied().collect::<BTreeSet<_>>()
-            != self.original_formal_seeds.original_use_owners
-            || !self
-                .source_incoming
-                .source_registered_owners_v1()
-                .contains(&owner)
-        {
-            return Err(freeze("borrowed-use/original-owner-coverage"));
-        }
-        originals
-            .get(&owner)
-            .ok_or_else(|| freeze("borrowed-use/original-owner-missing"))
-    }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_formal_read_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &SourceExprSiteV1,
-        binding: BindingRefV1,
-        formal: BindingRefV1,
-    ) -> Result<OriginalFormalReadLoanV1, String> {
-        self.original_formal_uses_v1(owner)?
-            .lend_read(site, binding, formal)
-            .ok_or_else(|| freeze("borrowed-use/original-read-unproved"))
     }
 }

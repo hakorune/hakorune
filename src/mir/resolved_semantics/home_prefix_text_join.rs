@@ -7,39 +7,38 @@ impl<'source> PrefixLocalFlow<'source> {
     ) -> Option<std::rc::Rc<BranchNormalTextSourceV1>> {
         let debug = crate::config::env::builder_debug_enabled();
         let flow = self.input.function().expression_source().value_flow()?;
-        if flow.owner() != self.input.owner() || other.input.owner() != self.input.owner() {
+        if other.input.owner() != self.input.owner() {
             return None;
         }
-        let Some((value, incoming)) = flow.branch_join(site, binding) else {
-            if debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=source-join-missing", self.input.owner()); }
-            return None;
-        };
-        let [(then_edge, then_value), (else_edge, else_value)] = incoming else {
-            if debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=two-normal-arms-missing arms={incoming:?}", self.input.owner()); }
-            return None;
-        };
-        use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
-        if !matches!((then_edge, else_edge), (Edge::ThenNormal, Edge::ElseNormal)) {
-            if debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=arm-order-mismatch arms={then_edge:?}/{else_edge:?}", self.input.owner()); }
-            return None;
-        }
-        let Some(then_producer) = self.branch_text_producer_v1(binding, *then_value, flow) else {
-            if debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=then-producer-missing local={}", self.input.owner(), stored_local_kind(self.locals.get(&binding))); }
-            return None;
-        };
-        let Some(else_producer) = other.branch_text_producer_v1(binding, *else_value, flow) else {
-            if debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=else-producer-missing local={}", self.input.owner(), stored_local_kind(other.locals.get(&binding))); }
-            return None;
-        };
-        let result = BranchNormalTextSourceV1::new(
-            std::sync::Arc::clone(flow), value, binding, site.clone(),
-            Box::new([
-                (then_edge.clone(), *then_value, then_producer),
-                (else_edge.clone(), *else_value, else_producer),
-            ]),
+        use super::source_loop::TextBranchJoinFailureV1 as Failure;
+        let joined = BranchNormalTextSourceV1::prepare(
+            flow, self.input.owner(), binding, site,
+            |value| self.branch_text_producer_v1(binding, value, flow),
+            |value| other.branch_text_producer_v1(binding, value, flow),
         );
-        if result.is_none() && debug { eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop=source-witness-mismatch", self.input.owner()); }
-        result
+        if debug {
+            let stop = match &joined {
+                Ok(_) | Err(Failure::Owner) => return joined.ok(),
+                Err(Failure::Missing) => "source-join-missing".into(),
+                Err(Failure::Arms(arms)) => format!("two-normal-arms-missing arms={arms:?}"),
+                Err(Failure::Order(then_edge, else_edge)) => format!("arm-order-mismatch arms={then_edge:?}/{else_edge:?}"),
+                Err(Failure::ThenProducer) => format!("then-producer-missing local={}", stored_local_kind(self.locals.get(&binding))),
+                Err(Failure::ElseProducer) => format!("else-producer-missing local={}", stored_local_kind(other.locals.get(&binding))),
+                Err(Failure::Witness) => "source-witness-mismatch".into(),
+            };
+            eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} site={site:?} stop={stop}", self.input.owner());
+        }
+        joined.ok()
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_joins_v1(
+        &self, site: &SourceStmtSiteV1,
+    ) -> Vec<std::rc::Rc<BranchNormalTextSourceV1>> {
+        if self.source_loop.is_some() { return Vec::new(); }
+        self.locals.values().filter_map(|local| match local {
+            StoredLocal::TextBranch { source } if source.site() == site => Some(source.clone()),
+            _ => None,
+        }).collect()
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_producer_v1(

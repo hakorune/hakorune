@@ -90,9 +90,13 @@ static void lv4_string_alloca(FILE* f, yyjson_val* op, uint32_t b) {
   if (args) {
     if (lv4_is(op, "result", "text") || lv4_is(op, "result", "nullable_text"))
       fprintf(f, "  %%strout%u = alloca %%nyrt.string.owned, align 8\n", b);
-    for (size_t i = 0; i < yyjson_arr_size(args); i++)
-      if (lv4_is(yyjson_arr_get(args, i), "kind", "borrowed_text"))
+    for (size_t i = 0; i < yyjson_arr_size(args); i++) {
+      yyjson_val* arg = yyjson_arr_get(args, i);
+      if (lv4_is(arg, "kind", "borrowed_text"))
         fprintf(f, "  %%strarg%u_%zu = alloca %%nyrt.string.operand, align 8\n", b, i);
+      else if (lv4_is(arg, "kind", "borrowed_carrier"))
+        lv4_call_borrow_alloca(f, b, i);
+    }
     return;
   }
   if (hako_physical_map_field_text_access(op) || hako_physical_array_text_append(op)) {
@@ -161,17 +165,21 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
         "  %%strvalid%s = and i1 %%strtag%s, %%straddress%s\n"
         "  br i1 %%strvalid%s, label %%strborrow%s, label %%invalid\nstrborrow%s:\n"
         "  %%strptr%s = inttoptr i64 %%v%u to ptr\n"
-        "  %%strkind%s = load i32, ptr %%strptr%s, align 8\n"
+        "  %%strkind%s = load i32, ptr %%strptr%s, align 8\n",
+        name,value, name,value, name,value, name,name,
+        name,name,name, name,name,name,
+        name,name,name, name,value, name,name);
+    fprintf(f,
         "  %%strstatic%s = icmp eq i32 %%strkind%s, 1\n"
         "  %%strowned%s = icmp eq i32 %%strkind%s, 2\n"
-        "  %%strtext%s = or i1 %%strstatic%s, %%strowned%s\n"
+        "  %%strcarrier%s = icmp eq i32 %%strkind%s, 5\n"
+        "  %%strdirect%s = or i1 %%strstatic%s, %%strowned%s\n"
+        "  %%strtext%s = or i1 %%strdirect%s, %%strcarrier%s\n",
+        name,name, name,name, name,name, name,name,name, name,name,name);
+    fprintf(f,
         "  br i1 %%strtext%s, label %%struse%s, label %%invalid\nstruse%s:\n"
         "  %%strview%s = load %%nyrt.string.operand, ptr %%strptr%s, align 8\n"
         "  store %%nyrt.string.operand %%strview%s, ptr %%strarg%s, align 8\n",
-        name,value, name,value, name,value, name,name,
-        name,name,name, name,name,name,
-        name,name,name, name,value, name,name,
-        name,name, name,name, name,name,name,
         name,name,name, name,name, name,name);
     if (dynamic) fprintf(f, "  br label %%str_dynamic_ready%s\nstr_dynamic_ready%s:\n", name,name);
     return;

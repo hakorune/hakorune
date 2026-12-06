@@ -2,50 +2,7 @@
 use super::*;
 use std::rc::Rc;
 
-/// A computed actual keeps its original argument-purpose frame. Equality is
-/// identity of that qualification, never structural equality of a rebuilt plan.
-#[derive(Debug, Clone)]
-pub(crate) struct BorrowedExpressionActualSourceV1 {
-    frame: std::rc::Rc<
-        crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-    >,
-}
-impl PartialEq for BorrowedExpressionActualSourceV1 {
-    fn eq(&self, other: &Self) -> bool {
-        std::rc::Rc::ptr_eq(&self.frame, &other.frame)
-    }
-}
-impl Eq for BorrowedExpressionActualSourceV1 {}
-impl BorrowedExpressionActualSourceV1 {
-    pub(super) fn from_frame(
-        frame: std::rc::Rc<
-            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-        >,
-    ) -> Result<Self, String> {
-        use crate::mir::resolved_value_profile::{
-            expression_class::ExpressionValueClassV1 as Class,
-            expression_projection::ExpressionLeafClassV1 as Leaf,
-        };
-        let result_class = if frame.is_i64() {
-            Class::I64
-        } else if frame.is_dynamic_carrier_append_v1() {
-            Class::Dynamic
-        } else {
-            Class::String
-        };
-        if frame.evaluation().root_class() != Leaf::Value(result_class) {
-            return Err(freeze("borrowed-expression/source-result"));
-        }
-        Ok(Self { frame })
-    }
-    pub(crate) fn frame(
-        &self,
-    ) -> &std::rc::Rc<
-        crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-    > {
-        &self.frame
-    }
-}
+use super::argument_source::BorrowedExpressionActualSourceV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BorrowedFormalActualSourceV1 {
@@ -151,6 +108,7 @@ pub(super) enum StaticArgumentTransportV1 {
     I64,
     TaggedBorrow,
     CheckedTaggedBorrow,
+    BorrowedCarrier,
     Unproved,
 }
 
@@ -303,6 +261,20 @@ impl PreparedBorrowedCallActualsV1 {
             _ => None,
         }
     }
+    /// The exact completed source argument permits the ordinary result reader.
+    pub(super) fn has_qualified_carrier_argument_v1(
+        &self,
+        original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
+    ) -> bool {
+        self.source_static_snapshot_v1().is_some_and(|snapshot| {
+            matches!(&snapshot.phase, BorrowedCallActualEvidencePhaseV1::SourceStatic(identity)
+                if Rc::ptr_eq(&identity.source, original)
+                    && identity.argument_sources.values().any(|argument|
+                    matches!(argument, model::ArgumentExpressionV1::Qualified(frame)
+                        if frame.is_borrowed_carrier_v1())))
+        })
+    }
+
     /// Dispatch selection only. The source projection still validates the whole
     /// original tuple; this never grants executable actuals or Home completion.
     pub(in crate::mir::normal_callable_semantic_package) fn has_qualified_static_argument_source_v1(
@@ -760,6 +732,14 @@ pub(super) fn validate_computed_actual_source_v1(
                 || !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
             {
                 return Err(freeze("borrowed-actual/expression-source-drift"));
+            }
+            if let BorrowedCallActualValueV1::BorrowedCarrier(original) = &actual.value {
+                if !frame.is_borrowed_carrier_v1()
+                    || !frame.source_loan().borrowed_carrier_v1()
+                        .is_some_and(|retained| Rc::ptr_eq(retained, original))
+                {
+                    return Err(freeze("borrowed-actual/expression-source-drift"));
+                }
             }
             if let BorrowedCallActualValueV1::String(value) = &actual.value {
                 use crate::mir::resolved_value_profile::{

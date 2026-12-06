@@ -1,0 +1,13 @@
+static box Source {
+  get(n: i64) {
+    if n < 0 { return null }
+    return "ab"
+  }
+}
+static box Main {
+  main() {
+    local value = Source.get(1)
+    local text = "" + value
+    return text.length()
+  }
+}

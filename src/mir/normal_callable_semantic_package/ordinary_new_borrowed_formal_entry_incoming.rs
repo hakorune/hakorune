@@ -22,6 +22,78 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(self.original_static_input_use_source_v1(site)?.map(BorrowedIncomingSourceV1::Static))
     }
 
+    /// Cover the original receiver on a separately verified Dynamic call, or
+    /// retain the existing scalar call proof. Other reads still owe a frame.
+    pub(super) fn cover_nonstatic_input_call_reads_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
+        uses: &super::super::borrowed_formal_uses::OriginalFormalUseSourceV1,
+        origins: &BTreeMap<BindingRefV1, BindingRefV1>,
+        checked_join_reads: &BTreeSet<(SourceExprSiteV1, BindingRefV1)>,
+        covered: &mut BTreeSet<(SourceExprSiteV1, BindingRefV1)>,
+    ) -> Result<bool, String> {
+        use crate::mir::resolved_semantics::ResolvedLexicalRefV1;
+        if let Some(loan) = observation.dynamic_invocation_source_v1() {
+            let target = loan.target();
+            let site = observation.site();
+            let receiver = target.receiver_binding();
+            let receiver_site = target.receiver_site();
+            let retained = self.source_dynamic_member_call_v1(owner, site.site())
+                .map_err(freeze)?;
+            if self.local_call_for_owner(owner, site.site()) != Some(observation)
+                || retained.as_ref() != Some(target)
+                || observation.dynamic_invocation_result_lifecycle_v1().is_none()
+                || observation.arguments().len() != loan.argument_sites().len()
+                || origins.get(&receiver) != Some(&target.dynamic_origin())
+                || !uses.reads().any(|(read, reference)| read == receiver_site
+                    && *reference == ResolvedLexicalRefV1::Local(receiver))
+                || !uses.reads().filter(|(read, _)| read.node().segments().starts_with(site.site().node().segments()))
+                    .all(|(read, reference)| matches!(reference, ResolvedLexicalRefV1::Local(binding)
+                        if (read == receiver_site && *binding == receiver)
+                            || covered.contains(&(read.clone(), *binding))))
+            {
+                return Ok(false);
+            }
+            covered.insert((receiver_site.clone(), receiver));
+            return Ok(true);
+        }
+
+        // An exact scalar call can have no borrowed-input row. Its
+        // original evaluation has already covered the checked join
+        // operand and must account for every read under this call.
+        let path = observation.site().site().node().segments();
+        if self.local_call_for_owner(owner, observation.site().site())
+            == Some(observation)
+            && observation.result_source().is_some_and(|result| {
+                result.call_site() == observation.site()
+                    && result.argument_sites().len() == observation.arguments().len()
+                    && result.argument_sites().iter().zip(observation.arguments()).enumerate()
+                        .any(|(ordinal, (site, argument))| {
+                            use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1 as Argument;
+                            checked_join_reads.iter().any(|(read, binding)| {
+                                read == site && match argument {
+                                    Argument::Scalar(original) => original == binding,
+                                    Argument::Expression { ordinal: original_ordinal, site: original } =>
+                                        *original_ordinal as usize == ordinal && original == site,
+                                    _ => false,
+                                }
+                            })
+                        })
+            })
+            && uses
+                .reads()
+                .filter(|(site, _)| site.node().segments().starts_with(path))
+                .all(|(site, reference)| {
+                    matches!(reference, ResolvedLexicalRefV1::Local(binding)
+                    if covered.contains(&(site.clone(), *binding)))
+                })
+        {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
     /// These uses already have their own checked source owners. Binding
     /// lineage is rechecked against the exact entry, not a scalar domain.
     pub(super) fn checked_entry_source_reads_v1(

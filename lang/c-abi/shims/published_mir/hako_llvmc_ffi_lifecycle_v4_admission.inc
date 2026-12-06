@@ -199,6 +199,12 @@ static int lv4_null_lane_present(hako_lv4_function_index* fn) {
   return 0;
 }
 
+/* The exact value must still be a caller-owned carrier on this edge. */
+static int lv4_dynamic_carrier_live(const hako_lv4_value* value, const hako_lv4_state* state) {
+  return value && value->kind == LV4_DYNAMIC_CARRIER && value->origin >= 0 &&
+      state[value->origin] == LV4_DYNAMIC_CARRIER_LIVE;
+}
+
 static int lv4_dynamic_operand_live(hako_lv4_function_index* fn, yyjson_val* operand,
     const hako_lv4_state* state);
 

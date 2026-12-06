@@ -1,0 +1,8 @@
+static box Main {
+  get(index: i64) { if index <= 0 { return null }; return "abc" }
+  inc(k) { return k + 1 }
+  main() {
+    local value = me.get(0)
+    return me.inc(value)
+  }
+}

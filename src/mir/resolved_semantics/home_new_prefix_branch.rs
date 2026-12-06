@@ -202,6 +202,7 @@ fn subtree_has_map_literal(
 pub(super) fn observe_if_statement<'a, E>(
     input: ResolvedFunctionLoweringInputV1<'a>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
+    closing_scope: Option<crate::mir::resolved_semantics::ScopeId>,
     exit_sites: &BTreeSet<SourceStmtSiteV1>,
     selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     result_sites: &BTreeSet<OwnedExprSiteV1>,
@@ -501,7 +502,15 @@ pub(super) fn observe_if_statement<'a, E>(
             terminated: false,
         }
     };
-    let then_path = walk_branch(
+    let tail_retirement = closing_scope.filter(|_| prefix_known && !else_expected)
+        .and_then(|scope| locals.tail_text_retirement_v1(scope, &then_body, homes));
+    let mut then_entry = fork(
+        locals, homes, covered_statements, selected_seen, path_calls, unavailable,
+        nullable_guard.filter(|(_, operator)| matches!(operator, ResolvedBinaryOperatorV1::NotEqual))
+            .map(|(binding, _)| binding),
+    );
+    then_entry.locals.tail_text_retirement = tail_retirement.clone();
+    let mut then_path = walk_branch(
         input,
         &then_body,
         exit_sites,
@@ -514,17 +523,7 @@ pub(super) fn observe_if_statement<'a, E>(
         terminal_relations,
         argument_observations,
         result_prefixes,
-        fork(
-            locals,
-            homes,
-            covered_statements,
-            selected_seen,
-            path_calls,
-            unavailable,
-            nullable_guard
-                .filter(|(_, operator)| matches!(operator, ResolvedBinaryOperatorV1::NotEqual))
-                .map(|(binding, _)| binding),
-        ),
+        then_entry,
         map_compatible,
         terminal_call,
         local_call_route,
@@ -534,7 +533,7 @@ pub(super) fn observe_if_statement<'a, E>(
         loop_prestate,
         object_return,
     )?;
-    let else_path = match else_body {
+    let mut else_path = match else_body {
         Ok(else_body) => walk_branch(
             input,
             &else_body,
@@ -579,6 +578,18 @@ pub(super) fn observe_if_statement<'a, E>(
         ),
     };
 
+    then_path.locals.tail_text_retirement = None;
+    if let Some(retirement) = tail_retirement {
+        let applied = !then_path.terminated && then_path.unavailable.is_none()
+            && then_path.homes.last().is_some_and(|home| matches!(home, LiveHomeV1::Text(current)
+                if current.binding() == retirement.target
+                    && current.source().root().statement() == &retirement.assignment));
+        if applied && !else_path.locals.close_tail_text_other_arm_v1(
+            statement.site(), &retirement, &mut else_path.homes,
+        ) {
+            else_path.unavailable.get_or_insert(HomePrefixUnavailableV1::LexicalCarrierEndUnproved);
+        }
+    }
     let both_paths_available = then_path.unavailable.is_none() && else_path.unavailable.is_none();
     if !both_paths_available && crate::config::env::builder_debug_enabled() {
         eprintln!(
@@ -624,11 +635,26 @@ pub(super) fn observe_if_statement<'a, E>(
         } else {
             // Ordered intersection (S3b-R3): a Home survives the join only when both
             // fall-through paths still hold it, in the shared order.
-            let joined = HomesV1::join(&then_path.homes, &else_path.homes);
+            let matched_homes = HomesV1::join(&then_path.homes, &else_path.homes);
             let mut join_locals = then_path.locals.clone();
-            let divergent = then_path.homes != joined
-                || else_path.homes != joined
-                || !join_locals.join_branch_at(&else_path.locals, Some(statement.site()));
+            let same_homes = then_path.homes == matched_homes && else_path.homes == matched_homes;
+            let locals_match = join_locals.join_branch_at(&else_path.locals, Some(statement.site()));
+            let text_joins = join_locals.lexical_text_joins_v1(statement.site());
+            let joined = if locals_match && both_paths_available
+                && (!text_joins.is_empty() || !then_path.homes.text_ends_v1().is_empty()
+                    || !else_path.homes.text_ends_v1().is_empty())
+            {
+                HomesV1::join_text_v1(&then_path.homes, &else_path.homes, &text_joins)
+            } else if same_homes && locals_match {
+                Some(matched_homes.clone())
+            } else {
+                None
+            };
+            let divergent = joined.is_none();
+            let joined = joined.unwrap_or(matched_homes);
+            if divergent && !same_homes {
+                join_locals = then_path.locals.clone();
+            }
             let mut join_covered = covered_statements.clone();
             for site in then_path.covered[base_covered..]
                 .iter()

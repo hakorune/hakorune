@@ -333,7 +333,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                         map_compatible,
                     )? {
                         Ok((map, remaining)) => {
-                            homes.commit(remaining);
+                            homes.retain_live_homes_v1(&remaining);
                             relation =
                                 Some(TerminalRelationV1::Value(TerminalValueReturnV1::issue(
                                     input.owner(),
@@ -392,7 +392,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                 map_compatible,
                             )? {
                                 Ok((map, remaining)) => {
-                                    homes.commit(remaining);
+                                    homes.retain_live_homes_v1(&remaining);
                                     maps.push(map_flow::MapHomeObservation::Complete(map));
                                 }
                                 Err(issue) => {

@@ -318,13 +318,17 @@ impl PreparedBorrowedFormalIngressV1 {
             .collect();
         let has_dynamic_points =
             !tagged_dynamic_formals.is_empty() && !tagged_dynamic_points.is_empty();
-        (!signed_i64_formals.is_empty() || has_dynamic_points).then(|| {
+        let checked_i64_inputs: BTreeSet<_> = product.carrier_inputs.iter()
+            .filter_map(|(formal, checked)| (*checked && formal.owner() == owner).then_some(*formal))
+            .collect();
+        (!signed_i64_formals.is_empty() || !checked_i64_inputs.is_empty() || has_dynamic_points).then(|| {
             std::rc::Rc::new(SourceValueClassFactsV1::new(
                 owner,
                 flow,
                 tagged_dynamic_formals,
                 tagged_dynamic_points,
                 signed_i64_formals,
+                checked_i64_inputs,
             ))
         })
     }

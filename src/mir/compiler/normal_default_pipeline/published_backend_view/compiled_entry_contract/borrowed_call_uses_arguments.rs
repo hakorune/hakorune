@@ -223,11 +223,13 @@ impl BorrowedCallUses {
                 op: crate::mir::CompareOp::DynamicScalarEquality { .. }, ..
             }))
         });
-        if state.finite_input || has_dynamic_equality {
+        let checked_carrier_entry = state.domains.values().any(|domain| domain.caller_integer_check());
+        let signed_operations = state.finite_input || checked_carrier_entry;
+        if signed_operations || has_dynamic_equality {
             let mut scalar_copies: Vec<_> = state.copies.values().filter_map(|(binding, coordinate)|
                 coordinate.map(|coordinate| (binding.clone(), coordinate))).collect();
             source.with_finished_bool_bindings_v1(owner, function, |coordinate, instruction| {
-                if state.finite_input && state.finite_scalar_bindings.insert(coordinate, instruction.clone())
+                if signed_operations && state.finite_scalar_bindings.insert(coordinate, instruction.clone())
                     .is_some_and(|previous| previous != instruction) {
                     return Err(fault("borrowed-use/coordinate-duplicate"));
                 }
@@ -236,8 +238,8 @@ impl BorrowedCallUses {
                 }
                 Ok(())
             })?;
-            if state.finite_input {
-                source.with_finished_scalar_bindings_v1(owner, function, |original, coordinate| {
+            if signed_operations {
+                source.with_finished_scalar_bindings_v1(owner, function, checked_carrier_entry, |original, coordinate| {
                     if state.finite_scalar_bindings.insert(coordinate, original.1.clone())
                         .is_some_and(|previous| previous != original.1) {
                         return Err(fault("borrowed-use/coordinate-duplicate"));
@@ -334,8 +336,10 @@ impl BorrowedCallUses {
             match (&actual.source, operand) {
                 (BorrowedFormalActualSourceV1::Expression(source), crate::mir::instruction::StringInvokeOperand::NormalInteger(_))
                     if source.frame().is_i64() => continue,
+                (BorrowedFormalActualSourceV1::Expression(source), crate::mir::instruction::StringInvokeOperand::DynamicCarrier(_))
+                    if source.frame().is_borrowed_carrier_v1() => continue,
                 (BorrowedFormalActualSourceV1::Expression(source), crate::mir::instruction::StringInvokeOperand::OwnedString(_))
-                    if !source.frame().is_i64() => {},
+                    if !source.frame().is_i64() && !source.frame().is_borrowed_carrier_v1() => {},
                 _ => return Err(fault("borrowed-text/operand-correspondence")),
             }
             if state.read_operands.insert((coordinate.0, coordinate.1, *ordinal as usize), operand.clone()).is_some() {

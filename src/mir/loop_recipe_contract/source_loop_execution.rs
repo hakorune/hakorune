@@ -369,30 +369,26 @@ fn branch_text_carrier_join(
     then_state: &SourceLoopTextCarrierStateV2,
     else_state: &SourceLoopTextCarrierStateV2,
 ) -> Result<SourceLoopTextCarrierStateV2, String> {
-    use crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1;
+    use crate::mir::resolved_semantics::home_new_prefix::{
+        BranchNormalTextSourceV1, TextBranchJoinFailureV1 as Failure,
+    };
     if !Rc::ptr_eq(&then_state.basis, &else_state.basis)
         || then_state.basis.binding() != binding {
         return Err(reject("execution-text-branch-basis"));
     }
     let flow = input.function().expression_source().value_flow()
         .ok_or_else(|| reject("execution-text-branch-flow"))?;
-    if flow.owner() != input.owner() {
-        return Err(reject("execution-text-branch-owner"));
-    }
-    let (value, incoming) = flow.branch_join(site, binding)
-        .ok_or_else(|| reject("execution-text-branch-source"))?;
-    let [(then_edge, then_value), (else_edge, else_value)] = incoming else {
-        return Err(reject("execution-text-branch-arms"));
-    };
-    if !matches!((then_edge, else_edge), (Edge::ThenNormal, Edge::ElseNormal)) {
-        return Err(reject("execution-text-branch-order"));
-    }
-    let joined = BranchNormalTextSourceV1::new(
-        std::sync::Arc::clone(flow), value, binding, site.clone(), Box::new([
-            (then_edge.clone(), *then_value, then_state.producer.clone()),
-            (else_edge.clone(), *else_value, else_state.producer.clone()),
-        ]),
-    ).ok_or_else(|| reject("execution-text-branch-producer"))?;
+    let joined = BranchNormalTextSourceV1::prepare(
+        flow, input.owner(), binding, site,
+        |_| Some(then_state.producer.clone()),
+        |_| Some(else_state.producer.clone()),
+    ).map_err(|error| reject(match error {
+        Failure::Owner => "execution-text-branch-owner",
+        Failure::Missing => "execution-text-branch-source",
+        Failure::Arms(_) => "execution-text-branch-arms",
+        Failure::Order(_, _) => "execution-text-branch-order",
+        Failure::ThenProducer | Failure::ElseProducer | Failure::Witness => "execution-text-branch-producer",
+    }))?;
     Ok(SourceLoopTextCarrierStateV2 {
         basis: Rc::clone(&then_state.basis),
         producer: TextProducer::BranchNormal(joined),

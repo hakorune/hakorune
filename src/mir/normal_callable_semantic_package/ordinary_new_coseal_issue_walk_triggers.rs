@@ -259,6 +259,8 @@ pub(super) fn has_original_borrowed_walk_v1(
             || take_entry
             || local
             || unit
+            || catalog.for_owner(owner).any(|contract| contract.parameters.iter()
+                .any(|formal| source.requires_carrier_integer_check_v1(formal.binding)))
             || source.requires_named_array_holder_walk_v1(owner)
             || source.borrowed_formal_return_target_v1(owner)
     })
@@ -417,7 +419,7 @@ pub(super) fn text_completion_order_v1<'a>(
         }
         let required = batch
             .with_lowering_input(callee.batch_slot(), |input| {
-                source.requires_text_return_walk_v1(input, results)
+                source.requires_text_return_walk_v1(input, results, None)
             })
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
         if (required || original.carries_owned_dynamic_result_v1()) && caller.batch_slot() != callee.batch_slot() {
