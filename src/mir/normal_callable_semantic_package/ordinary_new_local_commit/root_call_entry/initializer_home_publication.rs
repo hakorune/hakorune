@@ -254,10 +254,6 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
-        use crate::mir::instruction::StringInvokeOperation as Op;
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            SourceLoopTextProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer,
-        };
         let basis = frame
             .text_loop_carrier_v1()
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
@@ -278,43 +274,12 @@ impl OrdinaryNewClaimLedgerV1 {
             function,
             finishing,
         )?;
-        let old = match before {
-            Producer::Header(original) if Rc::ptr_eq(original, basis) => {
-                if !matches!(
-                    basis.entry_producer(),
-                    ValueProducer::Text(Producer::Static { .. })
-                ) {
-                    return Err(freeze("rebind-expression/old-text-end"));
-                }
-                InvokeOperation::String(Op::EndIfOwned {
-                    value: read.loan_text_join_v1(before)?.value(),
-                })
-            }
-            Producer::Residence(acquisition) => {
-                let operations = self.prior_home_unwind_for(&[
-                    crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Text(
-                        acquisition.clone(),
-                    ),
-                ])?;
-                let [old] = operations.as_slice() else {
-                    return Err(freeze("rebind-expression/old-text-end"));
-                };
-                let HomeCleanupActionV1::Invoke(old @ InvokeOperation::String(Op::End { .. })) =
-                    old
-                else {
-                    return Err(freeze("rebind-expression/old-text-end"));
-                };
-                old.clone()
-            }
-            Producer::BranchNormal(source)
-                if source.is_owned_residence_tree_v1()
-                    || source.is_loop_header_or_owned_residence_tree_v1(basis) =>
-            {
-                let value = read.loan_text_branch_v1(before)?.relation().values().0;
-                InvokeOperation::String(Op::EndIfOwned { value })
-            }
-            _ => return Err(freeze("rebind-expression/old-text-end")),
-        };
+        let reason = "rebind-expression/old-text-end";
+        if !before.permits_rebind_end_v1(basis) {
+            return Err(freeze(reason));
+        }
+        let old = self.project_loop_text_end_v1(read, before, reason, reason)?
+            .ok_or_else(|| freeze(reason))?;
         if unwind
             .iter()
             .filter(|operation| **operation == HomeCleanupActionV1::from(old.clone()))
@@ -411,6 +376,35 @@ impl OrdinaryNewClaimLedgerV1 {
         )
     }
 
+    /// Project the source carrier onto the already observed physical value.
+    pub(in crate::mir) fn project_loop_text_end_v1(
+        &self,
+        read: &crate::mir::builder::BindingValueObservationV2,
+        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
+        unsupported: &str,
+        missing_residence: &str,
+    ) -> Result<Option<crate::mir::instruction::InvokeOperation>, String> {
+        use crate::mir::instruction::{InvokeOperation, StringInvokeOperation as Op};
+        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Producer};
+
+        let operation = match producer {
+            Producer::Static { .. } => return Ok(None),
+            Producer::Header(_) => InvokeOperation::String(Op::EndIfOwned {
+                value: read.loan_text_join_v1(producer)?.value(),
+            }),
+            Producer::BranchNormal(_) => read.loan_text_branch_v1(producer)?.end_operation_v1(),
+            Producer::Residence(acquisition) => {
+                let unwind = self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
+                let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(Op::End { .. }))] =
+                    unwind.as_slice()
+                else { return Err(freeze(missing_residence)); };
+                end.clone()
+            }
+            Producer::After { .. } => return Err(freeze(unsupported)),
+        };
+        Ok(Some(operation))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn loop_expression_text_unwind_v2(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
@@ -420,10 +414,6 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        use crate::mir::instruction::StringInvokeOperation as Op;
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            LiveHomeV1, SourceLoopTextProducerV1 as Producer,
-        };
         context.require_ledger(self)?;
         context.require_original_source_loop_v2(product)?;
         if !product.owns_expression_v2(frame.source()) {
@@ -439,26 +429,12 @@ impl OrdinaryNewClaimLedgerV1 {
         for ((binding, producer), read) in sources.iter().zip(reads) {
             super::expression_projection::ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
                 *binding, producer, read, context, function, finishing)?;
-            let end = match producer {
-                Producer::Static { .. } => continue,
-                Producer::Header(_) => InvokeOperation::String(Op::EndIfOwned {
-                    value: read.loan_text_join_v1(producer)?.value(),
-                }),
-                Producer::Residence(acquisition) => {
-                    let operations =
-                        self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                    let [HomeCleanupActionV1::Invoke(end)] = operations.as_slice() else {
-                        return Err(freeze("rebind-expression/old-text-end"));
-                    };
-                    end.clone()
-                }
-                Producer::BranchNormal(_) => InvokeOperation::String(Op::EndIfOwned {
-                    value: read.loan_text_branch_v1(producer)?.relation().values().0,
-                }),
-                _ => return Err(freeze("source-loop/text-point-binding")),
-            };
-            unwind = self
-                .loop_text_unwind_with_end_v2(frame, product, *binding, producer, &end, &unwind)?;
+            if let Some(end) = self.project_loop_text_end_v1(
+                read, producer, "source-loop/text-point-binding", "rebind-expression/old-text-end",
+            )? {
+                unwind = self
+                    .loop_text_unwind_with_end_v2(frame, product, *binding, producer, &end, &unwind)?;
+            }
         }
         Ok(unwind)
     }

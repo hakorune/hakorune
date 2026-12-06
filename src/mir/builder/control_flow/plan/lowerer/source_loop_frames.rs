@@ -213,34 +213,16 @@ fn text_carrier_ends(
     carriers: Vec<(crate::mir::resolved_semantics::BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1)>,
     homes: &[crate::mir::resolved_semantics::BindingRefV1],
 ) -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, crate::mir::instruction::InvokeOperation)>, String> {
-    use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer};
-    use crate::mir::instruction::{InvokeOperation, StringInvokeOperation as Op};
     let mut ends = Vec::new();
     for (binding, producer) in carriers {
         let read = state.observe_binding_value_v2(binding).map_err(|error| error.to_string())?;
-        let end = match &producer {
-            Producer::Static { .. } => continue,
-            Producer::Header(basis) => match basis.entry_producer() {
-                ValueProducer::Text(Producer::Static { .. }) =>
-                    InvokeOperation::String(Op::EndIfOwned { value: read.loan_text_join_v1(&producer)?.value() }),
-                _ => continue,
-            },
-            Producer::Residence(acquisition) if !homes.contains(&binding) => {
-                let operations =
-                    claims.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                let [crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::Invoke(end)] =
-                    operations.as_slice()
-                else {
-                    return Err(freeze("loop-text-carrier/end"));
-                };
-                end.clone()
+        if producer.needs_port_end_v1(homes.contains(&binding)) {
+            if let Some(end) = claims.project_loop_text_end_v1(
+                &read, &producer, "loop-text-carrier/producer", "loop-text-carrier/end",
+            )? {
+                ends.push((binding, end));
             }
-            Producer::Residence(_) => continue,
-            Producer::BranchNormal(_) =>
-                read.loan_text_branch_v1(&producer)?.end_operation_v1(),
-            _ => return Err(freeze("loop-text-carrier/producer")),
-        };
-        ends.push((binding, end));
+        }
     }
     Ok(ends)
 }
