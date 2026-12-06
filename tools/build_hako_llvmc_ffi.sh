@@ -50,6 +50,7 @@ echo "[build] compiling $out_name ..."
 YYJSON_DIR="$ROOT/plugins/nyash-json-plugin/c/yyjson"
 
 "$cc_cmd" "${pic_flags[@]}" "$link_mode" \
+  -Wformat -Werror=format -Werror=format-extra-args \
   -I"$YYJSON_DIR" \
   ${extra_linker_flag:+$extra_linker_flag} \
   -o "$tmp_dir/$out_name" \
