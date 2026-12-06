@@ -87,14 +87,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn expression_requires_fault_frame_v1(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-    ) -> bool {
+    ) -> Result<bool, String> {
         if let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. } = frame.source().root() {
             let site = OwnedExprSiteV1::new(call.owner(), call.site().clone());
             if self.named_append_array_observation_v1(&site).ok().flatten().is_some_and(|original|
                 matches!(&original, crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { text_evaluation: Some(original), .. }
                     if std::ptr::eq(original.as_ref(), frame)))
             {
-                return true;
+                return Ok(true);
             }
         }
         let rows = self.local_field_reads.borrow();
@@ -102,7 +102,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Home cleanup may own it independently of this pure evaluation.
         let consumer_frame_free_proved = self.root_owner()
             .is_some_and(|root| root != frame.source().owner())
-            || self.expression_root_cleanup_v1(frame).ok().flatten().is_some()
+            || self.expression_root_cleanup_v1(frame)?.is_some()
             // Null observation keeps its existing non-owning Local protocol.
             // Scalar/Text consumers retain their existing publication frame;
             // operand/call/owned-result Faults are checked below independently.
@@ -110,8 +110,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. })
                 && matches!(frame.comparison_plan_v1(0), Ok(Some(plan)) if matches!(plan.kind(),
                     crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionKindV1::Null));
-        frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
-            .map(|row| row.source.requires_checked_field_read_v1()))
+        Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
+            .map(|row| row.source.requires_checked_field_read_v1())))
     }
 
     /// Lend the emitted value for the exact already-issued scalar local field

@@ -66,7 +66,7 @@ impl EmittedArgumentExpressionProjectionV1 {
         if !std::rc::Rc::ptr_eq(&original, &self.frame)
             || context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame.evaluation())
+                .expression_requires_fault_frame_v1(self.frame.evaluation())?
                 && !matches!(
                     self.terminal.as_ref().map(|row| &row.1),
                     Some(MirInstruction::Jump {
@@ -76,7 +76,7 @@ impl EmittedArgumentExpressionProjectionV1 {
                 )
             || context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame.evaluation())
+                .expression_requires_fault_frame_v1(self.frame.evaluation())?
                 && !matches!(
                     self.continuation.as_ref().map(|row| &row.1),
                     Some(MirInstruction::Jump {

@@ -64,10 +64,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         self.dynamic_calls = calls;
         self
     }
-    pub(super) fn permits_empty_bindings_v1(&self, ledger: &OrdinaryNewClaimLedgerV1) -> bool {
-        self.original.is_empty()
+    pub(super) fn permits_empty_bindings_v1(&self, ledger: &OrdinaryNewClaimLedgerV1) -> Result<bool, String> {
+        Ok(self.original.is_empty()
             && self.inline_range.is_some()
-            && !ledger.expression_requires_fault_frame_v1(self.frame)
+            && !ledger.expression_requires_fault_frame_v1(self.frame)?)
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_normal_order_v1(
@@ -128,7 +128,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         start: BasicBlockId,
         end: BasicBlockId,
     ) -> Result<(), String> {
-        let matches = if ledger.expression_requires_fault_frame_v1(self.frame) {
+        let matches = if ledger.expression_requires_fault_frame_v1(self.frame)? {
             self.inline_range.is_none()
                 && entry.as_ref().is_some_and(|row| row.0 == start)
                 && matches!(continuation.as_ref(), Some((_, MirInstruction::Jump { target, edge_args: None })) if *target == end)

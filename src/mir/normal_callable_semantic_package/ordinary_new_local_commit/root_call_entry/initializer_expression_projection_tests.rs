@@ -24,7 +24,7 @@ fn scalar_initializer_inline_scope_keeps_complete_final_sequence() {
         .flatten()
         .filter_map(|group| group.initializer())
         .any(
-            |packet| !ledger.expression_requires_fault_frame_v1(packet.contract.frame.evaluation())
+            |packet| !ledger.expression_requires_fault_frame_v1(packet.contract.frame.evaluation()).unwrap()
         ));
     for mutation in ["insert", "duplicate", "remove", "reorder"] {
         let mut changed = module.clone();

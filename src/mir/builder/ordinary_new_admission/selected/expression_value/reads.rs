@@ -149,7 +149,7 @@ pub(super) fn fulfill_v1(
             );
         }
     }
-    let needs_fault_frame = ledger.expression_requires_fault_frame_v1(frame);
+    let needs_fault_frame = ledger.expression_requires_fault_frame_v1(frame)?;
     let inline_start = (!needs_fault_frame)
         .then(|| cleanup::begin_inline_scope_v1(builder, state))
         .transpose()?;

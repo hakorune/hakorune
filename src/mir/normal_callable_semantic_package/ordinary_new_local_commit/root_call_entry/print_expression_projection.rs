@@ -42,7 +42,7 @@ impl ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>> {
         self.expression().validate_source(context)?;
         if !context
             .ledger()
-            .expression_requires_fault_frame_v1(self.contract.evaluation())
+            .expression_requires_fault_frame_v1(self.contract.evaluation())?
         {
             if !self.contract.is_discard()
                 || self.entry.is_some()

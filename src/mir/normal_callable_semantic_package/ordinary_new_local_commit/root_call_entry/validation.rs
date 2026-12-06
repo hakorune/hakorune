@@ -491,13 +491,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let expected =
             self.expected_local_call_binding_sources_for_key_v1(owner, exit, pending_routes)?;
-        if groups.len() != expected.len()
-            || groups.iter().zip(expected.iter()).any(|(group, expected)| {
-                group.site().owner() != owner
-                    || !group.matches_source(expected)
-                    || group.bindings().is_empty() && !group.permits_empty_bindings_v1(self)
-            })
-        {
+        let sequence_error = || {
             if crate::config::env::builder_debug_local_calls() {
                 eprintln!(
                     "[local-call-bindings] validation expected={} actual={}",
@@ -505,7 +499,18 @@ impl OrdinaryNewClaimLedgerV1 {
                     groups.len()
                 );
             }
-            return Err(freeze("local-call-binding-sequence"));
+            freeze("local-call-binding-sequence")
+        };
+        if groups.len() != expected.len() {
+            return Err(sequence_error());
+        }
+        for (group, expected) in groups.iter().zip(expected.iter()) {
+            if group.site().owner() != owner
+                || !group.matches_source(expected)
+                || group.bindings().is_empty() && !group.permits_empty_bindings_v1(self)?
+            {
+                return Err(sequence_error());
+            }
         }
         Ok(())
     }
