@@ -657,9 +657,7 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("source-loop/aggregate-correspondence"));
             }
             self.ledger.with_finished_projection(*owner, |symbol, projection| {
-                let function = module.functions.get(symbol)
-                    .filter(|function| function.signature.name == symbol)
-                    .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
+                let function = Self::finished_text_function_v1(module, symbol)?;
                 let mut views = std::collections::BTreeMap::<ValueId, FinalizedTextCarrierViewV2>::new();
                 proof.visit_text_edges_v2(|slot, original_phi, predecessor, incoming, originals, normal_ends| {
                     let phi = projection.relation_binding(function, original_phi)?
@@ -677,12 +675,7 @@ impl FinalizedRootSourceHandoffV1 {
                     // A port's normal suffix may End a local while retaining
                     // the current carrier. Fault has no such retention grant.
                     for original in normal_ends {
-                        let finished = projection.binding(original.0, &original.1)?
-                            .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
-                        if !projection.recorded().contains(&finished) {
-                            return Err(freeze("finished-local-call/producer-unrecorded"));
-                        }
-                        super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+                        let finished = Self::project_text_producer_v1(function, symbol, projection, original)?;
                         if !view.normal_ends.contains(&(finished.clone(), incoming)) {
                             view.normal_ends.push((finished, incoming));
                         }
@@ -697,10 +690,7 @@ impl FinalizedRootSourceHandoffV1 {
                 if views.is_empty() { return Ok(()); }
                 let context = CallValidationContextV1::Finalized(self);
                 let mut originals = proof.bindings().to_vec();
-                context.with_local_call_groups_v1(*owner, |groups| {
-                    for group in groups { originals.extend_from_slice(group.bindings()); }
-                    Ok(())
-                })?;
+                originals.extend(self.text_call_bindings_v1(*owner).cloned());
                 // Return-expression packets keep their original scope even
                 // when direct terminal entries have moved into this handoff.
                 for ((exit_owner, _), progress) in self.ledger.root_exits.borrow().iter() {
@@ -736,15 +726,10 @@ impl FinalizedRootSourceHandoffV1 {
         }
         for (owner, proofs) in owners {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
-                let function = module.functions.get(symbol)
-                    .filter(|function| function.signature.name == symbol)
-                    .ok_or_else(|| freeze("finished-local-call/child-not-finished"))?;
+                let function = Self::finished_text_function_v1(module, symbol)?;
                 let context = CallValidationContextV1::Finalized(self);
                 let mut originals = Vec::new();
-                context.with_local_call_groups_v1(owner, |groups| {
-                    for group in groups { originals.extend_from_slice(group.bindings()); }
-                    Ok(())
-                })?;
+                originals.extend(self.text_call_bindings_v1(owner).cloned());
                 context.visit_exit_bindings_v1(owner, |rows| originals.extend_from_slice(rows))?;
                 if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
                     for row in rows { originals.extend_from_slice(&row.bindings); }
@@ -799,6 +784,28 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(())
     }
 
+    fn finished_text_function_v1<'a>(module: &'a MirModule, symbol: &str) -> Result<&'a MirFunction, String> {
+        module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+            .ok_or_else(|| freeze("finished-local-call/child-not-finished"))
+    }
+
+    fn text_call_bindings_v1(&self, owner: FunctionOwnerIdV1) -> impl Iterator<Item = &(BasicBlockId, MirInstruction)> {
+        self.local_calls.get(&owner).into_iter().flatten().flat_map(|group| group.bindings())
+    }
+
+    fn project_text_producer_v1(
+        function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
+        original: &(BasicBlockId, MirInstruction),
+    ) -> Result<(BasicBlockId, MirInstruction), String> {
+        let finished = projection.binding(original.0, &original.1)?
+            .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+        if !projection.recorded().contains(&finished) {
+            return Err(freeze("finished-local-call/producer-unrecorded"));
+        }
+        super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+        Ok(finished)
+    }
+
     fn project_text_operations_v1(
         function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
         originals: &[(BasicBlockId, MirInstruction)],
@@ -810,12 +817,7 @@ impl FinalizedRootSourceHandoffV1 {
                 | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. }
                 | MirInstruction::Invoke { .. });
             if !selected { continue; }
-            let finished = projection.binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
-            if !projection.recorded().contains(&finished) {
-                return Err(freeze("finished-local-call/producer-unrecorded"));
-            }
-            super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
+            let finished = Self::project_text_producer_v1(function, symbol, projection, original)?;
             if !operations.contains(&finished) { operations.push(finished); }
         }
         Ok(operations)
