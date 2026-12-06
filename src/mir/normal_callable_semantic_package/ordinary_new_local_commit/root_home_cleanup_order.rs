@@ -565,6 +565,19 @@ impl super::RootHomeFaultSequencesV1 {
 // Entry values are the same once-recorded parameter correspondence used by
 // reads. Only the original take declaration grants this Home and complete End.
 impl super::OrdinaryNewClaimLedgerV1 {
+    /// Find the original Home suffix before inserting any carrier cleanup.
+    pub(super) fn text_end_insertion_v1(
+        &self,
+        unwind: &[HomeCleanupActionV1],
+        older: impl Iterator<Item = LiveHomeV1>,
+        reason: &str,
+    ) -> Result<usize, String> {
+        let suffix = self.prior_home_unwind_for(&older.collect::<Vec<_>>())?;
+        unwind.strip_suffix(suffix.as_slice())
+            .map(|prefix| prefix.len())
+            .ok_or_else(|| freeze(reason))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn source_home_installed_v1(
         &self,
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
