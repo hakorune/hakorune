@@ -487,6 +487,7 @@ pub(super) fn observe_if_statement<'a, E>(
                 nonnull: Option<BindingRefV1>|
      -> BranchPath<'a> {
         let mut branch_locals = locals.clone();
+        branch_locals.apply_normal_integer_edge(statement.site());
         if let Some(binding) = nonnull {
             branch_locals.mark_borrowed_nullable_nonnull(binding);
         }
@@ -567,16 +568,15 @@ pub(super) fn observe_if_statement<'a, E>(
             loop_prestate,
             object_return,
         )?,
-        // A missing `else` joins the entry snapshot unchanged.
-        Err(_) => BranchPath {
-            locals: locals.clone(),
-            homes: homes.clone(),
-            covered: covered_statements.clone(),
-            selected_seen: selected_seen.clone(),
-            calls: path_calls.clone(),
-            unavailable: unavailable.clone(),
-            terminated: false,
-        },
+        Err(_) => fork(
+            locals,
+            homes,
+            covered_statements,
+            selected_seen,
+            path_calls,
+            unavailable,
+            None,
+        ),
     };
 
     let both_paths_available = then_path.unavailable.is_none() && else_path.unavailable.is_none();

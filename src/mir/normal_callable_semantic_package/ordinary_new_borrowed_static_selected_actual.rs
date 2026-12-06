@@ -98,6 +98,71 @@ impl PreparedBorrowedFormalIngressV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn static_checked_join_actual_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        actual: &PreparedBorrowedFormalActualV1,
+        binding: BindingRefV1,
+    ) -> Result<Option<&crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+        let Some(Ok(prepared)) = &self.borrowed_formal_source else {
+            return Ok(None);
+        };
+        let Some(rows) = self.borrowed_formal_actuals.get(site) else {
+            return Ok(None);
+        };
+        let observed = rows.as_ref().map_err(Clone::clone)?;
+        let original = match &observed.phase {
+            BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish) => {
+                finish.original_observation_v1()
+            }
+            _ => observed.source_static_snapshot_v1(),
+        };
+        let Some(rows) = original else {
+            return Ok(None);
+        };
+        let BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) = &rows.phase else {
+            return Err(freeze("borrowed-static/source-phase-required"));
+        };
+        let index = actual.ordinal as usize;
+        if identity.argument_transport.get(index) != Some(&StaticArgumentTransportV1::I64)
+            || !matches!(identity.candidates.get(index), Some(candidate)
+                if &candidate.site == &actual.site && matches!(candidate.value,
+                    BorrowedCallActualValueV1::Scalar(original, SourceScalarKind::Integer) if original == binding))
+        {
+            return Ok(None);
+        }
+        let Some(model::ArgumentExpressionV1::Qualified(frame)) =
+            identity.argument_sources.get(&actual.ordinal)
+        else {
+            return Ok(None);
+        };
+        let Some(Reference::Scalar(read)) = frame.evaluation().references().get(&0) else {
+            return Ok(None);
+        };
+        let Some(read) = read.original_read().filter(|read|
+            frame.is_i64() && read.binding() == binding && read.read() == &actual.site
+                && read.has_checked_integer_join())
+        else {
+            return Ok(None);
+        };
+        let identity = super::static_source::validate_static_source_actuals_v1(
+            prepared,
+            rows,
+            site,
+            identity.source.required_i64_arguments(),
+        )?;
+        if identity
+            .source
+            .parameters()
+            .get(index)
+            .is_none_or(|formal| formal.binding != actual.formal)
+        {
+            return Err(freeze("borrowed-static/source-projection-identity"));
+        }
+        Ok(Some(read))
+    }
+
     pub(in crate::mir) fn static_scalar_actual_rebound_v1(
         &self,
         call: &OwnedExprSiteV1,

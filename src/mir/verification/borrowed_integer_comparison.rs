@@ -1,57 +1,11 @@
 //! Match the Resolve-owned comparison proof against the final CFG and reads.
 use super::VerificationError;
+use crate::mir::function::integer_comparison_record::{is_original_read, ComparisonBinding};
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1;
 use std::collections::BTreeSet;
-use std::sync::Arc;
-
-/// The original operands and exact append, before final MIR verification.
-#[derive(Debug, Clone)]
-pub(in crate::mir) struct CompletedOrdinaryComparisonV1 {
-    pub(in crate::mir) value: ValueId,
-    pub(in crate::mir) children: (ValueId, ValueId),
-    pub(in crate::mir) original: (BasicBlockId, MirInstruction),
-}
-impl CompletedOrdinaryComparisonV1 {
-    pub(in crate::mir) fn original(&self) -> &(BasicBlockId, MirInstruction) {
-        &self.original
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct ComparisonBinding {
-    pub(crate) source: BorrowedIntegerComparisonSourceV1,
-    pub(crate) tagged: ValueId,
-    pub(crate) extracted: ValueId,
-    pub(in crate::mir) append: Arc<CompletedOrdinaryComparisonV1>,
-    pub(crate) support: Vec<(BasicBlockId, MirInstruction)>,
-    pub(crate) unwind: Vec<crate::mir::normal_callable_semantic_package::HomeCleanupActionV1>,
-}
-
-impl ComparisonBinding {
-    pub(crate) fn for_result(function: &MirFunction, result: ValueId) -> Option<&Self> {
-        function
-            .metadata
-            .borrowed_integer_comparisons
-            .iter()
-            .find(|proof| proof.append.value == result)
-    }
-
-    pub(crate) fn observed(&self) -> ValueId {
-        let (lhs, rhs) = self.original_operands();
-        if self.source.tagged_on_left() {
-            lhs
-        } else {
-            rhs
-        }
-    }
-
-    pub(crate) fn original_operands(&self) -> (ValueId, ValueId) {
-        self.append.children
-    }
-}
 
 pub(in crate::mir) fn check(function: &MirFunction) -> Result<(), Vec<VerificationError>> {
     verified_sites(function).map(|_| ())
@@ -131,32 +85,6 @@ pub(in crate::mir) fn verified_sites(
         return Err(vec![failure(function.entry_block)]);
     }
     Ok(sites)
-}
-
-pub(crate) fn is_original_read(
-    function: &crate::mir::MirFunction,
-    formal: ValueId,
-    mut value: ValueId,
-) -> bool {
-    let mut seen = std::collections::BTreeSet::new();
-    while value != formal {
-        if !seen.insert(value) {
-            return false;
-        }
-        let mut copies = function
-            .blocks
-            .values()
-            .flat_map(|block| block.instructions.iter())
-            .filter_map(|row| match row {
-                crate::mir::MirInstruction::Copy { dst, src } if *dst == value => Some(*src),
-                _ => None,
-            });
-        let (Some(src), None) = (copies.next(), copies.next()) else {
-            return false;
-        };
-        value = src;
-    }
-    true
 }
 
 fn check_unwind(

@@ -165,8 +165,14 @@ impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_
         if let Some(state) = self.state.as_mut() { state.enter_branch(branch)?; }
         Ok(())
     }
-    fn finished_branch(&mut self, branch: IfBranchKindV1) -> Result<(), String> {
-        if let Some(state) = self.state.as_mut() { state.finished_branch(branch)?; }
+    fn finished_branch(
+        &mut self,
+        builder: &mut MirBuilder,
+        branch: IfBranchKindV1,
+    ) -> Result<(), String> {
+        if let Some(state) = self.state.as_mut() {
+            state.finished_branch(builder, branch)?;
+        }
         Ok(())
     }
     fn completed_merge(&mut self, builder: &mut MirBuilder,

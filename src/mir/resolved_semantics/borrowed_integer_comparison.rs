@@ -123,10 +123,21 @@ impl BorrowedIntegerComparisonSourceV1 {
         let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
             return Ok(false);
         };
+        let condition_evidence = function
+            .source_site_inventory()
+            .containing_statement(self.site.site())
+            .is_some_and(|statement| {
+                input
+                    .normal_integer_comparisons_at_v1(statement)
+                    .iter()
+                    .any(|fact| fact.formal == self.ordinal && &fact.site == self.site.site())
+            });
+        // The ordered comparison reads the original generation. Later stores
+        // do not modify that generation, and comparison operands are passive.
         Ok(aliases.iter().all(|binding| ledger.uncaptured_binding(*binding))
-            && !function.assignment_targets().any(|(_, target)| {
+            && (condition_evidence || !function.assignment_targets().any(|(_, target)| {
                 matches!(target, ResolvedAssignmentTargetV1::BindingRebind(binding) if aliases.contains(binding))
-            }))
+            })))
     }
 
     fn declared_parameter_type(

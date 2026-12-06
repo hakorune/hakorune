@@ -21,6 +21,8 @@ pub(crate) struct VerifiedSameModuleCallableResultCatalogV1<'targets, 'catalog> 
     source_value_classes: BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
     call_rows_by_site: CallableResultCallRowsV1<'targets>,
     normal_results: BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalCarrierResultPlanV1>,
+    normal_integer_branches:
+        BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalIntegerBranchesV1>,
 }
 
 impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'catalog> {
@@ -169,11 +171,15 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
         }
 
         let mut normal_results = BTreeMap::new();
+        let mut normal_integer_branches = BTreeMap::new();
         let mut call_rows_by_site = CallableResultCallRowsV1::new();
         for (key, declaration) in proof_declarations {
             let product = prove_function(declaration, targets, &rows_by_key, &source_value_classes)?;
             if let Some(super::normal_return::NormalResultV1::Carrier(plan)) = product.normal_abi {
                 normal_results.insert(key.clone(), plan);
+            }
+            if !product.normal_integer_branches.is_empty() {
+                normal_integer_branches.insert(key.clone(), product.normal_integer_branches);
             }
             let stable = disposition(key, product.outcome)?;
             let Some(stored) = rows_by_key.get(key) else {
@@ -203,6 +209,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
             source_value_classes,
             call_rows_by_site,
             normal_results,
+            normal_integer_branches,
         })
     }
 
@@ -233,6 +240,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
         >,
         BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
         BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalCarrierResultPlanV1>,
+        BTreeMap<CanonicalSameModuleCallableKeyV1, super::NormalIntegerBranchesV1>,
     ) {
         (
             self.rows_by_key,
@@ -242,6 +250,7 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
                 .collect(),
             self.source_value_classes,
             self.normal_results,
+            self.normal_integer_branches,
         )
     }
 

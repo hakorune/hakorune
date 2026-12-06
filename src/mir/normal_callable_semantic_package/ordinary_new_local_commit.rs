@@ -279,7 +279,7 @@ use finalized_object_return_field_support::FinalizedObjectReturnFieldSupportV1;
 
 #[path = "ordinary_new_local_commit/finalized_received_birth_actual.rs"]
 mod finalized_received_birth_actual;
-pub(in crate::mir) use finalized_borrowed_call_visit::FinalizedBorrowedCallPacketV1;
+pub(in crate::mir) use finalized_borrowed_call_visit::{BorrowedCallArgumentOriginV1, FinalizedBorrowedCallPacketV1};
 
 impl FinalizedRootSourceHandoffV1 {
     #[cfg(test)]

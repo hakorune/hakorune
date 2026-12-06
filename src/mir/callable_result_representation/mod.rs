@@ -37,7 +37,10 @@ pub(crate) use static_exact_i64_requirement::{
 };
 
 mod normal_return;
-pub(crate) use normal_return::{NormalCarrierResultPlanV1, NormalReturnValueV1};
+pub(crate) use normal_return::{
+    NormalCarrierResultPlanV1, NormalIntegerBranchesV1, NormalIntegerComparisonV1,
+    NormalReturnValueV1,
+};
 
 #[cfg(test)]
 mod tests;

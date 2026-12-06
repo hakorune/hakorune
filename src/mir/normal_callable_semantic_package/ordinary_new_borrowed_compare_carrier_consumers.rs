@@ -21,7 +21,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let MirInstruction::Compare { lhs, rhs, .. } = record.original().1 else {
                 return Err(freeze("borrowed-carrier/compare-kind"));
             };
-            let checked = crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(function, record.value());
+            let checked = crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, record.value());
             for loan in self.borrow_compare_carrier_operands_v1(record.source())? {
                 let raw = if loan.site() == record.source().operand_sites().0 { lhs } else { rhs };
                 let used = checked.as_ref()
@@ -126,7 +126,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         .ok_or_else(|| freeze("borrowed-carrier/coverage"))?;
                     self.verify_compare_carrier_operand_loan_v1(compare.source(), loan)?;
                     let (left, right) = compare.source().operand_sites();
-                    if let Some(check) = crate::mir::verification::borrowed_integer_comparison::ComparisonBinding
+                    if let Some(check) = crate::mir::function::integer_comparison_record::ComparisonBinding
                         ::for_result(function, compare.value())
                     {
                         if check.source.site() != loan.binary() || check.source.read() != loan.site().site() {
@@ -229,7 +229,7 @@ fn check_group(
     compare_consumers::exact(function, compare)?;
     let operand = if side == 0 { lhs } else { rhs };
     let operand =
-        match crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(
+        match crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(
             function, dst,
         ) {
             Some(comparison) if operand == comparison.extracted && comparison.tagged == entry => {

@@ -392,6 +392,17 @@ impl OriginalFormalUseSourceV1 {
     ) -> &[(OwnedExprSiteV1, BindingRefV1, bool)] {
         &self.captures
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn corroborates_checked_join_read(
+        &self,
+        read: &crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1,
+    ) -> bool {
+        read.has_checked_integer_join()
+            && self
+                .flow
+                .as_ref()
+                .is_some_and(|flow| read.point_for_original_flow_v1(flow).is_some())
+    }
+
     /// The unannotated formal whose received pair actually reaches this read.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn tagged_entry_at_v1(
         &self,

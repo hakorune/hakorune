@@ -167,6 +167,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         self.cover_new_input_uses_v1(contract.owner, uses, &mut covered)?;
         self.cover_terminal_input_uses_v1(contract.owner, uses, &origins, &mut covered)?;
+        let mut checked_join_reads = BTreeSet::new();
         if !self.visit_expression_evaluations_v1(contract.owner, &mut |evaluation| {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[entry-evaluation] owner={:?} order={:?} references={:?}", contract.owner, evaluation.ordered_nodes(),
@@ -226,13 +227,18 @@ impl OrdinaryNewClaimLedgerV1 {
                         && *original == ResolvedLexicalRefV1::Local(reference.binding()))
                     && ((direct_formal && (original_scalar_read || scalar_obligation))
                         || (original_scalar_read && current_sum.as_ref().is_some_and(|sum| sum.signed_only())));
+                let checked_join = tagged && original_scalar_read
+                    && scalar_read.is_some_and(|read| uses.corroborates_checked_join_read(read));
+                if checked_join {
+                    checked_join_reads.insert((site.clone(), reference.binding()));
+                }
                 let entry = reference.source_entry_requirement_v1();
                 if let Some(entry) = entry {
                     if !entry.corroborates_original_uses_v1(uses)
                         || origins.get(&entry.binding()) != Some(&entry.formal().1) {
                         return Err(freeze("static-input/entry-read-source"));
                     }
-                } else if origins.contains_key(&reference.binding()) && !source_scalar_entry
+                } else if origins.contains_key(&reference.binding()) && !source_scalar_entry && !checked_join
                     && !tagged_reads.contains(&(site.clone(), reference.binding()))
                     && !(tagged && original_scalar_read && uses.corroborates_non_entry_source_read_v1(
                         site, reference.binding(), &origins,
@@ -262,7 +268,41 @@ impl OrdinaryNewClaimLedgerV1 {
         use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
         for observation in calls {
             let original = self.original_input_use_call_v1(structure.source, catalog, observation.site())?;
-            let Some(original) = original.as_ref() else { input_use_pending!("original-call-source") };
+            let Some(original) = original.as_ref() else {
+                // An exact scalar call can have no borrowed-input row. Its
+                // original evaluation has already covered the checked join
+                // operand and must account for every read under this call.
+                let path = observation.site().site().node().segments();
+                if self.local_call_for_owner(contract.owner, observation.site().site())
+                    == Some(observation)
+                    && observation.result_source().is_some_and(|result| {
+                        result.call_site() == observation.site()
+                            && result.argument_sites().len() == observation.arguments().len()
+                            && result.argument_sites().iter().zip(observation.arguments()).enumerate()
+                                .any(|(ordinal, (site, argument))| {
+                                    use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1 as Argument;
+                                    checked_join_reads.iter().any(|(read, binding)| {
+                                        read == site && match argument {
+                                            Argument::Scalar(original) => original == binding,
+                                            Argument::Expression { ordinal: original_ordinal, site: original } =>
+                                                *original_ordinal as usize == ordinal && original == site,
+                                            _ => false,
+                                        }
+                                    })
+                                })
+                    })
+                    && uses
+                        .reads()
+                        .filter(|(site, _)| site.node().segments().starts_with(path))
+                        .all(|(site, reference)| {
+                            matches!(reference, ResolvedLexicalRefV1::Local(binding)
+                            if covered.contains(&(site.clone(), *binding)))
+                        })
+                {
+                    continue;
+                }
+                input_use_pending!("original-call-source")
+            };
             let target = original.as_loan()?;
             if target.call_site() != observation.site() { return Err(freeze("static-input/qualified-use-identity")); }
             let argument_sites = target.argument_sites();
@@ -335,7 +375,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     _ => None,
                 };
                 if let Some(binding) = binding {
-                    if origins.contains_key(&binding) { input_use_pending!("call-argument-is-entry") }
+                    if origins.contains_key(&binding)
+                        && !checked_join_reads.contains(&(site.clone(), binding))
+                    {
+                        input_use_pending!("call-argument-is-entry")
+                    }
                     if !uses.reads().any(|(at, reference)| at == site && *reference == ResolvedLexicalRefV1::Local(binding)) {
                         return Err(freeze("static-input/read-use-duplicate-or-foreign"));
                     }

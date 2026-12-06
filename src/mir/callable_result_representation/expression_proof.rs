@@ -16,7 +16,7 @@ use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 use crate::mir::source_core_receiver::{SourceCoreReceiverFactV1, VerifiedSourceCoreReceiverV1};
 
 use super::call_proof::CallProofContextV1;
-use super::NormalReturnValueV1 as NormalValue;
+use super::{NormalIntegerComparisonV1, NormalReturnValueV1 as NormalValue};
 
 pub(super) struct ExpressionProofV1 {
     pub(super) admission: I64ExpressionFactV1,
@@ -24,14 +24,15 @@ pub(super) struct ExpressionProofV1 {
     condition: Option<ConditionProofV1>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 struct ReachingNormalValueV1 {
     kind: NormalValue,
     original_formal: Option<u32>,
+    comparison: Option<SourceExprSiteV1>,
 }
 
 impl ReachingNormalValueV1 {
-    fn merge(self, other: Self) -> Option<Self> {
+    fn merge(&self, other: &Self) -> Option<Self> {
         let original_formal = self
             .original_formal
             .filter(|_| self.original_formal == other.original_formal);
@@ -50,9 +51,15 @@ impl ReachingNormalValueV1 {
         } else {
             return None;
         };
+        let comparison = (kind == NormalValue::I64
+            && original_formal.is_some()
+            && self.comparison == other.comparison)
+            .then(|| self.comparison.clone())
+            .flatten();
         Some(Self {
             kind,
             original_formal,
+            comparison,
         })
     }
 }
@@ -75,7 +82,7 @@ impl ConditionProofV1 {
 
 fn merge_normal_bindings(mut left: NormalBindingsV1, right: &NormalBindingsV1) -> NormalBindingsV1 {
     left.retain(|name, value| {
-        let Some(joined) = right.get(name).and_then(|other| value.merge(*other)) else {
+        let Some(joined) = right.get(name).and_then(|other| value.merge(other)) else {
             return false;
         };
         *value = joined;
@@ -99,6 +106,7 @@ impl ExpressionProofV1 {
         self.reaching = ReachingNormalValueV1 {
             kind: normal,
             original_formal: None,
+            comparison: None,
         };
         self
     }
@@ -240,6 +248,22 @@ impl ExpressionEnvironmentV1 {
         }
     }
 
+    pub(super) fn normal_integer_comparisons_v1(&self) -> Vec<NormalIntegerComparisonV1> {
+        self.normal_bindings
+            .values()
+            .filter_map(|value| {
+                let site = value.comparison.as_ref()?;
+                let formal = value.original_formal?;
+                (value.kind == NormalValue::I64).then(|| NormalIntegerComparisonV1 {
+                    formal,
+                    site: site.clone(),
+                })
+            })
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
     pub(super) fn binding_count(&self) -> usize {
         self.i64_bindings
             .len()
@@ -309,6 +333,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                 ReachingNormalValueV1 {
                     kind: normal,
                     original_formal: (normal == NormalValue::Borrowed).then_some(ordinal),
+                    comparison: None,
                 },
             );
             i64_bindings.insert(name.clone(), I64ExpressionFactV1::Exact([ordinal].into()));
@@ -368,6 +393,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
     fn retain_integer_operand(
         &mut self,
         operator: ResolvedBinaryOperatorV1,
+        site: &SourcePathV1,
         left: &ExpressionProofV1,
         right: &ExpressionProofV1,
     ) {
@@ -379,6 +405,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         let Some(origin) = proof.reaching.original_formal else {
             return;
         };
+        let order = checked_borrowed_integer_order_v1(operator, tagged_on_left);
         let checked = if operator == ResolvedBinaryOperatorV1::Subtract && tagged_on_left {
             issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
                 DynamicOperatorFamilyV1::Sub,
@@ -387,7 +414,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
             ))
             .is_ok()
         } else {
-            checked_borrowed_integer_order_v1(operator, tagged_on_left).is_some()
+            order.is_some()
         };
         if !checked {
             return;
@@ -395,6 +422,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         for value in self.environment.normal_bindings.values_mut() {
             if value.kind == NormalValue::Borrowed && value.original_formal == Some(origin) {
                 value.kind = NormalValue::I64;
+                value.comparison = order.map(|_| site.expr());
             }
         }
     }
@@ -500,7 +528,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                     .environment
                     .normal_bindings
                     .get(name)
-                    .copied()
+                    .cloned()
                     .unwrap_or_default();
                 value
             }
@@ -570,7 +598,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                     &Self::child_path(expression, path, ExprChildRoleV1::BinaryRight),
                 )?;
                 let resolved_operator = ResolvedBinaryOperatorV1::from(operator);
-                self.retain_integer_operand(resolved_operator, &left_value, &right_value);
+                self.retain_integer_operand(resolved_operator, path, &left_value, &right_value);
                 let (left_kind, right_kind) = (left_value.normal_kind(), right_value.normal_kind());
                 let (left_fact, right_fact) = (left_value.admission, right_value.admission);
                 // Both subtrees have been visited. A known normal String result

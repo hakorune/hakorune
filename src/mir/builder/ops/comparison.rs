@@ -161,7 +161,7 @@ impl super::super::MirBuilder {
             .as_mut()
             .ok_or("[freeze:contract][borrowed-integer/function]")?;
         function.metadata.borrowed_integer_comparisons.push(
-            crate::mir::verification::borrowed_integer_comparison::ComparisonBinding {
+            crate::mir::function::integer_comparison_record::ComparisonBinding {
                 source,
                 tagged,
                 extracted: integer,

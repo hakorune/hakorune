@@ -119,6 +119,10 @@ impl StaticIncomingSourceV1 {
             StaticIncomingRouteV1::CurrentOwner(_) => None,
         }
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn is_scalar_argument_source_v1(&self) -> bool {
+        self.qualified_scalar_result_v1().is_some() || self.is_current_owner_i64_source_v1()
+    }
+
     /// K1/K7: the result class of a qualified static call the typed static execution carries: a
     /// scalar row or a box handle. `qualified_scalar_result_v1` stays scalar-only (K5).
     pub(in crate::mir) fn qualified_carried_result_v1(

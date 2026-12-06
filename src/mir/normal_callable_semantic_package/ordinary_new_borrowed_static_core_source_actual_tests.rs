@@ -120,7 +120,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let mut rows = prepare_static_source_actuals_v1(ingress, &package.parameter_contracts, original.call_site(), &[actual]).unwrap().unwrap();
         bind_argument_sources_v1(input, ingress, None, original.call_site(), None, Some(&mut rows)).unwrap();
         let pending = BTreeMap::from([(original.call_site().clone(), Ok(rows))]);
-        let loan = argument_source::observed_argument_source_v1(input, ingress, &pending, &package.parameter_contracts, original.call_site(), 0).unwrap().expect("signed Core argument source");
+        let loan = argument_source::observed_argument_source_v1(input, ingress, &pending, &package.parameter_contracts, original.call_site(), 0, None).unwrap().expect("signed Core argument source");
         assert!(loan.requires_i64_v1());
         assert!(pending[original.call_site()].as_ref().unwrap().require_executable_v1().is_err());
     }).unwrap();

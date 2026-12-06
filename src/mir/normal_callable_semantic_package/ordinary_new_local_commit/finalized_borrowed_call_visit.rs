@@ -14,7 +14,29 @@ pub(in crate::mir) enum FinalizedBorrowedCallPacketV1<'source> {
     ProviderArgument(&'source crate::mir::normal_callable_semantic_package::PreparedProviderStaticArgumentV1),
 }
 
+/// Source origin for one ordinal of a retained call.
+#[derive(Clone, Copy)]
+pub(in crate::mir) enum BorrowedCallArgumentOriginV1 {
+    Formal { binding: BindingRefV1, formal: BindingRefV1 },
+    Rebound { producer: ValueId },
+    CheckedNormal { producer: ValueId },
+}
+
 impl<'source> FinalizedBorrowedCallPacketV1<'source> {
+    fn rebound_operand_v1(self, ordinal: u32) -> Result<ValueId, String> {
+        let Self::Lexical(packet) = self else {
+            return Err(freeze("borrowed-use/rebound-argument-source"));
+        };
+        let crate::mir::MirInstruction::Invoke {
+            operation: crate::mir::instruction::InvokeOperation::Call { call, .. },
+            ..
+        } = &packet.invoke_binding().1 else {
+            return Err(freeze("borrowed-use/rebound-argument-source"));
+        };
+        call.args.get(ordinal as usize).copied()
+            .ok_or_else(|| freeze("borrowed-use/rebound-argument-source"))
+    }
+
     pub(in crate::mir) fn call_site(self) -> &'source OwnedExprSiteV1 {
         match self {
             Self::Lexical(packet) => packet.call_site(),
@@ -411,26 +433,43 @@ impl FinalizedRootSourceHandoffV1 {
     /// entry uses. A reassigned formal's scalar read belongs to its producer.
     pub(in crate::mir) fn borrowed_call_entry_origins_v1(
         &self,
-        call: &OwnedExprSiteV1,
+        packet: FinalizedBorrowedCallPacketV1<'_>,
         actuals: &[PreparedBorrowedFormalActualV1],
+        caller: &MirFunction,
         caller_entry: &[(u32, BindingRefV1, ValueId)],
-    ) -> Result<BTreeMap<u32, (BindingRefV1, BindingRefV1)>, String> {
+    ) -> Result<BTreeMap<u32, BorrowedCallArgumentOriginV1>, String> {
         use crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1 as Source;
+        use BorrowedCallArgumentOriginV1::{CheckedNormal, Formal, Rebound};
+        let call = packet.call_site();
         let mut origins = BTreeMap::new();
         for actual in actuals {
             let origin = match &actual.source {
-                Source::Scalar { binding, .. }
-                    if caller_entry.iter().any(|(_, root, _)| root == binding) =>
-                {
-                    if self.ledger.static_scalar_actual_rebound_v1(call, actual, *binding)? {
-                        None
+                Source::Scalar { binding, .. } => {
+                    if let Some(read) = self.ledger.static_checked_join_actual_v1(call, actual, *binding)? {
+                        let FinalizedBorrowedCallPacketV1::Lexical(packet) = packet else {
+                            return Err(freeze("borrowed-use/checked-integer-argument-source"));
+                        };
+                        let producer = self.ledger.with_finished_projection(call.owner(), |symbol, finishing| {
+                            if symbol != caller.signature.name {
+                                return Err(freeze("borrowed-use/checked-integer-argument-source"));
+                            }
+                            packet.check_finished_integer_join_argument(actual.ordinal, read, caller,
+                                CallValidationContextV1::Finalized(self), finishing)
+                        })?;
+                        Some(CheckedNormal { producer })
+                    } else if caller_entry.iter().any(|(_, root, _)| root == binding) {
+                        if self.ledger.static_scalar_actual_rebound_v1(call, actual, *binding)? {
+                            Some(Rebound { producer: packet.rebound_operand_v1(actual.ordinal)? })
+                        } else {
+                            Some(Formal { binding: *binding, formal: *binding })
+                        }
                     } else {
-                        Some((*binding, *binding))
+                        None
                     }
                 }
                 Source::DeclaredFormal { root, .. }
                     if !caller_entry.iter().any(|(_, formal, _)| formal == root) => None,
-                other => other.caller_formal_origin_v1(),
+                other => other.caller_formal_origin_v1().map(|(binding, formal)| Formal { binding, formal }),
             };
             if let Some(origin) = origin {
                 if origins.insert(actual.ordinal, origin).is_some() {

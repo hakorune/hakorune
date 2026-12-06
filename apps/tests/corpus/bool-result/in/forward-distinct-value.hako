@@ -1,0 +1,16 @@
+static box Target {
+  consume(p) {
+    if p == true { return 11 }
+    if p < 0 { return 1 }
+    return 7
+  }
+}
+static box Main {
+  forward(route: i64, p) {
+    if route < 0 { return 1 }
+    return Target.consume(p)
+  }
+  main() {
+    return me.forward(7, true)
+  }
+}

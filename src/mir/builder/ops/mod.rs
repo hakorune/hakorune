@@ -121,7 +121,7 @@ mod binary_expression_descent_tests;
 #[cfg(test)]
 mod binary_expression_raw_tests;
 pub(super) mod comparison;
-pub(in crate::mir) use crate::mir::verification::borrowed_integer_comparison::CompletedOrdinaryComparisonV1;
+pub(in crate::mir) use crate::mir::function::integer_comparison_record::CompletedOrdinaryComparisonV1;
 pub(super) mod converters;
 pub(super) mod logical_shortcircuit;
 pub(in crate::mir) use logical_shortcircuit::CompletedLogicalShortCircuitV1;

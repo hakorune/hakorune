@@ -342,13 +342,15 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("static-input/cohort-unfinished"));
             };
             let StaticInputEvidenceV1::Qualified {
-                snapshot,
                 uses: retained,
                 domains: retained_domains,
             } = &proof.evidence
             else {
                 return Err(freeze("static-input/evidence-kind"));
             };
+            let snapshot = proof
+                .source_snapshot_v1()
+                .ok_or_else(|| freeze("static-input/evidence-kind"))?;
             if !proof.corroborates_snapshot_v1(original, completion, snapshot, actuals)
                 || retained.as_ref().map(Rc::as_ptr) != uses.as_ref().map(Rc::as_ptr)
                 || retained_domains != &domains

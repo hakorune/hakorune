@@ -129,7 +129,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
     let retained = original_static_source_v1(prepared, site)?;
     let has_finite_forward_source = prepared.has_finite_forward_source_call_v1(site)?;
     let has_tagged_source = prepared.has_tagged_static_source_call_v1(site)?;
-    let has_current_owner_source = retained.is_some_and(|row| row.is_current_owner_i64_source_v1());
+    let has_current_owner_source =
+        current_owner && retained.is_some_and(|row| row.is_current_owner_i64_source_v1());
     let has_static_terminal_source =
         !current_owner && retained.is_some_and(|row| prepared.is_static_terminal_source_v1(row));
     if !has_source_fact
@@ -139,17 +140,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
         && !has_static_terminal_source
         && source_qualified.is_none()
         && !has_expression_source
-        && !(current_owner && has_current_owner_source)
+        && !has_current_owner_source
     {
         return Ok(None);
     }
-    if retained.is_none_or(|row| {
-        if current_owner {
-            !row.is_current_owner_i64_source_v1()
-        } else {
-            row.qualified_scalar_result_v1().is_none()
-        }
-    }) {
+    if !(has_current_owner_source
+        || !current_owner && retained.is_some_and(|row| row.qualified_scalar_result_v1().is_some()))
+    {
         return Err(freeze("borrowed-static/source-route-identity"));
     }
     let rows = pending

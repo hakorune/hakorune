@@ -1,6 +1,11 @@
 //! Construct checked actuals from the same original class, entry and Home evidence.
 use super::*;
 
+fn unsupported_actual_at(call: &OwnedExprSiteV1, ordinal: u32, site: &SourceExprSiteV1) -> String {
+    let refusal = freeze("borrowed-actual/unsupported-or-unavailable");
+    format!("{refusal}: call={call:?}, ordinal={ordinal}, argument={site:?}")
+}
+
 pub(super) fn construct_borrowed_call_actuals_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     incoming_row: &super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
@@ -128,7 +133,7 @@ pub(super) fn construct_borrowed_call_actuals_v1(
             | BorrowedCallActualValueV1::ReceivedField { .. }
             | BorrowedCallActualValueV1::Unknown => {
                 let source = source_actual(*ordinal, site, *formal)?
-                    .ok_or_else(|| freeze("borrowed-actual/unsupported-or-unavailable"))?;
+                    .ok_or_else(|| unsupported_actual_at(call, *ordinal, site))?;
                 model::validate_computed_actual_source_v1(
                     &source,
                     actual,

@@ -18,6 +18,28 @@ pub(crate) struct CheckedArgumentExpressionFrameV1 {
     source_loan: ArgumentExpressionSourceLoanV1,
 }
 impl CheckedArgumentExpressionFrameV1 {
+    pub(crate) fn matches_argument_site_v1(
+        &self,
+        call: &OwnedExprSiteV1,
+        ordinal: u32,
+        site: &SourceExprSiteV1,
+    ) -> bool {
+        let source = self.source();
+        source.owner() == call.owner()
+            && std::rc::Rc::ptr_eq(self.source_loan().plan(), source)
+            && self.evaluation().reference_coverage_is_exact()
+            && matches!(
+                source.root(),
+                ExpressionPlanRootV1::CallArgument { call: original, ordinal: original_ordinal, .. }
+                    if original.owner() == call.owner()
+                        && original.site() == call.site()
+                        && *original_ordinal == ordinal
+                        && original.arguments().get(ordinal as usize).is_some_and(|argument|
+                            argument.ordinal() == ordinal && argument.site() == site)
+                        && source.nodes().first().is_some_and(|root| root.site() == site)
+            )
+    }
+
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
     }

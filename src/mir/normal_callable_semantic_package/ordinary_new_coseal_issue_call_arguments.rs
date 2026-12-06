@@ -178,13 +178,13 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             arguments,
         }));
     }
-    if let BorrowedCallActualRequestV1::ArgumentExpressionSource(input, ordinal) = request {
+    if let BorrowedCallActualRequestV1::ArgumentExpressionSource(input, ordinal, read) = request {
         return source
             .as_ref()
             .map_err(Clone::clone)
             .and_then(|source| {
                 super::super::lexical_instance_call::observed_argument_source_v1(
-                    input, source, pending, contracts, site, ordinal,
+                    input, source, pending, contracts, site, ordinal, read,
                 )
             })
             .map(|loan| loan.map(BorrowedCallArgumentsV1::ArgumentExpressionSource))

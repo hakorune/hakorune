@@ -112,6 +112,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
                     })?;
                 }
                 Producer::SignedEntry(_)
+                | Producer::CheckedInteger(_)
                 | Producer::Integer { .. }
                 | Producer::Operation(_)
                 | Producer::Call(_)
@@ -460,7 +461,7 @@ impl EmittedBoolConditionProjectionV1 {
                         }
                         _ => return Err(freeze("bool-condition/operator-append")),
                     };
-                    let (a, b) = match crate::mir::verification::borrowed_integer_comparison::ComparisonBinding::for_result(function, node.value) {
+                    let (a, b) = match crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {
                         Some(comparison) if comparison.source.site().site() == original.site() =>
                             comparison.original_operands(),
                         Some(_) => return Err(freeze("bool-condition/operator-source")),

@@ -13,11 +13,18 @@ pub(super) fn check(
     let InvokeOperation::DynamicMaterializeBorrowed { operand } = operation else {
         return None;
     };
-    (!check_operand(function, *operand))
+    (!check_operand(function, *operand, false))
         .then(|| super::error(block, "dynamic-materialization-operand"))
 }
 
-fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand) -> bool {
+pub(in crate::mir) fn check_borrowed_call_integer_v1(
+    function: &FunctionVerificationGeometry<'_>,
+    value: ValueId,
+) -> bool {
+    function.strict_edge_errors().is_empty() && check_operand(function, Operand::I64(value), true)
+}
+
+fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand, require_normal_placement: bool) -> bool {
     let expected = match operand {
         Operand::Tagged(_) => return true, // The borrowed-use verifier owns this loan.
         Operand::I64(_) => MirType::Integer,
@@ -52,7 +59,7 @@ fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand) 
             seeds.push(value);
             continue;
         }
-        let Some((_, _, definition)) = function.definition(value) else {
+        let Some((block, _, definition)) = function.definition(value) else {
             return false;
         };
         if definition
@@ -81,12 +88,15 @@ fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand) 
                 .get(invoke_block)
                 .and_then(|block| block.terminator.as_ref())
             {
-                Some(MirInstruction::Invoke { operation, .. })
-                    if (expected == MirType::Integer
+                Some(MirInstruction::Invoke { operation, normal_landing, fault_landing, .. })
+                    if (!require_normal_placement || (*normal_landing == block
+                        && normal_landing != fault_landing
+                        && function.actual_predecessors().get(&block).map(Vec::as_slice) == Some(&[*invoke_block])))
+                    && ((expected == MirType::Integer
                         && operation.normal_result_kind() == Some(InvokeNormalResultKind::I64))
                         || (expected == MirType::Bool
                             && operation.normal_result_kind()
-                                == Some(InvokeNormalResultKind::Bool)) =>
+                                == Some(InvokeNormalResultKind::Bool))) =>
                 {
                     vec![]
                 }

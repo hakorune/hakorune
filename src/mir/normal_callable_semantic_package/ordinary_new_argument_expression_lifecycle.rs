@@ -1,6 +1,17 @@
 //! Original argument binding, observation and frame completion.
 use super::*;
 
+pub(super) fn frame_checked_join_read(
+    frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
+) -> Option<&crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1> {
+    use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1;
+    let CheckedExpressionReferenceV1::Scalar(read) = frame.evaluation().references().get(&0)? else {
+        return None;
+    };
+    read.original_read().filter(|read| read.has_checked_integer_join())
+}
+
+
 /// Original outer Call and ordinal identity, independent of the value's class.
 fn corroborates_argument_plan_v1(
     plan: &ExpressionSourcePlanV1,
@@ -612,7 +623,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             }));
         };
         let original =
-            lend_argument_source_inner_v1(prepared, pending, None, site, actual.ordinal)?
+            lend_argument_source_inner_v1(
+                prepared, pending, None, site, actual.ordinal, frame_checked_join_read(frame),
+            )?
                 .ok_or_else(|| freeze("borrowed-static/argument-frame-identity"))?;
         if !Rc::ptr_eq(frame.source(), slot)
             || frame.source_loan() != &original
@@ -672,7 +685,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
             dynamic_source_calls,
             Some(frame.source_loan()),
         )?,
-        None => lend_argument_expression_source_v1(prepared, pending, contracts, site, *ordinal)?,
+        None => lend_argument_source_inner_v1(
+            prepared, pending, Some(contracts), site, *ordinal, frame_checked_join_read(frame),
+        )?,
     };
     let original = original.ok_or_else(reject)?;
     if frame.source_loan() != &original || !Rc::ptr_eq(frame.source(), original.plan()) {

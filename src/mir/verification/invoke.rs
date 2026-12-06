@@ -7,6 +7,7 @@ use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 
 #[path = "invoke_dynamic_materialization.rs"]
 mod dynamic_materialization;
+pub(in crate::mir) use dynamic_materialization::check_borrowed_call_integer_v1;
 
 #[path = "invoke_borrowed_calls.rs"]
 mod borrowed_calls;
