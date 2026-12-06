@@ -4,6 +4,7 @@ use crate::mir::builder::ExactLexicalReadV1;
 use crate::mir::definitions::MirCall;
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
+use crate::mir::normal_callable_semantic_package::EmittedDynamicInvocationCallProjectionV1;
 use crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
@@ -326,11 +327,13 @@ impl PreparedLexicalCallProjectionV1 {
             call.text_argument_cleanup = self
                 .deferred_argument_ends_v1(context)?
                 .into_iter()
-                .map(|operation| match operation {
+                .filter_map(|operation| match operation {
                     InvokeOperation::String(
                         crate::mir::instruction::StringInvokeOperation::End { value },
-                    ) => Ok(value),
-                    _ => Err(freeze("call-argument/duplicate-acquisition")),
+                    ) => Some(Ok(value)),
+                    // Carrier cleanup remains explicit on the checked Invoke paths.
+                    InvokeOperation::DynamicCarrierEnd { .. } => None,
+                    _ => Some(Err(freeze("call-argument/duplicate-acquisition"))),
                 })
                 .collect::<Result<_, _>>()?;
         }
@@ -418,6 +421,17 @@ impl EmittedLexicalCallProjectionV1 {
             }
         }
         visit(self, source)
+    }
+
+    /// Read the existing argument packets for finished Dynamic receiver use.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn collect_computed_argument_dynamic_calls_v1<'packet>(
+        &'packet self,
+        calls: &mut Vec<&'packet EmittedDynamicInvocationCallProjectionV1>,
+    ) {
+        for argument in &self.prepared.arguments {
+            argument.collect_computed_argument_dynamic_calls_v1(calls);
+        }
     }
 
     /// Scope membership includes the SAME argument expression's cleanup graph.

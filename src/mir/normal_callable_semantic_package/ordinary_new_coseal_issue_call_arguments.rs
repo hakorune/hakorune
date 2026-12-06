@@ -178,6 +178,17 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             arguments,
         }));
     }
+    if let BorrowedCallActualRequestV1::ProspectiveComputedArgumentSource(input, actual) = request {
+        let Some(source) = source.as_ref().ok() else { return Ok(None) };
+        return super::super::lexical_instance_call::prospective_computed_argument_source_v1(
+            input, source, pending, site, actual, selected, completed,
+        )
+        .map(|loan| loan.map(BorrowedCallArgumentsV1::ArgumentExpressionSource))
+        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
+            site: site.clone(),
+            issue,
+        });
+    }
     if let BorrowedCallActualRequestV1::ArgumentExpressionSource(input, ordinal, read) = request {
         return source
             .as_ref()
@@ -503,7 +514,13 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             issue,
         });
     }
-    if let BorrowedCallActualRequestV1::Observe(input, actuals, current_receiver) = request {
+    let observation = match request {
+        BorrowedCallActualRequestV1::Observe(input, actuals, receiver) => Some((input, actuals, receiver, &[][..])),
+        BorrowedCallActualRequestV1::ObserveQualifiedArguments(input, actuals, receiver, frames) =>
+            Some((input, actuals, receiver, frames)),
+        _ => None,
+    };
+    if let Some((input, actuals, current_receiver, frames)) = observation {
         let read_receiver = super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
             .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?
             .and_then(|target| target.declared_read_receiver_v1());
@@ -561,7 +578,11 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             (None, Some(_)) => Err("dynamic-argument/duplicate-source-target".to_owned()),
             (None, None) => (|| {
                 let refined = source.as_ref().ok().map(|prepared| {
-                    prepared.refine_fresh_take_actuals_v1(input, site, contracts, actuals)
+                    let mut refined = prepared.refine_fresh_take_actuals_v1(input, site, contracts, actuals)?;
+                    super::super::lexical_instance_call::refine_computed_carrier_actuals_v1(
+                        site, &mut refined, frames,
+                    )?;
+                    Ok::<_, String>(refined)
                 }).transpose()?;
                 if let (Ok(prepared), Some(completed)) = (source, completed) {
                     if let Some(rows) = prepare_completed_static_lifecycle_actuals_v1(
@@ -594,6 +615,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                     pending.get(site),
                     rows.as_mut(),
                 )?;
+                super::super::lexical_instance_call::bind_computed_argument_plans_v1(rows.as_mut(), frames)?;
                 if let Some(rows) = rows.as_mut() { rows.bind_declared_receiver_v1(current_receiver)?; }
                 else if current_receiver.is_some() { return Err(super::super::lexical_instance_call::freeze("borrowed-instance/receiver-source-identity")); }
                 Ok(rows)
@@ -602,7 +624,21 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         super::super::lexical_instance_call::stage_observed_call_actuals_v1(
             pending, site, prepared,
         );
-        return Ok(None);
+        if frames.is_empty() {
+            return Ok(None);
+        }
+        let mut complete = |frame| {
+            source.as_ref().map_err(Clone::clone).and_then(|source| {
+                super::super::lexical_instance_call::complete_argument_expression_v1(
+                    input, source, pending, contracts, site, dynamic_source_calls, frame,
+                )
+            }).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
+                site: site.clone(),
+                issue,
+            })
+        };
+        return frames.iter().map(&mut complete).collect::<Result<Box<[_]>, _>>()
+            .map(|frames| Some(BorrowedCallArgumentsV1::ComputedArgumentFrames(frames)));
     }
     if matches!(
         request,
@@ -754,6 +790,8 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         | BorrowedCallActualRequestV1::FieldArrayTextEntryRead { .. }
         | BorrowedCallActualRequestV1::FiniteEntryRead { .. }
         | BorrowedCallActualRequestV1::DynamicEntryRead { .. }
+        | BorrowedCallActualRequestV1::ProspectiveComputedArgumentSource(..)
+        | BorrowedCallActualRequestV1::ObserveQualifiedArguments(..)
         | BorrowedCallActualRequestV1::Observe(..)
         | BorrowedCallActualRequestV1::ReceivedObjectArguments(_, _)
         | BorrowedCallActualRequestV1::ReceivedFieldAliasObjectArguments { .. }

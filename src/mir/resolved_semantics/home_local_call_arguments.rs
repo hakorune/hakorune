@@ -61,6 +61,7 @@ pub(super) fn seal_lexical_i64_arguments_at<E>(
                 | BorrowedCallArgumentsV1::DynamicEntryRead(_)
                 | BorrowedCallArgumentsV1::TextEntryRead(_)
                 | BorrowedCallArgumentsV1::ArgumentExpressionSource(_)
+                | BorrowedCallArgumentsV1::ComputedArgumentFrames(_)
                 | BorrowedCallArgumentsV1::ArgumentExpressionFrame(_)
                 | BorrowedCallArgumentsV1::NamedArrayHolderSource(_)
                 | BorrowedCallArgumentsV1::SourceInstance(_)
@@ -124,7 +125,8 @@ fn seal_i64_call_arguments<E>(
         | Some(BorrowedCallArgumentsV1::TextEntryRead(_))
         | Some(
             BorrowedCallArgumentsV1::ArgumentExpressionSource(_)
-            | BorrowedCallArgumentsV1::ArgumentExpressionFrame(_),
+            | BorrowedCallArgumentsV1::ComputedArgumentFrames(_)
+                | BorrowedCallArgumentsV1::ArgumentExpressionFrame(_),
         )
         | Some(BorrowedCallArgumentsV1::NamedArrayHolderSource(_))
         | Some(BorrowedCallArgumentsV1::SourceInstance(_))
@@ -306,6 +308,7 @@ pub(crate) fn issue_static_scalar_local_call<E>(
             | Some(BorrowedCallArgumentsV1::TextEntryRead(_))
             | Some(
                 BorrowedCallArgumentsV1::ArgumentExpressionSource(_)
+                | BorrowedCallArgumentsV1::ComputedArgumentFrames(_)
                 | BorrowedCallArgumentsV1::ArgumentExpressionFrame(_),
             )
             | Some(BorrowedCallArgumentsV1::NamedArrayHolderSource(_))

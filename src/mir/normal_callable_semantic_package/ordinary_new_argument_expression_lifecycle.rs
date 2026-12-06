@@ -246,6 +246,32 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
     Ok(())
 }
 
+/// Adopt the exact source plan evaluated before Observe. The ordinary binding
+/// pass has independently checked its original call, ordinal and source shape.
+pub(in crate::mir::normal_callable_semantic_package) fn bind_computed_argument_plans_v1(
+    rows: Option<&mut PreparedBorrowedCallActualsV1>,
+    frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+) -> Result<(), String> {
+    if frames.is_empty() {
+        return Ok(());
+    }
+    let reject = || freeze("borrowed-static/argument-frame-identity");
+    let Some(PreparedBorrowedCallActualsV1 {
+        phase: BorrowedCallActualEvidencePhaseV1::SourceStatic(identity), ..
+    }) = rows else { return Err(reject()) };
+    for frame in frames {
+        let ExpressionPlanRootV1::CallArgument { ordinal, .. } = frame.source().root() else {
+            return Err(reject());
+        };
+        let slot = identity.argument_sources.get_mut(ordinal).ok_or_else(reject)?;
+        if &***slot != frame.source().as_ref() {
+            return Err(reject());
+        }
+        *slot = ArgumentExpressionV1::Source(Rc::clone(frame.source()));
+    }
+    Ok(())
+}
+
 /// Only explicit source Observe can invalidate a previous Home walk's current
 /// qualification. Generic staging remains strict; executable phases never reset.
 pub(in crate::mir::normal_callable_semantic_package) fn stage_observed_call_actuals_v1(
@@ -464,6 +490,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)), Node::Reference(Ref::Local(binding)))
                 if frame.binding() == *binding && identity.argument_transport.get(index)
                     == Some(&StaticArgumentTransportV1::BorrowedCarrier) => {}
+            (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method)), Node::MethodCall)
+                if method.owner() == site.owner() && method.site() == &candidate.site
+                    && identity.argument_transport.get(index) == Some(&StaticArgumentTransportV1::BorrowedCarrier) => {}
             (BorrowedCallActualValueV1::BorrowedCarrier(_), _) => {
                 return Err(freeze("borrowed-static/carrier-source-identity"))
             }

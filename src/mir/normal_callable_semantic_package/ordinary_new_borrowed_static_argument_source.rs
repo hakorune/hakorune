@@ -50,7 +50,8 @@ enum ArgumentExpressionResultV1 {
     I64,
     Text,
     OriginalKind,
-    BorrowedCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+    LocalCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+    ComputedCarrier(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
 }
 
 fn static_argument_loan_result_v1(
@@ -64,10 +65,13 @@ fn static_argument_loan_result_v1(
     if transport.and_then(|rows| rows.get(candidate.ordinal as usize))
         == Some(&StaticArgumentTransportV1::BorrowedCarrier)
     {
-        let BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)) = &candidate.value else {
+        let BorrowedCallActualValueV1::BorrowedCarrier(origin) = &candidate.value else {
             return Err(freeze("borrowed-static/carrier-source-identity"));
         };
-        return Ok(ArgumentExpressionResultV1::BorrowedCarrier(Rc::clone(frame)));
+        return Ok(match origin {
+            BorrowedCarrierOriginV1::Local(frame) => ArgumentExpressionResultV1::LocalCarrier(Rc::clone(frame)),
+            BorrowedCarrierOriginV1::ComputedRoot(method) => ArgumentExpressionResultV1::ComputedCarrier(std::sync::Arc::clone(method)),
+        });
     }
     let checked_join = lending::checked_join_argument_v1(transport, candidate, read);
     Ok(if lending::argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join) {
@@ -105,13 +109,21 @@ impl ArgumentExpressionSourceLoanV1 {
         self.result == ArgumentExpressionResultV1::Text
     }
     pub(crate) fn preserves_original_kind(&self) -> bool {
-        matches!(self.result, ArgumentExpressionResultV1::OriginalKind | ArgumentExpressionResultV1::BorrowedCarrier(_))
+        matches!(self.result, ArgumentExpressionResultV1::OriginalKind | ArgumentExpressionResultV1::LocalCarrier(_) | ArgumentExpressionResultV1::ComputedCarrier(_))
     }
     pub(crate) fn borrowed_carrier_v1(
         &self,
     ) -> Option<&Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>> {
         match &self.result {
-            ArgumentExpressionResultV1::BorrowedCarrier(frame) => Some(frame),
+            ArgumentExpressionResultV1::LocalCarrier(frame) => Some(frame),
+            _ => None,
+        }
+    }
+    pub(crate) fn computed_carrier_root_v1(
+        &self,
+    ) -> Option<&std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>> {
+        match &self.result {
+            ArgumentExpressionResultV1::ComputedCarrier(method) => Some(method),
             _ => None,
         }
     }
@@ -559,13 +571,13 @@ impl OrdinaryNewClaimLedgerV1 {
 mod lifecycle;
 #[path = "ordinary_new_argument_expression_lending.rs"]
 mod lending;
-pub(in crate::mir::normal_callable_semantic_package) use lifecycle::bind_argument_sources_v1;
+pub(in crate::mir::normal_callable_semantic_package) use lifecycle::{bind_argument_sources_v1, bind_computed_argument_plans_v1};
 pub(in crate::mir::normal_callable_semantic_package) use lifecycle::stage_observed_call_actuals_v1;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use lifecycle::validate_static_source_actuals_v1;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use lifecycle::validate_qualified_argument_sources_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lifecycle::complete_argument_expression_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_argument_expression_source_v1;
-pub(in crate::mir::normal_callable_semantic_package) use lending::observed_argument_source_v1;
+pub(in crate::mir::normal_callable_semantic_package) use lending::{observed_argument_source_v1, prospective_computed_argument_source_v1};
 pub(in crate::mir::normal_callable_semantic_package) use lending::observed_carrier_array_append_argument_source_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_text_entry_read_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_field_array_text_entry_read_v1;

@@ -117,7 +117,7 @@ impl LexicalCallArgumentProjectionV1 {
         };
         let completion = if frame.has_scalar_completion() {
             ArgumentCompletionV1::ScalarCompleted
-        } else if frame.is_dynamic_carrier_append_v1() {
+        } else if frame.defers_dynamic_argument_end_v1() {
             ArgumentCompletionV1::DynamicCarrierDeferred
         } else if frame.materializes_root()
             || frame.evaluation().owned_text_root_node_v1().is_some()
