@@ -22,24 +22,6 @@ static NEXT_TYPE_ID: Lazy<Mutex<BoxTypeId>> = Lazy::new(|| Mutex::new(100)); // 
 static EXPLICIT_SLOTS: Lazy<Mutex<HashMap<(BoxTypeId, String), MethodSlot>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
 
-// Phase 15.5: Unified plugin-based slot resolution (core box special handling removed)
-// All boxes (including former "core" boxes) now use plugin-based slot assignment
-// Static builtin slots are deprecated in favor of nyash.toml configuration
-static BUILTIN_SLOTS: Lazy<HashMap<&'static str, Vec<(&'static str, MethodSlot)>>> =
-    Lazy::new(|| {
-        use std::iter::FromIterator;
-        let mut m = HashMap::new();
-        // Phase 15.5: Core boxes removed, all slots come from nyash.toml
-        // Former core boxes (StringBox, IntegerBox, ArrayBox, MapBox) now use plugin slots
-
-        // Common plugin boxes (reference examples only)
-        m.insert(
-            "FileBox",
-            vec![("open", 4), ("read", 5), ("write", 6), ("close", 7)],
-        );
-        HashMap::from_iter(m)
-    });
-
 // Universal slots mapping for quick checks
 fn universal_slot(method: &str) -> Option<MethodSlot> {
     match method {
@@ -85,24 +67,6 @@ pub fn resolve_slot(type_id: BoxTypeId, method: &str) -> Option<MethodSlot> {
     table.get(&(type_id, method.to_string())).copied()
 }
 
-/// Resolve a method slot given a type name and method name.
-pub fn resolve_slot_by_type_name(type_name: &str, method: &str) -> Option<MethodSlot> {
-    let ty = get_or_assign_type_id(type_name);
-    // Seed builtin slots lazily
-    seed_builtin_slots(ty, type_name);
-    resolve_slot(ty, method)
-}
-
-
-/// Seed builtin slots for a type name if present in the builtin table
-fn seed_builtin_slots(type_id: BoxTypeId, type_name: &str) {
-    if let Some(entries) = BUILTIN_SLOTS.get(type_name) {
-        let mut table = EXPLICIT_SLOTS.lock().unwrap();
-        for (name, slot) in entries.iter() {
-            table.entry((type_id, (*name).to_string())).or_insert(*slot);
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

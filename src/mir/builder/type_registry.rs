@@ -2,7 +2,6 @@
 //!
 //! 🎯 責務: 全ての ValueId の型情報・起源情報を一元管理
 //! 🔧 境界: 型情報へのアクセスはこの箱経由のみ
-//! 🔍 見える化: trace_origin() でデータフロー追跡可能
 //! 🔄 戻せる: NYASH_TYPE_REGISTRY_TRACE=1 で詳細ログ
 
 use crate::mir::{MirType, ValueId};
@@ -152,54 +151,4 @@ impl TypeRegistry {
     pub fn get_origin(&self, vid: ValueId) -> Option<&String> {
         self.origins.get(&vid)
     }
-
-    /// クラス名を推論する。
-    ///
-    /// `context_hint` は呼び出し元が明示的に持つ近傍情報であり、origin/type の代替
-    /// truth ではない。origin/type が無い場合だけ使い、最後は UnknownBox sentinel を返す。
-    pub fn infer_class(&self, vid: ValueId, context_hint: Option<&str>) -> String {
-        // 優先1: 起源情報から
-        if let Some(cls) = self.origins.get(&vid) {
-            return cls.clone();
-        }
-
-        // 優先2: 型注釈から
-        if let Some(MirType::Box(cls)) = self.types.get(&vid) {
-            return cls.clone();
-        }
-
-        // 明示ヒント: コンテキスト名（警告付き）
-        if let Some(ctx) = context_hint {
-            if self.trace_enabled {
-                get_global_ring0().log.warn(&format!(
-                    "[type-registry] WARNING: using context hint '{}' for %{}",
-                    ctx, vid.0
-                ));
-            }
-            return ctx.to_string();
-        }
-
-        // 最終 sentinel: UnknownBox
-        if self.trace_enabled {
-            get_global_ring0().log.warn(&format!(
-                "[type-registry] WARNING: UnknownBox for %{}",
-                vid.0
-            ));
-        }
-        "UnknownBox".to_string()
-    }
-
-    // ============================================================
-    // 🔍 デバッグ支援メソッド
-    // ============================================================
-
-    /// 起源追跡チェーンを取得
-    pub fn trace_origin(&self, vid: ValueId) -> Vec<String> {
-        self.trace_log
-            .iter()
-            .filter(|e| e.vid == vid)
-            .map(|e| e.source.clone())
-            .collect()
-    }
-
 }

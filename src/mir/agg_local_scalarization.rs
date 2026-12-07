@@ -12,7 +12,7 @@ use super::{
     sum_placement_layout::SumLocalAggregateLayout,
     thin_entry::{ThinEntryPreferredEntry, ThinEntrySurface, ThinEntryValueClass},
     thin_entry_selection::ThinEntrySelection,
-    BasicBlockId, MirFunction, MirModule, ValueId,
+    BasicBlockId, MirFunction, ValueId,
 };
 use crate::mir::function::ModuleMetadata;
 
@@ -49,13 +49,6 @@ pub struct AggLocalScalarizationRoute {
     pub subject: String,
     pub kind: AggLocalScalarizationKind,
     pub reason: String,
-}
-
-pub fn refresh_module_agg_local_scalarization_routes(module: &mut MirModule) {
-    let metadata = module.metadata.clone();
-    for function in module.functions.values_mut() {
-        refresh_function_agg_local_scalarization_routes(function, &metadata);
-    }
 }
 
 pub fn refresh_function_agg_local_scalarization_routes(

@@ -140,25 +140,6 @@ pub fn extern_outcome_backend_support(
         .find(|support| support.contract_id == spec.contract_id && support.consumer == consumer)
 }
 
-pub fn validate_extern_outcome_backend_support(
-    kind: ExternCallRouteKind,
-    consumer: ExternOutcomeConsumer,
-) -> Result<&'static ExternOutcomeBackendSupport, String> {
-    if extern_outcome_activation(kind).is_none() {
-        return Err(format!(
-            "[failure/outcome_activation_missing] route={}",
-            kind.route_id()
-        ));
-    }
-    extern_outcome_backend_support(kind, consumer).ok_or_else(|| {
-        format!(
-            "[failure/outcome_unit_backend_unsupported] route={} consumer={}",
-            kind.route_id(),
-            consumer.as_str()
-        )
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -93,9 +93,7 @@ pub enum DynamicInvocationOperandV1 {
     Integer(ValueId),
     Bool(ValueId),
     TaggedDynamic(ValueId),
-    BorrowedTypedObject(ValueId),
     BorrowedText(StringInvokeOperand),
-    Carrier(ValueId),
 }
 
 impl serde::Serialize for DynamicInvocationOperandV1 {
@@ -107,14 +105,8 @@ impl serde::Serialize for DynamicInvocationOperandV1 {
             Self::TaggedDynamic(value) => {
                 serde_json::json!({"kind":"tagged_dynamic", "value":value.as_u32()})
             }
-            Self::BorrowedTypedObject(value) => {
-                serde_json::json!({"kind":"borrowed_typed_object", "value":value.as_u32()})
-            }
             Self::BorrowedText(operand) => {
                 serde_json::json!({"kind":"borrowed_text", "operand":operand})
-            }
-            Self::Carrier(value) => {
-                serde_json::json!({"kind":"dynamic_carrier", "value":value.as_u32()})
             }
         };
         serde::Serialize::serialize(&value, serializer)
@@ -128,9 +120,7 @@ impl DynamicInvocationOperandV1 {
             Self::BorrowedText(operand) => operand.value(),
             Self::Integer(value)
             | Self::Bool(value)
-            | Self::TaggedDynamic(value)
-            | Self::BorrowedTypedObject(value)
-            | Self::Carrier(value) => Some(*value),
+            | Self::TaggedDynamic(value) => Some(*value),
         }
     }
 
@@ -140,9 +130,7 @@ impl DynamicInvocationOperandV1 {
             Self::BorrowedText(operand) => operand.rewrite_value(rewrite),
             Self::Integer(value)
             | Self::Bool(value)
-            | Self::TaggedDynamic(value)
-            | Self::BorrowedTypedObject(value)
-            | Self::Carrier(value) => rewrite(value),
+            | Self::TaggedDynamic(value) => rewrite(value),
         }
     }
 }

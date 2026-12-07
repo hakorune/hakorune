@@ -11,7 +11,7 @@ use crate::mir::string_corridor_recognizer::{
     match_substring_call, match_substring_concat3_helper_call,
 };
 use crate::mir::string_dead_text_call_shape::match_dead_text_len_call;
-use crate::mir::value_origin::{build_value_def_map, ValueDefMap};
+use crate::mir::value_origin::ValueDefMap;
 use crate::mir::{
     BasicBlock, BasicBlockId, BinaryOp, CompareOp, ConstValue, MirFunction, MirInstruction, ValueId,
 };
@@ -126,17 +126,6 @@ impl StringDeadTextRegionPlan {
             lowering_consumer_enabled: false,
         }
     }
-}
-
-pub fn refresh_module_string_dead_text_region_plans(module: &mut crate::mir::MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_string_dead_text_region_plans(function);
-    }
-}
-
-pub fn refresh_function_string_dead_text_region_plans(function: &mut MirFunction) {
-    let def_map = build_value_def_map(function);
-    refresh_function_string_dead_text_region_plans_with_def_map(function, &def_map);
 }
 
 pub(crate) fn refresh_function_string_dead_text_region_plans_with_def_map(

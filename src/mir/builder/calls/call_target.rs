@@ -32,12 +32,6 @@ pub enum CallTarget {
     /// Dynamic function value
     Value(ValueId),
 
-    /// Closure creation
-    Closure {
-        params: Vec<String>,
-        captures: Vec<(String, ValueId)>,
-        me_capture: Option<ValueId>,
-    },
 }
 
 impl CallTarget {
@@ -54,7 +48,6 @@ impl CallTarget {
             CallTarget::Constructor(box_type) => format!("new {}", box_type),
             CallTarget::Extern(name) => name.clone(),
             CallTarget::Value(_) => "<dynamic>".to_string(),
-            CallTarget::Closure { .. } => "<closure>".to_string(),
         }
     }
 }

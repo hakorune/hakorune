@@ -17,7 +17,7 @@ pub use plans::{
     LocalI64MapDirectStoragePlan, LocalI64MapEntryValueTrackingPlan,
     LocalMapStorageRealizationPlan, MapReprKind, MapReprPlan,
 };
-pub use refresh::{refresh_function_map_repr_plans, refresh_module_map_repr_plans};
+pub use refresh::refresh_function_map_repr_plans;
 
 #[cfg(test)]
 mod tests;

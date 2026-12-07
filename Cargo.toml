@@ -47,7 +47,6 @@ llvm-boundary = []
 llvmlite-compat = []
 llvm-harness = ["llvm-boundary", "llvmlite-compat"]
 llvm = ["llvm-boundary"]
-aot-plan-import = []
 
 [lib]
 name = "nyash_rust"

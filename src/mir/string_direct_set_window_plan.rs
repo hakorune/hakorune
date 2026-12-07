@@ -13,7 +13,7 @@ use super::string_corridor_recognizer::{
 };
 use super::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
 use super::{
-    BasicBlock, BasicBlockId, ConstValue, MirFunction, MirInstruction, MirModule, ValueId,
+    BasicBlock, BasicBlockId, ConstValue, MirFunction, MirInstruction, ValueId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,12 +110,6 @@ impl StringDirectSetWindowRoute {
 
     pub fn proof(&self) -> &'static str {
         self.proof.as_str()
-    }
-}
-
-pub fn refresh_module_string_direct_set_window_routes(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_string_direct_set_window_routes(function);
     }
 }
 

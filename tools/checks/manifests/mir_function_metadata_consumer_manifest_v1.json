@@ -591,7 +591,7 @@
      "src/mir/value_consumer.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:430:value_consumer_facts",
+     "src/mir/string_direct_set_window_plan.rs:424:value_consumer_facts",
      "src/mir/value_consumer.rs:208:value_consumer_facts"
     ],
     "count": 2,
@@ -603,7 +603,7 @@
      "src/mir/value_consumer.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:282:value_consumer_facts",
+     "src/mir/string_direct_set_window_plan.rs:276:value_consumer_facts",
      "src/mir/value_consumer.rs:208:value_consumer_facts"
     ],
     "count": 2
@@ -2210,7 +2210,7 @@
     ],
     "anchors": [
      "src/mir/passes/string_corridor_sink/shared.rs:342:string_corridor_candidates",
-     "src/mir/placement_effect/routes.rs:40:string_corridor_candidates"
+     "src/mir/placement_effect/routes.rs:34:string_corridor_candidates"
     ],
     "count": 6
    },
@@ -2322,8 +2322,8 @@
      "src/mir/storage_class.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:134:value_storage_classes",
-     "src/mir/storage_class.rs:65:value_storage_classes"
+     "src/mir/agg_local_scalarization.rs:127:value_storage_classes",
+     "src/mir/storage_class.rs:59:value_storage_classes"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -2337,7 +2337,7 @@
      "src/runner/mir_json/ownership_witness.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:134:value_storage_classes"
+     "src/mir/agg_local_scalarization.rs:127:value_storage_classes"
     ],
     "count": 5
    },
@@ -2452,8 +2452,8 @@
      "src/mir/thin_entry_selection.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:100:thin_entry_selections",
-     "src/mir/placement_effect/routes.rs:131:thin_entry_selections"
+     "src/mir/agg_local_scalarization.rs:93:thin_entry_selections",
+     "src/mir/placement_effect/routes.rs:125:thin_entry_selections"
     ],
     "count": 5
    },
@@ -2566,7 +2566,7 @@
      "src/mir/sum_placement_selection.rs"
     ],
     "anchors": [
-     "src/mir/placement_effect/routes.rs:121:sum_placement_selections"
+     "src/mir/placement_effect/routes.rs:115:sum_placement_selections"
     ],
     "count": 4
    },
@@ -2610,7 +2610,7 @@
      "src/mir/sum_placement_layout.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:206:sum_placement_layouts",
+     "src/mir/agg_local_scalarization.rs:199:sum_placement_layouts",
      "src/mir/sum_placement_layout.rs:89:sum_placement_layouts"
     ],
     "count": 2,
@@ -2623,7 +2623,7 @@
      "src/mir/sum_placement_layout.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:80:sum_placement_layouts"
+     "src/mir/agg_local_scalarization.rs:73:sum_placement_layouts"
     ],
     "count": 3
    },
@@ -2666,7 +2666,7 @@
      "src/mir/agg_local_scalarization.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:73:agg_local_scalarization_routes"
+     "src/mir/agg_local_scalarization.rs:66:agg_local_scalarization_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2677,8 +2677,8 @@
      "src/mir/placement_effect/routes.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:73:agg_local_scalarization_routes",
-     "src/mir/placement_effect/routes.rs:141:agg_local_scalarization_routes"
+     "src/mir/agg_local_scalarization.rs:66:agg_local_scalarization_routes",
+     "src/mir/placement_effect/routes.rs:135:agg_local_scalarization_routes"
     ],
     "count": 2
    },
@@ -2721,7 +2721,7 @@
      "src/mir/placement_effect/routes.rs"
     ],
     "anchors": [
-     "src/mir/placement_effect/routes.rs:34:placement_effect_routes"
+     "src/mir/placement_effect/routes.rs:28:placement_effect_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2733,7 +2733,7 @@
     ],
     "anchors": [
      "src/mir/passes/string_corridor_sink/shared.rs:129:placement_effect_routes",
-     "src/mir/placement_effect/routes.rs:34:placement_effect_routes"
+     "src/mir/placement_effect/routes.rs:28:placement_effect_routes"
     ],
     "count": 2
    },
@@ -2848,7 +2848,7 @@
      "src/mir/string_direct_set_window_plan.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:155:string_direct_set_window_routes"
+     "src/mir/string_direct_set_window_plan.rs:149:string_direct_set_window_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2858,7 +2858,7 @@
      "src/mir/string_direct_set_window_plan.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:155:string_direct_set_window_routes"
+     "src/mir/string_direct_set_window_plan.rs:149:string_direct_set_window_routes"
     ],
     "count": 1
    },
@@ -2905,7 +2905,7 @@
      "src/mir/string_dead_text_region_plan.rs"
     ],
     "anchors": [
-     "src/mir/string_dead_text_region_plan.rs:146:string_dead_text_region_plans"
+     "src/mir/string_dead_text_region_plan.rs:135:string_dead_text_region_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2915,7 +2915,7 @@
      "src/mir/string_dead_text_region_plan.rs"
     ],
     "anchors": [
-     "src/mir/string_dead_text_region_plan.rs:146:string_dead_text_region_plans"
+     "src/mir/string_dead_text_region_plan.rs:135:string_dead_text_region_plans"
     ],
     "count": 1
    },
@@ -3519,7 +3519,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:48:map_repr_plans"
+     "src/mir/map_repr_plan/refresh.rs:42:map_repr_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3531,7 +3531,7 @@
     ],
     "anchors": [
      "src/mir/local_fastpath_fact.rs:16:map_repr_plans",
-     "src/mir/map_repr_plan/refresh.rs:48:map_repr_plans"
+     "src/mir/map_repr_plan/refresh.rs:42:map_repr_plans"
     ],
     "count": 2
    },
@@ -3574,7 +3574,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:38:local_map_storage_realization_plans"
+     "src/mir/map_repr_plan/refresh.rs:32:local_map_storage_realization_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3584,7 +3584,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:38:local_map_storage_realization_plans"
+     "src/mir/map_repr_plan/refresh.rs:32:local_map_storage_realization_plans"
     ],
     "count": 1
    },
@@ -3627,7 +3627,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:40:local_i64_map_direct_storage_plans"
+     "src/mir/map_repr_plan/refresh.rs:34:local_i64_map_direct_storage_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3637,7 +3637,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:40:local_i64_map_direct_storage_plans"
+     "src/mir/map_repr_plan/refresh.rs:34:local_i64_map_direct_storage_plans"
     ],
     "count": 1
    },
@@ -3684,7 +3684,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:42:local_i64_map_entry_value_tracking_plans"
+     "src/mir/map_repr_plan/refresh.rs:36:local_i64_map_entry_value_tracking_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3694,7 +3694,7 @@
      "src/mir/map_repr_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/map_repr_plan/refresh.rs:42:local_i64_map_entry_value_tracking_plans"
+     "src/mir/map_repr_plan/refresh.rs:36:local_i64_map_entry_value_tracking_plans"
     ],
     "count": 1
    },
@@ -3794,7 +3794,7 @@
      "src/mir/array_rmw_window_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_rmw_window_plan.rs:136:array_rmw_window_routes"
+     "src/mir/array_rmw_window_plan.rs:130:array_rmw_window_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3852,7 +3852,7 @@
      "src/mir/array_string_len_window_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_string_len_window_plan.rs:196:array_string_len_window_routes"
+     "src/mir/array_string_len_window_plan.rs:190:array_string_len_window_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3863,7 +3863,7 @@
      "src/mir/array_text_loop_session_plan.rs"
     ],
     "anchors": [
-     "src/mir/array_string_len_window_plan.rs:196:array_string_len_window_routes"
+     "src/mir/array_string_len_window_plan.rs:190:array_string_len_window_routes"
     ],
     "count": 2
    },
@@ -4024,7 +4024,7 @@
      "src/mir/array_text_loopcarry_plan/refresh.rs"
     ],
     "anchors": [
-     "src/mir/array_text_loopcarry_plan/refresh.rs:41:array_text_loopcarry_len_store_routes"
+     "src/mir/array_text_loopcarry_plan/refresh.rs:35:array_text_loopcarry_len_store_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4272,7 +4272,7 @@
     ],
     "anchors": [
      "src/mir/exact_seed_backend_route.rs:94:exact_seed_backend_route",
-     "src/mir/mod.rs:118:exact_seed_backend_route"
+     "src/mir/mod.rs:116:exact_seed_backend_route"
     ],
     "count": 3
    },

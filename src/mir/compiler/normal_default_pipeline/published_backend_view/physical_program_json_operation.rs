@@ -372,7 +372,7 @@ pub(super) fn encode_invoke(
                         Intent::Replace => "dynamic_value_replace",
                     }.into();
                     encoded["value_tag"] = match contract.value_tag() {
-                        Tag::Null => "null", Tag::I64 => "i64", Tag::Bool => "bool",
+                        Tag::Null => "null", Tag::I64 => "i64",
                         Tag::Text => "text", Tag::Map => "map", Tag::Object => "object",
                         Tag::NullableObject => "nullable_object", Tag::Array => "array",
                     }.into();

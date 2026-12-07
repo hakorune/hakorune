@@ -11,8 +11,6 @@
 pub(crate) mod a_prime_i64_formal_representation; // opaque selected A-prime formal representation carrier
 pub(crate) mod a_prime_i64_physical_receipt; // sealed post-session A-prime LLVM capability
 pub mod agg_local_scalarization; // generic agg_local scalarization owner seam folded from landed pilots
-#[cfg(feature = "aot-plan-import")]
-pub mod aot_plan_import;
 pub(crate) mod array_element_write; // canonical Array mutation owner
 pub(crate) mod array_receiver_proof; // shared RuntimeDataBox -> ArrayBox receiver proof
 pub mod array_record_autouse_eligibility; // MIR-owned eligibility metadata for future packed ArrayBox auto-use
@@ -125,7 +123,6 @@ pub mod fastmem_access_plan; // MIR-owned FastMemory layout/table access plans
 pub mod fastmem_layout_contract; // memory-profile FastMemory layout/table contracts
 pub mod fastmem_table_length_fact; // FastMemory-owned table length facts
 pub mod function;
-pub mod function_emission; // FunctionEmissionBox（MirFunction直編集の発行ヘルパ）
 pub(crate) mod generated; // checked-in generated MIR descriptor tables
 pub(crate) mod generic_method_route_facts; // reusable facts for generic-method route planners
 pub mod generic_method_route_plan; // MIR-owned generic method route policy plans
@@ -253,15 +250,9 @@ pub use hakorune_mir_core::{BasicBlockId, BindingId, LocalSlotId};
 
 // Public facade exports: core MIR surfaces and refresh orchestration entry
 // points only. Semantic metadata vocabulary stays in owner modules.
-pub use agg_local_scalarization::{
-    refresh_function_agg_local_scalarization_routes, refresh_module_agg_local_scalarization_routes,
-};
-pub use array_rmw_window_plan::{
-    refresh_function_array_rmw_window_routes, refresh_module_array_rmw_window_routes,
-};
-pub use array_string_len_window_plan::{
-    refresh_function_array_string_len_window_routes, refresh_module_array_string_len_window_routes,
-};
+pub use agg_local_scalarization::refresh_function_agg_local_scalarization_routes;
+pub use array_rmw_window_plan::refresh_function_array_rmw_window_routes;
+pub use array_string_len_window_plan::refresh_function_array_string_len_window_routes;
 pub use array_text_combined_region_plan::{
     refresh_function_array_text_combined_region_routes,
     refresh_module_array_text_combined_region_routes,
@@ -269,10 +260,7 @@ pub use array_text_combined_region_plan::{
 pub use array_text_edit_plan::{
     refresh_function_array_text_edit_routes, refresh_module_array_text_edit_routes,
 };
-pub use array_text_loopcarry_plan::{
-    refresh_function_array_text_loopcarry_len_store_routes,
-    refresh_module_array_text_loopcarry_len_store_routes,
-};
+pub use array_text_loopcarry_plan::refresh_function_array_text_loopcarry_len_store_routes;
 pub use array_text_observer_plan::{
     refresh_function_array_text_observer_routes, refresh_module_array_text_observer_routes,
 };
@@ -292,11 +280,9 @@ pub use instruction::{
     ArrayElementWriteKind, ArrayReadSiteId, ArrayWriteProducerKind, ArrayWriteSiteId,
     ConstructionTarget, MirInstruction, WeakFieldWriteSiteId,
 };
-pub use map_repr_plan::{refresh_function_map_repr_plans, refresh_module_map_repr_plans};
+pub use map_repr_plan::refresh_function_map_repr_plans;
 pub use optimizer::MirOptimizer;
-pub use placement_effect::{
-    refresh_function_placement_effect_routes, refresh_module_placement_effect_routes,
-};
+pub use placement_effect::refresh_function_placement_effect_routes;
 pub use printer::MirPrinter;
 pub use semantic_refresh::{
     refresh_and_validate_for_boundary, refresh_function_semantic_metadata,
@@ -304,23 +290,11 @@ pub use semantic_refresh::{
     refresh_owned_for_boundary, ContractRefreshBoundary,
 };
 pub use spanned_instruction::SpannedInstruction;
-pub use storage_class::{refresh_function_storage_class_facts, refresh_module_storage_class_facts};
-pub use string_corridor::{
-    refresh_function_string_corridor_facts, refresh_module_string_corridor_facts,
-};
-pub use string_corridor_placement::{
-    refresh_function_string_corridor_candidates, refresh_module_string_corridor_candidates,
-};
-pub use string_corridor_relation::{
-    refresh_function_string_corridor_relations, refresh_module_string_corridor_relations,
-};
-pub use string_dead_text_region_plan::{
-    refresh_function_string_dead_text_region_plans, refresh_module_string_dead_text_region_plans,
-};
-pub use string_direct_set_window_plan::{
-    refresh_function_string_direct_set_window_routes,
-    refresh_module_string_direct_set_window_routes,
-};
+pub use storage_class::refresh_function_storage_class_facts;
+pub use string_corridor::refresh_function_string_corridor_facts;
+pub use string_corridor_placement::refresh_function_string_corridor_candidates;
+pub use string_corridor_relation::refresh_function_string_corridor_relations;
+pub use string_direct_set_window_plan::refresh_function_string_direct_set_window_routes;
 pub use string_kernel_plan::{
     derive_string_kernel_plan, infer_string_kernel_text_consumer,
     refresh_function_string_kernel_plans, refresh_module_string_kernel_plans,

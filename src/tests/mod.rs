@@ -1,7 +1,5 @@
 pub mod helpers;
 
-#[cfg(feature = "aot-plan-import")]
-pub mod aot_plan_import;
 pub mod box_tests;
 #[cfg(feature = "vm-reference")]
 pub mod core13_smoke_array;

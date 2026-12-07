@@ -12,7 +12,6 @@ use crate::mir::{
 };
 use std::collections::{BTreeMap, HashMap};
 
-pub const BOXED_SUM_ABI_VERSION_V1: &str = "boxed_runtime_v1";
 pub const BOXED_SUM_ABI_VERSION_V2: &str = "boxed_runtime_v2";
 pub const BOXED_SUM_TAG_STORAGE_I64: &str = "i64";
 pub const BOXED_SUM_RUNTIME_TYPE_ID_BASE: u32 = 700_000;

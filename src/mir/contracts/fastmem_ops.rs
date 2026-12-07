@@ -14,25 +14,8 @@ pub enum FastMemBackend {
 pub const FASTMEM_V0_MEMOP_KINDS: &[MemOpKind] = MemOpKind::ALL;
 
 /// Value-only MemOps opened by MIR-FMEM-005.
-pub const FASTMEM_LLVM_VALUE_MEMOP_KINDS: &[MemOpKind] = &[
-    MemOpKind::AddrOf,
-    MemOpKind::LogicalShr,
-    MemOpKind::BitAnd,
-    MemOpKind::Add,
-    MemOpKind::Sub,
-];
-
 /// Layout/table MemOps opened by MIR-FMEM-008B/008C.
-pub const FASTMEM_LLVM_LAYOUT_TABLE_MEMOP_KINDS: &[MemOpKind] = &[
-    MemOpKind::TableIndex,
-    MemOpKind::FieldLoad,
-    MemOpKind::FieldStore,
-];
-
 /// Owner-runtime MemOps opened by MIR-FMEM-008D.
-pub const FASTMEM_LLVM_OWNER_RUNTIME_MEMOP_KINDS: &[MemOpKind] =
-    &[MemOpKind::CurrentAllocOwnerId, MemOpKind::OwnerEq];
-
 /// Free-list MemOps selected by MIM-PORT-FMEM-009.
 ///
 /// These are visible in MIR/JSON as vocabulary, but LLVM lowering remains

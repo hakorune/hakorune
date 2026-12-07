@@ -6,7 +6,6 @@
 a_prime_i64_formal_representation	pub(crate)	none
 a_prime_i64_physical_receipt	pub(crate)	none
 agg_local_scalarization	pub	none
-aot_plan_import	pub	feature
 array_element_write	pub(crate)	none
 array_receiver_proof	pub(crate)	none
 array_record_autouse_eligibility	pub	none
@@ -70,7 +69,6 @@ fastmem_layout_contract	pub	none
 fastmem_table_length_fact	pub	none
 finalized_root_handoff	pub(crate)	none
 function	pub	none
-function_emission	pub	none
 generated	pub(crate)	none
 generic_method_route_facts	pub(crate)	none
 generic_method_route_plan	pub	none

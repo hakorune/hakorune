@@ -190,21 +190,6 @@ impl MirBuilder {
                     self, dst, func_val, args,
                 )
             }
-            CallTarget::Closure {
-                params,
-                captures,
-                me_capture,
-            } => {
-                let dst = dst.ok_or("Closure creation must have destination")?;
-                self.emit_instruction(MirInstruction::NewClosure {
-                    dst,
-                    params,
-                    body_id: None,
-                    body: vec![], // Empty body for now
-                    captures,
-                    me: me_capture,
-                })
-            }
         }
     }
 

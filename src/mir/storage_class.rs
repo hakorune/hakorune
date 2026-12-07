@@ -6,7 +6,7 @@
  * change lowering or backend behavior.
  */
 
-use super::{MirFunction, MirModule, MirType, ValueId};
+use super::{MirFunction, MirType, ValueId};
 
 /// Logical storage class for a MIR value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,12 +44,6 @@ pub fn classify_mir_type_storage_class(ty: &MirType) -> StorageClass {
 }
 
 /// Refresh every function's storage-class inventory from the current MIR value types.
-pub fn refresh_module_storage_class_facts(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_storage_class_facts(function);
-    }
-}
-
 /// Refresh a single function's storage-class inventory from value types.
 pub fn refresh_function_storage_class_facts(function: &mut MirFunction) {
     function.metadata.value_storage_classes.clear();

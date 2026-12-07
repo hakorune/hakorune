@@ -8,7 +8,7 @@
  * `string_corridor_compat`.
  */
 
-use super::{MirFunction, MirInstruction, MirModule, ValueId};
+use super::{MirFunction, MirInstruction, ValueId};
 use crate::mir::definitions::call_unified::{Callee, MirCall};
 use crate::mir::string_corridor_names::{
     is_len_method_name, is_slice_method_name, is_stringish_box_name,
@@ -263,12 +263,6 @@ impl StringCorridorFact {
 }
 
 /// Refresh every function's string corridor facts from the current MIR instruction shape.
-pub fn refresh_module_string_corridor_facts(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_string_corridor_facts(function);
-    }
-}
-
 /// Refresh a single function's string corridor facts.
 pub fn refresh_function_string_corridor_facts(function: &mut MirFunction) {
     function.metadata.string_corridor_facts.clear();

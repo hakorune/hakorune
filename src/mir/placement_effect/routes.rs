@@ -9,7 +9,7 @@ use super::super::{
     sum_placement_selection::{SumPlacementPath, SumPlacementSelection},
     thin_entry::{ThinEntryDemand, ThinEntryPreferredEntry},
     thin_entry_selection::{ThinEntrySelection, ThinEntrySelectionState},
-    MirFunction, MirModule,
+    MirFunction,
 };
 
 use super::{
@@ -17,12 +17,6 @@ use super::{
     PlacementEffectPublicationBoundary, PlacementEffectRoute, PlacementEffectSource,
     PlacementEffectState, PlacementEffectStringProof,
 };
-
-pub fn refresh_module_placement_effect_routes(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_placement_effect_routes(function);
-    }
-}
 
 pub fn refresh_function_placement_effect_routes(function: &mut MirFunction) {
     let mut routes = Vec::new();

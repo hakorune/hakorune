@@ -13,7 +13,7 @@ use super::array_receiver_proof::{
 use super::value_origin::{build_value_def_map, ValueDefMap};
 use super::{
     ArrayWriteSiteId, BasicBlock, BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction,
-    MirModule, ValueId,
+    ValueId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,12 +87,6 @@ impl ArrayRmwWindowRoute {
 
     pub fn proof(&self) -> ArrayRmwWindowProof {
         self.proof
-    }
-}
-
-pub fn refresh_module_array_rmw_window_routes(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_array_rmw_window_routes(function);
     }
 }
 

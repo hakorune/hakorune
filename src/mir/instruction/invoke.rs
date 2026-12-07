@@ -50,7 +50,6 @@ impl FieldSetModeV1 {
 pub enum DynamicFieldValueTagV1 {
     Null,
     I64,
-    Bool,
     Text,
     /// A Map moved into stable Map storage (Birth first-write only).
     Map,
@@ -126,7 +125,7 @@ impl DynamicFieldSetContractV1 {
     ) -> Option<Self> {
         let paired = matches!(
             (value_tag, residence),
-            (DynamicFieldValueTagV1::Null | DynamicFieldValueTagV1::I64 | DynamicFieldValueTagV1::Bool,
+            (DynamicFieldValueTagV1::Null | DynamicFieldValueTagV1::I64,
                 DynamicFieldResidenceV1::None)
                 | (DynamicFieldValueTagV1::Text, DynamicFieldResidenceV1::TextHome)
                 | (DynamicFieldValueTagV1::Map, DynamicFieldResidenceV1::MapHome)
