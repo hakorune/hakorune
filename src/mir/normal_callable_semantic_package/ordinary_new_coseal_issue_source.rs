@@ -561,6 +561,7 @@ pub(super) fn source_call_arguments_v1(
                     completed_static: Some(&completed_static),
                     ..named_array_result_sources
                 },
+                allow_text_copy,
                 site,
                 binding,
             )

@@ -88,6 +88,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     source: Option<&super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1>,
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
+    allow_text_copy: bool,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
 ) -> Result<
@@ -175,6 +176,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
             &|call| core_methods?.get(call).map(|row| row.contract()),
             result_sources,
         ) {
+            Ok(source) if source.is_text_copy() && !allow_text_copy => {
+                let issue = crate::mir::resolved_semantics::NamedArrayAppendOnlySourceIssueV1::CandidateSource;
+                let push = OwnedExprSiteV1::new(input.owner(), source.appends()[0].call().clone());
+                return Err(refuse(format!("[freeze:contract][array-holder/append-source]: {issue:?} at {push:?}")));
+            }
             Ok(source) if source.is_value_append() => {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(
                     identity,
