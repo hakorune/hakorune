@@ -7,8 +7,6 @@ import os
 import sys
 import llvmlite.ir as ir
 from typing import Dict, Optional, Any
-from instructions.sum_escape import materialize_sum_escape_value_if_needed
-from instructions.user_box_local import materialize_user_box_escape_value_if_needed
 _SAFE_RET_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueError)
 
 try:
@@ -285,24 +283,6 @@ def lower_return(
     else:
         # Get return value (prefer resolver)
         ret_val = None
-        if isinstance(value_id, int):
-            ret_val = materialize_sum_escape_value_if_needed(
-                builder,
-                builder.block.parent.module,
-                int(value_id),
-                vmap,
-                resolver,
-                name_hint=f"ret_{value_id}",
-            )
-        if ret_val is None and isinstance(value_id, int):
-            ret_val = materialize_user_box_escape_value_if_needed(
-                builder,
-                builder.block.parent.module,
-                int(value_id),
-                vmap,
-                resolver,
-                name_hint=f"ret_{value_id}",
-            )
         # Fast path (dominance-safe):
         # only reuse vmap value when it is guaranteed to dominate this return block.
         if ret_val is None and isinstance(value_id, int):

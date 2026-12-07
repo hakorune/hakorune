@@ -77,7 +77,6 @@ class Resolver:
         self.non_negative_ids: Set[int] = set()
         self.integerish_ids: Set[int] = set()
         self.value_types: Dict[int, Any] = {}
-        self.thin_entry_selections = []
         self.fastmem_access_plans_by_site = {}
         self.fastmem_layout_refs: Dict[int, Dict[str, Any]] = {}
         self.map_lookup_fusion_routes_by_site: Dict[Tuple[int, int], list[Dict[str, Any]]] = {}
@@ -86,11 +85,6 @@ class Resolver:
         self.local_map_storage_realization_plans_by_receiver: Dict[int, list[Dict[str, Any]]] = {}
         self.local_i64_map_direct_storage_plans_by_receiver: Dict[int, list[Dict[str, Any]]] = {}
         self.local_i64_map_entry_value_tracking_plans_by_receiver: Dict[int, list[Dict[str, Any]]] = {}
-        self.thin_entry_selection_by_value: Dict[int, Any] = {}
-        self.thin_entry_selection_by_subject: Dict[Tuple[str, str], Any] = {}
-        self.sum_local_aggregate_paths: Dict[int, str] = {}
-        self.sum_local_aggregate_layouts: Dict[int, str] = {}
-        self.user_box_local_aggregate_layouts: Dict[int, Dict[str, Any]] = {}
         self.route_decisions_metadata_present = False
 
         # Type shortcuts
