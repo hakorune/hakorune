@@ -84,7 +84,6 @@ pub fn is_supported_mir_json_instruction(inst: &MirInstruction) -> bool {
             | MirInstruction::Phi { .. }
             | MirInstruction::FaultFrameEnter { .. }
             | MirInstruction::InvokeNormalResult { .. }
-            | MirInstruction::PinnedTextOp { .. }
     )
 }
 
@@ -202,7 +201,6 @@ pub const MIR_JSON_TRANSPORT_ONLY_OPS: &[&str] = &[
     "checked_callout_normal_result",
     "checked_callout_end",
     "checked_callout_fault",
-    "pinned_text_op",
 ];
 
 /// Canonical LLVM JSON opcode allowlist (Python lowerer frontend contract).

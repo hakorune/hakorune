@@ -43,7 +43,7 @@ pub(crate) use self::concat::const_adapter::{
 };
 
 pub(crate) use self::materialize::{
-    string_is_empty_from_handle, string_len_from_handle, to_owned_string_handle_arg,
+    string_len_from_handle, to_owned_string_handle_arg,
 };
 use crate::c_string::c_string_bytes;
 

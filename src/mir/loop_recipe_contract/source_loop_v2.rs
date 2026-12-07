@@ -135,7 +135,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
         });
         let append_evaluations = self.schedule().blocks_array_appends_v2().filter_map(|observation| match observation {
             crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }
-            | crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { text_evaluation: Some(evaluation), .. } =>
+            | crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { value_evaluation: Some(evaluation), .. } =>
                 Some(evaluation.as_ref()),
             _ => None,
         });

@@ -1,5 +1,4 @@
-use super::map_key_codec::{map_key_string_from_any, map_key_string_from_i64};
-use super::map_probe::{map_probe_contains_any, map_probe_contains_i64};
+use super::map_key_codec::map_key_string_from_any;
 use super::map_slot_load::map_slot_load_str;
 use super::map_slot_store::{map_slot_store_any, map_slot_store_i64_any};
 
@@ -12,21 +11,6 @@ crate::nyash_export_i64_alias!(nyash_map_entry_count_h, "nyash.map.entry_count_h
 crate::nyash_export_i64_alias!(nyash_map_size_h, "nyash.map.size_h", (handle: i64), {
     super::map_aliases::map_entry_count_raw(handle)
 });
-
-// get_h: (map_handle, key_i64) -> value_handle
-#[export_name = "nyash.map.get_h"]
-pub extern "C" fn nyash_map_get_h(handle: i64, key: i64) -> i64 {
-    let enabled = crate::env_flags::llvm_map_debug_enabled();
-    if enabled {
-        eprintln!("[MAP] get_h(handle={}, key={})", handle, key);
-    }
-    let key_str = map_key_string_from_i64(key);
-    let out = map_slot_load_str(handle, &key_str);
-    if enabled {
-        eprintln!("[MAP] get_h => handle {}", out);
-    }
-    out
-}
 
 // get_hh: (map_handle, key_handle) -> value_handle
 #[export_name = "nyash.map.get_hh"]
@@ -65,21 +49,10 @@ pub extern "C" fn nyash_map_set_hh(handle: i64, key_any: i64, val_any: i64) -> i
     0
 }
 
-// has_hh: (map_handle, key_any: handle or i64) -> i64 (0/1)
-#[export_name = "nyash.map.has_hh"]
-pub extern "C" fn nyash_map_has_hh(handle: i64, key_any: i64) -> i64 {
-    map_probe_contains_any(handle, key_any)
-}
-
-// has_h: (map_handle, key_i64) -> i64 (0/1)
-#[export_name = "nyash.map.has_h"]
-pub extern "C" fn nyash_map_has_h(handle: i64, key: i64) -> i64 {
-    map_probe_contains_i64(handle, key)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{nyash_map_probe_hh_alias, nyash_map_probe_hi_alias, nyash_map_slot_load_hi_alias};
     use nyash_rust::box_trait::{NyashBox, StringBox};
     use nyash_rust::boxes::map_box::MapBox;
     use nyash_rust::runtime::host_handles as handles;
@@ -111,7 +84,7 @@ mod tests {
         let value_handle = string_handle("compat-set-h");
 
         assert_eq!(nyash_map_set_h(map_handle, key, value_handle), 0);
-        assert_eq!(nyash_map_has_hh(map_handle, key), 1);
+        assert_eq!(nyash_map_probe_hh_alias(map_handle, key), 1);
 
         let got_handle = nyash_map_get_hh(map_handle, key);
         assert!(got_handle > 0, "map get_hh must return a value handle");
@@ -125,7 +98,7 @@ mod tests {
         let value_handle = string_handle("compat-value-hh");
 
         assert_eq!(nyash_map_set_hh(map_handle, key_handle, value_handle), 0);
-        assert_eq!(nyash_map_has_hh(map_handle, key_handle), 1);
+        assert_eq!(nyash_map_probe_hh_alias(map_handle, key_handle), 1);
 
         let got_handle = nyash_map_get_hh(map_handle, key_handle);
         assert!(got_handle > 0, "map get_hh must return a value handle");
@@ -138,10 +111,10 @@ mod tests {
         let value_handle = string_handle("compat-hi");
 
         assert_eq!(nyash_map_set_h(map_handle, -71001, value_handle), 0);
-        let got_handle = nyash_map_get_h(map_handle, -71001);
+        let got_handle = nyash_map_slot_load_hi_alias(map_handle, -71001);
         assert!(got_handle > 0, "map get_h must return a value handle");
         assert_eq!(decode_string_from_handle(got_handle), "compat-hi");
-        assert_eq!(nyash_map_get_h(map_handle, -71002), 0);
+        assert_eq!(nyash_map_slot_load_hi_alias(map_handle, -71002), 0);
     }
 
     #[test]
@@ -186,19 +159,19 @@ mod tests {
     fn map_invalid_handle_fail_safe_contract() {
         assert_eq!(nyash_map_entry_count_h(0), 0);
         assert_eq!(nyash_map_size_h(0), 0);
-        assert_eq!(nyash_map_get_h(0, 1), 0);
+        assert_eq!(nyash_map_slot_load_hi_alias(0, 1), 0);
         assert_eq!(nyash_map_get_hh(0, 1), 0);
-        assert_eq!(nyash_map_has_h(0, 1), 0);
-        assert_eq!(nyash_map_has_hh(0, 1), 0);
+        assert_eq!(nyash_map_probe_hi_alias(0, 1), 0);
+        assert_eq!(nyash_map_probe_hh_alias(0, 1), 0);
         assert_eq!(nyash_map_set_h(0, 1, 2), 0);
         assert_eq!(nyash_map_set_hh(0, 1, 2), 0);
 
         assert_eq!(nyash_map_entry_count_h(-1), 0);
         assert_eq!(nyash_map_size_h(-1), 0);
-        assert_eq!(nyash_map_get_h(-1, 1), 0);
+        assert_eq!(nyash_map_slot_load_hi_alias(-1, 1), 0);
         assert_eq!(nyash_map_get_hh(-1, 1), 0);
-        assert_eq!(nyash_map_has_h(-1, 1), 0);
-        assert_eq!(nyash_map_has_hh(-1, 1), 0);
+        assert_eq!(nyash_map_probe_hi_alias(-1, 1), 0);
+        assert_eq!(nyash_map_probe_hh_alias(-1, 1), 0);
         assert_eq!(nyash_map_set_h(-1, 1, 2), 0);
         assert_eq!(nyash_map_set_hh(-1, 1, 2), 0);
     }

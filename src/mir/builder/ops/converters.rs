@@ -64,7 +64,8 @@ pub(in crate::mir::builder) fn convert_binary_operator(
         BinaryOperator::LessEqual => Ok(BinaryOpType::Comparison(CompareOp::Le)),
         BinaryOperator::Greater => Ok(BinaryOpType::Comparison(CompareOp::Gt)),
         BinaryOperator::GreaterEqual => Ok(BinaryOpType::Comparison(CompareOp::Ge)),
-        BinaryOperator::And => Ok(BinaryOpType::Arithmetic(BinaryOp::And)),
-        BinaryOperator::Or => Ok(BinaryOpType::Arithmetic(BinaryOp::Or)),
+        BinaryOperator::And | BinaryOperator::Or => {
+            Err("logical operators require short-circuit lowering".into())
+        }
     }
 }

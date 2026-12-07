@@ -16,14 +16,11 @@ use super::string_corridor_recognizer::{
 use super::value_origin::{resolve_value_origin, ValueDefMap};
 use super::{
     definitions::Callee, BasicBlock, BasicBlockId, BinaryOp, ConstValue, MirFunction,
-    MirInstruction, MirModule, ValueId,
+    MirInstruction, ValueId,
 };
 
 mod refresh;
-pub use refresh::{
-    refresh_function_array_text_loopcarry_len_store_routes,
-    refresh_module_array_text_loopcarry_len_store_routes,
-};
+pub use refresh::refresh_function_array_text_loopcarry_len_store_routes;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ArrayTextLoopCarryLenStoreProof {

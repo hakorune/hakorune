@@ -49,14 +49,14 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
     brands: &VerifiedBrandProgramDeclarationCatalogV1,
     constructors: Option<&VerifiedInstanceConstructorSemanticBatchV1>,
     caller_box: &str,
-    dynamic_sources: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
 ) -> Result<NamedArrayIssuedCallsV1, E> {
     // Existing Text producers are sealed first; lexical source ordering must
     // not determine whether a nested substring can satisfy its parent's demand.
     let mut rows = Vec::from(
         super::core_method::issue_source_bound_core_method_calls_with_dynamic_sources_v1(
             ledger,
-            dynamic_sources,
+            result_sources.dynamic,
         )?,
     )
     .into_iter()
@@ -89,15 +89,11 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
         if manifest.op != CoreMethodOp::ArrayPush {
             continue;
         }
-        // Dynamic call results keep their Dynamic source/lifecycle contract.
-        // Leave them to the owned-carrier source path, which must separately
-        // prove this candidate is accepted; never coerce it to Text here.
+        // A proved carrier reaches this same use even through a local. Its
+        // checked Push is issued by the holder's ordinary value-append path.
         if call.arguments().first().is_some_and(|argument| {
-            dynamic_sources.iter().any(|source| {
-                source.owner() == ledger.owner()
-                    && source.call_site() == argument.site()
-                    && source.result_site() == argument.site()
-            })
+            ledger.value_source_at(argument.site(), &|site| rows.get(site).map(|row| row.contract()), result_sources)
+                .is_some_and(|proof| proof.is_plain_carrier())
         }) {
             continue;
         }
@@ -140,6 +136,7 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
             ordinary,
             brands,
             &|site| rows.get(site).map(|row| row.contract()),
+            result_sources,
         ) {
             Ok(requirement) => NamedArrayRequirementV1::Construction(requirement),
             Err(

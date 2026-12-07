@@ -371,40 +371,18 @@ host/default/env target selection or falls back to external opt/llc. Uncontracte
 modules retain the legacy path. The session does not derive a residence frame,
 materialize pointers, or open lifecycle/MIR Text lowering.
 
-### Pinned Text backend-frame Binder I0
+### Pinned Text backend-frame contract
 
-The selected-normal close now co-seals one unpublished
-`PinnedTextBackendFrameContractV1` from four scoped inputs: complete physical
-callable lanes, the Residence-owned `ResidenceAbiLayoutV1`, the stamped
-`PinnedTextAccessPlanTableV1` census, and the mandatory compile-invocation
-target capability. The contract records only checked counts, revisions,
-derived frame bounds, and invocation/owner stamps; it contains no `ValueId`,
-runtime token, pointer, JSON-owned meaning, or host-layout observation.
+The selected-normal close seals a `PinnedTextBackendFrameContractV1` from
+the physical callable lanes, the Residence-owned `ResidenceAbiLayoutV1`, and
+the compile-invocation target capability. The frame wire retains its plan
+count and stamp fields at zero after retirement of the unused access-plan
+and selected-lowering paths.
 
-The strict versioned transport projection, profile-schema consumer, module
-census, and retained contract-bound TargetMachine object emitter are landed.
-Contract-bearing modules use the same session for realization validation and
-object emission with success-only temporary-file publication; uncontracted
-modules retain the legacy external path. GEP/load, lifecycle CFG, session
-residence adoption, route selection, fallback/retry, and production callers
-remain closed.
-
-The caller-zero `TEXT-FORMAL-PINNED-RESIDENCE-BACKEND-FRAME-BORROW-I0` row now
-lends the co-sealed facts through a scoped, non-`Clone`/
-non-`Copy` `PinnedTextBackendFrameBorrowV1<'_>`. The JSON metadata writer uses
-that view only for the duration of its existing transport projection, so the
-borrow adds no serialization authority and exposes no pointer, byte length,
-runtime token, slot, generation, or `ValueId`. The C validator and retained
-TargetMachine session remain consumers only; runtime residence, lifecycle
-entry/finish, `PinnedTextOp`, GEP/load, and direct production lowering are
-still outside this row.
-
-The frame-timing slice keeps the ingress plan-less: it carries only the
-session-owned Residence/target provenance before canonical lowering. The final
-frame contract is issued once from the current function's own
-`pinned_text_access_plans` table, after canonical leaf rows exist and before
-DraftSeal opens. Caller-borrowed plan tables, empty detached snapshots, and
-`into_prepared()` handoffs are not valid sources for the frame census.
+The JSON writer borrows the sealed contract through the existing scoped
+frame view. Contract-bound modules validate the realized triple and data
+layout and emit the object with the same LLVM TargetMachine session.
+Uncontracted modules use the existing generic path.
 
 ### Common V2 canonical-session admission I0
 

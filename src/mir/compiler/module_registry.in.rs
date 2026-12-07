@@ -3,8 +3,6 @@
 // This file contains only Cargo/module topology. Semantic authorities and
 // compiler entry points remain in the sibling modules and in `mod.rs`.
 
-#[cfg(test)]
-pub(crate) mod loop_source_expression_shapes;
 pub(crate) mod canonical_source_identity;
 pub(in crate::mir) mod dynamic_full_body_source;
 #[cfg(test)]

@@ -44,10 +44,10 @@ until the v2 frame and both C consumers are ready. See the
 
 以下の行は CI/テストで参照する契約値（編集時は実装と同時更新）。
 
-DOC_SYNC_MIR_KEPT_COUNT=64
+DOC_SYNC_MIR_KEPT_COUNT=60
 DOC_SYNC_MIR_LOWERED_AWAY_COUNT=0
 DOC_SYNC_MIR_REMOVED_COUNT=16
-DOC_SYNC_MIR_VOCABULARY_COUNT=80
+DOC_SYNC_MIR_VOCABULARY_COUNT=76
 DOC_SYNC_MIR14_COUNT=13
 DOC_SYNC_CORE26_COUNT=26
 
@@ -466,9 +466,6 @@ allowlists are being updated.
 - StaticDataLoad
 - Store
 - MemOp
-- PinnedTextOp (carrier-bound caller-zero textual projection and LLVM18
-  memory-buffer object emission exist; post-transform observation and
-  production selection remain closed)
 - UnaryOp
 - BinOp
 - Compare

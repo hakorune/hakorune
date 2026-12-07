@@ -511,6 +511,38 @@ impl RootLifecyclePrefixBindingGroupV1 {
     }
 
     /// Reuse a purpose's complete physical body, without a second Core registry.
+    fn evaluated_expression_v1(&self) -> Option<super::ExpressionPhysicalProjectionRefV1<'_>> {
+        match &self.proof {
+            PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Initializer(
+                packet,
+            )) => Some(packet.expression()),
+            PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
+                packet,
+            )) => Some(packet.expression()),
+            PrefixPhysicalProofV1::PrintExpression(packet) => Some(packet.expression()),
+            _ => None,
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn local_array_counts_v1(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        projection: &super::super::physical_boundary::FinishedBindings,
+    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        let counts = match &self.proof {
+            PrefixPhysicalProofV1::BoolCondition(packet) => packet.local_array_counts_v1(),
+            _ => match self.evaluated_expression_v1() {
+                Some(expression) => expression.local_array_counts_v1()?,
+                None => return Ok(Vec::new()),
+            },
+        };
+        if !counts.is_empty() {
+            self.validate_recorded_in_context(context, function, Some(projection))?;
+        }
+        Ok(counts)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn array_operation_bindings_v1(
         &self,
         operation: &Rc<
@@ -526,22 +558,15 @@ impl RootLifecyclePrefixBindingGroupV1 {
         )>,
         String,
     > {
-        let expression = match &self.proof {
-            PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Initializer(
-                packet,
-            )) => packet.expression(),
-            PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
-                packet,
-            )) => packet.expression(),
-            PrefixPhysicalProofV1::PrintExpression(packet) => packet.expression(),
-            PrefixPhysicalProofV1::BoolCondition(packet) => {
+        let Some(expression) = self.evaluated_expression_v1() else {
+            if let PrefixPhysicalProofV1::BoolCondition(packet) = &self.proof {
                 let pair = packet.array_operation_bindings_v1(operation)?;
                 if pair.is_some() {
                     self.validate_recorded_in_context(context, function, Some(projection))?;
                 }
                 return Ok(pair);
             }
-            _ => return Ok(None),
+            return Ok(None);
         };
         let pair = expression.array_operation_bindings_v1(operation, context)?;
         if pair.is_some() {

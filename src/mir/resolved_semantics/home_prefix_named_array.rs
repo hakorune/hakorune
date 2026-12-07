@@ -41,6 +41,24 @@ impl PrefixLocalFlow<'_> {
         true
     }
 
+    pub(in crate::mir::resolved_semantics) fn named_array_read_source_v1(
+        &self,
+        plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        site: &OwnedExprSiteV1,
+        homes: &[super::super::LiveHomeV1],
+    ) -> Option<crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1> {
+        let call = self.input.function().method_call_source_v1(site.site())?;
+        let holder = self.available_named_array_holder(call.receiver_site())?;
+        if !homes.iter().any(|home| home.is_stable_binding(holder.binding())) {
+            return None;
+        }
+        let dynamic_index = call.arguments().first().is_some_and(|index|
+            self.dynamic_invocation_result_reference_v1(index.site()).is_some());
+        crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1::for_named_array_read_v1(
+            self.input, plan, site, call, holder, dynamic_index,
+        )
+    }
+
     /// Direct live owner only. A Handle/alias never lends the root's transfer.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn available_named_array_holder(
         &self,

@@ -78,9 +78,6 @@ pub(super) fn encode_invoke(
                 CarrierArray::Claim { array } => json!({
                     "kind": "array_carrier_claim", "array": value(array),
                 }),
-                CarrierArray::Append { array, carrier } => json!({
-                    "kind": "array_carrier_append", "array": value(array), "value": value(carrier),
-                }),
                 CarrierArray::End { array } => json!({
                     "kind": "array_carrier_end", "array": value(array),
                 }),
@@ -295,6 +292,7 @@ pub(super) fn encode_invoke(
                     (match kind { Kind::I64 => "i64", Kind::Bool => "bool", Kind::F64 => "f64" }, json!(value(scalar)))
                 }
                 Payload::Text(value) if !native && value.is_text() => ("text", json!(value)),
+                Payload::DynamicCarrier(carrier) if !native => ("dynamic", json!(value(carrier))),
                 _ => return Err(fault("field-array-write-representation")),
             };
             with_site(
@@ -374,7 +372,7 @@ pub(super) fn encode_invoke(
                         Intent::Replace => "dynamic_value_replace",
                     }.into();
                     encoded["value_tag"] = match contract.value_tag() {
-                        Tag::Null => "null", Tag::I64 => "i64", Tag::Bool => "bool",
+                        Tag::Null => "null", Tag::I64 => "i64",
                         Tag::Text => "text", Tag::Map => "map", Tag::Object => "object",
                         Tag::NullableObject => "nullable_object", Tag::Array => "array",
                     }.into();

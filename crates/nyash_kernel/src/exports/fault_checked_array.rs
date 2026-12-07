@@ -296,6 +296,39 @@ pub unsafe extern "C" fn append_text(
         array.slot_append_box_result(Box::new(nyash_rust::box_trait::StringBox::new(text)))))
 }
 
+/// Synchronously borrow the caller's result; the array owns its own value.
+#[export_name = "nyash.array.checked_append_dynamic_v1"]
+pub unsafe extern "C" fn append_dynamic(
+    storage: *mut c_void,
+    site: u64,
+    handle: i64,
+    raw: u64,
+) -> u32 {
+    use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
+    use nyash_rust::boxes::NullBox;
+    use nyash_rust::runtime::dynamic_invocation::{
+        DynamicCarrierBorrowV1 as Borrow, DynamicCarrierTokenV1,
+    };
+
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame,
+        Err(status) => return status as u32,
+    };
+    let value: Box<dyn NyashBox> =
+        match DynamicCarrierTokenV1::from_raw_v1(raw).and_then(|token| token.borrow_sync_v1()) {
+            Ok(Borrow::Text(text)) => Box::new(StringBox::new(text.as_str())),
+            Ok(Borrow::Integer(value)) => Box::new(IntegerBox::new(value)),
+            Ok(Borrow::Bool(value)) => Box::new(BoolBox::new(value)),
+            Ok(Borrow::Null) => Box::new(NullBox::new()),
+            Ok(Borrow::Unsupported) | Err(_) => return Status::InvalidContract as u32,
+        };
+    append_result(
+        frame,
+        site,
+        with_array_box_direct(handle, |array| array.slot_append_box_result(value)),
+    )
+}
+
 /// Bool uses exactly 0/1 on the wire. Same trusted frame contract.
 #[export_name = "nyash.array.checked_append_bool_v1"]
 pub unsafe extern "C" fn append_bool(

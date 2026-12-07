@@ -16,7 +16,7 @@ pub(crate) use argument_source::ArgumentExpressionSourceLoanV1;
 pub(in crate::mir::normal_callable_semantic_package) use argument_source::{
     bind_argument_sources_v1, bind_computed_argument_plans_v1, lend_argument_expression_source_v1, lend_expression_core_source_v1,
     lend_field_array_text_entry_read_v1, lend_text_entry_read_v1, observed_argument_source_v1,
-    observed_carrier_array_append_argument_source_v1, prospective_computed_argument_source_v1,
+    prospective_computed_argument_source_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use argument_source::{
     complete_argument_expression_v1, stage_observed_call_actuals_v1,

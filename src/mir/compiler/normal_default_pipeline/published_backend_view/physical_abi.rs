@@ -65,7 +65,6 @@ pub(crate) enum PublishedLifecycleCheckedOperationKindV1 {
     DynamicCarrierSubI64,
     DynamicCarrierEnd,
     DynamicCarrierArrayClaim,
-    DynamicCarrierArrayAppend,
     DynamicCarrierArrayEnd,
     ArrayNew,
     ScriptArgumentsNew,
@@ -146,7 +145,6 @@ impl PublishedLifecycleCheckedOperationKindV1 {
             InvokeOperation::DynamicCarrierEnd { .. } => Some(Self::DynamicCarrierEnd),
             InvokeOperation::DynamicCarrierArray(operation) => Some(match operation {
                 crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Claim { .. } => Self::DynamicCarrierArrayClaim,
-                crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Append { .. } => Self::DynamicCarrierArrayAppend,
                 crate::mir::instruction::DynamicCarrierArrayInvokeOperation::End { .. } => Self::DynamicCarrierArrayEnd,
             }),
             InvokeOperation::Map(operation) => Some(match operation {

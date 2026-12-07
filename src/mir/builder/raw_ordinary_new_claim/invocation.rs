@@ -98,7 +98,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         method: &str,
         arity: usize,
     ) -> Result<bool, String> {
-        self.emit_owned_array_append_v1(builder, method, arity, None, &[])
+        self.emit_owned_array_append_v1(builder, method, arity, &[])
             .map(|packet| packet.is_some())
     }
     fn emit_terminal_i64_call_exit(

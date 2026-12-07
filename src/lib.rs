@@ -63,11 +63,6 @@ pub mod value;
 
 // MIR (Mid-level Intermediate Representation)
 pub mod mir;
-#[cfg(feature = "aot-plan-import")]
-pub mod mir_aot_plan_import {
-    pub use crate::mir::aot_plan_import::*;
-}
-
 // Backends
 pub mod backend;
 // JIT functionality archived to archive/jit-cranelift/

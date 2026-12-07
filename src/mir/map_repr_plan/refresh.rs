@@ -8,14 +8,8 @@ use super::plans::{
     LocalI64MapEntryValueTrackingPlan, LocalMapStorageRealizationPlan,
 };
 use crate::mir::value_origin::{build_value_def_map, ValueDefMap};
-use crate::mir::{MirFunction, MirModule, ValueId};
+use crate::mir::{MirFunction, ValueId};
 use std::collections::HashMap;
-
-pub fn refresh_module_map_repr_plans(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_map_repr_plans(function);
-    }
-}
 
 pub fn refresh_function_map_repr_plans(function: &mut MirFunction) {
     let mut plans = Vec::new();

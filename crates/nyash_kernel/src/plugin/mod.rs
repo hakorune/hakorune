@@ -17,7 +17,6 @@ mod array_slot_load;
 mod array_slot_store;
 mod array_string_slot;
 mod array_text_write_txn;
-pub mod birth;
 pub mod console;
 pub mod future;
 mod handle_cache;
@@ -39,7 +38,6 @@ mod map_slot_store;
 pub(crate) mod module_string_dispatch;
 mod plugin_box_value;
 pub mod runtime_data;
-pub mod semantics;
 pub mod string;
 mod value_codec;
 pub(crate) mod value_demand;
@@ -49,7 +47,6 @@ pub(crate) mod value_lane;
 // These glob exports preserve crate-root ABI symbols. Do not prune them until
 // the target module has an explicit symbol inventory or wiring test.
 pub use array::*;
-pub use birth::*;
 pub use console::*;
 pub use future::*;
 pub use instance::*;
@@ -61,7 +58,6 @@ pub(crate) use plugin_box_value::{
     encode_plugin_box_value, encode_tagged_value, MissingHandleEncoding,
 };
 pub use runtime_data::*;
-pub use semantics::*;
 pub use string::*;
 pub use value_codec::KernelTextSlot;
 pub(crate) use value_codec::KernelTextSlotState;
@@ -78,14 +74,6 @@ mod wiring_tests {
     fn b3_public_wiring_contract_compiles() {
         // B3-closeout lock: keep future/invoke public entry wiring stable.
         // These bindings intentionally fail to compile if crate-root re-export changes.
-        let _future_spawn_method_h: extern "C" fn(
-            i64,
-            i64,
-            i64,
-            i64,
-            *const i64,
-            *const i64,
-        ) -> i64 = crate::nyash_future_spawn_method_h;
         let _future_spawn_instance3_i64: extern "C" fn(i64, i64, i64, i64) -> i64 =
             crate::nyash_future_spawn_instance3_i64;
         let _env_future_spawn_instance: extern "C" fn(i64, i64, i64, i64) -> i64 =
@@ -119,7 +107,6 @@ mod wiring_tests {
             crate::nyash_plugin_invoke_tagged_v_i64;
 
         let _ = (
-            _future_spawn_method_h,
             _future_spawn_instance3_i64,
             _env_future_spawn_instance,
             _env_future_new,

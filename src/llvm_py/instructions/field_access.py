@@ -42,16 +42,11 @@ from instructions.field_access_helpers import (
 )
 from instructions.mir_call.runtime_data_dispatch import lower_runtime_data_field_call
 from instructions.primitive_handles import resolver_value_type, unbox_primitive_handle_if_needed
-from instructions.thin_entry_selection import thin_entry_prefers_inline_scalar_field
 from instructions.typed_object_exact import (
     exact_field_plan_for_box,
     is_handle_storage,
     is_signed_storage,
     is_unsigned_storage,
-)
-from instructions.user_box_local import (
-    lower_local_user_box_field_get,
-    lower_local_user_box_field_set,
 )
 from type_facts import is_box_handle_fact
 from utils.resolver_helpers import mark_as_handle
@@ -152,19 +147,6 @@ def lower_field_get(
     block_end_values,
     bb_map,
 ) -> ir.Value:
-    local_result = lower_local_user_box_field_get(
-        builder,
-        box_vid,
-        field_name,
-        dst_vid,
-        vmap,
-        resolver,
-        _mark_integer_immediate,
-        _mark_bool_immediate,
-        _mark_float_immediate,
-    )
-    if local_result is not None:
-        return local_result
     exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name)
     if exact_field_plan is not None:
         exact_result = _lower_exact_object_field_get(
@@ -187,8 +169,6 @@ def lower_field_get(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_get",
-        selection_value_id=dst_vid,
     ):
         return _lower_typed_float_field_get(
             builder,
@@ -208,8 +188,6 @@ def lower_field_get(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_get",
-        selection_value_id=dst_vid,
     ):
         return _lower_typed_bool_field_get(
             builder,
@@ -229,8 +207,6 @@ def lower_field_get(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_get",
-        selection_value_id=dst_vid,
     ):
         return _lower_typed_integer_field_get(
             builder,
@@ -295,18 +271,6 @@ def lower_field_set(
         block_end_values,
         bb_map,
     )
-    if lower_local_user_box_field_set(
-        builder,
-        box_vid,
-        field_name,
-        value_vid,
-        vmap,
-        resolver,
-        preds,
-        block_end_values,
-        bb_map,
-    ):
-        return ir.Constant(ir.IntType(64), 0)
     exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name)
     if exact_field_plan is not None:
         exact_result = _lower_exact_object_field_set(
@@ -371,7 +335,6 @@ def lower_field_set(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_set",
     ):
         return _lower_typed_integer_field_set(
             builder,

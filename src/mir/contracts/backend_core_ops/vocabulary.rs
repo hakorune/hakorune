@@ -30,10 +30,6 @@ pub fn instruction_tag(inst: &MirInstruction) -> &'static str {
         MirInstruction::Load { .. } => "Load",
         MirInstruction::Store { .. } => "Store",
         MirInstruction::MemOp { .. } => "MemOp",
-        MirInstruction::PinnedTextOp { .. } => "PinnedTextOp",
-        MirInstruction::PinnedTextResidenceFinish { .. } => "PinnedTextResidenceFinish",
-        MirInstruction::PinnedTextResidenceEnter { .. } => "PinnedTextResidenceEnter",
-        MirInstruction::PinnedTextResidenceTrap { .. } => "PinnedTextResidenceTrap",
         MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => "Call",
         MirInstruction::NewClosure { .. } => "NewClosure",
         MirInstruction::Branch { .. } => "Branch",
@@ -120,10 +116,6 @@ pub const MIR_INSTRUCTION_KEPT_TAGS: &[&str] = &[
     "KeepAlive",
     "Load",
     "MemOp",
-    "PinnedTextOp",
-    "PinnedTextResidenceEnter",
-    "PinnedTextResidenceFinish",
-    "PinnedTextResidenceTrap",
     "NewBox",
     "NewClosure",
     "Phi",
@@ -215,10 +207,6 @@ pub fn instruction_diet_cohort(inst: &MirInstruction) -> InstructionDietCohort {
         | MirInstruction::KeepAlive { .. }
         | MirInstruction::Load { .. }
         | MirInstruction::MemOp { .. }
-        | MirInstruction::PinnedTextOp { .. }
-        | MirInstruction::PinnedTextResidenceEnter { .. }
-        | MirInstruction::PinnedTextResidenceTrap { .. }
-        | MirInstruction::PinnedTextResidenceFinish { .. }
         | MirInstruction::NewBox { .. }
         | MirInstruction::NewClosure { .. }
         | MirInstruction::Phi { .. }

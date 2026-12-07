@@ -676,7 +676,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
     pending: &mut PendingBorrowedFormalActualsV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
-    dynamic_source_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
     frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>,
 ) -> Result<
     Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>,
@@ -694,28 +693,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
     {
         return Err(reject());
     }
-    let retained_carrier = frame.source_loan().dynamic_array_carrier_append_v1();
-    let original = match retained_carrier {
-        Some(holder) => observed_carrier_array_append_argument_source_v1(
-            input,
-            site,
-            *ordinal,
-            holder,
-            dynamic_source_calls,
-            Some(frame.source_loan()),
-        )?,
-        None => lend_argument_source_inner_v1(
-            prepared, pending, Some(contracts), site, *ordinal, frame_original_scalar_read_v1(frame),
-        )?,
-    };
+    let original = lend_argument_source_inner_v1(
+        prepared, pending, Some(contracts), site, *ordinal, frame_original_scalar_read_v1(frame),
+    )?;
     let original = original.ok_or_else(reject)?;
     if frame.source_loan() != &original || !Rc::ptr_eq(frame.source(), original.plan()) {
         return Err(reject());
-    }
-    // A Dynamic carrier append belongs to the original Array Home walk, not
-    // to the borrowed-formal pending table for a callable argument.
-    if retained_carrier.is_some() {
-        return Ok(Rc::clone(frame));
     }
     let rows = pending
         .get_mut(site)

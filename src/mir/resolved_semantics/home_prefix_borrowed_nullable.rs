@@ -199,7 +199,7 @@ impl PrefixLocalFlow<'_> {
             if site == definition) { return None; }
         let owner = frame.dynamic_home_binding_v1()?;
         if !matches!(self.locals.get(&owner), Some(StoredLocal::DynamicInvocationResult { frame })
-            if frame.binding() == owner && frame.is_dynamic_invocation_result()) {
+            if frame.binding() == owner && frame.owns_dynamic_result_v1()) {
             return None;
         }
         (frame.is_dynamic_value()

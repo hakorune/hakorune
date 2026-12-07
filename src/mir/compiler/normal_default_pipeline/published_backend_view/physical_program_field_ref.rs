@@ -19,6 +19,7 @@ pub(super) fn source_array_reads(
 pub(super) fn source_array_counts(
     module: Option<&MirModule>, function: &MirFunction,
     view: Option<&super::PublishedMirBackendView<'_>>,
+    role: &super::PublishedLifecyclePhysicalFunctionRoleV1,
 ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
     let Some(view) = view else { return Ok(Vec::new()) };
     let module = module.ok_or_else(|| fault("array-count/module-missing"))?;
@@ -31,6 +32,9 @@ pub(super) fn source_array_counts(
     }
     if let Some(source) = view.retained_root_source() {
         result.extend(source.finished_keys_count_reads_v1(module, function)?);
+        if let Some(owner) = source_owner(view, role)? {
+            result.extend(source.finished_local_array_counts_v1(owner, module, function)?);
+        }
     }
     Ok(result)
 }

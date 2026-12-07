@@ -195,7 +195,7 @@ impl OrdinaryResultSourceLoanV1 {
     }
     /// An ordinary Static carrier issued from an unavailable catalog result
     /// was lent by the completed NullableText result or its proven forwarding.
-    pub(in crate::mir::normal_callable_semantic_package) fn is_completed_static_carrier_v1(&self) -> bool {
+    pub(in crate::mir) fn is_completed_static_carrier_v1(&self) -> bool {
         use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1;
         self.result.is_carrier() && self.static_source().is_some_and(|source| {
             matches!(source.source_result(), VerifiedCallableResultDispositionV1::Unavailable(_))

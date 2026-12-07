@@ -34,9 +34,6 @@ c-core = ["dep:nyash-c-core"]
 # プラグイン機構の有効化（ネイティブ環境のみ推奨）
 plugins = ["dep:libloading"]
 perf-observe = []
-# Test/perf-only wire issuer used to execute caller-zero pinned-Text artifacts.
-# Default builds and the production C ABI do not expose this surface.
-promotion-test-support = []
 # Phase 29z P0: RC insertion pass opt-in (default OFF)
 rc-insertion-minimal = []
 # LLVM features split
@@ -48,7 +45,6 @@ llvm-boundary = []
 llvmlite-compat = []
 llvm-harness = ["llvm-boundary", "llvmlite-compat"]
 llvm = ["llvm-boundary"]
-aot-plan-import = []
 
 [lib]
 name = "nyash_rust"

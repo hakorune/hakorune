@@ -63,18 +63,25 @@ impl OrdinaryNewClaimLedgerV1 {
 
     /// The Map value a checked `get` expression reads: the original receiver
     /// read must name the local's own constructing emission, nothing else.
-    pub(crate) fn local_map_receiver_read_v1(
+    pub(crate) fn local_core_receiver_read_v1(
         &self,
         core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
         read: &crate::mir::builder::ExactLexicalReadV1,
     ) -> Result<ValueId, String> {
         let binding = core
-            .local_map()
+            .local_receiver_v1()
             .ok_or_else(|| freeze("map-read-receiver-source"))?;
         let site = core.source().source().receiver_site();
         let value = read
             .value_for(core.source().source().owner(), site.node(), binding)
             .map_err(|error| error.to_string())?;
+        if let Some(holder) = core.local_array_v1() {
+            return if self.live_named_array_holder_value_v1(holder)? == value {
+                Ok(value)
+            } else {
+                Err(freeze("array-read-receiver-drift"))
+            };
+        }
         let rows = self.local_commits.borrow();
         let mut maps = rows.values().filter_map(|row| match row {
             LocalCommitV1::Map(map) if map.binding == Some(binding) => map.emitted_value(),

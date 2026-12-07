@@ -361,6 +361,9 @@ uint32_t nyrt_array_checked_append_f64_v1(void *, uint64_t, int64_t, double)
  * element mismatch records the existing append Fault without mutation. */
 uint32_t nyrt_array_checked_append_text_v1(void *, uint64_t, int64_t,
     const NyrtStringOperandV1 *) __asm__("nyash.array.checked_append_text_v1");
+/* Borrow a live Dynamic result; the caller retains its End on all outcomes. */
+uint32_t nyrt_array_checked_append_dynamic_v1(void *, uint64_t, int64_t, uint64_t)
+    __asm__("nyash.array.checked_append_dynamic_v1");
 /* Source-issued append-only object slots. Descriptor is an immutable live AOT
  * constant; its address and all fields must be identical at every operation.
  * Profiles: 1=SafeMutex, 2=SingleThreadExact; nullable is exactly 0/1.
@@ -407,19 +410,14 @@ uint32_t nyrt_array_checked_owned_end_v1(void *, uint64_t, int64_t, const NyrtAr
     __asm__("nyash.array.checked_owned_end_v1");
 /* Separate append-only opaque Dynamic carrier profile. The immutable AOT
  * descriptor is {version=1,reserved=0}; it never carries an object End thunk.
- * Normal append atomically transfers the token's sole End obligation to this
- * exact Array residence. Rejection leaves it caller-owned. End detaches under
- * Array storage synchronization, ends carriers in reverse commit order after
- * releasing Array/handle locks, then releases the residence. No Get/clone or
- * object/Text profile mixing is authorized by this ABI. */
+ * Claim applies to an empty residence. End detaches the owner's obligations
+ * before releasing the handle. This profile does not expose Get or clone. */
 typedef struct NyrtArrayDynamicCarrierDescriptorV1 {
     uint32_t version;
     uint32_t reserved;
 } NyrtArrayDynamicCarrierDescriptorV1;
 uint32_t nyrt_array_checked_carrier_claim_v1(void *, uint64_t, int64_t,
     const NyrtArrayDynamicCarrierDescriptorV1 *) __asm__("nyash.array.checked_carrier_claim_v1");
-uint32_t nyrt_array_checked_carrier_append_v1(void *, uint64_t, int64_t,
-    const NyrtArrayDynamicCarrierDescriptorV1 *, uint64_t) __asm__("nyash.array.checked_carrier_append_v1");
 uint32_t nyrt_array_checked_carrier_end_v1(void *, uint64_t, int64_t,
     const NyrtArrayDynamicCarrierDescriptorV1 *) __asm__("nyash.array.checked_carrier_end_v1");
 /* Checked Map ABI: opaque region sizes/alignment come only from descriptor V2.

@@ -149,7 +149,7 @@ pub(in crate::mir) use local_commit::ExpressionPhysicalProjectionRefV1;
 pub(crate) use local_commit::PreparedRootLexicalCallBindingGroupV1;
 pub(crate) use local_commit::PreparedStaticTerminalPacketV1;
 pub(crate) use local_commit::{
-    checked_expression_core_operation_v1, checked_scalar_invoke_operation_v1,
+    checked_expression_core_with_index_v1, checked_scalar_invoke_operation_v1,
     FrameFreeExpressionReadV1,
 };
 pub(in crate::mir) use local_commit::{

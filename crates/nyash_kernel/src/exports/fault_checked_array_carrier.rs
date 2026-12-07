@@ -1,11 +1,7 @@
-//! Checked physical owner for Array slots containing opaque Dynamic carriers.
-//! The carrier obligation moves only after Normal append; End detaches before
-//! invoking token cleanup so neither Array nor host-registry locks are held.
+//! Checked Claim and End for the existing empty carrier Array residence.
 use super::*;
-use nyash_rust::boxes::array::{ArrayCarrierSlotDescriptor, ArrayOwnedSlotError};
+use nyash_rust::boxes::array::ArrayCarrierSlotDescriptor;
 use std::ffi::c_void;
-
-const ARRAY_CARRIER_APPEND_FAULT: u32 = 205;
 
 #[repr(C)]
 pub(super) struct Descriptor {
@@ -46,41 +42,6 @@ pub unsafe extern "C" fn claim(
         array.claim_dynamic_carrier_slots(descriptor)
     }) {
         Some(Ok(())) => Status::Normal as u32,
-        _ => Status::InvalidContract as u32,
-    }
-}
-
-/// The candidate remains caller-owned on every returned failure. A Normal
-/// result is the only point where the Array takes the single End obligation.
-#[export_name = "nyash.array.checked_carrier_append_v1"]
-pub unsafe extern "C" fn append(
-    storage: *mut c_void,
-    site: u64,
-    handle: i64,
-    raw: *const Descriptor,
-    candidate: u64,
-) -> u32 {
-    if let Err(status) = unsafe { super::admit(storage) } {
-        return status as u32;
-    }
-    let descriptor = match unsafe { descriptor(raw) } {
-        Ok(value) => value,
-        Err(status) => return status as u32,
-    };
-    match super::with_array_box_direct(handle, |array| {
-        array.append_dynamic_carrier_slot(descriptor, candidate)
-    }) {
-        Some(Ok(_)) => Status::Normal as u32,
-        Some(Err(ArrayOwnedSlotError::ReservationFailed)) => {
-            let frame = match unsafe { super::admit(storage) } {
-                Ok(value) => value,
-                Err(status) => return status as u32,
-            };
-            super::record(
-                frame,
-                Ok(Diagnostic::new(ARRAY_CARRIER_APPEND_FAULT, site, [0, 0])),
-            )
-        }
         _ => Status::InvalidContract as u32,
     }
 }

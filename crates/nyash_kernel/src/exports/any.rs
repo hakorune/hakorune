@@ -1,6 +1,6 @@
 // Any box helpers.
 
-use super::string::{string_is_empty_from_handle, string_len_from_handle};
+use super::string::string_len_from_handle;
 use crate::c_string::c_string_text;
 
 #[export_name = "nyash.any.handle_live_h"]
@@ -83,32 +83,6 @@ pub extern "C" fn nyash_any_to_string_h_export(handle: i64) -> i64 {
 }
 
 // Any.is_empty_h(handle) -> i64 (0/1)
-#[export_name = "nyash.any.is_empty_h"]
-pub extern "C" fn nyash_any_is_empty_h_export(handle: i64) -> i64 {
-    use nyash_rust::runtime::host_handles as handles;
-    if handle <= 0 {
-        return 1;
-    }
-    if let Some(is_empty) = string_is_empty_from_handle(handle) {
-        return if is_empty { 1 } else { 0 };
-    }
-    if let Some(obj) = handles::get(handle as u64) {
-        if let Some(arr) = obj
-            .as_any()
-            .downcast_ref::<nyash_rust::boxes::array::ArrayBox>()
-        {
-            return if arr.len() == 0 { 1 } else { 0 };
-        }
-        if let Some(map) = obj
-            .as_any()
-            .downcast_ref::<nyash_rust::boxes::map_box::MapBox>()
-        {
-            return if map.len() == 0 { 1 } else { 0 };
-        }
-    }
-    1
-}
-
 // ---- Type introspection ----
 
 /// Runtime type check for TypeOp implementation

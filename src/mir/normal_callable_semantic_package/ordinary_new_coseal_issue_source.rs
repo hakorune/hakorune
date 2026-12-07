@@ -494,7 +494,6 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
 }
 
 /// Share the source-port dispatch between the probe and the selected walk.
-/// The walk alone may consult an array-append carrier after ingress failure.
 pub(super) fn source_call_arguments_v1(
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
@@ -505,7 +504,7 @@ pub(super) fn source_call_arguments_v1(
     classes: &result_class_claim::OrdinaryNewResultClassClaimsV1,
     fields: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     targets: &super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
-    dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    named_array_result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     contracts: &super::super::super::model::OwnedCallableParameterContractsV1,
     candidates: &[OrdinaryNewCandidate],
@@ -515,9 +514,10 @@ pub(super) fn source_call_arguments_v1(
     results: &BorrowedResultCohortV1,
     receiver_rows: &BTreeMap<OwnedExprSiteV1, super::super::ReceiverCallClassObservationV1>,
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
-    site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>, allow_append: bool,
+    site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>,
     allow_text_copy: bool,
 ) -> Result<Option<BorrowedCallArgumentsV1>, OrdinaryNewCoSealIssueV1> {
+    let dynamic_calls = named_array_result_sources.dynamic;
     if matches!(request, BorrowedCallActualRequestV1::StoredMapGetSource) {
         return super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(
             input, site, batch, selected, constructors, receiver, entry, classes, fields,
@@ -537,12 +537,31 @@ pub(super) fn source_call_arguments_v1(
                         && original.construction() == site.site())
         }));
         if source.is_ok() || text_selected {
+            let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+                use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
+                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
+                let call = OwnedExprSiteV1::new(input.owner(), producer.clone());
+                let original = super::super::lexical_instance_call::original_static_source_v1(
+                    source.as_ref().ok()?, &call,
+                ).ok().flatten()?;
+                let representation = match completed.completed_static_lifecycle_class_v1(selected, original)? {
+                    Class::Text => Repr::ExactString,
+                    Class::Dynamic => Repr::NullableText,
+                    _ => return None,
+                };
+                Some((original.method_source(), representation))
+            };
             return named_array_initializer_source_v1(
                 input,
                 batch,
                 brands,
                 source.as_ref().ok(),
                 text_core_methods,
+                crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                    completed_static: Some(&completed_static),
+                    ..named_array_result_sources
+                },
+                allow_text_copy,
                 site,
                 binding,
             )
@@ -550,7 +569,6 @@ pub(super) fn source_call_arguments_v1(
         }
     }
     if source.is_err() && !matches!(request, BorrowedCallActualRequestV1::DynamicInvocationSource { .. })
-        && !(allow_append && matches!(request, BorrowedCallActualRequestV1::ArgumentExpressionCarrierArrayAppendSource { .. }))
         && !select_failed_array_initializer_v1(input, batch, brands, targets, site, request)? { return Ok(None); }
     borrowed_call_arguments_callback_v1(batch, selected, targets, dynamic_calls, contracts, candidates,
         receiver, source, static_sites, pending, results,

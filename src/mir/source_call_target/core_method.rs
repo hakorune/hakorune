@@ -199,9 +199,11 @@ fn index_of_has_text_evidence(
     let [needle] = call.arguments() else {
         return false;
     };
-    ledger.text_source_at(needle.site(), &|site| {
-        rows.get(site).map(|row| row.contract())
-    })
+    ledger
+        .value_source_at(needle.site(), &|site| {
+            rows.get(site).map(|row| row.contract())
+        }, Default::default())
+        .is_some_and(|source| source.is_text())
 }
 
 /// Bounded receiver text evidence shared by the gated placements: the
@@ -222,9 +224,11 @@ fn receiver_has_text_evidence(
         return false;
     };
     ledger.variable_ref(call.receiver_site()) == Some(ResolvedLexicalRefV1::Local(binding))
-        && ledger.text_source_at(call.receiver_site(), &|site| {
-            rows.get(site).map(|row| row.contract())
-        })
+        && ledger
+            .value_source_at(call.receiver_site(), &|site| {
+                rows.get(site).map(|row| row.contract())
+            }, Default::default())
+            .is_some_and(|source| source.is_text())
 }
 
 /// Bounded Loop placements admitted for one (op, arity) row. A member of

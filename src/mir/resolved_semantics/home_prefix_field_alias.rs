@@ -155,7 +155,7 @@ impl PrefixLocalFlow<'_> {
         );
     }
 
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn field_alias_call_path(
+    pub(in crate::mir::resolved_semantics) fn field_alias_call_path(
         &self,
         receiver: BindingRefV1,
     ) -> Option<FieldAliasPathV1> {

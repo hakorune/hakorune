@@ -53,7 +53,6 @@
 #include "published_mir/hako_llvmc_ffi_lifecycle_v4_emit.inc"
 #include "published_mir/hako_llvmc_ffi_lifecycle_v4_compile.inc"
 #include "hako_llvmc_ffi_pinned_text_backend_frame.inc"
-#include "hako_llvmc_ffi_pinned_text_residence_carrier.inc"
 #include "hako_llvmc_ffi_pinned_text_target_machine_session.inc"
 #include "hako_llvmc_ffi_string_metadata_fn_readers.inc"
 #include "hako_llvmc_ffi_string_loop_seed.inc"

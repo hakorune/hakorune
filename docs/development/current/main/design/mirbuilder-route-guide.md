@@ -97,6 +97,7 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 - SF-3b の箱内・箱間の転送は `ordinary_new_borrowed_static_source_actuals.rs::prepare_original_static_source_actuals_v1` が元 call と ordinal に結び、呼び先の tagged の受け口を照合して記録する。既存の Call writer が渡し、整数の検査は呼び先の実際の比較で行う。完成した Call の実 operand は `static_input_validation.rs`、比較と Fault の片付けは `m/verification/borrowed_integer_comparison.rs::verified_sites` が照合する。
 - FX-1 D5: 符号付き整数の式を含む静的入力は `ordinary_new_borrowed_formal_source_seeds.rs::signed_static_expression_owners_v1` で callee に結び、既存の選択結果を呼び出しの準備・source 投影・cohort の確定が共有する。Call の発行と独立の検証は上の静的入力の道。
 - FX-1 D3: 型付き数の Local は `variable_stmt.rs` の元の Init を `CompletedLocalBindingV1` に残し、既存の local provenance が読む。再代入は同じ assignment writer の Reassign を `CompletedVariableAssignmentV1` に保持し、`binding_rebind_projection.rs` と段 5 の照合が完成した書き込みを検査する。
+- ローカル配列の検査付き Get を比較で使う時は、`m/resolved_semantics/home_expression_comparison_nodes.rs::comparison_input_order_v1` が元の receiver と Get を評価順に保持する。既存の `b/ordinary_new_admission/selected/expression_value.rs` が読み、`scalar_condition_operation.rs::scalar_condition_bindings_v1` が同じ取得済みの値と完成した Compare を照合する。Fault の無い Count は従来の比較の取扱いを保つ。
 - 配列の writer は install 済みの `NamedArrayEmissionCollectorV1` の recipe を借りる。手戻しと完成 MIR の照合は同じ義務を読む。Text／Dynamic の初期化と再代入は既存の式の writer を通り、物理 packet は source 順の prefix に発行する。local の Home 行は片付けのための束縛と値を保持する。
 - source の位置は resolver の site を `FunctionSourceViewV1::body_stmt` などで開き直す。旧 suffix range とその専用 coverage を退役した。
 - `source_loop_bridge.rs` は resolver の forest と exit を共通射影で照合する。旧 LoopCond の非 true・明示 else 限定の射影を退役した。

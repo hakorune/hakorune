@@ -259,11 +259,18 @@ impl CheckedExpressionEvaluationV1 {
 }
 
 impl CheckedExpressionEvaluationV1 {
-    /// The receiver node a Core call borrows by the shared
-    /// path read: it belongs to its Core call's inputs although it is an Identity.
-    fn is_checked_map_receiver_v1(&self, node: usize) -> bool {
-        self.cores.values().any(|core| {
-            core.borrows_local_map_receiver_v1()
+    /// Checked Core reads borrow their local receiver through the shared path
+    /// read. Frame-free reads keep their existing comparison route.
+    fn comparison_core_uses_path_read_v1(
+        core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
+    ) -> bool {
+        core.local_receiver_v1().is_some() && core.source().target().frame_free_read_law_v1().is_none()
+    }
+
+    fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
+        self.cores.iter().any(|(&call, core)| {
+            core.matches_plan(&self.source, call)
+                && Self::comparison_core_uses_path_read_v1(core)
                 && core.source().source().receiver_site() == self.source.nodes()[node].site()
         })
     }
@@ -313,7 +320,7 @@ impl CheckedExpressionEvaluationV1 {
                         .starts_with(prefix)
                     && (!allow_dynamic_call
                         || !self.transfers_node(*node)
-                        || self.is_checked_map_receiver_v1(*node))
+                        || self.is_checked_local_core_receiver_v1(*node))
             })
             .collect();
         // Eager Core projection needs ordinary receiver values. Identity-owned
@@ -324,7 +331,7 @@ impl CheckedExpressionEvaluationV1 {
                 .filter_map(|node| self.cores.get(node))
                 // A Core call that borrows its receiver by the one
                 // shared path read never reads it as an ordinary receiver value.
-                .filter(|core| !core.borrows_local_map_receiver_v1())
+                .filter(|core| !Self::comparison_core_uses_path_read_v1(core))
                 .any(|core| {
                     self.source
                         .nodes()
@@ -373,7 +380,7 @@ impl CheckedExpressionEvaluationV1 {
         for &node in &order {
             let original = &self.source.nodes()[node];
             // Its Core call reads it by the shared path read (see above).
-            if self.is_checked_map_receiver_v1(node) {
+            if self.is_checked_local_core_receiver_v1(node) {
                 continue;
             }
             if self.transfers_node(node)

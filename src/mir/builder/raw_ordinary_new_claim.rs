@@ -221,9 +221,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         builder: &mut crate::mir::MirBuilder,
         method: &str,
         arity: usize,
-        argument_frame: Option<std::rc::Rc<
-            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-        >>,
         nested_argument_frames: &[std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
         >],
@@ -256,9 +253,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         let append = source
             .prepare_append_v1(&site)?
             .ok_or("[freeze:contract][array-append/source-missing]")?;
-        if append.dynamic_carrier_source().is_some() && argument_frame.is_none() {
-            return Err("[freeze:contract][array-append/dynamic-argument-frame-missing]".into());
-        }
         self.check_new_emission_scope(&site)?;
         if crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
             != Some(crate::boxes::array::ArrayMethodId::Push)
@@ -266,8 +260,7 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             return Err("[freeze:contract][array-append/syntax-drift]".into());
         }
         let candidate = if append.null_candidate()
-            || append.dynamic_carrier_source().is_some()
-            || append.text_evaluation_v1().is_some()
+            || append.value_evaluation_v1().is_some()
         {
             None
         } else {
@@ -280,18 +273,25 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             Some(row)
         };
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
+        let state = std::rc::Rc::clone(self.source_ledger.callable().expect("checked source state"));
+        let ledger = std::rc::Rc::clone(ledger);
+        let port = std::cell::RefCell::new(self);
+        let issue_static = |builder: &mut crate::mir::MirBuilder,
+            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
+            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
+            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
+                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
+        };
         let packet =
             crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_append(
                 builder,
-                &mut self
-                    .source_ledger.callable()
-                    .expect("checked source state")
-                    .borrow_mut(),
-                ledger,
+                &mut state.borrow_mut(),
+                &ledger,
                 append,
                 candidate,
                 &consume_receiver,
-                argument_frame,
+                Some(&issue_static),
                 nested_argument_frames,
             )?;
         Ok(Some(packet))

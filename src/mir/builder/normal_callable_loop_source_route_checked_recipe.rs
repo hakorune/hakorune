@@ -49,8 +49,8 @@ impl CallableLoopSourceCallCoverageV1 {
             if !expected.insert(call.site()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: call.site().clone() });
             }
-            if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, candidate, text_evaluation, .. } = observation {
-                if let Some(evaluation) = text_evaluation {
+            if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, candidate, value_evaluation, .. } = observation {
+                if let Some(evaluation) = value_evaluation {
                     for node in evaluation.source().nodes() {
                         if matches!(node.source(), ExpressionNodeSourceV1::MethodCall) {
                             expected.insert(node.site());
@@ -271,6 +271,9 @@ fn delegated_result(
             Result::I64 => Some(VerifiedCallableResultRepresentationV1::ExactI64),
             Result::Bool => Some(VerifiedCallableResultRepresentationV1::ExactBool),
             Result::Text => Some(VerifiedCallableResultRepresentationV1::ExactString),
+            Result::Dynamic if original.is_completed_static_carrier_v1() => {
+                Some(VerifiedCallableResultRepresentationV1::NullableText)
+            }
             _ => None,
         };
     }

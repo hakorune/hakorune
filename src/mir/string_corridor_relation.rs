@@ -12,7 +12,7 @@ use super::string_corridor_recognizer::{
     string_source_identity,
 };
 use super::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
-use super::{MirFunction, MirInstruction, MirModule, ValueId};
+use super::{MirFunction, MirInstruction, ValueId};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -360,12 +360,6 @@ fn push_relation_if_absent(
         return;
     }
     relations.push(relation);
-}
-
-pub fn refresh_module_string_corridor_relations(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_string_corridor_relations(function);
-    }
 }
 
 pub fn refresh_function_string_corridor_relations(function: &mut MirFunction) {

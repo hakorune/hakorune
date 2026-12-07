@@ -519,45 +519,9 @@ Current partitions:
     dispatch remain in their original order
   - owns no route selection, provenance schema, or compiler meaning; future
     profile-local journals must still be issued by the exact base/C1 emitters
-- `hako_llvmc_ffi_pinned_text_selected_preflight.inc`
-  - effect-free exact consumer of the Rust-issued pinned-Text frame/carrier,
-    parameter, root, plan, and lifecycle cohort
-- `hako_llvmc_ffi_pinned_text_selected_lowering.inc`
-  - caller-zero private textual projection for the three pinned-Text leaves
-    and Enter/Trap/Finish; owns one `tmpfile()` draft, verifies it, closes the
-    stream, and moves the resulting bytes once to the retained LLVM18 session
-  - consumes the versioned runtime header's no-unwind Enter/Finish contract;
-    it emits `nounwind` declarations but never marks Finish `noreturn`,
-    `readonly`, `readnone`, `nofree`, or `speculatable`
-  - scalar equality keeps exact align-1 width-1..4 reads and short-circuits
-    after the first mismatch; a default-no-op test hook may lend the accepted
-    real scalar plan to a separate evidence callable through this same emitter
-- `hako_llvmc_ffi_pinned_text_final_module_closure.inc`
-  - selected-only, read-only consumer of the already-preflighted candidate and
-    the same parsed `LLVMModuleRef`; runs `LLVMVerifyModule`, checks exact
-    target/layout, runtime call attributes, lifecycle calls, Finish/Return,
-    terminal Trap, and zero EH before the sole object emission
-  - owns no JSON scan, pass, module mutation, semantic receipt, object reader,
-    fallback, or retry
 - `hako_llvmc_ffi_pinned_text_target_machine_session.inc`
-  - sole contract-bound LLVM parse/module/object owner; file and selected
-    memory-buffer ingress converge before parse and share temporary-object
-    cleanup plus atomic rename
-  - selected memory ingress lends its candidate to final-module closure after
-    target/layout installation; file ingress passes no closure and is unchanged
-  - a compile-time-only, default-no-op test hook may borrow that same closed
-    module immediately before emission for offline promotion evidence; it adds
-    no export, environment selector, pass, mutation, or compiler authority
-- `hako_llvmc_ffi_pinned_text_selected_dispatch.inc`
-  - one small hook from the existing generic operation writer; it does not
-    duplicate PHI, arithmetic, compare, branch, or Return lowering
-- `hako_llvmc_ffi_pinned_text_lowering_provenance.inc`
-  - default-off, compile-time-only MIR-to-final-LLVM block/edge origin journal
-    for the selected pinned-Text projection
-  - records relations at the actual emission site; labels, ValueIds, textual
-    adjacency, disassembly, and counts never reconstruct missing origins
-  - exact machine attribution remains unavailable and is not inferred from the
-    selected assembly symbol
+  - contract-bound LLVM parse and object emission from file ingress
+  - retains the exact target/layout, temporary-object cleanup, and atomic rename
 
 Rules:
 

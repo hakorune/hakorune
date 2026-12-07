@@ -50,7 +50,6 @@ impl FieldSetModeV1 {
 pub enum DynamicFieldValueTagV1 {
     Null,
     I64,
-    Bool,
     Text,
     /// A Map moved into stable Map storage (Birth first-write only).
     Map,
@@ -126,7 +125,7 @@ impl DynamicFieldSetContractV1 {
     ) -> Option<Self> {
         let paired = matches!(
             (value_tag, residence),
-            (DynamicFieldValueTagV1::Null | DynamicFieldValueTagV1::I64 | DynamicFieldValueTagV1::Bool,
+            (DynamicFieldValueTagV1::Null | DynamicFieldValueTagV1::I64,
                 DynamicFieldResidenceV1::None)
                 | (DynamicFieldValueTagV1::Text, DynamicFieldResidenceV1::TextHome)
                 | (DynamicFieldValueTagV1::Map, DynamicFieldResidenceV1::MapHome)
@@ -540,11 +539,21 @@ impl InvokeOperation {
             Self::DynamicCarrierArray(operation) => operation.effects(),
             Self::Birth(call) => call.effects.add(Effect::Control),
             Self::Call { call, .. } => call.effects.add(Effect::Control),
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => EffectMask::CONTROL.add(Effect::Alloc),
-            Self::FieldGet { .. } | Self::ObjectFieldBorrow { .. } => EffectMask::READ.add(Effect::Control),
-            Self::ArrayElementWrite { value: ArrayElementWriteValueV1::Text(_), .. } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
-            Self::FieldSet { mode: FieldSetModeV1::DYNAMIC_MAP_INITIALIZE, .. } =>
-                EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
+            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => {
+                EffectMask::CONTROL.add(Effect::Alloc)
+            }
+            Self::FieldGet { .. } | Self::ObjectFieldBorrow { .. } => {
+                EffectMask::READ.add(Effect::Control)
+            }
+            Self::ArrayElementWrite {
+                value:
+                    ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_),
+                ..
+            } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
+            Self::FieldSet {
+                mode: FieldSetModeV1::DYNAMIC_MAP_INITIALIZE,
+                ..
+            } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
             Self::FieldSet { .. }
             | Self::ObjectFieldSet { .. }
             | Self::ArrayStateContractClaim { .. }

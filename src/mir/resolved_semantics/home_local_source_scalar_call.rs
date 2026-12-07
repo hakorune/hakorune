@@ -483,6 +483,7 @@ pub(crate) fn issue_source_expression_call_v1<E>(
     >,
     site: &OwnedExprSiteV1,
     prior_homes: &[LiveHomeV1],
+    local_core: Option<crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
     receiver_path: &mut impl FnMut(BindingRefV1) -> Option<super::super::FieldAliasPathV1>,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -490,6 +491,9 @@ pub(crate) fn issue_source_expression_call_v1<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::ExpressionCallSourceV1>, E> {
     use crate::mir::resolved_semantics::home_new_prefix::ExpressionCallSourceV1 as Call;
+    if let Some(core) = local_core {
+        return Ok(Some(Call::Core(core)));
+    }
     match port(
         site,
         BorrowedCallActualRequestV1::ExpressionCoreSource {

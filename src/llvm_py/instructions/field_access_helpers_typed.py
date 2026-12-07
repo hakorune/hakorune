@@ -4,11 +4,6 @@ import llvmlite.ir as ir
 
 from instructions.mir_call.runtime_data_dispatch import lower_runtime_data_field_call
 from instructions.primitive_handles import resolver_value_type, unbox_primitive_handle_if_needed
-from instructions.thin_entry_selection import thin_entry_prefers_inline_scalar_field
-from instructions.user_box_local import (
-    lower_local_user_box_field_get,
-    lower_local_user_box_field_set,
-)
 from type_facts import is_box_handle_fact
 from utils.resolver_helpers import mark_as_handle
 from utils.values import resolve_i64_strict
@@ -63,23 +58,7 @@ def _typed_user_box_field_enabled(
     user_box_decls: Any,
     resolver,
     expected_box_type: str,
-    thin_entry_surface: str,
-    selection_value_id: Optional[int] = None,
 ) -> bool:
-    selector_pref = thin_entry_prefers_inline_scalar_field(
-        resolver=resolver,
-        surface=thin_entry_surface,
-        box_vid=box_vid,
-        field_name=field_name,
-        selection_value_id=selection_value_id,
-    )
-    if selector_pref is False:
-        return False
-    if selector_pref is True and _declared_type_matches_box_type(
-        declared_type, expected_box_type
-    ):
-        return True
-
     receiver_box_type = _receiver_box_type(resolver, box_vid)
     field_decl = _lookup_user_box_field_decl(user_box_decls, receiver_box_type, field_name)
     if not isinstance(field_decl, dict):
@@ -102,8 +81,6 @@ def _typed_integer_field_enabled(
     declared_type: Any,
     user_box_decls: Any,
     resolver,
-    thin_entry_surface: str = "user_box_field_get",
-    selection_value_id: Optional[int] = None,
 ) -> bool:
     return _typed_user_box_field_enabled(
         box_vid=box_vid,
@@ -112,8 +89,6 @@ def _typed_integer_field_enabled(
         user_box_decls=user_box_decls,
         resolver=resolver,
         expected_box_type="IntegerBox",
-        thin_entry_surface=thin_entry_surface,
-        selection_value_id=selection_value_id,
     )
 
 
@@ -124,8 +99,6 @@ def _typed_bool_field_enabled(
     declared_type: Any,
     user_box_decls: Any,
     resolver,
-    thin_entry_surface: str = "user_box_field_get",
-    selection_value_id: Optional[int] = None,
 ) -> bool:
     return _typed_user_box_field_enabled(
         box_vid=box_vid,
@@ -134,8 +107,6 @@ def _typed_bool_field_enabled(
         user_box_decls=user_box_decls,
         resolver=resolver,
         expected_box_type="BoolBox",
-        thin_entry_surface=thin_entry_surface,
-        selection_value_id=selection_value_id,
     )
 
 
@@ -146,8 +117,6 @@ def _typed_float_field_enabled(
     declared_type: Any,
     user_box_decls: Any,
     resolver,
-    thin_entry_surface: str = "user_box_field_get",
-    selection_value_id: Optional[int] = None,
 ) -> bool:
     return _typed_user_box_field_enabled(
         box_vid=box_vid,
@@ -156,8 +125,6 @@ def _typed_float_field_enabled(
         user_box_decls=user_box_decls,
         resolver=resolver,
         expected_box_type="FloatBox",
-        thin_entry_surface=thin_entry_surface,
-        selection_value_id=selection_value_id,
     )
 
 
@@ -219,7 +186,6 @@ def _typed_bool_field_set_enabled(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_set",
     ):
         return False
     value_meta = (
@@ -246,7 +212,6 @@ def _typed_float_field_set_enabled(
         declared_type=declared_type,
         user_box_decls=user_box_decls,
         resolver=resolver,
-        thin_entry_surface="user_box_field_set",
     ):
         return False
     value_meta = (

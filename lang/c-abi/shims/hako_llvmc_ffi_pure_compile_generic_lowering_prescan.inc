@@ -552,7 +552,7 @@
             NULL);
         goto GEN_ABORT;
       }
-      if (ptfb_contract_bound && !ptfc_selected &&
+      if (ptfb_contract_bound &&
           hako_llvmc_ptfb_session_open(&ptfb_session, &ptfb_census, err_out) != 0) {
         goto GEN_ABORT;
       }

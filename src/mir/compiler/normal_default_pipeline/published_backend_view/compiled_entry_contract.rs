@@ -216,11 +216,16 @@ pub(crate) enum CompiledEntryArrayValueKindV1 {
 pub(crate) enum CompiledEntryArrayWriteValueV1 {
     Scalar { value: ValueId, kind: CompiledEntryArrayValueKindV1 },
     Text(crate::mir::instruction::StringInvokeOperand),
+    DynamicCarrier(ValueId),
 }
 impl CompiledEntryArrayWriteValueV1 {
     pub(crate) fn operand(&self) -> crate::mir::instruction::ArrayElementWriteValueV1 {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Operand;
-        match self { Self::Scalar { value, .. } => Operand::Scalar(*value), Self::Text(value) => Operand::Text(value.clone()) }
+        match self {
+            Self::Scalar { value, .. } => Operand::Scalar(*value),
+            Self::Text(value) => Operand::Text(value.clone()),
+            Self::DynamicCarrier(value) => Operand::DynamicCarrier(*value),
+        }
     }
 }
 

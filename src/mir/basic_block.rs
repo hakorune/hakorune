@@ -135,8 +135,6 @@ impl BasicBlock {
                 | MirInstruction::Jump { .. }
                 | MirInstruction::Return { .. }
                 | MirInstruction::CheckedCallOut { .. }
-                | MirInstruction::PinnedTextResidenceEnter { .. }
-                | MirInstruction::PinnedTextResidenceTrap { .. }
                 | MirInstruction::CheckedCallOutFault { .. }
                 | MirInstruction::Throw { .. }
         )
@@ -192,11 +190,6 @@ impl BasicBlock {
             | Some(MirInstruction::Invoke {
                 normal_landing,
                 fault_landing,
-                ..
-            })
-            | Some(MirInstruction::PinnedTextResidenceEnter {
-                normal_landing,
-                trap_landing: fault_landing,
                 ..
             }) => [Some((*normal_landing, None)), Some((*fault_landing, None))],
             // Throw's exception flow is separate. Return and fail-stop

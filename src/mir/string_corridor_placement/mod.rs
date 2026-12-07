@@ -7,7 +7,7 @@
  */
 
 use super::value_origin::build_value_def_map;
-use super::{MirFunction, MirModule};
+use super::{MirFunction};
 
 mod candidate_infer;
 mod plan_infer;
@@ -26,12 +26,6 @@ use candidate_infer::infer_candidates;
 use relation_carry::refresh_function_string_corridor_relation_candidates;
 
 /// Refresh placement/effect candidates across the module without changing behavior.
-pub fn refresh_module_string_corridor_candidates(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_string_corridor_candidates(function);
-    }
-}
-
 /// Refresh a single function's placement/effect candidates from existing facts.
 pub fn refresh_function_string_corridor_candidates(function: &mut MirFunction) {
     function.metadata.string_corridor_candidates.clear();

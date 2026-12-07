@@ -36,6 +36,31 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(())
     }
 
+    /// Publish the exact Count already covered by an original expression.
+    pub(in crate::mir) fn finished_local_array_counts_v1(
+        &self, owner: FunctionOwnerIdV1, module: &crate::mir::MirModule, function: &MirFunction,
+    ) -> Result<Vec<Binding>, String> {
+        let Some(groups) = self.local_calls.get(&owner) else { return Ok(Vec::new()); };
+        self.ledger.with_finished_projection(owner, |symbol, projection| {
+            if module.functions.get(symbol).is_none_or(|stored| !std::ptr::eq(stored, function)) {
+                return Err(freeze("local-array-count/function-membership"));
+            }
+            let context = CallValidationContextV1::Finalized(self);
+            let mut counts = Vec::new();
+            for group in super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups) {
+                for original in group.local_array_counts_v1(context, function, projection)? {
+                    let finished = projection.relation_binding(function, &original)?
+                        .ok_or_else(|| freeze("local-array-count/read-removed"))?;
+                    if !projection.recorded().contains(&finished) || counts.contains(&finished) {
+                        return Err(freeze("local-array-count/read-membership"));
+                    }
+                    counts.push(finished);
+                }
+            }
+            Ok(counts)
+        })
+    }
+
     /// The Count and Release of a `keys()` snapshot, as finished bindings in `function`.
     pub(in crate::mir) fn finished_keys_count_reads_v1(
         &self, module: &crate::mir::MirModule, function: &MirFunction,
@@ -244,7 +269,7 @@ impl FinalizedRootSourceHandoffV1 {
                 group.field_array_append().is_some()
                     || group
                         .owned_array_append()
-                        .is_some_and(|packet| packet.source().text_evaluation_v1().is_some())
+                        .is_some_and(|packet| packet.source().value_evaluation_v1().is_some())
             }) {
                 continue;
             }
@@ -252,7 +277,7 @@ impl FinalizedRootSourceHandoffV1 {
                 if symbol != function.signature.name { return Ok(()); }
                 for group in groups {
                     let field = group.field_array_append();
-                    let local = group.owned_array_append().filter(|packet| packet.source().text_evaluation_v1().is_some());
+                    let local = group.owned_array_append().filter(|packet| packet.source().value_evaluation_v1().is_some());
                     let (site, original) = match (field, local) {
                         (Some(packet), None) => (packet.source().site(), packet.invoke_binding()),
                         (None, Some(packet)) => (packet.source().site(), packet.invoke_binding()),
@@ -269,9 +294,15 @@ impl FinalizedRootSourceHandoffV1 {
                             if field.is_some_and(|packet| write.borrows_append_source_v1(packet.source())
                                 && write.borrows_checked_field_append_v1(packet))
                                 || local.is_some_and(|packet| write.borrows_checked_local_append_v1(packet))));
-                    let emitted = emissions.next().ok_or_else(|| freeze("finished-field-append/residence-missing"))?;
-                    if emissions.next().is_some() || emitted.owner() != *owner || emitted.validate(module)? != symbol {
-                        return Err(freeze("finished-field-append/residence-membership"));
+                    if local.is_some_and(|packet| !packet.source().requires_text_marker_v1()) {
+                        if emissions.next().is_some() {
+                            return Err(freeze("finished-field-append/residence-membership"));
+                        }
+                    } else {
+                        let emitted = emissions.next().ok_or_else(|| freeze("finished-field-append/residence-missing"))?;
+                        if emissions.next().is_some() || emitted.owner() != *owner || emitted.validate(module)? != symbol {
+                            return Err(freeze("finished-field-append/residence-membership"));
+                        }
                     }
                     // Invoke has no dst: use its canonical block/landing
                     // projection, then require exact retained census and one

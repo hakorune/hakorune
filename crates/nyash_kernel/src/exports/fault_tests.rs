@@ -1076,6 +1076,10 @@ fn checked_string_mixed_equality_checks_both_carriers_without_consuming_them() {
     assert_eq!(integer.integer_payload_v1(), Ok(3));
     assert_eq!(text.text_snapshot_v1(), Ok("cat".into()));
     assert_eq!(null.is_null_v1(), Ok(true));
+    assert!(matches!(
+        other.borrow_sync_v1(),
+        Ok(dynamic::DynamicCarrierBorrowV1::Bool(true))
+    ));
     for token in [integer, null, text, different, other] {
         let raw = token.raw_v1();
         token.end_v1().unwrap();

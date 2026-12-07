@@ -116,12 +116,17 @@ impl ArrayReadOperationV1 {
 pub enum ArrayElementWriteValueV1 {
     Scalar(ValueId),
     Text(StringInvokeOperand),
+    DynamicCarrier(ValueId),
 }
 impl serde::Serialize for ArrayElementWriteValueV1 {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Scalar(value) => serializer.serialize_u32(value.as_u32()),
             Self::Text(value) => serde::Serialize::serialize(value, serializer),
+            Self::DynamicCarrier(value) => serde::Serialize::serialize(
+                &StringInvokeOperand::DynamicCarrier(*value),
+                serializer,
+            ),
         }
     }
 }
@@ -129,19 +134,19 @@ impl ArrayElementWriteValueV1 {
     pub fn scalar(&self) -> Option<ValueId> {
         match self {
             Self::Scalar(value) => Some(*value),
-            Self::Text(_) => None,
+            Self::Text(_) | Self::DynamicCarrier(_) => None,
         }
     }
     pub fn used_values(&self) -> std::option::IntoIter<ValueId> {
         match self {
-            Self::Scalar(value) => Some(*value),
+            Self::Scalar(value) | Self::DynamicCarrier(value) => Some(*value),
             Self::Text(operand) => operand.value(),
         }
         .into_iter()
     }
     pub fn rewrite_values(&mut self, rewrite: impl FnMut(&mut ValueId)) {
         match self {
-            Self::Scalar(value) => {
+            Self::Scalar(value) | Self::DynamicCarrier(value) => {
                 let mut rewrite = rewrite;
                 rewrite(value);
             }
@@ -156,6 +161,11 @@ impl ArrayElementWriteValueV1 {
     ) -> bool {
         match self {
             Self::Scalar(_) => kind.accepts_index(index),
+            Self::DynamicCarrier(_) => {
+                kind == ArrayElementWriteKind::Push
+                    && producer == ArrayWriteProducerKind::MethodCall
+                    && kind.accepts_index(index)
+            }
             Self::Text(value) => {
                 kind == ArrayElementWriteKind::Push
                     && producer == ArrayWriteProducerKind::MethodCall

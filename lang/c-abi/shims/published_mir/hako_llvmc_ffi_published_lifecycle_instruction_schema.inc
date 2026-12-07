@@ -367,17 +367,12 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         (hako_physical_u32(yyjson_obj_get(operation, push ? "value" : "index"), &value) &&
          hako_physical_value_available_at(function, value, block, index));
   }
-  if (!strcmp(kind, "array_carrier_claim") || !strcmp(kind, "array_carrier_append") ||
-      !strcmp(kind, "array_carrier_end")) {
+  if (!strcmp(kind, "array_carrier_claim") || !strcmp(kind, "array_carrier_end")) {
     static const char* const holder[] = {"kind", "array", "site"};
-    static const char* const append[] = {"kind", "array", "value", "site"};
-    int push = !strcmp(kind, "array_carrier_append");
-    if (native || !hako_physical_exact_keys(operation, push ? append : holder, push ? 4 : 3) ||
-        !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) ||
-        !hako_physical_u32(yyjson_obj_get(operation, "array"), &value) ||
-        !hako_physical_value_available_at(function, value, block, index)) return 0;
-    return !push || (hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
-        hako_physical_value_available_at(function, value, block, index));
+    return !native && hako_physical_exact_keys(operation, holder, 3) &&
+        hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
+        hako_physical_u32(yyjson_obj_get(operation, "array"), &value) &&
+        hako_physical_value_available_at(function, value, block, index);
   }
   if (hako_physical_map_kind(kind))
     return !native && hako_physical_map_operation(function, layouts, operation, block, index);
@@ -393,8 +388,8 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
           yyjson_obj_get(operation, "value"), block, index, 1, 0, 0);
     return hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
-        (hako_physical_string(repr, "i64") || (native &&
-         (hako_physical_string(repr, "bool") || hako_physical_string(repr, "f64"))));
+        (hako_physical_string(repr, "i64") || (!native && hako_physical_string(repr, "dynamic")) ||
+         (native && (hako_physical_string(repr, "bool") || hako_physical_string(repr, "f64"))));
   }
   if (native) {
     static const char* const array_new[] = {"kind", "site"};

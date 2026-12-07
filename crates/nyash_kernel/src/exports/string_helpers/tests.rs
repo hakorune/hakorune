@@ -8,7 +8,6 @@ use super::materialize::string_handle_from_owned_with_site;
 use super::{string_len_from_handle, substring_fast_route};
 use super::{substring_len_fast_cache_lookup, substring_len_fast_cache_store};
 use crate::c_string::cstring;
-use crate::exports::string::nyash_string_substring_publish_explicit_api_view_hii_export;
 use crate::exports::string_view::clamp_i64_range;
 use crate::plugin::StringPublishSite;
 use crate::plugin::{
@@ -170,28 +169,6 @@ fn substring_view_arc_cache_reissues_same_view_object_after_drop_epoch() {
 }
 
 #[test]
-fn substring_publish_explicit_api_view_reissues_same_view_object_after_drop_epoch() {
-    let _guard = handle_registry_test_lock();
-    let source: Arc<dyn NyashBox> = Arc::new(StringBox::new("line-seed-abcdefxy".to_string()));
-    let source_h = handles::to_handle_arc(source) as i64;
-
-    let view_h1 = nyash_string_substring_publish_explicit_api_view_hii_export(source_h, 2, 18);
-    let view_obj1 = handles::get(view_h1 as u64).expect("first explicit view object");
-    handles::drop_handle(view_h1 as u64);
-
-    let view_h2 = nyash_string_substring_publish_explicit_api_view_hii_export(source_h, 2, 18);
-    let view_obj2 = handles::get(view_h2 as u64).expect("reissued explicit view object");
-
-    assert_eq!(view_obj2.type_name(), "StringViewBox");
-    assert!(
-        Arc::ptr_eq(&view_obj1, &view_obj2),
-        "explicit stable-view publish should reuse the cached view object while the source stays live"
-    );
-    assert_eq!(string_len_fast_cache_lookup(view_h2), Some(16));
-    assert_eq!(string_len_from_handle(view_h2), Some(16));
-}
-
-#[test]
 fn piecewise_slot_and_slot_substring_roundtrip() {
     let source: Arc<dyn NyashBox> = Arc::new(StringBox::new("prefix-suffix".to_string()));
     let source_h = handles::to_handle_arc(source) as i64;
@@ -288,80 +265,6 @@ fn piecewise_slot_substring_in_place_roundtrip() {
     assert_eq!(
         with_kernel_text_slot_text(&slot, |text| text.to_string()).as_deref(),
         Some(next_direct_text.as_str())
-    );
-}
-
-#[test]
-fn piecewise_slot_source_into_slot_roundtrip() {
-    let source: Arc<dyn NyashBox> = Arc::new(StringBox::new("prefix-suffix".to_string()));
-    let source_h = handles::to_handle_arc(source) as i64;
-    let middle = cstring("::mid::");
-
-    let mut current = KernelTextSlot::empty();
-    assert!(crate::nyash_string_kernel_slot_capture_h_export(&mut current, source_h) != 0);
-
-    let mut next = KernelTextSlot::empty();
-    assert!(piecewise::piecewise_subrange_kernel_text_slot_into_slot(
-        &mut next,
-        &current,
-        middle.as_ptr(),
-        6,
-        3,
-        16,
-    ));
-
-    let direct_h =
-        piecewise::piecewise_subrange_hsiii_fallback(source_h, middle.as_ptr(), 6, 3, 16);
-    let direct_text = handles::with_text_read_session(|session| {
-        session.str_handle(direct_h as u64, |text| text.to_string())
-    })
-    .expect("direct slot-source text");
-
-    assert_eq!(next.state(), KernelTextSlotState::OwnedBytes);
-    assert_eq!(
-        with_kernel_text_slot_text(&next, |text| text.to_string()).as_deref(),
-        Some(direct_text.as_str())
-    );
-}
-
-#[test]
-fn piecewise_slot_loop_chain_matches_direct_handle_chain() {
-    let source: Arc<dyn NyashBox> = Arc::new(StringBox::new("line-seed-abcdef".to_string()));
-    let source_h = handles::to_handle_arc(source) as i64;
-    let middle = cstring("xx");
-    let middle_text = middle.to_str().expect("middle text");
-    let split = 8;
-    let start = 1;
-    let end = 17;
-
-    let mut current = KernelTextSlot::empty();
-    let mut next = KernelTextSlot::empty();
-    assert!(crate::nyash_string_kernel_slot_capture_h_export(&mut current, source_h) != 0);
-
-    let mut expected = "line-seed-abcdef".to_string();
-    for _ in 0..4 {
-        let split_idx = split.min(expected.len() as i64) as usize;
-        let mut inserted = String::with_capacity(expected.len() + middle_text.len());
-        inserted.push_str(&expected[..split_idx]);
-        inserted.push_str(middle_text);
-        inserted.push_str(&expected[split_idx..]);
-        let (slice_start, slice_end) =
-            crate::exports::string_view::clamp_i64_range(inserted.len(), start, end);
-        expected = inserted[slice_start..slice_end].to_string();
-        assert!(piecewise::piecewise_subrange_kernel_text_slot_into_slot(
-            &mut next,
-            &current,
-            middle.as_ptr(),
-            split,
-            start,
-            end,
-        ));
-        std::mem::swap(&mut current, &mut next);
-        next.clear();
-    }
-    assert_eq!(
-        with_kernel_text_slot_text(&current, |text| text.to_string()).as_deref(),
-        Some(expected.as_str())
     );
 }
 

@@ -25,9 +25,6 @@ class _ResolverStub:
         self.value_types = {}
         self.integerish_ids = set()
         self.def_blocks = {}
-        self.thin_entry_selection_by_value = {}
-        self.thin_entry_selection_by_subject = {}
-        self.thin_entry_selections = []
         self.route_decisions_by_site = {}
         self.route_decisions_metadata_present = False
         self.current_block_id = 0

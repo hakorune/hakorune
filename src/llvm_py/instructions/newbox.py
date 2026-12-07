@@ -8,7 +8,6 @@ import os
 from typing import Dict, List, Optional, Any
 from instructions.string_fast import can_reuse_literal_string_handle
 from instructions.typed_object_exact import exact_object_plan_for_box
-from instructions.user_box_local import build_local_user_box_aggregate_for_newbox
 from instructions.mir_call.direct_array_birth import (
     DIRECT_ARRAY_I64_BIRTH_SYMBOL,
     PUBLIC_ARRAY_BIRTH_SYMBOL,
@@ -162,12 +161,6 @@ def lower_newbox(
             name=f"new_typed_{box_type}",
         )
         vmap[dst_vid] = handle
-        _mark_box_handle()
-        return
-
-    local_user_box = build_local_user_box_aggregate_for_newbox(resolver, dst_vid, box_type)
-    if local_user_box is not None:
-        vmap[dst_vid] = local_user_box
         _mark_box_handle()
         return
 

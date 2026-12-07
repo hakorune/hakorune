@@ -58,7 +58,7 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         let receiver_source = matches!(frame.source().nodes()[receiver_node].source(),
             Node::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding))
                 if *binding == target.receiver_binding());
-        if !receiver_source || !matches!(receiver, Operand::TaggedDynamic(_) | Operand::Carrier(_))
+        if !receiver_source || !matches!(receiver, Operand::TaggedDynamic(_))
         {
             return Err(freeze("dynamic-expression/receiver-source"));
         }

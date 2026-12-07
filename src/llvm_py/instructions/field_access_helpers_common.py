@@ -8,16 +8,11 @@ import llvmlite.ir as ir
 from instructions.llvm_decl import declare_function as _declare
 from instructions.mir_call.runtime_data_dispatch import lower_runtime_data_field_call
 from instructions.primitive_handles import resolver_value_type, unbox_primitive_handle_if_needed
-from instructions.thin_entry_selection import thin_entry_prefers_inline_scalar_field
 from instructions.typed_object_exact import (
     exact_field_plan_for_box,
     is_handle_storage,
     is_signed_storage,
     is_unsigned_storage,
-)
-from instructions.user_box_local import (
-    lower_local_user_box_field_get,
-    lower_local_user_box_field_set,
 )
 from instructions.typeop import _emit_trap
 from type_facts import is_box_handle_fact

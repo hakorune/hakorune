@@ -36,6 +36,8 @@ pub(crate) use named_array_append_only_source::{
     NamedArrayAppendOnlySourceIssueV1, NamedArrayAppendOnlySourceV1,
     NamedArrayEmptyTransferSourceV1,
 };
+#[cfg(test)]
+pub(crate) use named_array_append_only_source::NamedArrayHolderUseV1;
 mod named_array_requirement;
 mod named_array_residence;
 pub(crate) use named_array_requirement::{
@@ -103,7 +105,7 @@ pub(crate) use callable_index::{
     VerifiedCallableHeaderV1, VerifiedCallableIndexV1, VerifiedOwnerFreeCallableHeaderV1,
 };
 pub(crate) use callable_source_ledger::{
-    CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, VerifiedCallableLoopMembershipV1,
+    CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, CallableValueResultSourcesV1, VerifiedCallableLoopMembershipV1,
 };
 pub(crate) use callable_symbol::CanonicalCallableSymbolV1;
 pub(crate) use core_method_instance_target::{

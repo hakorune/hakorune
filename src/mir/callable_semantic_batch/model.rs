@@ -308,39 +308,62 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
                     .get(index)
                     .filter(|row| row.batch_slot() == batch_slot)
                     .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
-                let callable_index = self.callable_index.as_ref().filter(|index| {
-                    self.main_callable_slot == Some(batch_slot)
-                        || index.header_for_owner(semantic.owner).is_some()
-                });
-                let input = match callable_index {
-                    Some(index) => {
-                        ResolvedFunctionLoweringInputV1::from_exact_parts_with_callable_index(
-                            syntax.declaration(),
-                            &semantic.forest,
-                            &semantic.projection,
-                            index,
-                        )
-                    }
-                    None => ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
-                        syntax.declaration(),
-                        &semantic.forest,
-                        &semantic.projection,
-                    ),
-                }
-                .map_err(|error| {
-                    ResolvedCallableSemanticBatchLoanErrorV1::LoweringInput { _error: error }
-                })?;
-                if input.owner() != semantic.owner {
-                    return Err(ResolvedCallableSemanticBatchLoanErrorV1::OwnerMismatch);
-                }
-                // The batch issuer sealed this shape with the same forest/projection.
-                // Preserve that source product inside the existing parser loan.
-                let input = input.with_body_shape(&semantic.body_shape);
+                let input = self.lowering_input_from_syntax(semantic, syntax.declaration())?;
                 Ok(callback(input, semantic.method_source_observation.clone()))
             })
             .map_err(
                 |error| ResolvedCallableSemanticBatchLoanErrorV1::ParserSyntax { _error: error },
             )?
+    }
+
+    /// Walk the same lowering inputs with one parser loan. Each visited row
+    /// keeps the individual input checks and callers can stop at the first veto.
+    pub(crate) fn try_for_each_lowering_input<B>(
+        &self,
+        mut visit: impl for<'source> FnMut(u32, ResolvedFunctionLoweringInputV1<'source>) -> std::ops::ControlFlow<B>,
+    ) -> Result<std::ops::ControlFlow<B>, ResolvedCallableSemanticBatchLoanErrorV1> {
+        use std::ops::ControlFlow;
+        self.source
+            .with_callable_semantic_syntax(|loan| {
+                for (index, semantic) in self.rows.iter().enumerate() {
+                    if usize::try_from(semantic.batch_slot).ok() != Some(index) {
+                        return Err(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow);
+                    }
+                    let syntax = loan.rows().get(index)
+                        .filter(|row| row.batch_slot() == semantic.batch_slot)
+                        .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
+                    let input = self.lowering_input_from_syntax(semantic, syntax.declaration())?;
+                    if let ControlFlow::Break(result) = visit(semantic.batch_slot, input) {
+                        return Ok(ControlFlow::Break(result));
+                    }
+                }
+                Ok(ControlFlow::Continue(()))
+            })
+            .map_err(|error| ResolvedCallableSemanticBatchLoanErrorV1::ParserSyntax { _error: error })?
+    }
+
+    fn lowering_input_from_syntax<'source>(
+        &'source self,
+        semantic: &'source VerifiedResolvedCallableSemanticRowV1,
+        declaration: &'source crate::ast::ASTNode,
+    ) -> Result<ResolvedFunctionLoweringInputV1<'source>, ResolvedCallableSemanticBatchLoanErrorV1> {
+        let callable_index = self.callable_index.as_ref().filter(|index| {
+            self.main_callable_slot == Some(semantic.batch_slot)
+                || index.header_for_owner(semantic.owner).is_some()
+        });
+        let input = match callable_index {
+            Some(index) => ResolvedFunctionLoweringInputV1::from_exact_parts_with_callable_index(
+                declaration, &semantic.forest, &semantic.projection, index,
+            ),
+            None => ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+                declaration, &semantic.forest, &semantic.projection,
+            ),
+        }
+        .map_err(|error| ResolvedCallableSemanticBatchLoanErrorV1::LoweringInput { _error: error })?;
+        if input.owner() != semantic.owner {
+            return Err(ResolvedCallableSemanticBatchLoanErrorV1::OwnerMismatch);
+        }
+        Ok(input.with_body_shape(&semantic.body_shape))
     }
 
     pub(crate) fn with_declaration_semantics<R>(

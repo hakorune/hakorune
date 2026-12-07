@@ -287,7 +287,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
                 }
                 let receiver = core.field_map().map(|field| field.field_site())
                     .or_else(|| core.field_array_access_v1().map(|count| count.receiver().site()))
-                    .or_else(|| core.local_map().map(|_| core.source().source().receiver_site()));
+                    .or_else(|| {
+                        (core.local_map().is_some() || core.local_array_v1().is_some())
+                            .then(|| core.source().source().receiver_site())
+                    });
                 if let Some(receiver) = receiver {
                     // Only this exact receiver projection belongs to the Core
                     // call. Key subtrees keep their own Text/read obligations.
@@ -591,7 +594,7 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
                 .position(|node| node.site() == site)
                 .map(|node| classes[node])
         };
-        let expected_receiver = if core.field_map().is_some() || core.field_array_access_v1().is_some() || core.local_map().is_some() {
+        let expected_receiver = if core.field_map().is_some() || core.field_array_access_v1().is_some() || core.local_map().is_some() || core.local_array_v1().is_some() {
             Leaf::Identity
         } else {
             Leaf::Value(Class::String)

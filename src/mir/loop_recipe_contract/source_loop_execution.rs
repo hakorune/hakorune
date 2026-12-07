@@ -142,6 +142,7 @@ fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, fram
                 .and_then(|node| frame.class(node));
             let expected_receiver = if core.field_map().is_some()
                 || core.field_array_access_v1().is_some()
+                || core.local_array_v1().is_some()
             {
                 Leaf::Identity
             } else {
@@ -479,7 +480,7 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     if initializer.is_text_residence() {
                         if homes.iter().any(|home| home.binding() == initializer.binding()) { return Err(reject("execution-home-reacquisition")); }
                         homes.push(LiveHomeV1::Text(initializer.text_acquisition_v1()));
-                    } else if initializer.is_dynamic_invocation_result() {
+                    } else if initializer.owns_dynamic_result_v1() {
                         if homes.iter().any(|home| home.binding() == initializer.binding()) {
                             return Err(reject("execution-home-reacquisition"));
                         }

@@ -314,14 +314,14 @@ static box BuilderFallbackAuthorityBox {
           if kv >= 0 {
             local num = JsonFragBox.read_int_after(s, kv + 8)
             if num != null {
-              if BuilderConfigBox.debug_enabled() == 1 {
+              if BuilderConfigBox.debug_enabled() {
                 print("[mirbuilder/fallback:Return(Int) val=" + num + "]")
               }
               return CompatMirEmitBox.emit_return_int(num)
             }
           }
         } else {
-          if BuilderConfigBox.debug_enabled() == 1 {
+          if BuilderConfigBox.debug_enabled() {
             print("[mirbuilder/fallback:Return(Int) skip - expr.type not Int]")
           }
         }

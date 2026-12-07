@@ -51,7 +51,6 @@ impl<'m> MirQuery for MirQueryBox<'m> {
             | Load { dst, .. }
             | StaticDataLoad { dst, .. }
             | MemOp { dst: Some(dst), .. }
-            | PinnedTextOp { dst, .. }
             | ArrayElementWrite { dst: Some(dst), .. }
             | ArrayRead { dst: Some(dst), .. }
             | Phi { dst, .. }
@@ -73,9 +72,6 @@ impl<'m> MirQuery for MirQueryBox<'m> {
             | FieldSet { .. }
             | Return { .. }
             | CheckedCallOut { .. }
-            | PinnedTextResidenceEnter { .. }
-            | PinnedTextResidenceTrap { .. }
-            | PinnedTextResidenceFinish { .. }
             | Branch { .. }
             | Jump { .. }
             | Debug { .. }

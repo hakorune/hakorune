@@ -123,15 +123,6 @@ impl<'a> CalleeResolverBox<'a> {
 
             CallTarget::Value(func_val) => Ok(Callee::Value(func_val)),
 
-            CallTarget::Closure {
-                params,
-                captures,
-                me_capture,
-            } => Ok(Callee::Closure {
-                params,
-                captures,
-                me_capture,
-            }),
         }
     }
 
@@ -305,11 +296,6 @@ mod tests {
             CallTarget::Constructor("StringBox".to_string()),
             CallTarget::Extern("nyash.fs.read".to_string()),
             CallTarget::Value(ValueId(2)),
-            CallTarget::Closure {
-                params: vec!["value".to_string()],
-                captures: vec![("captured".to_string(), ValueId(3))],
-                me_capture: Some(ValueId(4)),
-            },
         ];
 
         for target in targets {

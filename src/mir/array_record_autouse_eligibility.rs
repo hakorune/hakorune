@@ -12,7 +12,6 @@ use crate::mir::MirModule;
 
 pub const ARRAY_RECORD_AUTOUSE_DECISION_ELIGIBLE: &str = "eligible";
 pub const ARRAY_RECORD_AUTOUSE_DECISION_REJECTED: &str = "rejected";
-pub const ARRAY_RECORD_AUTOUSE_DECISION_FAIL_FAST_REQUIRED: &str = "fail_fast_required";
 
 pub const ARRAY_RECORD_AUTOUSE_REASON_INTEGER_LANE_NON_ESCAPING_CANDIDATE: &str =
     "integer-lane-non-escaping-candidate";

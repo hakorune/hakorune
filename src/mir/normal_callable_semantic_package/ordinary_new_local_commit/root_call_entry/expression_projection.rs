@@ -26,7 +26,7 @@ pub(crate) use read_value::EvaluatedExpressionValueV1;
 
 #[path = "expression_source_values.rs"]
 mod source_values;
-pub(crate) use source_values::{checked_expression_core_operation_v1, FrameFreeExpressionReadV1};
+pub(crate) use source_values::{checked_expression_core_operation_v1, checked_expression_core_with_index_v1, FrameFreeExpressionReadV1};
 #[path = "expression_effect_order.rs"]
 mod effect_order;
 #[path = "expression_origin_obligations.rs"]
@@ -216,6 +216,93 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 && call.dynamic_invocation_source_v1().is_some()
         })
     }
+    /// Connect the original index carrier to the Integer acquired on the edge
+    /// which enters Get. Validation reconstructs the pair from the recorded MIR.
+    pub(super) fn core_operation_v1(
+        &self,
+        core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
+    ) -> Result<(
+        std::ops::ControlFlow<InvokeOperation, FrameFreeExpressionReadV1>,
+        Option<[Binding; 2]>,
+    ), String> {
+        let mut conversion = None;
+        let operation = checked_expression_core_with_index_v1(core, self.values, |carrier| {
+            let drift = || freeze("expression-core/array-index-projection");
+            let result = self.values.get(core.node()).and_then(Option::as_ref)
+                .and_then(EvaluatedExpressionValueV1::value).ok_or_else(drift)?;
+            let result = self.require_unique(|row| row.dst_value() == Some(result))?;
+            let MirInstruction::InvokeNormalResult { invoke_block, .. } = result.1 else {
+                return Err(drift());
+            };
+            let mut gets = self.original.iter().filter_map(|(block, row)| match row {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::DynamicArrayGet { index, .. }, ..
+                } if *block == invoke_block => Some(*index),
+                _ => None,
+            });
+            let index = gets.next().ok_or_else(drift)?;
+            if gets.next().is_some() {
+                return Err(drift());
+            }
+            let index_result = self.require_unique(|row| row.dst_value() == Some(index))?;
+            let MirInstruction::InvokeNormalResult { invoke_block: index_block, .. } =
+                index_result.1 else { return Err(drift()); };
+            let integer = self.require_unique(|row| matches!(
+                row, MirInstruction::Invoke {
+                    operation: InvokeOperation::DynamicCarrierInteger { carrier: input },
+                    normal_landing, ..
+                } if *input == carrier && *normal_landing == index_result.0
+            ))?;
+            if integer.0 != index_block || index_result.0 != invoke_block {
+                return Err(drift());
+            }
+            conversion = Some([integer.clone(), index_result.clone()]);
+            Ok(index)
+        })?;
+        Ok((operation, conversion))
+    }
+
+    pub(super) fn core_normal_binding_v1(
+        &self,
+        expected: &InvokeOperation,
+        value: ValueId,
+    ) -> Result<&'a Binding, String> {
+        let result = self.require_unique(|row| matches!(
+            row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == value
+        ))?;
+        let MirInstruction::InvokeNormalResult { invoke_block, .. } = result.1 else {
+            unreachable!()
+        };
+        let invoke = self.require_unique(|row| matches!(
+            row, MirInstruction::Invoke { operation, normal_landing, .. }
+                if operation == expected && *normal_landing == result.0
+        ))?;
+        if invoke.0 != invoke_block || invoke.0 == result.0 {
+            return Err(freeze("expression-core/producer"));
+        }
+        Ok(result)
+    }
+
+    /// Project local Count from the exact checked expression's result/receiver.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn local_array_counts_v1(
+        &self,
+    ) -> Result<Vec<Binding>, String> {
+        let mut counts = Vec::new();
+        for core in self.frame.cores().values().filter(|core| {
+            self.node_selected(core.node())
+                && !self.frame.transfers_node(core.node())
+                && core.counts_named_array_v1()
+        }) {
+            let std::ops::ControlFlow::Continue(read) = checked_expression_core_operation_v1(core, self.values)? else {
+                return Err(freeze("local-array-count/source"));
+            };
+            let dst = self.values[core.node()].as_ref().and_then(EvaluatedExpressionValueV1::value)
+                .ok_or_else(|| freeze("local-array-count/results"))?;
+            counts.push(self.require_unique(|row| read.matches_instruction_v1(dst, row))?.clone());
+        }
+        Ok(counts)
+    }
+
     /// Borrow original Array field/operation pairs from the same complete body.
     /// Purpose owners must validate their full continuation before publishing it.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn array_operation_bindings_v1(
@@ -404,23 +491,20 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
             }
         }
-        // A named-local Map receiver is one more original root, read by its Core call.
+        // Named-local receivers are original roots read by their Core calls.
         for core in self
             .frame
             .cores()
             .values()
             .filter(|core| self.node_selected(core.node()))
         {
-            if core.local_map().is_none() {
+            let Some(binding) = core.local_receiver_v1() else {
                 continue;
-            }
+            };
             let receiver = OwnedExprSiteV1::new(
                 source.owner(),
                 core.source().source().receiver_site().clone(),
             );
-            let binding = core
-                .local_map()
-                .ok_or_else(|| freeze("print-expression/path-root-source"))?;
             roots.insert(receiver.clone(), (binding, receiver));
         }
         for (index, _) in source

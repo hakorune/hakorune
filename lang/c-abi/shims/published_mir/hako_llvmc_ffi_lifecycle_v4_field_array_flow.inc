@@ -42,21 +42,38 @@ static int lv4_field_array_readable(const hako_lv4_input* in,
       lv4_field_borrow_suffix(fn, use, born, base, object, field);
 }
 
-/* A checked Text append distinguishes a local Array from an empty provider
- * allocation. Only its exact allocation origin can enter this storage state.
- * All copy, read, mutation and End paths below still require that origin live. */
-static int lv4_local_text_array_origin(hako_lv4_function_index* fn, ptrdiff_t origin) {
+/* A checked append establishes the physical plain-array profile at the
+ * exact allocation Life. A Dynamic element does not imply Text-only End. */
+static int lv4_local_value_array_origin(hako_lv4_function_index* fn, ptrdiff_t origin,
+    int text_only) {
+  int text = 0;
   for (size_t bi = 0; bi < fn->block_count; bi++) {
     yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
-    if (!hako_physical_array_text_append(op)) continue;
+    int dynamic = lv4_is(op, "kind", "array_append") && lv4_is(op, "representation", "dynamic");
+    if (!dynamic && !hako_physical_array_text_append(op)) continue;
     hako_lv4_value* root = lv4_array_result_root(fn, lv4_u(op, "array"), "array_new");
-    if (root && root->origin == origin) return 1;
+    if (!root || root->origin != origin) continue;
+    if (dynamic) return !text_only;
+    text = 1;
   }
-  return 0;
+  return text;
 }
 
-static int lv4_local_text_array_live(hako_lv4_function_index* fn, uint32_t id,
+static int lv4_local_value_array_live(hako_lv4_function_index* fn, uint32_t id,
     const hako_lv4_state* state) {
   hako_lv4_value* root = lv4_array_result_root(fn, id, "array_new");
-  return root && state[root->origin] == LV4_LOCAL_TEXT_ARRAY_LIVE;
+  return root && state[root->origin] == LV4_LOCAL_VALUE_ARRAY_LIVE;
+}
+
+static int lv4_array_append_valid(const hako_lv4_input* in, hako_lv4_function_index* fn,
+    yyjson_val* op, const hako_lv4_state* state, uint32_t use) {
+  uint32_t array = lv4_u(op, "array");
+  int local = lv4_local_value_array_live(fn, array, state);
+  if (lv4_is(op, "representation", "dynamic"))
+    return local && lv4_dynamic_carrier_live(lv4_index_value(fn, lv4_u(op, "value")), state);
+  int text = hako_physical_array_text_append(op);
+  if (!(text && local) && !lv4_field_array_readable(in, fn, array, state, use)) return 0;
+  if (text) return lv4_string_indexed_operand(fn, yyjson_obj_get(op, "value"), state);
+  hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
+  return lv4_is(op, "representation", "i64") && value && value->kind == LV4_I64;
 }

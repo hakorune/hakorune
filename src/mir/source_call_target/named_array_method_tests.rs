@@ -37,7 +37,7 @@ fn rows(
                     &brands,
                     None,
                     "Main",
-                    &[],
+                    Default::default(),
                 )
             })
             .unwrap()
@@ -103,16 +103,21 @@ fn selected_array_contract_rejects_reassignment_value_demand_and_non_text() {
             "local result = arr.push(\"text\")",
             NamedArrayRequirementIssueV1::ValueDemand,
         ),
-        (
-            "arr.push(7)",
-            NamedArrayRequirementIssueV1::TextSourceMissing,
-        ),
     ] {
         assert_eq!(
             rows(&source(body)).unwrap_err(),
             SourceBoundCoreMethodTargetIssueV1::NamedArray(expected)
         );
     }
+    let error = rows(&source("arr.push(7)")).unwrap_err();
+    let SourceBoundCoreMethodTargetIssueV1::NamedArray(
+        NamedArrayRequirementIssueV1::TextSourceMissing { push },
+    ) = error
+    else {
+        panic!("expected named push source refusal: {error:?}");
+    };
+    use crate::mir::resolved_semantics::SourcePathSegmentV1::{Body, LoopBody};
+    assert_eq!(push.site().node().segments(), &[Body(3), LoopBody(0)]);
 }
 
 #[test]
@@ -211,8 +216,10 @@ fn foreign_text_owner_cannot_satisfy_nested_argument_obligation() {
                             batch.ordinary_box_coverage(),
                             &brands,
                             &|_| Some(foreign_text),
+                            Default::default(),
                         ),
-                        Err(NamedArrayRequirementIssueV1::TextSourceMissing)
+                        Err(NamedArrayRequirementIssueV1::TextSourceMissing { push })
+                            if push.owner() == ledger.owner() && push.site() == call.site()
                     ));
                 })
                 .unwrap();
@@ -268,16 +275,14 @@ fn append_only_object_source_retains_all_stores_without_class_or_home_permission
         })
         .unwrap();
     let original = "static box Main { run(factory) { local arr = new ArrayBox() loop(false) { arr.push(factory.make(1)) } factory.use(arr.get(0)) arr.push(factory.make(2)) return 0 } }";
+    let alias = original.replace("return 0", "local alias = arr return 0");
     let cases = [
         (original.to_string(), None),
         (
             original.replace("arr.push(factory.make(2))", "arr.set(0, factory.make(2))"),
             Some(E::Argument),
         ),
-        (
-            original.replace("return 0", "local alias = arr return 0"),
-            Some(E::HolderEscape),
-        ),
+        (alias.clone(), None),
         (
             original.replace("return 0", "arr = new ArrayBox() return 0"),
             Some(E::Construction(C::ReassignedReceiver)),
@@ -335,7 +340,16 @@ fn append_only_object_source_retains_all_stores_without_class_or_home_permission
                             batch.ordinary_box_coverage(),
                             &brands,
                         );
-                        if let Some(expected) = expected {
+                        if text == alias {
+                            use crate::mir::resolved_semantics::{NamedArrayHolderUseV1, OwnedExprSiteV1,
+                                SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1};
+                            let use_site = SourceExprSiteV1::from_node(SourcePathV1::root_body(4)
+                                .child(SourcePathSegmentV1::Initializer(0)).node());
+                            assert_eq!(result.err(), Some(E::HolderEscape {
+                                site: OwnedExprSiteV1::new(ledger.owner(), use_site),
+                                usage: NamedArrayHolderUseV1::Assignment,
+                            }), "{text}");
+                        } else if let Some(expected) = expected {
                             assert_eq!(result.err(), Some(expected), "{text}");
                         } else {
                             let source = result.unwrap();
@@ -348,7 +362,7 @@ fn append_only_object_source_retains_all_stores_without_class_or_home_permission
                             assert_eq!(source.reads().len(), 1);
                             assert_eq!(source.reads()[0].call(), read.site());
                             assert_eq!(source.reads()[0].index(), read.arguments()[0].site());
-                            assert_eq!(source.reads()[0].integer(), 0);
+                            assert_eq!(source.reads()[0].integer(), Some(0));
                             // A zero-trip loop retains its append source but
                             // proves neither a stored element nor read liveness.
                             assert!(ledger.loop_sites().any(|site| ledger.resolved_loop_placement(

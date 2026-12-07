@@ -133,7 +133,7 @@
           active_string_dead_text_region_emitted = 1;
           continue;
         }
-        #include "hako_llvmc_ffi_pinned_text_provenance_block_dispatch.inc"
+        emit_block_label(bid);
         if (c1_provenance_selected) {
           if (snprintf(
                   c1_current_llvm_label, sizeof(c1_current_llvm_label),

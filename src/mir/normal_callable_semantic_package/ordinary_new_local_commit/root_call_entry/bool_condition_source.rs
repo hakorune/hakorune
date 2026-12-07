@@ -302,6 +302,23 @@ impl EmittedBoolConditionProjectionV1 {
                     }
                     require_binding(function, binding, finishing)?;
                 }
+                (Node::MethodCall, BoolConditionValueProofV1::LocalArrayCount { receiver, read }) => {
+                    let core = self.frame.evaluation().cores().get(&node.node)
+                        .filter(|core| core.counts_named_array_v1())
+                        .ok_or_else(|| freeze("bool-condition/array-count-source"))?;
+                    let array = ledger.local_core_receiver_read_v1(core, receiver)?;
+                    if !matches!(read.1, MirInstruction::ArrayRead {
+                        dst: Some(dst), receiver,
+                        operation: crate::mir::instruction::ArrayReadOperationV1::Count,
+                        ..
+                    } if dst == node.value && receiver == array) {
+                        return Err(freeze("bool-condition/array-count-source"));
+                    }
+                    for dependency in receiver.original_copy_dependencies_v1()? {
+                        require_binding(function, dependency, finishing)?;
+                    }
+                    require_binding(function, read, finishing)?;
+                }
                 (Node::MethodCall, BoolConditionValueProofV1::FieldArrayCount { field, read }) => {
                     let core = self
                         .frame
@@ -706,6 +723,7 @@ impl EmittedBoolConditionProjectionV1 {
                 | BoolConditionValueProofV1::Reference { .. }
                 | BoolConditionValueProofV1::Field(_)
                 | BoolConditionValueProofV1::FieldArrayCount { .. }
+                | BoolConditionValueProofV1::LocalArrayCount { .. }
                 | BoolConditionValueProofV1::Binary { .. }
                 | BoolConditionValueProofV1::Logical { .. } => {}
             }

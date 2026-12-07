@@ -257,7 +257,8 @@ pub(crate) use local_flow::{
     StaticTextReadV1, TextResidenceAcquisitionV1,
 };
 pub(crate) use local_flow::TaggedDynamicReadV1;
-use local_flow::{LocalExpressionTextReadsV1, OrdinaryObservation, PrefixLocalFlow};
+use local_flow::{LocalExpressionTextReadsV1, OrdinaryObservation};
+pub(super) use local_flow::PrefixLocalFlow;
 #[path = "home_local_call_flow.rs"]
 mod local_call_flow;
 pub(crate) use local_call_flow::{

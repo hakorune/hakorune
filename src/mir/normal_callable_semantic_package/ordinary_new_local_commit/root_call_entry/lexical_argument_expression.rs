@@ -154,58 +154,6 @@ impl LexicalCallArgumentProjectionV1 {
         )?;
         Ok(Self::Expression(Box::new(packet)))
     }
-    pub(crate) fn dynamic_carrier_append_value_v1(
-        &self,
-        append: &crate::mir::normal_callable_semantic_package::OwnedArrayAppendSourceLoanV1,
-        context: CallValidationContextV1<'_>,
-    ) -> Result<(ValueId, Binding), String> {
-        let Self::Expression(packet) = self else {
-            return Err(freeze("array-append/dynamic-expression-projection"));
-        };
-        let source = packet.frame.source();
-        let Some(root) = source.nodes().first() else {
-            return Err(freeze("array-append/dynamic-expression-root"));
-        };
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-            call,
-            ordinal,
-            ..
-        } = source.root()
-        else {
-            return Err(freeze("array-append/dynamic-expression-purpose"));
-        };
-        let holder = append
-            .dynamic_carrier_source()
-            .ok_or_else(|| freeze("array-append/dynamic-holder-source"))?;
-        if packet.completion != ArgumentCompletionV1::DynamicCarrierDeferred
-            || !packet.frame.is_dynamic_carrier_append_v1()
-            || source.owner() != append.site().owner()
-            || call.owner() != append.site().owner()
-            || call.site() != append.site().site()
-            || *ordinal != 0
-            || root.site() != append.candidate().site()
-            || packet.frame.source_loan().dynamic_array_carrier_append_v1() != Some(&holder)
-        {
-            return Err(freeze("array-append/dynamic-expression-source"));
-        }
-        let root_call = packet
-            .body
-            .dynamic_calls
-            .iter()
-            .filter(|call| call.source().site().site() == root.site());
-        let mut root_calls = root_call;
-        let call_packet = root_calls
-            .next()
-            .ok_or_else(|| freeze("array-append/dynamic-expression-call"))?;
-        if root_calls.next().is_some() {
-            return Err(freeze("array-append/dynamic-expression-call-duplicate"));
-        }
-        let value = packet.validate_source(context)?;
-        if call_packet.value() != value {
-            return Err(freeze("array-append/dynamic-expression-result"));
-        }
-        Ok((value, call_packet.invoke_binding().clone()))
-    }
     /// Reverse acquisition order is shared by every invocation envelope.
     pub(in crate::mir) fn deferred_ends_for_arguments_v1(
         arguments: &[Self],

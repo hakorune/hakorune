@@ -208,10 +208,10 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         if let Some(core) = frame.cores().values().filter(|core| order.contains(&core.node()))
-            .find(|core| core.local_map().is_some() && core.source().source().receiver_site() == node.site()) {
+            .find(|core| core.local_receiver_v1().is_some() && core.source().source().receiver_site() == node.site()) {
             let site = OwnedExprSiteV1::new(owner, node.site().clone());
             let read = path_reads.get(&site).ok_or_else(|| freeze("expression-value/read-slot"))?;
-            let value = ledger.local_map_receiver_read_v1(core, read)?;
+            let value = ledger.local_core_receiver_read_v1(core, read)?;
             values[index] = Some(Operand::NormalInteger(value).into());
             continue;
         }
@@ -381,20 +381,43 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 observed.operand(frame, index, CallValidationContextV1::Lowering(ledger))?
             }
             Node::MethodCall if frame.cores().contains_key(&index) => {
-                let operation = match crate::mir::normal_callable_semantic_package::checked_expression_core_operation_v1(&frame.cores()[&index], &values)? {
+                let operation = crate::mir::normal_callable_semantic_package::checked_expression_core_with_index_v1(
+                    &frame.cores()[&index],
+                    &values,
+                    |carrier| {
+                        let pending = FaultCleanupPlanV1::pending(
+                            &temporaries, if root_cleanup.is_some() { &[] } else { &homes },
+                        )?;
+                        let (integer, _, _) = emit_scalar_operation_with_pending_v1(
+                            builder, &mut writer, InvokeOperation::DynamicCarrierInteger { carrier },
+                            require_fault_frame()?, &pending, &mut bindings,
+                        )?;
+                        Ok(integer)
+                    },
+                )?;
+                let operation = match operation {
                     std::ops::ControlFlow::Continue(read) => {
                         let dst = if let Some(receiver) = read.array_receiver_v1() {
                             let dst = builder.next_value_id();
                             let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-                            let recipe = ledger.field_array_read_recipe_v1(owner, &site)?
-                                .ok_or_else(|| freeze("expression-core/source-identity"))?;
-                            if frame.cores()[&index].field_array_access_v1().is_none_or(|source|
-                                source.as_ref() != recipe.source().as_ref()) {
-                                return Err(freeze("expression-core/source-identity"));
-                            }
+                            let core = &frame.cores()[&index];
                             let operation = crate::mir::instruction::ArrayReadOperationV1::Count;
-                            let site_id = builder.emit_checked_field_array_read_v1(&recipe, receiver, operation, dst)?;
-                            state.record_field_array_read_v1(recipe, site_id, receiver, operation, dst)?;
+                            let site_id = if let Some(holder) = core.local_array_v1() {
+                                if ledger.live_named_array_holder_value_v1(holder)? != receiver {
+                                    return Err(freeze("expression-core/source-identity"));
+                                }
+                                builder.emit_array_count_v1(receiver, dst)?
+                            } else {
+                                let recipe = ledger.field_array_read_recipe_v1(owner, &site)?
+                                    .ok_or_else(|| freeze("expression-core/source-identity"))?;
+                                if core.field_array_access_v1().is_none_or(|source|
+                                    source.as_ref() != recipe.source().as_ref()) {
+                                    return Err(freeze("expression-core/source-identity"));
+                                }
+                                let site_id = builder.emit_checked_field_array_read_v1(&recipe, receiver, operation, dst)?;
+                                state.record_field_array_read_v1(recipe, site_id, receiver, operation, dst)?;
+                                site_id
+                            };
                             bindings.push((block, MirInstruction::ArrayRead { site_id, dst: Some(dst), receiver, operation }));
                             dst
                         } else { invoke::emit_frame_free_text_read_v1(builder, &read, &mut bindings)? };

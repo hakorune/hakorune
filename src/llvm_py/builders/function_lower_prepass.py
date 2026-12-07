@@ -23,9 +23,6 @@ from builders.function_metadata import (
     _load_fastmem_access_plan_metadata,
     _load_map_lookup_fusion_metadata,
     _load_map_repr_metadata,
-    _load_sum_placement_metadata,
-    _load_thin_entry_selection_metadata,
-    _load_user_box_local_aggregate_metadata,
     _load_value_types_metadata,
     _seed_resolver_fact_sets as _metadata_seed_resolver_fact_sets,
 )

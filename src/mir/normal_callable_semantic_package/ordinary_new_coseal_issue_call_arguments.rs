@@ -204,26 +204,6 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 issue,
             });
     }
-    if let BorrowedCallActualRequestV1::ArgumentExpressionCarrierArrayAppendSource {
-        input,
-        ordinal,
-        holder,
-    } = request
-    {
-        return super::super::lexical_instance_call::observed_carrier_array_append_argument_source_v1(
-            input,
-            site,
-            ordinal,
-            holder,
-            dynamic_source_calls,
-            None,
-        )
-            .map(|loan| loan.map(BorrowedCallArgumentsV1::ArgumentExpressionSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
-    }
     if let BorrowedCallActualRequestV1::CompleteArgumentExpression { input, frame } = request {
         return source
             .as_ref()
@@ -235,7 +215,6 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                     pending,
                     contracts,
                     site,
-                    dynamic_source_calls,
                     frame,
                 )
             })
@@ -630,7 +609,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         let mut complete = |frame| {
             source.as_ref().map_err(Clone::clone).and_then(|source| {
                 super::super::lexical_instance_call::complete_argument_expression_v1(
-                    input, source, pending, contracts, site, dynamic_source_calls, frame,
+                    input, source, pending, contracts, site, frame,
                 )
             }).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
                 site: site.clone(),
@@ -784,7 +763,6 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         | BorrowedCallActualRequestV1::ExpressionCoreSource { .. }
         | BorrowedCallActualRequestV1::DynamicInvocationSource { .. }
         | BorrowedCallActualRequestV1::ArgumentExpressionSource(..)
-        | BorrowedCallActualRequestV1::ArgumentExpressionCarrierArrayAppendSource { .. }
         | BorrowedCallActualRequestV1::CompleteArgumentExpression { .. }
         | BorrowedCallActualRequestV1::ArgumentTextEntryRead { .. }
         | BorrowedCallActualRequestV1::FieldArrayTextEntryRead { .. }

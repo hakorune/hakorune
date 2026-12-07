@@ -15,7 +15,7 @@ mod tests;
 
 pub use outcome_contract::{
     extern_outcome_activation, extern_outcome_backend_support, extern_outcome_spec,
-    validate_extern_outcome_backend_support, ExternOutcomeActivation, ExternOutcomeBackendSupport,
+    ExternOutcomeActivation, ExternOutcomeBackendSupport,
     ExternOutcomeCapability, ExternOutcomeConsumer, ExternOutcomeContractId,
     ExternOutcomeProjection, ExternOutcomeSpec, ExternResultPolicy, ExternSuccessOutcome,
     ExternValueUsePolicy, ACTIVE_EXTERN_OUTCOMES, EXTERN_OUTCOME_BACKEND_SUPPORT,

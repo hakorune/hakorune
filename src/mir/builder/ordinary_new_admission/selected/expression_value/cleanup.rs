@@ -73,13 +73,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
             continue;
         }
         let source_producer = if let Some(core) = frame.cores().get(&node) {
-            matches!(
-                crate::mir::normal_callable_semantic_package::checked_expression_core_operation_v1(
-                    core,
-                    &body.values
-                )?,
-                std::ops::ControlFlow::Break(InvokeOperation::DynamicArrayGet { .. })
-            )
+            core.is_array_dynamic_get_v1()
         } else if let Some(operation) = frame
             .operations()
             .iter()
@@ -588,15 +582,20 @@ impl EmittedExpressionValueV1 {
 }
 
 impl EmittedExpressionValueV1 {
-    pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_text_array_append(
+    pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_array_append(
         &mut self,
         builder: &mut MirBuilder,
         receiver: ValueId,
+        borrow_carrier: bool,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
     ) -> Result<(Binding, Binding), String> {
-        let value = self.value.as_operand()?;
-        if !value.is_text() {
-            return Err(freeze("array-append/text-source"));
-        }
+        use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
+        let operand = frame.borrowed_carrier_operand_v1(0, self.value.as_operand()?);
+        let value = match (borrow_carrier, operand) {
+            (true, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
+            (false, text) if text.is_text() => Value::Text(text),
+            _ => return Err(freeze("array-append/value-source")),
+        };
         let site_id = builder.next_array_write_site_id();
         let operation = InvokeOperation::ArrayElementWrite {
             site_id,
@@ -604,7 +603,7 @@ impl EmittedExpressionValueV1 {
             producer: crate::mir::ArrayWriteProducerKind::MethodCall,
             receiver,
             index: None,
-            value: crate::mir::instruction::ArrayElementWriteValueV1::Text(value.clone()),
+            value,
         };
         let frame = self.body.required_fault_frame_v1()?;
         let (terminal, continuation) = emit_body_continuation(
@@ -615,8 +614,8 @@ impl EmittedExpressionValueV1 {
             BodyContinuationV1::Statement(Some(operation)),
         )?;
         Ok((
-            terminal.ok_or_else(|| freeze("array-append/text-invoke-missing"))?,
-            continuation.ok_or_else(|| freeze("array-append/text-continuation-missing"))?,
+            terminal.ok_or_else(|| freeze("array-append/value-invoke-missing"))?,
+            continuation.ok_or_else(|| freeze("array-append/value-continuation-missing"))?,
         ))
     }
 }

@@ -251,7 +251,8 @@ pub(in crate::mir) use borrowed_formal_source::SourceValueSumV1;
 mod borrowed_formal_actuals;
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_actuals::{recheck_pending_array_source_actuals_v1, source_take_homes_v1};
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_actuals::{
-    prepare_completed_static_lifecycle_actuals_v1, prepare_dynamic_invocation_argument_actuals_v1, refine_computed_carrier_actuals_v1,
+    original_static_source_v1, prepare_completed_static_lifecycle_actuals_v1,
+    prepare_dynamic_invocation_argument_actuals_v1, refine_computed_carrier_actuals_v1,
 };
 
 #[path = "ordinary_new_borrowed_formal_result.rs"]
@@ -280,7 +281,7 @@ mod borrowed_formal_entry;
 pub(crate) use borrowed_formal_actuals::OrdinaryResultSourceLoanV1;
 pub(super) use borrowed_formal_actuals::{
     corroborate_received_object_receiver_v1,
-    prepare_borrowed_call_actuals_v1, bind_argument_sources_v1, bind_computed_argument_plans_v1, complete_argument_expression_v1, stage_observed_call_actuals_v1, observed_argument_source_v1, prospective_computed_argument_source_v1, observed_carrier_array_append_argument_source_v1, lend_expression_core_source_v1, lend_dynamic_entry_read_v1, lend_finite_entry_read_v1, lend_text_entry_read_v1, lend_field_array_text_entry_read_v1,
+    prepare_borrowed_call_actuals_v1, bind_argument_sources_v1, bind_computed_argument_plans_v1, complete_argument_expression_v1, stage_observed_call_actuals_v1, observed_argument_source_v1, prospective_computed_argument_source_v1, lend_expression_core_source_v1, lend_dynamic_entry_read_v1, lend_finite_entry_read_v1, lend_text_entry_read_v1, lend_field_array_text_entry_read_v1,
     project_pending_borrowed_i64_arguments_v1,
     project_pending_current_owner_static_source_arguments_v1,
     project_pending_i64_result_arguments_v1, project_pending_instance_source_arguments_v1,

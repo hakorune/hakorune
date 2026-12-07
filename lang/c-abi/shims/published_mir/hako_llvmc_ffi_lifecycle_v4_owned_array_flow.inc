@@ -11,7 +11,6 @@ static int lv4_owned_array_kind(yyjson_val* op) {
 
 static int lv4_carrier_array_kind(yyjson_val* op) {
   return lv4_is(op, "kind", "array_carrier_claim") ||
-      lv4_is(op, "kind", "array_carrier_append") ||
       lv4_is(op, "kind", "array_carrier_end");
 }
 
@@ -40,8 +39,7 @@ static int lv4_carrier_array_holder_live(hako_lv4_function_index* fn,
       state[holder->origin] == LV4_CARRIER_ARRAY_LIVE;
 }
 
-/* Candidate state stays unchanged on the invoke Fault edge and is consumed
- * only in the Normal projection after the runtime Array commits it. */
+/* Verify the existing empty carrier residence's Claim and End. */
 static int lv4_carrier_array_step(hako_lv4_function_index* fn, yyjson_val* op,
     int faulted, hako_lv4_state* state, hako_lv4_state* normal) {
   hako_lv4_value* holder = lv4_owned_array_root(fn, lv4_u(op, "array"));
@@ -56,23 +54,7 @@ static int lv4_carrier_array_step(hako_lv4_function_index* fn, yyjson_val* op,
     return 1;
   }
   if (state[holder->origin] != LV4_CARRIER_ARRAY_LIVE) return 0;
-  if (lv4_is(op, "kind", "array_carrier_append")) {
-    hako_lv4_value* value = lv4_value_alias_root(fn, lv4_index_value(fn, lv4_u(op, "value")));
-    if (!value || value->kind != LV4_DYNAMIC_CARRIER || value->origin < 0 ||
-        state[value->origin] != LV4_DYNAMIC_CARRIER_LIVE) return 0;
-    normal[value->origin] = 0;
-    return 1;
-  }
   if (!is_end) return 0;
-  for (size_t bi = 0; bi < fn->block_count; bi++) {
-    yyjson_val* append = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
-    if (!lv4_is(append, "kind", "array_carrier_append") ||
-        lv4_owned_array_root(fn, lv4_u(append, "array")) != holder) continue;
-    hako_lv4_value* value = lv4_value_alias_root(fn,
-        lv4_index_value(fn, lv4_u(append, "value")));
-    if (value && value->origin >= 0 &&
-        state[value->origin] == LV4_DYNAMIC_CARRIER_LIVE) return 0;
-  }
   normal[holder->origin] = state[holder->origin] = 0;
   return 1;
 }

@@ -9,16 +9,12 @@ from functools import partial
 from typing import Dict, Any, Optional
 from llvmlite import ir
 import os
-from instructions.direct_box_method import try_lower_known_box_method_call
 from instructions.llvm_decl import declare_function
 from instructions.stringbox import emit_stringbox_call
 from instructions.string_fast import (
     literal_string_for_receiver,
     llvm_fast_enabled,
     string_ptr_for_value,
-)
-from instructions.thin_entry_selection import (
-    thin_entry_prefers_known_receiver_method,
 )
 from .arg_resolver import make_call_arg_resolver
 from .auto_specialize import (
@@ -361,26 +357,6 @@ def lower_method_call(builder, module, box_name, method, receiver, args, dst_vid
                 box_string_ptr=_box_string_ptr,
                 store_result_string_ptr=_store_result_string_ptr,
             )
-        if result is None:
-            selector_pref = thin_entry_prefers_known_receiver_method(
-                resolver=resolver,
-                box_name=box_name,
-                method_name=method,
-                selection_value_id=dst_vid,
-            )
-            if selector_pref is True:
-                result = try_lower_known_box_method_call(
-                    builder=builder,
-                    module=module,
-                    box_name=box_name,
-                    method_name=method,
-                    recv_h=recv_h,
-                    args=args,
-                    resolve_arg=_resolve_arg,
-                    ensure_handle=_ensure_handle,
-                    call_name=f"thin_known_receiver_{method}",
-                    receiver_literal=receiver_literal,
-                )
         if result is None:
             result = lower_direct_or_plugin_method_call(
                 builder=builder,

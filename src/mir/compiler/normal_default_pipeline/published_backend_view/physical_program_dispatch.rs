@@ -26,13 +26,11 @@ pub(super) struct ProviderV1 {
 #[derive(Debug)]
 pub(in crate::mir::compiler::normal_default_pipeline) struct ProgramDispatchV1 {
     providers: Box<[ProviderV1]>,
-    explicit_typed_input: bool,
 }
 
 impl ProgramDispatchV1 {
     fn issue(module: &MirModule, handoff: &FinalizedRootHandoffV1) -> Result<Option<Self>, String> {
         let mut selectors = BTreeSet::new();
-        let mut explicit_typed_input = false;
         for term in module
             .functions
             .values()
@@ -46,12 +44,8 @@ impl ProgramDispatchV1 {
             else {
                 continue;
             };
-            match op.receiver() {
-                Operand::BorrowedTypedObject(_) => explicit_typed_input = true,
-                Operand::TaggedDynamic(_) => {}
-                // Existing result carriers and primitive receivers cannot
-                // hold a program typed-store borrow.
-                _ => continue,
+            if !matches!(op.receiver(), Operand::TaggedDynamic(_)) {
+                continue;
             }
             let arity =
                 u32::try_from(op.arguments().len()).map_err(|_| fault("dynamic-dispatch-arity"))?;
@@ -69,10 +63,7 @@ impl ProgramDispatchV1 {
             .filter(|key| selectors.contains(&(key.name(), key.arity())))
             .map(|key| admit_provider(module, handoff, key))
             .collect::<Result<_, _>>()?;
-        Ok(Some(Self {
-            providers,
-            explicit_typed_input,
-        }))
+        Ok(Some(Self { providers }))
     }
 
     pub(super) fn objects(&self) -> impl Iterator<Item = u32> + '_ {
@@ -89,7 +80,7 @@ impl ProgramDispatchV1 {
         if eligible_layouts {
             return wire(&self.providers, functions).map(Some);
         }
-        if self.explicit_typed_input || !self.providers.is_empty() {
+        if !self.providers.is_empty() {
             return Err(fault("dynamic-dispatch-layout"));
         }
         Ok(None)

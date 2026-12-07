@@ -99,7 +99,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                 MirInstruction::StringResidenceInstall { value, replaces: None, returning: false } if *value == self.value()))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn has_dynamic_carrier(&self) -> bool {
-        self.frame().is_dynamic_invocation_result()
+        self.frame().owns_dynamic_result_v1()
             && self.value() == self.contract.local
             && self.contract.copy.is_none()
             && self.contract.install.is_none()
@@ -133,6 +133,17 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             return Err(freeze(
                 "initializer-expression/dynamic-carrier-local-handoff",
             ));
+        }
+        if let Some(core) = self.frame().evaluation().cores().get(&0)
+            .filter(|core| core.local_array_v1().is_some() && core.is_array_dynamic_get_v1())
+        {
+            let expression = self.expression();
+            let (std::ops::ControlFlow::Break(operation @ InvokeOperation::DynamicArrayGet { .. }), _) =
+                expression.core_operation_v1(core)?
+            else {
+                return Err(freeze("initializer-expression/dynamic-result-pair"));
+            };
+            return expression.core_normal_binding_v1(&operation, self.value());
         }
         let Some(root) = self.frame().source().nodes().first() else {
             return Err(freeze("initializer-expression/dynamic-source-root"));
@@ -405,7 +416,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
         if installs != usize::from(self.has_text_home()) {
             return Err(freeze("initializer-expression/install-census"));
         }
-        if self.frame().is_dynamic_invocation_result() && !self.has_dynamic_carrier() {
+        if self.frame().owns_dynamic_result_v1() && !self.has_dynamic_carrier() {
             return Err(freeze(
                 "initializer-expression/dynamic-carrier-local-handoff",
             ));

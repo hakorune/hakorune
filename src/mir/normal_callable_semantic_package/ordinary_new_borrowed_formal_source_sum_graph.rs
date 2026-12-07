@@ -548,6 +548,7 @@ pub(super) fn project_graph_v1(
                     map_receiver: request.map_receiver.clone(),
                     receiver_core,
                     field_array_access: request.field_array_access.clone(),
+                    local_array: None,
                     text: request
                         .text
                         .iter()

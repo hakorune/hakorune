@@ -5,8 +5,9 @@
 //! provider table, freezes one plan, invokes it once, and publishes one
 //! representation-neutral carrier that must be ended exactly once.
 
-use crate::box_trait::{NyashBox, StringBox};
+use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
 use crate::boxes::string_ops::{self, StringIndexMode};
+use crate::boxes::NullBox;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -156,26 +157,6 @@ impl DynamicCarrierTokenV1 {
         Ok(())
     }
 
-    /// Transfer the caller's single End obligation to one Array residence.
-    /// The registry transition is atomic, so two arrays cannot adopt one token.
-    pub fn attach_to_array_v1(
-        self,
-        owner_identity: usize,
-    ) -> Result<(), DynamicInvocationFailureV1> {
-        if owner_identity == 0 {
-            return Err(DynamicInvocationFailureV1::InvalidCarrier);
-        }
-        let mut carriers = carriers().lock().expect("Dynamic carrier mutex poisoned");
-        let carrier = carriers
-            .get_mut(&self.0)
-            .ok_or(DynamicInvocationFailureV1::InvalidCarrier)?;
-        if carrier.owner != CarrierOwnerV1::Caller {
-            return Err(DynamicInvocationFailureV1::InvalidCarrier);
-        }
-        carrier.owner = CarrierOwnerV1::Array(owner_identity);
-        Ok(())
-    }
-
     /// End a token only when called by the Array residence that adopted it.
     pub fn end_array_slot_v1(
         self,
@@ -266,7 +247,16 @@ impl DynamicInvocationValueV1 {
 pub fn publish_array_get_v1(
     value: Box<dyn NyashBox>,
 ) -> Result<DynamicCarrierTokenV1, DynamicInvocationFailureV1> {
-    publish_carrier_v1(CarrierPayloadV1::Object(Arc::from(value)))
+    let immediate = if let Some(integer) = value.as_any().downcast_ref::<IntegerBox>() {
+        DynamicInvocationValueV1::Integer(integer.value)
+    } else if let Some(boolean) = value.as_any().downcast_ref::<BoolBox>() {
+        DynamicInvocationValueV1::Bool(boolean.value)
+    } else if value.as_any().is::<NullBox>() {
+        DynamicInvocationValueV1::Null
+    } else {
+        return publish_carrier_v1(CarrierPayloadV1::Object(Arc::from(value)));
+    };
+    publish_immediate_v1(immediate)
 }
 
 /// Publish an owned Text value as an independent opaque carrier.

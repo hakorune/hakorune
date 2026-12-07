@@ -172,6 +172,19 @@ impl CheckedExpressionEvaluationV1 {
                 .dynamic_home_binding_v1()
                 .is_some_and(|owner| self.prior_homes.contains(&LiveHomeV1::Stable(owner)))
     }
+    pub(crate) fn borrowed_carrier_operand_v1(
+        &self,
+        node: usize,
+        operand: &crate::mir::instruction::StringInvokeOperand,
+    ) -> crate::mir::instruction::StringInvokeOperand {
+        use crate::mir::instruction::StringInvokeOperand as Operand;
+        match operand {
+            Operand::Dynamic(value) if self.dynamic_local_carrier_read_v1(node) => {
+                Operand::DynamicCarrier(*value)
+            }
+            _ => operand.clone(),
+        }
+    }
     /// A Dynamic invocation-result local read on the String Add right side is
     /// consumed as an opaque carrier, never as a tagged formal.
     pub(crate) fn string_add_right_operand_v1(
@@ -189,9 +202,7 @@ impl CheckedExpressionEvaluationV1 {
             return operand;
         };
         match operand {
-            Operand::Dynamic(carrier) if self.dynamic_local_carrier_read_v1(node) => {
-                Operand::DynamicCarrier(carrier)
-            }
+            Operand::Dynamic(_) => self.borrowed_carrier_operand_v1(node, &operand),
             Operand::NormalInteger(value)
                 if matches!(self.references.get(&node),
                 Some(CheckedExpressionReferenceV1::Scalar(read)) if read.kind() == super::super::SourceScalarKind::Bool) =>
@@ -351,6 +362,18 @@ impl CheckedExpressionEvaluationV1 {
             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String))
             && self.cores.get(&node).is_some_and(|core|
                 core.is_array_dynamic_get_v1() && core.proves_text_result_v1())).then_some(node)
+    }
+    /// Stable Home for a checked Dynamic acquisition at the original root.
+    pub(crate) fn owns_dynamic_root_v1(&self) -> bool {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
+        self.root_class() == ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)
+            && (self.cores.get(&0).is_some_and(|core|
+                core.local_array_v1().is_some() && core.is_array_dynamic_get_v1())
+                || self.calls().iter().any(|call| {
+                    call.site().owner() == self.source.owner()
+                        && call.site().site() == self.source.nodes()[0].site()
+                        && call.dynamic_invocation_result_lifecycle_v1().is_some()
+                }))
     }
     pub(crate) fn owned_text_root_node_v1(&self) -> Option<usize> {
         let node = self.owned_root_node_v1()?;

@@ -375,6 +375,10 @@ impl EmittedBoolConditionProjectionV1 {
                         allowed.push(row.clone());
                     }
                 }
+                Proof::LocalArrayCount { receiver, read } => {
+                    allowed.extend(receiver.original_copy_dependencies_v1()?.iter().cloned());
+                    allowed.push(read.clone());
+                }
                 Proof::FieldArrayCount { field, read } => {
                     if !matches!(read.1, MirInstruction::ArrayRead { operation: crate::mir::instruction::ArrayReadOperationV1::Count, .. }) {
                         return Err(freeze("bool-condition/array-count-writer"));

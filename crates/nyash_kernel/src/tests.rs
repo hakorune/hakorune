@@ -261,7 +261,7 @@ fn array_runtime_data_route_hh_contract_roundtrip() {
     let v1: Arc<dyn NyashBox> = Arc::new(StringBox::new("route-a".to_string()));
     let v1_h = handles::to_handle_arc(v1) as i64;
 
-    assert_eq!(nyash_array_push_hh_alias(array_handle, v1_h), 1);
+    assert_eq!(nyash_array_slot_append_hh_alias(array_handle, v1_h), 1);
     assert_eq!(nyash_array_has_hh_alias(array_handle, key_zero), 1);
 
     let got_h = nyash_array_get_hh_alias(array_handle, key_zero);
@@ -302,10 +302,10 @@ fn array_runtime_data_route_hi_contract_roundtrip() {
     let v1: Arc<dyn NyashBox> = Arc::new(StringBox::new("route-hi-a".to_string()));
     let v1_h = handles::to_handle_arc(v1) as i64;
 
-    assert_eq!(nyash_array_push_hh_alias(array_handle, v1_h), 1);
+    assert_eq!(nyash_array_slot_append_hh_alias(array_handle, v1_h), 1);
     assert_eq!(nyash_array_has_hi_alias(array_handle, key_zero), 1);
 
-    let got_h = nyash_array_get_hi_alias(array_handle, key_zero);
+    let got_h = nyash_array_slot_load_hi_alias(array_handle, key_zero);
     assert!(got_h > 0);
     let got_obj = handles::get(got_h as u64).expect("array.get_hi result handle");
     let got_str = got_obj
@@ -316,9 +316,9 @@ fn array_runtime_data_route_hi_contract_roundtrip() {
 
     let v2: Arc<dyn NyashBox> = Arc::new(StringBox::new("route-hi-b".to_string()));
     let v2_h = handles::to_handle_arc(v2) as i64;
-    assert_eq!(nyash_array_set_hih_alias(array_handle, key_zero, v2_h), 1);
+    assert_eq!(nyash_array_slot_store_hih_alias(array_handle, key_zero, v2_h), 1);
 
-    let got2_h = nyash_array_get_hi_alias(array_handle, key_zero);
+    let got2_h = nyash_array_slot_load_hi_alias(array_handle, key_zero);
     assert!(got2_h > 0);
     let got2_obj = handles::get(got2_h as u64).expect("array.get_hi result handle 2");
     let got2_str = got2_obj
@@ -327,9 +327,9 @@ fn array_runtime_data_route_hi_contract_roundtrip() {
         .expect("array.get_hi result should be StringBox");
     assert_eq!(got2_str.value, "route-hi-b");
 
-    assert_eq!(nyash_array_get_hi_alias(array_handle, -1), 0);
+    assert_eq!(nyash_array_slot_load_hi_alias(array_handle, -1), 0);
     assert_eq!(nyash_array_has_hi_alias(array_handle, -1), 0);
-    assert_eq!(nyash_array_set_hih_alias(array_handle, -1, v1_h), 0);
+    assert_eq!(nyash_array_slot_store_hih_alias(array_handle, -1, v1_h), 0);
 }
 
 #[test]
@@ -339,11 +339,11 @@ fn array_runtime_data_route_hii_contract_roundtrip() {
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
 
-    assert_eq!(nyash_array_set_hii_alias(array_handle, 0, 41), 1);
-    assert_eq!(nyash_array_get_hi_alias(array_handle, 0), 41);
-    assert_eq!(nyash_array_set_hii_alias(array_handle, 0, 42), 1);
-    assert_eq!(nyash_array_get_hi_alias(array_handle, 0), 42);
-    assert_eq!(nyash_array_set_hii_alias(array_handle, -1, 7), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(array_handle, 0, 41), 1);
+    assert_eq!(nyash_array_slot_load_hi_alias(array_handle, 0), 41);
+    assert_eq!(nyash_array_slot_store_hii_alias(array_handle, 0, 42), 1);
+    assert_eq!(nyash_array_slot_load_hi_alias(array_handle, 0), 42);
+    assert_eq!(nyash_array_slot_store_hii_alias(array_handle, -1, 7), 0);
 }
 
 #[test]
@@ -355,8 +355,8 @@ fn array_get_hi_bool_returns_i64_contract() {
     let bool_obj: Arc<dyn NyashBox> = Arc::new(BoolBox::new(true));
     let bool_h = handles::to_handle_arc(bool_obj) as i64;
 
-    assert_eq!(nyash_array_push_hh_alias(array_handle, bool_h), 1);
-    assert_eq!(nyash_array_get_hi_alias(array_handle, 0), 1);
+    assert_eq!(nyash_array_slot_append_hh_alias(array_handle, bool_h), 1);
+    assert_eq!(nyash_array_slot_load_hi_alias(array_handle, 0), 1);
 }
 
 #[test]
@@ -385,10 +385,10 @@ fn array_set_h_compat_return_code_contract() {
 fn runtime_v0_slice_invalid_handle_contract() {
     // V0 slice contract: invalid/negative handles are immediate zero path.
     assert_eq!(nyash_string_len_h(0), 0);
-    assert_eq!(nyash_array_get_hi_alias(0, 0), 0);
-    assert_eq!(nyash_array_get_hi_alias(-1, 0), 0);
-    assert_eq!(nyash_array_set_hii_alias(0, 0, 1), 0);
-    assert_eq!(nyash_array_set_hii_alias(-1, 0, 1), 0);
+    assert_eq!(nyash_array_slot_load_hi_alias(0, 0), 0);
+    assert_eq!(nyash_array_slot_load_hi_alias(-1, 0), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(0, 0, 1), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(-1, 0, 1), 0);
 }
 
 #[test]
@@ -400,9 +400,9 @@ fn rawarray_aliases_reject_invalid_index_and_handle() {
     assert_eq!(nyash_array_slot_len_h_alias(0), 0);
     assert_eq!(nyash_array_slot_store_hii_alias(handle, 0, 44), 1);
     assert_eq!(nyash_array_slot_len_h_alias(handle), 1);
-    assert_eq!(nyash_array_get_hi_alias(handle, 3), 0);
+    assert_eq!(nyash_array_slot_load_hi_alias(handle, 3), 0);
     assert_eq!(nyash_array_has_hi_alias(handle, 3), 0);
-    assert_eq!(nyash_array_set_hii_alias(handle, 3, 9), 0);
+    assert_eq!(nyash_array_slot_store_hii_alias(handle, 3, 9), 0);
     assert_eq!(nyash_array_slot_load_hi_alias(handle, 3), 0);
     assert_eq!(nyash_array_slot_store_hii_alias(handle, 3, 9), 0);
     assert_eq!(nyash_array_slot_len_h_alias(handle), 1);

@@ -1,13 +1,7 @@
 use super::super::value_origin::build_value_def_map;
 use super::{
-    match_array_text_get, match_insert_mid_subrange_trailing_len_route, MirFunction, MirModule,
+    match_array_text_get, match_insert_mid_subrange_trailing_len_route, MirFunction,
 };
-
-pub fn refresh_module_array_text_loopcarry_len_store_routes(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_array_text_loopcarry_len_store_routes(function);
-    }
-}
 
 pub fn refresh_function_array_text_loopcarry_len_store_routes(function: &mut MirFunction) {
     let def_map = build_value_def_map(function);

@@ -12,9 +12,7 @@ use super::{BasicBlockId, ValueId};
 
 mod routes;
 
-pub use routes::{
-    refresh_function_placement_effect_routes, refresh_module_placement_effect_routes,
-};
+pub use routes::refresh_function_placement_effect_routes;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlacementEffectSource {

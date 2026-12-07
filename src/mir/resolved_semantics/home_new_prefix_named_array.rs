@@ -21,7 +21,7 @@ pub(crate) enum NamedArrayHomeObservationV1 {
         source: NamedArrayHolderSourceLoanV1,
         call: OwnedExprSiteV1,
         candidate: OwnedExprSiteV1,
-        text_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
+        value_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
         availability: Result<(), HomePrefixUnavailableV1>,
         prior_homes: Box<[LiveHomeV1]>,
         covered_statements: Box<[SourceStmtSiteV1]>,
@@ -100,10 +100,11 @@ pub(super) fn observe_append<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
-    homes: &[LiveHomeV1],
+    homes: &mut HomesV1,
     covered: &[SourceStmtSiteV1],
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    calls: &[LocalCallObservationV1],
+    calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl HomeFieldSourceConsultV1<E>,
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -176,12 +177,19 @@ pub(super) fn observe_append<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     }
-    let text_evaluation = if source.is_text_copy_v1() && unavailable.is_none() {
+    let value_evaluation = if source.owns_plain_values_v1() && unavailable.is_none() {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         let evaluation = match crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(input, original, 0) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                super::expression_plan::qualify_text_evaluation_v1(
-                    input, plan, &call, locals, homes, calls, borrow, None,
-                )?
+                let class = if source.append_carrier_producer_v1(&call).is_some() { Class::Dynamic } else { Class::String };
+                match super::expression_plan::prepare_value_evaluation_v1(
+                    input, plan, class, &call, locals, homes, calls, borrow, None,
+                    &std::collections::BTreeMap::new(), None, None, &mut |_| None,
+                )? {
+                    Ok((evaluation, fields)) if fields.is_empty() => Ok(evaluation),
+                    Ok(_) => Err("evaluation-requests-field-reads"),
+                    Err(reason) => Err(reason),
+                }
             }
             Ok(_) => Err("argument-site-drift"),
             Err(_) => Err("argument-plan-missing"),
@@ -195,19 +203,27 @@ pub(super) fn observe_append<E>(
     } else {
         None
     };
-    if source.is_text_copy_v1() && text_evaluation.is_none() {
+    if source.owns_plain_values_v1() && value_evaluation.is_none() {
         unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
             statement.site().clone(),
         ));
+    }
+    let prior_homes = homes.to_vec().into_boxed_slice();
+    if let Some(evaluation) = &value_evaluation {
+        path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
+        calls.extend_from_slice(evaluation.calls());
+        if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
+            unavailable.get_or_insert(issue);
+        }
     }
     let observation = NamedArrayHomeObservationV1::Append {
         source,
         call,
         candidate,
-        text_evaluation,
+        value_evaluation,
         availability: unavailable.as_ref().cloned().map_or(Ok(()), Err),
         // Match expression/Call source order; the unwind owner reverses once.
-        prior_homes: homes.to_vec().into_boxed_slice(),
+        prior_homes,
         covered_statements: covered.to_vec().into_boxed_slice(),
     };
     locals.record_source_loop_array_append_v1(statement.site(), &observation);

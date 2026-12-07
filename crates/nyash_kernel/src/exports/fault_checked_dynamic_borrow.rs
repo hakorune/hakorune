@@ -50,9 +50,7 @@ pub unsafe extern "C" fn borrow_tagged(
 mod tests {
     use super::*;
     use crate::fault::{FaultFrame, checked_string};
-    use nyash_rust::runtime::dynamic_invocation::{
-        self as invocation, DynamicInvocationValueV1 as Value,
-    };
+    use nyash_rust::runtime::dynamic_invocation as invocation;
 
     #[test]
     fn synchronous_borrow_returns_original_tags_and_keeps_the_token_live() {
@@ -60,12 +58,15 @@ mod tests {
         let storage = (&mut frame as *mut FaultFrame).cast();
         let mut text = TextOperand::borrow_carrier(0);
         let (mut tag, mut payload) = (17, 19);
-        for (value, expected) in [
-            (Value::Null, (0, 0)),
-            (Value::Integer(-3), (1, (-3i64) as u64)),
-            (Value::Bool(true), (2, 1)),
-        ] {
-            let token = invocation::publish_immediate_v1(value).unwrap();
+        use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox};
+        use nyash_rust::boxes::NullBox;
+        let values: [(Box<dyn NyashBox>, (u32, u64)); 3] = [
+            (Box::new(NullBox::new()), (0, 0)),
+            (Box::new(IntegerBox::new(-3)), (1, (-3i64) as u64)),
+            (Box::new(BoolBox::new(true)), (2, 1)),
+        ];
+        for (value, expected) in values {
+            let token = invocation::publish_array_get_v1(value).unwrap();
             assert_eq!(
                 unsafe {
                     borrow_tagged(

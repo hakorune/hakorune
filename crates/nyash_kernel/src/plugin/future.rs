@@ -5,34 +5,6 @@
 // Spawn a plugin instance method asynchronously and return a Future handle (i64).
 use crate::c_string::c_string_text;
 
-fn build_spawn_method_tlv(argc: i64, vals: *const i64, tags: *const i64) -> Vec<u8> {
-    let nargs = argc.saturating_sub(1).max(0) as usize;
-    let mut buf = nyash_rust::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
-    let vals_slice = if !vals.is_null() && nargs > 0 {
-        // SAFETY: vals/tags are C ABI pointers paired with argc from caller.
-        unsafe { std::slice::from_raw_parts(vals, nargs) }
-    } else {
-        &[]
-    };
-    let tags_slice = if !tags.is_null() && nargs > 0 {
-        // SAFETY: vals/tags are C ABI pointers paired with argc from caller.
-        unsafe { std::slice::from_raw_parts(tags, nargs) }
-    } else {
-        &[]
-    };
-    for i in 0..nargs {
-        let v = vals_slice.get(i).copied().unwrap_or(0);
-        let t = tags_slice.get(i).copied().unwrap_or(3); // default i64
-        crate::plugin::encode_tagged_value(
-            &mut buf,
-            v,
-            t,
-            crate::plugin::MissingHandleEncoding::RawI64,
-        );
-    }
-    buf
-}
-
 fn parse_plugin_handle_payload(payload: &[u8]) -> Option<(u32, u32)> {
     if payload.len() != 8 {
         return None;
@@ -128,75 +100,10 @@ where
     false
 }
 
-// Exported as: nyash.future.spawn_method_h(type_id, method_id, argc, recv_h, vals*, tags*) -> i64 (FutureBox handle)
-#[export_name = "nyash.future.spawn_method_h"]
-pub extern "C" fn nyash_future_spawn_method_h(
-    _type_id: i64,
-    method_id: i64,
-    argc: i64,
-    recv_h: i64,
-    vals: *const i64,
-    tags: *const i64,
-) -> i64 {
-    use nyash_rust::box_trait::StringBox;
-
-    if recv_h <= 0 {
-        return 0;
-    }
-    let Some(receiver) = super::invoke_core::resolve_receiver_for_a0(recv_h) else {
-        return 0;
-    };
-    let tlv = build_spawn_method_tlv(argc, vals, tags);
-
-    let fut_box = std::sync::Arc::new(nyash_rust::boxes::future::FutureBox::new());
-    let handle = future_box_handle(&fut_box);
-    let invoke = receiver.invoke;
-    nyash_rust::runtime::global_hooks::spawn_task(
-        "nyash.future.spawn_method_h",
-        Box::new(move || {
-            let mut out = vec![0u8; 512];
-            let mut out_len: usize = out.len();
-            let rc = unsafe {
-                invoke(
-                    receiver.real_type_id,
-                    method_id as u32,
-                    receiver.instance_id,
-                    tlv.as_ptr(),
-                    tlv.len(),
-                    out.as_mut_ptr(),
-                    &mut out_len,
-                )
-            };
-            if rc != 0 {
-                fut_box.set_result(Box::new(StringBox::new(format!("invoke_failed rc={}", rc))));
-                return;
-            }
-            let slice = &out[..out_len];
-            if set_future_result_from_tlv(&fut_box, slice, |r_type, r_inst| {
-                let (box_type_name, invoke_ptr, fini_id) =
-                    super::invoke_core::resolve_invoke_route_for_type(r_type, receiver.invoke)?;
-                let pb = nyash_rust::runtime::plugin_loader_v2::construct_plugin_box(
-                    box_type_name,
-                    r_type,
-                    invoke_ptr,
-                    r_inst,
-                    fini_id,
-                );
-                Some(Box::new(pb))
-            }) {
-                return;
-            }
-            fut_box.set_result(Box::new(StringBox::new("<unknown>")));
-        }),
-    );
-    handle as i64
-}
-
 // Simpler spawn shim for JIT: pass argc(total explicit args incl. method_name),
 // receiver handle (a0), method name (a1), and first payload (a2). Additional
 // payloads are bridged through the same VM-side argument path.
 // Returns a handle (i64) to FutureBox.
-#[export_name = "nyash.future.spawn_instance3_i64"]
 pub extern "C" fn nyash_future_spawn_instance3_i64(a0: i64, a1: i64, a2: i64, argc: i64) -> i64 {
     use nyash_rust::box_trait::StringBox;
 
@@ -335,7 +242,6 @@ pub extern "C" fn nyash_future_spawn_instance3_i64(a0: i64, a1: i64, a2: i64, ar
 
 // LLVM harness currently resolves ExternCall(iface="env.future", method="spawn_instance")
 // to the raw symbol name `env.future.spawn_instance`.
-// Provide a stable alias that forwards to the existing nyash.* export.
 #[export_name = "env.future.spawn_instance"]
 pub extern "C" fn env_future_spawn_instance(a0: i64, a1: i64, a2: i64, argc: i64) -> i64 {
     nyash_future_spawn_instance3_i64(a0, a1, a2, argc)
@@ -446,14 +352,6 @@ pub extern "C" fn nyash_future_delay_i64(ms: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn future_spawn_method_invalid_receiver_returns_zero() {
-        assert_eq!(
-            nyash_future_spawn_method_h(0, 0, 0, 0, std::ptr::null(), std::ptr::null()),
-            0
-        );
-    }
 
     #[test]
     fn future_spawn_instance3_invalid_receiver_returns_zero() {

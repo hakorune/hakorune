@@ -118,6 +118,7 @@ pub(super) fn observe<E>(
                 &source,
                 site,
                 homes,
+                locals.named_array_read_source_v1(&source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding),
                 port,
             )
@@ -262,13 +263,13 @@ pub(super) fn observe<E>(
     }
     if debug {
         eprintln!("[initializer-expression] statement={:?} installed i64={} dynamic_result={} dynamic_alias={} text={}",
-            statement.site(), frame.is_i64(), frame.is_dynamic_invocation_result(), frame.is_dynamic_alias(), frame.is_text_residence());
+            statement.site(), frame.is_i64(), frame.owns_dynamic_result_v1(), frame.is_dynamic_alias(), frame.is_text_residence());
     }
     if frame.is_bool() {
         locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool);
     } else if frame.is_i64() {
         locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Integer);
-    } else if frame.is_dynamic_invocation_result() {
+    } else if frame.owns_dynamic_result_v1() {
         locals.acquire_dynamic_result(homes, frame.binding(), std::rc::Rc::clone(&frame));
     } else if frame.is_dynamic_alias() {
         locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame));

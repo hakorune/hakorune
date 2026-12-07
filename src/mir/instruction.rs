@@ -7,10 +7,6 @@
 
 use super::{EdgeArgs, EffectMask, ValueId};
 use crate::mir::definitions::{Callee, MirCall}; // Import canonical and compatibility call shapes
-use crate::mir::pinned_text_access_plan::{PinnedTextAccessKindV1, PinnedTextAccessPlanIdV1};
-use crate::mir::pinned_text_residence_lifecycle::{
-    PinnedTextResidencePlanIdV1, TextFormalResidenceIdV1,
-};
 use crate::mir::types::{
     BarrierOp, BinaryOp, CompareOp, ConstValue, MirType, TypeOpKind, UnaryOp, WeakRefOp,
 };
@@ -147,19 +143,6 @@ pub enum MirInstruction {
         access: Option<MemOpAccess>,
         effects: EffectMask,
     },
-
-    /// Transport-only pinned Text leaf.  The plan table owns all safety facts;
-    /// this variant carries only the typed leaf and its function-local stamp.
-    PinnedTextOp {
-        dst: ValueId,
-        plan: PinnedTextAccessPlanIdV1,
-        kind: PinnedTextAccessKindV1,
-    },
-
-    /// Success-only physical Residence cleanup marker.  The opaque
-    /// residence identity is compiler-local provenance; it carries no raw
-    /// runtime frame, token, pointer, or status value.
-    PinnedTextResidenceFinish { residence: TextFormalResidenceIdV1 },
 
     /// Exact source-declared object field read; never resolved by field name.
     ObjectFieldGet {
@@ -319,20 +302,6 @@ pub enum MirInstruction {
         fault_landing: super::BasicBlockId,
         effects: EffectMask,
     },
-
-    /// Physical Residence entry with canonical Normal/Trap CFG edges.  The
-    /// status-returning runtime transport is intentionally not represented as
-    /// a ValueId or generic Call.
-    PinnedTextResidenceEnter {
-        plan: PinnedTextResidencePlanIdV1,
-        normal_landing: super::BasicBlockId,
-        trap_landing: super::BasicBlockId,
-    },
-
-    /// Successorless physical fail-stop for the admitted Residence Enter
-    /// trap landing.  It carries only the same compiler-local plan
-    /// provenance; it is not a source Trap, runtime status, or value.
-    PinnedTextResidenceTrap { plan: PinnedTextResidencePlanIdV1 },
 
     /// Normal-only result projection for a preceding CheckedCallOut.  This is
     /// an ordinary block-local SSA definition in the Normal landing block;

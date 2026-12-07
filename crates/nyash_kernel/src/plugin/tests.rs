@@ -22,7 +22,7 @@ fn new_string_handle(value: &str) -> i64 {
 fn array_compat_push_and_get_roundtrip() {
     let handle = new_array_handle();
     assert_eq!(nyash_array_push_h(handle, 7), 1);
-    assert_eq!(nyash_array_get_hi_alias(handle, 0), 7);
+    assert_eq!(nyash_array_slot_load_hi_alias(handle, 0), 7);
 }
 
 #[test]
@@ -34,8 +34,8 @@ fn array_slot_load_preserves_typed_object_carrier_bits() {
     assert!(object < 0);
     assert_eq!(nyash_object_type_id_h(object), type_id);
 
-    assert_eq!(nyash_array_set_hih_alias(handle, 0, object), 1);
-    let loaded = nyash_array_get_hi_alias(handle, 0);
+    assert_eq!(nyash_array_slot_store_hih_alias(handle, 0, object), 1);
+    let loaded = nyash_array_slot_load_hi_alias(handle, 0);
     assert_eq!(loaded, object);
     assert_eq!(nyash_object_type_id_h(loaded), type_id);
 }
@@ -48,11 +48,11 @@ fn array_slot_load_keeps_negative_carrier_bits_without_sign_inference() {
     let object = nyash_object_new_typed_hi(type_id, 1);
     assert!(object < 0);
 
-    assert_eq!(nyash_array_set_hih_alias(handle, 0, object), 1);
-    assert_eq!(nyash_array_set_hii_alias(handle, 1, object), 1);
+    assert_eq!(nyash_array_slot_store_hih_alias(handle, 0, object), 1);
+    assert_eq!(nyash_array_slot_store_hii_alias(handle, 1, object), 1);
 
-    let object_carrier = nyash_array_get_hi_alias(handle, 0);
-    let scalar_carrier = nyash_array_get_hi_alias(handle, 1);
+    let object_carrier = nyash_array_slot_load_hi_alias(handle, 0);
+    let scalar_carrier = nyash_array_slot_load_hi_alias(handle, 1);
     assert_eq!(object_carrier, scalar_carrier);
     assert_eq!(nyash_object_type_id_h(object_carrier), type_id);
 }
@@ -63,10 +63,10 @@ fn array_slot_load_materializes_borrowed_string_after_source_drop() {
     let handle = new_array_handle();
     let value_handle = new_string_handle("borrowed-array-slot");
 
-    assert_eq!(nyash_array_set_hih_alias(handle, 0, value_handle), 1);
+    assert_eq!(nyash_array_slot_store_hih_alias(handle, 0, value_handle), 1);
     handles::drop_handle(value_handle as u64);
 
-    let loaded = nyash_array_get_hi_alias(handle, 0);
+    let loaded = nyash_array_slot_load_hi_alias(handle, 0);
     assert!(loaded > 0);
     let object = handles::get(loaded as u64).expect("array loaded string handle");
     let string_box = object
@@ -103,7 +103,7 @@ fn array_string_len_sum_region_reads_only_touched_row_domain() {
     let handle = new_array_handle();
     let first = new_string_handle("ab");
 
-    assert_eq!(nyash_array_push_hh_alias(handle, first), 1);
+    assert_eq!(nyash_array_slot_append_hh_alias(handle, first), 1);
     assert_eq!(
         nyash_array_string_len_sum_region_hiii_alias(handle, 1, 4, 10),
         12
@@ -117,8 +117,8 @@ fn array_text_indexof_const_found_count_region_counts_hits() {
     let second = new_string_handle("none");
     let needle = cstring("line");
 
-    assert_eq!(nyash_array_push_hh_alias(handle, first), 1);
-    assert_eq!(nyash_array_push_hh_alias(handle, second), 2);
+    assert_eq!(nyash_array_slot_append_hh_alias(handle, first), 1);
+    assert_eq!(nyash_array_slot_append_hh_alias(handle, second), 2);
     assert_eq!(
         hako_array_text_indexof_const_found_count_region_alias(handle, 5, 2, needle.as_ptr(), 4,),
         3

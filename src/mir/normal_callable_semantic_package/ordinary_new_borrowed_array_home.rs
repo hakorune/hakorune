@@ -324,7 +324,7 @@ impl ArrayHolderLifecycleRecipeV1 {
         if rows.next().is_some() || row.index() != loan.index() {
             return Err(freeze("array-read/original-index-drift"));
         }
-        Ok(row.integer())
+        row.integer().ok_or_else(|| freeze("array-holder/owned-slot-index-source"))
     }
 }
 

@@ -29,8 +29,21 @@ pub(crate) enum NamedArrayAppendOnlySourceIssueV1 {
     UnsupportedUse,
     Argument,
     CandidateSource,
+    ValueSourceMissing { push: super::OwnedExprSiteV1 },
     IndexSource,
-    HolderEscape,
+    HolderEscape {
+        site: super::OwnedExprSiteV1,
+        usage: NamedArrayHolderUseV1,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NamedArrayHolderUseV1 {
+    Argument,
+    Assignment,
+    Capture,
+    Return,
+    Value,
 }
 
 #[derive(Debug)]
@@ -40,6 +53,8 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     candidate: SourceExprSiteV1,
     null_candidate: bool,
     text_copy: bool,
+    has_text_marker: bool,
+    carrier_producer: Option<SourceExprSiteV1>,
 }
 impl NamedArrayAppendSourceV1 {
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -59,7 +74,7 @@ impl NamedArrayAppendSourceV1 {
 #[derive(Debug)]
 pub(crate) struct NamedArrayReadSourceV1 {
     source: std::sync::Arc<VerifiedResolvedMethodCallSourceV1>,
-    integer: i64,
+    integer: Option<i64>,
 }
 impl NamedArrayReadSourceV1 {
     pub(crate) fn source(&self) -> &std::sync::Arc<VerifiedResolvedMethodCallSourceV1> {
@@ -74,7 +89,7 @@ impl NamedArrayReadSourceV1 {
     pub(crate) fn index(&self) -> &SourceExprSiteV1 {
         self.source.arguments()[0].site()
     }
-    pub(crate) fn integer(&self) -> i64 {
+    pub(crate) fn integer(&self) -> Option<i64> {
         self.integer
     }
 }
@@ -86,6 +101,7 @@ pub(crate) struct NamedArrayAppendOnlySourceV1 {
     construction: NamedArrayConstructionSourceV1,
     appends: Box<[NamedArrayAppendSourceV1]>,
     reads: Box<[NamedArrayReadSourceV1]>,
+    counts: Box<[std::sync::Arc<VerifiedResolvedMethodCallSourceV1>]>,
     returned_values: Box<[SourceExprSiteV1]>,
 }
 impl NamedArrayAppendOnlySourceV1 {
@@ -99,12 +115,28 @@ impl NamedArrayAppendOnlySourceV1 {
         &self.reads
     }
 
+    pub(crate) fn has_text_marker_v1(&self, call: &SourceExprSiteV1) -> bool {
+        self.appends.iter().any(|row| row.call() == call && row.has_text_marker)
+    }
+
+    pub(crate) fn has_count_v1(&self, site: &SourceExprSiteV1) -> bool {
+        self.counts.iter().any(|read| read.site() == site)
+    }
+
     pub(crate) fn has_appends(&self) -> bool {
         !self.appends.is_empty()
     }
 
     pub(crate) fn is_text_copy(&self) -> bool {
         self.has_appends() && self.appends.iter().all(|append| append.text_copy)
+    }
+
+    pub(crate) fn carrier_producer_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
+        self.appends.iter().find(|row| row.call() == call)?.carrier_producer.as_ref()
+    }
+
+    pub(crate) fn is_value_append(&self) -> bool {
+        self.has_appends() && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some())
     }
 
     pub(crate) fn append_candidate_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
@@ -137,6 +169,8 @@ impl NamedArrayAppendOnlySourceV1 {
             Some(read),
             None,
             &|_| None,
+            &|_| None,
+            Default::default(),
         )
     }
 
@@ -152,6 +186,10 @@ impl NamedArrayAppendOnlySourceV1 {
         text_requirement: &impl Fn(
             &SourceExprSiteV1,
         ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
+        core_result: &impl Fn(
+            &SourceExprSiteV1,
+        ) -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+        result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         Self::issue_for_construction_with_read_v1(
             ledger,
@@ -161,6 +199,8 @@ impl NamedArrayAppendOnlySourceV1 {
             None,
             Some(body_shape),
             text_requirement,
+            core_result,
+            result_sources,
         )
     }
 
@@ -174,6 +214,10 @@ impl NamedArrayAppendOnlySourceV1 {
         text_requirement: &impl Fn(
             &SourceExprSiteV1,
         ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
+        core_result: &impl Fn(
+            &SourceExprSiteV1,
+        ) -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+        result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         use NamedArrayAppendOnlySourceIssueV1 as E;
         if construction.owner() != ledger.owner()
@@ -201,13 +245,26 @@ impl NamedArrayAppendOnlySourceV1 {
         else {
             return Err(E::SourceOrder);
         };
+        let direct_calls = || ledger.method_calls().filter(|(_, call)| {
+            call.receiver()
+                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+        });
+        let original_values: std::collections::BTreeMap<_, _> = direct_calls().filter_map(|(site, call)| {
+            if body_shape.is_none() || named_array_core_method_op_v1(call) != Some(CoreMethodOp::ArrayPush) {
+                return None;
+            }
+            let proof = ledger.value_source_at(call.arguments().first()?.site(), core_result, result_sources)?;
+            Some((site, proof))
+        }).collect();
+        let value_holder = original_values.values().any(|proof| proof.is_text() || proof.is_plain_carrier())
+            || direct_calls().any(|(site, _)| {
+                text_requirement(site).is_some_and(|proof| proof.binding() == binding)
+            });
         let mut receivers = BTreeSet::new();
         let mut appends = Vec::new();
         let mut reads = Vec::new();
-        for (site, call) in ledger.method_calls().filter(|(_, call)| {
-            call.receiver()
-                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
-        }) {
+        let mut counts = Vec::new();
+        for (site, call) in direct_calls() {
             if call.owner() != ledger.owner()
                 || call.site() != site
                 || ledger.variable_ref(call.receiver_site())
@@ -216,12 +273,12 @@ impl NamedArrayAppendOnlySourceV1 {
             {
                 return Err(E::UnsupportedUse);
             }
-            let [argument] = call.arguments() else {
-                return Err(E::Argument);
+            let op = named_array_core_method_op_v1(call);
+            let argument = match call.arguments() {
+                [argument] if argument.ordinal() == 0 && call.arity() == 1 => Some(argument),
+                [] if value_holder && op == Some(CoreMethodOp::ArrayLen) && call.arity() == 0 => None,
+                _ => return Err(E::Argument),
             };
-            if argument.ordinal() != 0 || call.arity() != 1 {
-                return Err(E::Argument);
-            }
             let segments = site.node().segments();
             // Callable method observations may retain the function-body root
             // prefix; compare the top-level body ordinal from the same path
@@ -260,9 +317,10 @@ impl NamedArrayAppendOnlySourceV1 {
             if order <= *construction_order {
                 return Err(E::SourceOrder);
             }
-            let op = named_array_core_method_op_v1(call).ok_or(E::UnsupportedUse)?;
+            let op = op.ok_or(E::UnsupportedUse)?;
             match op {
                 CoreMethodOp::ArrayPush => {
+                    let argument = argument.ok_or(E::Argument)?;
                     // Nested branches and loops remain eligible only when the
                     // resolver inventory ties this exact call expression to a
                     // source statement. The top-level Body ordinal above
@@ -274,34 +332,49 @@ impl NamedArrayAppendOnlySourceV1 {
                     {
                         return Err(E::SourceOrder);
                     }
-                    let text_copy = text_requirement(site).is_some_and(|proof| {
+                    let has_text_marker = text_requirement(site).is_some_and(|proof| {
                         proof.owner() == construction.owner()
                             && proof.construction() == construction.construction()
                             && proof.binding() == construction.binding()
                             && proof.call() == site
                             && proof.argument() == argument.site()
                     });
-                    let null_candidate = match (
-                        text_copy,
-                        ledger.literal_source(argument.site()),
-                        ledger.method_call(argument.site()),
-                    ) {
-                        (true, _, _) => false,
-                        (false, Some(ResolvedLiteralSourceV1::Null), None) => true,
-                        (false, None, Some(child)) if child.receiver() != call.receiver() => false,
-                        _ => return Err(E::CandidateSource),
-                    };
+                    let argument_source = ledger.value_source_at(argument.site(), &|_| None, Default::default());
+                    let direct_null = argument_source.as_ref()
+                        .is_some_and(|proof| proof.producer == proof.use_site && proof.is_null());
+                    let proof = original_values.get(site);
+                    let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
+                    let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
+                        .map(|proof| proof.producer.clone());
+                    let null_candidate =
+                        match (text_copy || carrier_producer.is_some(), direct_null, ledger.method_call(argument.site())) {
+                            (true, _, _) => false,
+                            (false, true, None) => true,
+                            (false, false, Some(child)) if child.receiver() != call.receiver() => {
+                                false
+                            }
+                            _ if body_shape.is_some() => {
+                                return Err(E::ValueSourceMissing {
+                                    push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
+                                });
+                            }
+                            _ => return Err(E::CandidateSource),
+                        };
                     appends.push(NamedArrayAppendSourceV1 {
                         call: site.clone(),
                         receiver: call.receiver_site().clone(),
                         candidate: argument.site().clone(),
                         null_candidate,
                         text_copy,
+                        has_text_marker,
+                        carrier_producer,
                     });
                 }
                 CoreMethodOp::ArrayGet => {
-                    // A direct argument read has no stored result/alias to outlive its holder.
-                    if segments.len() < 2
+                    let argument = argument.ok_or(E::Argument)?;
+                    // A typed slot read remains a borrowed, direct-argument use.
+                    // A plain value read acquires its own result.
+                    if !value_holder && (segments.len() < 2
                         || (!segments[1..]
                             .iter()
                             .all(|segment| matches!(segment, SourcePathSegmentV1::Argument(_)))
@@ -310,14 +383,14 @@ impl NamedArrayAppendOnlySourceV1 {
                                     .arguments()
                                     .iter()
                                     .any(|argument| argument.site() == site)
-                            }))
+                            })))
                     {
                         return Err(E::SourceOrder);
                     }
-                    let Some(ResolvedLiteralSourceV1::Integer(integer)) =
-                        ledger.literal_source(argument.site())
-                    else {
-                        return Err(E::IndexSource);
+                    let integer = match ledger.literal_source(argument.site()) {
+                        Some(ResolvedLiteralSourceV1::Integer(integer)) => Some(*integer),
+                        None if value_holder => None,
+                        _ => return Err(E::IndexSource),
                     };
                     let source = ledger
                         .method_call_source_v1(site)
@@ -327,15 +400,22 @@ impl NamedArrayAppendOnlySourceV1 {
                     }
                     reads.push(NamedArrayReadSourceV1 {
                         source: std::sync::Arc::clone(source),
-                        integer: *integer,
+                        integer,
                     });
+                }
+                CoreMethodOp::ArrayLen if value_holder => {
+                    let original = ledger.method_call_source_v1(site).ok_or(E::UnsupportedUse)?;
+                    if !std::ptr::eq(original.as_ref(), call) {
+                        return Err(E::UnsupportedUse);
+                    }
+                    counts.push(std::sync::Arc::clone(original));
                 }
                 _ => return Err(E::UnsupportedUse),
             }
         }
         let returned_values: Vec<_> = if let Some(shape) = body_shape {
             if shape.owner() != ledger.owner() {
-                return Err(E::HolderEscape);
+                return Err(E::UnsupportedUse);
             }
             shape
                 .return_value_sites()
@@ -347,16 +427,40 @@ impl NamedArrayAppendOnlySourceV1 {
         } else {
             Vec::new()
         };
+        let escape = |site: &SourceExprSiteV1, usage| E::HolderEscape {
+            site: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
+            usage,
+        };
         let mut allowed_uses = receivers;
-        allowed_uses.extend(returned_values.iter().cloned());
-        if !only_original_local_uses(ledger, binding, &allowed_uses) {
-            return Err(E::HolderEscape);
+        if value_holder {
+            if let Some(site) = returned_values.first() {
+                return Err(escape(site, NamedArrayHolderUseV1::Return));
+            }
+            if let Some(site) = ledger.binding_capture_site_v1(binding) {
+                return Err(E::HolderEscape { site, usage: NamedArrayHolderUseV1::Capture });
+            }
+        } else {
+            allowed_uses.extend(returned_values.iter().cloned());
+        }
+        if let Some(site) = first_uncovered_local_use(ledger, binding, &allowed_uses) {
+            let usage = if site.node().segments().iter().any(|segment|
+                matches!(segment, SourcePathSegmentV1::Argument(_)))
+            {
+                NamedArrayHolderUseV1::Argument
+            } else if site.node().segments().iter().any(|segment|
+                matches!(segment, SourcePathSegmentV1::Initializer(_) | SourcePathSegmentV1::Value))
+            {
+                NamedArrayHolderUseV1::Assignment
+            } else {
+                NamedArrayHolderUseV1::Value
+            };
+            return Err(escape(site, usage));
         }
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {
             return Err(E::UnsupportedUse);
         }
         if appends.iter().any(|append| append.text_copy)
-            && (appends.iter().any(|append| !append.text_copy) || !returned_values.is_empty())
+            && (appends.iter().any(|append| !append.text_copy && append.carrier_producer.is_none()) || !returned_values.is_empty())
         {
             return Err(E::CandidateSource);
         }
@@ -368,6 +472,7 @@ impl NamedArrayAppendOnlySourceV1 {
             construction,
             appends: appends.into_boxed_slice(),
             reads: reads.into_boxed_slice(),
+            counts: counts.into_boxed_slice(),
             returned_values: returned_values.into_boxed_slice(),
         })
     }
@@ -375,13 +480,14 @@ impl NamedArrayAppendOnlySourceV1 {
 
 /// Complete original-use coverage, shared by element holders and empty transfers.
 /// This is source membership only; Home availability remains on the SAME flow.
-fn only_original_local_uses(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+fn first_uncovered_local_use<'row>(
+    ledger: &'row CallableSemanticSourceLedgerView<'_>,
     binding: super::BindingRefV1,
     allowed: &BTreeSet<SourceExprSiteV1>,
-) -> bool {
-    !ledger.variable_refs().any(|(site, reference)| {
-        *reference == ResolvedLexicalRefV1::Local(binding) && !allowed.contains(site)
+) -> Option<&'row SourceExprSiteV1> {
+    ledger.variable_refs().find_map(|(site, reference)| {
+        (*reference == ResolvedLexicalRefV1::Local(binding) && !allowed.contains(site))
+            .then_some(site)
     })
 }
 
@@ -476,8 +582,8 @@ impl NamedArrayEmptyTransferSourceV1 {
             }
             receivers.insert(object.clone());
         }
-        if !only_original_local_uses(ledger, binding, &BTreeSet::from([rhs.clone()]))
-            || !only_original_local_uses(ledger, destination, &receivers)
+        if first_uncovered_local_use(ledger, binding, &BTreeSet::from([rhs.clone()])).is_some()
+            || first_uncovered_local_use(ledger, destination, &receivers).is_some()
         {
             return None;
         }

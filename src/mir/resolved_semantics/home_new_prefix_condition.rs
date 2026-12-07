@@ -558,20 +558,19 @@ fn install_source<E>(
             {
                 return Ok(static_operand.take().map(ExpressionCallSourceV1::Ordinary));
             }
-            let mut receiver_path = |binding| locals.field_alias_call_path(binding);
-            if let Some(ExpressionCallSourceV1::Ordinary(call)) =
-                local_call_flow::issue_source_expression_call_v1(
-                    input,
-                    &source,
-                    site,
-                    homes,
-                    &mut receiver_path,
-                    actuals,
-                )?
-            {
-                if call.dynamic_invocation_result_lifecycle_v1().is_some() {
+            match local_call_flow::issue_source_expression_call_v1(
+                input, &source, site, homes, locals.named_array_read_source_v1(&source, site, homes),
+                &mut |binding| locals.field_alias_call_path(binding), actuals,
+            )? {
+                Some(ExpressionCallSourceV1::Core(core)) if core.local_array_v1().is_some() => {
+                    return Ok(Some(ExpressionCallSourceV1::Core(core)));
+                }
+                Some(ExpressionCallSourceV1::Ordinary(call))
+                    if call.dynamic_invocation_result_lifecycle_v1().is_some() =>
+                {
                     return Ok(Some(ExpressionCallSourceV1::Ordinary(call)));
                 }
+                _ => {}
             }
             match actuals(
                 site,

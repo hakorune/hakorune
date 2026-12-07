@@ -255,9 +255,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     }),
                 InvokeOperation::DynamicArrayGet { .. } => {
                     let mut values = self.frame.cores().iter().filter_map(|(node, core)| {
-                        let expected = crate::mir::normal_callable_semantic_package::checked_expression_core_operation_v1(
-                            core, self.values,
-                        ).ok()?;
+                        let (expected, _) = self.core_operation_v1(core).ok()?;
                         if expected != std::ops::ControlFlow::Break(operation.clone()) { return None; }
                         self.values.get(*node).and_then(Option::as_ref)
                             .and_then(|value| value.as_operand().ok())

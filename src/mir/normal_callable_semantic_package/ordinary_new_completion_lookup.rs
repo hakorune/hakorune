@@ -78,7 +78,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     NamedArrayHomeObservationV1::FieldTextAppend(frame) => frame.evaluation(),
                     NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }
                     | NamedArrayHomeObservationV1::Append {
-                        text_evaluation: Some(evaluation),
+                        value_evaluation: Some(evaluation),
                         ..
                     } => evaluation,
                     _ => continue,
