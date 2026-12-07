@@ -25,7 +25,7 @@ pub(crate) enum NamedArrayRequirementIssueV1 {
     ReassignedReceiver,
     ValueDemand,
     ArgumentShape,
-    TextSourceMissing,
+    TextSourceMissing { push: OwnedExprSiteV1 },
 }
 
 /// Exact original named construction identity, not a provider capability.
@@ -175,8 +175,13 @@ impl NamedArrayConstructionRequirementV1 {
         if call.arity() != 1 || argument.ordinal() != 0 {
             return Err(E::ArgumentShape);
         }
-        if !ledger.text_source_at(argument.site(), core_method) {
-            return Err(E::TextSourceMissing);
+        if !ledger
+            .value_source_at(argument.site(), core_method)
+            .is_some_and(|proof| proof.is_text())
+        {
+            return Err(E::TextSourceMissing {
+                push: OwnedExprSiteV1::new(ledger.owner(), call.site().clone()),
+            });
         }
         Ok(Self {
             source,

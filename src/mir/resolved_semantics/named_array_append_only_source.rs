@@ -281,16 +281,18 @@ impl NamedArrayAppendOnlySourceV1 {
                             && proof.call() == site
                             && proof.argument() == argument.site()
                     });
-                    let null_candidate = match (
-                        text_copy,
-                        ledger.literal_source(argument.site()),
-                        ledger.method_call(argument.site()),
-                    ) {
-                        (true, _, _) => false,
-                        (false, Some(ResolvedLiteralSourceV1::Null), None) => true,
-                        (false, None, Some(child)) if child.receiver() != call.receiver() => false,
-                        _ => return Err(E::CandidateSource),
-                    };
+                    let argument_source = ledger.value_source_at(argument.site(), &|_| None);
+                    let direct_null = argument_source
+                        .is_some_and(|proof| proof.producer == proof.use_site && proof.is_null());
+                    let null_candidate =
+                        match (text_copy, direct_null, ledger.method_call(argument.site())) {
+                            (true, _, _) => false,
+                            (false, true, None) => true,
+                            (false, false, Some(child)) if child.receiver() != call.receiver() => {
+                                false
+                            }
+                            _ => return Err(E::CandidateSource),
+                        };
                     appends.push(NamedArrayAppendSourceV1 {
                         call: site.clone(),
                         receiver: call.receiver_site().clone(),

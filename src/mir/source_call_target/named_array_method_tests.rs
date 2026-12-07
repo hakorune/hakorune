@@ -103,16 +103,21 @@ fn selected_array_contract_rejects_reassignment_value_demand_and_non_text() {
             "local result = arr.push(\"text\")",
             NamedArrayRequirementIssueV1::ValueDemand,
         ),
-        (
-            "arr.push(7)",
-            NamedArrayRequirementIssueV1::TextSourceMissing,
-        ),
     ] {
         assert_eq!(
             rows(&source(body)).unwrap_err(),
             SourceBoundCoreMethodTargetIssueV1::NamedArray(expected)
         );
     }
+    let error = rows(&source("arr.push(7)")).unwrap_err();
+    let SourceBoundCoreMethodTargetIssueV1::NamedArray(
+        NamedArrayRequirementIssueV1::TextSourceMissing { push },
+    ) = error
+    else {
+        panic!("expected named push source refusal: {error:?}");
+    };
+    use crate::mir::resolved_semantics::SourcePathSegmentV1::{Body, LoopBody};
+    assert_eq!(push.site().node().segments(), &[Body(3), LoopBody(0)]);
 }
 
 #[test]
@@ -212,7 +217,8 @@ fn foreign_text_owner_cannot_satisfy_nested_argument_obligation() {
                             &brands,
                             &|_| Some(foreign_text),
                         ),
-                        Err(NamedArrayRequirementIssueV1::TextSourceMissing)
+                        Err(NamedArrayRequirementIssueV1::TextSourceMissing { push })
+                            if push.owner() == ledger.owner() && push.site() == call.site()
                     ));
                 })
                 .unwrap();

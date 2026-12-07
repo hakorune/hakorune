@@ -69,6 +69,48 @@ impl VerifiedCallableLoopMembershipV1 {
     }
 }
 
+/// The verified source producer determines the language result class.
+/// Dynamic Core results may still be open and cannot imply an element type.
+#[derive(Debug)]
+pub(crate) enum CallableValueResultV1<'row> {
+    Text(Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>),
+    Scalar {
+        kind: CallableScalarKindV1,
+        core: Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+    },
+    Dynamic(&'row super::VerifiedResolverCoreMethodCallableContractV1),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CallableScalarKindV1 {
+    Integer,
+    Bool,
+    Null,
+}
+
+#[derive(Debug)]
+pub(crate) struct CallableValueSourceV1<'row> {
+    pub(crate) producer: SourceExprSiteV1,
+    pub(crate) use_site: SourceExprSiteV1,
+    pub(crate) result: CallableValueResultV1<'row>,
+}
+
+impl CallableValueSourceV1<'_> {
+    pub(crate) fn is_text(&self) -> bool {
+        matches!(self.result, CallableValueResultV1::Text(_))
+    }
+
+    pub(crate) fn is_null(&self) -> bool {
+        matches!(
+            self.result,
+            CallableValueResultV1::Scalar {
+                kind: CallableScalarKindV1::Null,
+                ..
+            }
+        )
+    }
+}
+
 /// Immutable borrowed view over one resolver-owned callable product.
 #[derive(Debug)]
 pub(crate) struct CallableSemanticSourceLedgerView<'a> {
@@ -162,21 +204,22 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.expression_source().initializers()
     }
 
-    /// Text on Normal completion, using this owner's original expression rows.
-    /// The operand contracts and lifetime are discharged during evaluation.
-    pub(crate) fn text_source_at<'row>(
+    /// Original result producer and its reaching use. None means the
+    /// resolver has insufficient evidence. No operand execution is granted.
+    pub(crate) fn value_source_at<'row>(
         &self,
         site: &SourceExprSiteV1,
         core_method: &impl Fn(
             &SourceExprSiteV1,
         )
             -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
-    ) -> bool {
-        self.text_source_reaches(site, core_method, &mut Default::default())
-            .unwrap_or(false)
+    ) -> Option<CallableValueSourceV1<'row>> {
+        let mut source = self.value_source_reaches(site, core_method, &mut Default::default())?;
+        source.use_site = site.clone();
+        Some(source)
     }
 
-    fn text_source_reaches<'row>(
+    fn value_source_reaches<'row>(
         &self,
         site: &SourceExprSiteV1,
         core_method: &impl Fn(
@@ -184,37 +227,66 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         )
             -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
         visiting: &mut std::collections::BTreeSet<BindingRefV1>,
-    ) -> Option<bool> {
+    ) -> Option<CallableValueSourceV1<'row>> {
         use super::source_value_flow::SourceValueOriginV1;
-        use super::{CoreMethodHomeResultRelationV1, ResolvedLiteralSourceV1};
 
         if !self.source_site_inventory().contains_expression(site) {
             return None;
         }
+        let evidence = |result| CallableValueSourceV1 {
+            producer: site.clone(),
+            use_site: site.clone(),
+            result,
+        };
+        use super::{
+            CoreMethodHomeResultRelationV1 as CoreResult, ResolvedLiteralSourceV1 as Literal,
+        };
+        use CallableScalarKindV1 as Scalar;
+        use CallableValueResultV1 as Result;
+
         if let Some(value) = self.literal_source(site) {
-            return Some(matches!(value, ResolvedLiteralSourceV1::String(_)));
+            let kind = match value {
+                Literal::String(_) => return Some(evidence(Result::Text(None))),
+                Literal::Integer(_) | Literal::TypedInteger { .. } => Scalar::Integer,
+                Literal::Bool(_) => Scalar::Bool,
+                Literal::Null => Scalar::Null,
+                Literal::Float | Literal::Void => return None,
+            };
+            return Some(evidence(Result::Scalar { kind, core: None }));
         }
         if let Some(contract) = core_method(site) {
-            return Some(
-                contract.owner() == self.owner()
-                    && contract.call_site() == site
-                    && contract.result_site() == site
-                    && self
-                        .method_call_source_v1(site)
-                        .is_some_and(|source| std::sync::Arc::ptr_eq(source, contract.source()))
-                    && contract.target().result() == CoreMethodHomeResultRelationV1::TextToCaller,
-            );
+            if contract.owner() != self.owner()
+                || contract.call_site() != site
+                || contract.result_site() != site
+                || !self
+                    .method_call_source_v1(site)
+                    .is_some_and(|source| std::sync::Arc::ptr_eq(source, contract.source()))
+            {
+                return None;
+            }
+            let kind = match contract.target().result() {
+                CoreResult::TextToCaller => return Some(evidence(Result::Text(Some(contract)))),
+                CoreResult::I64ToCaller => Scalar::Integer,
+                CoreResult::BoolToCaller => Scalar::Bool,
+                CoreResult::DynamicToCaller => return Some(evidence(Result::Dynamic(contract))),
+                CoreResult::TextArrayToCaller | CoreResult::NoValue => return None,
+            };
+            return Some(evidence(Result::Scalar {
+                kind,
+                core: Some(contract),
+            }));
         }
         if let Some(binary) = self.binary_source(site) {
             let [left, right] =
                 crate::mir::resolved_value_profile::expression_children::binary_children_v1(
                     site, binary,
                 )?;
-            return Some(
-                binary.operator().text_left_returns_text()
-                    && self.source_site_inventory().contains_expression(right)
-                    && self.text_source_reaches(left, core_method, visiting)?,
-            );
+            return (binary.operator().text_left_returns_text()
+                && self.source_site_inventory().contains_expression(right)
+                && self
+                    .value_source_reaches(left, core_method, visiting)?
+                    .is_text())
+            .then(|| evidence(Result::Text(None)));
         }
 
         let ResolvedLexicalRefV1::Local(binding) = self.variable_ref(site)? else {
@@ -240,7 +312,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             if origin != initializer {
                 return None;
             }
-            self.text_source_reaches(initializer, core_method, visiting)
+            self.value_source_reaches(initializer, core_method, visiting)
         })();
         visiting.remove(&binding);
         result
