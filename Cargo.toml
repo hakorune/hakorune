@@ -36,7 +36,6 @@ plugins = ["dep:libloading"]
 perf-observe = []
 # Test/perf-only wire issuer used to execute caller-zero pinned-Text artifacts.
 # Default builds and the production C ABI do not expose this surface.
-promotion-test-support = []
 # Phase 29z P0: RC insertion pass opt-in (default OFF)
 rc-insertion-minimal = []
 # LLVM features split

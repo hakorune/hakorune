@@ -98,17 +98,3 @@ pub extern "C" fn nyash_debug_trace_export(ptr: *const i8) -> i64 {
     emit_stderr_with_cstr("[trace] ", ptr);
     0
 }
-
-#[export_name = "nyash.console.readline"]
-pub extern "C" fn nyash_console_readline_export() -> *mut i8 {
-    let mut input = String::new();
-    let _ = std::io::stdin().read_line(&mut input);
-    while input.ends_with('\n') || input.ends_with('\r') {
-        input.pop();
-    }
-    let mut bytes = input.into_bytes();
-    bytes.push(0);
-    let boxed = bytes.into_boxed_slice();
-    let raw = Box::into_raw(boxed) as *mut u8;
-    raw as *mut i8
-}

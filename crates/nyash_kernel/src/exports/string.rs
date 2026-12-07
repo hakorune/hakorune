@@ -5,7 +5,7 @@ use self::string_helpers::concat::substring::{
     substring_concat_path_from_parts, SubstringConcatPath,
 };
 use self::string_helpers::concat::{concat3_fallback, concat_pair_fallback};
-use self::string_helpers::materialize::{concat_two_str, string_handle_from_owned_with_site};
+use self::string_helpers::materialize::string_handle_from_owned_with_site;
 use self::string_helpers::*;
 use self::string_helpers::{
     concat3_fast_cache_lookup, concat3_fast_cache_store, substring_len_fast_cache_lookup,
@@ -13,7 +13,7 @@ use self::string_helpers::{
 };
 use self::string_helpers::{concat_const_suffix_fallback, insert_const_mid_fallback};
 pub(crate) use self::string_helpers::{
-    string_is_empty_from_handle, string_len_from_handle, to_owned_string_handle_arg,
+    string_len_from_handle, to_owned_string_handle_arg,
 };
 
 use crate::exports::string_route_policy::compat_fallback_allowed;
@@ -23,14 +23,13 @@ use crate::exports::string_search::{
 };
 use crate::exports::string_view::clamp_i64_range;
 use crate::exports::string_view::{
-    borrowed_substring_plan_from_handle, resolve_string_span_from_handle,
-    resolve_string_span_pair_from_handles, BorrowedSubstringPlan,
+ resolve_string_span_from_handle,
+
 };
 use crate::hako_forward_bridge;
 use crate::observe;
-use crate::plugin::{issue_fresh_handle, StringPublishSite};
+use crate::plugin::StringPublishSite;
 use crate::string_debug;
-use crate::string_trace;
 use nyash_rust::runtime::host_handles as handles;
 
 // Thin ABI export surface only.
@@ -204,66 +203,6 @@ pub extern "C" fn nyash_string_kernel_slot_piecewise_subrange_hsiii_export(
 }
 
 // Runtime-private direct-kernel slot seam.
-#[export_name = "nyash.string.kernel_slot_capture_h"]
-pub extern "C" fn nyash_string_kernel_slot_capture_h_export(
-    slot: *mut crate::plugin::KernelTextSlot,
-    source_h: i64,
-) -> i64 {
-    with_kernel_text_slot_mut(slot, |slot| {
-        slot.clear();
-        let Some(text) = crate::plugin::owned_string_from_handle(source_h) else {
-            return 0;
-        };
-        crate::plugin::freeze_owned_string_into_slot(slot, text);
-        1
-    })
-    .unwrap_or(0)
-}
-
-// Runtime-private direct-kernel slot seam.
-#[export_name = "nyash.string.kernel_slot_concat_hh"]
-pub extern "C" fn nyash_string_kernel_slot_concat_hh_export(
-    slot: *mut crate::plugin::KernelTextSlot,
-    a_h: i64,
-    b_h: i64,
-) -> i64 {
-    unsafe {
-        string_helpers::with_kernel_text_slot_mut(&mut *slot, |slot| {
-            let owned = if let Some(text) = handles::with_text_read_session(|session| {
-                session.str_pair(a_h as u64, b_h as u64, |a, b| {
-                    if a.is_empty() {
-                        return b.to_owned();
-                    }
-                    if b.is_empty() {
-                        return a.to_owned();
-                    }
-                    concat_two_str(a, b)
-                })
-            }) {
-                text
-            } else if let Some((a_span, b_span)) = resolve_string_span_pair_from_handles(a_h, b_h) {
-                let a = a_span.as_text();
-                let b = b_span.as_text();
-                if a.is_empty() {
-                    b.to_string()
-                } else if b.is_empty() {
-                    a.to_string()
-                } else {
-                    concat_two_str(a.as_str(), b.as_str())
-                }
-            } else {
-                let lhs = to_owned_string_handle_arg(a_h);
-                let rhs = to_owned_string_handle_arg(b_h);
-                concat_two_str(lhs.as_str(), rhs.as_str())
-            };
-            crate::plugin::freeze_owned_string_into_slot(slot, owned);
-            1
-        })
-        .unwrap_or(0)
-    }
-}
-
-// Runtime-private direct-kernel slot seam.
 #[export_name = "nyash.string.kernel_slot_concat_hs"]
 pub extern "C" fn nyash_string_kernel_slot_concat_hs_export(
     slot: *mut crate::plugin::KernelTextSlot,
@@ -299,36 +238,6 @@ pub extern "C" fn nyash_string_kernel_slot_insert_hsi_export(
 }
 
 // Runtime-private direct-kernel slot seam.
-#[export_name = "nyash.string.kernel_slot_piecewise_subrange_ssiii"]
-pub extern "C" fn nyash_string_kernel_slot_piecewise_subrange_ssiii_export(
-    out: *mut crate::plugin::KernelTextSlot,
-    source: *const crate::plugin::KernelTextSlot,
-    middle_ptr: *const i8,
-    split: i64,
-    start: i64,
-    end: i64,
-) -> i64 {
-    unsafe {
-        with_kernel_text_slot_mut(&mut *out, |out| {
-            source
-                .as_ref()
-                .map(|source| {
-                    i64::from(
-                        string_helpers::piecewise::piecewise_subrange_kernel_text_slot_into_slot(
-                            out, source, middle_ptr, split, start, end,
-                        ),
-                    )
-                })
-                .unwrap_or_else(|| {
-                    out.clear();
-                    0
-                })
-        })
-        .unwrap_or(0)
-    }
-}
-
-// Runtime-private direct-kernel slot seam.
 #[export_name = "nyash.string.kernel_slot_substring_hii_in_place"]
 pub extern "C" fn nyash_string_kernel_slot_substring_hii_in_place_export(
     slot: *mut crate::plugin::KernelTextSlot,
@@ -357,123 +266,6 @@ pub extern "C" fn nyash_string_kernel_slot_publish_h_export(
 }
 
 // Runtime-private publish.text adapter (reason=explicit_api_replay, repr=stable_view).
-#[export_name = "nyash.string.substring_publish_explicit_api_view_hii"]
-pub extern "C" fn nyash_string_substring_publish_explicit_api_view_hii_export(
-    h: i64,
-    start: i64,
-    end: i64,
-) -> i64 {
-    if h <= 0 {
-        return 0;
-    }
-
-    if let Some(hit) = substring_view_arc_cache_lookup(h, start, end) {
-        match hit {
-            SubstringViewCacheHit::Handle(handle) => {
-                return handle;
-            }
-            SubstringViewCacheHit::Reissue { result_obj, len } => {
-                observe::record_birth_placement_borrow_view();
-                observe::record_birth_backend_publish_reason_explicit_api();
-                let handle = issue_fresh_handle(result_obj);
-                if handle > 0 {
-                    string_len_fast_cache_store(handle, len);
-                    substring_view_arc_cache_refresh_handle(h, start, end, handle);
-                }
-                return handle;
-            }
-        }
-    }
-
-    let Some(plan) = borrowed_substring_plan_from_handle(h, start, end, true) else {
-        return string_helpers::shared_empty_string_handle();
-    };
-    match plan {
-        BorrowedSubstringPlan::ReturnHandle => {
-            substring_fast_cache_store(h, start, end, true, h);
-            h
-        }
-        BorrowedSubstringPlan::ReturnEmpty => {
-            let result = string_helpers::shared_empty_string_handle();
-            if result > 0 {
-                substring_fast_cache_store(h, start, end, true, result);
-            }
-            result
-        }
-        BorrowedSubstringPlan::FreezeSpan(span) => {
-            let source = span.as_text();
-            if source.is_empty() {
-                if string_trace::enabled() {
-                    string_trace::emit(
-                        "sink",
-                        "shared_empty",
-                        "span_empty",
-                        format_args!(
-                            "source=span len=0 base_handle={} range={}..{}",
-                            span.base_handle(),
-                            span.start(),
-                            span.end()
-                        ),
-                    );
-                }
-                return string_helpers::shared_empty_string_handle();
-            }
-            observe::record_birth_placement_materialize_owned();
-            let len = source.len();
-            let mut out = String::with_capacity(len);
-            unsafe {
-                let buf = out.as_mut_vec();
-                buf.set_len(len);
-                std::ptr::copy_nonoverlapping(source.as_ptr(), buf.as_mut_ptr(), len);
-            }
-            let result = string_handle_from_owned_with_site(out, StringPublishSite::Generic);
-            if string_trace::enabled() {
-                string_trace::emit(
-                    "sink",
-                    "fresh_handle",
-                    "span_materialize",
-                    format_args!(
-                        "source=span len={} base_handle={} range={}..{} handle={}",
-                        len,
-                        span.base_handle(),
-                        span.start(),
-                        span.end(),
-                        result
-                    ),
-                );
-            }
-            if result > 0 {
-                substring_fast_cache_store(h, start, end, true, result);
-            }
-            result
-        }
-        BorrowedSubstringPlan::ViewSpan {
-            span,
-            source_box_id,
-        } => {
-            observe::record_birth_placement_borrow_view();
-            let len = span.len() as i64;
-            observe::record_birth_backend_publish_reason_explicit_api();
-            let result_obj: std::sync::Arc<dyn nyash_rust::box_trait::NyashBox> =
-                std::sync::Arc::new(span.into_view_box());
-            let handle = issue_fresh_handle(result_obj.clone());
-            if handle > 0 {
-                string_len_fast_cache_store(handle, len);
-                substring_view_arc_cache_store(
-                    h,
-                    source_box_id,
-                    start,
-                    end,
-                    len,
-                    result_obj,
-                    handle,
-                );
-            }
-            handle
-        }
-    }
-}
-
 // Runtime-private publish.text adapter (repr=stable_owned, reason=explicit_api_replay).
 #[export_name = "nyash.string.substring_concat3_publish_explicit_api_owned_hhhii"]
 pub extern "C" fn nyash_string_substring_concat3_publish_explicit_api_owned_hhhii_export(
@@ -510,16 +302,6 @@ pub extern "C" fn nyash_string_substring_concat3_publish_need_stable_owned_hhhii
         end,
         crate::plugin::PublishReason::NeedStableObject,
     )
-}
-
-// Runtime-private direct-kernel slot seam.
-#[export_name = "nyash.string.kernel_slot_len_i"]
-pub extern "C" fn nyash_string_kernel_slot_len_i_export(
-    slot: *const crate::plugin::KernelTextSlot,
-) -> i64 {
-    unsafe {
-        crate::plugin::with_kernel_text_slot_text(&*slot, |text| text.len() as i64).unwrap_or(0)
-    }
 }
 
 // String.concat3_hhh(a_h, b_h, c_h) -> handle
@@ -661,34 +443,3 @@ pub extern "C" fn nyash_string_lt_hh_export(a_h: i64, b_h: i64) -> i64 {
 }
 
 // Construct StringBox from two u64 words (little-endian) + length (<=16) and return handle
-// export: nyash.string.from_u64x2(lo, hi, len) -> i64
-#[export_name = "nyash.string.from_u64x2"]
-pub extern "C" fn nyash_string_from_u64x2_export(lo: i64, hi: i64, len: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::FROM_U64X2,
-        lo,
-        hi,
-        len,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_freeze_handle("string.from_u64x2");
-    }
-    let l = if len < 0 {
-        0
-    } else {
-        core::cmp::min(len as usize, 16)
-    };
-    let mut bytes: Vec<u8> = Vec::with_capacity(l);
-    let lo_u = lo as u64;
-    let hi_u = hi as u64;
-    for i in 0..l.min(8) {
-        bytes.push(((lo_u >> (8 * i)) & 0xff) as u8);
-    }
-    for i in 0..l.saturating_sub(8) {
-        bytes.push(((hi_u >> (8 * i)) & 0xff) as u8);
-    }
-    let s = String::from_utf8_lossy(&bytes).to_string();
-    string_handle_from_owned_with_site(s, StringPublishSite::Generic)
-}

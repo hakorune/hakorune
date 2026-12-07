@@ -26,18 +26,14 @@ fn typed_object_layout_registers_exact_usize_slot_kind() {
         1
     );
     assert_eq!(
-        nyash_object_layout_field_storage_ii(type_id, 0),
-        STORAGE_USIZE
-    );
-    assert_eq!(
-        nyash_object_layout_field_storage_ii(type_id, 1),
-        STORAGE_I64
+        typed_layouts().lock().unwrap()[&type_id].fields,
+        [TypedSlotStorage::USize, TypedSlotStorage::I64]
     );
 
     let object = nyash_object_new_typed_hi(type_id, 2);
     assert!(object < 0);
-    assert_eq!(nyash_object_field_storage_hii(object, 0), STORAGE_USIZE);
-    assert_eq!(nyash_object_field_storage_hii(object, 1), STORAGE_I64);
+    assert_eq!(field_storage_tag(object, 0), Some(STORAGE_USIZE));
+    assert_eq!(field_storage_tag(object, 1), Some(STORAGE_I64));
 }
 
 #[test]
@@ -56,7 +52,7 @@ fn compat_i64_helpers_do_not_mutate_exact_numeric_slots() {
 
     assert_eq!(nyash_object_field_get_hii(object, 0), 0);
     assert_eq!(nyash_object_field_get_hii(object, 1), 88);
-    assert_eq!(nyash_object_field_storage_hii(object, 0), STORAGE_USIZE);
+    assert_eq!(field_storage_tag(object, 0), Some(STORAGE_USIZE));
 }
 
 #[test]
@@ -66,7 +62,7 @@ fn typed_object_layout_rejects_unknown_storage_tags() {
         nyash_object_register_typed_layout_slot_iii(type_id, 0, 99_999),
         0
     );
-    assert_eq!(nyash_object_layout_field_storage_ii(type_id, 0), 0);
+    assert!(!typed_layouts().lock().unwrap().contains_key(&type_id));
 }
 
 #[test]
@@ -113,8 +109,7 @@ fn pinned_arena_exact_slot_helpers_roundtrip_when_selected() {
     assert_eq!(hako_object_exact_slot_set_i64_hii(object, 0, 11), 1);
     assert_eq!(hako_object_exact_slot_get_i64_hii(object, 0), 11);
     assert_eq!(hako_object_exact_slot_set_u64_hiu(object, 1, 20), 1);
-    assert_eq!(hako_object_exact_slot_rmw_add_u64_hiii(object, 1, 3), 23);
-    assert_eq!(hako_object_exact_slot_get_u64_hii(object, 1), 23);
+    assert_eq!(hako_object_exact_slot_get_u64_hii(object, 1), 20);
     assert_eq!(hako_object_exact_slot_set_handle_hii(object, 2, -9), 1);
     assert_eq!(hako_object_exact_slot_get_handle_hii(object, 2), -9);
     assert_eq!(nyash_object_exact_slot_set_i64_hii(object, 0, 11), 1);

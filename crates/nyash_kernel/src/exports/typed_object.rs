@@ -65,23 +65,6 @@ pub extern "C" fn nyash_object_register_typed_layout_slot_iii(
     1
 }
 
-#[export_name = "nyash.object.layout_field_storage_ii"]
-pub extern "C" fn nyash_object_layout_field_storage_ii(type_id: i64, slot: i64) -> i64 {
-    let Some(slot) = normalize_slot(slot) else {
-        return 0;
-    };
-    let layouts = match typed_layouts().lock() {
-        Ok(layouts) => layouts,
-        Err(_) => return 0,
-    };
-    layouts
-        .get(&type_id)
-        .and_then(|layout| layout.fields.get(slot))
-        .copied()
-        .map(TypedSlotStorage::tag)
-        .unwrap_or(0)
-}
-
 #[export_name = "nyash.object.new_typed_hi"]
 pub extern "C" fn nyash_object_new_typed_hi(type_id: i64, field_count: i64) -> i64 {
     let Some(field_count) = normalize_field_count(field_count) else {
@@ -112,14 +95,6 @@ pub extern "C" fn nyash_object_field_get_hii(handle: i64, slot: i64) -> i64 {
 #[export_name = "nyash.object.field_set_hii"]
 pub extern "C" fn nyash_object_field_set_hii(handle: i64, slot: i64, value: i64) {
     field_set_hii_dispatch()(handle, slot, value)
-}
-
-#[export_name = "nyash.object.field_storage_hii"]
-pub extern "C" fn nyash_object_field_storage_hii(handle: i64, slot: i64) -> i64 {
-    let Some(slot) = normalize_slot(slot) else {
-        return 0;
-    };
-    field_storage_tag(handle, slot).unwrap_or(0)
 }
 
 #[export_name = "nyash.object.field_get_u64_hii"]
@@ -193,8 +168,8 @@ pub(crate) fn set_compat_i64(handle: i64, slot: usize, value: i64) -> bool {
     with_field_mut(handle, slot, |field| field.set_compat_i64(value)).unwrap_or(false)
 }
 
-#[inline(always)]
-pub(crate) fn field_storage_tag(handle: i64, slot: usize) -> Option<i64> {
+#[cfg(test)]
+fn field_storage_tag(handle: i64, slot: usize) -> Option<i64> {
     with_field(handle, slot, |field| field.storage.tag())
 }
 
@@ -353,18 +328,6 @@ typed_object_exact_slot_export!(
         exact_slot_rmw_add_u64(handle, slot, delta).unwrap_or(-1)
     }
 );
-typed_object_exact_slot_export!(
-    hako_object_exact_slot_rmw_add_u64_hiii,
-    "hako.object.exact_slot_rmw_add_u64_hiii",
-    slot: i64,
-    delta: i64;
-    -> i64;
-    fallback = -1;
-    body = |handle, slot, delta| {
-        exact_slot_rmw_add_u64(handle, slot, delta).unwrap_or(-1)
-    }
-);
-
 typed_object_exact_slot_export!(
     nyash_object_exact_slot_get_handle_hii,
     "nyash.object.exact_slot_get_handle_hii",

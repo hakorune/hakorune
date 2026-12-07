@@ -23,7 +23,6 @@ enum {
     NYRT_TEXT_FORMAL_NON_TEXT_PAYLOAD_V1 = 4,
 };
 
-uint32_t hako_text_formal_validate_v1(uint64_t slot, uint64_t generation);
 
 _Static_assert(sizeof(NyrtTextFormalBorrowV1) == 16,
                "TextFormalBorrowV1 wire must remain 16 bytes");

@@ -1,4 +1,3 @@
-use super::array_compat::append_integer_raw;
 use super::array_slot_append::array_slot_append_any;
 use super::array_slot_capacity::{array_slot_cap_i64, array_slot_grow_i64, array_slot_reserve_i64};
 use super::array_slot_insert::array_slot_insert_any;
@@ -39,26 +38,6 @@ crate::nyash_export_i64_alias!(nyash_array_set_hhh_alias, "nyash.array.set_hhh",
 
 crate::nyash_export_i64_alias!(nyash_array_has_hh_alias, "nyash.array.has_hh", (handle: i64, key_any: i64), {
     array_runtime_has_any_key(handle, key_any)
-});
-
-crate::nyash_export_i64_alias!(nyash_array_push_hh_alias, "nyash.array.push_hh", (handle: i64, val_any: i64), {
-    array_slot_append_any(handle, val_any)
-});
-
-crate::nyash_export_i64_alias!(nyash_array_push_hi_alias, "nyash.array.push_hi", (handle: i64, value_i64: i64), {
-    append_integer_raw(handle, value_i64)
-});
-
-crate::nyash_export_i64_alias!(nyash_array_get_hi_alias, "nyash.array.get_hi", (handle: i64, idx: i64), {
-    array_slot_load_encoded_i64(handle, idx)
-});
-
-crate::nyash_export_i64_alias!(nyash_array_set_hih_alias, "nyash.array.set_hih", (handle: i64, idx: i64, val_any: i64), {
-    array_slot_store_any(handle, idx, val_any)
-});
-
-crate::nyash_export_i64_alias!(nyash_array_set_hii_alias, "nyash.array.set_hii", (handle: i64, idx: i64, value_i64: i64), {
-    array_slot_store_i64(handle, idx, value_i64)
 });
 
 crate::nyash_export_i64_alias!(nyash_array_slot_insert_hih_alias, "nyash.array.slot_insert_hih", (handle: i64, idx: i64, val_any: i64), {
