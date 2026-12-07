@@ -162,7 +162,7 @@ impl PrefixLocalFlow<'_> {
         if let Some(StoredLocal::DynamicInvocationResult { frame }) = self.locals.get(&binding) {
             let owner = frame.dynamic_home_binding_v1()?;
             if !matches!(self.locals.get(&owner), Some(StoredLocal::DynamicInvocationResult { frame })
-                if frame.binding() == owner && frame.is_dynamic_invocation_result()) { return None; }
+                if frame.binding() == owner && frame.owns_dynamic_result_v1()) { return None; }
             let producer = SourceLoopDynamicProducerV1::Initializer(Rc::clone(frame));
             return producer.matches_value_v1(flow, binding, value).then_some((value, producer));
         }

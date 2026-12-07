@@ -19,10 +19,8 @@ impl OrdinaryCoreSourceCallV1 {
             == crate::mir::resolved_semantics::CoreMethodHomeSchemaV1::ArrayDynamicRead
             && self.source.target().row().row().op
                 == crate::mir::core_method_op::CoreMethodOp::ArrayGet
-            && self
-                .operands
-                .field_array_access_v1()
-                .is_some_and(|access| access.is_dynamic_get())
+            && (self.operands.local_array_v1().is_some()
+                || self.operands.field_array_access_v1().is_some_and(|access| access.is_dynamic_get()))
     }
     /// A payload class only; the physical Get result remains an owned carrier.
     pub(in crate::mir::normal_callable_semantic_package) fn proves_text_result_v1(&self) -> bool {
@@ -149,11 +147,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_core_sour
         return Err(reject());
     }
     let access = operands.field_array_access_v1();
+    let local_array = operands.local_array_v1().is_some_and(|holder| holder.accepts_plain_read_v1(method));
     let receiver_valid = match op {
-        Op::ArrayLen => operands.receiver_core().is_some() ^ access.is_some(),
+        Op::ArrayLen => [operands.receiver_core().is_some(), access.is_some(), local_array]
+            .into_iter()
+            .filter(|present| *present)
+            .count() == 1,
         Op::ArrayGet => {
             operands.receiver_core().is_none()
-                && access.is_some_and(|source| source.is_dynamic_get())
+                && (local_array || access.is_some_and(|source| source.is_dynamic_get()))
         }
         _ => operands.receiver_core().is_none() && access.is_none(),
     };
@@ -216,7 +218,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_core_sour
         && !target.checked_text_keys_law_v1()
         && !target.checked_array_count_law_v1()
         && !(op == Op::ArrayGet
-            && access.is_some_and(|source| source.is_dynamic_get())
+            && (local_array || access.is_some_and(|source| source.is_dynamic_get()))
             && target.schema()
                 == crate::mir::resolved_semantics::CoreMethodHomeSchemaV1::ArrayDynamicRead)
     {
@@ -254,6 +256,30 @@ impl PartialEq for ExpressionCoreSourceLoanV1 {
 }
 impl Eq for ExpressionCoreSourceLoanV1 {}
 impl ExpressionCoreSourceLoanV1 {
+    pub(in crate::mir) fn for_named_array_read_v1(
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        site: &OwnedExprSiteV1,
+        method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
+        holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
+        dynamic_index: bool,
+    ) -> Option<Self> {
+        let node = plan.nodes().iter().position(|node| node.site() == site.site())?;
+        let operands = ClosedOriginalCoreSourceV1::for_named_array_read_v1(holder, std::sync::Arc::clone(method), dynamic_index)?;
+        let original = issue_ordinary_core_source_v1(input, &operands).ok()?;
+        Self::lend(input, plan, node, &original).ok()
+    }
+
+    pub(in crate::mir) fn local_array_v1(&self) -> Option<&crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
+        self.original.operands.local_array_v1()
+    }
+
+    pub(crate) fn counts_named_array_v1(&self) -> bool {
+        use crate::mir::core_method_result_kind::CoreMethodSemanticLawV2;
+        self.local_array_v1().is_some()
+            && self.source().target().frame_free_read_law_v1() == Some(CoreMethodSemanticLawV2::ArrayCount)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn borrows_original_v1(
         &self,
         original: &Rc<OrdinaryCoreSourceCallV1>,
@@ -375,6 +401,7 @@ impl ExpressionCoreSourceLoanV1 {
             })
             && (self.source().target().checked_code_point_law_v1().is_some()
                 || self.checked_fault_read_v1()
+                || self.local_array_v1().is_some_and(|holder| holder.accepts_plain_read_v1(self.source().source()))
                 || self.field_map().is_some_and(|field| {
                     (self.source().target().checked_map_presence_law_v1()
                         || self.source().target().checked_text_keys_law_v1())
@@ -469,7 +496,11 @@ impl ExpressionCoreSourceLoanV1 {
         }
         let source = self.source().source();
         let site = OwnedExprSiteV1::new(source.owner(), source.receiver_site().clone());
-        Some((site, self.local_map()?))
+        let binding = self.local_receiver_v1()?;
+        Some((site, binding))
+    }
+    pub(crate) fn local_receiver_v1(&self) -> Option<BindingRefV1> {
+        self.local_array_v1().map(|holder| holder.binding()).or_else(|| self.local_map())
     }
     /// Receiver evidence only: the live named-local Map this checked `get`
     /// borrows. It says nothing about the type of the stored values.

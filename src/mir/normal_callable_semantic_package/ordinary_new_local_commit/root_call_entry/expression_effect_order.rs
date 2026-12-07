@@ -43,13 +43,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     .and_then(EvaluatedExpressionValueV1::value)
                     .ok_or_else(|| freeze("expression-core/result-missing"))?;
                 let result = self.require_unique(|row| row.dst_value() == Some(value))?;
-                if matches!(
-                    super::checked_expression_core_operation_v1(
-                        &self.frame.cores()[&index],
-                        self.values
-                    )?,
-                    std::ops::ControlFlow::Continue(_)
-                ) {
+                let (operation, conversion) = self.core_operation_v1(&self.frame.cores()[&index])?;
+                if matches!(operation, std::ops::ControlFlow::Continue(_)) {
                     ordered.push(result.clone());
                     continue;
                 }
@@ -63,6 +58,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         *block == invoke_block && matches!(row, MirInstruction::Invoke { .. })
                     })
                     .ok_or_else(|| freeze("expression-core/invoke"))?;
+                ordered.extend(conversion.into_iter().flatten());
                 ordered.extend([invoke.clone(), result.clone()]);
                 continue;
             }

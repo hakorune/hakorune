@@ -87,6 +87,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     source: Option<&super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1>,
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
+    result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
 ) -> Result<
@@ -171,6 +172,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 crate::mir::resolved_semantics::NamedArrayRequirementV1::Construction(requirement) => Some(requirement),
                 _ => None,
             },
+            &|call| core_methods?.get(call).map(|row| row.contract()),
+            result_sources,
         ) {
             Ok(source) if source.has_appends() => {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(

@@ -99,6 +99,10 @@ impl LoweredBoolConditionV1 {
                         prefix.push(binding.clone());
                     }
                 }
+                Proof::LocalArrayCount { receiver, read } => {
+                    prefix.extend(receiver.original_copy_dependencies_v1()?.iter().cloned());
+                    prefix.push(read.clone());
+                }
                 Proof::FieldArrayCount { field, read } => { prefix.push(field.clone()); prefix.push(read.clone()); }
                 Proof::Reference { producer, .. } => prefix.extend(producer.iter().cloned()),
                 // Retain the shared producer/Copy dependency census without reissuing it.

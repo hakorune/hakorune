@@ -41,6 +41,8 @@ pub(in crate::mir) enum BoolConditionValueProofV1 {
     Field(Binding),
     /// The direct `me.<array>` receiver read and the checked Count read of one node.
     FieldArrayCount { field: Binding, read: Binding },
+    /// Exact lexical read of an ordinary local Array and its frame-free Count.
+    LocalArrayCount { receiver: ExactLexicalReadV1, read: Binding },
     Call {
         packet: Rc<EmittedLexicalCallProjectionV1>,
         bindings: Box<[Binding]>,
@@ -319,6 +321,12 @@ impl EmittedBoolConditionProjectionV1 {
         source::condition_call_packets(&self.nodes)
     }
     /// The direct-receiver field read and checked Count of one Array operation.
+    pub(super) fn local_array_counts_v1(&self) -> Vec<Binding> {
+        self.nodes.iter().filter_map(|node| match &node.proof {
+            BoolConditionValueProofV1::LocalArrayCount { read, .. } => Some(read.clone()),
+            _ => None,
+        }).collect()
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn array_operation_bindings_v1(
         &self, operation: &Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>,
     ) -> Result<Option<(Binding, Binding)>, String> {

@@ -445,7 +445,7 @@ pub(super) fn issue_function_with_module<'module>(
             }
         }
     }
-    let array_counts = field_ref::source_array_counts(module, function, selected_view)?;
+    let array_counts = field_ref::source_array_counts(module, function, selected_view, &role)?;
     let source_count_binding = |block: BasicBlockId, instruction: &MirInstruction| array_counts
         .iter().any(|(bound_block, bound)| *bound_block == block && bound == instruction);
     let source_array_binding = |block: BasicBlockId, instruction: &MirInstruction| {

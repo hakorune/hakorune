@@ -202,7 +202,7 @@ fn index_of_has_text_evidence(
     ledger
         .value_source_at(needle.site(), &|site| {
             rows.get(site).map(|row| row.contract())
-        })
+        }, Default::default())
         .is_some_and(|source| source.is_text())
 }
 
@@ -227,7 +227,7 @@ fn receiver_has_text_evidence(
         && ledger
             .value_source_at(call.receiver_site(), &|site| {
                 rows.get(site).map(|row| row.contract())
-            })
+            }, Default::default())
             .is_some_and(|source| source.is_text())
 }
 

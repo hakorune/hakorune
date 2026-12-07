@@ -142,6 +142,7 @@ fn field_resident_get_rows(body: &str) -> Result<GetRows, String> {
         &brands,
         package.instance_constructors(),
         &[],
+        &package.source_static_claims_for_test,
     )
     .map(|(rows, _)| rows)
 }

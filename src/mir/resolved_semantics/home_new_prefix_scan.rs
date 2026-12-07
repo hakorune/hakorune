@@ -315,6 +315,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 covered_statements,
                 unavailable,
                 local_calls,
+                path_calls,
                 scalar_field,
                 borrowed_actuals,
             )? {

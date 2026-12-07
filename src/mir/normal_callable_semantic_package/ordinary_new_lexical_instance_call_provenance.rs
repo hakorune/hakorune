@@ -137,91 +137,95 @@ impl LexicalReceiverClassSourceV1<'_> {
         // single name. Any edge we cannot prove vetoes the parameter; a
         // vetoed or unproven parameter simply stays unarmed.
         let mut classes = std::collections::BTreeSet::<Box<str>>::new();
-        for declaration in batch.declarations() {
-            let slot = declaration.batch_slot();
-            let edge_proven = batch
-                .with_lowering_input(slot, |input| -> Result<bool, String> {
-                    let owner = input.owner();
-                    for (_site, call) in input.function().method_calls() {
-                        if call.selector() != callee_key.name()
-                            || call.arity() != callee_key.arity()
-                        {
-                            continue;
-                        }
-                        let Some(class) = ({
-                            if !matches!(
-                                call.receiver(),
-                                ResolvedMethodCallReceiverSourceV1::Lexical(
-                                    ResolvedLexicalRefV1::Local(_)
-                                ) | ResolvedMethodCallReceiverSourceV1::CurrentOwner
-                            ) {
-                                None
-                            } else {
-                                let Some(argument) = call
-                                    .arguments()
-                                    .iter()
-                                    .find(|argument| argument.ordinal() == index)
-                                else {
-                                    return Ok(false);
-                                };
-                                let Some(ResolvedLexicalRefV1::Local(argument_binding)) =
-                                    input.function().variable_ref(argument.site())
-                                else {
-                                    return Ok(false);
-                                };
-                                if argument_binding.owner() != owner
-                                    || input.function().assignment_targets().any(|(_, target)| {
-                                        matches!(
-                                            target,
-                                            ResolvedAssignmentTargetV1::BindingRebind(rebound)
-                                                if *rebound == argument_binding
-                                        )
-                                    })
-                                {
-                                    return Ok(false);
-                                }
-                                let mut initializers =
-                                    input.function().expression_source().initializers().filter(
-                                        |initializer| initializer.binding() == argument_binding,
-                                    );
-                                let Some(initializer) = initializers.next() else {
-                                    return Ok(false);
-                                };
-                                if initializers.next().is_some() {
-                                    return Ok(false);
-                                }
-                                let Some(initializer_site) = initializer.initializer_site() else {
-                                    return Ok(false);
-                                };
-                                self.initializer_class(
-                                    batch,
-                                    selected,
-                                    slot,
-                                    owner,
-                                    input,
-                                    initializer_site,
-                                    depth + 1,
-                                )?
-                            }
-                        }) else {
+        let mut visit_edge = |slot, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>| -> Result<bool, String> {
+            let owner = input.owner();
+            for (_site, call) in input.function().method_calls() {
+                if call.selector() != callee_key.name()
+                    || call.arity() != callee_key.arity()
+                {
+                    continue;
+                }
+                let Some(class) = ({
+                    if !matches!(
+                        call.receiver(),
+                        ResolvedMethodCallReceiverSourceV1::Lexical(
+                            ResolvedLexicalRefV1::Local(_)
+                        ) | ResolvedMethodCallReceiverSourceV1::CurrentOwner
+                    ) {
+                        None
+                    } else {
+                        let Some(argument) = call
+                            .arguments()
+                            .iter()
+                            .find(|argument| argument.ordinal() == index)
+                        else {
                             return Ok(false);
                         };
-                        let class: Box<str> = class;
-                        if !self
-                            .ordinary_box_names
-                            .iter()
-                            .any(|name| name.as_ref() == class.as_ref())
+                        let Some(ResolvedLexicalRefV1::Local(argument_binding)) =
+                            input.function().variable_ref(argument.site())
+                        else {
+                            return Ok(false);
+                        };
+                        if argument_binding.owner() != owner
+                            || input.function().assignment_targets().any(|(_, target)| {
+                                matches!(
+                                    target,
+                                    ResolvedAssignmentTargetV1::BindingRebind(rebound)
+                                        if *rebound == argument_binding
+                                )
+                            })
                         {
                             return Ok(false);
                         }
-                        classes.insert(class);
+                        let mut initializers =
+                            input.function().expression_source().initializers().filter(
+                                |initializer| initializer.binding() == argument_binding,
+                            );
+                        let Some(initializer) = initializers.next() else {
+                            return Ok(false);
+                        };
+                        if initializers.next().is_some() {
+                            return Ok(false);
+                        }
+                        let Some(initializer_site) = initializer.initializer_site() else {
+                            return Ok(false);
+                        };
+                        self.initializer_class(
+                            batch,
+                            selected,
+                            slot,
+                            owner,
+                            input,
+                            initializer_site,
+                            depth + 1,
+                        )?
                     }
-                    Ok(true)
-                })
-                .map_err(|_| freeze("lexical-instance-call/batch-loan"))??;
-            if !edge_proven {
-                return Ok(None);
+                }) else {
+                    return Ok(false);
+                };
+                let class: Box<str> = class;
+                if !self
+                    .ordinary_box_names
+                    .iter()
+                    .any(|name| name.as_ref() == class.as_ref())
+                {
+                    return Ok(false);
+                }
+                classes.insert(class);
             }
+            Ok(true)
+        };
+        let veto = batch.try_for_each_lowering_input(|slot, input| {
+            use std::ops::ControlFlow;
+            match visit_edge(slot, input) {
+                Ok(true) => ControlFlow::Continue(()),
+                Ok(false) => ControlFlow::Break(Ok(())),
+                Err(error) => ControlFlow::Break(Err(error)),
+            }
+        }).map_err(|_| freeze("lexical-instance-call/batch-loan"))?;
+        if let std::ops::ControlFlow::Break(result) = veto {
+            result?;
+            return Ok(None);
         }
         match classes.len() {
             1 => Ok(classes.into_iter().next()),

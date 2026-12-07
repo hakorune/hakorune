@@ -356,6 +356,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
             brands,
             &instance_constructors,
             &dynamic_source_calls,
+            &static_claim_index,
         ),
         // Without the declaration authority, this entry cannot issue a
         // conditional Named receiver contract. Production supplies the catalog.

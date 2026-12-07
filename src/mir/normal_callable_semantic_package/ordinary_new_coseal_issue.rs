@@ -383,12 +383,21 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                 requests.require(ScanRequestV1::BorrowedFormalWalk, walk_triggers::has_original_borrowed_walk_v1(
                     &borrowed_formal_source, parameter_contracts, &lexical_source_targets, owner,
                 )?);
+                let static_result = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+                    static_call_claims.call_result_source_arc_v1(static_caller_key.as_ref()?, site)
+                        .map(std::sync::Arc::as_ref)
+                };
+                let named_array_result_sources = crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                    dynamic: dynamic_source_calls,
+                    static_result: Some(&static_result),
+                    completed_static: None,
+                };
                 let mut probe = |explicit_sites: &[crate::mir::resolved_semantics::SourceStmtSiteV1],
                                  pending_actuals: &mut super::lexical_instance_call::PendingBorrowedFormalActualsV1,
                                  completed: &super::super::result_contract::VerifiedCallableResultContractBuilderV1| {
                     source_claims::probe_source_home_prefixes_v1(
                         brands, source_core_calls, input, &new_sites, entry_home, explicit_sites, pending_actuals,
-                        dynamic_source_calls,
+                        named_array_result_sources,
                         batch_slot, selected, batch, parameter_contracts,
                         &callable_result_classes, &candidates, &result_resolutions, instance_constructors,
                         receiver_proof, &array_i64_field_sets,
@@ -544,7 +553,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         ), &mut |site, actuals| {
                             source_claims::source_call_arguments_v1(
                                 input, brands, batch, selected, instance_constructors, receiver_proof, entry_home,
-                                &callable_result_classes, &field_write_claims, &lexical_source_targets, dynamic_source_calls, source_core_calls,
+                                &callable_result_classes, &field_write_claims, &lexical_source_targets, named_array_result_sources, source_core_calls,
                                 parameter_contracts, &candidates, &borrowed_formal_source, &static_source_sites,
                                 &mut borrowed_formal_actuals, &borrowed_i64_results, &receiver_call_observations,
                                 &seeds, site, actuals, true, app_main.is_some(),

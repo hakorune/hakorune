@@ -343,6 +343,28 @@ impl RawInvocationChildPortV1<'_, '_> {
                 )?
             }
             Node::MethodCall
+                if frame.evaluation().cores().get(&index).is_some_and(|core| core.counts_named_array_v1()) =>
+            {
+                let core = &frame.evaluation().cores()[&index];
+                let (site, binding) = core.path_read_receiver_v1()
+                    .ok_or("[freeze:contract][bool-condition/array-count-source]")?;
+                let receiver = state.borrow_mut()
+                    .take_exact_lexical_read(source.owner(), site.site().node(), binding)
+                    .map_err(|error| error.to_string())?;
+                let array = ledger.local_core_receiver_read_v1(core, &receiver)?;
+                let value = builder.next_value_id();
+                let block = builder.function_state.current_block
+                    .ok_or("[freeze:contract][bool-condition/no-block]")?;
+                let site_id = builder.emit_array_count_v1(array, value)?;
+                let read = (block, crate::mir::MirInstruction::ArrayRead {
+                    site_id,
+                    dst: Some(value),
+                    receiver: array,
+                    operation: crate::mir::instruction::ArrayReadOperationV1::Count,
+                });
+                (value, Proof::LocalArrayCount { receiver, read })
+            }
+            Node::MethodCall
                 if frame.evaluation().cores().get(&index).is_some_and(|core| {
                     core.field_array_access_v1()
                         .is_some_and(|access| access.is_count())

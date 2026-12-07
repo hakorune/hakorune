@@ -561,7 +561,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                         },
                         &std::collections::BTreeMap::new(),
                         &mut |site| crate::mir::resolved_semantics::home_new_prefix::issue_source_expression_call_v1(
-                            input, &source, site, &homes, &mut |_| None,
+                            input, &source, site, &homes, None, &mut |_| None,
                             &mut |site, request| {
                                 use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1 as Request, BorrowedCallArgumentsV1 as Reply};
                                 let ingress = ledger.borrowed_formal_source.as_ref().unwrap();

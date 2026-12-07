@@ -264,7 +264,7 @@ pub(in crate::mir) use ordinary_new_coseal::EmittedDynamicInvocationCallProjecti
 #[cfg(test)]
 pub(in crate::mir) use ordinary_new_coseal::ExpressionPhysicalProjectionRefV1;
 pub(crate) use ordinary_new_coseal::{
-    checked_expression_core_operation_v1, checked_scalar_invoke_operation_v1,
+    checked_expression_core_with_index_v1, checked_scalar_invoke_operation_v1,
     FrameFreeExpressionReadV1,
 };
 pub(in crate::mir) use ordinary_new_coseal::{

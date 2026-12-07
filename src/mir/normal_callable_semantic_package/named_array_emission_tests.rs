@@ -40,6 +40,7 @@ fn rows_from(source: &str) -> Rows {
         &brands,
         package.instance_constructors(),
         &[],
+        &package.source_static_claims_for_test,
     )
     .unwrap()
     .0

@@ -52,7 +52,7 @@ impl OwnedArrayLocalProgress {
         }
     }
     pub(super) fn text_copy_local(&self) -> Option<ValueId> {
-        self.source.text_copy_source()?;
+        self.source.plain_value_source_v1()?;
         self.local()
     }
     pub(super) fn local(&self) -> Option<ValueId> {
@@ -112,7 +112,7 @@ impl OwnedArrayLocalProgress {
     }
     pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
-        let operation = if self.source.text_copy_source().is_some() {
+        let operation = if self.source.plain_value_source_v1().is_some() {
             HomeCleanupActionV1::ArrayRelease(array)
         } else if self.source.uses_dynamic_carrier_array_abi() {
             InvokeOperation::DynamicCarrierArray(CarrierArray::End { array }).into()
@@ -184,7 +184,7 @@ impl OrdinaryNewClaimLedgerV1 {
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
     )> {
         [
-            NamedArrayHolderSourceLoanV1::is_text_copy_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
+            NamedArrayHolderSourceLoanV1::owns_plain_values_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
             NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1,
             NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1,
         ].into_iter().find_map(|accept| self.named_array_source_v1(site, accept))
@@ -206,8 +206,8 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let site = source.site();
         if let Some(holder) = source.named_holder_source() {
-            let (accepts, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _) = if holder.is_text_copy_v1() {
-                (NamedArrayHolderSourceLoanV1::is_text_copy_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool, "owned-array-foreign-text-source")
+            let (accepts, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _) = if holder.owns_plain_values_v1() {
+                (NamedArrayHolderSourceLoanV1::owns_plain_values_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool, "owned-array-foreign-text-source")
             } else if holder.is_dynamic_carrier_append_only_v1() {
                 (NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1, "owned-array-foreign-carrier-source")
             } else {
@@ -252,7 +252,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 (NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
                     "owned-array-empty-transfer-prefix-missing", "owned-array-empty-transfer-prefix-drift")
             } else {
-                (if holder.is_text_copy_v1() { NamedArrayHolderSourceLoanV1::is_text_copy_v1 }
+                (if holder.owns_plain_values_v1() { NamedArrayHolderSourceLoanV1::owns_plain_values_v1 }
                     else { NamedArrayHolderSourceLoanV1::is_dynamic_carrier_append_only_v1 },
                     "owned-array-carrier-prefix-missing", "owned-array-carrier-prefix-drift")
             };
@@ -387,7 +387,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
-        if row.source.text_copy_source().is_some() {
+        if row.source.plain_value_source_v1().is_some() {
             if claim.is_some() {
                 return Err(freeze("owned-array-claim-drift"));
             }
@@ -533,6 +533,13 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("owned-array-append-source-drift"));
         }
+        self.live_named_array_holder_value_v1(holder)
+    }
+
+    pub(crate) fn live_named_array_holder_value_v1(
+        &self,
+        holder: &NamedArrayHolderSourceLoanV1,
+    ) -> Result<ValueId, String> {
         let construction = holder.construction();
         let rows = self.local_commits.borrow();
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(&construction) else {
@@ -541,7 +548,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if row
             .source
             .dynamic_carrier_source()
-            .or_else(|| row.source.text_copy_source())
+            .or_else(|| row.source.plain_value_source_v1())
             != Some(holder)
         {
             return Err(freeze("owned-array-holder-drift"));
@@ -580,7 +587,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
                     source, call, ..
                 } if call == site && source.binding().owner() == site.owner()
-                    && (source.is_text_copy_v1() || source.is_dynamic_carrier_append_only_v1()))
+                    && (source.owns_plain_values_v1() || source.is_dynamic_carrier_append_only_v1()))
         });
         let Some(observation) = matches.next() else {
             return Ok(None);

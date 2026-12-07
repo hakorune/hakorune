@@ -260,7 +260,7 @@ impl PendingEvaluatedInitializerV1 {
             return Err(freeze("initializer-expression/placement-value"));
         }
         Ok(
-            if self.frame.is_text_residence() || self.frame.is_dynamic_invocation_result() {
+            if self.frame.is_text_residence() || self.frame.owns_dynamic_result_v1() {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer
             } else {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::Copy
@@ -380,7 +380,7 @@ pub(in crate::mir::builder) fn emit(
         builder, state, ledger, frame.evaluation(), frame.materializes_root(),
         unwind.as_deref(), consume_receiver, static_source, Some(retained_argument_frames),
     )?;
-    let (terminal, continuation) = if frame.is_dynamic_invocation_result() {
+    let (terminal, continuation) = if frame.owns_dynamic_result_v1() {
         expression_value::finish_dynamic_initializer_continuation(builder, &mut expression)?
     } else if frame.is_dynamic_alias() {
         expression_value::finish_value_continuation_v1(builder, &mut expression.body)?

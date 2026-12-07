@@ -481,6 +481,7 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
                 &source,
                 site,
                 homes,
+                locals.named_array_read_source_v1(&source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding),
                 port,
             )

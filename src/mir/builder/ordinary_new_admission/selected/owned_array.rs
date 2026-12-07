@@ -14,7 +14,7 @@ pub(in crate::mir::builder) fn emit_construction(
     if state.owner() != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
-    let text_copy = source.text_copy_source().is_some();
+    let text_copy = source.plain_value_source_v1().is_some();
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.has_typed_recipe().then(|| source.descriptor());
     ledger.begin_owned_array_construction(source)?;
@@ -187,6 +187,7 @@ pub(in crate::mir::builder) fn emit_append(
     consume_receiver: &dyn Fn(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
+    static_source: Option<&super::terminal_call::StaticExpressionCallIssuerV1<'_>>,
     argument_frame: Option<
         std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
@@ -207,42 +208,49 @@ pub(in crate::mir::builder) fn emit_append(
         return Err(freeze("array-append/owner"));
     }
     let array = ledger.live_owned_array_append_value_v1(&source)?;
-    if let Some(evaluation) = source.text_evaluation_v1() {
-        let (value, emission) = state
-            .take_source_array_push(source.site().site(), "push", 1)?
-            .ok_or_else(|| freeze("array-append/text-core-source-missing"))?;
-        if value != array {
-            return Err(freeze("array-append/text-marker-receiver"));
-        }
-        let receiver = emission.text_append_receiver_v1()?;
-        let mut expression = super::expression_value::emit(
-            builder,
-            state,
-            ledger,
-            evaluation, None, None, None,
-            &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-append/text-source-call")),
-        )?;
-        let (invoke, continuation) = expression.finish_text_array_append(builder, array)?;
+    if let Some(evaluation) = source.value_evaluation_v1() {
+        let borrow_carrier = source.borrows_value_carrier_v1();
+        let (receiver, text_emission) = if !source.requires_text_marker_v1() {
+            let receiver = state.take_exact_lexical_read(
+                source.site().owner(), source.receiver().node(), source.holder(),
+            ).map_err(|issue| issue.to_string())?;
+            (Rc::new(receiver), None)
+        } else {
+            let (value, emission) = state
+                .take_source_array_push(source.site().site(), "push", 1)?
+                .ok_or_else(|| freeze("array-append/text-core-source-missing"))?;
+            if value != array {
+                return Err(freeze("array-append/text-marker-receiver"));
+            }
+            (emission.text_append_receiver_v1()?, Some(emission))
+        };
+        let mut expression = if text_emission.is_none() {
+            super::expression_value::emit_binding_write_rhs_v1(
+                builder, state, ledger, evaluation, false, None, consume_receiver,
+                static_source, Some(nested_argument_frames),
+            )?
+        } else {
+            super::expression_value::emit(
+                builder, state, ledger, evaluation, None, None, None,
+                &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-append/text-source-call")),
+            )?
+        };
+        let (invoke, continuation) = expression.finish_array_append(builder, array, borrow_carrier, evaluation)?;
         let function = builder
             .function_state
             .current_function
             .as_mut()
             .ok_or_else(|| freeze("no-function"))?;
-        let packet = Rc::new(EmittedOwnedArrayAppendV1::new_text(
-            source,
-            receiver,
-            expression.body,
-            invoke,
-            continuation,
-            ledger,
-            function,
+        let packet = Rc::new(EmittedOwnedArrayAppendV1::new_value(
+            source, receiver, expression.body, invoke, continuation, ledger, function,
         )?);
-        let marker = emission.record_text_append_v1(Rc::clone(&packet))?;
+        if let Some(emission) = text_emission {
+            function.metadata.named_array_write_obligations.push(emission.record_text_append_v1(Rc::clone(&packet))?);
+        }
         ledger.record_owned_array_append_bindings_v1(
             Rc::clone(&packet),
             packet.original_bindings_v1().to_vec(),
         )?;
-        function.metadata.named_array_write_obligations.push(marker);
         return Ok(packet);
     }
     // Receiver is evaluated before the candidate; no AST child is re-lowered.

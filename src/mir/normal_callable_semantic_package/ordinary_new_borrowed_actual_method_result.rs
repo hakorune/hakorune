@@ -514,6 +514,20 @@ impl OriginalCoreOperandRequestV1 {
         let manifest = issue_core_method_manifest_row_ref_v2(row.op, method.arity())?;
         std::ptr::eq(manifest.row(), row).then_some(Self { manifest, local_map })
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn named_array_read_v1(method: &VerifiedResolvedMethodCallSourceV1) -> Option<Self> {
+        use crate::mir::core_method_op::CoreMethodOp as Op;
+        use crate::mir::core_method_result_kind::{
+            issue_core_method_manifest_row_ref_v2, lookup_core_method_result_row_v2,
+        };
+        let row = lookup_core_method_result_row_v2("ArrayBox", method.selector(), method.arity())?;
+        if !matches!((row.op, method.arguments()), (Op::ArrayLen, []) | (Op::ArrayGet, [_])) {
+            return None;
+        }
+        let manifest = issue_core_method_manifest_row_ref_v2(row.op, method.arity())?;
+        std::ptr::eq(manifest.row(), row).then_some(Self { manifest, local_map: None })
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn local_map(
         self,
     ) -> Option<crate::mir::resolved_semantics::BindingRefV1> {

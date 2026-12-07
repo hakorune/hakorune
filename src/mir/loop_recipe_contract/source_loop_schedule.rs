@@ -422,7 +422,7 @@ impl ScheduleCheck<'_, '_> {
                         let eager_calls = projection.imports().iter().filter(|(node, _)| frame.source().nodes().get(*node)
                             .is_some_and(|source| matches!(source.source(), super::source_loop_v2::Node::MethodCall))).count();
                         if conditions.next().is_some() || inputs.len() != projection.imports().len()
-                            || projection.calls().len() + eager_calls != frame.calls().len()
+                            || projection.calls().len() + eager_calls != projection.embedded_slot_count_v1()
                             || projection.imports().iter().any(|(node, _)| *node != 0
                                 && frame.source().nodes().get(*node).is_some_and(|source|
                                     matches!(source.source(), super::source_loop_v2::Node::MethodCall)))

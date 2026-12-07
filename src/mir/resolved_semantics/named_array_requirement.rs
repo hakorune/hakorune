@@ -160,6 +160,7 @@ impl NamedArrayConstructionRequirementV1 {
         core_method: &impl Fn(
             &SourceExprSiteV1,
         ) -> Option<&'row VerifiedResolverCoreMethodCallableContractV1>,
+        result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Self, NamedArrayRequirementIssueV1> {
         use NamedArrayRequirementIssueV1 as E;
         let source = NamedArrayConstructionSourceV1::issue(ledger, call, ordinary, brands)?;
@@ -176,7 +177,7 @@ impl NamedArrayConstructionRequirementV1 {
             return Err(E::ArgumentShape);
         }
         if !ledger
-            .value_source_at(argument.site(), core_method)
+            .value_source_at(argument.site(), core_method, result_sources)
             .is_some_and(|proof| proof.is_text())
         {
             return Err(E::TextSourceMissing {
@@ -249,9 +250,35 @@ impl NamedArrayHolderSourceLoanV1 {
     pub(crate) fn is_dynamic_carrier_append_only_v1(&self) -> bool {
         self.element_contract.is_none()
             && self.append_only.as_ref().is_some_and(|source| {
-                source.has_appends() && !source.is_text_copy() && source.reads().is_empty()
+                source.has_appends() && !source.is_value_append() && source.reads().is_empty()
             })
     }
+    pub(crate) fn owns_plain_values_v1(&self) -> bool {
+        self.element_contract.is_none()
+            && self.append_only.as_ref().is_some_and(|source| source.is_value_append())
+    }
+
+    pub(crate) fn has_text_marker_v1(&self, call: &OwnedExprSiteV1) -> bool {
+        call.owner() == self.binding().owner()
+            && self.append_only.as_ref().is_some_and(|source| source.has_text_marker_v1(call.site()))
+    }
+
+    pub(crate) fn append_carrier_producer_v1(&self, call: &OwnedExprSiteV1) -> Option<&SourceExprSiteV1> {
+        (call.owner() == self.binding().owner()).then_some(())?;
+        self.append_only.as_ref()?.carrier_producer_v1(call.site())
+    }
+
+    pub(crate) fn accepts_plain_read_v1(&self, call: &VerifiedResolvedMethodCallSourceV1) -> bool {
+        if !self.owns_plain_values_v1() || call.owner() != self.binding().owner()
+            || call.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(self.binding()))
+        {
+            return false;
+        }
+        self.append_only.as_ref().is_some_and(|source| {
+            source.has_count_v1(call.site()) || source.reads().iter().any(|read| std::ptr::eq(read.source().as_ref(), call))
+        })
+    }
+
     pub(crate) fn is_text_copy_v1(&self) -> bool {
         self.element_contract.is_none()
             && self

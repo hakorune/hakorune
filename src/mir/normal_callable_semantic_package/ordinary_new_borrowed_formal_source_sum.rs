@@ -192,10 +192,46 @@ struct ClosedOriginalCoreSourceV1 {
     map_receiver: Option<crate::mir::normal_callable_semantic_package::core_method_source::MapReceiverEvidenceV1>,
     receiver_core: Option<Rc<ClosedOriginalCoreSourceV1>>,
     field_array_access: Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>,
+    local_array: Option<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1>,
     text: Box<[SourceValueSumV1]>,
     i64: Box<[SourceValueSumV1]>,
 }
 impl ClosedOriginalCoreSourceV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn for_named_array_read_v1(
+        holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
+        method: std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
+        dynamic_index: bool,
+    ) -> Option<Rc<Self>> {
+        use crate::mir::core_method_op::CoreMethodOp;
+        use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1 as Alt;
+        if !holder.accepts_plain_read_v1(&method) {
+            return None;
+        }
+        let request = OriginalCoreOperandRequestV1::named_array_read_v1(&method)?;
+        let (result, i64) = match request.manifest().row().op {
+            CoreMethodOp::ArrayGet => (
+                if holder.is_text_copy_v1() {
+                    SourceValueSumV1([Alt::Text, Alt::Null].into_iter().collect())
+                } else {
+                    SourceValueSumV1([Alt::Text, Alt::SignedI64, Alt::Bool, Alt::Null].into_iter().collect())
+                },
+                vec![SourceValueSumV1([if dynamic_index { Alt::TaggedDynamic } else { Alt::SignedI64 }].into_iter().collect())].into_boxed_slice(),
+            ),
+            CoreMethodOp::ArrayLen => (SourceValueSumV1([Alt::SignedI64].into_iter().collect()), Box::new([]) as Box<[_]>),
+            _ => return None,
+        };
+        Some(Rc::new(Self {
+            result, method, request, map_receiver: None, receiver_core: None,
+            field_array_access: None, local_array: Some(holder), text: Box::new([]), i64,
+        }))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn local_array_v1(
+        &self,
+    ) -> Option<&crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
+        self.local_array.as_ref()
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn result_sum_v1(&self) -> &SourceValueSumV1 { &self.result }
     pub(in crate::mir::normal_callable_semantic_package) fn field_array_access_v1(&self)
         -> Option<&Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>> { self.field_array_access.as_ref() }
@@ -252,6 +288,7 @@ impl ClosedOriginalCoreSourceV1 {
                 _ => false,
             }
             && self.field_array_access == other.field_array_access
+            && self.local_array == other.local_array
             && match (&self.map_receiver, &other.map_receiver) {
                 (None, None) => true,
                 (Some(left), Some(right)) => left.matches(right),

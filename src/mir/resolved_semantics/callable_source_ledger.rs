@@ -71,14 +71,33 @@ impl VerifiedCallableLoopMembershipV1 {
 
 /// The verified source producer determines the language result class.
 /// Dynamic Core results may still be open and cannot imply an element type.
+type OriginalStaticResultProofV1<'row> = (
+    &'row std::sync::Arc<super::VerifiedResolvedMethodCallSourceV1>,
+    crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
+);
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct CallableValueResultSourcesV1<'row, 'completed> {
+    pub(crate) dynamic: &'row [crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    pub(crate) static_result: Option<&'row dyn Fn(
+        &SourceExprSiteV1,
+    ) -> Option<&'row crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1>>,
+    pub(crate) completed_static: Option<&'completed dyn Fn(
+        &SourceExprSiteV1,
+    ) -> Option<OriginalStaticResultProofV1<'completed>>>,
+}
+
 #[derive(Debug)]
-pub(crate) enum CallableValueResultV1<'row> {
-    Text(Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>),
+pub(crate) enum CallableValueResultV1<'core, 'result, 'completed> {
+    Text(Option<&'core super::VerifiedResolverCoreMethodCallableContractV1>),
     Scalar {
         kind: CallableScalarKindV1,
-        core: Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+        core: Option<&'core super::VerifiedResolverCoreMethodCallableContractV1>,
     },
-    Dynamic(&'row super::VerifiedResolverCoreMethodCallableContractV1),
+    Dynamic(&'core super::VerifiedResolverCoreMethodCallableContractV1),
+    DynamicInvocation(&'result crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1),
+    Cataloged(&'result crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1),
+    CompletedStatic(OriginalStaticResultProofV1<'completed>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,15 +108,36 @@ pub(crate) enum CallableScalarKindV1 {
 }
 
 #[derive(Debug)]
-pub(crate) struct CallableValueSourceV1<'row> {
+pub(crate) struct CallableValueSourceV1<'core, 'result, 'completed> {
     pub(crate) producer: SourceExprSiteV1,
     pub(crate) use_site: SourceExprSiteV1,
-    pub(crate) result: CallableValueResultV1<'row>,
+    pub(crate) result: CallableValueResultV1<'core, 'result, 'completed>,
 }
 
-impl CallableValueSourceV1<'_> {
+impl CallableValueSourceV1<'_, '_, '_> {
     pub(crate) fn is_text(&self) -> bool {
-        matches!(self.result, CallableValueResultV1::Text(_))
+        use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
+        match self.result {
+            CallableValueResultV1::Cataloged(source) => source.result_representation() == Repr::ExactString,
+            CallableValueResultV1::CompletedStatic((_, ref representation)) => *representation == Repr::ExactString,
+            CallableValueResultV1::Text(_) => true,
+            _ => false,
+        }
+    }
+
+    /// The Dynamic invoke ABI can publish Text and Integer through its host
+    /// table and Integer through its admitted program table. A Core Dynamic
+    /// result such as Map/Get has no corresponding finite result contract.
+    pub(crate) fn is_plain_carrier(&self) -> bool {
+        use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
+        match self.result {
+            CallableValueResultV1::DynamicInvocation(call) => {
+                call.call_site() == &self.producer && call.result_site() == &self.producer
+            }
+            CallableValueResultV1::Cataloged(source) => source.result_representation() == Repr::NullableText,
+            CallableValueResultV1::CompletedStatic((_, ref representation)) => *representation == Repr::NullableText,
+            _ => false,
+        }
     }
 
     pub(crate) fn is_null(&self) -> bool {
@@ -170,16 +210,23 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.bindings()
     }
 
+    /// Compare against child reads and writes using the same original owner forest.
+    pub(crate) fn binding_capture_site_v1(&self, binding: BindingRefV1) -> Option<super::OwnedExprSiteV1> {
+        use super::{ResolvedAssignmentTargetV1 as Target, ResolvedLexicalRefV1 as Reference};
+        self.forest.semantic_owners().find_map(|(owner_id, owner)| {
+            let use_site = owner.assignment_targets().find_map(|(site, target)|
+                matches!(target, Target::UpvarRebind(upvar) if upvar.source() == binding).then_some(site))
+                .or_else(|| owner.variable_refs().find_map(|(site, reference)|
+                    matches!(reference, Reference::Upvar(upvar) if upvar.source() == binding).then_some(site)))?;
+            Some(super::OwnedExprSiteV1::new(owner_id, use_site.clone()))
+        })
+    }
+
     /// A local proof must account for captures in every semantic child owner,
     /// including write-only upvars absent from this owner's variable refs.
-    pub(crate) fn uncaptured_binding(&self, binding: super::BindingRefV1) -> bool {
-        use super::{ResolvedAssignmentTargetV1 as Target, ResolvedLexicalRefV1 as Reference};
+    pub(crate) fn uncaptured_binding(&self, binding: BindingRefV1) -> bool {
         binding.owner() == self.owner && self.function.binding(binding).is_some()
-            && !self.forest.semantic_owners().any(|(_, owner)|
-                owner.assignment_targets().any(|(_, target)| matches!(target,
-                    Target::UpvarRebind(upvar) if upvar.source() == binding))
-                || owner.variable_refs().any(|(_, reference)| matches!(reference,
-                    Reference::Upvar(upvar) if upvar.source() == binding)))
+            && self.binding_capture_site_v1(binding).is_none()
     }
 
     pub(crate) fn variable_refs(
@@ -206,28 +253,30 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
 
     /// Original result producer and its reaching use. None means the
     /// resolver has insufficient evidence. No operand execution is granted.
-    pub(crate) fn value_source_at<'row>(
+    pub(crate) fn value_source_at<'core, 'result, 'completed>(
         &self,
         site: &SourceExprSiteV1,
         core_method: &impl Fn(
             &SourceExprSiteV1,
         )
-            -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
-    ) -> Option<CallableValueSourceV1<'row>> {
-        let mut source = self.value_source_reaches(site, core_method, &mut Default::default())?;
+            -> Option<&'core super::VerifiedResolverCoreMethodCallableContractV1>,
+        result_sources: CallableValueResultSourcesV1<'result, 'completed>,
+    ) -> Option<CallableValueSourceV1<'core, 'result, 'completed>> {
+        let mut source = self.value_source_reaches(site, core_method, result_sources, &mut Default::default())?;
         source.use_site = site.clone();
         Some(source)
     }
 
-    fn value_source_reaches<'row>(
+    fn value_source_reaches<'core, 'result, 'completed>(
         &self,
         site: &SourceExprSiteV1,
         core_method: &impl Fn(
             &SourceExprSiteV1,
         )
-            -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
+            -> Option<&'core super::VerifiedResolverCoreMethodCallableContractV1>,
+        result_sources: CallableValueResultSourcesV1<'result, 'completed>,
         visiting: &mut std::collections::BTreeSet<BindingRefV1>,
-    ) -> Option<CallableValueSourceV1<'row>> {
+    ) -> Option<CallableValueSourceV1<'core, 'result, 'completed>> {
         use super::source_value_flow::SourceValueOriginV1;
 
         if !self.source_site_inventory().contains_expression(site) {
@@ -276,6 +325,25 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
                 core: Some(contract),
             }));
         }
+        if let Some(proof) = result_sources.completed_static.and_then(|read| read(site)) {
+            if !self.method_call_source_v1(site).is_some_and(|original| std::sync::Arc::ptr_eq(original, proof.0)) {
+                return None;
+            }
+            return Some(evidence(Result::CompletedStatic(proof)));
+        }
+        if let Some(row) = result_sources.static_result.and_then(|read| read(site)) {
+            return Some(evidence(Result::Cataloged(row)));
+        }
+        if let Some(call) = self.method_call(site) {
+            let mut rows = result_sources.dynamic.iter().filter(|row| {
+                row.owner() == self.owner()
+                    && row.call_site() == call.site()
+                    && row.result_site() == site
+                    && row.receiver_site() == call.receiver_site()
+            });
+            let source = rows.next()?;
+            return rows.next().is_none().then(|| evidence(Result::DynamicInvocation(source)));
+        }
         if let Some(binary) = self.binary_source(site) {
             let [left, right] =
                 crate::mir::resolved_value_profile::expression_children::binary_children_v1(
@@ -284,7 +352,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             return (binary.operator().text_left_returns_text()
                 && self.source_site_inventory().contains_expression(right)
                 && self
-                    .value_source_reaches(left, core_method, visiting)?
+                    .value_source_reaches(left, core_method, result_sources, visiting)?
                     .is_text())
             .then(|| evidence(Result::Text(None)));
         }
@@ -312,7 +380,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             if origin != initializer {
                 return None;
             }
-            self.value_source_reaches(initializer, core_method, visiting)
+            self.value_source_reaches(initializer, core_method, result_sources, visiting)
         })();
         visiting.remove(&binding);
         result

@@ -93,12 +93,8 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn materializes_root(&self) -> bool {
         self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
     }
-    pub(crate) fn is_dynamic_invocation_result(&self) -> bool {
-        self.evaluation.root_class() == Leaf::Value(Class::Dynamic)
-            && self.evaluation.calls().iter().any(|call| {
-                call.site().site() == self.source().nodes()[0].site()
-                    && call.dynamic_invocation_result_lifecycle_v1().is_some()
-            })
+    pub(crate) fn owns_dynamic_result_v1(&self) -> bool {
+        self.evaluation.owns_dynamic_root_v1()
     }
     /// A local alias borrows the original carrier. Its initializer frame keeps
     /// the reaching definition, while the original Stable Home owns cleanup.
@@ -112,10 +108,10 @@ impl CheckedInitializerExpressionFrameV1 {
                     self.prior_homes().contains(&LiveHomeV1::Stable(owner))))
     }
     pub(crate) fn is_dynamic_value(&self) -> bool {
-        self.is_dynamic_invocation_result() || self.is_dynamic_alias()
+        self.owns_dynamic_result_v1() || self.is_dynamic_alias()
     }
     pub(crate) fn dynamic_home_binding_v1(&self) -> Option<BindingRefV1> {
-        if self.is_dynamic_invocation_result() {
+        if self.owns_dynamic_result_v1() {
             return Some(self.binding());
         }
         if self.evaluation.root_class() != Leaf::Value(Class::Dynamic)
@@ -263,12 +259,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     if signed_root_sum.is_some() && (!signed_current || classes[0] != Leaf::Value(Class::I64)) {
         return Ok(None);
     }
-    let dynamic_invocation_root = classes[0] == Leaf::Value(Class::Dynamic)
-        && root_call.is_some_and(|call| {
-            call.site().owner() == source.owner()
-                && call.site().site() == source.nodes()[0].site()
-                && call.dynamic_invocation_result_lifecycle_v1().is_some()
-        });
+    let dynamic_owned_root = evaluation.owns_dynamic_root_v1();
     let dynamic_alias_root = classes[0] == Leaf::Value(Class::Dynamic)
         && source.nodes().len() == 1
         && matches!(reference_proofs.get(&0), Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame))
@@ -286,7 +277,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let bool_root = bool_comparison || (copy_root && classes[0] == Leaf::Value(Class::Bool));
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
-            && !dynamic_invocation_root
+            && !dynamic_owned_root
             && !dynamic_alias_root
             && !bool_root)
         || (classes[0] == Leaf::Value(Class::I64)

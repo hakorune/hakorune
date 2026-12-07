@@ -41,6 +41,9 @@ impl CheckedLoopBoolExpressionV1 {
     pub(crate) fn calls(&self) -> &[(usize, Class)] {
         &self.calls
     }
+    pub(super) fn embedded_slot_count_v1(&self) -> usize {
+        self.frame.calls().len() + embedded_array_counts_v1(&self.frame)
+    }
     pub(crate) fn region(&self) -> &LoopBoolRegionV1 {
         &self.region
     }
@@ -121,6 +124,10 @@ fn owned_results_are_source_covered(frame: &CheckedBoolConditionFrameV1) -> bool
     expected.as_slice() == evaluation.owned_result_nodes()
 }
 
+fn embedded_array_counts_v1(frame: &CheckedBoolConditionFrameV1) -> usize {
+    frame.evaluation().cores().values().filter(|core| core.counts_named_array_v1()).count()
+}
+
 pub(crate) fn project_source_loop_bool_v1(
     frame: Rc<CheckedBoolConditionFrameV1>,
 ) -> Result<CheckedLoopBoolExpressionV1, String> {
@@ -184,38 +191,48 @@ pub(crate) fn project_source_loop_bool_v1(
                     {
                         return Err(reject("source-coverage"));
                     }
-                    let original = core.source().source();
-                    let child = |site| {
-                        source
-                            .nodes()
+                    if core.counts_named_array_v1() {
+                        if current_class != Class::I64 || core.owns_result() {
+                            return Err(reject("array-count-source-class"));
+                        }
+                        let ordinal = u32::try_from(calls.len()).map_err(|_| reject("call-overflow"))?;
+                        calls.push((index, current_class));
+                        cores += 1;
+                        Node::Call { ordinal, class: current_class }
+                    } else {
+                        let original = core.source().source();
+                        let child = |site| {
+                            source
+                                .nodes()
+                                .iter()
+                                .position(|node| node.site() == site)
+                                .and_then(|node| indices.get(&node).copied())
+                                .ok_or_else(|| reject("child-order"))
+                        };
+                        let value = child(original.receiver_site())?;
+                        let arguments = original
+                            .arguments()
                             .iter()
-                            .position(|node| node.site() == site)
-                            .and_then(|node| indices.get(&node).copied())
-                            .ok_or_else(|| reject("child-order"))
-                    };
-                    let value = child(original.receiver_site())?;
-                    let arguments = original
-                        .arguments()
-                        .iter()
-                        .map(|argument| child(argument.site()))
-                        .collect::<Result<Vec<_>, _>>()?;
-                    cores += 1;
-                    match (
-                        core.source().target().row().row().op,
-                        arguments.as_slice(),
-                        current_class,
-                    ) {
-                        (Core::StringLen, [], Class::I64) => Node::TextLength { value },
-                        (Core::StringSubstring, [start, end], Class::Text) => Node::TextSubstring {
-                            value,
-                            start: *start,
-                            end: *end,
-                        },
-                        (Core::StringIndexOf, [needle], Class::I64) => Node::TextIndexOf {
-                            value,
-                            needle: *needle,
-                        },
-                        _ => return Err(reject("hidden-effectful-node")),
+                            .map(|argument| child(argument.site()))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        cores += 1;
+                        match (
+                            core.source().target().row().row().op,
+                            arguments.as_slice(),
+                            current_class,
+                        ) {
+                            (Core::StringLen, [], Class::I64) => Node::TextLength { value },
+                            (Core::StringSubstring, [start, end], Class::Text) => Node::TextSubstring {
+                                value,
+                                start: *start,
+                                end: *end,
+                            },
+                            (Core::StringIndexOf, [needle], Class::I64) => Node::TextIndexOf {
+                                value,
+                                needle: *needle,
+                            },
+                            _ => return Err(reject("hidden-effectful-node")),
+                        }
                     }
                 } else {
                     let mut call_rows = frame
@@ -405,7 +422,7 @@ pub(crate) fn project_source_loop_bool_v1(
         && owned_results_are_source_covered(&frame)
         && represented_calls.len() == frame.calls().len()
         && imports.len() == frame.references().len() + eager_calls
-        && calls.len() + eager_calls == frame.calls().len()
+        && calls.len() + eager_calls == frame.calls().len() + embedded_array_counts_v1(&frame)
         && transferred_nodes
             .iter()
             .all(|index| covered_transfer(*index))

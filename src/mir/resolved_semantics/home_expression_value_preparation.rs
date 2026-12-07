@@ -66,6 +66,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
             }
             super::super::super::local_call_flow::issue_source_expression_call_v1(
                 input, &source, site, homes,
+                locals.named_array_read_source_v1(&source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding), actuals,
             )
         },
@@ -80,13 +81,20 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     let text_append = match source.root() {
         crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. } =>
             locals.available_named_array_holder(call.receiver_site()).is_some_and(|holder|
-                holder.is_text_copy_v1() && holder.append_candidate(purpose_site).is_some_and(|candidate|
+                holder.owns_plain_values_v1() && holder.append_carrier_producer_v1(purpose_site).is_none()
+                    && holder.append_candidate(purpose_site).is_some_and(|candidate|
                     source.nodes().first().is_some_and(|root| root.site() == candidate.site()))),
         _ => false,
     };
     for (node, original) in source.nodes().iter().enumerate() {
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
+        }
+        if checked_dynamic {
+            if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
+                initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
+                continue;
+            }
         }
         if text_append
             && source.nodes().iter().any(|parent| {

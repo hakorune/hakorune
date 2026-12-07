@@ -65,6 +65,7 @@ pub(crate) fn issue_source_core_method_calls_with_named_arrays_and_dynamic_calls
     brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
     constructors: &super::instance_constructor_semantic::VerifiedInstanceConstructorSemanticBatchV1,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    static_calls: &super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1,
 ) -> Result<
     (
         BTreeMap<
@@ -82,6 +83,9 @@ pub(crate) fn issue_source_core_method_calls_with_named_arrays_and_dynamic_calls
                 crate::mir::resolved_semantics::NamedArrayFieldResidenceIssueV1::BodyShapeMissing,
             )
         })?;
+        let static_result = |site: &SourceExprSiteV1| {
+            static_calls.call_result_source_arc_v1(key, site).map(std::sync::Arc::as_ref)
+        };
         let issued = crate::mir::source_call_target::issue_source_bound_core_method_calls_with_named_arrays_v1(
             ledger,
             body_shape,
@@ -89,7 +93,11 @@ pub(crate) fn issue_source_core_method_calls_with_named_arrays_and_dynamic_calls
             brands,
             Some(constructors),
             key.owner(),
-            dynamic_calls,
+            crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                dynamic: dynamic_calls,
+                static_result: Some(&static_result),
+                    completed_static: None,
+            },
         )?;
         let mut providers = field_providers.borrow_mut();
         for row in &issued.field_providers {

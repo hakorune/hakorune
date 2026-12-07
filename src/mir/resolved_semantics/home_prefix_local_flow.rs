@@ -217,7 +217,7 @@ pub(super) enum OrdinaryObservation {
 
 
 #[derive(Clone)]
-pub(super) struct PrefixLocalFlow<'source> {
+pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     null_exclusions: BTreeMap<BindingRefV1, std::rc::Rc<super::SourceNullExclusionV1>>,
     signed_formals: BTreeSet<BindingRefV1>,
     opaque_formals: BTreeSet<BindingRefV1>,

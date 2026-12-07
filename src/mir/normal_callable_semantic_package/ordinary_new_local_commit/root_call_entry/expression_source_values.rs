@@ -35,9 +35,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 .value_for(source.owner(), site.site().node(), *binding)
                 .map_err(|error| error.to_string())?;
             if let Some(core) = self.frame.cores().values().find(|core| {
-                core.local_map().is_some() && core.source().source().receiver_site() == site.site()
+                core.local_receiver_v1().is_some() && core.source().source().receiver_site() == site.site()
             }) {
-                let actual = ledger.local_map_receiver_read_v1(core, read)?;
+                let actual = ledger.local_core_receiver_read_v1(core, read)?;
                 let node = source
                     .nodes()
                     .iter()
@@ -173,19 +173,19 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 .frame
                 .direct_array_receiver_v1(index)
                 .is_some_and(|core| self.node_selected(core.node()));
-            let map_receiver = self
+            let local_receiver = self
                 .frame
                 .cores()
                 .values()
                 .filter(|core| self.node_selected(core.node()))
                 .any(|core| {
-                    core.local_map().is_some()
+                    core.local_receiver_v1().is_some()
                         && core.source().source().receiver_site() == node.site()
                 });
             if self.frame.transfers_node(index)
                 && !alias_receiver
                 && !direct_receiver
-                && !map_receiver
+                && !local_receiver
             {
                 if value.is_some() {
                     return Err(freeze("print-expression/transferred-value"));
@@ -345,7 +345,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                                     && access.receiver().site() == node.site()
                             })
                             || self.frame.cores().values().any(|core| {
-                                core.local_map().is_some()
+                                core.local_receiver_v1().is_some()
                                     && core.source().source().receiver_site() == node.site()
                             })) => {}
                 (Node::Reference(_), Some(value)) => {
@@ -366,7 +366,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     if !core.matches_plan(source, index) {
                         return Err(freeze("expression-core/source-identity"));
                     }
-                    let expected = match checked_expression_core_operation_v1(core, self.values)? {
+                    let expected = match self.core_operation_v1(core)?.0 {
                         ControlFlow::Continue(read) => {
                             let Operand::NormalInteger(dst) = value else {
                                 return Err(freeze("expression-core/result-domain"));
@@ -391,18 +391,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         ) if self.frame.owned_result_nodes().contains(&index) => *dst,
                         _ => return Err(freeze("expression-core/result-domain")),
                     };
-                    let result = self.require_unique(|row| matches!(row, MirInstruction::InvokeNormalResult { dst: actual, .. } if *actual == dst))?;
-                    let MirInstruction::InvokeNormalResult { invoke_block, .. } = result.1 else {
-                        unreachable!()
-                    };
-                    let invoke = self.require_unique(|row| {
-                        matches!(row, MirInstruction::Invoke {
-                        operation: actual, normal_landing, .. }
-                        if actual == &expected && *normal_landing == result.0)
-                    })?;
-                    if invoke.0 != invoke_block || invoke.0 == result.0 {
-                        return Err(freeze("expression-core/producer"));
-                    }
+                    self.core_normal_binding_v1(&expected, dst)?;
                 }
                 (
                     Node::MethodCall,
@@ -617,6 +606,17 @@ pub(crate) fn checked_expression_core_operation_v1(
     values: &[Option<EvaluatedExpressionValueV1>],
 ) -> Result<ControlFlow<crate::mir::instruction::InvokeOperation, FrameFreeExpressionReadV1>, String>
 {
+    checked_expression_core_with_index_v1(core, values, |_| {
+        Err(freeze("expression-core/array-index-projection"))
+    })
+}
+
+pub(crate) fn checked_expression_core_with_index_v1(
+    core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
+    values: &[Option<EvaluatedExpressionValueV1>],
+    check_index: impl FnOnce(crate::mir::ValueId) -> Result<crate::mir::ValueId, String>,
+) -> Result<ControlFlow<crate::mir::instruction::InvokeOperation, FrameFreeExpressionReadV1>, String>
+{
     use crate::mir::core_method_op::CoreMethodOp as Core;
     let source = core.plan();
     if !core.matches_plan(source, core.node()) || values.len() != source.nodes().len() {
@@ -680,14 +680,22 @@ pub(crate) fn checked_expression_core_operation_v1(
             end: end.clone(),
         }),
 
-        (Core::ArrayGet, [Operand::NormalInteger(index)]) if core.is_array_dynamic_get_v1() => {
+        (Core::ArrayGet, [index]) if core.is_array_dynamic_get_v1() => {
             let Operand::NormalInteger(array) = receiver else {
                 return Err(freeze("expression-core/array-receiver-domain"));
             };
-            Invoke::DynamicArrayGet {
-                array,
-                index: *index,
-            }
+            let [original_index] = original.arguments() else {
+                return Err(freeze("expression-core/array-index-domain"));
+            };
+            let checked = core.dynamic_i64_operand_contains(original_index.site());
+            let index = match (checked, index) {
+                (false, Operand::NormalInteger(index)) => *index,
+                (true, Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier)) => {
+                    check_index(*carrier)?
+                }
+                _ => return Err(freeze("expression-core/array-index-domain")),
+            };
+            Invoke::DynamicArrayGet { array, index }
         }
         (Core::MapGet, [Operand::StaticText { utf8 }]) if core.local_map().is_some() => {
             let Operand::NormalInteger(map) = receiver else {

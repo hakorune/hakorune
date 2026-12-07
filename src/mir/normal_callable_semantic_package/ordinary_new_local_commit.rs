@@ -737,7 +737,7 @@ StoredReceiverFaultV1, StoredReceiverReadV1,
 #[cfg(test)]
 pub(in crate::mir) use root_home::ExpressionPhysicalProjectionRefV1;
 pub(crate) use root_home::{
-    checked_expression_core_operation_v1, checked_scalar_invoke_operation_v1,
+    checked_expression_core_with_index_v1, checked_scalar_invoke_operation_v1,
     FrameFreeExpressionReadV1,
 };
 pub(in crate::mir) use root_home::{
