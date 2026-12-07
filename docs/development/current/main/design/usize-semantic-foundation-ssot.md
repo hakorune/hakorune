@@ -229,6 +229,17 @@ Later work, not scheduled:
    This is the post-selfhost performance phase, and it uses the rows in the
    Required Feature Inventory below.
 3. The wider untyped tag, only on demand.
+4. Typed (primitive) arrays that leave a function. A typed array such as
+   `DirectArrayI64` (`docs/reference/language/low-level-capabilities.md`)
+   knows its element kind at compile time, so returning it or passing it out
+   needs no runtime kind check and no Dynamic append export: ownership moves to
+   the caller by type. Untyped arrays that escape a function use the plain
+   `ArrayBox` route decided on 2026-12-07 (NamedArray holder escape,
+   `nyash.array.checked_append_dynamic_v1`); that route does not cover typed
+   arrays. This item belongs to the post-selfhost performance phase, together
+   with rewriting the selfhost compiler's data (for example syntax nodes) into
+   typed, packed arrays, so the effect can be measured. `lang/src` has no
+   `Array<T>` uses today, so this does not move any current selfhost wall.
 
 ## VM Reference Executor Gate
 
