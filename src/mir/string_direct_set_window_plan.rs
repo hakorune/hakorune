@@ -355,29 +355,27 @@ mod tests {
         method: &str,
         args: Vec<u32>,
     ) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
-            dst: dst.map(ValueId::new),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        MirInstruction::call(
+            dst.map(ValueId::new),
+            Callee::Method {
                 box_name: "RuntimeDataBox".to_string(),
                 method: method.to_string(),
                 receiver: Some(ValueId::new(receiver)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: args.into_iter().map(ValueId::new).collect(),
-            effects: EffectMask::PURE,
-        }
+            },
+            args.into_iter().map(ValueId::new).collect(),
+            EffectMask::PURE,
+        )
     }
 
     fn extern_call(dst: u32, name: &str, args: Vec<u32>) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(dst)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(name.to_string())),
-            args: args.into_iter().map(ValueId::new).collect(),
-            effects: EffectMask::PURE,
-        }
+        MirInstruction::call(
+            Some(ValueId::new(dst)),
+            Callee::Extern(name.to_string()),
+            args.into_iter().map(ValueId::new).collect(),
+            EffectMask::PURE,
+        )
     }
 
     fn make_function() -> MirFunction {

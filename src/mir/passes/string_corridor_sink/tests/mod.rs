@@ -22,29 +22,27 @@ fn method_call(
     ty: MirType,
 ) -> MirInstruction {
     let _ = ty;
-    MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    MirInstruction::call(
+        Some(dst),
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern(name.to_string())),
+    MirInstruction::call(
+        Some(dst),
+        Callee::Extern(name.to_string()),
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 /// Test-only read projection for the canonical and compatibility call carriers.
@@ -53,13 +51,7 @@ fn extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
 fn call_parts(inst: &MirInstruction) -> Option<(Option<ValueId>, &Callee, &[ValueId], EffectMask)> {
     match inst {
         MirInstruction::Call(call) => Some((call.dst, &call.callee, &call.args, call.effects)),
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(callee),
-            args,
-            effects,
-            ..
-        } => Some((*dst, callee, args, *effects)),
+
         _ => None,
     }
 }

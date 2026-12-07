@@ -271,10 +271,10 @@ static box Main {
         block.all_instructions().any(|inst| {
             matches!(
                 inst,
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Global(name)),
+                MirInstruction::Call(crate::mir::definitions::MirCall {
+                    callee: Callee::Global(name),
                     ..
-                } if name.display_name() == "AllocFastProof.size_to_bin/1"
+                }) if name.display_name() == "AllocFastProof.size_to_bin/1"
             )
         })
     });

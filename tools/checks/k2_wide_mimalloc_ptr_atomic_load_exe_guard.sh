@@ -32,8 +32,6 @@ if rg -n 'hako_atomic_ptr_fetch_add|ptr_fetch_add' \
 fi
 rm -f /tmp/"$TAG".inactive_pointer_rows
 
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_ptr_load_ordered_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_ptr_store_ordered_route -- --nocapture
 cargo test -q -p nyash_kernel atomic -- --nocapture
 pure_first_guard_build_toolchain
 

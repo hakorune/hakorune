@@ -119,10 +119,10 @@ fn fuses_complementary_substring_len_pair_back_to_source_length() {
         block.instructions.iter().all(|inst| {
             !matches!(
                 inst,
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(name)),
+                MirInstruction::Call(crate::mir::definitions::MirCall {
+                    callee: Callee::Extern(name),
                     ..
-                } if name == SUBSTRING_LEN_EXTERN
+                }) if name == SUBSTRING_LEN_EXTERN
             )
         }),
         "complementary substring_len_hii calls should be gone: {:?}",
@@ -240,10 +240,10 @@ fn keeps_non_complementary_substring_len_pair() {
         .filter(|inst| {
             matches!(
                 inst,
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(name)),
+                MirInstruction::Call(crate::mir::definitions::MirCall {
+                    callee: Callee::Extern(name),
                     ..
-                } if name == SUBSTRING_LEN_EXTERN
+                }) if name == SUBSTRING_LEN_EXTERN
             )
         })
         .count();
@@ -435,10 +435,10 @@ fn fuses_complementary_substring_len_pair_with_entry_len_and_duplicated_const_so
         block.instructions.iter().all(|inst| {
             !matches!(
                 inst,
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(name)),
+                MirInstruction::Call(crate::mir::definitions::MirCall {
+                    callee: Callee::Extern(name),
                     ..
-                } if name == SUBSTRING_LEN_EXTERN
+                }) if name == SUBSTRING_LEN_EXTERN
             )
         }),
         "cross-block complementary substring_len_hii calls should be gone: {:?}",

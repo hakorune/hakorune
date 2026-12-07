@@ -11,19 +11,18 @@ pub(super) fn method_call(
     receiver: u32,
     args: Vec<u32>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: dst.map(ValueId::new),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    MirInstruction::call(
+        dst.map(ValueId::new),
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(ValueId::new(receiver)),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: args.into_iter().map(ValueId::new).collect(),
-        effects: EffectMask::PURE,
-    }
+        },
+        args.into_iter().map(ValueId::new).collect(),
+        EffectMask::PURE,
+    )
 }
 
 pub(super) fn make_function() -> MirFunction {

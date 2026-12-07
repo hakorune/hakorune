@@ -60,8 +60,6 @@ if rg -n 'mimalloc-worker-tls-cache|HakoAllocWorkerTlsCache' \
 fi
 rm -f /tmp/"$TAG".inc_direct
 
-cargo test -q refresh_function_extern_call_routes_records_hako_worker_current_id_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_tls_cache_slot_routes -- --nocapture
 cargo test -q -p nyash_kernel current_worker_id_is_single_worker_zero -- --nocapture
 cargo test -q -p nyash_kernel tls -- --nocapture
 

@@ -395,12 +395,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 .borrowed_formal_source
                 .as_ref()
                 .ok_or_else(|| freeze("borrowed-terminal/source-missing"))?;
-            validate_source_scalar_result_loan_v1(
-                source,
-                &self.borrowed_i64_results,
-                loan,
-                loan.source(),
-            )?;
             let contracts = self
                 .original_parameter_contracts.as_ref();
             let expected = lend_source_scalar_result_arguments_v1(

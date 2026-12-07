@@ -52,13 +52,12 @@ fn vm_call_functionbox_returns_42() {
     let res = f.next_value_id();
     f.get_block_mut(bb)
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(res),
-            func: func_id,
-            callee: None, // Legacy mode
-            args: vec![arg],
-            effects: EffectMask::PURE,
-        });
+        .add_instruction(MirInstruction::call(
+            Some(res),
+            crate::mir::Callee::Value(func_id),
+            vec![arg],
+            EffectMask::PURE,
+        ));
     f.get_block_mut(bb)
         .unwrap()
         .add_instruction(MirInstruction::Return { value: Some(res) });

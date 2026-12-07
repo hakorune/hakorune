@@ -469,37 +469,12 @@ impl super::MirBuilder {
                             let mut last_const_name: Option<String> = None;
                             while j < insns.len() && j <= idx + 3 {
                                 match &insns[j] {
-                                    MirInstruction::LegacyCallV0 {
-                                        callee:
-                                            Some(
-                                                crate::mir::definitions::call_unified::Callee::Method {
-                                                    method,
-                                                    receiver: Some(recv),
-                                                    ..
-                                                },
-                                            ),
-                                        ..
-                                    } => {
-                                        if method == "birth" && recv == dst {
-                                            ok = true;
-                                            break;
-                                        }
-                                    }
                                     MirInstruction::Const { value, .. } => {
                                         if let super::ConstValue::String(s) = value {
                                             last_const_name = Some(s.clone());
                                         }
                                     }
-                                    MirInstruction::LegacyCallV0 { func: _, .. } => {
-                                        // If immediately preceded by matching Const String, accept
-                                        if let Some(prev) = last_const_name.as_ref() {
-                                            if prev == &expect_tail {
-                                                ok = true;
-                                                break;
-                                            }
-                                        }
-                                        // Heuristic: in some forms, builder may reuse a shared const; best-effort only
-                                    }
+
                                     _ => {}
                                 }
                                 j += 1;

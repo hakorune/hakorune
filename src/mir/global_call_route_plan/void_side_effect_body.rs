@@ -118,45 +118,7 @@ fn void_side_effect_instruction_supported(
                 .map(|value| void_values.contains(&value))
                 .unwrap_or(true)
         }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method { .. }),
-            ..
-        } => {
-            let supported = function.metadata.generic_method_routes.iter().any(|route| {
-                route.block() == block_id
-                    && route.instruction_index() == instruction_index
-                    && matches!(
-                        route.route_id(),
-                        "generic_method.push" | "generic_method.set"
-                    )
-            }) || function
-                .metadata
-                .user_box_method_routes
-                .iter()
-                .any(|route| {
-                    route.block() == block_id
-                        && route.instruction_index() == instruction_index
-                        && route.return_shape() == Some("void_sentinel_i64_zero")
-                        && route.reason().is_none()
-                });
-            if supported {
-                *saw_route_backed_effect = true;
-            }
-            supported
-        }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
-            ..
-        } => {
-            let name = name.display_name();
-            let supported = lookup_global_call_target(&name, targets)
-                .map(|target| target.return_contract().is_some())
-                .unwrap_or(false);
-            if supported {
-                *saw_route_backed_effect = true;
-            }
-            supported
-        }
+
         _ => false,
     }
 }

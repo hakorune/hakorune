@@ -27,6 +27,7 @@ pub(crate) fn enforce_decoded_utf8_byte_len_backend_supported(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mir::extern_call_route_plan::{ExternCallRoute, ExternCallRouteSite};
     use crate::mir::{
         BasicBlockId, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction,
         MirInstruction, MirModule, MirType, ValueId,
@@ -48,16 +49,24 @@ mod tests {
                 dst: ValueId::new(1),
                 value: ConstValue::String("猫".to_string()),
             },
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(2)),
-                func: ValueId::INVALID,
-                callee: Some(Callee::Extern(
-                    "hako.analysis.decoded_utf8_byte_len_v0".to_string(),
-                )),
-                args: vec![ValueId::new(1)],
-                effects: EffectMask::IO,
-            },
+            MirInstruction::call(
+                Some(ValueId::new(2)),
+                Callee::Extern("hako.analysis.decoded_utf8_byte_len_v0".to_string()),
+                vec![ValueId::new(1)],
+                EffectMask::IO,
+            ),
         ]);
+        function
+            .metadata
+            .extern_call_routes
+            .push(ExternCallRoute::new(
+                ExternCallRouteSite::new(block, 1),
+                ExternCallRouteKind::HakoAnalysisDecodedUtf8ByteLenV0,
+                "hako.analysis.decoded_utf8_byte_len_v0",
+                ValueId::new(1),
+                None,
+                ValueId::new(2),
+            ));
         let mut module = MirModule::new("decoded-utf8-byte-len".to_string());
         module.add_function(function);
         module
@@ -67,11 +76,7 @@ mod tests {
     fn only_reference_interpreter_supports_the_internal_byte_capability() {
         let module = module_with_capability();
         assert!(
-            crate::mir::backend_capability::enforce_mir_backend_supported(
-                &module,
-                "mir-interpreter"
-            )
-            .is_ok()
+            enforce_decoded_utf8_byte_len_backend_supported(&module, "mir-interpreter").is_ok()
         );
         for backend in [
             "ny-llvmc-exe",
@@ -84,8 +89,7 @@ mod tests {
             "wasm-v2",
         ] {
             let error =
-                crate::mir::backend_capability::enforce_mir_backend_supported(&module, backend)
-                    .unwrap_err();
+                enforce_decoded_utf8_byte_len_backend_supported(&module, backend).unwrap_err();
             assert!(error.contains(DECODED_UTF8_BYTE_LEN_BACKEND_UNSUPPORTED_TAG));
             assert!(error.contains(&format!("backend={backend}")));
         }

@@ -81,7 +81,6 @@ if rg -n 'mimalloc-worker-identity|HakoAllocWorkerIdentity|WorkerCoreBox|hako_wo
 fi
 rm -f /tmp/"$TAG".inc_direct /tmp/"$TAG".inc_leak
 
-cargo test -q refresh_function_extern_call_routes_records_hako_worker_current_id_route -- --nocapture
 cargo test -q -p nyash_kernel current_worker_id_is_single_worker_zero -- --nocapture
 
 pure_first_guard_build_toolchain

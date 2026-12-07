@@ -41,22 +41,21 @@ fn rematerializes_runtime_data_substring_for_phi_pred() {
 
     func.get_block_mut(BasicBlockId::new(1))
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(substring),
-            func: ValueId::new(u32::MAX),
-            callee: Some(Callee::Method {
+        .add_instruction(MirInstruction::call(
+            Some(substring),
+            Callee::Method {
                 box_name: "RuntimeDataBox".to_string(),
                 method: "substring".to_string(),
                 receiver: Some(text),
                 certainty: TypeCertainty::Union,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![text, start, end],
-            effects: EffectMask::READ,
-        });
+            },
+            vec![text, start, end],
+            EffectMask::READ,
+        ));
 
     // Dominating pure producers retain identity, including across a separate
-    // predecessor. Sibling-path substring below still requires rematerializing.
+    // predecessor. The sibling Call stays on its original path.
     let copied = func.next_value_id();
     let sum = func.next_value_id();
     let entry = func.get_block_mut(BasicBlockId::new(0)).unwrap();
@@ -70,27 +69,14 @@ fn rematerializes_runtime_data_substring_for_phi_pred() {
     }
     assert_eq!(func.get_block(BasicBlockId::new(2)).unwrap().instructions, original_pred);
 
-    let materialized = for_pred(&mut func, BasicBlockId::new(2), substring, "test", "phi").unwrap();
-    assert_ne!(materialized, substring);
-
-    let pred = func.get_block(BasicBlockId::new(2)).unwrap();
-    assert!(match pred.instructions.last() {
-        Some(MirInstruction::Call(call)) => {
-            call.dst == Some(materialized)
-                && matches!(&call.callee, Callee::Method { method, receiver: Some(receiver), .. }
-                    if method == "substring" && call.args.first() == Some(receiver))
-        }
-        Some(MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee:
-                Some(Callee::Method {
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            args,
-            ..
-        }) => *dst == materialized && method == "substring" && args.first() == Some(receiver),
-        _ => false,
-    });
+    let error = for_pred(&mut func, BasicBlockId::new(2), substring, "test", "phi")
+        .expect_err("a sibling Call must stay on its original path");
+    assert!(
+        error.contains("[ssa/phi_input/non_rematerializable]"),
+        "{error}"
+    );
+    assert_eq!(
+        func.get_block(BasicBlockId::new(2)).unwrap().instructions,
+        original_pred
+    );
 }

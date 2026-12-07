@@ -114,12 +114,7 @@ impl ProgramJsonEmitBodyState {
             MirInstruction::Compare { dst, op, lhs, rhs } => {
                 self.observe_freeze_compare(*dst, *op, *lhs, *rhs)
             }
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee: Some(Callee::Global(name)),
-                args,
-                ..
-            } => self.observe_global_call(&name.display_name(), *dst, args),
+
             MirInstruction::Branch { condition, .. } => {
                 let condition = self.resolve(*condition);
                 if !self.freeze_bool_values.contains(&condition) {
@@ -300,25 +295,7 @@ impl Stage1RawProgramJsonEmitBodyState {
                 self.null_sentinels.insert(*dst);
                 true
             }
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee: Some(Callee::Global(name)),
-                args,
-                ..
-            } if name.display_name() == "BuildBox.emit_program_json_v0/2" => {
-                if self.emit_result.is_some()
-                    || args.len() != 2
-                    || self.resolve(args[0]) != self.source_param
-                    || !self.null_sentinels.contains(&self.resolve(args[1]))
-                {
-                    return false;
-                }
-                let Some(dst) = dst else {
-                    return false;
-                };
-                self.emit_result = Some(*dst);
-                true
-            }
+
             MirInstruction::Return { value } => {
                 let Some(value) = value else {
                     return false;

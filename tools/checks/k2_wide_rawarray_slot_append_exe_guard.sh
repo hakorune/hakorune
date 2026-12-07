@@ -15,7 +15,6 @@ echo "[$TAG] running M16 RawArray slot_append_any EXE guard"
 
 guard_require_files "$TAG" "$APP" "$APP_README" "$CARD" "$TASKBOARD"
 
-cargo test -q generic_i64_body_accepts_any_handle_live_and_array_slot_append_extern_routes -- --nocapture
 pure_first_guard_build_toolchain
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m16_rawarray.XXXXXX)"

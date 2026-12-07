@@ -192,7 +192,7 @@ fn check_bare_builtin_rejection_before_publication(
         .blocks
         .values()
         .flat_map(|block| block.all_instructions())
-        .filter(|instruction| matches!(instruction, MirInstruction::LegacyCallV0 { .. }))
+        .filter(|instruction| matches!(instruction, MirInstruction::Call(_)))
         .collect::<Vec<_>>();
     assert!(calls.is_empty());
 }
@@ -245,7 +245,7 @@ fn cataloged_print_rejection_does_not_descend_or_publish() {
         .blocks
         .values()
         .flat_map(|block| block.all_instructions())
-        .filter(|instruction| matches!(instruction, MirInstruction::LegacyCallV0 { .. }))
+        .filter(|instruction| matches!(instruction, MirInstruction::Call(_)))
         .collect::<Vec<_>>();
     assert!(calls.is_empty());
 }
@@ -297,7 +297,7 @@ fn installed_gc_rejection_does_not_descend_or_publish() {
             .blocks
             .values()
             .flat_map(|block| block.all_instructions())
-            .filter(|instruction| matches!(instruction, MirInstruction::LegacyCallV0 { .. }))
+            .filter(|instruction| matches!(instruction, MirInstruction::Call(_)))
             .collect::<Vec<_>>();
         assert!(calls.is_empty());
     }

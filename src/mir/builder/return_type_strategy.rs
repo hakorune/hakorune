@@ -166,31 +166,7 @@ fn resolve_known_return_definition_type(
                         return Some(ty);
                     }
                 }
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    callee:
-                        Some(crate::mir::Callee::Method {
-                            receiver: Some(receiver),
-                            method,
-                            ..
-                        }),
-                    ..
-                } if *dst == return_value => {
-                    if let Some(ty) =
-                        resolve_known_instance_method_return_type(value_types.get(receiver), method)
-                    {
-                        return Some(ty);
-                    }
-                }
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    callee: Some(callee),
-                    ..
-                } if *dst == return_value => {
-                    if let Some(ty) = resolve_known_callee_return_type(callee) {
-                        return Some(ty);
-                    }
-                }
+
                 MirInstruction::TypeOp { dst, op, ty, .. } if *dst == return_value => {
                     return Some(resolve_known_typeop_return_type(op, ty));
                 }

@@ -1,5 +1,15 @@
 use super::CallableResultCatalogErrorV1;
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
+use crate::mir::resolved_semantics::SourceStmtSiteV1;
+use std::{collections::BTreeMap, sync::Arc};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NullableTextExitV1 {
+    Text,
+    Null,
+}
+
+pub(crate) type NullableTextExitsV1 = Arc<BTreeMap<SourceStmtSiteV1, NullableTextExitV1>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CallableResultUnavailableReasonV1 {
@@ -62,6 +72,7 @@ pub(crate) enum VerifiedCallableResultRepresentationV1 {
 pub(crate) enum VerifiedCallableResultDispositionV1 {
     ExactI64 { required_i64_arguments: Box<[u32]> },
     ExactString,
+    NullableText(NullableTextExitsV1),
     ExactBool { required_i64_arguments: Box<[u32]> },
     ExactNominalBox { nullable: bool, box_name: String, required_i64_arguments: Box<[u32]> },
     Unavailable(CallableResultUnavailableReasonV1),
@@ -109,6 +120,7 @@ impl VerifiedCallableResultDispositionV1 {
                 required_i64_arguments,
             } => Some(required_i64_arguments),
             Self::ExactString
+            | Self::NullableText(_)
             | Self::ExactNominalBox { .. }
             | Self::Unavailable(_) => None,
         }
@@ -125,6 +137,7 @@ impl VerifiedCallableResultDispositionV1 {
             Self::ExactI64 { .. } => Some(VerifiedCallableResultRepresentationV1::ExactI64),
             Self::ExactBool { .. } => Some(VerifiedCallableResultRepresentationV1::ExactBool),
             Self::ExactString => Some(VerifiedCallableResultRepresentationV1::ExactString),
+            Self::NullableText(_) => Some(VerifiedCallableResultRepresentationV1::NullableText),
             Self::ExactNominalBox { box_name, nullable, .. } => {
                 Some(VerifiedCallableResultRepresentationV1::ExactNominalBox {
                     box_name: box_name.clone(),

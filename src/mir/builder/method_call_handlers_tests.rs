@@ -88,7 +88,7 @@ fn prepared_me_standard_unified_is_effect_free_until_execute() {
             .flat_map(|block| &block.instructions)
             .any(|instruction| match instruction {
                 crate::mir::MirInstruction::Call(call) => call.dst == Some(result),
-                crate::mir::MirInstruction::LegacyCallV0 { dst, .. } => *dst == Some(result),
+
                 _ => false,
             }));
     })

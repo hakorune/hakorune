@@ -200,9 +200,6 @@ fn static_current_owner_target_is_taken_before_header_and_arguments() {
 
         assert!(error.contains("static-target-only/source-arity"));
         assert!(port.lowered.is_empty(), "no argument may be lowered first");
-        assert!(instructions(&builder)
-            .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
     });
 }
 
@@ -229,9 +226,7 @@ fn static_current_owner_lowers_source_arguments_once_without_receiver_prefix() {
                 {
                     Some((call.dst, call.args))
                 }
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst), callee: Some(Callee::Global(target)), args, ..
-                } if target.display_name() == "Helpers.target/2" => Some((Some(dst), args)),
+
                 _ => None,
             })
             .expect("static current-owner bridge must emit a typed global call");
@@ -306,9 +301,6 @@ fn static_current_owner_argument_failure_does_not_emit_retry_or_fallback() {
 
         assert_eq!(error, "argument-failure-1");
         assert_eq!(port.lowered, [0, 1]);
-        assert!(instructions(&builder)
-            .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
     });
 }
 

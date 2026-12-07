@@ -183,51 +183,7 @@ fn storage_from_origin_instruction(
             return_storage_memo,
             return_def_map_memo,
         ),
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
-            ..
-        } => storage_for_global_return(
-            module,
-            &name.display_name(),
-            inferred,
-            field_box_origins,
-            param_storages,
-            collection_element_storages,
-            visiting_globals,
-            visiting_values,
-            storage_memo,
-            return_storage_memo,
-            return_def_map_memo,
-        ),
-        MirInstruction::LegacyCallV0 {
-            callee: Some(callee @ Callee::Method { .. }),
-            args,
-            ..
-        } => collection_element_storage_for_get(
-            function,
-            def_map,
-            callee,
-            args,
-            collection_element_storages,
-        )
-        .or_else(|| {
-            storage_for_method_return(
-                module,
-                function,
-                def_map,
-                callee,
-                args.len(),
-                inferred,
-                field_box_origins,
-                param_storages,
-                collection_element_storages,
-                visiting_globals,
-                visiting_values,
-                storage_memo,
-                return_storage_memo,
-                return_def_map_memo,
-            )
-        }),
+
         MirInstruction::Phi {
             inputs, type_hint, ..
         } => storage_for_phi_type_facts(function, origin, type_hint.as_ref()).or_else(|| {

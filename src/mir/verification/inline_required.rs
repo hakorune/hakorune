@@ -274,15 +274,12 @@ mod tests {
     fn mir_verifier_runs_required_inline_check() {
         let function = function_with_runes(
             required_inline_runes(),
-            vec![MirInstruction::LegacyCallV0 {
-                dst: None,
-                func: ValueId::new(1),
-                callee: Some(Callee::Global(crate::mir::test_global_target(
-                    "Main.helper/0".to_string(),
-                ))),
-                args: vec![],
-                effects: EffectMask::PURE,
-            }],
+            vec![MirInstruction::call(
+                None,
+                Callee::Global(crate::mir::test_global_target("Main.helper/0".to_string())),
+                vec![],
+                EffectMask::PURE,
+            )],
         );
 
         let errors = crate::mir::verification::MirVerifier::new()
@@ -291,8 +288,11 @@ mod tests {
 
         assert!(errors.iter().any(|error| matches!(
             error,
-            VerificationError::InlinePlanViolation { tag, .. }
-                if tag == "unsupported-call"
+            VerificationError::InlinePlanViolation {
+                tag, block: Some(block), instruction_index: Some(0), reason, ..
+            } if tag == "required-not-verified"
+                && *block == function.entry_block
+                && reason.contains("op=Call")
         )));
     }
 
@@ -300,19 +300,22 @@ mod tests {
     fn required_inline_rejects_nested_call() {
         let function = function_with_runes(
             required_inline_runes(),
-            vec![MirInstruction::LegacyCallV0 {
-                dst: None,
-                func: ValueId::new(1),
-                callee: Some(Callee::Global(crate::mir::test_global_target(
-                    "Main.helper/0".to_string(),
-                ))),
-                args: vec![],
-                effects: EffectMask::PURE,
-            }],
+            vec![MirInstruction::call(
+                None,
+                Callee::Global(crate::mir::test_global_target("Main.helper/0".to_string())),
+                vec![],
+                EffectMask::PURE,
+            )],
         );
 
         let text = error_text(&function);
-        assert!(text.contains("[inline-plan/unsupported-call]"));
+        assert!(
+            text.lines().any(|line| {
+                line.contains("[inline-plan/required-not-verified]")
+                    && line.contains("inst=0 op=Call")
+            }),
+            "{text}"
+        );
         assert!(!function.metadata.inline_plans[0].verified);
     }
 }

@@ -306,6 +306,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
 impl PreparedNormalCallableSemanticPackageInstallV1<'_> {
     pub(crate) fn commit(self) -> InstalledNormalCallableSemanticPackageV1 {
         let VerifiedNormalCallableSemanticPackageV1 {
+            original_static_call_results: _,
             #[cfg(test)]
                 source_static_claims_for_test: _,
             root_execution,

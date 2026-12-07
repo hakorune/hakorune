@@ -293,6 +293,8 @@ impl OwnedCallableParameterContractDeclarationV1 {
 /// parameter catalog, Dynamic candidate, or private batch slot.
 #[derive(Debug)]
 pub(crate) struct VerifiedNormalCallableSemanticPackageV1 {
+    pub(super) original_static_call_results:
+        Rc<super::qualified_static_call_claim::OriginalStaticCallResultRowsV1>,
     #[cfg(test)]
     pub(super) source_static_claims_for_test:
         super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1,

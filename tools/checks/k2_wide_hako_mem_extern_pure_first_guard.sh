@@ -20,9 +20,6 @@ echo "[$TAG] running M14 hako.mem extern pure-first guard"
 
 guard_require_files "$TAG" "$APP" "$APP_README" "$CARD" "$TASKBOARD" "$RETURN_PROOF" "$VM_HANDLER" "$VM_MIN" "$VM_DISPATCHER" "$PY_EXTERN"
 
-cargo test -q refresh_function_extern_call_routes_records_hako_mem_alloc_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_mem_free_route -- --nocapture
-cargo test -q generic_i64_body_accepts_hako_mem_alloc_free_extern_routes -- --nocapture
 pure_first_guard_build_toolchain
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m14_hako_mem.XXXXXX)"

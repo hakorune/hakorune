@@ -92,53 +92,7 @@ fn generic_string_void_sentinel_instruction_may_apply(
         } => true,
         MirInstruction::NewBox { target: crate::mir::ConstructionTarget::Named(box_type), .. } if box_type == "StringBox" => true,
         MirInstruction::Return { value: None } => true,
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Extern(name)),
-            args,
-            ..
-        } if matches!(
-            classify_extern_call_route(name, args.len()),
-            Some(
-                ExternCallRouteKind::EnvGet
-                    | ExternCallRouteKind::Stage1EmitProgramJson
-                    | ExternCallRouteKind::Stage1EmitMirFromSource
-                    | ExternCallRouteKind::Stage1EmitMirFromProgramJson
-                    | ExternCallRouteKind::HostBridgeExternInvoke
-            )
-        ) =>
-        {
-            true
-        }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method {
-                box_name, method, ..
-            }),
-            ..
-        } if matches!(box_name.as_str(), "RuntimeDataBox" | "StringBox")
-            && method == "substring" =>
-        {
-            true
-        }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
-            args,
-            ..
-        } if is_hostbridge_extern_invoke_symbol(&name.display_name(), args.len()) => true,
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
-            ..
-        } if !supported_backend_global(&name.display_name()) => lookup_global_call_target(&name.display_name(), targets)
-            .map(|target| {
-                matches!(
-                    target.return_contract(),
-                    Some(
-                        GlobalCallReturnContract::StringHandle
-                            | GlobalCallReturnContract::StringHandleOrNull
-                            | GlobalCallReturnContract::VoidSentinelI64Zero
-                    ) | None
-                )
-            })
-            .unwrap_or(true),
+
         _ => false,
     }
 }
@@ -173,47 +127,7 @@ fn seed_generic_string_return_corridor_values(
 ) {
     for block in function.blocks.values() {
         for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            let MirInstruction::LegacyCallV0 {
-                dst: Some(dst),
-                callee:
-                    Some(Callee::Method {
-                        receiver: Some(receiver),
-                        ..
-                    }),
-                args,
-                ..
-            } = instruction
-            else {
-                continue;
-            };
-            let Some(fact) = function.metadata.string_corridor_facts.get(dst) else {
-                continue;
-            };
-            match fact.op {
-                StringCorridorOp::StrLen if args.is_empty() => {
-                    set_generic_string_return_string_handle_value_class(values, *receiver, changed);
-                    set_generic_string_return_value_class(
-                        values,
-                        *dst,
-                        GenericStringReturnValueClass::Other,
-                        changed,
-                    );
-                }
-                StringCorridorOp::StrSlice if matches!(args.len(), 1 | 2) => {
-                    set_generic_string_return_string_handle_value_class(values, *receiver, changed);
-                    for arg in args {
-                        set_generic_string_return_value_class(
-                            values,
-                            *arg,
-                            GenericStringReturnValueClass::Other,
-                            changed,
-                        );
-                    }
-                    set_generic_string_return_string_handle_value_class(values, *dst, changed);
-                }
-                StringCorridorOp::FreezeStr => {}
-                _ => {}
-            }
+            continue;
         }
     }
 }
@@ -454,115 +368,7 @@ fn refine_generic_string_return_value_class(
                 changed,
             );
         }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(Callee::Extern(name)),
-            args,
-            ..
-        } if matches!(
-            classify_extern_call_route(name, args.len()),
-            Some(
-                ExternCallRouteKind::EnvGet
-                    | ExternCallRouteKind::Stage1EmitProgramJson
-                    | ExternCallRouteKind::Stage1EmitMirFromSource
-                    | ExternCallRouteKind::Stage1EmitMirFromProgramJson
-            )
-        ) =>
-        {
-            if let Some(dst) = dst {
-                set_generic_string_return_value_class(
-                    values,
-                    *dst,
-                    GenericStringReturnValueClass::String,
-                    changed,
-                );
-            }
-        }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(Callee::Extern(name)),
-            args,
-            ..
-        } if classify_extern_call_route(name, args.len())
-            == Some(ExternCallRouteKind::HostBridgeExternInvoke) =>
-        {
-            if let Some(dst) = dst {
-                set_generic_string_return_value_class(
-                    values,
-                    *dst,
-                    GenericStringReturnValueClass::String,
-                    changed,
-                );
-            }
-        }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee:
-                Some(Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            args,
-            ..
-        } => {
-            if let Some(dst) = dst {
-                let receiver_class = generic_string_return_value_class(values, *receiver);
-                if generic_string_return_accepts_substring_method(
-                    box_name,
-                    method,
-                    args,
-                    receiver_class,
-                    values,
-                ) {
-                    set_generic_string_return_value_class(
-                        values,
-                        *dst,
-                        GenericStringReturnValueClass::String,
-                        changed,
-                    );
-                }
-            }
-        }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(Callee::Global(name)),
-            args,
-            ..
-        } => {
-            let name = name.display_name();
-            let class = if is_hostbridge_extern_invoke_symbol(&name, args.len()) {
-                GenericStringReturnValueClass::String
-            } else {
-                lookup_global_call_target(&name, targets)
-                    .map(|target| match target.return_contract() {
-                        Some(GlobalCallReturnContract::StringHandle) => {
-                            GenericStringReturnValueClass::String
-                        }
-                        Some(
-                            GlobalCallReturnContract::ArrayHandle
-                            | GlobalCallReturnContract::MapHandle
-                            | GlobalCallReturnContract::ObjectHandle,
-                        ) => GenericStringReturnValueClass::Object,
-                        Some(GlobalCallReturnContract::StringHandleOrNull) => {
-                            GenericStringReturnValueClass::StringOrVoid
-                        }
-                        Some(GlobalCallReturnContract::VoidSentinelI64Zero) => {
-                            GenericStringReturnValueClass::Void
-                        }
-                        Some(
-                            GlobalCallReturnContract::ScalarI64
-                            | GlobalCallReturnContract::MixedRuntimeI64OrHandle,
-                        ) => GenericStringReturnValueClass::Other,
-                        None => GenericStringReturnValueClass::Unknown,
-                    })
-                    .unwrap_or(GenericStringReturnValueClass::Unknown)
-            };
-            if let Some(dst) = dst {
-                set_generic_string_return_value_class(values, *dst, class, changed);
-            }
-        }
+
         _ => {}
     }
 }
@@ -594,29 +400,6 @@ fn refine_generic_string_return_blocker(
     changed: &mut bool,
 ) {
     match instruction {
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Global(name)),
-            ..
-        } if !supported_backend_global(&name.display_name()) => {
-            let name = name.display_name();
-            let blocker = match lookup_global_call_target(&name, targets) {
-                Some(target)
-                    if target.shape() == GlobalCallTargetShape::Unknown
-                        && target.return_contract().is_none() =>
-                {
-                    Some(propagated_unknown_global_target_blocker(&name, target))
-                }
-                Some(_) => None,
-                None => Some(GlobalCallShapeBlocker {
-                    symbol: crate::mir::naming::normalize_static_global_name(&name),
-                    reason: Some(GlobalCallTargetShapeReason::GenericStringGlobalTargetMissing),
-                }),
-            };
-            if let Some(blocker) = blocker {
-                set_generic_string_return_blocker(blockers, *dst, blocker, changed);
-            }
-        }
         MirInstruction::Copy { dst, src } => {
             if let Some(blocker) = blockers.get(src).cloned() {
                 set_generic_string_return_blocker(blockers, *dst, blocker, changed);

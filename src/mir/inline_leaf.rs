@@ -258,41 +258,6 @@ fn classify_unsupported_instruction(
     inst: &MirInstruction,
 ) -> InlineLeafViolation {
     match inst {
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
-            ..
-        } if name.display_name() == function.signature.name => InlineLeafViolation::instruction(
-            "recursive-cycle",
-            function,
-            block,
-            instruction_index,
-            inst,
-            "self-recursive call is unsupported for required inline",
-        ),
-        MirInstruction::LegacyCallV0 { callee: None, .. }
-        | MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method { .. }),
-            ..
-        }
-        | MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Closure { .. }),
-            ..
-        } => InlineLeafViolation::instruction(
-            "dynamic-dispatch",
-            function,
-            block,
-            instruction_index,
-            inst,
-            "dynamic call is unsupported for required inline",
-        ),
-        MirInstruction::LegacyCallV0 { .. } => InlineLeafViolation::instruction(
-            "unsupported-call",
-            function,
-            block,
-            instruction_index,
-            inst,
-            "nested call is unsupported in the first required inline row",
-        ),
         _ => InlineLeafViolation::instruction(
             "required-not-verified",
             function,

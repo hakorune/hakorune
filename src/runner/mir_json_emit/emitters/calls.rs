@@ -12,14 +12,12 @@ use super::calls_compat_v0::emit_call_compat_v0;
 /// `calls_compat_v0` (R6-S0 boundary S0-B).
 pub(crate) fn emit_call(
     dst: &Option<ValueId>,
-    func: &ValueId,
-    callee: Option<&Callee>,
+    callee: &Callee,
     args: &[ValueId],
     effects: &EffectMask,
     profile: JsonEgressProfile,
 ) -> Option<serde_json::Value> {
     if profile.is_canonical_v1() {
-        let callee = callee?;
         let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
         let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
         return Some(emit_unified_mir_call(
@@ -30,7 +28,7 @@ pub(crate) fn emit_call(
         ));
     }
 
-    emit_call_compat_v0(dst, func, callee, args, effects, profile)
+    emit_call_compat_v0(dst, callee, args, effects, profile)
 }
 
 pub(crate) fn emit_new_box(dst: &ValueId, box_type: &str, args: &[ValueId]) -> serde_json::Value {
@@ -77,10 +75,7 @@ mod tests {
     fn v0_typed_global_call_ignores_stale_numeric_func_decoration() {
         let v = emit_call(
             &Some(ValueId::new(3)),
-            &ValueId::new(99),
-            Some(&Callee::Global(crate::mir::test_global_target(
-                "my_func/0".to_string(),
-            ))),
+            &Callee::Global(crate::mir::test_global_target("my_func/0".to_string())),
             &[ValueId::new(1)],
             &EffectMask::PURE,
             compatibility_v0(false),
@@ -118,8 +113,7 @@ mod tests {
         for callee in typed {
             let v = emit_call(
                 &Some(ValueId::new(3)),
-                &ValueId::new(99),
-                Some(&callee),
+                &callee,
                 &[ValueId::new(1)],
                 &EffectMask::PURE,
                 compatibility_v0(false),
@@ -136,8 +130,7 @@ mod tests {
 
         let extern_call = emit_call(
             &None,
-            &ValueId::new(99),
-            Some(&Callee::Extern("env.worker.run".to_string())),
+            &Callee::Extern("env.worker.run".to_string()),
             &[ValueId::new(1)],
             &EffectMask::IO,
             compatibility_v0(false),
@@ -152,55 +145,28 @@ mod tests {
 
     #[test]
     fn v0_value_call_wire_is_identical_across_typed_and_legacy_carriers() {
-        let typed = emit_call(
+        let value = emit_call(
             &Some(ValueId::new(3)),
-            &ValueId::INVALID,
-            Some(&Callee::Value(ValueId::new(7))),
+            &Callee::Value(ValueId::new(7)),
             &[ValueId::new(1)],
             &EffectMask::IO,
             compatibility_v0(false),
         )
         .expect("typed Value call must emit");
-        let legacy = emit_call(
-            &Some(ValueId::new(3)),
-            &ValueId::new(7),
-            Some(&Callee::Value(ValueId::new(7))),
-            &[ValueId::new(1)],
-            &EffectMask::IO,
-            compatibility_v0(false),
-        )
-        .expect("legacy-carried Value call must emit");
         assert_eq!(
-            serde_json::to_string(&typed).expect("typed wire serializes"),
-            serde_json::to_string(&legacy).expect("legacy wire serializes"),
+            value,
+            serde_json::json!({
+                "op": "call", "dst": 3, "args": [1],
+                "callee": { "type": "Value", "value": 7 }
+            })
         );
-    }
-
-    #[test]
-    fn v0_legacy_call_preserves_explicit_numeric_func_decoration() {
-        let v = emit_call(
-            &None,
-            &ValueId::new(99),
-            None,
-            &[ValueId::new(1)],
-            &EffectMask::PURE,
-            compatibility_v0(false),
-        )
-        .expect("must emit legacy call");
-
-        assert_eq!(v.get("op").and_then(|x| x.as_str()), Some("call"));
-        assert_eq!(v.get("func").and_then(|x| x.as_u64()), Some(99));
-        assert!(v.get("callee").is_none());
     }
 
     #[test]
     fn v0_print_global_maps_to_externcall() {
         let v = emit_call(
             &None,
-            &ValueId::INVALID,
-            Some(&Callee::Global(crate::mir::test_global_target(
-                "print".to_string(),
-            ))),
+            &Callee::Global(crate::mir::test_global_target("print".to_string())),
             &[ValueId::new(7)],
             &EffectMask::IO,
             compatibility_v0(false),
@@ -218,14 +184,13 @@ mod tests {
     fn compatibility_profile_methodize_projects_method_as_mir_call() {
         let v = emit_call(
             &Some(ValueId::new(9)),
-            &ValueId::INVALID,
-            Some(&Callee::Method {
+            &Callee::Method {
                 box_name: "FileBox".to_string(),
                 method: "open".to_string(),
                 receiver: Some(ValueId::new(1)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
+            },
             &[ValueId::new(2), ValueId::new(3)],
             &EffectMask::IO,
             compatibility_v0(true),
@@ -244,14 +209,13 @@ mod tests {
     fn canonical_profile_defaults_to_mir_call_for_method() {
         let v = emit_call(
             &Some(ValueId::new(9)),
-            &ValueId::INVALID,
-            Some(&Callee::Method {
+            &Callee::Method {
                 box_name: "FileBox".to_string(),
                 method: "open".to_string(),
                 receiver: Some(ValueId::new(1)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
+            },
             &[ValueId::new(2), ValueId::new(3)],
             &EffectMask::IO,
             JsonEgressProfile::CanonicalV1,
@@ -269,14 +233,13 @@ mod tests {
     fn compatibility_profile_without_methodize_keeps_boxcall() {
         let v = emit_call(
             &Some(ValueId::new(9)),
-            &ValueId::INVALID,
-            Some(&Callee::Method {
+            &Callee::Method {
                 box_name: "FileBox".to_string(),
                 method: "open".to_string(),
                 receiver: Some(ValueId::new(1)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
+            },
             &[ValueId::new(2), ValueId::new(3)],
             &EffectMask::IO,
             compatibility_v0(false),
@@ -284,28 +247,6 @@ mod tests {
         .expect("must emit call");
 
         assert_eq!(v.get("op").and_then(|x| x.as_str()), Some("boxcall"));
-    }
-
-    #[test]
-    fn method_none_keeps_legacy_receiver_func_until_r6() {
-        let v = emit_call(
-            &None,
-            &ValueId::new(12),
-            Some(&Callee::Method {
-                box_name: "FileBox".to_string(),
-                method: "open".to_string(),
-                receiver: None,
-                certainty: TypeCertainty::Known,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            &[ValueId::new(2)],
-            &EffectMask::IO,
-            compatibility_v0(false),
-        )
-        .expect("must emit compatibility method call");
-
-        assert_eq!(v.get("op").and_then(|x| x.as_str()), Some("boxcall"));
-        assert_eq!(v.get("box").and_then(|x| x.as_u64()), Some(12));
     }
 
     #[test]

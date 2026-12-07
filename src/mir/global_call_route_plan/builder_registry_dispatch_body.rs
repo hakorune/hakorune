@@ -86,25 +86,7 @@ impl BuilderRegistryDispatchFacts {
             MirInstruction::Compare { op, .. } if matches!(op, CompareOp::Eq | CompareOp::Ne) => {
                 self.string_compares += 1;
             }
-            MirInstruction::LegacyCallV0 {
-                callee:
-                    Some(Callee::Method {
-                        box_name, method, ..
-                    }),
-                ..
-            } => match (box_name.as_str(), method.as_str()) {
-                ("ArrayBox" | "RuntimeDataBox", "length") => self.array_lengths += 1,
-                ("ArrayBox" | "RuntimeDataBox", "get") => self.array_gets += 1,
-                ("ArrayBox" | "RuntimeDataBox", "push") => self.array_pushes += 1,
-                _ => {}
-            },
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Global(name)),
-                args,
-                ..
-            } if args.len() == 1 && name.display_name().ends_with(".try_lower/1") => {
-                self.try_lower_calls += 1;
-            }
+
             MirInstruction::Return { value: Some(_), .. } => self.returns_value = true,
             _ => {}
         }

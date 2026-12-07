@@ -171,9 +171,7 @@ impl MirInterpreter {
                     MirInstruction::RefNew { dst, box_val } => {
                         self.handle_ref_new(*dst, *box_val)?
                     }
-                    MirInstruction::LegacyCallV0 { callee, .. } => {
-                        self.reject_legacy_call(callee.as_ref())?
-                    }
+
                     _ => self.execute_instruction(inst)?,
                 }
             }

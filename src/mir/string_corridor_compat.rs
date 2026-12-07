@@ -21,24 +21,6 @@ pub(crate) fn infer_compat_fact_from_instruction(
     inst: &MirInstruction,
 ) -> Option<(ValueId, StringCorridorFact)> {
     match inst {
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Method {
-                box_name, method, ..
-            }),
-            args,
-            ..
-        } => infer_compat_from_method(box_name, method, args.len()).map(|fact| (*dst, fact)),
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Global(name)),
-            ..
-        } => infer_compat_from_global(&name.display_name()).map(|fact| (*dst, fact)),
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Extern(name)),
-            ..
-        } => infer_compat_from_runtime_export(name).map(|fact| (*dst, fact)),
         _ => None,
     }
 }

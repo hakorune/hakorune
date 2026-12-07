@@ -70,19 +70,7 @@ pub(super) fn map_storage_receiver_value(
     let Some(block) = function.blocks.get(&route.block()) else {
         return route.receiver_value();
     };
-    let Some(MirInstruction::LegacyCallV0 { args, .. }) =
-        block.instructions.get(route.instruction_index())
-    else {
-        return route.receiver_value();
-    };
-    let Some(first) = args.first().copied() else {
-        return route.receiver_value();
-    };
-    if first == route.receiver_value() || Some(first) == route.key_value() {
-        route.receiver_value()
-    } else {
-        first
-    }
+    return route.receiver_value();
 }
 
 pub(super) fn set_route_key_value_operands(
@@ -90,18 +78,5 @@ pub(super) fn set_route_key_value_operands(
     route: &GenericMethodRoute,
 ) -> Option<(ValueId, ValueId)> {
     let block = function.blocks.get(&route.block())?;
-    let MirInstruction::LegacyCallV0 { args, .. } =
-        block.instructions.get(route.instruction_index())?
-    else {
-        return None;
-    };
-    let first = args.first().copied()?;
-    let offset = if first == route.receiver_value() || Some(first) != route.key_value() {
-        1
-    } else {
-        0
-    };
-    let key = args.get(offset).copied()?;
-    let value = args.get(offset + 1).copied()?;
-    Some((key, value))
+    return None;
 }

@@ -1,34 +1,7 @@
-use crate::mir::{Callee, MirInstruction};
-
-/// Reject codes for legacy call-site shapes that must not cross backend boundaries.
-///
-/// RCL-3 contract:
-/// - `Call { callee: None }` is rejected.
-/// NCL-0 contract:
-/// - `Call { callee: Some(Callee::Closure{..}), dst=Some(_), args=[] }` is rejected as
-///   `call-closure-not-canonical` (must be canonicalized to `NewClosure` first).
-/// NCL-2 contract:
-/// - other closure-call shapes are rejected with shape-specific reason codes.
-pub fn legacy_callsite_reject_code(inst: &MirInstruction) -> Option<&'static str> {
-    match inst {
-        MirInstruction::LegacyCallV0 { callee: None, .. } => Some("call-missing-callee"),
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(Callee::Closure { .. }),
-            args,
-            ..
-        } => Some(crate::mir::ssot::closure_call::closure_call_reject_code(
-            crate::mir::ssot::closure_call::classify_closure_call_shape(*dst, args),
-        )),
-        _ => None,
-    }
-}
+use crate::mir::MirInstruction;
 
 /// Allowlist for MIR -> JSON instruction emission (non-terminator payload).
 pub fn is_supported_mir_json_instruction(inst: &MirInstruction) -> bool {
-    if legacy_callsite_reject_code(inst).is_some() {
-        return false;
-    }
     if let MirInstruction::MemOp { kind, .. } = inst {
         return crate::mir::contracts::fastmem_ops::is_supported_memop_kind(
             crate::mir::contracts::fastmem_ops::FastMemBackend::MirJson,
@@ -66,7 +39,6 @@ pub fn is_supported_mir_json_instruction(inst: &MirInstruction) -> bool {
             | MirInstruction::VariantTag { .. }
             | MirInstruction::VariantProject { .. }
             | MirInstruction::Call(_)
-            | MirInstruction::LegacyCallV0 { .. }
             | MirInstruction::NewBox { .. }
             | MirInstruction::NewClosure { .. }
             | MirInstruction::Branch { .. }
@@ -103,9 +75,6 @@ pub fn is_supported_mir_json_terminator(inst: &MirInstruction) -> bool {
 
 /// Allowlist for MIR interpreter dispatch.
 pub fn is_supported_vm_instruction(inst: &MirInstruction) -> bool {
-    if legacy_callsite_reject_code(inst).is_some() {
-        return false;
-    }
     matches!(
         inst,
         MirInstruction::Const { .. }
@@ -132,7 +101,6 @@ pub fn is_supported_vm_instruction(inst: &MirInstruction) -> bool {
             | MirInstruction::Load { .. }
             | MirInstruction::Store { .. }
             | MirInstruction::Call(_)
-            | MirInstruction::LegacyCallV0 { .. }
             | MirInstruction::Debug { .. }
             | MirInstruction::Select { .. }
             | MirInstruction::WeakRef { .. }

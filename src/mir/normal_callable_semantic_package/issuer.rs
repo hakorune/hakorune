@@ -616,6 +616,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         .map_err(|error| NormalCallableSemanticPackageIssueV1::OrdinaryNew { _error: error })?;
 
     Ok(VerifiedNormalCallableSemanticPackageV1 {
+        original_static_call_results: static_claim_index.retained_result_rows_v1(),
         #[cfg(test)]
         source_static_claims_for_test: static_claim_index,
         root_execution: super::model::NormalRootExecutionPackageStateV1::Prepared(root_execution),

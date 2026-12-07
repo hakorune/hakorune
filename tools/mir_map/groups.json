@@ -877,8 +877,6 @@
   "src/mir/builder/ssa/phi_input_materializer.rs": "builder/ssa/phi_input_materializer/",
   "src/mir/builder/ssa/phi_input_materializer/edge_rematerialization.rs": "builder/ssa/phi_input_materializer/",
   "src/mir/builder/ssa/phi_input_materializer/edge_rematerialization_tests.rs": "builder/ssa/phi_input_materializer/",
-  "src/mir/builder/ssa/phi_input_materializer/edge_verifier.rs": "builder/ssa/phi_input_materializer/",
-  "src/mir/builder/ssa/phi_input_materializer/edge_verifier_p0_tests.rs": "builder/ssa/phi_input_materializer/",
   "src/mir/builder/ssa/phi_input_materializer/function_repair.rs": "builder/ssa/phi_input_materializer/",
   "src/mir/builder/ssa/phi_input_materializer/function_repair_tests.rs": "builder/ssa/phi_input_materializer/",
   "src/mir/builder/ssa/phi_input_materializer/test_support.rs": "builder/ssa/phi_input_materializer/",

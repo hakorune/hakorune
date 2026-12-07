@@ -9,7 +9,7 @@ use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 
 use super::{
-    VerifiedCallableResultCallSiteV1, VerifiedCallableResultRepresentationV1,
+    VerifiedCallableResultRepresentationV1,
     VerifiedStaticExactI64RequirementV1,
 };
 
@@ -150,11 +150,11 @@ impl VerifiedStaticCallResultPublicationHandoffV1 {
         )))
     }
 
-    pub(super) fn from_general_call_result(
+    pub(super) fn from_general_call_result<Target: std::borrow::Borrow<crate::mir::source_call_target::VerifiedSourceStaticCallTargetV1>>(
         catalog_identity: usize,
         caller: &CanonicalSameModuleCallableKeyV1,
         site: &SourceExprSiteV1,
-        result: &VerifiedCallableResultCallSiteV1<'_>,
+        result: &super::call_row::CallableResultCallSiteV1<Target>,
     ) -> Option<Self> {
         let target = result.static_target_key()?;
         let (_, required_callee_i64_arguments) = result.same_module_static_evidence()?;

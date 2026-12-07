@@ -708,10 +708,14 @@ fn original_carrier_inputs_v1(
                     && sum.alternatives().contains(&Class::Text)
                     && sum.alternatives().contains(&Class::Null)
             });
-            has_nullable_text_sum && inventory.static_observations().get(&owned)
+            inventory.static_observations().get(&owned)
                 .and_then(|row| row.as_ref().ok()).is_some_and(|call| {
                     use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1 as Result;
-                    matches!(call.source_result(), Result::Unavailable(_))
+                    match call.source_result() {
+                        Result::NullableText(_) => true,
+                        Result::Unavailable(_) => has_nullable_text_sum,
+                        _ => false,
+                    }
                 })
         };
         let origin = flow.alias_origin_with_expression_boundary(

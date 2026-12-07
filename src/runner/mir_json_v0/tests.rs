@@ -250,8 +250,7 @@ fn intrinsic_target_cannot_reenter_legacy_named_wire() {
 #[test]
 fn boxcall_mints_canonical_method_call_carrier() {
     // R6-S5: the `boxcall` wire spelling stays accepted, but the parsed row
-    // must be the canonical carrier — the parser no longer mints
-    // LegacyCallV0 for any instruction.
+    // must be the canonical Call carrier.
     let json = single_block_json(
         r#"{"op":"boxcall","box":1,"box_name":"StringBox","method":"concat","args":[7,8],"dst":9}"#,
     );
@@ -261,13 +260,6 @@ fn boxcall_mints_canonical_method_call_carrier() {
         .unwrap()
         .get_block(BasicBlockId::new(0))
         .unwrap();
-    assert!(
-        !block
-            .instructions
-            .iter()
-            .any(|i| matches!(i, MirInstruction::LegacyCallV0 { .. })),
-        "parser must not mint LegacyCallV0"
-    );
     let MirInstruction::Call(call) = &block.instructions[0] else {
         panic!("boxcall must mint canonical Call, got {:?}", block.instructions[0]);
     };

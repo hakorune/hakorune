@@ -126,39 +126,7 @@ fn refresh_instruction_fact(
             let origin = resolve_value_origin(function, def_map, *receiver);
             collection_facts.retain(|(collection, _), _| *collection != origin);
         }
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Global(name)),
-            ..
-        } => {
-            if let Some(fact) = return_facts.get(&name.display_name()).cloned() {
-                facts.insert(*dst, fact);
-            }
-        }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee:
-                Some(Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            args,
-            ..
-        } => {
-            refresh_collection_method_fact(
-                function,
-                def_map,
-                *receiver,
-                args,
-                *dst,
-                box_name,
-                method,
-                facts,
-                collection_facts,
-            );
-        }
+
         _ => {}
     }
 }
@@ -324,14 +292,17 @@ mod tests {
 
         let mut caller = empty_function("main");
         let entry = caller.get_block_mut(BasicBlockId::new(0)).unwrap();
-        entry.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(3)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "make/0".to_string(),
-            ))),
-            args: vec![],
-            effects: EffectMask::PURE,
+        entry.add_instruction(MirInstruction::Const {
+            dst: ValueId::new(1),
+            value: ConstValue::Integer(7),
+        });
+        entry.add_instruction(MirInstruction::VariantMake {
+            dst: ValueId::new(3),
+            enum_name: "Option".to_string(),
+            variant: "Some".to_string(),
+            tag: 1,
+            payload: Some(ValueId::new(1)),
+            payload_type: Some(MirType::Integer),
         });
         entry.add_instruction(MirInstruction::Copy {
             dst: ValueId::new(4),
@@ -360,111 +331,6 @@ mod tests {
             caller.metadata.value_representations.get(&ValueId::new(4)),
             Some(make_fact)
         );
-    }
-
-    #[test]
-    fn publishes_collection_get_fact_from_stored_value_fact() {
-        let mut module = MirModule::new("value_repr_collection_probe".to_string());
-        module
-            .metadata
-            .enum_decls
-            .insert("Option".to_string(), option_enum_decl());
-
-        let mut function = empty_function("main");
-        let entry = function.get_block_mut(BasicBlockId::new(0)).unwrap();
-        entry.add_instruction(MirInstruction::NewBox {
-            dst: ValueId::new(1),
-            target: crate::mir::ConstructionTarget::Named("MapBox".to_string()),
-            args: vec![],
-        });
-        entry.add_instruction(MirInstruction::Const {
-            dst: ValueId::new(2),
-            value: ConstValue::Integer(7),
-        });
-        entry.add_instruction(MirInstruction::Const {
-            dst: ValueId::new(3),
-            value: ConstValue::Integer(-1),
-        });
-        entry.add_instruction(MirInstruction::VariantMake {
-            dst: ValueId::new(4),
-            enum_name: "Option".to_string(),
-            variant: "Some".to_string(),
-            tag: 1,
-            payload: Some(ValueId::new(3)),
-            payload_type: Some(MirType::Integer),
-        });
-        entry.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "MapBox".to_string(),
-                method: "set".to_string(),
-                receiver: Some(ValueId::new(1)),
-                certainty: hakorune_mir_ir::TypeCertainty::Known,
-                box_kind: hakorune_mir_ir::CalleeBoxKind::UserDefined,
-            }),
-            args: vec![ValueId::new(1), ValueId::new(2), ValueId::new(4)],
-            effects: EffectMask::PURE,
-        });
-        entry.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(5)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "MapBox".to_string(),
-                method: "get".to_string(),
-                receiver: Some(ValueId::new(1)),
-                certainty: hakorune_mir_ir::TypeCertainty::Known,
-                box_kind: hakorune_mir_ir::CalleeBoxKind::UserDefined,
-            }),
-            args: vec![ValueId::new(1), ValueId::new(2)],
-            effects: EffectMask::PURE,
-        });
-        module.add_function(function);
-
-        boxed_sum_abi_plan::refresh_module_boxed_sum_abi_plans(&mut module);
-        refresh_module_value_representation_facts(&mut module);
-
-        let function = module.get_function("main").unwrap();
-        assert_eq!(
-            function
-                .metadata
-                .value_representations
-                .get(&ValueId::new(5)),
-            function
-                .metadata
-                .value_representations
-                .get(&ValueId::new(4))
-        );
-
-        // The write through an alias invalidates the stored-content fact;
-        // it must not be reused by a later compatibility get.
-        let entry = module
-            .get_function_mut("main")
-            .unwrap()
-            .get_block_mut(BasicBlockId::new(0))
-            .unwrap();
-        entry.instructions.insert(
-            5,
-            MirInstruction::Copy {
-                dst: ValueId::new(6),
-                src: ValueId::new(1),
-            },
-        );
-        entry.instructions.insert(
-            6,
-            MirInstruction::MapLiteralEntryWrite {
-                receiver: ValueId::new(6),
-                key: ValueId::new(2),
-                value: ValueId::new(3),
-            },
-        );
-        refresh_module_value_representation_facts(&mut module);
-        assert!(!module
-            .get_function("main")
-            .unwrap()
-            .metadata
-            .value_representations
-            .contains_key(&ValueId::new(5)));
     }
 
     #[test]

@@ -8,19 +8,18 @@ fn method_call(
     receiver: ValueId,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
+    MirInstruction::call(
         dst,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 mod collection_builders;

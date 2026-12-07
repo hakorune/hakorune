@@ -172,10 +172,6 @@ fn selected_repl_route_preserves_extern_call() {
         MirInstruction::Call(call) => {
             matches!(&call.callee, Callee::Extern(name) if name == "__repl.get")
         }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Extern(name)),
-            ..
-        } => name == "__repl.get",
         _ => false,
     }));
 }

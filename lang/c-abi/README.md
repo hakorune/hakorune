@@ -405,7 +405,7 @@ JSON may transport already-decided operands; it is not a second source resolver.
 | Runtime implementation | Rust value, handle, array, string and OS owners |
 | Compatibility | Explicit ingress and libc canary, with their own selection |
 
-The Rust view retains Call and LegacyCallV0 readers. Typed malformed rows reject;
+The Rust view reads canonical Call rows. Typed malformed rows reject;
 published Global absence now rejects at shared peek before legacy classification.
 All canonical Global targets (Print/FreeFunction/StaticBoxMethod) already have
 Rust-issued rows; same-module prepass/emitter and entry dispatch share that check.

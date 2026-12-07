@@ -1,11 +1,12 @@
 use super::*;
 
 fn non_pure_extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
-    let mut call = extern_call(dst, name, args);
-    if let MirInstruction::LegacyCallV0 { effects, .. } = &mut call {
-        *effects = EffectMask::READ;
-    }
-    call
+    MirInstruction::call(
+        Some(dst),
+        Callee::Extern(name.to_owned()),
+        args,
+        EffectMask::READ,
+    )
 }
 
 fn assert_publication_helper_sinks_to_boundary(
@@ -327,13 +328,12 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
         rhs: ValueId(9),
     });
     block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(11)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern(SUBSTRING_CONCAT3_EXTERN.to_string())),
-        args: vec![ValueId(6), ValueId(8), ValueId(7), ValueId(9), ValueId(10)],
-        effects: EffectMask::READ,
-    });
+    block.instructions.push(MirInstruction::call(
+        Some(ValueId(11)),
+        Callee::Extern(SUBSTRING_CONCAT3_EXTERN.to_string()),
+        vec![ValueId(6), ValueId(8), ValueId(7), ValueId(9), ValueId(10)],
+        EffectMask::READ,
+    ));
     block.instruction_spans.push(Span::unknown());
     block.instructions.push(MirInstruction::Copy {
         dst: ValueId(12),

@@ -130,7 +130,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         .collect();
     let mut claims = Vec::new();
     let mut result_claims = Vec::new();
-    let mut seeds = super::super::result_contract::VerifiedCallableResultContractBuilderV1::new();
+    let mut seeds = super::super::result_contract::VerifiedCallableResultContractBuilderV1::new(
+        Some(Rc::clone(static_call_claims.result_catalog())),
+    );
     let mut root_completion = None;
     let mut argument_field_reads = BTreeMap::new();
     let mut local_field_reads = BTreeMap::new();
@@ -455,7 +457,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         || walk_triggers::requires_scalar_operation_walk_v1(input)
                         || borrowed_formal_source.as_ref().is_ok_and(|source| source.requires_expression_walk_v1(input, is_app_main)
                             || source.original_dynamic_return_request_v1(owner)));
-                requests.require(ScanRequestV1::TextReturn, borrowed_formal_source.as_ref().is_ok_and(|source| source.requires_text_return_walk_v1(input, &borrowed_i64_results, Some((selected, &seeds)))));
+                let nullable_text = static_caller_key.as_ref().is_some_and(|key|
+                    matches!(static_call_claims.result_for_key(key),
+                        Some(crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(_))));
+                requests.require(ScanRequestV1::TextReturn, nullable_text
+                    || borrowed_formal_source.as_ref().is_ok_and(|source|
+                        source.requires_text_return_walk_v1(input, &borrowed_i64_results, Some((selected, &seeds)))));
                 requests.require(ScanRequestV1::NamedArrayResidence, source_core_calls.is_some_and(|rows| rows.values()
                     .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
                         app_main.is_some() || requirement.residence().is_some()))));

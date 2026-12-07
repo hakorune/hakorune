@@ -26,10 +26,6 @@ fn array_result_is_normal_only_and_needs_no_object_definition() {
     let mut module = MirModule::new("array_control".into());
     module.add_function(function.clone());
     MirVerifier::new().verify_module(&module).unwrap();
-    assert_eq!(
-        crate::mir::array_element_write::project_module_to_legacy_calls(&module).unwrap_err(),
-        crate::mir::array_element_write::TYPED_ARRAY_LEGACY_PROJECTION_FORBIDDEN_TAG
-    );
     let release = MirInstruction::ArrayResidenceRelease {
         value: ValueId::new(2),
     };

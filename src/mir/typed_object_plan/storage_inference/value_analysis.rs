@@ -410,20 +410,7 @@ fn box_origin_for_value_inner(
                         Some(BoxOriginInference::Conflict) | None => None,
                     }
                 }
-                MirInstruction::LegacyCallV0 { callee, args, .. } => box_origin_for_call_return(
-                    module,
-                    function,
-                    def_map,
-                    callee.as_ref()?,
-                    args.len(),
-                    field_box_origins,
-                    param_box_origins,
-                    visiting_functions,
-                    visiting_values,
-                    memo,
-                    value_origin_memo,
-                    copy_origin_memo,
-                ),
+
                 _ => None,
             }
         })

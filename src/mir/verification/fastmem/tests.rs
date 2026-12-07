@@ -173,18 +173,21 @@ fn rejects_memop_value_escape_to_call_arg() {
             None,
             EffectMask::PURE,
         ),
-        MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(crate::mir::Callee::Extern("env.test.sink".to_string())),
-            args: vec![ValueId::new(1)],
-            effects: EffectMask::IO,
-        },
+        MirInstruction::call(
+            None,
+            crate::mir::Callee::Extern("env.test.sink".to_string()),
+            vec![ValueId::new(1)],
+            EffectMask::IO,
+        ),
     ]);
 
     let text = error_text(&function);
     assert!(text.contains("memop-value-escapes"), "{}", text);
-    assert!(text.contains("barrier=call"), "{}", text);
+    assert!(
+        text.contains("barrier=ordinary_use") && text.contains("instruction=1"),
+        "{}",
+        text
+    );
 }
 
 #[test]
@@ -197,18 +200,16 @@ fn rejects_memop_value_escape_to_typed_value_target() {
             None,
             EffectMask::PURE,
         ),
-        MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Value(ValueId::new(1))),
-            args: vec![],
-            effects: EffectMask::IO,
-        },
+        MirInstruction::call(None, Callee::Value(ValueId::new(1)), vec![], EffectMask::IO),
     ]);
 
     let text = error_text(&function);
     assert!(text.contains("memop-value-escapes"), "{}", text);
-    assert!(text.contains("barrier=call"), "{}", text);
+    assert!(
+        text.contains("barrier=ordinary_use") && text.contains("instruction=1"),
+        "{}",
+        text
+    );
 }
 
 #[test]
@@ -221,46 +222,19 @@ fn rejects_memop_value_escape_to_closure_capture() {
             None,
             EffectMask::PURE,
         ),
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(2)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Closure {
-                params: vec!["x".to_string()],
-                captures: vec![("capture".to_string(), ValueId::new(1))],
-                me_capture: None,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
+        MirInstruction::NewClosure {
+            dst: ValueId::new(2),
+            params: vec!["x".to_string()],
+            body_id: None,
+            body: vec![],
+            captures: vec![("capture".to_string(), ValueId::new(1))],
+            me: None,
         },
     ]);
 
     let text = error_text(&function);
     assert!(text.contains("memop-value-escapes"), "{}", text);
     assert!(text.contains("barrier=capture"), "{}", text);
-}
-
-#[test]
-fn keeps_legacy_func_as_fastmem_ordinary_use() {
-    let function = test_function(vec![
-        memop(
-            MemOpKind::TableIndex,
-            Some(ValueId::new(1)),
-            vec![ValueId::new(0), ValueId::new(9)],
-            None,
-            EffectMask::PURE,
-        ),
-        MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::new(1),
-            callee: None,
-            args: vec![],
-            effects: EffectMask::IO,
-        },
-    ]);
-
-    let text = error_text(&function);
-    assert!(text.contains("memop-value-escapes"), "{}", text);
-    assert!(text.contains("barrier=ordinary_use"), "{}", text);
 }
 
 #[test]

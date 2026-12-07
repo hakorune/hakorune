@@ -11,19 +11,18 @@ fn derive_string_kernel_plan_marks_direct_set_consumer_alias_fact() {
         method: &str,
         args: Vec<ValueId>,
     ) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
+        MirInstruction::call(
             dst,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+            Callee::Method {
                 box_name: "RuntimeDataBox".to_string(),
                 method: method.to_string(),
                 receiver: Some(receiver),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
+            },
             args,
-            effects: EffectMask::PURE,
-        }
+            EffectMask::PURE,
+        )
     }
 
     let signature = FunctionSignature {
@@ -54,21 +53,18 @@ fn derive_string_kernel_plan_marks_direct_set_consumer_alias_fact() {
             dst: ValueId::new(4),
             value: ConstValue::Integer(5),
         },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(10)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![
+        MirInstruction::call(
+            Some(ValueId::new(10)),
+            Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![
                 ValueId::new(0),
                 ValueId::new(1),
                 ValueId::new(0),
                 ValueId::new(3),
                 ValueId::new(4),
             ],
-            effects: EffectMask::PURE,
-        },
+            EffectMask::PURE,
+        ),
         method_call(
             None,
             ValueId::new(20),

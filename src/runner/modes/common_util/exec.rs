@@ -1,6 +1,4 @@
 use std::path::Path;
-#[cfg(feature = "llvmlite-compat")]
-use std::path::PathBuf;
 
 /// Resolve ny-llvmc executable path with env/PATH fallbacks
 fn resolve_ny_llvmc() -> std::path::PathBuf {
@@ -105,67 +103,6 @@ fn append_ny_llvmc_extra_libs_arg(cmd: &mut std::process::Command, extra_libs: O
             cmd.arg("--libs").arg(flags);
         }
     }
-}
-
-#[cfg(feature = "llvmlite-compat")]
-fn resolve_python3() -> Option<PathBuf> {
-    if let Ok(p) = which::which("python3") {
-        return Some(p);
-    }
-    if let Ok(p) = which::which("python") {
-        return Some(p);
-    }
-    None
-}
-
-#[cfg(feature = "llvmlite-compat")]
-fn resolve_llvmlite_harness() -> Option<PathBuf> {
-    if let Some(root) = crate::config::env::hako_root() {
-        let p = PathBuf::from(root).join("tools/llvmlite_harness.py");
-        if p.exists() {
-            return Some(p);
-        }
-    }
-    let p = PathBuf::from("tools/llvmlite_harness.py");
-    if p.exists() {
-        return Some(p);
-    }
-    let p2 = PathBuf::from("../tools/llvmlite_harness.py");
-    if p2.exists() {
-        return Some(p2);
-    }
-    None
-}
-
-#[cfg(feature = "llvmlite-compat")]
-fn prepare_llvmlite_emit_json_path() -> PathBuf {
-    let tmp_dir = Path::new("tmp");
-    let _ = std::fs::create_dir_all(tmp_dir);
-    tmp_dir.join("nyash_cli_emit_harness.json")
-}
-
-#[cfg(feature = "llvmlite-compat")]
-fn spawn_llvmlite_emit_obj_command(
-    python: &Path,
-    harness: &Path,
-    json_path: &Path,
-    obj_out: &str,
-) -> Result<(), String> {
-    let status = std::process::Command::new(python)
-        .arg(harness)
-        .arg("--in")
-        .arg(json_path)
-        .arg("--out")
-        .arg(obj_out)
-        .status()
-        .map_err(|e| format!("[llvmemit/llvmlite/spawn/error] {}", e))?;
-    if !status.success() {
-        return Err(format!(
-            "[llvmemit/llvmlite/failed status={}]",
-            status.code().unwrap_or(1)
-        ));
-    }
-    Ok(())
 }
 
 fn prepare_ny_llvmc_emit_json_path() -> std::path::PathBuf {
@@ -555,48 +492,6 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
         None,
         explicit_skip_precheck,
     )
-}
-
-/// Emit a native object via the llvmlite keep lane (lib-side MIR).
-#[cfg(feature = "llvmlite-compat")]
-pub fn llvmlite_emit_obj_lib(
-    module: &nyash_rust::mir::MirModule,
-    obj_out: &str,
-) -> Result<(), String> {
-    crate::mir::backend_capability::enforce_mir_backend_supported(module, "llvmlite-obj")?;
-    let backend_ready = super::array_write_backend::project_for_legacy_backend(module)?;
-    let json_path = prepare_llvmlite_emit_json_path();
-    crate::runner::mir_json_emit::emit_mir_json_for_harness(&backend_ready, &json_path)
-        .map_err(|e| format!("MIR JSON emit error: {}", e))?;
-
-    let result = (|| {
-        let python = resolve_python3()
-            .ok_or_else(|| "[llvmemit/llvmlite/python-not-found] python3 not found".to_string())?;
-        let harness = resolve_llvmlite_harness().ok_or_else(|| {
-            "[llvmemit/llvmlite/harness-not-found] tools/llvmlite_harness.py".to_string()
-        })?;
-        if let Some(parent) = Path::new(obj_out).parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("[llvmemit/llvmlite/out-parent-failed] {}", e))?;
-        }
-        spawn_llvmlite_emit_obj_command(&python, &harness, &json_path, obj_out)?;
-        let metadata = std::fs::metadata(obj_out)
-            .map_err(|e| format!("harness object not found after emit: {} ({})", obj_out, e))?;
-        if metadata.len() == 0 {
-            return Err(format!("harness object is empty: {}", obj_out));
-        }
-        Ok(())
-    })();
-    let _ = std::fs::remove_file(&json_path);
-    result
-}
-
-#[cfg(not(feature = "llvmlite-compat"))]
-pub fn llvmlite_emit_obj_lib(
-    _module: &nyash_rust::mir::MirModule,
-    _obj_out: &str,
-) -> Result<(), String> {
-    Err("[llvmemit/llvmlite/compat-disabled] build with --features llvmlite-compat for the explicit compatibility lane".to_string())
 }
 
 /// Deprecated compatibility alias for older internal call sites.

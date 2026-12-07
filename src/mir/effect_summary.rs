@@ -159,9 +159,7 @@ impl EffectSummaryClassifier {
                     self.handle_publications += 1;
                 }
             }
-            MirInstruction::LegacyCallV0 { .. } => {
-                self.nested_call_count += 1;
-            }
+
             MirInstruction::NewBox { .. }
             | MirInstruction::NewClosure { .. }
             | MirInstruction::FutureNew { .. } => {
@@ -182,9 +180,7 @@ impl EffectSummaryClassifier {
             MirInstruction::Jump { .. } => {
                 self.loop_like_count += 1;
             }
-            MirInstruction::LegacyCallV0 { .. } => {
-                self.nested_call_count += 1;
-            }
+
             MirInstruction::Safepoint | MirInstruction::Await { .. } => {
                 self.safepoint_count += 1;
             }

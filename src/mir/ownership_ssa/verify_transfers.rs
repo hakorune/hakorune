@@ -36,13 +36,7 @@ pub(super) fn verify_instruction_kinds(
                         value: *src,
                     });
                 }
-                MirInstruction::LegacyCallV0 {
-                    dst,
-                    func,
-                    callee,
-                    args,
-                    ..
-                } => verify_call_ownership(block.id, *func, callee.as_ref(), args, *dst, kinds)?,
+
                 _ => {}
             }
         }

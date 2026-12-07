@@ -30,7 +30,7 @@ pub fn instruction_tag(inst: &MirInstruction) -> &'static str {
         MirInstruction::Load { .. } => "Load",
         MirInstruction::Store { .. } => "Store",
         MirInstruction::MemOp { .. } => "MemOp",
-        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => "Call",
+        MirInstruction::Call(_) => "Call",
         MirInstruction::NewClosure { .. } => "NewClosure",
         MirInstruction::Branch { .. } => "Branch",
         MirInstruction::Jump { .. } => "Jump",
@@ -179,7 +179,6 @@ pub fn instruction_diet_cohort(inst: &MirInstruction) -> InstructionDietCohort {
         | MirInstruction::BinOp { .. }
         | MirInstruction::Branch { .. }
         | MirInstruction::Call(_)
-        | MirInstruction::LegacyCallV0 { .. }
         | MirInstruction::Catch { .. }
         | MirInstruction::Compare { .. }
         | MirInstruction::NullCompare { .. }

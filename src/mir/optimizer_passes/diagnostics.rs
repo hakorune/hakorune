@@ -14,16 +14,6 @@ pub fn diagnose_unlowered_type_ops(
         for (_bb, block) in &function.blocks {
             for inst in &block.instructions {
                 match inst {
-                    MirInstruction::LegacyCallV0 {
-                        callee: Some(crate::mir::Callee::Method { method, .. }),
-                        ..
-                    } if method == "is"
-                        || method == "as"
-                        || method == "isType"
-                        || method == "asType" =>
-                    {
-                        count += 1;
-                    }
                     _ => {}
                 }
             }
@@ -50,53 +40,6 @@ mod tests {
         BasicBlockId, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction,
         MirInstruction, MirModule, MirType, ValueId,
     };
-
-    #[test]
-    fn diagnostics_observe_typed_method_without_legacy_func_const_scan() {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "diagnostic_call_test/0".to_string(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        );
-        let block = function
-            .blocks
-            .get_mut(&BasicBlockId::new(0))
-            .expect("entry block");
-        block.instructions.push(MirInstruction::Const {
-            dst: ValueId::new(9),
-            value: ConstValue::String("isType".to_string()),
-        });
-        block.instructions.push(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::new(9),
-            callee: None,
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
-        block.instructions.push(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::new(99),
-            callee: Some(Callee::Method {
-                box_name: "Box".to_string(),
-                method: "isType".to_string(),
-                receiver: None,
-                certainty: TypeCertainty::Known,
-                box_kind: CalleeBoxKind::UserDefined,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
-        let mut module = MirModule::new("diagnostic_call_test".to_string());
-        module.add_function(function);
-
-        let mut optimizer = crate::mir::optimizer::MirOptimizer::new();
-        let stats = diagnose_unlowered_type_ops(&mut optimizer, &module);
-        assert_eq!(stats.diagnostics_reported, 1);
-    }
 }
 
 /// Diagnostic: detect lowered-away instructions that must not survive normalize pass.

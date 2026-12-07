@@ -33,42 +33,7 @@ pub(super) fn publish_global_call_route_param_value_types(module: &mut MirModule
             let Some(target_symbol) = route.target_symbol() else {
                 continue;
             };
-            let Some(MirInstruction::LegacyCallV0 { args, .. }) =
-                route_instruction(function, route.block(), route.instruction_index())
-            else {
-                continue;
-            };
-            for (arg_index, arg) in args.iter().enumerate() {
-                if helper_param_type_publication_policy(target_symbol, arg_index)
-                    == HelperParamTypePublicationPolicy::PolymorphicInputDoNotPublishFromSingleObservation
-                {
-                    continue;
-                }
-                let observation = observations
-                    .entry((target_symbol.to_string(), arg_index))
-                    .or_default();
-                if let Some(box_name) = value_box_name(function, &def_map, *arg) {
-                    if observation.scalar_type.is_some() {
-                        observation.has_scalar_or_mixed = true;
-                    }
-                    match &observation.box_name {
-                        None => observation.box_name = Some(box_name),
-                        Some(existing) if existing == &box_name => {}
-                        Some(_) => observation.has_scalar_or_mixed = true,
-                    }
-                } else if let Some(scalar_type) =
-                    value_scalar_or_mixed_type_for_value(function, &def_map, *arg)
-                {
-                    if observation.box_name.is_some() {
-                        observation.has_scalar_or_mixed = true;
-                    }
-                    match &observation.scalar_type {
-                        None => observation.scalar_type = Some(scalar_type),
-                        Some(existing) if existing == &scalar_type => {}
-                        Some(_) => observation.has_scalar_or_mixed = true,
-                    }
-                }
-            }
+            continue;
         }
     }
 

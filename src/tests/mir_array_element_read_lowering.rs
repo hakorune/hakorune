@@ -34,18 +34,10 @@ static box Main {
     {
         match instruction {
             MirInstruction::ArrayRead { .. } => reads += 1,
-            MirInstruction::LegacyCallV0 {
-                callee:
-                    Some(Callee::Method {
-                        box_name, method, ..
-                    }),
-                ..
-            }
-            | MirInstruction::Call(MirCall {
-                callee:
-                    Callee::Method {
-                        box_name, method, ..
-                    },
+            MirInstruction::Call(MirCall {
+                callee: Callee::Method {
+                    box_name, method, ..
+                },
                 ..
             }) if box_name == "ArrayBox" && method == "get" => {
                 residual.push(method.clone())

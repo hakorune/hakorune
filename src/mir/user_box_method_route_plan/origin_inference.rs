@@ -104,86 +104,7 @@ pub(crate) fn infer_user_box_method_param_box_origins(
                     continue;
                 };
                 for instruction in &block.instructions {
-                    let MirInstruction::LegacyCallV0 {
-                        callee:
-                            Some(Callee::Method {
-                                box_name,
-                                method,
-                                receiver: Some(receiver),
-                                certainty,
-                                ..
-                            }),
-                        args,
-                        ..
-                    } = instruction
-                    else {
-                        continue;
-                    };
-                    let Some(route_box_name) = user_box_route_receiver_box_name_with_origin_context(
-                        function,
-                        def_map,
-                        route_result_lookup,
-                        &user_box_names,
-                        box_name,
-                        *certainty,
-                        *receiver,
-                        &current,
-                        field_box_origins,
-                        &mut value_origin_context,
-                    ) else {
-                        continue;
-                    };
-                    let target_symbol = method_target_symbol(&route_box_name, method, args.len());
-                    if !targets.contains_key(&target_symbol) {
-                        continue;
-                    }
-
-                    changed |= merge_param_box_origin(
-                        &mut origins,
-                        (target_symbol.clone(), 0),
-                        route_box_name,
-                    );
-                    for (arg_index, arg) in args.iter().enumerate() {
-                        let Some(arg_box_name) = user_box_value_box_name_with_origin_context(
-                            function,
-                            def_map,
-                            route_result_lookup,
-                            *arg,
-                            &current,
-                            field_box_origins,
-                            &mut value_origin_context,
-                        ) else {
-                            continue;
-                        };
-                        if !user_box_names.contains(&arg_box_name) {
-                            continue;
-                        }
-                        changed |= merge_param_box_origin(
-                            &mut origins,
-                            (target_symbol.clone(), arg_index + 1),
-                            arg_box_name,
-                        );
-                    }
-                    for (arg_index, arg) in args.iter().enumerate() {
-                        let Some(target_param_box_name) =
-                            param_box_origin(&current, &target_symbol, arg_index + 1)
-                        else {
-                            continue;
-                        };
-                        let Some(caller_param_index) =
-                            value_param_index(function, def_map, *arg, param_index_cache)
-                        else {
-                            continue;
-                        };
-                        if !param_accepts_inferred_box_origin(function, caller_param_index) {
-                            continue;
-                        }
-                        changed |= merge_param_box_origin(
-                            &mut origins,
-                            (function.signature.name.clone(), caller_param_index),
-                            target_param_box_name,
-                        );
-                    }
+                    continue;
                 }
             }
         }
@@ -368,64 +289,7 @@ pub(crate) fn infer_user_box_field_box_origins(
                                 value_box,
                             );
                         }
-                        MirInstruction::LegacyCallV0 {
-                            callee:
-                                Some(Callee::Method {
-                                    box_name,
-                                    method,
-                                    receiver: Some(receiver),
-                                    certainty,
-                                    ..
-                                }),
-                            args,
-                            ..
-                        } if method == "birth" => {
-                            let Some(route_box_name) =
-                                user_box_route_receiver_box_name_with_origin_context(
-                                    function,
-                                    def_map,
-                                    route_result_lookup,
-                                    &user_box_names,
-                                    box_name,
-                                    *certainty,
-                                    *receiver,
-                                    param_box_origins,
-                                    &current,
-                                    &mut value_origin_context,
-                                )
-                            else {
-                                continue;
-                            };
-                            for ((birth_box, field), param_index) in &birth_field_params {
-                                if birth_box != &route_box_name || *param_index == 0 {
-                                    continue;
-                                }
-                                let Some(arg) = args.get(param_index - 1) else {
-                                    continue;
-                                };
-                                let Some(value_box) = user_box_value_box_name_with_origin_context(
-                                    function,
-                                    def_map,
-                                    route_result_lookup,
-                                    *arg,
-                                    param_box_origins,
-                                    &current,
-                                    &mut value_origin_context,
-                                ) else {
-                                    continue;
-                                };
-                                if !(user_box_names.contains(&value_box)
-                                    || value_box == "StringBox")
-                                {
-                                    continue;
-                                }
-                                changed |= merge_field_box_origin(
-                                    &mut origins,
-                                    (route_box_name.clone(), field.clone()),
-                                    value_box,
-                                );
-                            }
-                        }
+
                         _ => {}
                     }
                 }

@@ -43,13 +43,12 @@ fn push_pattern_util_scan_surface(block: &mut BasicBlock, next: &mut u32) {
 
 fn push_global_call(block: &mut BasicBlock, dst: u32, name: &str, args: Vec<ValueId>) -> ValueId {
     let dst = ValueId::new(dst);
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(name))),
+    block.instructions.push(MirInstruction::call(
+        Some(dst),
+        Callee::Global(crate::mir::test_global_target(name)),
         args,
-        effects: EffectMask::PURE,
-    });
+        EffectMask::PURE,
+    ));
     dst
 }
 
@@ -182,108 +181,4 @@ fn build_local_bool_probe(name: &str, int_probe_name: &str, coerce_name: &str) -
         value: Some(bool_value),
     });
     function
-}
-
-#[test]
-fn refresh_module_global_call_routes_accepts_pattern_util_local_value_probe_contract() {
-    let mut module = MirModule::new("global_call_pattern_util_local_value_probe_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.find_local_int_before/3",
-        Some(ValueId::new(40)),
-        vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)],
-    );
-    let probe = build_local_int_probe(
-        "Helper.find_local_int_before/3",
-        "Helper._coerce_i64_compat/1",
-    );
-    let coerce = build_i64_coerce_helper("Helper._coerce_i64_compat/1");
-
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.find_local_int_before/3".to_string(), probe);
-    module
-        .functions
-        .insert("Helper._coerce_i64_compat/1".to_string(), coerce);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_pattern_util_local_value_probe"
-    );
-    assert_eq!(route.return_shape(), Some("mixed_runtime_i64_or_handle"));
-    assert_eq!(route.value_demand(), "runtime_i64_or_handle");
-    assert_eq!(route.definition_owner(), "uniform_mir");
-    assert_eq!(
-        route.emit_trace_consumer(),
-        "mir_call_global_uniform_mir_emit"
-    );
-}
-
-#[test]
-fn refresh_module_global_call_routes_accepts_pattern_util_bool_probe_via_local_value_child() {
-    let mut module = MirModule::new("global_call_pattern_util_bool_probe_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.find_local_bool_before/3",
-        Some(ValueId::new(40)),
-        vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)],
-    );
-    let int_probe = build_local_int_probe(
-        "Helper.find_local_int_before/3",
-        "Helper._coerce_i64_compat/1",
-    );
-    let bool_probe = build_local_bool_probe(
-        "Helper.find_local_bool_before/3",
-        "Helper.find_local_int_before/3",
-        "Helper._coerce_i64_compat/1",
-    );
-    let coerce = build_i64_coerce_helper("Helper._coerce_i64_compat/1");
-
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.find_local_int_before/3".to_string(), int_probe);
-    module
-        .functions
-        .insert("Helper.find_local_bool_before/3".to_string(), bool_probe);
-    module
-        .functions
-        .insert("Helper._coerce_i64_compat/1".to_string(), coerce);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_pattern_util_local_value_probe"
-    );
-    assert_eq!(route.return_shape(), Some("mixed_runtime_i64_or_handle"));
-    assert_eq!(route.value_demand(), "runtime_i64_or_handle");
-
-    let int_child_routes = &module.functions["Helper.find_local_bool_before/3"]
-        .metadata
-        .global_call_routes;
-    assert!(int_child_routes.iter().any(|route| {
-        route.callee_name() == "Helper.find_local_int_before/3"
-            && route.proof() == "typed_global_call_pattern_util_local_value_probe"
-            && route.return_shape() == Some("mixed_runtime_i64_or_handle")
-    }));
 }

@@ -63,10 +63,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct QualifiedStaticCallC
         VerifiedSourceStaticCallTargetV1,
     >,
     // Passive SAME-solver call evidence. This does not admit an entry/ABI.
-    call_result_rows: BTreeMap<
-        (CanonicalSameModuleCallableKeyV1, SourceExprSiteV1),
-        std::sync::Arc<crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1>,
-    >,
+    call_result_rows: std::rc::Rc<OriginalStaticCallResultRowsV1>,
     // The original current-owner route stays disjoint from qualified claims.
     // Retaining its result disposition grants no incoming or executable ABI.
     current_owner_rows: BTreeMap<
@@ -202,7 +199,7 @@ impl QualifiedStaticCallClaimIndexV1 {
             Self {
                 catalog_brand: declarations.brand().clone(),
                 result_catalog,
-                call_result_rows,
+                call_result_rows: std::rc::Rc::new(call_result_rows),
                 source_targets,
                 rows,
                 current_owner_rows,
@@ -237,6 +234,10 @@ impl QualifiedStaticCallClaimIndexV1 {
         self.call_result_rows
             .get(&(caller.clone(), site.clone()))
             .map(std::sync::Arc::as_ref)
+    }
+
+    pub(super) fn retained_result_rows_v1(&self) -> std::rc::Rc<OriginalStaticCallResultRowsV1> {
+        std::rc::Rc::clone(&self.call_result_rows)
     }
 
     /// Borrow the SAME retained solver row, including original Core receiver fact.
@@ -607,4 +608,19 @@ fn caller_key_for_batch_slot(
                 })
             }
         })
+}
+
+pub(super) type OriginalStaticCallResultRowsV1 = BTreeMap<
+    (CanonicalSameModuleCallableKeyV1, SourceExprSiteV1),
+    std::sync::Arc<crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1>,
+>;
+
+impl super::VerifiedNormalCallableSemanticPackageV1 {
+    pub(crate) fn original_static_call_result_v1(
+        &self,
+        caller: &CanonicalSameModuleCallableKeyV1,
+        site: &SourceExprSiteV1,
+    ) -> Option<&crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1> {
+        self.original_static_call_results.get(&(caller.clone(), site.clone())).map(std::sync::Arc::as_ref)
+    }
 }

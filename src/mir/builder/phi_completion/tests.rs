@@ -199,8 +199,11 @@ fn failed_batch_item_preparation_never_reaches_live_commit() {
     let first = draft()
         .prepare_input_completion(&[(block(1), value(1))], &integer_types(&[1]), None)
         .unwrap();
-    use crate::mir::builder::ssa::phi_input_materializer::edge_verifier::{verify_phi_edges_v1, PhiEdgeVerificationErrorV1};
-    use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirInstruction};
+    use crate::mir::verification::MirVerifier;
+    use crate::mir::verification_types::VerificationError;
+    use crate::mir::{
+        BasicBlock, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
+    };
     let mut function = MirFunction::new(
         FunctionSignature {
             name: "phi_batch_fixture/0".to_owned(),
@@ -211,34 +214,41 @@ fn failed_batch_item_preparation_never_reaches_live_commit() {
         block(2),
     );
     let mut predecessor = BasicBlock::new(block(2));
-    predecessor.set_terminator(MirInstruction::Jump { target: block(9), edge_args: None });
+    predecessor.add_instruction(MirInstruction::Const {
+        dst: value(3),
+        value: ConstValue::Integer(1),
+    });
+    predecessor.set_terminator(MirInstruction::Jump {
+        target: block(9),
+        edge_args: None,
+    });
     let mut merge = BasicBlock::new(block(9));
     merge.add_instruction(MirInstruction::Phi {
         dst: value(99),
         inputs: vec![(block(3), value(3))],
         type_hint: None,
     });
+    merge.set_terminator(MirInstruction::Return { value: None });
     function.add_block(predecessor);
     function.add_block(merge);
     function.update_cfg();
-    let second = verify_phi_edges_v1(&function);
+    let errors = MirVerifier::new_strict().verify_function(&function).unwrap_err();
     let port = FakeCompletionPortV1::default();
 
-    assert_eq!(
-        second.unwrap_err(),
-        [
-            PhiEdgeVerificationErrorV1::PhantomPredecessor {
-                block: block(9),
-                phi_ordinal: 0,
-                predecessor: block(3),
-            },
-            PhiEdgeVerificationErrorV1::MissingPredecessor {
-                block: block(9),
-                phi_ordinal: 0,
-                predecessor: block(2),
-            },
-        ]
-    );
+    let reasons: Vec<_> = errors
+        .iter()
+        .filter_map(|error| match error {
+            VerificationError::InvalidPhi {
+                block: owner,
+                phi_value,
+                reason,
+            } if *owner == block(9) && *phi_value == value(99) => Some(reason.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reasons.len(), 2, "{errors:?}");
+    assert!(reasons[0].contains("input from non-predecessor bb3"));
+    assert!(reasons[1].contains("missing input from reachable predecessor bb2"));
     assert_eq!(port.instruction_commits, 0);
     assert_eq!(port.type_commits, 0);
     drop(first);

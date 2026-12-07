@@ -57,25 +57,6 @@ mod tests {
     }
 
     #[test]
-    fn test_legacy_extern_call_has_no_codegen_reader() {
-        let mut codegen = WasmCodegen::new();
-        let result = codegen.generate_instruction(&MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern("env.console.trace".to_string())),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
-
-        match result {
-            Err(WasmError::UnsupportedInstruction(msg)) => {
-                assert!(msg.contains("Instruction not yet supported"));
-            }
-            other => panic!("expected unsupported extern error, got: {:?}", other),
-        }
-    }
-
-    #[test]
     fn test_wasm_result_type_accepts_handle_like_returns() {
         for ty in [
             MirType::Integer,

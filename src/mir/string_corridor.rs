@@ -284,11 +284,7 @@ fn infer_fact_from_instruction(inst: &MirInstruction) -> Option<(ValueId, String
             args,
             ..
         }) => infer_canonical_call_fact(callee, args.len()).map(|fact| (*dst, fact)),
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Global(name)),
-            ..
-        } => infer_from_canonical_global(&name.display_name()).map(|fact| (*dst, fact)),
+
         _ => super::string_corridor_compat::infer_compat_fact_from_instruction(inst),
     }
 }
@@ -418,19 +414,18 @@ mod tests {
         };
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function.get_block_mut(BasicBlockId::new(0)).expect("entry");
-        block.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(1)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        block.add_instruction(MirInstruction::call(
+            Some(ValueId::new(1)),
+            Callee::Method {
                 box_name: "StringBox".to_string(),
                 method: "length".to_string(),
                 receiver: Some(ValueId::new(0)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![],
+            EffectMask::PURE,
+        ));
         block.set_terminator(MirInstruction::Return {
             value: Some(ValueId::new(1)),
         });

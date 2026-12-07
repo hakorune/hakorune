@@ -108,15 +108,12 @@ fn p0_rejects_every_unsupported_value_definition_family() {
             let dst = fixture.typed_value();
             fixture.add_instruction(
                 0,
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    func: fixture.receiver(),
-                    callee: Some(Callee::Global(crate::mir::test_global_target(
-                        "probe/0".to_string(),
-                    ))),
-                    args: Vec::new(),
-                    effects: EffectMask::PURE,
-                },
+                MirInstruction::call(
+                    Some(dst),
+                    Callee::Global(crate::mir::test_global_target("probe/0".to_string())),
+                    Vec::new(),
+                    EffectMask::PURE,
+                ),
             );
             dst
         }),

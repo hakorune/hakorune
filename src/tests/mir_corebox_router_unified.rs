@@ -50,7 +50,7 @@ fn method_call_arg_lens(module: &MirModule, box_name: &str, method: &str) -> Vec
                 }
                 let (callee, args) = match inst {
                     MirInstruction::Call(call) => (Some(&call.callee), &call.args),
-                    MirInstruction::LegacyCallV0 { callee, args, .. } => (callee.as_ref(), args),
+
                     _ => continue,
                 };
                 let matches = match callee {
@@ -90,7 +90,7 @@ fn method_call_result_types(
                 }
                 let (dst, callee) = match inst {
                     MirInstruction::Call(call) => (call.dst, Some(&call.callee)),
-                    MirInstruction::LegacyCallV0 { dst, callee, .. } => (*dst, callee.as_ref()),
+
                     _ => continue,
                 };
                 let matches = match callee {

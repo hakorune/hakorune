@@ -8,7 +8,3 @@ use crate::mir::generic_method_route_plan::test_support::{
 use crate::mir::{BasicBlock, BinaryOp, ConstValue, EffectMask, FunctionSignature, MirInstruction};
 
 mod birth;
-mod method_targets;
-mod object_handles;
-mod param_and_field_origins;
-mod receiver_origins;

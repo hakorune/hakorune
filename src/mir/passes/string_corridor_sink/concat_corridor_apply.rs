@@ -491,47 +491,7 @@ fn rewrite_substring_receiver(
             }
             _ => None,
         },
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee:
-                Some(
-                    callee @ Callee::Method {
-                        receiver: Some(_),
-                        method,
-                        ..
-                    },
-                ),
-            args,
-            effects,
-            ..
-        } if matches!(args.len(), 2 | 3) && matches!(method.as_str(), "substring" | "slice") => {
-            let mut rewritten_callee = callee.clone();
-            if let Callee::Method { receiver, .. } = &mut rewritten_callee {
-                *receiver = Some(new_receiver);
-            }
-            Some(MirInstruction::call(
-                *dst,
-                rewritten_callee,
-                args.clone(),
-                *effects,
-            ))
-        }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(callee @ Callee::Extern(name)),
-            args,
-            effects,
-            ..
-        } if args.len() == 3 && name == "nyash.string.substring_hii" => {
-            let mut new_args = args.clone();
-            new_args[0] = new_receiver;
-            Some(MirInstruction::call(
-                *dst,
-                callee.clone(),
-                new_args,
-                *effects,
-            ))
-        }
+
         _ => None,
     }
 }

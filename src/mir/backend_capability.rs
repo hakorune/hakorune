@@ -160,8 +160,7 @@ fn validate_published_ingress(
                 .values()
                 .flat_map(|block| block.all_instructions())
                 .any(|instruction| {
-                    matches!(instruction, crate::mir::MirInstruction::LegacyCallV0 { .. })
-                        || matches!(instruction, crate::mir::MirInstruction::Call(call)
+                    matches!(instruction, crate::mir::MirInstruction::Call(call)
                         if matches!(call.callee, crate::mir::Callee::Extern(_)))
                 })
         {

@@ -192,12 +192,7 @@ fn disconnected_static_and_me_global_terminals_preserve_semantic_target_and_argu
                     }
                     _ => None,
                 },
-                MirInstruction::LegacyCallV0 {
-                    dst,
-                    callee: Some(Callee::Global(name)),
-                    args,
-                    ..
-                } if name.display_name() == "TerminalCatalogOwner.call/2" => Some((*dst, args.clone())),
+
                 _ => None,
             })
             .collect::<Vec<_>>();
@@ -254,11 +249,7 @@ fn static_global_receipt_matches_the_successful_physical_call_destination() {
                     }
                     _ => None,
                 },
-                MirInstruction::LegacyCallV0 {
-                    dst,
-                    callee: Some(Callee::Global(name)),
-                    ..
-                } if name.display_name() == "TerminalCatalogOwner.call/2" => *dst,
+
                 _ => None,
             })
             .expect("exact physical global Call");
@@ -287,14 +278,7 @@ fn static_global_receipt_publishes_the_owned_typed_target() {
                 }
                 _ => None,
             },
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee: Some(Callee::Global(actual)),
-                args,
-                ..
-            } if *dst == Some(receipt.final_destination()) && args.is_empty() => {
-                Some(actual.clone())
-            }
+
             _ => None,
         });
         assert_eq!(actual, Some(expected));
@@ -314,8 +298,7 @@ fn static_global_receipt_rejects_disabled_unified_without_legacy_retry() {
         assert_eq!(error, UnifiedValueCallReceiptErrorV1::UnifiedDisabled);
         assert!(instructions(&receipt_builder)
             .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
-
+            .all(|instruction| !matches!(instruction, MirInstruction::Call(_))));
     });
 }
 
@@ -338,7 +321,7 @@ fn failed_static_global_call_emission_issues_no_receipt() {
         );
         assert!(instructions(&builder)
             .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
+            .all(|instruction| !matches!(instruction, MirInstruction::Call(_))));
     });
 }
 
@@ -378,14 +361,6 @@ fn disconnected_env_terminals_preserve_returning_and_no_result_laws() {
                 effects: EffectMask::READ,
                 ..
             }) if *dst == returning_value && name == "env.fs.exists"
-        ) || matches!(
-            instruction,
-            MirInstruction::LegacyCallV0 {
-                dst: Some(dst),
-                callee: Some(Callee::Extern(name)),
-                effects: EffectMask::READ,
-                ..
-            } if *dst == returning_value && name == "env.fs.exists"
         )));
         assert!(emitted.iter().any(|instruction| matches!(
             instruction,
@@ -395,14 +370,6 @@ fn disconnected_env_terminals_preserve_returning_and_no_result_laws() {
                 effects,
                 ..
             }) if name == "env.console.log" && *effects == no_result.effects
-        ) || matches!(
-            instruction,
-            MirInstruction::LegacyCallV0 {
-                dst: None,
-                callee: Some(Callee::Extern(name)),
-                effects,
-                ..
-            } if name == "env.console.log" && *effects == no_result.effects
         )));
         assert!(emitted.iter().any(|instruction| matches!(
             instruction,
@@ -426,11 +393,7 @@ fn disconnected_env_terminals_preserve_returning_and_no_result_laws() {
                 MirInstruction::Call(call) if matches!(&call.callee, Callee::Extern(_)) => {
                     Some(&call.args)
                 }
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(_)),
-                    args,
-                    ..
-                } => Some(args),
+
                 _ => None,
             })
             .collect::<Vec<_>>();
@@ -476,19 +439,7 @@ fn disconnected_standard_terminal_preserves_method_identity_and_completed_destin
                     }
                     _ => None,
                 },
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    callee:
-                        Some(Callee::Method {
-                            method,
-                            receiver: Some(actual_receiver),
-                            ..
-                        }),
-                    args,
-                    ..
-                } if *dst == result && method == "terminalMethod" => {
-                    Some((*actual_receiver, args.as_slice()))
-                }
+
                 _ => None,
             })
             .expect("standard terminal must emit one method call");

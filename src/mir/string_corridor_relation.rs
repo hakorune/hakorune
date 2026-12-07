@@ -259,25 +259,7 @@ fn is_raw_substring_view_call(inst: &MirInstruction) -> bool {
             }
             _ => false,
         },
-        MirInstruction::LegacyCallV0 {
-            callee:
-                Some(super::Callee::Method {
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            args,
-            ..
-        } => {
-            args.len() == 3
-                && matches!(method.as_str(), "substring" | "slice")
-                && args.first().is_some_and(|arg| arg == receiver)
-        }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(super::Callee::Extern(name)),
-            args,
-            ..
-        } => args.len() == 3 && name == "nyash.string.substring_hii",
+
         _ => false,
     }
 }

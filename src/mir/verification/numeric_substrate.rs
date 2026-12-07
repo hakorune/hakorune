@@ -325,13 +325,12 @@ mod tests {
             dst: func,
             value: ConstValue::String("dynamic_source".to_string()),
         });
-        block.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(call_value),
-            func,
-            callee: None,
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
+        block.add_instruction(MirInstruction::call(
+            Some(call_value),
+            crate::mir::Callee::Value(func),
+            vec![],
+            EffectMask::PURE,
+        ));
         block.add_instruction(MirInstruction::FieldSet {
             base: object,
             field: "capacity".to_string(),
@@ -431,7 +430,7 @@ mod tests {
                 "rejects_dynamic_call_assignment_to_usize_field_until_runtime_check_exists",
                 "usize",
                 field_set_call_value_function,
-                "call",
+                "unknown",
                 "dynamic-type-and-range-check-required",
             ),
             (

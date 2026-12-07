@@ -361,29 +361,7 @@ mod tests {
                 }
                 other => panic!("unexpected canonical BoxCall callee: {other:?}"),
             },
-            MirInstruction::LegacyCallV0 {
-                dst: actual_dst,
-                callee:
-                    Some(Callee::Method {
-                        box_name,
-                        method,
-                        receiver: Some(actual_receiver),
-                        certainty,
-                        box_kind,
-                    }),
-                args: actual_args,
-                effects: actual_effects,
-                ..
-            } => {
-                assert_eq!(actual_dst, dst);
-                assert_eq!(actual_receiver, receiver);
-                assert_eq!(box_name, "StringBox");
-                assert_eq!(method, "substring");
-                assert_eq!(certainty, TypeCertainty::Known);
-                assert_eq!(box_kind, CalleeBoxKind::RuntimeData);
-                assert_eq!(actual_args, args);
-                assert_eq!(actual_effects, effects);
-            }
+
             other => panic!("unexpected canonical BoxCall instruction: {other:?}"),
         }
     }

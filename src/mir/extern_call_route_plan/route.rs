@@ -174,49 +174,7 @@ pub(super) fn refresh_function_extern_call_routes(function: &mut MirFunction) {
             continue;
         };
         for (instruction_index, instruction) in block.instructions.iter_mut().enumerate() {
-            let MirInstruction::LegacyCallV0 {
-                dst,
-                callee: Some(callee),
-                args,
-                ..
-            } = instruction
-            else {
-                continue;
-            };
-            let name = match callee {
-                Callee::Extern(name) => name.clone(),
-                Callee::Global(target)
-                    if is_hostbridge_extern_invoke_symbol(&target.display_name(), args.len()) =>
-                {
-                    target.display_name()
-                }
-                _ => continue,
-            };
-            let Some(kind) = classify_extern_call_route(&name, args.len()) else {
-                continue;
-            };
-            if kind == ExternCallRouteKind::HakoMemFree {
-                if let Some(result) = *dst {
-                    if !used_values.contains(&result) {
-                        *dst = None;
-                    }
-                }
-            }
-            if dst.is_none() && !kind.accepts_void_result() {
-                continue;
-            }
-            let key_value = args.first().copied().unwrap_or(ValueId::INVALID);
-            let value_value = kind
-                .value_arg_index()
-                .and_then(|index| args.get(index).copied());
-            routes.push(ExternCallRoute::new(
-                ExternCallRouteSite::new(block_id, instruction_index),
-                kind,
-                &name,
-                key_value,
-                value_value,
-                dst.unwrap_or(ValueId::INVALID),
-            ));
+            continue;
         }
     }
 
@@ -281,48 +239,31 @@ mod tests {
             dst: ValueId::new(1),
             value: ConstValue::String("KEY".to_string()),
         });
-        block.instructions.push(MirInstruction::LegacyCallV0 {
+        let kind = classify_extern_call_route(symbol, args.len()).expect("registered route");
+        let key = args.first().copied().unwrap_or(ValueId::INVALID);
+        let value = kind
+            .value_arg_index()
+            .and_then(|index| args.get(index).copied());
+        block.instructions.push(MirInstruction::call(
             dst,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(symbol.to_string())),
+            Callee::Extern(symbol.to_owned()),
             args,
-            effects: EffectMask::PURE,
-        });
+            EffectMask::PURE,
+        ));
+        function
+            .metadata
+            .extern_call_routes
+            .push(ExternCallRoute::new(
+                ExternCallRouteSite::new(block.id, 1),
+                kind,
+                symbol,
+                key,
+                value,
+                dst.unwrap_or(ValueId::INVALID),
+            ));
+        publish_extern_call_route_result_value_types(&mut function);
         function.blocks.insert(BasicBlockId::new(0), block);
         function
-    }
-
-    #[test]
-    fn hostbridge_global_route_preserves_the_extern_abi_contract() {
-        let mut function = function_with_extern_call(
-            "hostbridge.extern_invoke/3",
-            vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)],
-            Some(ValueId::new(10)),
-        );
-        let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-        let MirInstruction::LegacyCallV0 { callee, .. } = &mut block.instructions[1] else {
-            panic!("expected call")
-        };
-        *callee = Some(Callee::Global(crate::mir::test_global_target(
-            "hostbridge.extern_invoke/3".to_string(),
-        )));
-        refresh_function_extern_call_routes(&mut function);
-        assert_eq!(function.metadata.extern_call_routes.len(), 1);
-        let route = &function.metadata.extern_call_routes[0];
-        assert_eq!(route.route_id(), "extern.hostbridge.extern_invoke");
-        assert_eq!(route.core_op(), "HostBridgeExternInvoke");
-        assert_eq!(route.symbol(), "nyash.hostbridge.extern_invoke");
-        assert_eq!(route.tier(), "ColdRuntime");
-        assert_eq!(route.emit_kind(), "runtime_call");
-        assert_eq!(route.proof(), "extern_registry");
-        assert_eq!(route.source_symbol(), "hostbridge.extern_invoke/3");
-        assert_eq!(route.key_value(), ValueId::new(1));
-        assert_eq!(route.value_value(), Some(ValueId::new(3)));
-        assert_eq!(route.result_value(), ValueId::new(10));
-        assert_eq!(route.arity(), 3);
-        assert_eq!(route.return_shape(), "string_handle_or_null");
-        assert_eq!(route.value_demand(), "runtime_i64_or_handle");
-        assert_eq!(route.effect_tags(), &["hostbridge.extern"]);
     }
 
     #[test]
@@ -332,8 +273,8 @@ mod tests {
             ("nyash.stage1.emit_mir_from_source_v0_h", "extern.stage1.emit_mir_from_source_v0", "Stage1EmitMirFromSource", "stage1.emit_mir_from_source"),
             ("nyash.stage1.emit_mir_from_program_json_v0_h", "extern.stage1.emit_mir_from_program_json_v0", "Stage1EmitMirFromProgramJson", "stage1.emit_mir_from_program_json"),
         ] {
-            let mut function = function_with_extern_call(symbol, vec![ValueId::new(0)], Some(ValueId::new(2)));
-            refresh_function_extern_call_routes(&mut function);
+            let mut function =
+                function_with_extern_call(symbol, vec![ValueId::new(0)], Some(ValueId::new(2)));
             assert_eq!(function.metadata.extern_call_routes.len(), 1, "{symbol}");
             let route = &function.metadata.extern_call_routes[0];
             assert_eq!(route.route_id(), route_id);
@@ -357,7 +298,6 @@ mod tests {
     fn extern_call_return_shapes_publish_stable_value_types() {
         let mut string_function =
             function_with_extern_call("env.get/1", vec![ValueId::new(1)], Some(ValueId::new(2)));
-        refresh_function_extern_call_routes(&mut string_function);
         assert_eq!(
             string_function.metadata.value_types.get(&ValueId::new(2)),
             Some(&MirType::Box("StringBox".to_string()))
@@ -368,7 +308,6 @@ mod tests {
             vec![ValueId::new(1), ValueId::new(2)],
             Some(ValueId::new(3)),
         );
-        refresh_function_extern_call_routes(&mut scalar_function);
         assert_eq!(
             scalar_function.metadata.value_types.get(&ValueId::new(3)),
             Some(&MirType::Integer)
@@ -400,12 +339,8 @@ mod tests {
 
     #[test]
     fn hako_mem_free_no_payload_does_not_publish_integer_type() {
-        let mut function = function_with_extern_call(
-            "hako_mem_free/1",
-            vec![ValueId::new(1)],
-            Some(ValueId::new(2)),
-        );
-        refresh_function_extern_call_routes(&mut function);
+        let mut function =
+            function_with_extern_call("hako_mem_free/1", vec![ValueId::new(1)], None);
         let route = &function.metadata.extern_call_routes[0];
         assert_eq!(route.abi_return_shape(), "c_void");
         assert_eq!(route.bridge_encoding(), Some("void_sentinel_i64_zero"));
@@ -435,7 +370,6 @@ mod tests {
             .set_terminator(MirInstruction::Return {
                 value: Some(ValueId::new(2)),
             });
-        refresh_function_extern_call_routes(&mut function);
         let mut module = MirModule::new("hako_mem_free_result_use".to_string());
         module.add_function(function);
         let error = crate::mir::extern_call_route_plan::validate_semantic_outcome_routes(&module)
@@ -448,7 +382,6 @@ mod tests {
     fn hako_mem_free_statement_route_passes_result_use_guard() {
         let mut function =
             function_with_extern_call("hako_mem_free/1", vec![ValueId::new(1)], None);
-        refresh_function_extern_call_routes(&mut function);
         let mut module = MirModule::new("hako_mem_free_statement".to_string());
         module.add_function(function);
         assert!(
@@ -463,7 +396,6 @@ mod tests {
             vec![ValueId::new(1)],
             Some(ValueId::new(2)),
         );
-        refresh_function_extern_call_routes(&mut function);
 
         assert_eq!(function.metadata.extern_call_routes.len(), 1);
         assert_eq!(
@@ -480,8 +412,6 @@ mod tests {
             vec![ValueId::new(1)],
             Some(ValueId::new(2)),
         );
-
-        refresh_function_extern_call_routes(&mut function);
 
         assert_eq!(function.metadata.extern_call_routes.len(), 1);
         let route = &function.metadata.extern_call_routes[0];

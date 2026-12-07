@@ -24,13 +24,12 @@ fn make_function_with_global_call_args(
         .blocks
         .entry(BasicBlockId::new(0))
         .or_insert_with(|| BasicBlock::new(BasicBlockId::new(0)));
-    block.instructions.push(MirInstruction::LegacyCallV0 {
+    block.instructions.push(MirInstruction::call(
         dst,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(name))),
+        Callee::Global(crate::mir::test_global_target(name)),
         args,
-        effects: EffectMask::PURE,
-    });
+        EffectMask::PURE,
+    ));
     function
 }
 
@@ -86,6 +85,5 @@ mod runtime_methods;
 mod same_module_sum_handles;
 mod shape_reasons;
 mod static_string_array;
-mod value_type_publish;
 mod void_logging;
 mod void_sentinel;

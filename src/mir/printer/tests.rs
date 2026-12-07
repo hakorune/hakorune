@@ -52,13 +52,12 @@ fn test_function_printing() {
 
 #[test]
 fn typed_printer_projects_callee_and_ignores_stale_func() {
-    let instruction = MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(1)),
-        func: ValueId::new(99),
-        callee: Some(Callee::Value(ValueId::new(7))),
-        args: vec![ValueId::new(2)],
-        effects: EffectMask::IO,
-    };
+    let instruction = MirInstruction::call(
+        Some(ValueId::new(1)),
+        Callee::Value(ValueId::new(7)),
+        vec![ValueId::new(2)],
+        EffectMask::IO,
+    );
 
     let helper_output =
         crate::mir::printer_helpers::format_instruction(&instruction, &BTreeMap::new());
@@ -68,25 +67,6 @@ fn typed_printer_projects_callee_and_ignores_stale_func() {
         "%1 = call_value %7(%2); effects: 0x0004"
     );
     assert!(!instruction.to_string().contains("%99"));
-}
-
-#[test]
-fn printer_preserves_explicit_legacy_call_rendering() {
-    let instruction = MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::new(99),
-        callee: None,
-        args: vec![ValueId::new(2)],
-        effects: EffectMask::IO,
-    };
-
-    let helper_output =
-        crate::mir::printer_helpers::format_instruction(&instruction, &BTreeMap::new());
-    assert_eq!(helper_output, "call_legacy %99(%2)");
-    assert_eq!(
-        instruction.to_string(),
-        "call_legacy %99(%2); effects: 0x0004"
-    );
 }
 
 #[test]

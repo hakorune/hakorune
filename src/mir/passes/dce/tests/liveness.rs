@@ -469,57 +469,6 @@ fn test_dce_prunes_safepoint_noop_when_it_has_no_other_effects() {
 }
 
 #[test]
-fn test_dce_prunes_pure_no_dst_call_and_its_dead_operand_chain() {
-    let mut module = MirModule::new("dce_test".to_string());
-
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
-
-    let v1 = ValueId(1);
-
-    {
-        let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
-            dst: v1,
-            value: ConstValue::Integer(123),
-        });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId(999),
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "noop".to_string(),
-            ))),
-            args: vec![v1],
-            effects: EffectMask::PURE,
-        });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.set_terminator(MirInstruction::Return { value: None });
-    }
-
-    module.add_function(func);
-
-    let eliminated = eliminate_dead_code(&mut module);
-    assert_eq!(eliminated, 2);
-
-    let func = module.get_function("test/0").unwrap();
-    let bb0 = func.blocks.get(&BasicBlockId(0)).unwrap();
-    assert!(!bb0
-        .instructions
-        .iter()
-        .any(|inst| matches!(inst, MirInstruction::Const { dst, .. } if *dst == v1)));
-    assert!(!bb0
-        .instructions
-        .iter()
-        .any(|inst| matches!(inst, MirInstruction::LegacyCallV0 { dst: None, .. })));
-}
-
-#[test]
 fn required_scalar_roots_keep_dependencies_without_reviving_unreachable_code() {
     use crate::mir::BinaryOp;
     let mut module = MirModule::new("required_scalar_roots".into());

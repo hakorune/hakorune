@@ -35,23 +35,6 @@ impl MirInterpreter {
                         func.signature.name, bb_id, inst_idx, inst_tag
                     )));
                 }
-                if let Some(reason) =
-                    crate::mir::contracts::backend_core_ops::legacy_callsite_reject_code(sp.inst)
-                {
-                    let inst_tag =
-                        crate::mir::contracts::backend_core_ops::instruction_tag(sp.inst);
-                    if crate::config::env::joinir_dev::debug_enabled() {
-                        let ring0 = crate::runtime::get_global_ring0();
-                        ring0.log.debug(&format!(
-                            "[vm/preflight:callsite] fn={} bb={:?} inst_idx={} inst={} reason={}",
-                            func.signature.name, bb_id, inst_idx, inst_tag, reason
-                        ));
-                    }
-                    return Err(VMError::InvalidInstruction(format!(
-                        "[freeze:contract][vm/preflight:callsite] fn={} bb={:?} inst_idx={} inst={} reason={}",
-                        func.signature.name, bb_id, inst_idx, inst_tag, reason
-                    )));
-                }
                 if crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(sp.inst) {
                     continue;
                 }
@@ -484,56 +467,6 @@ mod tests {
         func
     }
 
-    fn build_legacy_call_without_callee_fixture() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "Main.main/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
-        let entry = BasicBlockId::new(0);
-        let mut func = MirFunction::new(signature, entry);
-        let block = func.blocks.get_mut(&entry).expect("entry block must exist");
-        block.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(2)),
-            func: ValueId::new(1),
-            callee: None,
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
-        block.add_instruction(MirInstruction::Return {
-            value: Some(ValueId::new(2)),
-        });
-        func
-    }
-
-    fn build_closure_call_with_runtime_args_fixture() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "Main.main/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
-        let entry = BasicBlockId::new(0);
-        let mut func = MirFunction::new(signature, entry);
-        let block = func.blocks.get_mut(&entry).expect("entry block must exist");
-        block.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(3)),
-            func: ValueId::INVALID,
-            callee: Some(crate::mir::Callee::Closure {
-                params: vec!["x".to_string()],
-                captures: vec![],
-                me_capture: None,
-            }),
-            args: vec![ValueId::new(2)],
-            effects: EffectMask::PURE,
-        });
-        block.add_instruction(MirInstruction::Return {
-            value: Some(ValueId::new(3)),
-        });
-        func
-    }
-
     #[test]
     fn vm_preflight_rejects_unsupported_throw_under_strict_gate() {
         let _lock = env_lock().lock().expect("env lock poisoned");
@@ -570,88 +503,6 @@ mod tests {
         );
         assert!(
             msg.contains("inst=Throw"),
-            "missing instruction tag: {}",
-            msg
-        );
-    }
-
-    #[test]
-    fn vm_preflight_rejects_legacy_call_without_callee_under_strict_gate() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = EnvGuard::set(&[
-            ("HAKO_JOINIR_STRICT", "1"),
-            ("HAKO_JOINIR_PLANNER_REQUIRED", "1"),
-            ("NYASH_USING_PROFILE", "dev"),
-            ("NYASH_STAGEB_DEV_VERIFY", "1"),
-            ("NYASH_JOINIR_DEV", "0"),
-            ("HAKO_JOINIR_DEBUG", "0"),
-        ]);
-
-        let mut interp = MirInterpreter::new();
-        let func = build_legacy_call_without_callee_fixture();
-
-        let err = interp
-            .preflight_fail_fast_phi_undefined_if_enabled(&func)
-            .expect_err("strict/dev preflight must reject legacy call without callee");
-
-        let msg = match err {
-            VMError::InvalidInstruction(msg) => msg,
-            other => panic!("unexpected error kind: {}", other),
-        };
-
-        assert!(
-            msg.contains("[freeze:contract][vm/preflight:callsite]"),
-            "missing callsite freeze tag: {}",
-            msg
-        );
-        assert!(
-            msg.contains("reason=call-missing-callee"),
-            "missing callsite reason: {}",
-            msg
-        );
-        assert!(
-            msg.contains("inst=Call"),
-            "missing instruction tag: {}",
-            msg
-        );
-    }
-
-    #[test]
-    fn vm_preflight_rejects_closure_call_with_runtime_args_under_strict_gate() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = EnvGuard::set(&[
-            ("HAKO_JOINIR_STRICT", "1"),
-            ("HAKO_JOINIR_PLANNER_REQUIRED", "1"),
-            ("NYASH_USING_PROFILE", "dev"),
-            ("NYASH_STAGEB_DEV_VERIFY", "1"),
-            ("NYASH_JOINIR_DEV", "0"),
-            ("HAKO_JOINIR_DEBUG", "0"),
-        ]);
-
-        let mut interp = MirInterpreter::new();
-        let func = build_closure_call_with_runtime_args_fixture();
-
-        let err = interp
-            .preflight_fail_fast_phi_undefined_if_enabled(&func)
-            .expect_err("strict/dev preflight must reject closure call with runtime args");
-
-        let msg = match err {
-            VMError::InvalidInstruction(msg) => msg,
-            other => panic!("unexpected error kind: {}", other),
-        };
-
-        assert!(
-            msg.contains("[freeze:contract][vm/preflight:callsite]"),
-            "missing callsite freeze tag: {}",
-            msg
-        );
-        assert!(
-            msg.contains("reason=call-closure-runtime-args"),
-            "missing closure callsite reason: {}",
-            msg
-        );
-        assert!(
-            msg.contains("inst=Call"),
             "missing instruction tag: {}",
             msg
         );

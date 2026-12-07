@@ -50,6 +50,21 @@ impl<Target: std::borrow::Borrow<VerifiedSourceStaticCallTargetV1>>
         &self.required_i64_arguments
     }
 
+    /// Borrowed exact target evidence for consumers that must co-seal this
+    /// source result row with one target-catalog allocation.
+    pub(super) fn same_module_static_evidence(
+        &self,
+    ) -> Option<(&VerifiedSourceStaticCallTargetV1, &[u32])> {
+        match &self.evidence {
+            CallableResultEvidenceV1::SameModuleStatic {
+                source_target,
+                callee_required_i64_arguments,
+                ..
+            } => Some((source_target.borrow(), callee_required_i64_arguments)),
+            CallableResultEvidenceV1::CoreStringMethod { .. } => None,
+        }
+    }
+
     pub(crate) fn static_target_key(&self) -> Option<&CanonicalSameModuleCallableKeyV1> {
         match &self.evidence {
             CallableResultEvidenceV1::SameModuleStatic { source_target, .. } => {
@@ -107,21 +122,6 @@ impl<'target> VerifiedCallableResultCallSiteV1<'target> {
                 contract,
             },
             required_i64_arguments: Box::new([]),
-        }
-    }
-
-    /// Borrowed exact target evidence for consumers that must co-seal this
-    /// source result row with one target-catalog allocation.
-    pub(super) fn same_module_static_evidence(
-        &self,
-    ) -> Option<(&VerifiedSourceStaticCallTargetV1, &[u32])> {
-        match &self.evidence {
-            VerifiedCallableResultEvidenceV1::SameModuleStatic {
-                source_target,
-                callee_required_i64_arguments,
-                ..
-            } => Some((source_target, callee_required_i64_arguments)),
-            VerifiedCallableResultEvidenceV1::CoreStringMethod { .. } => None,
         }
     }
 

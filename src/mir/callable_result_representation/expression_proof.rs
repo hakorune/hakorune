@@ -280,7 +280,7 @@ pub(super) struct CallRowDraftStateV1<'targets> {
 pub(super) struct ExpressionProofContextV1<'targets, 'catalog, 'rows> {
     current_key: &'catalog CanonicalSameModuleCallableKeyV1,
     environment: ExpressionEnvironmentV1,
-    call_proof: CallProofContextV1<'targets, 'catalog, 'rows>,
+    pub(super) call_proof: CallProofContextV1<'targets, 'catalog, 'rows>,
     call_rows: CallableResultCallRowsV1<'targets>,
     call_row_conflicts: BTreeSet<(CanonicalSameModuleCallableKeyV1, SourceExprSiteV1)>,
 }

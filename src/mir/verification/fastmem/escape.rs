@@ -281,23 +281,7 @@ fn allowed_fastmem_escape_use(inst: &MirInstruction, kind: MemOpKind, value: Val
 }
 
 fn is_mem_call_with_arg(inst: &MirInstruction, value: ValueId) -> bool {
-    let MirInstruction::LegacyCallV0 {
-        callee: Some(callee),
-        args,
-        ..
-    } = inst
-    else {
-        return false;
-    };
-    let name = match callee {
-        crate::mir::Callee::Extern(name) => name.as_str(),
-        crate::mir::Callee::Global(target) => {
-            return target.display_name().starts_with("mem.")
-                && args.iter().any(|arg| *arg == value);
-        }
-        _ => return false,
-    };
-    name.starts_with("mem.") && args.iter().any(|arg| *arg == value)
+    return false;
 }
 
 fn memop_escape_tracked_kind(kind: MemOpKind) -> bool {

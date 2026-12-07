@@ -203,6 +203,45 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
                 insert_selected(&mut selected_targets, &mut rows, key, expected, handoff)?;
                 continue;
             }
+            let nullable_exits = package.and_then(|package| {
+                package.original_nullable_text_exits_v1(&expected)
+            });
+            if nullable_exits.is_some()
+                || matches!(results.disposition(&expected), Some(VerifiedCallableResultDispositionV1::NullableText(_)))
+            {
+                let handoff = package.and_then(|package| {
+                    let completed = package.completed_static_result_v1(declarations.brand(), &expected)?;
+                    completed.corroborates_nullable_text_exits_v1(nullable_exits?).then_some(())?;
+                    if let Some(original) = package.original_static_call_result_v1(caller, site) {
+                        let (original_target, _) = original.same_module_static_evidence()?;
+                        if original_target != source_target
+                            || original.result_representation() != VerifiedCallableResultRepresentationV1::NullableText
+                        {
+                            return None;
+                        }
+                        VerifiedStaticCallResultPublicationHandoffV1::from_general_call_result(
+                            catalog_identity, caller, site, original,
+                        )
+                    } else {
+                        // Some original target rows (including instance callers)
+                        // have no expression solver row. Keep completed static
+                        // publication for those existing call sites.
+                        Some(VerifiedStaticCallResultPublicationHandoffV1::from_verified_source(
+                            catalog_identity, caller, site, &expected,
+                            VerifiedCallableResultRepresentationV1::NullableText, &[],
+                        ))
+                    }
+                });
+                if let Some(handoff) = handoff {
+                    insert_selected(&mut selected_targets, &mut rows, key, expected, handoff)?;
+                } else {
+                    insert_target_only(&mut target_only_targets, key, StaticCallResultTargetOnlyV1 {
+                        target: expected,
+                        reason: CallableResultUnavailableReasonV1::ConflictingReturnRepresentations,
+                    })?;
+                }
+                continue;
+            }
             if let Some(general) = results.call_result(caller, site) {
                 let actual = general.static_target_key().ok_or_else(|| {
                     StaticCallResultPublicationOwnerErrorV1::GeneralRowMustBeSameModuleStatic {

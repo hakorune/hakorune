@@ -82,14 +82,7 @@ fn method_receiver(inst: &MirInstruction) -> Option<ValueId> {
             } => Some(*receiver),
             _ => None,
         },
-        MirInstruction::LegacyCallV0 {
-            callee:
-                Some(Callee::Method {
-                    receiver: Some(receiver),
-                    ..
-                }),
-            ..
-        } => Some(*receiver),
+
         _ => None,
     }
 }
@@ -132,14 +125,7 @@ fn rewrite_method_receiver(
             } => receiver,
             _ => return false,
         },
-        MirInstruction::LegacyCallV0 {
-            callee:
-                Some(Callee::Method {
-                    receiver: Some(receiver),
-                    ..
-                }),
-            ..
-        } => receiver,
+
         _ => return false,
     };
     if *receiver != old_receiver {

@@ -1,8 +1,9 @@
 use crate::helpers::*;
 use hakorune_mir_defs::CanonicalGlobalTargetV1;
 use nyash_rust::ast::Span;
+use nyash_rust::mir::definitions::MirCall;
 use nyash_rust::mir::types::ConstValue;
-use nyash_rust::mir::{BasicBlock, BasicBlockId, Callee, EffectMask, MirInstruction, ValueId};
+use nyash_rust::mir::{BasicBlock, BasicBlockId, Callee, MirInstruction, ValueId};
 
 pub(super) fn run() {
     // Case 1: Overwrite release (Store -> Store)
@@ -68,21 +69,18 @@ pub(super) fn run() {
     let ptr = ValueId::new(340);
     let v_old = ValueId::new(44);
     let v_new = ValueId::new(45);
-    let call_func = ValueId::new(9045);
 
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.instructions = vec![
         MirInstruction::Store { value: v_old, ptr },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(v_new),
-            func: call_func,
-            callee: Some(Callee::Global(
+        MirInstruction::Call(MirCall::new(
+            Some(v_new),
+            Callee::Global(
                 CanonicalGlobalTargetV1::new_free_function("selfcheck.phase2.queue_call".into(), 0)
                     .expect("selfcheck global target must be valid"),
-            )),
-            args: vec![],
-            effects: EffectMask::PURE,
-        },
+            ),
+            vec![],
+        )),
         MirInstruction::Store { value: v_new, ptr },
     ];
     block.instruction_spans = vec![Span::unknown(), Span::unknown(), Span::unknown()];

@@ -207,10 +207,7 @@ fn test_method_call_not_rewritten_even_if_legacy_env_is_set() {
             {
                 has_method_call = true
             }
-            MirInstruction::LegacyCallV0 {
-                callee: Some(super::super::Callee::Method { .. }),
-                ..
-            } => has_method_call = true,
+
             _ => {}
         }
     }
