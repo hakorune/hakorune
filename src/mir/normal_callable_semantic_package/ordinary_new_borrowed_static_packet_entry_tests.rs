@@ -4,7 +4,7 @@ use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLoc
 
 fn reseal(ledger: &mut OrdinaryNewClaimLedgerV1) {
     if let Some(Ok(StaticLocalSourceSelectionV1::Sealed { sites: rows, .. })) = &ledger.borrowed_static_source_sites {
-        ledger.borrowed_static_source_sites = Some(Ok(StaticLocalSourceSelectionV1::Pending(
+        ledger.borrowed_static_source_sites = Some(Ok(StaticLocalSourceSelectionV1::pending(
             rows.keys().cloned().collect(),
         )));
     }

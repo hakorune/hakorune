@@ -22,11 +22,26 @@ use std::{
 // replaced by the checked result at the same exact source sites.
 #[derive(Debug)]
 enum StaticLocalSourceSelectionV1 {
-    Pending(BTreeSet<OwnedExprSiteV1>),
+    Pending(BTreeMap<OwnedExprSiteV1, Option<StaticLocalSourceRefusalV1>>),
     Sealed {
         sites: BTreeMap<OwnedExprSiteV1, Result<Option<Rc<super::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1>>, String>>,
         root_routes: BTreeMap<FunctionOwnerIdV1, Result<(), String>>,
     },
+}
+
+/// The original formal read that prevented this selected call from closing.
+#[derive(Debug)]
+struct StaticLocalSourceRefusalV1 {
+    issue: String,
+    ordinal: u32,
+    actual_site: SourceExprSiteV1,
+    read_site: SourceExprSiteV1,
+}
+
+impl StaticLocalSourceSelectionV1 {
+    fn pending(sites: BTreeSet<OwnedExprSiteV1>) -> Self {
+        Self::Pending(sites.into_iter().map(|site| (site, None)).collect())
+    }
 }
 
 pub(crate) use self::birth_abi_handoff::BirthAbiHandoffV1;

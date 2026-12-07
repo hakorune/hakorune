@@ -69,7 +69,7 @@ pub(in crate::mir::builder) fn emit(
                 &mut RawRootGraphWriterV1,
                 operations,
                 &faults,
-                ledger.expression_requires_fault_frame_v1(&source),
+                ledger.expression_requires_fault_frame_v1(&source)?,
             )?;
             Ok::<_, String>((graph, faults))
         })

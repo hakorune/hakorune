@@ -376,7 +376,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             || self.values.first() != Some(&Some(expected))
             || context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame().evaluation())
+                .expression_requires_fault_frame_v1(self.frame().evaluation())?
                 && !matches!(
                     self.terminal.as_ref().map(|row| &row.1),
                     Some(MirInstruction::Jump {
@@ -386,7 +386,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                 )
             || context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame().evaluation())
+                .expression_requires_fault_frame_v1(self.frame().evaluation())?
                 && !matches!(
                     self.continuation.as_ref().map(|row| &row.1),
                     Some(MirInstruction::Jump {

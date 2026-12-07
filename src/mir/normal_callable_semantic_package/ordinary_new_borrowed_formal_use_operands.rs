@@ -239,6 +239,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
+    null_compare_operand_within_v1(input, site, |binary| {
+        input.function().with_if_region_for_condition(binary, |_| ()).is_ok()
+    })
+}
+
+/// Read the original comparison occurrence. The caller proves its containing
+/// condition; only the whole-If caller uses the result as a dominance guard.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn null_compare_operand_within_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+    contains_comparison: impl FnOnce(&SourceExprSiteV1) -> bool,
+) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     let function = input.function();
     let mut matching = function
         .expression_source()
@@ -247,12 +259,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let Some(binary) = matching.next() else {
         return Ok(None);
     };
-    if matching.next().is_some() || binary.operator() != ResolvedBinaryOperatorV1::Equal {
-        return Ok(None);
-    }
-    if function
-        .with_if_region_for_condition(binary.site(), |_| ())
-        .is_err()
+    if matching.next().is_some()
+        || binary.operator() != ResolvedBinaryOperatorV1::Equal
+        || !contains_comparison(binary.site())
     {
         return Ok(None);
     }

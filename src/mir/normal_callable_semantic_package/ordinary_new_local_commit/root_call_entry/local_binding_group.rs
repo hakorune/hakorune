@@ -219,7 +219,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
         &self.site
     }
-    pub(super) fn permits_empty_bindings_v1(&self, ledger: &OrdinaryNewClaimLedgerV1) -> bool {
+    pub(super) fn permits_empty_bindings_v1(&self, ledger: &OrdinaryNewClaimLedgerV1) -> Result<bool, String> {
         match &self.proof {
             PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Initializer(
                 packet,
@@ -229,7 +229,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
                 packet,
             )) => packet.expression().permits_empty_bindings_v1(ledger),
-            _ => false,
+            _ => Ok(false),
         }
     }
     pub(crate) fn bindings(&self) -> &[(BasicBlockId, MirInstruction)] {

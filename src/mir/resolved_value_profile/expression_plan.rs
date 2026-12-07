@@ -218,6 +218,15 @@ impl ExpressionSourcePlanV1 {
             })
     }
 
+    /// Locate a value whose own parent operation admits the tagged String-add
+    /// input. The source solver still qualifies all operand classes together.
+    pub(crate) fn string_add_rhs_v1(&self, read: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
+        self.nodes_outside_calls()
+            .filter_map(|(_, node)| node.binary())
+            .find(|binary| binary.operator().text_left_returns_text() && binary.rhs() == read)
+            .map(|binary| binary.lhs())
+    }
+
     /// Parent-expression source demand only. Call inputs need their own source
     /// consumer; their literal/read descendants do not select the outer value.
     /// This structural query grants no transfer or execution permission.

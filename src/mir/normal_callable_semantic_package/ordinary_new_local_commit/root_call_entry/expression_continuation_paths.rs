@@ -18,7 +18,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             }
             if context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame)
+                .expression_requires_fault_frame_v1(self.frame)?
             {
                 return Err(freeze("expression/fault-frame-required"));
             }
@@ -30,7 +30,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         if self.inline_range.is_some()
             || !context
                 .ledger()
-                .expression_requires_fault_frame_v1(self.frame)
+                .expression_requires_fault_frame_v1(self.frame)?
         {
             return Err(freeze("expression/inline-delimiter-drift"));
         }

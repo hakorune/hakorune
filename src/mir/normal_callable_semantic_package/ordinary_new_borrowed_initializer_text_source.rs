@@ -236,7 +236,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
             call.site() == site.site() && original.as_ref() == plan.as_ref()
         }
         ExpressionPlanRootV1::IfCondition { statement, condition, .. } => {
-            if !provider && !scalar_equality && integer_order.is_none() {
+            if !provider && !scalar_equality && integer_order.is_none()
+                && plan.string_add_rhs_v1(read).is_none()
+            {
                 return Ok(None);
             }
             let original = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
@@ -382,16 +384,16 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
             root,
             prepared.original_formal_read_v1(input.owner(), read, binding, root)?,
         )?;
-    let null_compare = if let ExpressionPlanRootV1::IfCondition { condition, .. } = plan.root() {
+    let null_compare = if matches!(plan.root(), ExpressionPlanRootV1::IfCondition { .. }) {
         use super::super::super::borrowed_formal_uses::{
-            null_compare_operand_kind, BorrowedFormalUseDraftKindV1,
+            null_compare_operand_within_v1, BorrowedFormalUseDraftKindV1,
         };
-        match null_compare_operand_kind(input, read).map_err(|_| reject())? {
-            Some(BorrowedFormalUseDraftKindV1::NullCompareOperand { binary })
-                if binary.site() == condition =>
-            {
-                Some(binary)
-            }
+        // The verified condition plan owns nested reach. No whole-If guard
+        // or non-null fact is published from this local comparison.
+        match null_compare_operand_within_v1(input, read, |binary| {
+            plan.nodes_outside_calls().any(|(_, node)| node.site() == binary)
+        }).map_err(|_| reject())? {
+            Some(BorrowedFormalUseDraftKindV1::NullCompareOperand { binary }) => Some(binary),
             _ => None,
         }
     } else {

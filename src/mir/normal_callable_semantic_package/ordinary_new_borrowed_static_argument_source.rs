@@ -47,7 +47,7 @@ impl ArgumentMethodSourceV1 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ArgumentExpressionResultV1 {
-    I64,
+    I64(Option<Rc<CurrentScalarReadV1>>),
     Text,
     OriginalKind,
     LocalCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
@@ -73,9 +73,9 @@ fn static_argument_loan_result_v1(
             BorrowedCarrierOriginV1::ComputedRoot(method) => ArgumentExpressionResultV1::ComputedCarrier(std::sync::Arc::clone(method)),
         });
     }
-    let checked_join = lending::checked_join_argument_v1(transport, candidate, read);
-    Ok(if lending::argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join) {
-        ArgumentExpressionResultV1::I64
+    let i64_read = lending::original_i64_actual_read_v1(transport, candidate, read);
+    Ok(if lending::argument_expression_requires_i64_v1(prepared, formal, candidate, plan, i64_read.is_some()) {
+        ArgumentExpressionResultV1::I64(i64_read.map(|read| Rc::new(read.clone())))
     } else {
         ArgumentExpressionResultV1::Text
     })
@@ -103,7 +103,7 @@ impl PartialEq for ArgumentExpressionSourceLoanV1 {
 impl Eq for ArgumentExpressionSourceLoanV1 {}
 impl ArgumentExpressionSourceLoanV1 {
     pub(crate) fn requires_i64_v1(&self) -> bool {
-        self.result == ArgumentExpressionResultV1::I64
+        matches!(self.result, ArgumentExpressionResultV1::I64(_))
     }
     pub(crate) fn requires_text_v1(&self) -> bool {
         self.result == ArgumentExpressionResultV1::Text
@@ -551,7 +551,7 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(contracts),
             call,
             ordinal,
-            lifecycle::frame_checked_join_read(retained),
+            lifecycle::frame_original_scalar_read_v1(retained),
         )?
         .ok_or_else(|| freeze("argument-expression/source-missing"))?;
         let frame = self

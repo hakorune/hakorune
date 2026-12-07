@@ -754,6 +754,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 let BoolConditionValueProofV1::ScalarInvocation {
                     input_values, input_reads, bindings, receiver, ..
                 } = &node.proof else { continue; };
+                packet.comparison_inputs_v1(node)?
+                    .visit_tagged_read_operands_v1(context, function, projection, &mut visit)?;
                 let Some(operands) = frame.comparison_plan_v1(node.node).map_err(freeze)?
                     .and_then(|plan| plan.operands()) else { continue; };
                 for (side, operand) in operands.into_iter().enumerate() {

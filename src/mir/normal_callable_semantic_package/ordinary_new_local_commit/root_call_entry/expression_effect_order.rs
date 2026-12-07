@@ -287,7 +287,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         let mut scope_bindings = Vec::new();
         let framed = match (entry_binding, terminal, continuation) {
             (None, None, None) => {
-                if ledger.expression_requires_fault_frame_v1(self.frame) {
+                if ledger.expression_requires_fault_frame_v1(self.frame)? {
                     return Err(freeze("expression/fault-frame-required"));
                 }
                 let (block, start, end, had_entry_frame) = self
@@ -380,7 +380,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     return Err(freeze("expression/inline-delimiter-drift"));
                 }
                 if self.inline_range.is_some()
-                    || !ledger.expression_requires_fault_frame_v1(self.frame)
+                    || !ledger.expression_requires_fault_frame_v1(self.frame)?
                 {
                     return Err(freeze("expression/inline-delimiter-drift"));
                 }

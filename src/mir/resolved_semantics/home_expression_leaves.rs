@@ -29,8 +29,12 @@ impl ExpressionLeafProfileV1 {
             || node == 0 && matches!(self, Self::Print | Self::LocalInitializer)
     }
     /// Limits of the current source representation, never an arithmetic law.
-    pub(super) fn covers_arithmetic_domains_v1(self, exact_integer_operands: bool) -> bool {
-        self != Self::BoolCondition || exact_integer_operands
+    pub(super) fn covers_arithmetic_domains_v1(
+        self,
+        exact_integer_operands: bool,
+        owned_text_add: bool,
+    ) -> bool {
+        self != Self::BoolCondition || exact_integer_operands || owned_text_add
     }
     pub(super) fn covers_scalar_arithmetic_v1(
         self,

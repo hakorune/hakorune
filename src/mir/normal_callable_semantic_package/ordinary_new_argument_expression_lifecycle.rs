@@ -1,14 +1,14 @@
 //! Original argument binding, observation and frame completion.
 use super::*;
 
-pub(super) fn frame_checked_join_read(
+pub(super) fn frame_original_scalar_read_v1(
     frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
 ) -> Option<&crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1> {
     use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1;
     let CheckedExpressionReferenceV1::Scalar(read) = frame.evaluation().references().get(&0)? else {
         return None;
     };
-    read.original_read().filter(|read| read.has_checked_integer_join())
+    read.original_read()
 }
 
 
@@ -656,7 +656,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         };
         let original =
             lend_argument_source_inner_v1(
-                prepared, pending, None, site, actual.ordinal, frame_checked_join_read(frame),
+                prepared, pending, None, site, actual.ordinal, frame_original_scalar_read_v1(frame),
             )?
                 .ok_or_else(|| freeze("borrowed-static/argument-frame-identity"))?;
         if !Rc::ptr_eq(frame.source(), slot)
@@ -705,7 +705,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
             Some(frame.source_loan()),
         )?,
         None => lend_argument_source_inner_v1(
-            prepared, pending, Some(contracts), site, *ordinal, frame_checked_join_read(frame),
+            prepared, pending, Some(contracts), site, *ordinal, frame_original_scalar_read_v1(frame),
         )?,
     };
     let original = original.ok_or_else(reject)?;
