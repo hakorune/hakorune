@@ -97,17 +97,10 @@ fn checked_scalar_base_operation_v1(
                 if matches!(frame.references().get(&index), Some(
                     crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicEntry(_)
                 )) => Ok(value),
+            // The evaluation frame already owns this result. Its producer
+            // is checked against that frame by the expression projection.
             (Some(Leaf::Value(Class::Dynamic)), Operand::DynamicCarrier(_))
-                if frame.owned_result_nodes().contains(&index)
-                    && frame.calls().iter().any(|call| {
-                        frame.source().nodes().get(index).is_some_and(|source| {
-                            call.site().site() == source.site()
-                                && call.dynamic_invocation_result_lifecycle_v1().is_some()
-                        })
-                    }) =>
-            {
-                Ok(value)
-            }
+                if frame.owned_result_nodes().contains(&index) => Ok(value),
             _ => Err(freeze("bool-condition/text-operand-order")),
         }
     };

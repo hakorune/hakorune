@@ -35,17 +35,6 @@ impl OrdinaryCoreSourceCallV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn checked_fault_read_v1(&self) -> bool {
         issues_checked_fault_read_v1(&self.operands, self.source.target())
     }
-    /// Receiver reading: the receiver is a live named-local Map, borrowed by one
-    /// shared path read, never read as an ordinary receiver value. An array
-    /// alias receiver is also path-read (`path_read_receiver_v1`) but is not
-    /// answered here: the comparison nodes keep their own array-receiver
-    /// handling (`direct_array_receiver_v1`), and asking for both kinds changes
-    /// the diagnostic of an alias-length condition.
-    pub(in crate::mir::normal_callable_semantic_package) fn borrows_local_map_receiver_v1(
-        &self,
-    ) -> bool {
-        self.operands.local_map().is_some()
-    }
     pub(in crate::mir::normal_callable_semantic_package) fn operands(
         &self,
     ) -> &Rc<ClosedOriginalCoreSourceV1> {
@@ -478,11 +467,6 @@ impl ExpressionCoreSourceLoanV1 {
     /// cleans up), as opposed to a frame-free read (`frame_free_read_law_v1`).
     pub(crate) fn checked_fault_read_v1(&self) -> bool {
         self.original.checked_fault_read_v1()
-    }
-    /// Receiver reading: a live named-local Map receiver, borrowed by the shared
-    /// path read rather than read as an ordinary receiver value.
-    pub(crate) fn borrows_local_map_receiver_v1(&self) -> bool {
-        self.original.borrows_local_map_receiver_v1()
     }
     /// The receiver this Core call reads once through a shared path read: an
     /// array alias or a live named-local Map. Users prepare that one read
