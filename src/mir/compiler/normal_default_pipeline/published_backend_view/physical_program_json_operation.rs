@@ -295,6 +295,7 @@ pub(super) fn encode_invoke(
                     (match kind { Kind::I64 => "i64", Kind::Bool => "bool", Kind::F64 => "f64" }, json!(value(scalar)))
                 }
                 Payload::Text(value) if !native && value.is_text() => ("text", json!(value)),
+                Payload::DynamicCarrier(carrier) if !native => ("dynamic", json!(value(carrier))),
                 _ => return Err(fault("field-array-write-representation")),
             };
             with_site(

@@ -393,8 +393,8 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
           yyjson_obj_get(operation, "value"), block, index, 1, 0, 0);
     return hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
-        (hako_physical_string(repr, "i64") || (native &&
-         (hako_physical_string(repr, "bool") || hako_physical_string(repr, "f64"))));
+        (hako_physical_string(repr, "i64") || (!native && hako_physical_string(repr, "dynamic")) ||
+         (native && (hako_physical_string(repr, "bool") || hako_physical_string(repr, "f64"))));
   }
   if (native) {
     static const char* const array_new[] = {"kind", "site"};

@@ -64,10 +64,20 @@ pub(super) fn issue<'module>(
                 // original Integer expression or Text evaluation/descriptor.
                 // Opcode shape alone never issues this source-bound payload.
                 let value = match value {
-                    crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) =>
-                        CompiledEntryArrayWriteValueV1::Scalar { value: *value, kind: CompiledEntryArrayValueKindV1::I64 },
-                    crate::mir::instruction::ArrayElementWriteValueV1::Text(value) if value.is_text() =>
-                        CompiledEntryArrayWriteValueV1::Text(value.clone()),
+                    crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) => {
+                        CompiledEntryArrayWriteValueV1::Scalar {
+                            value: *value,
+                            kind: CompiledEntryArrayValueKindV1::I64,
+                        }
+                    }
+                    crate::mir::instruction::ArrayElementWriteValueV1::Text(value)
+                        if value.is_text() =>
+                    {
+                        CompiledEntryArrayWriteValueV1::Text(value.clone())
+                    }
+                    crate::mir::instruction::ArrayElementWriteValueV1::DynamicCarrier(value) => {
+                        CompiledEntryArrayWriteValueV1::DynamicCarrier(*value)
+                    }
                     _ => return Err(fault("compiled-entry-field-array-shape")),
                 };
                 writes.push(CompiledEntryArrayWriteV1 { function_index: coordinate.0, block: coordinate.1,

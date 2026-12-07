@@ -74,6 +74,8 @@ mod wire {
         #[link_name = "nyash.array.checked_append_text_v1"]
         pub fn text(frame: *mut c_void, site: u64, handle: i64,
             value: *const super::super::super::checked_string::Operand) -> u32;
+        #[link_name = "nyash.array.checked_append_dynamic_v1"]
+        pub fn dynamic(frame: *mut c_void, site: u64, handle: i64, carrier: u64) -> u32;
         #[link_name = "nyash.array.checked_text_end_v1"]
         pub fn text_end(frame: *mut c_void, site: u64, handle: i64) -> u32;
         #[link_name = "nyash.array.checked_append_f64_v1"]
@@ -544,6 +546,93 @@ fn checked_array_release_retires_the_published_host_residence() {
         assert!(handles::get(rejected.0 as u64).is_some());
         assert_eq!(rejected.values(), before);
     }
+}
+
+#[test]
+fn checked_dynamic_array_append_preserves_value_kind_and_caller_end() {
+    use nyash_rust::box_trait::{BoolBox, IntegerBox, StringBox};
+    use nyash_rust::boxes::NullBox;
+    use nyash_rust::runtime::dynamic_invocation::{
+        publish_immediate_v1, publish_string_v1, DynamicCarrierTokenV1,
+        DynamicInvocationValueV1 as Value,
+    };
+
+    let _guard = crate::test_support::handle_registry_test_lock();
+    let mut frame = FaultFrame::new();
+    let array = OwnedArray::new(&mut frame);
+    let tokens = [
+        publish_string_v1("猫é".into()).unwrap(),
+        publish_immediate_v1(Value::Integer(-3)).unwrap(),
+        publish_immediate_v1(Value::Bool(true)).unwrap(),
+        publish_immediate_v1(Value::Null).unwrap(),
+    ];
+    for token in tokens {
+        let raw = token.raw_v1();
+        assert_eq!(
+            unsafe { wire::dynamic(pointer(&mut frame), 31, array.0, raw) },
+            0
+        );
+        token.end_v1().unwrap();
+        assert_eq!(
+            unsafe { wire::dynamic(pointer(&mut frame), 32, array.0, raw) },
+            2
+        );
+        assert!(DynamicCarrierTokenV1::from_raw_v1(raw)
+            .unwrap()
+            .end_v1()
+            .is_err());
+    }
+    with_array_box_direct(array.0, |array| {
+        assert_eq!(array.len(), 4);
+        assert_eq!(
+            array
+                .get_index_i64(0)
+                .as_any()
+                .downcast_ref::<StringBox>()
+                .unwrap()
+                .value,
+            "猫é"
+        );
+        assert_eq!(
+            array
+                .get_index_i64(1)
+                .as_any()
+                .downcast_ref::<IntegerBox>()
+                .unwrap()
+                .value,
+            -3
+        );
+        assert!(
+            array
+                .get_index_i64(2)
+                .as_any()
+                .downcast_ref::<BoolBox>()
+                .unwrap()
+                .value
+        );
+        assert!(array.get_index_i64(3).as_any().is::<NullBox>());
+    })
+    .unwrap();
+    assert!(frame.diagnostics().unwrap().0.is_none());
+
+    let typed = OwnedArray::new(&mut frame);
+    assert_eq!(
+        unsafe { wire::claim(pointer(&mut frame), 33, typed.0, ELEMENT_I64) },
+        0
+    );
+    assert_eq!(unsafe { wire::i64(pointer(&mut frame), 34, typed.0, 7) }, 0);
+    let text = publish_string_v1("rejected".into()).unwrap();
+    assert_eq!(
+        unsafe { wire::dynamic(pointer(&mut frame), 35, typed.0, text.raw_v1()) },
+        1
+    );
+    assert_eq!(
+        primary(&frame),
+        (ARRAY_APPEND_ELEMENT_MISMATCH, 35, [TYPE_MISMATCH, 0])
+    );
+    assert_eq!(typed.values(), ["7"]);
+    assert_eq!(text.text_snapshot_v1().unwrap(), "rejected");
+    text.end_v1().unwrap();
 }
 
 #[test]

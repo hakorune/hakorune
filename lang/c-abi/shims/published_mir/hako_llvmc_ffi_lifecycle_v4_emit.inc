@@ -198,7 +198,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         uint32_t array = lv4_u(ins, "value");
         hako_lv4_value* local = fn ? lv4_array_result_root(fn, array, "array_new") : NULL;
         if ((fn && lv4_array_result_root(fn, array, "map_field_keys")) ||
-            (local && lv4_local_text_array_origin(fn, local->origin))) {
+            (local && lv4_local_value_array_origin(fn, local->origin, 1))) {
           /* Nonfallible Text End: a broken physical contract traps and never
            * manufactures a source Fault. The prior Fault frame is retained. */
           fprintf(f,
@@ -724,6 +724,7 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
       "declare i32 @\"nyash.array.checked_claim_v1\"(ptr, i64, i64, i32)\n"
       "declare i32 @\"nyash.array.checked_append_i64_v1\"(ptr, i64, i64, i64)\n"
       "declare i32 @\"nyash.array.checked_append_text_v1\"(ptr, i64, i64, ptr)\n"
+      "declare i32 @\"nyash.array.checked_append_dynamic_v1\"(ptr, i64, i64, i64)\n"
       "declare i32 @\"nyash.array.checked_append_bool_v1\"(ptr, i64, i64, i32)\n"
       "declare i32 @\"nyash.array.checked_append_f64_v1\"(ptr, i64, i64, double)\n"
       "declare i32 @\"nyash.array.checked_set_i64_v1\"(ptr, i64, i64, i64, i64)\n"

@@ -1106,7 +1106,7 @@
       "token": "status_boundary"
     },
     {
-      "evidence": "pub unsafe extern \"C\" fn append_bool(",
+      "evidence": "pub unsafe extern \"C\" fn append_dynamic(",
       "evidence_kind": "c_abi_function",
       "family": "ffi_boundary",
       "line": 301,
@@ -1133,10 +1133,46 @@
       "evidence": "Err(status) => return status as u32,",
       "evidence_kind": "status_boundary",
       "family": "ffi_boundary",
-      "line": 309,
+      "line": 315,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:309:status_boundary",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:315:status_boundary",
+      "site_ref": null,
+      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
+      "token": "status_boundary"
+    },
+    {
+      "evidence": "pub unsafe extern \"C\" fn append_bool(",
+      "evidence_kind": "c_abi_function",
+      "family": "ffi_boundary",
+      "line": 334,
+      "pending_reason": "BoundaryKindPending",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:334:c_abi_function",
+      "site_ref": null,
+      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
+      "token": "c_abi_function"
+    },
+    {
+      "evidence": "storage: *mut c_void,",
+      "evidence_kind": "foreign_pointer",
+      "family": "ffi_boundary",
+      "line": 335,
+      "pending_reason": "BoundaryKindPending",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:335:foreign_pointer",
+      "site_ref": null,
+      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
+      "token": "foreign_pointer"
+    },
+    {
+      "evidence": "Err(status) => return status as u32,",
+      "evidence_kind": "status_boundary",
+      "family": "ffi_boundary",
+      "line": 342,
+      "pending_reason": "BoundaryKindPending",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:342:status_boundary",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "status_boundary"
@@ -1145,10 +1181,10 @@
       "evidence": "pub unsafe extern \"C\" fn append_f64(",
       "evidence_kind": "c_abi_function",
       "family": "ffi_boundary",
-      "line": 325,
+      "line": 358,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:325:c_abi_function",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:358:c_abi_function",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "c_abi_function"
@@ -1157,10 +1193,10 @@
       "evidence": "storage: *mut c_void,",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
-      "line": 326,
+      "line": 359,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:326:foreign_pointer",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:359:foreign_pointer",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "foreign_pointer"
@@ -1169,10 +1205,10 @@
       "evidence": "Err(status) => return status as u32,",
       "evidence_kind": "status_boundary",
       "family": "ffi_boundary",
-      "line": 333,
+      "line": 366,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:333:status_boundary",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:366:status_boundary",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "status_boundary"
@@ -1181,10 +1217,10 @@
       "evidence": "pub unsafe extern \"C\" fn set_i64(",
       "evidence_kind": "c_abi_function",
       "family": "ffi_boundary",
-      "line": 346,
+      "line": 379,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:346:c_abi_function",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:379:c_abi_function",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "c_abi_function"
@@ -1193,10 +1229,10 @@
       "evidence": "storage: *mut c_void,",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
-      "line": 347,
+      "line": 380,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:347:foreign_pointer",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:380:foreign_pointer",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "foreign_pointer"
@@ -1205,10 +1241,10 @@
       "evidence": "Err(status) => return status as u32,",
       "evidence_kind": "status_boundary",
       "family": "ffi_boundary",
-      "line": 355,
+      "line": 388,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:355:status_boundary",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array.rs:388:status_boundary",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array.rs",
       "token": "status_boundary"
@@ -1853,10 +1889,10 @@
       "evidence": "nullable: 1,",
       "evidence_kind": "nullable_boundary",
       "family": "ffi_boundary",
-      "line": 118,
+      "line": 120,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:118:nullable_boundary",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:120:nullable_boundary",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
       "token": "nullable_boundary"
@@ -1865,10 +1901,10 @@
       "evidence": "nullable: 1,",
       "evidence_kind": "nullable_boundary",
       "family": "ffi_boundary",
-      "line": 124,
+      "line": 126,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:124:nullable_boundary",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:126:nullable_boundary",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
       "token": "nullable_boundary"
@@ -1889,10 +1925,10 @@
       "evidence": "fn pointer(frame: &mut FaultFrame) -> *mut c_void {",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
-      "line": 198,
+      "line": 200,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:198:foreign_pointer",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:200:foreign_pointer",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
       "token": "foreign_pointer"
@@ -2018,18 +2054,6 @@
       "token": "foreign_pointer"
     },
     {
-      "evidence": "result.status.success(),",
-      "evidence_kind": "status_boundary",
-      "family": "ffi_boundary",
-      "line": 667,
-      "pending_reason": "BoundaryKindPending",
-      "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:667:status_boundary",
-      "site_ref": null,
-      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
-      "token": "status_boundary"
-    },
-    {
       "evidence": "pub fn script_arguments(frame: *mut c_void, site: u64,",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
@@ -2090,6 +2114,18 @@
       "token": "foreign_pointer"
     },
     {
+      "evidence": "result.status.success(),",
+      "evidence_kind": "status_boundary",
+      "family": "ffi_boundary",
+      "line": 756,
+      "pending_reason": "BoundaryKindPending",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:756:status_boundary",
+      "site_ref": null,
+      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
+      "token": "status_boundary"
+    },
+    {
       "evidence": "pub fn text(frame: *mut c_void, site: u64, handle: i64,",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
@@ -2102,7 +2138,7 @@
       "token": "foreign_pointer"
     },
     {
-      "evidence": "pub fn text_end(frame: *mut c_void, site: u64, handle: i64) -> u32;",
+      "evidence": "pub fn dynamic(frame: *mut c_void, site: u64, handle: i64, carrier: u64) -> u32;",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
       "line": 78,
@@ -2126,7 +2162,7 @@
       "token": "c_abi_function"
     },
     {
-      "evidence": "pub fn f64(frame: *mut c_void, site: u64, handle: i64, value: f64) -> u32;",
+      "evidence": "pub fn text_end(frame: *mut c_void, site: u64, handle: i64) -> u32;",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
       "line": 80,
@@ -2138,13 +2174,25 @@
       "token": "foreign_pointer"
     },
     {
+      "evidence": "pub fn f64(frame: *mut c_void, site: u64, handle: i64, value: f64) -> u32;",
+      "evidence_kind": "foreign_pointer",
+      "family": "ffi_boundary",
+      "line": 82,
+      "pending_reason": "BoundaryKindPending",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:82:foreign_pointer",
+      "site_ref": null,
+      "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
+      "token": "foreign_pointer"
+    },
+    {
       "evidence": "unsafe extern \"C\" fn child_end(raw: *mut c_void, child: i64, site: u64) -> u32 {",
       "evidence_kind": "c_abi_function",
       "family": "ffi_boundary",
-      "line": 94,
+      "line": 96,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:94:c_abi_function",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:96:c_abi_function",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
       "token": "c_abi_function"
@@ -2153,10 +2201,10 @@
       "evidence": "unsafe extern \"C\" fn child_end(raw: *mut c_void, child: i64, site: u64) -> u32 {",
       "evidence_kind": "foreign_pointer",
       "family": "ffi_boundary",
-      "line": 94,
+      "line": 96,
       "pending_reason": "BoundaryKindPending",
       "resolution": "Pending",
-      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:94:foreign_pointer",
+      "runtime_evidence_id": "runtime.ffi_boundary.crates/nyash_kernel/src/exports/fault_checked_array_tests.rs:96:foreign_pointer",
       "site_ref": null,
       "source_path": "crates/nyash_kernel/src/exports/fault_checked_array_tests.rs",
       "token": "foreign_pointer"
@@ -12035,6 +12083,30 @@
       "runtime_evidence_id": "runtime.null_like_box.src/runtime/core_box_ids/box_id.rs:85:null_like_box",
       "site_ref": null,
       "source_path": "src/runtime/core_box_ids/box_id.rs",
+      "token": "null_like_box"
+    },
+    {
+      "evidence": "use crate::boxes::NullBox;",
+      "evidence_kind": "null_like_box",
+      "family": "null_like_box",
+      "line": 10,
+      "pending_reason": "S1SiteReferenceMissing",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.null_like_box.src/runtime/dynamic_invocation.rs:10:null_like_box",
+      "site_ref": null,
+      "source_path": "src/runtime/dynamic_invocation.rs",
+      "token": "null_like_box"
+    },
+    {
+      "evidence": "} else if value.as_any().is::<NullBox>() {",
+      "evidence_kind": "null_like_box",
+      "family": "null_like_box",
+      "line": 274,
+      "pending_reason": "S1SiteReferenceMissing",
+      "resolution": "Pending",
+      "runtime_evidence_id": "runtime.null_like_box.src/runtime/dynamic_invocation.rs:274:null_like_box",
+      "site_ref": null,
+      "source_path": "src/runtime/dynamic_invocation.rs",
       "token": "null_like_box"
     },
     {

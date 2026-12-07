@@ -5,8 +5,9 @@
 //! provider table, freezes one plan, invokes it once, and publishes one
 //! representation-neutral carrier that must be ended exactly once.
 
-use crate::box_trait::{NyashBox, StringBox};
+use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
 use crate::boxes::string_ops::{self, StringIndexMode};
+use crate::boxes::NullBox;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -266,7 +267,16 @@ impl DynamicInvocationValueV1 {
 pub fn publish_array_get_v1(
     value: Box<dyn NyashBox>,
 ) -> Result<DynamicCarrierTokenV1, DynamicInvocationFailureV1> {
-    publish_carrier_v1(CarrierPayloadV1::Object(Arc::from(value)))
+    let immediate = if let Some(integer) = value.as_any().downcast_ref::<IntegerBox>() {
+        DynamicInvocationValueV1::Integer(integer.value)
+    } else if let Some(boolean) = value.as_any().downcast_ref::<BoolBox>() {
+        DynamicInvocationValueV1::Bool(boolean.value)
+    } else if value.as_any().is::<NullBox>() {
+        DynamicInvocationValueV1::Null
+    } else {
+        return publish_carrier_v1(CarrierPayloadV1::Object(Arc::from(value)));
+    };
+    publish_immediate_v1(immediate)
 }
 
 /// Publish an owned Text value as an independent opaque carrier.

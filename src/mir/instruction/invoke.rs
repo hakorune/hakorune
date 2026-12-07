@@ -540,11 +540,21 @@ impl InvokeOperation {
             Self::DynamicCarrierArray(operation) => operation.effects(),
             Self::Birth(call) => call.effects.add(Effect::Control),
             Self::Call { call, .. } => call.effects.add(Effect::Control),
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => EffectMask::CONTROL.add(Effect::Alloc),
-            Self::FieldGet { .. } | Self::ObjectFieldBorrow { .. } => EffectMask::READ.add(Effect::Control),
-            Self::ArrayElementWrite { value: ArrayElementWriteValueV1::Text(_), .. } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
-            Self::FieldSet { mode: FieldSetModeV1::DYNAMIC_MAP_INITIALIZE, .. } =>
-                EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
+            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => {
+                EffectMask::CONTROL.add(Effect::Alloc)
+            }
+            Self::FieldGet { .. } | Self::ObjectFieldBorrow { .. } => {
+                EffectMask::READ.add(Effect::Control)
+            }
+            Self::ArrayElementWrite {
+                value:
+                    ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_),
+                ..
+            } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
+            Self::FieldSet {
+                mode: FieldSetModeV1::DYNAMIC_MAP_INITIALIZE,
+                ..
+            } => EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control),
             Self::FieldSet { .. }
             | Self::ObjectFieldSet { .. }
             | Self::ArrayStateContractClaim { .. }

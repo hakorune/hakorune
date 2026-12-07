@@ -826,3 +826,15 @@ operand must retain exact source/producer identity. Operation and use closure,
 Numeric field-write range checks and atomic publication remain authoritative.
 Detailed slices and pending activation are owned by the
 [task-4 card](../../development/current/main/investigations/mirbuilder-app-mimalloc-lite-opaque-checked-compare-task4-d0-2026-10-03.md).
+
+### Checked append of a borrowed Dynamic Array element
+
+`nyash.array.checked_append_dynamic_v1(frame: ptr, site: u64, array: i64,
+carrier: u64) -> u32` appends the language value of a live caller-owned result
+to a plain ArrayBox. Text is independently copied. Integer, Bool, and null
+retain their exact kinds. The append leaves the caller's End obligation in
+place on every outcome.
+
+A malformed or stale carrier, an unsupported payload, or a foreign Array
+handle returns InvalidContract. The existing typed-element check records a
+mismatch at the push site before mutation. Neither failure changes the Array.
