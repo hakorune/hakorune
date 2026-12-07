@@ -1,7 +1,66 @@
 //! Read-only observation of stored locals: what a source site is allowed to read or move.
+use super::super::{ComparisonExecutionPlanV1, LiveHomeV1, LocalCallObservationV1, LocalCallResultClassV1};
 use super::*;
+use crate::mir::resolved_value_profile::expression_plan::{
+    ExpressionNodeSourceV1 as Node, ExpressionSourcePlanV1,
+};
 
 impl<'source> PrefixLocalFlow<'source> {
+    /// Observe original operands for a raw Null comparison at this prefix.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_raw_null_condition_v1(
+        &self,
+        source: &ExpressionSourcePlanV1,
+        homes: &[LiveHomeV1],
+        calls: &[LocalCallObservationV1],
+        path_calls: &BTreeSet<OwnedExprSiteV1>,
+    ) -> Option<ComparisonExecutionPlanV1> {
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        let binary = source.nodes().first()?.binary()?;
+        let index = |site| source.nodes().iter().position(|node| node.site() == site);
+        let [left, right] = [index(binary.lhs())?, index(binary.rhs())?];
+        let node = match (
+            source.nodes()[left].source(),
+            source.nodes()[right].source(),
+        ) {
+            (Node::Literal(Literal::Null), other) => (right, other),
+            (other, Node::Literal(Literal::Null)) => (left, other),
+            _ => return None,
+        };
+        match node.1 {
+            Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => {}
+            Node::Reference(ResolvedLexicalRefV1::Local(_))
+                if matches!(
+                    self.observe(source.nodes()[node.0].site()),
+                    Some(OrdinaryObservation::Null)
+                ) => {}
+            Node::Reference(ResolvedLexicalRefV1::Local(binding)) => {
+                let site = source.nodes()[node.0].site();
+                let fresh = self
+                    .direct_available_home(site)
+                    .is_some_and(|(root, acquisition)| {
+                        root == *binding && acquisition.owner() == source.owner()
+                    });
+                let nullable = self
+                    .received_call_observation(*binding, calls, path_calls)
+                    .is_some_and(|call| call.result() == LocalCallResultClassV1::Nullable);
+                if !(fresh || nullable)
+                    || homes
+                        .iter()
+                        .filter(|home| home.is_stable_binding(*binding))
+                        .count()
+                        != 1
+                {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+        ComparisonExecutionPlanV1::observed_null_v1(
+            binary.operator().compare_op()?,
+            [left, right],
+        )
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe(&self, site: &SourceExprSiteV1) -> Option<OrdinaryObservation> {
         match self.input.function().expression_source().literal(site) {
             Some(ResolvedLiteralSourceV1::Integer(value)) => {

@@ -186,15 +186,15 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       hako_lv4_value* carrier;
       int lnull, rnull;
       /* The borrowed/null equality admits exactly one carrier operand and
-         the exact const_null producer as its sibling. Equality reads the
-         carrier's kind or payload lane — never the Integer view — so a
-         well-formed non-null kind answers false instead of faulting. */
+         the exact const_null producer as its sibling. A tagged value
+         (including a borrowed Text formal or its Copy) reads only its
+         original tag. Other non-null kinds use their own value lane. */
       if (!lhs || !rhs) return 0;
       lnull = lv4_is(lhs->instruction, "op", "const_null");
       rnull = lv4_is(rhs->instruction, "op", "const_null");
       if (lnull == rnull) return 0;
       carrier = lnull ? rhs : lhs;
-      if (lv4_borrowed_text_formal(fn, carrier) || lv4_installed_return_alias(fn, carrier->id, NULL)) return 0;
+      if (lv4_installed_return_alias(fn, carrier->id, NULL)) return 0;
       if (carrier->kind != LV4_TAGGED && carrier->kind != LV4_HANDLE &&
           carrier->kind != LV4_I64 && carrier->kind != LV4_BOOL && carrier->kind != LV4_SLOT_BORROW &&
           carrier->kind != LV4_BORROWED_OBJECT && carrier->kind != LV4_MIXED_OBJECT &&

@@ -392,8 +392,14 @@ impl CheckedExpressionEvaluationV1 {
                             call.site().site() == self.source.nodes()[node].site()
                                 && call.dynamic_invocation_result_lifecycle_v1().is_some()) => {},
                 ExpressionNodeSourceV1::Binary(binary) if binary.operator() == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Add
-                    && self.class(node) == Some(ExpressionLeafClassV1::Value(
-                        crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64)) => {},
+                    && (self.class(node) == Some(ExpressionLeafClassV1::Value(
+                        crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64))
+                        || allow_dynamic_call && self.operations().iter().any(|loan| {
+                            loan.node() == node
+                                && Rc::ptr_eq(loan.source(), self.source())
+                                && loan.normal_result_v1() == Some(
+                                    crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::OwnedStringValue)
+                        })) => {},
                 _ => return None,
             }
         }

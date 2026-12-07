@@ -276,6 +276,7 @@ pub(super) fn qualify_expression_operations_v1(
         );
         if !coverage.covers_arithmetic_domains_v1(
             classes[left] == Leaf::Value(Class::I64) && classes[right] == Leaf::Value(Class::I64),
+            binary.operator() == Op::Add && classes[index] == Leaf::Value(Class::String),
         ) {
             return None;
         }

@@ -425,7 +425,7 @@ pub(super) fn observe<E>(
     {
         if prefix_known {
             if let Some(plan) =
-                observe_raw_null_condition_v1(&source, locals, homes, local_calls, path_calls)
+                locals.observe_raw_null_condition_v1(&source, homes, local_calls, path_calls)
             {
                 let candidate =
                     super::HomeExpressionPlanV1::observed_null_condition_v1(source, plan);
@@ -528,60 +528,6 @@ pub(super) fn observe_loop<E>(
         )?;
     }
     Ok(Some(frame))
-}
-
-fn observe_raw_null_condition_v1(
-    source: &ExpressionSourcePlanV1,
-    locals: &PrefixLocalFlow<'_>,
-    homes: &[LiveHomeV1],
-    calls: &[LocalCallObservationV1],
-    path_calls: &BTreeSet<OwnedExprSiteV1>,
-) -> Option<super::ComparisonExecutionPlanV1> {
-    use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
-    let binary = source.nodes().first()?.binary()?;
-    let index = |site| source.nodes().iter().position(|node| node.site() == site);
-    let [left, right] = [index(binary.lhs())?, index(binary.rhs())?];
-    let node = match (
-        source.nodes()[left].source(),
-        source.nodes()[right].source(),
-    ) {
-        (Node::Literal(Literal::Null), other) => (right, other),
-        (other, Node::Literal(Literal::Null)) => (left, other),
-        _ => return None,
-    };
-    match node.1 {
-        Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => {}
-        Node::Reference(ResolvedLexicalRefV1::Local(_))
-            if matches!(
-                locals.observe(source.nodes()[node.0].site()),
-                Some(OrdinaryObservation::Null)
-            ) => {}
-        Node::Reference(ResolvedLexicalRefV1::Local(binding)) => {
-            let site = source.nodes()[node.0].site();
-            let fresh = locals
-                .direct_available_home(site)
-                .is_some_and(|(root, acquisition)| {
-                    root == *binding && acquisition.owner() == source.owner()
-                });
-            let nullable = locals
-                .received_call_observation(*binding, calls, path_calls)
-                .is_some_and(|call| call.result() == super::LocalCallResultClassV1::Nullable);
-            if !(fresh || nullable)
-                || homes
-                    .iter()
-                    .filter(|home| home.is_stable_binding(*binding))
-                    .count()
-                    != 1
-            {
-                return None;
-            }
-        }
-        _ => return None,
-    }
-    super::ComparisonExecutionPlanV1::observed_null_v1(
-        binary.operator().compare_op()?,
-        [left, right],
-    )
 }
 
 fn install_source<E>(
@@ -714,7 +660,7 @@ fn install_source<E>(
             )? {
                 // The original signed entry already owns the checked Integer
                 // view. Other ordering operands retain their runtime tag check.
-                if integer_order.is_none() || read.signed_only() {
+                if (integer_order.is_none() || read.signed_only()) && read.leaf_class(None).is_some() {
                     initial_references.push((index, CheckedExpressionReferenceV1::FiniteEntry {
                         read, exclusion: None,
                     }));
@@ -722,9 +668,15 @@ fn install_source<E>(
                 }
             }
         }
-        if prefer_tagged || integer_order.is_some() || source.compares_with_proven_text_v1(index, |other| {
-            locals.static_text_reference(other).is_some() || locals.text_reference(other).is_some()
-        }) {
+        let proven_text = |site: &SourceExprSiteV1| {
+            locals.static_text_reference(site).is_some() || locals.text_reference(site).is_some()
+                || matches!(input.function().expression_source().literal(site),
+                    Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))
+        };
+        if prefer_tagged || integer_order.is_some()
+            || source.compares_with_proven_text_v1(index, proven_text)
+            || source.string_add_rhs_v1(node.site()).is_some_and(proven_text)
+        {
             if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = actuals(
                 &owned,
                 BorrowedCallActualRequestV1::DynamicEntryRead {

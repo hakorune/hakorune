@@ -40,7 +40,7 @@ mod call_operand;
 mod operands;
 use call_operand::IntegerCallOperandSourceV1;
 pub(super) use call_operand::StaticOperandContextV1;
-pub(super) use operands::{compare_operand_kind, null_compare_operand_kind};
+pub(super) use operands::{compare_operand_kind, null_compare_operand_kind, null_compare_operand_within_v1};
 
 #[path = "ordinary_new_borrowed_guarded_actual.rs"]
 mod guarded_actual;
