@@ -612,7 +612,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       } else if (lv4_owned_array_kind(op)) {
         lv4_owned_array_emit_call(f, op, b, site);
       } else if (lv4_carrier_array_kind(op)) {
-        lv4_carrier_array_emit_call(f, op, b, site);
+        lv4_carrier_array_emit_call(f, op, site);
       } else if (lv4_is(op, "kind", "script_arguments_new")) {
         fprintf(f, "@\"nyash.array.checked_script_arguments_new_v1\"(ptr %%frame, i64 %llu, ptr @argv_%zu_%u, i64 %zu, ptr %%new%u)\n",
             site, fi, b, yyjson_arr_size(yyjson_obj_get(op, "values")), b);

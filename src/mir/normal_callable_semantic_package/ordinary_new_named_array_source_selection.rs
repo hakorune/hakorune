@@ -175,7 +175,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
             &|call| core_methods?.get(call).map(|row| row.contract()),
             result_sources,
         ) {
-            Ok(source) if source.has_appends() => {
+            Ok(source) if source.is_value_append() => {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(
                     identity,
                     std::rc::Rc::new(source),

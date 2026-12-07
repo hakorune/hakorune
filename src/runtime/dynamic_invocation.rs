@@ -157,26 +157,6 @@ impl DynamicCarrierTokenV1 {
         Ok(())
     }
 
-    /// Transfer the caller's single End obligation to one Array residence.
-    /// The registry transition is atomic, so two arrays cannot adopt one token.
-    pub fn attach_to_array_v1(
-        self,
-        owner_identity: usize,
-    ) -> Result<(), DynamicInvocationFailureV1> {
-        if owner_identity == 0 {
-            return Err(DynamicInvocationFailureV1::InvalidCarrier);
-        }
-        let mut carriers = carriers().lock().expect("Dynamic carrier mutex poisoned");
-        let carrier = carriers
-            .get_mut(&self.0)
-            .ok_or(DynamicInvocationFailureV1::InvalidCarrier)?;
-        if carrier.owner != CarrierOwnerV1::Caller {
-            return Err(DynamicInvocationFailureV1::InvalidCarrier);
-        }
-        carrier.owner = CarrierOwnerV1::Array(owner_identity);
-        Ok(())
-    }
-
     /// End a token only when called by the Array residence that adopted it.
     pub fn end_array_slot_v1(
         self,

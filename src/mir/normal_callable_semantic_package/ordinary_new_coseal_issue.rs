@@ -556,7 +556,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 &callable_result_classes, &field_write_claims, &lexical_source_targets, named_array_result_sources, source_core_calls,
                                 parameter_contracts, &candidates, &borrowed_formal_source, &static_source_sites,
                                 &mut borrowed_formal_actuals, &borrowed_i64_results, &receiver_call_observations,
-                                &seeds, site, actuals, true, app_main.is_some(),
+                                &seeds, site, actuals, app_main.is_some(),
                             )
                         }, &mut source_claims::dominated_view_use_consult_v1(
                             &borrowed_formal_source, input, &borrowed_i64_results, &array_i64_field_sets,

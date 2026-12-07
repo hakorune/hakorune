@@ -43,24 +43,10 @@ impl CheckedArgumentExpressionFrameV1 {
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
     }
-    pub(crate) fn is_dynamic_carrier_append_v1(&self) -> bool {
-        let Some(root) = self.source_loan.plan().nodes().first() else {
-            return false;
-        };
-        self.evaluation.root_class() == Leaf::Value(Class::Dynamic)
-            && self.source_loan.dynamic_array_carrier_call_root_v1()
-            && self.evaluation.calls().iter().any(|call| {
-                call.site().site() == root.site()
-                    && call.result()
-                        == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Dynamic
-                    && call.dynamic_invocation_result_lifecycle_v1().is_some()
-            })
-    }
     /// The qualified frame owns the class used by the static source lender.
     pub(crate) fn corroborates_static_result_v1(&self) -> bool {
         let source = &self.source_loan;
-        let append = source.dynamic_array_carrier_call_root_v1();
-        let expected = static_argument_result_class_v1(source, append);
+        let expected = static_argument_result_class_v1(source);
         self.evaluation.root_class() == Leaf::Value(expected)
     }
 
@@ -70,7 +56,7 @@ impl CheckedArgumentExpressionFrameV1 {
     }
 
     pub(crate) fn defers_dynamic_argument_end_v1(&self) -> bool {
-        self.is_dynamic_carrier_append_v1() || self.is_computed_borrowed_carrier_v1()
+        self.is_computed_borrowed_carrier_v1()
     }
 
     pub(crate) fn is_borrowed_carrier_v1(&self) -> bool {
@@ -83,7 +69,6 @@ impl CheckedArgumentExpressionFrameV1 {
 
     pub(crate) fn has_borrowable_static_result_v1(&self) -> bool {
         matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::String))
-            || self.is_dynamic_carrier_append_v1()
             || self.is_borrowed_carrier_v1()
     }
 
@@ -96,7 +81,6 @@ impl CheckedArgumentExpressionFrameV1 {
     /// Argument purpose obtains independent Text residence for a readonly root.
     pub(crate) fn materializes_root(&self) -> bool {
         !self.has_scalar_completion()
-            && !self.is_dynamic_carrier_append_v1()
             && !self.is_computed_borrowed_carrier_v1()
             && self.evaluation.owned_text_root_node_v1().is_none()
     }
@@ -181,8 +165,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         }
     } else if !core.requires_i64_v1()
         && !core.preserves_original_kind()
-        && !(core.dynamic_array_carrier_append_root_v1()
-            && core.dynamic_array_carrier_call_is_v1(root.site()))
         && !core.ordinary_call_is(root.site())
         && !matches!(
             root.source(),
@@ -456,18 +438,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
     else {
         return Ok(None);
     };
-    let root_call = evaluation
-        .calls()
-        .iter()
-        .find(|call| call.site().site() == root.site());
-    let dynamic_array_carrier_root = core.dynamic_array_carrier_call_root_v1();
-    let expected = static_argument_result_class_v1(&core, dynamic_array_carrier_root);
-    let dynamic_producer_matches = !dynamic_array_carrier_root
-        || root_call.is_some_and(|call| {
-            call.result()
-                == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Dynamic
-                && call.dynamic_invocation_result_lifecycle_v1().is_some()
-        });
+    let expected = static_argument_result_class_v1(&core);
     let accepted_class = if let Some(method) = core.computed_carrier_root_v1() {
         computed_carrier_matches_v1(&evaluation, method)
     } else if core.preserves_original_kind() {
@@ -483,7 +454,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
     };
     if !accepted_class
         || evaluation.transfers_node(0)
-        || !dynamic_producer_matches
     {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[argument-expression] root rejected class={:?} expected={expected:?} transferred={}", evaluation.root_class(), evaluation.transfers_node(0));
@@ -536,11 +506,10 @@ fn computed_carrier_matches_v1(
 
 fn static_argument_result_class_v1(
     source: &ArgumentExpressionSourceLoanV1,
-    dynamic_append_at_root: bool,
 ) -> Class {
     if source.requires_i64_v1() {
         Class::I64
-    } else if dynamic_append_at_root || source.borrowed_carrier_v1().is_some() || source.computed_carrier_root_v1().is_some() {
+    } else if source.borrowed_carrier_v1().is_some() || source.computed_carrier_root_v1().is_some() {
         Class::Dynamic
     } else {
         Class::String

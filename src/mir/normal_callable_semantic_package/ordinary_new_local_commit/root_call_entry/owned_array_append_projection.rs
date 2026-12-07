@@ -19,9 +19,6 @@ pub(crate) enum OwnedArrayAppendCandidateV1 {
             >,
         >,
     ),
-    DynamicExpression(
-        crate::mir::normal_callable_semantic_package::LexicalCallArgumentProjectionV1,
-    ),
 }
 #[derive(Debug)]
 pub(crate) struct EmittedOwnedArrayAppendV1 {
@@ -69,9 +66,6 @@ impl EmittedOwnedArrayAppendV1 {
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
                 packet.entry.as_ref().expect("checked Text append entry")
             }
-            OwnedArrayAppendCandidateV1::DynamicExpression(packet) => packet
-                .dynamic_carrier_append_entry_binding_v1()
-                .expect("validated Dynamic carrier append packet"),
         }
     }
     pub(crate) fn new(
@@ -317,30 +311,9 @@ impl EmittedOwnedArrayAppendV1 {
             }
             return Ok(());
         }
-        let dynamic_carrier = source.dynamic_carrier_source().is_some();
-        let (observed, candidate) = match (operation, dynamic_carrier) {
-            (
-                InvokeOperation::OwnedArray(Array::Append {
-                    array,
-                    descriptor,
-                    candidate,
-                }),
-                false,
-            ) if source
-                .descriptor()
-                .is_some_and(|expected| *descriptor == expected) =>
-            {
-                (*array, *candidate)
-            }
-            (
-                InvokeOperation::DynamicCarrierArray(
-                    crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Append {
-                        array,
-                        carrier,
-                    },
-                ),
-                true,
-            ) => (*array, *carrier),
+        let (observed, candidate) = match operation {
+            InvokeOperation::OwnedArray(Array::Append { array, descriptor, candidate })
+                if source.descriptor() == Some(*descriptor) => (*array, *candidate),
             _ => return Err(freeze("array-append/profile-drift")),
         };
         let continuation_block = projection.map_or(Some(self.continuation.0), |p| {
@@ -364,8 +337,7 @@ impl EmittedOwnedArrayAppendV1 {
             OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked Text append"),
             OwnedArrayAppendCandidateV1::Null(original) => {
                 let null = map(original)?;
-                if dynamic_carrier
-                    || !source.null_candidate()
+                if !source.null_candidate()
                     || !matches!(null.1, MirInstruction::Const {
                     dst, value: crate::mir::ConstValue::Null } if dst == candidate)
                 {
@@ -380,9 +352,6 @@ impl EmittedOwnedArrayAppendV1 {
                 Vec::new()
             }
             OwnedArrayAppendCandidateV1::Call(packet) => {
-                if dynamic_carrier {
-                    return Err(freeze("array-append/typed-candidate-in-carrier-array"));
-                }
                 let row = packet.original_row()?;
                 source.check_candidate_v1(row)?;
                 let original = ledger.borrowed_object_call_packet_v1(row)?;
@@ -444,30 +413,6 @@ impl EmittedOwnedArrayAppendV1 {
                     allow_unreachable_source_order.then_some(self.original.as_slice()),
                 )?;
                 original.cancellation_operations_v1(candidate)
-            }
-            OwnedArrayAppendCandidateV1::DynamicExpression(packet) => {
-                if !dynamic_carrier || source.null_candidate() {
-                    return Err(freeze("array-append/dynamic-candidate-profile"));
-                }
-                let (value, entry) = packet.dynamic_carrier_append_value_v1(source, context)?;
-                if value != candidate {
-                    return Err(freeze("array-append/dynamic-candidate-value"));
-                }
-                let inventory = match projection {
-                    Some(projection) => projection.bindings(&self.original)?,
-                    None => self.original.clone(),
-                };
-                packet.validate_expression_physical_with_prefix_v1(
-                    context, function, projection, &inventory, projection, None,
-                )?;
-                let entry = map(&entry)?;
-                require_before(
-                    function,
-                    &entry,
-                    &invoke,
-                    allow_unreachable_source_order.then_some(self.original.as_slice()),
-                )?;
-                vec![InvokeOperation::DynamicCarrierEnd { carrier: value }.into()]
             }
         };
         let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
@@ -565,9 +510,6 @@ impl EmittedOwnedArrayAppendV1 {
                 packet.expression().visit_i64_origins_v1(visit)
             }
             OwnedArrayAppendCandidateV1::Call(packet) => packet.visit_i64_origins_v1(visit),
-            OwnedArrayAppendCandidateV1::DynamicExpression(argument) => {
-                argument.visit_i64_origins_v1(visit)
-            }
         }
     }
 }

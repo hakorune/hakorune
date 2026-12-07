@@ -247,12 +247,6 @@ impl NamedArrayHolderSourceLoanV1 {
             source.matches_transfer(&self.construction, assignment, destination, field))
     }
     pub(crate) fn has_element_contract(&self) -> bool { self.element_contract.is_some() }
-    pub(crate) fn is_dynamic_carrier_append_only_v1(&self) -> bool {
-        self.element_contract.is_none()
-            && self.append_only.as_ref().is_some_and(|source| {
-                source.has_appends() && !source.is_value_append() && source.reads().is_empty()
-            })
-    }
     pub(crate) fn owns_plain_values_v1(&self) -> bool {
         self.element_contract.is_none()
             && self.append_only.as_ref().is_some_and(|source| source.is_value_append())

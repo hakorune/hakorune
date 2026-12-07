@@ -84,10 +84,6 @@ impl PreparedOwnedArrayConstructionV1 {
         }
     }
 
-    pub(crate) fn dynamic_carrier_source(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
-        self.named_holder_source().filter(|source| source.is_dynamic_carrier_append_only_v1())
-    }
-
     pub(crate) fn plain_value_source_v1(&self) -> Option<&super::super::NamedArrayHolderSourceLoanV1> {
         self.named_holder_source().filter(|source| source.owns_plain_values_v1())
     }
@@ -98,8 +94,6 @@ impl PreparedOwnedArrayConstructionV1 {
     ) -> Result<Self, String> {
         let drift = if source.owns_plain_values_v1() {
             "text-array/construction-source-drift"
-        } else if source.is_dynamic_carrier_append_only_v1() {
-            "carrier-array/construction-source-drift"
         } else if source.is_exact_empty_transfer_v1() {
             "empty-array-transfer/construction-source-drift"
         } else {
@@ -115,7 +109,7 @@ impl PreparedOwnedArrayConstructionV1 {
     }
 
     pub(crate) fn uses_dynamic_carrier_array_abi(&self) -> bool {
-        self.named_holder_source().is_some_and(|source| !source.owns_plain_values_v1())
+        self.named_holder_source().is_some_and(|source| source.is_exact_empty_transfer_v1())
     }
 }
 impl OwnedArrayLifecycleSourceLoanV1<'_> {
@@ -268,18 +262,6 @@ impl OwnedArrayAppendSourceLoanV1 {
                 && actual_evaluation == value_evaluation && actual_homes == prior_homes
                 && actual_statements == covered_statements)
     }
-    pub(crate) fn dynamic_carrier_source(
-        &self,
-    ) -> Option<super::super::NamedArrayHolderSourceLoanV1> {
-        match &self.authority {
-            OwnedArrayAppendAuthorityV1::Typed(recipe) => {
-                let source = recipe.holder_source_loan_v1();
-                source.is_dynamic_carrier_append_only_v1().then_some(source)
-            }
-            OwnedArrayAppendAuthorityV1::Observed { holder, .. } =>
-                holder.is_dynamic_carrier_append_only_v1().then(|| holder.clone()),
-        }
-    }
     pub(crate) fn requires_text_marker_v1(&self) -> bool {
         self.observed_holder_v1().is_some_and(|holder| holder.has_text_marker_v1(&self.site))
     }
@@ -407,8 +389,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
             if &call != site
                 || source.binding().owner() != site.owner()
                 || source.append_candidate(&call).as_ref() != Some(&candidate)
-                || !(source.is_dynamic_carrier_append_only_v1()
-                    || (source.owns_plain_values_v1() && value_evaluation.is_some()))
+                || !source.owns_plain_values_v1() || value_evaluation.is_none()
             {
                 return Err("[freeze:contract][owned-array/carrier-append-source-drift]".into());
             }

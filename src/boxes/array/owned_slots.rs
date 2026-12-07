@@ -240,8 +240,7 @@ impl ArrayBox {
     }
 
     /// Claim a source-selected carrier profile on the same empty residence.
-    /// This creates no child Home; its element obligations are separate opaque
-    /// carrier tokens committed only by `append_dynamic_carrier_slot`.
+    /// No child Home is created.
     pub fn claim_dynamic_carrier_slots(
         &self,
         descriptor: ArrayCarrierSlotDescriptor,
@@ -272,31 +271,6 @@ impl ArrayBox {
             },
         ));
         Ok(())
-    }
-
-    /// Commit one already-published carrier token. Every rejecting path leaves
-    /// the candidate with its caller, and successful commit stores its raw
-    /// identity exactly once without interpreting its payload.
-    pub fn append_dynamic_carrier_slot(
-        &self,
-        descriptor: ArrayCarrierSlotDescriptor,
-        candidate: u64,
-    ) -> Result<usize, ArrayOwnedSlotError> {
-        let token = crate::runtime::dynamic_invocation::DynamicCarrierTokenV1::from_raw_v1(candidate)
-            .map_err(|_| ArrayOwnedSlotError::InvalidContract)?;
-        let mut state = self.items.state.write();
-        let ArrayStorage::OwnedSlots(ArrayOwnedSlots::DynamicCarrier(slots)) = &mut state.storage else {
-            return Err(ArrayOwnedSlotError::InvalidContract);
-        };
-        if slots.phase != Phase::Live || slots.descriptor != Some(descriptor) {
-            return Err(ArrayOwnedSlotError::InvalidContract);
-        }
-        slots.slots.try_reserve(1).map_err(|_| ArrayOwnedSlotError::ReservationFailed)?;
-        token
-            .attach_to_array_v1(slots.owner_identity)
-            .map_err(|_| ArrayOwnedSlotError::InvalidContract)?;
-        slots.slots.push(candidate);
-        Ok(slots.slots.len())
     }
 
     /// Detach carrier obligations under the Array gate. The caller runs

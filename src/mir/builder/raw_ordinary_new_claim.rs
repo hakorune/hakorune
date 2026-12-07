@@ -221,9 +221,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         builder: &mut crate::mir::MirBuilder,
         method: &str,
         arity: usize,
-        argument_frame: Option<std::rc::Rc<
-            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-        >>,
         nested_argument_frames: &[std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
         >],
@@ -256,9 +253,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         let append = source
             .prepare_append_v1(&site)?
             .ok_or("[freeze:contract][array-append/source-missing]")?;
-        if append.dynamic_carrier_source().is_some() && argument_frame.is_none() {
-            return Err("[freeze:contract][array-append/dynamic-argument-frame-missing]".into());
-        }
         self.check_new_emission_scope(&site)?;
         if crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
             != Some(crate::boxes::array::ArrayMethodId::Push)
@@ -266,7 +260,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             return Err("[freeze:contract][array-append/syntax-drift]".into());
         }
         let candidate = if append.null_candidate()
-            || append.dynamic_carrier_source().is_some()
             || append.value_evaluation_v1().is_some()
         {
             None
@@ -299,7 +292,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
                 candidate,
                 &consume_receiver,
                 Some(&issue_static),
-                argument_frame,
                 nested_argument_frames,
             )?;
         Ok(Some(packet))

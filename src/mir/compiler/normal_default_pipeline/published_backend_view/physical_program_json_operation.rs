@@ -78,9 +78,6 @@ pub(super) fn encode_invoke(
                 CarrierArray::Claim { array } => json!({
                     "kind": "array_carrier_claim", "array": value(array),
                 }),
-                CarrierArray::Append { array, carrier } => json!({
-                    "kind": "array_carrier_append", "array": value(array), "value": value(carrier),
-                }),
                 CarrierArray::End { array } => json!({
                     "kind": "array_carrier_end", "array": value(array),
                 }),

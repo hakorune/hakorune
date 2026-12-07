@@ -30,7 +30,6 @@ struct Inventory<'f, 'g> {
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
     plain_arrays: BTreeSet<ValueId>,
-    carrier_candidates: BTreeMap<ValueId, BTreeSet<ValueId>>,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     results: BTreeMap<BasicBlockId, ValueId>,
@@ -49,9 +48,6 @@ impl<'f, 'g> Inventory<'f, 'g> {
     fn definition(&self, value: ValueId) -> Option<&'f MirInstruction> {
         let (block, index, row) = self.function.definition(value)?;
         (index < self.function.blocks.get(&block)?.instructions.len()).then_some(row)
-    }
-    fn tracks_carrier(&self, value: &ValueId) -> bool {
-        self.carrier_candidates.contains_key(value) || self.append_borrows.contains(value)
     }
     fn producer(&self, value: ValueId) -> Option<&'f InvokeOperation> {
         let MirInstruction::InvokeNormalResult { invoke_block, .. } = self.definition(value)?
@@ -127,7 +123,6 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
             plain_arrays: BTreeSet::new(),
-            carrier_candidates: BTreeMap::new(),
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
             results: BTreeMap::new(),
@@ -189,25 +184,6 @@ impl<'f, 'g> Inventory<'f, 'g> {
             }
             row.record_claimed_array(array)?;
             row.carrier_arrays.insert(array);
-            match operation {
-                CarrierArray::Append { carrier, .. } => {
-                    let carrier = row
-                        .identities
-                        .origin(*carrier)
-                        .ok_or("carrier-array-candidate-identity")?;
-                    if !matches!(
-                        row.producer(carrier),
-                        Some(InvokeOperation::DynamicInvocation(_))
-                    ) {
-                        return Err("carrier-array-candidate-producer");
-                    }
-                    row.carrier_candidates
-                        .entry(carrier)
-                        .or_default()
-                        .insert(array);
-                }
-                CarrierArray::Claim { .. } | CarrierArray::End { .. } => {}
-            }
         }
         for (id, op) in invocations {
             let InvokeOperation::OwnedArray(operation) = op else { continue; };
@@ -396,28 +372,6 @@ impl<'f, 'g> Inventory<'f, 'g> {
             if self.append_borrows.contains(&root) && !state.carriers.contains(&root) {
                 return Err("owned-array-borrowed-value-not-live");
             }
-            if let Some(arrays) = self.carrier_candidates.get(&root) {
-                if !state.carriers.contains(&root) {
-                    return Err("carrier-array-candidate-not-live");
-                }
-                let allowed = matches!(instruction, MirInstruction::Copy { src, .. } if *src == value)
-                    || matches!(instruction, MirInstruction::Invoke {
-                        operation: InvokeOperation::DynamicCarrierArray(CarrierArray::Append { array, carrier }), ..
-                    } if *carrier == value && arrays.contains(&self.origin(*array)))
-                    || matches!(instruction, MirInstruction::Invoke {
-                        operation: InvokeOperation::DynamicCarrierEnd { carrier }, ..
-                    } if *carrier == value)
-                    || matches!(instruction, MirInstruction::Invoke {
-                        operation: InvokeOperation::DynamicCarrierInteger { carrier }, ..
-                    } if *carrier == value);
-                let allowed = allowed
-                    || matches!(instruction, MirInstruction::Invoke {
-                        operation: InvokeOperation::DynamicCarrierSubI64 { carrier, .. }, ..
-                    } if *carrier == value);
-                if !allowed {
-                    return Err("carrier-array-candidate-escape");
-                }
-            }
         }
         Ok(())
     }
@@ -555,28 +509,8 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                             return Err("carrier-array-duplicate-or-unacquired-claim");
                         }
                     }
-                    CarrierArray::Append { carrier, .. } => {
-                        if !state.carrier_holders.contains(&array) {
-                            return Err("carrier-array-holder-not-live");
-                        }
-                        let carrier = row.origin(*carrier);
-                        if !row
-                            .carrier_candidates
-                            .get(&carrier)
-                            .is_some_and(|arrays| arrays.contains(&array))
-                            || !normal.carriers.remove(&carrier)
-                        {
-                            return Err("carrier-array-candidate-not-live");
-                        }
-                    }
                     CarrierArray::End { .. } => {
-                        if !state.carrier_holders.contains(&array)
-                            || state.carriers.iter().any(|carrier| {
-                                row.carrier_candidates
-                                    .get(carrier)
-                                    .is_some_and(|arrays| arrays.contains(&array))
-                            })
-                        {
+                        if !state.carrier_holders.contains(&array) {
                             return Err("carrier-array-end-before-candidate-disposition");
                         }
                         normal.carrier_holders.remove(&array);
@@ -619,9 +553,9 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                         return Err("owned-array-candidate-not-fresh");
                     }
                 }
-                if row.tracks_carrier(result) {
+                if row.append_borrows.contains(result) {
                     if faulted || !normal.carriers.insert(*result) {
-                        return Err("carrier-array-candidate-not-fresh");
+                        return Err("owned-array-borrowed-value-not-fresh");
                     }
                 }
             }
@@ -653,9 +587,9 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
             }
             if let InvokeOperation::DynamicCarrierEnd { carrier } = operation {
                 let carrier = row.origin(*carrier);
-                if row.tracks_carrier(&carrier) {
+                if row.append_borrows.contains(&carrier) {
                     if !state.carriers.remove(&carrier) || !normal.carriers.remove(&carrier) {
-                        return Err("carrier-array-candidate-end-drift");
+                        return Err("owned-array-borrowed-value-end-drift");
                     }
                 }
             }
@@ -731,7 +665,6 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                     .iter()
                     .any(|array| !row.plain_arrays.contains(array))
                 || !state.candidates.is_empty()
-                || state.carriers.iter().any(|carrier| row.carrier_candidates.contains_key(carrier))
             {
                 continue;
             }

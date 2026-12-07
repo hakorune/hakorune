@@ -94,7 +94,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
                 site,
                 actuals,
                 false,
-                false,
             )
         },
         &mut dominated_view_use_consult_v1(

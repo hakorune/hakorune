@@ -112,83 +112,18 @@ pub(super) fn emit_array_append(
         return claims.source_loop_effect_group_v2(product, &site);
     }
     let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-        source: holder, call, candidate, prior_homes, ..
+        source: holder, call, candidate, ..
     } = observation else { return Err(freeze("array-append-purpose")); };
     if call != &site { return Err(freeze("array-append-source-drift")); }
-    let (argument_frame, nested_argument_frames) = if holder.is_dynamic_carrier_append_only_v1() {
-        let frames = product
-            .source
-            .body_expressions
-            .iter()
-            .filter(|plan| plan.source().root().statement() == statement)
-            .filter_map(|plan| plan.argument_frame())
-            .cloned()
-            .collect::<Vec<_>>();
-        let source_ledger = input
-            .forest()
-            .callable_source_ledger(input.owner())
-            .map_err(|_| freeze("array-append/source-ledger"))?;
-        let mut append_frames = Vec::new();
-        for frame in &frames {
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                call: argument_call,
-                ordinal,
-                ..
-            } = frame.source().root() else {
-                return Err(freeze("array-append/dynamic-argument-purpose"));
-            };
-            let argument_matches = argument_call
-                .arguments()
-                .get(*ordinal as usize)
-                .is_some_and(|argument| {
-                    argument.ordinal() == *ordinal
-                        && frame
-                            .source()
-                            .nodes()
-                            .first()
-                            .is_some_and(|root| root.site() == argument.site())
-                });
-            let source_identity = source_ledger
-                .method_call_source_v1(argument_call.site())
-                .is_some_and(|original| std::sync::Arc::ptr_eq(original, argument_call));
-            let append_frame = argument_call.owner() == call.owner()
-                && argument_call.site() == call.site()
-                && *ordinal == 0
-                && argument_call
-                    .arguments()
-                    .first()
-                    .is_some_and(|argument| argument.site() == candidate.site())
-                && frame.is_dynamic_carrier_append_v1()
-                && frame.source_loan().dynamic_array_carrier_append_v1() == Some(holder);
-            let candidate_frame = argument_call.owner() == call.owner()
-                && argument_call.site() == candidate.site();
-            if !source_identity
-                || !argument_matches
-                || !(append_frame || candidate_frame)
-                || !std::rc::Rc::ptr_eq(frame.source(), frame.source_loan().plan())
-                || !frame.evaluation().reference_coverage_is_exact()
-                || frame.prior_homes() != prior_homes.as_ref()
-            {
-                return Err(freeze("array-append/dynamic-argument-frame-drift"));
-            }
-            if append_frame {
-                append_frames.push(std::rc::Rc::clone(frame));
-            }
-        }
-        if append_frames.len() != 1 {
-            return Err(freeze("array-append/dynamic-argument-frame-missing"));
-        }
-        (append_frames.pop(), frames)
-    } else {
-        (None, Vec::new())
-    };
+    let nested_argument_frames = product.argument_frames_v2()
+        .filter(|frame| frame.source().root().statement() == statement)
+        .cloned().collect::<Vec<_>>();
     let source = context(port, statement.node())?;
     port.with_prepared_child_source_v1(source, |port| {
         let packet = port.emit_owned_array_append_v1(
             builder,
             original.selector(),
             original.arity() as usize,
-            argument_frame,
             &nested_argument_frames,
         )?
             .ok_or_else(|| freeze("array-append-source-missing"))?;

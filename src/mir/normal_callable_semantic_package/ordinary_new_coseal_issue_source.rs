@@ -494,7 +494,6 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
 }
 
 /// Share the source-port dispatch between the probe and the selected walk.
-/// The walk alone may consult an array-append carrier after ingress failure.
 pub(super) fn source_call_arguments_v1(
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
@@ -515,7 +514,7 @@ pub(super) fn source_call_arguments_v1(
     results: &BorrowedResultCohortV1,
     receiver_rows: &BTreeMap<OwnedExprSiteV1, super::super::ReceiverCallClassObservationV1>,
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
-    site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>, allow_append: bool,
+    site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>,
     allow_text_copy: bool,
 ) -> Result<Option<BorrowedCallArgumentsV1>, OrdinaryNewCoSealIssueV1> {
     let dynamic_calls = named_array_result_sources.dynamic;
@@ -569,7 +568,6 @@ pub(super) fn source_call_arguments_v1(
         }
     }
     if source.is_err() && !matches!(request, BorrowedCallActualRequestV1::DynamicInvocationSource { .. })
-        && !(allow_append && matches!(request, BorrowedCallActualRequestV1::ArgumentExpressionCarrierArrayAppendSource { .. }))
         && !select_failed_array_initializer_v1(input, batch, brands, targets, site, request)? { return Ok(None); }
     borrowed_call_arguments_callback_v1(batch, selected, targets, dynamic_calls, contracts, candidates,
         receiver, source, static_sites, pending, results,

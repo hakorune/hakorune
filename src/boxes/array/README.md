@@ -20,12 +20,10 @@ the host registry closure before invoking reverse-order child End, continues
 after returned Fault, then marks Ended and releases the Array residence.
 Ending/Ended never revive.
 
-Dynamic carrier append validates and atomically adopts a caller-owned opaque
-token, reserves before commit, and stores it only on success. Its ArrayBox API
-detaches the committed token sequence under the state lock and finishes the
-profile after the checked kernel owner has attempted token End. Compiler source
-and physical operation selection remain pending; this storage API does not
-activate source or MIR use.
+The checked Dynamic append borrows the carrier while copying its Text or
+storing its scalar value in an ordinary ArrayBox. The caller retains the
+carrier's End obligation. The empty carrier residence used for field transfer
+keeps its existing Claim and End.
 Reserve failure is returned before commit; other allocation/registry failures
 retain their existing fatal policy. Compiler descriptor/final bindings remain
 required before this preparation can authorize a production Array consumer.

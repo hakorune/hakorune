@@ -83,20 +83,6 @@ pub(super) fn lend_argument_source_inner_v1(
     ordinal: u32,
     read: Option<&CurrentScalarReadV1>,
 ) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
-    lend_argument_source_inner_for_array_v1(prepared, pending, contracts, site, ordinal, None, &[], read)
-}
-fn lend_argument_source_inner_for_array_v1(
-    prepared: &PreparedBorrowedFormalIngressV1,
-    pending: &PendingBorrowedFormalActualsV1,
-    contracts: Option<&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1>,
-    site: &OwnedExprSiteV1,
-    ordinal: u32,
-    dynamic_array_carrier_append: Option<
-        crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
-    >,
-    dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
-    read: Option<&CurrentScalarReadV1>,
-) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
     let rows = pending
         .get(site)
         .ok_or_else(|| freeze("borrowed-static/source-unobserved"))?
@@ -117,43 +103,16 @@ fn lend_argument_source_inner_for_array_v1(
         .slots
         .get(&ordinal)
         .ok_or_else(|| freeze("borrowed-static/core-source-identity"))?;
-    let dynamic_array_carrier_append = match dynamic_array_carrier_append {
-        Some(holder)
-            if holder.is_dynamic_carrier_append_only_v1()
-                && holder.binding().owner() == plan.owner()
-                && matches!(plan.root(), ExpressionPlanRootV1::CallArgument {
-                    call: original, ordinal: original_ordinal, ..
-                } if *original_ordinal == ordinal
-                    && holder.append_candidate(&OwnedExprSiteV1::new(plan.owner(), original.site().clone()))
-                        .is_some_and(|candidate| plan.nodes().first().is_some_and(|node| node.site() == candidate.site()))) =>
-        {
-            Some(holder)
-        }
-        Some(_) => return Ok(None),
-        None => None,
-    };
-    let calls = argument_method_sources_v1(
-        prepared, plan, dynamic_array_carrier_append.is_some(), dynamic_calls,
-    )?;
+    let calls = argument_method_sources_v1(prepared, plan)?;
     if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
         let Some(source) = calls.get(&0) else {
             return Ok(None);
         };
         let original = match source {
-            ArgumentMethodSourceV1::Core(core) => Some(core.source().source()),
-            ArgumentMethodSourceV1::OrdinaryCall(row) => Some(row.method_source()),
-            ArgumentMethodSourceV1::DynamicArrayCarrierAppend(_) => {
-                if source
-                    .dynamic_array_carrier_append()
-                    .is_some_and(|dynamic| dynamic.call_site() == &candidate.site)
-                {
-                    None
-                } else {
-                    return Err(freeze("borrowed-static/dynamic-array-append-identity"));
-                }
-            }
+            ArgumentMethodSourceV1::Core(core) => core.source().source(),
+            ArgumentMethodSourceV1::OrdinaryCall(row) => row.method_source(),
         };
-        if original.is_some_and(|original| !std::sync::Arc::ptr_eq(method, original)) {
+        if !std::sync::Arc::ptr_eq(method, original) {
             return Err(freeze("borrowed-static/core-source-identity"));
         }
     }
@@ -168,15 +127,12 @@ fn lend_argument_source_inner_for_array_v1(
         plan: Rc::clone(plan),
         result,
         calls,
-        dynamic_array_carrier_append,
     }))
 }
 
 fn argument_method_sources_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     plan: &ExpressionSourcePlanV1,
-    dynamic_array_carrier_append: bool,
-    dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
 ) -> Result<BTreeMap<usize, ArgumentMethodSourceV1>, String> {
     let mut calls = BTreeMap::new();
     let mut call_inputs: Vec<&SourceExprSiteV1> = Vec::new();
@@ -199,20 +155,6 @@ fn argument_method_sources_v1(
         let site = OwnedExprSiteV1::new(plan.owner(), original.site().clone());
         if let Some(core) = prepared.ordinary_core_source_v1(&site) {
             calls.insert(node, ArgumentMethodSourceV1::Core(Rc::clone(core)));
-        } else if node == 0 && dynamic_array_carrier_append {
-            let mut matches = dynamic_calls.iter().filter(|source| {
-                source.owner() == plan.owner() && source.call_site() == site.site()
-            });
-            if let Some(dynamic) = matches.next() {
-                if matches.next().is_some() || dynamic.result_site() != site.site() {
-                    return Err(freeze("borrowed-static/dynamic-array-append-source"));
-                }
-                calls.insert(
-                    node,
-                    ArgumentMethodSourceV1::DynamicArrayCarrierAppend(dynamic.clone()),
-                );
-            }
-            call_inputs.push(original.site());
         } else {
             if let Some(source) = original_argument_call_source_v1(prepared, &site)? {
                 calls.insert(node, ArgumentMethodSourceV1::OrdinaryCall(source));
@@ -297,7 +239,7 @@ pub(super) fn dynamic_invocation_argument_source_v1(
     {
         return Err(reject());
     }
-    let calls = argument_method_sources_v1(prepared, &plan, false, &[])?;
+    let calls = argument_method_sources_v1(prepared, &plan)?;
     if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
         let original = match calls.get(&0) {
             Some(ArgumentMethodSourceV1::Core(core)) => core.source().source(),
@@ -312,7 +254,6 @@ pub(super) fn dynamic_invocation_argument_source_v1(
         plan,
         result: ArgumentExpressionResultV1::OriginalKind,
         calls,
-        dynamic_array_carrier_append: None,
     }))
 }
 
@@ -372,11 +313,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn prospective_computed_arg
         call_argument_expression_source_plan_v1(input, target.method_source(), actual.ordinal)
             .map_err(|_| freeze("borrowed-static/core-source-identity"))?
     };
-    let calls = argument_method_sources_v1(prepared, &plan, false, &[])?;
+    let calls = argument_method_sources_v1(prepared, &plan)?;
     Ok(Some(ArgumentExpressionSourceLoanV1 {
         plan, calls,
         result: ArgumentExpressionResultV1::ComputedCarrier(std::sync::Arc::clone(method)),
-        dynamic_array_carrier_append: None,
     }))
 }
 
@@ -538,102 +478,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
         return Ok(None);
     }
     lend_argument_expression_source_v1(prepared, pending, contracts, site, ordinal)
-}
-
-pub(in crate::mir::normal_callable_semantic_package) fn observed_carrier_array_append_argument_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    site: &OwnedExprSiteV1,
-    ordinal: u32,
-    holder: &crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
-    dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
-    retained: Option<&ArgumentExpressionSourceLoanV1>,
-) -> Result<Option<ArgumentExpressionSourceLoanV1>, String> {
-    if input.owner() != site.owner()
-        || holder.binding().owner() != site.owner()
-        || !holder.is_dynamic_carrier_append_only_v1()
-    {
-        return Ok(None);
-    }
-    let Some(call) = input.function().method_call_source_v1(site.site()) else {
-        return Ok(None);
-    };
-    let Some(actual) = call
-        .arguments()
-        .get(ordinal as usize)
-        .filter(|actual| actual.ordinal() == ordinal)
-    else {
-        return Ok(None);
-    };
-    if !holder
-        .append_candidate(site)
-        .is_some_and(|candidate| candidate.site() == actual.site())
-    {
-        return Ok(None);
-    }
-    let observed_plan = call_argument_expression_source_plan_v1(input, &call, ordinal)
-        .map_err(|_| freeze("array-append/dynamic-expression-plan"))?;
-    let plan = if let Some(retained) = retained {
-        if observed_plan.as_ref() != retained.plan().as_ref() {
-            return Err(freeze("array-append/dynamic-expression-source-drift"));
-        }
-        Rc::clone(retained.plan())
-    } else {
-        observed_plan
-    };
-    let Some(root) = plan.nodes().first() else {
-        return Ok(None);
-    };
-    if root.site() != actual.site()
-        || !matches!(
-            root.source(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::MethodCall
-        )
-    {
-        return Ok(None);
-    }
-    let Some(method) = input.function().method_call_source_v1(root.site()) else {
-        return Ok(None);
-    };
-    let mut targets = dynamic_calls
-        .iter()
-        .filter(|target| target.owner() == input.owner() && target.call_site() == root.site());
-    let Some(target) = targets.next() else {
-        return Ok(None);
-    };
-    if targets.next().is_some()
-        || target.result_site() != root.site()
-        || target.receiver_site() != method.receiver_site()
-        || target.dispatch().selector() != method.selector()
-        || target.dispatch().arity() != method.arity()
-        || target.arguments().len() != method.arguments().len()
-        || target
-            .arguments()
-            .iter()
-            .zip(method.arguments())
-            .any(|(source, original)| {
-                source.ordinal() != original.ordinal() || source.site() != original.site()
-            })
-    {
-        return Err(freeze("array-append/dynamic-expression-target"));
-    }
-    let source = ArgumentExpressionSourceLoanV1 {
-        plan,
-        result: ArgumentExpressionResultV1::Text,
-        calls: BTreeMap::from([(
-            0,
-            ArgumentMethodSourceV1::DynamicArrayCarrierAppend(target.clone()),
-        )]),
-        dynamic_array_carrier_append: Some(holder.clone()),
-    };
-    let accepted = source.dynamic_array_carrier_append_root_v1()
-        && source.dynamic_array_carrier_call_is_v1(actual.site());
-    if !accepted {
-        return Ok(None);
-    }
-    if retained.is_some_and(|retained| retained != &source) {
-        return Err(freeze("array-append/dynamic-source-current-drift"));
-    }
-    Ok(Some(source))
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn lend_text_entry_read_v1(

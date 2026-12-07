@@ -25,31 +25,6 @@ impl LexicalCallArgumentProjectionV1 {
         Ok(bindings)
     }
 
-    pub(crate) fn dynamic_carrier_append_entry_binding_v1(&self) -> Result<&Binding, String> {
-        let Self::Expression(packet) = self else {
-            return Err(freeze("array-append/dynamic-expression-projection"));
-        };
-        let root = packet
-            .frame
-            .source()
-            .nodes()
-            .first()
-            .ok_or_else(|| freeze("array-append/dynamic-expression-root"))?
-            .site();
-        let mut calls = packet
-            .body
-            .dynamic_calls
-            .iter()
-            .filter(|call| call.source().site().site() == root);
-        let entry = calls
-            .next()
-            .ok_or_else(|| freeze("array-append/dynamic-expression-call"))?;
-        if calls.next().is_some() {
-            return Err(freeze("array-append/dynamic-expression-call-duplicate"));
-        }
-        Ok(entry.invoke_binding())
-    }
-
     pub(super) fn borrowed_expression_value_v1(
         &self,
         actual: &crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1,

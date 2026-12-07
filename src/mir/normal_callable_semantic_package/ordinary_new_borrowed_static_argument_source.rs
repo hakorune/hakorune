@@ -13,16 +13,12 @@ use crate::mir::resolved_value_profile::expression_plan::{
 enum ArgumentMethodSourceV1 {
     Core(Rc<crate::mir::normal_callable_semantic_package::core_method_source::OrdinaryCoreSourceCallV1>),
     OrdinaryCall(OrdinaryArgumentCallSourceV1),
-    DynamicArrayCarrierAppend(
-        crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1,
-    ),
 }
 impl PartialEq for ArgumentMethodSourceV1 {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Core(a), Self::Core(b)) => Rc::ptr_eq(a, b),
             (Self::OrdinaryCall(a), Self::OrdinaryCall(b)) => a == b,
-            (Self::DynamicArrayCarrierAppend(a), Self::DynamicArrayCarrierAppend(b)) => a == b,
             _ => false,
         }
     }
@@ -32,14 +28,6 @@ impl ArgumentMethodSourceV1 {
     fn core(&self) -> Option<&Rc<crate::mir::normal_callable_semantic_package::core_method_source::OrdinaryCoreSourceCallV1>>{
         match self {
             Self::Core(row) => Some(row),
-            _ => None,
-        }
-    }
-    fn dynamic_array_carrier_append(
-        &self,
-    ) -> Option<&crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1> {
-        match self {
-            Self::DynamicArrayCarrierAppend(source) => Some(source),
             _ => None,
         }
     }
@@ -89,15 +77,12 @@ pub(crate) struct ArgumentExpressionSourceLoanV1 {
     plan: Rc<ExpressionSourcePlanV1>,
     result: ArgumentExpressionResultV1,
     calls: BTreeMap<usize, ArgumentMethodSourceV1>,
-    dynamic_array_carrier_append:
-        Option<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1>,
 }
 impl PartialEq for ArgumentExpressionSourceLoanV1 {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.plan, &other.plan)
             && self.result == other.result
             && self.calls == other.calls
-            && self.dynamic_array_carrier_append == other.dynamic_array_carrier_append
     }
 }
 impl Eq for ArgumentExpressionSourceLoanV1 {}
@@ -129,57 +114,6 @@ impl ArgumentExpressionSourceLoanV1 {
     }
     pub(crate) fn plan(&self) -> &Rc<ExpressionSourcePlanV1> {
         &self.plan
-    }
-    pub(crate) fn dynamic_array_carrier_append_v1(
-        &self,
-    ) -> Option<&crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
-        self.dynamic_array_carrier_append.as_ref()
-    }
-    pub(crate) fn dynamic_array_carrier_call_is_v1(&self, site: &SourceExprSiteV1) -> bool {
-        self.calls.iter().any(|(node, source)| {
-            source
-                .dynamic_array_carrier_append()
-                .is_some_and(|original| {
-                    original.owner() == self.plan.owner()
-                        && original.call_site() == site
-                        && self
-                            .plan
-                            .nodes()
-                            .get(*node)
-                            .is_some_and(|node| node.site() == site)
-                })
-        })
-    }
-    pub(crate) fn dynamic_array_carrier_append_root_v1(&self) -> bool {
-        let Some(holder) = self.dynamic_array_carrier_append.as_ref() else {
-            return false;
-        };
-        let Some(root) = self.plan.nodes().first() else {
-            return false;
-        };
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-            call,
-            ordinal,
-            ..
-        } = self.plan.root()
-        else {
-            return false;
-        };
-        *ordinal < call.arity()
-            && holder.binding().owner() == self.plan.owner()
-            && holder
-                .append_candidate(&OwnedExprSiteV1::new(
-                    self.plan.owner(),
-                    call.site().clone(),
-                ))
-                .is_some_and(|candidate| candidate.site() == root.site())
-    }
-
-    pub(crate) fn dynamic_array_carrier_call_root_v1(&self) -> bool {
-        self.dynamic_array_carrier_append_root_v1()
-            && self.plan.nodes().first().is_some_and(|root| {
-                self.dynamic_array_carrier_call_is_v1(root.site())
-            })
     }
     pub(crate) fn ordinary_call_is(&self, site: &SourceExprSiteV1) -> bool {
         self.calls.iter().any(|(node, source)| matches!(source, ArgumentMethodSourceV1::OrdinaryCall(original)
@@ -578,7 +512,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 pub(in crate::mir::normal_callable_semantic_package) use lifecycle::complete_argument_expression_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_argument_expression_source_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::{observed_argument_source_v1, prospective_computed_argument_source_v1};
-pub(in crate::mir::normal_callable_semantic_package) use lending::observed_carrier_array_append_argument_source_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_text_entry_read_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_field_array_text_entry_read_v1;
 pub(in crate::mir::normal_callable_semantic_package) use lending::lend_expression_core_source_v1;

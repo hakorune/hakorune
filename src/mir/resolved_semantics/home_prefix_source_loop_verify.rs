@@ -227,8 +227,7 @@ impl ports::SourceLoopScanSummaryV1 {
                         {
                             return Err("source Loop value append evaluation");
                         }
-                        // The append's argument frame owns the candidate result;
-                        // frames rooted at the candidate call own its operands.
+                        // Frames rooted at the candidate call own its operands.
                         let mut ordinals = BTreeSet::new();
                         for plan in summary.body_expressions.iter().filter(|plan| {
                             plan.argument_frame().is_some()
@@ -248,16 +247,6 @@ impl ports::SourceLoopScanSummaryV1 {
                                 && Rc::ptr_eq(frame.source_loan().plan(), plan.source())
                                 && frame.evaluation().reference_coverage_is_exact();
                             let homes_identity = frame.prior_homes() == prior_homes.as_ref();
-                            let append_operand_frame = argument_call.owner() == input.owner()
-                                && argument_call.site() == call.site()
-                                && *ordinal == 0
-                                && ledger.method_call_source_v1(call.site()).is_some_and(
-                                    |original| std::sync::Arc::ptr_eq(original, argument_call),
-                                )
-                                && argument_identity
-                                && frame.is_dynamic_carrier_append_v1()
-                                && frame.source_loan().dynamic_array_carrier_append_v1()
-                                    .is_some_and(|holder| holder == source);
                             let candidate_argument_frame = argument_call.owner() == input.owner()
                                 && argument_call.site() == candidate.site()
                                 && ledger.method_call_source_v1(candidate.site()).is_some_and(
@@ -265,7 +254,7 @@ impl ports::SourceLoopScanSummaryV1 {
                                 )
                                 && argument_identity;
                             let unique_ordinal = ordinals.insert((argument_call.site().clone(), *ordinal));
-                            if !((append_operand_frame || candidate_argument_frame) && frame_identity
+                            if !(candidate_argument_frame && frame_identity
                                 && homes_identity && unique_ordinal)
                             {
                                 return Err("source Loop append argument identity");

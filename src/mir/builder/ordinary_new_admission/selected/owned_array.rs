@@ -1,6 +1,5 @@
 //! Physical construction of the exact source-owned Array holder.
 use super::*;
-use crate::mir::instruction::DynamicCarrierArrayInvokeOperation as CarrierArray;
 use crate::mir::instruction::OwnedArrayInvokeOperation as Array;
 use crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstructionV1;
 
@@ -188,11 +187,6 @@ pub(in crate::mir::builder) fn emit_append(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
     static_source: Option<&super::terminal_call::StaticExpressionCallIssuerV1<'_>>,
-    argument_frame: Option<
-        std::rc::Rc<
-            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-        >,
-    >,
     nested_argument_frames: &[std::rc::Rc<
         crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
     >],
@@ -261,18 +255,11 @@ pub(in crate::mir::builder) fn emit_append(
             source.holder(),
         )
         .map_err(|issue| issue.to_string())?;
-    let dynamic_carrier_append = source.dynamic_carrier_source().is_some();
-    if (source.null_candidate() && candidate_row.is_some())
-        || (!source.null_candidate() && !dynamic_carrier_append && candidate_row.is_none())
-        || (dynamic_carrier_append && candidate_row.is_some())
-    {
+    if source.null_candidate() == candidate_row.is_some() {
         return Err(freeze("array-append/candidate-source-kind"));
     }
     let mut bindings = Vec::new();
     let (candidate, value, cancellation) = if source.null_candidate() {
-        if argument_frame.is_some() {
-            return Err(freeze("array-append/unexpected-argument-frame"));
-        }
         let block = builder
             .function_state
             .current_block
@@ -285,53 +272,7 @@ pub(in crate::mir::builder) fn emit_append(
         builder.emit_instruction(null.clone())?;
         bindings.push((block, null.clone()));
         (Candidate::Null((block, null)), value, Vec::new())
-    } else if dynamic_carrier_append {
-        let argument_frame = argument_frame
-            .ok_or_else(|| freeze("array-append/dynamic-argument-frame-missing"))?;
-        let call = source.site().clone();
-        let actual = source.candidate();
-        let (value, projection) = super::argument_expression::emit_with_checked_frame(
-            builder,
-            state,
-            ledger,
-            &call,
-            0,
-            actual.site(),
-            argument_frame,
-            nested_argument_frames,
-            consume_receiver,
-            None,
-            None,
-        )?;
-        if !projection.expression_bindings_v1().iter().all(|binding| {
-            matches!(binding.1, MirInstruction::FaultFrameEnter { .. })
-                || !bindings.contains(binding)
-        }) {
-            return Err(freeze("array-append/dynamic-expression-binding-duplicate"));
-        }
-        for binding in projection.expression_bindings_v1() {
-            if matches!(binding.1, MirInstruction::FaultFrameEnter { .. })
-                && bindings.contains(binding)
-            {
-                continue;
-            }
-            bindings.push(binding.clone());
-        }
-        let (projected, _) = projection.dynamic_carrier_append_value_v1(
-            &source,
-            crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(
-                ledger,
-            ),
-        )?;
-        if projected != value {
-            return Err(freeze("array-append/dynamic-expression-value"));
-        }
-        let cancellation = vec![InvokeOperation::DynamicCarrierEnd { carrier: value }.into()];
-        (Candidate::DynamicExpression(projection), value, cancellation)
     } else {
-        if argument_frame.is_some() {
-            return Err(freeze("array-append/unexpected-argument-frame"));
-        }
         let (packet, value, cancellation) = super::terminal_call::emit_object_expression(
             builder,
             state,
@@ -353,20 +294,13 @@ pub(in crate::mir::builder) fn emit_append(
         .collect();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
     let mut append = Vec::new();
-    let operation = if dynamic_carrier_append {
-        InvokeOperation::DynamicCarrierArray(CarrierArray::Append {
-            array,
-            carrier: value,
-        })
-    } else {
-        InvokeOperation::OwnedArray(Array::Append {
-            array,
-            descriptor: source
-                .descriptor()
-                .ok_or_else(|| freeze("array-append/typed-descriptor-missing"))?,
-            candidate: value,
-        })
-    };
+    let operation = InvokeOperation::OwnedArray(Array::Append {
+        array,
+        descriptor: source
+            .descriptor()
+            .ok_or_else(|| freeze("array-append/typed-descriptor-missing"))?,
+        candidate: value,
+    });
     let (result, projection) = super::invoke_operation::emit(
         builder,
         frame,
