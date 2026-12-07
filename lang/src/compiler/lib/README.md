@@ -44,7 +44,6 @@ Scope:
 - fourth shadow-projector support library:
   - `module_metadata_publication_projector.hako`
 - fifth shadow-projector support library:
-  - `record_packed_layout_refresh_projector.hako`
 - sixth shadow-projector support library:
   - `typed_object_plan_refresh_projector.hako`
 - seventh shadow-projector support library:

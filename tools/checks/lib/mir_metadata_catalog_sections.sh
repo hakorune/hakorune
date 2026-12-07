@@ -13,15 +13,8 @@
 # - EXACT_NUMERIC_CONTRACTS
 # - EXACT_NUMERIC_BACKEND
 # - EXACT_SEED_BACKEND
-# - ARRAY_RECORD_BOUNDARY
-# - ARRAY_RECORD_PACKED_PILOT
-# - SOURCE_PACKED_AUTOUSE
-# - SOURCE_PACKED_DIRECT
-# - ARRAY_RECORD_BACKEND
 # - LLVM_STRING_CANDIDATE_SHIM
 # - LLVM_PURE_COMPILE_SHIM
-# - PACKED_BACKEND_GUARD
-# - SOURCE_PACKED_AUTOUSE_GUARD
 # - INDEX
 # before invoking these helpers.
 
@@ -134,7 +127,6 @@ mir_metadata_catalog_check_promotion_vocab() {
     "string_kernel_plans"
     "placement_effect_routes"
     "exact_numeric_runtime_check_contracts"
-    "hako_alloc_*_packed_store_pilot_plans"
     "CorePlan layout/ABI truth"
     "backend_active"
     "verifier_active"
@@ -142,20 +134,16 @@ mir_metadata_catalog_check_promotion_vocab() {
     "CorePlan placement/effect owner"
     "do not add new raw helper-name classifiers"
     "backends must not treat the row as an inline mandate"
-    "Do not promote to CorePlan lowering until a real storage owner"
   )
   for token in "${active_promotion_tokens[@]}"; do
     mir_metadata_catalog_require_doc_token "$token"
   done
 
   local future_promotion_tokens=(
-    "array_record_materialization_boundary_plans"
-    "source_packed_array_direct_read_consumption_plans"
     "loop_range_facts"
     "array_text_*"
     "enum use rows derived from"
     "exact numeric binary/compare/shift route facts"
-    "boxed_fallback=false"
     "proof-bearing route"
   )
   for token in "${future_promotion_tokens[@]}"; do
@@ -201,22 +189,14 @@ mir_metadata_catalog_check_no_fallback_contracts() {
     "PackedArray No-Fallback Contract"
     "storage requirements, not"
     "falling back to ordinary"
-    "fail_fast_unmaterialized_record_value"
-    "visible_record_materialization_enabled=false"
-    "runtime_auto_use_enabled=false"
-    "public_array_get_materialization_enabled=false"
-    "hako_alloc_migration_enabled=false"
-    "backend_lowering_enabled=false"
-    "boxed_fallback_enabled=false"
-    "backend_lowering_enabled=true"
-    "proof-bearing direct-read route"
-    "silent_fallback_allowed=false"
     "storage as an implicit fallback"
     "Do not enable packed backend lowering from source text alone"
   )
   for token in "${packed_no_fallback_tokens[@]}"; do
     mir_metadata_catalog_require_doc_token "$token"
   done
+  mir_metadata_catalog_require_source_token "check_packed_array_eligibility" "$PACKED_ELIGIBILITY"
+  mir_metadata_catalog_require_source_token "PackedArray literal lowering is deferred; no Array<T> fallback" "$PACKED_LITERAL_LOWERING"
 }
 
 mir_metadata_catalog_check_function_contracts() {
@@ -273,20 +253,6 @@ mir_metadata_catalog_check_source_contracts() {
   mir_metadata_catalog_require_source_token "selected_substring_concat_loop_plan" "$EXACT_SEED_BACKEND"
   mir_metadata_catalog_require_source_token "hako_llvmc_exact_seed_backend_route_supported" "$LLVM_PURE_COMPILE_SHIM"
   mir_metadata_catalog_require_source_token "unsupported exact_seed_backend_route metadata" "$LLVM_PURE_COMPILE_SHIM"
-  mir_metadata_catalog_require_source_token "ARRAY_RECORD_MATERIALIZATION_ACTION_FAIL_FAST_UNMATERIALIZED_RECORD" "$ARRAY_RECORD_BOUNDARY"
-  mir_metadata_catalog_require_source_token "visible_record_materialization_enabled: false" "$ARRAY_RECORD_BOUNDARY"
-  mir_metadata_catalog_require_source_token "runtime_auto_use_enabled: false" "$ARRAY_RECORD_BOUNDARY"
-  mir_metadata_catalog_require_source_token "public_array_get_materialization_enabled: false" "$ARRAY_RECORD_PACKED_PILOT"
-  mir_metadata_catalog_require_source_token "hako_alloc_migration_enabled: false" "$ARRAY_RECORD_PACKED_PILOT"
-  mir_metadata_catalog_require_source_token "backend_lowering_enabled: false" "$ARRAY_RECORD_PACKED_PILOT"
-  mir_metadata_catalog_require_source_token "boxed_fallback_enabled: false" "$SOURCE_PACKED_AUTOUSE"
-  mir_metadata_catalog_require_source_token "backend_lowering_enabled: false" "$SOURCE_PACKED_AUTOUSE"
-  mir_metadata_catalog_require_source_token "boxed_fallback_enabled: false" "$SOURCE_PACKED_DIRECT"
-  mir_metadata_catalog_require_source_token "backend_lowering_enabled: false" "$SOURCE_PACKED_DIRECT"
-  mir_metadata_catalog_require_source_token "silent_fallback_allowed=false" "$ARRAY_RECORD_BACKEND"
-  mir_metadata_catalog_require_source_token "filter(|plan| plan.backend_lowering_enabled)" "$ARRAY_RECORD_BACKEND"
-  mir_metadata_catalog_require_source_token "silent_fallback_allowed=false" "$PACKED_BACKEND_GUARD"
-  mir_metadata_catalog_require_source_token "boxed_fallback_enabled: false" "$SOURCE_PACKED_AUTOUSE_GUARD"
 }
 
 mir_metadata_catalog_check_keys() {
@@ -298,14 +264,6 @@ mir_metadata_catalog_check_keys() {
     enum_decls
     typed_object_plans
     record_layout_plans
-    array_record_storage_plans
-    array_record_autouse_eligibility_plans
-    array_record_materialization_boundary_plans
-    array_record_packed_autouse_pilot_plans
-    source_packed_array_autouse_pilot_plans
-    source_packed_array_direct_read_consumption_plans
-    hako_alloc_aligned_small_packed_store_pilot_plans
-    hako_alloc_huge_page_packed_store_pilot_plans
     static_data_plans
   )
   for key in "${module_keys[@]}"; do

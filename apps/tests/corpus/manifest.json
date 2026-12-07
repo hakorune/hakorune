@@ -45741,26 +45741,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/lib/record_packed_layout_refresh_native_seed.hako",
-      "sha256": "3b1ff7f224d3d312d810f21eaf4d03d01ad229541eb1ef278a9a241bb873d8ee",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/lib/record_packed_layout_refresh_projector.hako",
-      "sha256": "38d1743f03b72a55887b8b345601ffbcec857ec2583c7511880d1de15d1a8285",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/lib/region_ref_slot_kind_classifier.hako",
       "sha256": "c0b125f5ed67046a2ad55d7365cba19ef92e85369a6e5984852c1b2f4ea97e28",
       "groups": [

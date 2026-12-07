@@ -162,16 +162,11 @@ fn parse_json_v0_to_module_derives_concrete_record_layout_plans() {
     assert_eq!(plans[0].layout_kind, "record_value_aggregate_v0");
     assert_eq!(plans[0].fields[0].storage.as_str(), "i64");
     assert_eq!(plans[0].fields[1].storage.as_str(), "usize");
-    let storage_plans = &module.metadata.array_record_storage_plans;
-    assert_eq!(storage_plans.len(), 1);
-    assert_eq!(storage_plans[0].record_name, "Meta");
-    assert_eq!(storage_plans[0].storage_kind, "inline_record_columns_v0");
-    assert_eq!(storage_plans[0].columns[0].name, "ptr");
-    assert_eq!(storage_plans[0].columns[1].storage.as_str(), "usize");
+
 }
 
 #[test]
-fn parse_json_v0_to_module_derives_source_packed_array_autouse_pilot_plans() {
+fn parse_json_v0_to_module_preserves_source_packed_array_field_declaration() {
     let json = json!({
         "version": 0,
         "kind": "Program",
@@ -201,17 +196,11 @@ fn parse_json_v0_to_module_derives_source_packed_array_autouse_pilot_plans() {
     .to_string();
 
     let module = parse_json_v0_to_module(&json).expect("source packed array module");
-    let plans = &module.metadata.source_packed_array_autouse_pilot_plans;
-    assert_eq!(plans.len(), 1);
-    assert_eq!(plans[0].owner_box, "Store");
-    assert_eq!(plans[0].field_name, "metas");
-    assert_eq!(plans[0].declared_type_name, "PackedArray<Meta>");
-    assert_eq!(plans[0].record_name, "Meta");
-    assert!(plans[0].source_declared_packed);
-    assert!(plans[0].private_runtime_storage_enabled);
-    assert!(!plans[0].public_array_get_materialization_enabled);
-    assert!(!plans[0].backend_lowering_enabled);
-    assert!(!plans[0].boxed_fallback_enabled);
+    let field = &module.metadata.user_box_field_decls["Store"][0];
+    assert_eq!(field.name, "metas");
+    assert_eq!(field.declared_type_name.as_deref(), Some("PackedArray<Meta>"));
+    assert_eq!(module.metadata.record_layout_plans[0].record_name, "Meta");
+
 }
 
 #[test]

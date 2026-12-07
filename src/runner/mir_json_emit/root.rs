@@ -1,17 +1,10 @@
 use super::control_edge_args::VerifiedExactNoneControlEdgeArgsV1;
 use super::decls::{
-    collect_array_record_autouse_eligibility_plan_values,
-    collect_array_record_materialization_boundary_plan_values,
-    collect_array_record_packed_autouse_pilot_plan_values,
-    collect_array_record_storage_plan_values, collect_boxed_sum_abi_plan_values,
+    collect_boxed_sum_abi_plan_values,
     collect_direct_state_plan_values,
-    collect_hako_alloc_aligned_small_packed_store_pilot_plan_values,
-    collect_hako_alloc_huge_page_packed_store_pilot_plan_values,
     collect_record_layout_plan_values,
     collect_record_state_residence_plan_values, collect_sorted_enum_decl_values,
     collect_sorted_record_decl_values, collect_sorted_user_box_decl_values,
-    collect_source_packed_array_autouse_pilot_plan_values,
-    collect_source_packed_array_direct_read_consumption_plan_values,
     collect_static_data_plan_values, collect_static_table_contract_spec_values,
     collect_typed_object_plan_values, collect_verified_static_table_contract_values,
     collect_weak_field_contract_spec_values,
@@ -305,46 +298,6 @@ fn build_root_contents(
         (
             "record_layout_plans",
             json!(collect_record_layout_plan_values(module)),
-        ),
-        (
-            "array_record_storage_plans",
-            json!(collect_array_record_storage_plan_values(module)),
-        ),
-        (
-            "array_record_autouse_eligibility_plans",
-            json!(collect_array_record_autouse_eligibility_plan_values(module)),
-        ),
-        (
-            "array_record_materialization_boundary_plans",
-            json!(collect_array_record_materialization_boundary_plan_values(
-                module
-            )),
-        ),
-        (
-            "array_record_packed_autouse_pilot_plans",
-            json!(collect_array_record_packed_autouse_pilot_plan_values(
-                module
-            )),
-        ),
-        (
-            "source_packed_array_autouse_pilot_plans",
-            json!(collect_source_packed_array_autouse_pilot_plan_values(
-                module
-            )),
-        ),
-        (
-            "source_packed_array_direct_read_consumption_plans",
-            json!(collect_source_packed_array_direct_read_consumption_plan_values(module)),
-        ),
-        (
-            "hako_alloc_aligned_small_packed_store_pilot_plans",
-            json!(collect_hako_alloc_aligned_small_packed_store_pilot_plan_values(module)),
-        ),
-        (
-            "hako_alloc_huge_page_packed_store_pilot_plans",
-            json!(collect_hako_alloc_huge_page_packed_store_pilot_plan_values(
-                module
-            )),
         ),
         (
             "static_table_contract_specs",

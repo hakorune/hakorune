@@ -34,33 +34,6 @@ fn inline_record_probe_rejects_ragged_columns() {
 }
 
 #[test]
-fn inline_record_plan_probe_builds_integer_lane_array() {
-    let plan = inline_record_probe_plan(
-        23,
-        vec![TypedObjectFieldStorage::I64, TypedObjectFieldStorage::USize],
-    );
-    let array =
-        ArrayInlineRecordPlanProbe::build_integer_lane_array(&plan, vec![vec![10, 20], vec![3, 4]])
-            .expect("integer-lane storage plan must build a probe array");
-
-    assert!(array.uses_inline_record_slots());
-    assert_eq!(array.inline_record_layout_id(), Some(23));
-    assert_eq!(array.len(), 2);
-    assert_eq!(
-        array.get_index_i64(0).to_string_box().value,
-        "[array/inline-record/unmaterialized] record value materialization is not enabled"
-    );
-}
-
-#[test]
-fn inline_record_plan_probe_rejects_handle_columns() {
-    let plan = inline_record_probe_plan(24, vec![TypedObjectFieldStorage::Handle]);
-    let array = ArrayInlineRecordPlanProbe::build_integer_lane_array(&plan, vec![vec![1, 2]]);
-
-    assert!(array.is_none());
-}
-
-#[test]
 fn inline_record_autouse_pilot_reads_i64_columns_without_materializing() {
     let array = ArrayBox::new_with_inline_record_i64_columns_for_compiler_autouse(
         31,

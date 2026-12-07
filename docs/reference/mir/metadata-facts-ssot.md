@@ -159,16 +159,8 @@ RecordSpec Metadata:
   record_layout_plans
 
 PackedResidence Metadata:
-  array_record_storage_plans
-  array_record_autouse_eligibility_plans
-  array_record_materialization_boundary_plans
-  array_record_packed_autouse_pilot_plans
-  source_packed_array_autouse_pilot_plans
-  source_packed_array_direct_read_consumption_plans
 
 AllocatorPackedStore Pilot:
-  hako_alloc_aligned_small_packed_store_pilot_plans
-  hako_alloc_huge_page_packed_store_pilot_plans
 ```
 
 `RecordSpec Metadata` is closest to language semantics. `PackedResidence
@@ -190,51 +182,20 @@ CorePlan ownership when it:
 - decides layout / ABI / storage;
 - changes language semantics.
 
-Example target shape for PackedArray:
-
-```text
-PackedArray<T> declared
-  -> eligible plan exists?
-  -> materialization boundary OK?
-  -> backend capability OK?
-  -> boxed fallback forbidden
-  -> unsupported route fails fast
-```
-
 ## PackedArray No-Fallback Contract
 
 Explicit `PackedArray<T>` source declarations are storage requirements, not
 optimizer hints. Unsupported packed routes must fail fast instead of silently
 falling back to ordinary `Array<T>` / `ArrayBox` materialization.
+The phase-1 compatibility lowerer keeps boxed fallback disabled. The eligibility checker rejects unsupported element declarations. The
+typed array lowering rejects packed literals rather than using ordinary
+`ArrayBox` storage as an implicit fallback.
 
-Current packed-record rows remain metadata-only unless a later card explicitly
-turns on backend lowering with proof:
+Do not enable packed backend lowering from source text alone. A future
+proof-bearing route must connect real storage and a backend capability check.
+`record_decls` and `record_layout_plans` describe the record layout independently.
 
-| Row | Required no-fallback state | Backend activation gate |
-| --- | --- | --- |
-| `array_record_materialization_boundary_plans` | public `ArrayBox.get`, returned element, and host/backend escape actions stay `fail_fast_unmaterialized_record_value`; `visible_record_materialization_enabled=false` and `runtime_auto_use_enabled=false` | materialization stays closed until public record materialization is implemented as its own contract row |
-| `array_record_packed_autouse_pilot_plans` | private direct-read pilot only; `public_array_get_materialization_enabled=false`, `hako_alloc_migration_enabled=false`, and `backend_lowering_enabled=false` | any future backend route must pass the shared packed-record backend capability gate |
-| `source_packed_array_autouse_pilot_plans` | source-declared packed row must carry `boxed_fallback_enabled=false`, `public_array_get_materialization_enabled=false`, and `backend_lowering_enabled=false` | no backend lowering until a direct-read route row owns proof and capability |
-| `source_packed_array_direct_read_consumption_plans` | direct-read consumption rows must carry `boxed_fallback_enabled=false`, `public_array_get_materialization_enabled=false`, and `backend_lowering_enabled=false` | if backend lowering is enabled, unsupported backends must reject with `[freeze:backend][array-record/packed-route-unsupported]` |
-| `hako_alloc_*_packed_store_pilot_plans` | allocator packed-store pilots retain live scalar columns and keep public materialization/backend lowering disabled | verifier-active only; do not promote to CorePlan lowering until a real storage owner and backend route exist |
 
-Activation rule:
-
-```text
-backend_lowering_enabled=true
-  requires proof-bearing direct-read route
-  requires backend capability gate
-  requires boxed_fallback_enabled=false where the row has that field
-  rejects unsupported backends with silent_fallback_allowed=false
-```
-
-Stop lines:
-
-- Do not use ordinary `ArrayBox` storage as an implicit fallback for declared
-  `PackedArray<T>`.
-- Do not enable packed backend lowering from source text alone.
-- Do not let hako_alloc packed-store pilot rows become the storage truth while
-  live scalar columns are still retained.
 
 ## Current Promotion Matrix
 
@@ -260,8 +221,6 @@ request to change JSON shape in place.
 
 | Key | Future target | Trigger | Required next action |
 | --- | --- | --- | --- |
-| `array_record_materialization_boundary_plans` | `Contracts`, `verifier_active` | Public `get`, returned record elements, or backend escapes become observable. | Fail fast unsupported materialization before public record materialization work begins. |
-| `source_packed_array_direct_read_consumption_plans` | `LoweringRoutes`, CorePlan direct-read route | Real packed direct-read backend lowering is introduced. | Add backend proof, capability gate, and `boxed_fallback=false` contract in the same row. |
 | `loop_range_facts` | `Contracts`, `verifier_active` | LoopRange facts start deciding accepted write/index policy. | Promote the write-policy booleans into a verifier-owned accept/reject contract before lowering depends on them. |
 | `array_text_loop_session_plans` | `LoweringRoutes`, export-only until backend consumer row | C/EXE consumers need loop-session reuse from an explicit MIR plan instead of rediscovering `Array.get(i).length()` legality. | Keep `backend_consumer_enabled=0` until a dedicated consumer row reads proof booleans and rejects malformed plans without helper-name inference. |
 | `array_text_*` | `LoweringRoutes`, CorePlan text/array route | C/EXE consumers depend on effects, materialization policy, byte-boundary proof, or executor mode. | Route consumers must read a proof-bearing route, not rediscover region legality. |
@@ -274,7 +233,6 @@ request to change JSON shape in place.
 | --- | --- | --- |
 | `record_decls`, `enum_decls`, `user_box_decls` | `SourceAttrs` | Declaration inventories are not lowering contracts. Promote derived rows, not raw declarations. |
 | `record_layout_plans` | `LayoutPlans`, `semantic_layout_truth` | Record layout is canonical layout truth, but record materialization/backend lowering is still closed. |
-| `array_record_storage_plans`, `array_record_autouse_eligibility_plans` | `LayoutPlans` / `PlacementPlans`, metadata-only | They describe storage candidates and eligibility; they must not mutate ArrayBox runtime storage by themselves. |
 | `value_consumer_facts`, `storage_classes` | `SemanticFacts` | Raw facts are fold-up inputs. Promote only the route or contract that consumes them. |
 | `string_corridor_*`, `sum_placement_*`, `thin_entry_*` | family facts / compatibility rows | Long-term backend consumption should fold through `placement_effect_routes` or family-specific route rows. |
 | `*_micro_seed_route`, `*_seed_route`, `exact_seed_backend_route` | `ExperimentalSeedRoutes` | Seed payloads are temporary exact-shape bridges. They need retire conditions, not CorePlan promotion. |
@@ -320,15 +278,7 @@ route with proof and guard.
 | `record_decls` | `SourceAttrs` | Stage1 record declaration transport | `record_layout_plans` | no | no ordinary user-box fallback | retain as record source truth |
 | `enum_decls` | `SourceAttrs` | Stage1 enum declaration transport and prelude enum injection | sum placement, thin-entry, diagnostics | yes for existing sum routes | unsupported surfaces fail fast | retain as enum source truth |
 | `typed_object_plans` | `LayoutPlans` | `refresh_module_typed_object_plans` | EXE typed-object newbox / field get / field set lowering, verifier rows | yes | no app-specific slot inference | retain while typed user boxes lower through runtime slot object layout |
-| `record_layout_plans` | `LayoutPlans` | `refresh_module_record_layout_plans` | record storage descriptors, hako_alloc metadata verifier rows | no direct backend lowering | no ordinary user-box fallback | retain as record layout truth |
-| `array_record_storage_plans` | `LayoutPlans` | `refresh_module_array_record_storage_plans` | packed ArrayBox eligibility and probes | no | no runtime storage mutation | fold into packed storage owner when production storage lands |
-| `array_record_autouse_eligibility_plans` | `PlacementPlans` | `refresh_module_array_record_autouse_eligibility_plans` | materialization boundary and packed auto-use pilot | no | unsupported shapes remain rejected/fail-fast | retire only after production auto-use has a verifier-owned replacement |
-| `array_record_materialization_boundary_plans` | `PlacementPlans` | `refresh_module_array_record_materialization_boundary_plans` | packed auto-use pilot and diagnostics | no | visible materialization has no boxed fallback | retire when public record materialization is implemented |
-| `array_record_packed_autouse_pilot_plans` | `PlacementPlans` | `refresh_module_array_record_packed_autouse_pilot_plans` | source PackedArray pilot, backend capability gate | metadata-only today | boxed fallback disabled | retire or convert when packed backend lowering becomes production |
-| `source_packed_array_autouse_pilot_plans` | `PlacementPlans` | `refresh_module_source_packed_array_autouse_pilot_plans` | direct-read consumption rows | no | boxed fallback disabled | fold into production PackedArray plan when available |
-| `source_packed_array_direct_read_consumption_plans` | `PlacementPlans` | `refresh_module_source_packed_array_direct_read_consumption_plans` | backend capability gate / future direct-read lowering | no | boxed fallback disabled | retire when direct-read lowering has a generic plan |
-| `hako_alloc_aligned_small_packed_store_pilot_plans` | `PlacementPlans` | `refresh_module_hako_alloc_aligned_small_packed_store_pilot_plans` | hako_alloc metadata verifier | no | live scalar columns retained | retire after allocator metadata store migrates to production storage |
-| `hako_alloc_huge_page_packed_store_pilot_plans` | `PlacementPlans` | `refresh_module_hako_alloc_huge_page_packed_store_pilot_plans` | hako_alloc metadata verifier | no | live scalar columns retained | retire after allocator huge metadata store migrates to production storage |
+| `record_layout_plans` | `LayoutPlans` | `refresh_module_record_layout_plans` | record storage descriptors, declaration-based verification | no direct backend lowering | no ordinary user-box fallback | retain as record layout truth |
 | `static_data_plans` | `LayoutPlans` | static const table lowering | static data emit/load lowering | yes | no runtime Array/Map materialization fallback | retain while static readonly data is MIR-owned |
 
 ### `typed_object_plans[]`
