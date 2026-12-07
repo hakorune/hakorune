@@ -20,6 +20,7 @@ use crate::mir::resolved_semantics::SourceStmtSiteV1;
 struct ReturnProofV1 {
     site: SourceStmtSiteV1,
     proof: ExpressionProofV1,
+    explicit_null: bool,
 }
 use super::{
     CallableResultCatalogErrorV1, CallableResultUnavailableReasonV1,
@@ -31,6 +32,7 @@ pub(super) enum FunctionProofOutcomeV1 {
     Exact(RequirementSetV1),
     ExactNominalBox(String, bool, RequirementSetV1),
     ExactString,
+    NullableText(super::NullableTextExitsV1),
     ExactBool(RequirementSetV1),
     Unavailable(CallableResultUnavailableReasonV1),
     PendingDependency,
@@ -150,14 +152,13 @@ pub(super) fn prove_function<'targets, 'catalog>(
     } else {
         None
     };
-    let returns: Vec<_> = returns.into_iter().map(|row| row.proof.admission).collect();
     let mut source_value_class = if fatal.is_none() && flow.fallthrough.is_none() {
         returns
             .iter()
             .try_fold(
                 None,
                 |current: Option<super::CallableSourceValueClassV1>, fact| {
-                    let next = fact.source_value_class()?;
+                    let next = fact.proof.admission.source_value_class()?;
                     Some(Some(match current {
                         Some(current) => current.join(&next)?,
                         None => next,
@@ -173,7 +174,11 @@ pub(super) fn prove_function<'targets, 'catalog>(
     } else if flow.fallthrough.is_some() {
         FunctionProofOutcomeV1::Unavailable(CallableResultUnavailableReasonV1::MissingReturn)
     } else {
-        summarize_returns(returns)
+        let nullable_text = declared.is_none()
+            && declaration.return_type_name().is_none()
+            && key.namespace() == crate::mir::builder::SameModuleCallableNamespaceV1::StaticBoxMethod
+            && !body_coverage.unmodeled_expression_flow;
+        summarize_returns(&returns, nullable_text, context.call_proof.static_dependencies_v1())
     };
     use super::CallableSourceValueClassV1 as SourceClass;
     use CallableResultUnavailableReasonV1::{DeclaredResultDisagrees, KnownNonI64Return};
@@ -325,6 +330,10 @@ fn analyze_statements(
                 value: Some(value), ..
             } => returns.push(ReturnProofV1 {
                 site: path.stmt(),
+                explicit_null: matches!(
+                    value.as_ref(),
+                    ASTNode::Literal { value: crate::ast::LiteralValue::Null, .. }
+                ),
                 proof: context.prove_expression(
                     value,
                     &expr_child_path(statement, path, ExprChildRoleV1::ReturnValue),
@@ -333,6 +342,7 @@ fn analyze_statements(
             ASTNode::Return { value: None, .. } => {
                 returns.push(ReturnProofV1 {
                     site: path.stmt(),
+                    explicit_null: false,
                     proof: I64ExpressionFactV1::Unknown(
                         CallableResultUnavailableReasonV1::NoValueReturn,
                     )
@@ -528,13 +538,18 @@ fn merge_optional_environments(
     }
 }
 
-fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV1 {
-    if returns.is_empty() {
+fn summarize_returns(
+    exits: &[ReturnProofV1],
+    nullable_text: bool,
+    static_dependencies: super::call_proof::StaticResultDependenciesV1,
+) -> FunctionProofOutcomeV1 {
+    let returns = || exits.iter().map(|row| &row.proof.admission);
+    if exits.is_empty() {
         return FunctionProofOutcomeV1::Unavailable(
             CallableResultUnavailableReasonV1::MissingReturn,
         );
     }
-    if returns.iter().any(|fact| {
+    if returns().any(|fact| {
         matches!(
             fact.admission_fact(),
             I64ExpressionFactV1::PendingDependency
@@ -544,7 +559,7 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
     }
 
     // Null only widens an otherwise proved nominal result; it supplies no class or input proof.
-    let nullable = returns.iter().any(|fact| {
+    let nullable = returns().any(|fact| {
         matches!(
             fact.source_value_class(),
             Some(
@@ -553,8 +568,7 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
             )
         )
     });
-    let returns = returns
-        .into_iter()
+    let returns = returns()
         .filter(|fact| {
             !(matches!(
                 fact.source_value_class(),
@@ -633,6 +647,27 @@ fn summarize_returns(returns: Vec<I64ExpressionFactV1>) -> FunctionProofOutcomeV
         }
     }
     if nullable && exact_box.is_none() {
+        use super::NullableTextExitV1 as Exit;
+        if nullable_text && saw_string && !saw_non_i64 && !static_dependencies.unavailable {
+            // Each original Normal exit must be represented, including literal null.
+            let proof = exits.iter().map(|exit| {
+                let kind = match exit.proof.admission.admission_fact() {
+                    I64ExpressionFactV1::ExactString => Exit::Text,
+                    I64ExpressionFactV1::KnownNonI64 if exit.explicit_null => Exit::Null,
+                    _ => return None,
+                };
+                Some((exit.site.clone(), kind))
+            }).collect::<Option<BTreeMap<_, _>>>();
+            if let Some(proof) = proof {
+                if proof.len() == exits.len() {
+                    return if static_dependencies.pending {
+                        FunctionProofOutcomeV1::PendingDependency
+                    } else {
+                        FunctionProofOutcomeV1::NullableText(proof.into())
+                    };
+                }
+            }
+        }
         return FunctionProofOutcomeV1::Unavailable(
             CallableResultUnavailableReasonV1::ConflictingReturnRepresentations,
         );

@@ -36,6 +36,7 @@ pub(in crate::mir) enum CallableResultContractIssueV1 {
 
 #[derive(Debug)]
 pub(crate) struct VerifiedCallableResultContractCohortV1 {
+    source_results: Option<Rc<super::callee_result_kind::CalleeResultKindCatalogV1>>,
     rows: Box<[VerifiedCallableResultContractRowV1]>,
     named_array_emissions: Box<[super::EmittedNamedArrayRequirementV1]>,
     completed_context: Option<(
@@ -188,6 +189,21 @@ impl<'a> CallableResultContractRefV1<'a> {
             && self.complete_value_exits_v1(text_return_source_v1)
     }
 
+    pub(in crate::mir) fn corroborates_nullable_text_exits_v1(
+        &self,
+        exits: &crate::mir::callable_result_representation::NullableTextExitsV1,
+    ) -> bool {
+        use crate::mir::callable_result_representation::NullableTextExitV1 as Exit;
+        use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
+        self.is_unannotated_result_v1()
+            && exits.len() == self.completion.explicit_sites().len()
+            && self.complete_value_exits_v1(|value| match exits.get(value.return_site()) {
+                Some(Exit::Text) => text_return_source_v1(value),
+                Some(Exit::Null) => matches!(value.returned(), TerminalReturnedSourceV1::NullLiteral),
+                None => false,
+            })
+    }
+
     pub(super) fn has_nullable_text_result_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
         let (mut text, mut null) = (false, false);
@@ -252,13 +268,17 @@ impl<'a> CallableResultContractRefV1<'a> {
         source: &super::StaticIncomingSourceV1,
     ) -> Option<InvokeCallResultKind> {
         use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1 as Source;
-        let kind = self.completed_text_kind_v1()
-            .or_else(|| self.has_completed_static_carrier_return_v1()
-                .then_some(InvokeCallResultKind::OwnedDynamicCarrier))?;
+        let kind = match source.source_result() {
+            Source::NullableText(exits) => self.corroborates_nullable_text_exits_v1(exits)
+                .then_some(InvokeCallResultKind::NullableText),
+            Source::ExactString => self.has_complete_text_result_v1()
+                .then_some(InvokeCallResultKind::OwnedString),
+            Source::Unavailable(_) => self.completed_text_kind_v1()
+                .or_else(|| self.has_completed_static_carrier_return_v1()
+                    .then_some(InvokeCallResultKind::OwnedDynamicCarrier)),
+            _ => None,
+        }?;
         let slot = source.target_batch_slot();
-        (matches!(source.source_result(), Source::Unavailable(_))
-            || kind == InvokeCallResultKind::OwnedString && matches!(source.source_result(), Source::ExactString))
-            .then_some(())?;
         (source.catalog_brand().is_same(selected.catalog_brand())
             && selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(source.target().clone())) == Some(slot)
             && selected.identity_for_batch_slot(slot).is_some_and(|identity| identity.same_as(self.identity))
@@ -448,11 +468,14 @@ impl VerifiedCallableResultContractRowV1 {
 #[derive(Debug)]
 pub(super) struct VerifiedCallableResultContractBuilderV1 {
     rows: Vec<VerifiedCallableResultContractRowV1>,
+    source_results: Option<Rc<super::callee_result_kind::CalleeResultKindCatalogV1>>,
 }
 
 impl VerifiedCallableResultContractBuilderV1 {
-    pub(super) fn new() -> Self {
-        Self { rows: Vec::new() }
+    pub(super) fn new(
+        source_results: Option<Rc<super::callee_result_kind::CalleeResultKindCatalogV1>>,
+    ) -> Self {
+        Self { rows: Vec::new(), source_results }
     }
 
     pub(super) fn completed_static_lifecycle_class_v1(
@@ -480,19 +503,28 @@ impl VerifiedCallableResultContractBuilderV1 {
         let role = selected
             .role_for_batch_slot(batch_slot)
             .ok_or(CallablePhysicalHeaderIssueV1::SelectedBatchSlotUnavailable)?;
-        if !matches!(
-            selected.key_for_batch_slot(batch_slot),
-            Some(SelectedNormalCallableKeyV1::Cataloged(_))
-        ) {
+        let Some(SelectedNormalCallableKeyV1::Cataloged(key)) =
+            selected.key_for_batch_slot(batch_slot)
+        else {
             return Err(CallablePhysicalHeaderIssueV1::ParameterCoverage {
                 _batch_slot: batch_slot,
             });
-        }
+        };
         let contract = CallableResultContractRefV1::from_completion(
             declaration.owner(), declaration.identity(), role, result, &completion, &terminal_relations,
             declaration.borrowed_result(),
         );
-        let terminal_invoke_result = contract.issue_terminal_invoke_result_v1(scalar_results);
+        let nullable_exits = self.source_results.as_ref()
+            .and_then(|source| source.static_evidence(key))
+            .and_then(|source| match source {
+                crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(exits) => Some(exits),
+                _ => None,
+            });
+        let terminal_invoke_result = match nullable_exits {
+            Some(exits) => contract.corroborates_nullable_text_exits_v1(exits)
+                .then_some(InvokeCallResultKind::NullableText),
+            None => contract.issue_terminal_invoke_result_v1(scalar_results),
+        };
         self.rows.push(VerifiedCallableResultContractRowV1 {
             batch_slot,
             owner: declaration.owner(),
@@ -566,6 +598,7 @@ impl VerifiedCallableResultContractBuilderV1 {
         }
         self.rows.sort_by_key(|row| row.batch_slot);
         Ok(VerifiedCallableResultContractCohortV1 {
+            source_results: self.source_results,
             rows: self.rows.into_boxed_slice(),
             completed_context: None,
             named_array_emissions: Box::new([]),
@@ -741,6 +774,17 @@ pub(super) mod callable_keys;
 pub(super) use callable_keys::owns_dynamic_carrier_result_v1;
 
 impl super::VerifiedNormalCallableSemanticPackageV1 {
+    pub(in crate::mir) fn original_nullable_text_exits_v1(
+        &self,
+        target: &CanonicalSameModuleCallableKeyV1,
+    ) -> Option<&crate::mir::callable_result_representation::NullableTextExitsV1> {
+        use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1;
+        match self.result_contracts.source_results.as_ref()?.static_evidence(target)? {
+            VerifiedCallableResultDispositionV1::NullableText(exits) => Some(exits),
+            _ => None,
+        }
+    }
+
     /// Borrow the same package's completed Text declaration before installation.
     pub(crate) fn completed_static_text_result_v1(&self,
         brand: &crate::mir::builder::SameModuleCallableCatalogBrandV1,

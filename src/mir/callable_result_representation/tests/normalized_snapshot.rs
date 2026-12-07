@@ -31,6 +31,7 @@ struct NormalizedCallableKeyV1 {
 enum NormalizedResultDispositionV1 {
     ExactI64 { required_arguments: Vec<u32> },
     ExactString,
+    NullableText,
     ExactBool,
     ExactNominalBox { box_name: String, nullable: bool },
     Unavailable(CallableResultUnavailableReasonV1),
@@ -137,6 +138,7 @@ fn normalize_disposition(
         VerifiedCallableResultDispositionV1::ExactString => {
             NormalizedResultDispositionV1::ExactString
         }
+        VerifiedCallableResultDispositionV1::NullableText(_) => NormalizedResultDispositionV1::NullableText,
         VerifiedCallableResultDispositionV1::ExactNominalBox { box_name, nullable, .. } => {
             NormalizedResultDispositionV1::ExactNominalBox {
                 box_name: box_name.clone(),

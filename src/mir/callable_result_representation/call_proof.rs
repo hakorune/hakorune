@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{cell::Cell, collections::BTreeMap};
 
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
 use crate::mir::core_method_result_kind::{
@@ -18,13 +18,20 @@ use super::{
     VerifiedCallableResultDispositionV1, VerifiedCallableResultRepresentationV1,
 };
 
-/// Read-only composition context for one caller's exact source call sites.
+#[derive(Clone, Copy, Default)]
+pub(super) struct StaticResultDependenciesV1 {
+    pub(super) pending: bool,
+    pub(super) unavailable: bool,
+}
+
+/// Compose one caller's exact source call sites and observe unresolved results.
 pub(super) struct CallProofContextV1<'target, 'catalog, 'rows> {
     caller: &'catalog CanonicalSameModuleCallableKeyV1,
     targets: &'target VerifiedSourceStaticCallTargetCatalogV1<'catalog>,
     result_rows:
         &'rows BTreeMap<CanonicalSameModuleCallableKeyV1, VerifiedCallableResultDispositionV1>,
     source_value_classes: &'rows BTreeMap<CanonicalSameModuleCallableKeyV1, super::CallableSourceValueClassV1>,
+    static_dependencies: Cell<StaticResultDependenciesV1>,
 }
 
 impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
@@ -42,6 +49,10 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
             targets,
             result_rows,
             source_value_classes,
+            static_dependencies: Cell::new(StaticResultDependenciesV1 {
+                pending: false,
+                unavailable: false,
+            }),
         }
     }
 
@@ -55,7 +66,16 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
     ) -> Result<CallProofOutcomeV1<'target>, CallableResultCatalogErrorV1> {
         if let Some(source_target) = self.source_target(&site) {
             let target = source_target.target();
-            let Some(disposition) = self.result_rows.get(target) else {
+            let disposition = self.result_rows.get(target);
+            let mut dependencies = self.static_dependencies.get();
+            dependencies.unavailable |= target == self.caller
+                || matches!(
+                    disposition,
+                    Some(VerifiedCallableResultDispositionV1::Unavailable(_))
+                );
+            dependencies.pending |= disposition.is_none();
+            self.static_dependencies.set(dependencies);
+            let Some(disposition) = disposition else {
                 return Ok(CallProofOutcomeV1 {
                     fact: match self.source_value_classes.get(target) {
                         Some(class) => I64ExpressionFactV1::PendingDependency.with_source_value_class(class.clone()),
@@ -102,6 +122,19 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
                     row: Some(VerifiedCallableResultCallSiteV1::same_module_static(
                         source_target,
                         VerifiedCallableResultRepresentationV1::ExactString,
+                        Box::new([]),
+                        Box::new([]),
+                    )),
+                },
+                VerifiedCallableResultDispositionV1::NullableText(_) => CallProofOutcomeV1 {
+                    // The result can travel as a carrier. It proves neither
+                    // exact Text nor literal null at the caller's own exit.
+                    fact: I64ExpressionFactV1::Unknown(
+                        CallableResultUnavailableReasonV1::StaticCallResultUnavailable,
+                    ),
+                    row: Some(VerifiedCallableResultCallSiteV1::same_module_static(
+                        source_target,
+                        VerifiedCallableResultRepresentationV1::NullableText,
                         Box::new([]),
                         Box::new([]),
                     )),
@@ -153,6 +186,10 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
             });
         }
         self.prove_core_string_method(receiver_fact, method, arguments)
+    }
+
+    pub(super) fn static_dependencies_v1(&self) -> StaticResultDependenciesV1 {
+        self.static_dependencies.get()
     }
 
     fn source_target(

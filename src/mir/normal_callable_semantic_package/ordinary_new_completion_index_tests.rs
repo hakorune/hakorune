@@ -42,7 +42,7 @@ fn identity(package: &Package) -> (FunctionOwnerIdV1, SourceStmtSiteV1) {
 }
 
 fn original_child_seeds(package: &Package) -> VerifiedCallableResultContractBuilderV1 {
-    let mut seeds = VerifiedCallableResultContractBuilderV1::new();
+    let mut seeds = VerifiedCallableResultContractBuilderV1::new(None);
     for row in package.result_contracts.rows() {
         let declaration = package
             .batch()

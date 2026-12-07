@@ -45,7 +45,7 @@ impl CalleeResultKindV1 {
             StaticEvidence::ExactBool { .. } => Some(Self::Bool),
             StaticEvidence::ExactString => Some(Self::Text),
             StaticEvidence::ExactNominalBox { box_name, nullable, .. } => Some(if *nullable { Self::Nullable(box_name.clone().into()) } else { Self::Handle(box_name.clone().into()) }),
-            StaticEvidence::Unavailable(_) => None,
+            StaticEvidence::Unavailable(_) | StaticEvidence::NullableText(_) => None,
         }
     }
     fn from_source_value_class(class: &crate::mir::callable_result_representation::CallableSourceValueClassV1) -> Option<Self> {
@@ -157,7 +157,7 @@ impl CalleeResultKindCatalogV1 {
                 | StaticEvidence::ExactNominalBox { required_i64_arguments, .. }) =>
                 StaticInputRequirementsV1::Verified(required_i64_arguments),
             Some(StaticEvidence::ExactString) => StaticInputRequirementsV1::Verified(&[]),
-            Some(StaticEvidence::Unavailable(_)) => StaticInputRequirementsV1::Unavailable,
+            Some(StaticEvidence::Unavailable(_) | StaticEvidence::NullableText(_)) => StaticInputRequirementsV1::Unavailable,
             None => StaticInputRequirementsV1::NoStaticEvidence,
         }
     }

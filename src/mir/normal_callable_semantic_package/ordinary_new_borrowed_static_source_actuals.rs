@@ -439,7 +439,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
     };
     if !matches!(
         original.source_result(),
-        VerifiedCallableResultDispositionV1::Unavailable(_)
+        VerifiedCallableResultDispositionV1::Unavailable(_) | VerifiedCallableResultDispositionV1::NullableText(_)
     ) || !original.has_exact_i64_inputs_v1()
         || completed.completed_static_lifecycle_class_v1(selected, original).is_none()
     {

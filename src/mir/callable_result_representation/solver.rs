@@ -327,6 +327,9 @@ fn disposition(
         FunctionProofOutcomeV1::ExactString => {
             Ok(Some(VerifiedCallableResultDispositionV1::ExactString))
         }
+        FunctionProofOutcomeV1::NullableText(exits) => {
+            Ok(Some(VerifiedCallableResultDispositionV1::NullableText(exits)))
+        }
         FunctionProofOutcomeV1::ExactNominalBox(box_name, nullable, requirements) => Ok(Some(
             VerifiedCallableResultDispositionV1::exact_nominal_box(key, box_name, nullable, requirements)?,
         )),

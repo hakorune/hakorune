@@ -325,13 +325,21 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
                 core: Some(contract),
             }));
         }
+        let static_result = result_sources.static_result.and_then(|read| read(site));
+        if let Some(row) = static_result.filter(|row| {
+            row.result_representation()
+                == crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::NullableText
+        }) {
+            // Core and the holder read the same original caller and site row.
+            return Some(evidence(Result::Cataloged(row)));
+        }
         if let Some(proof) = result_sources.completed_static.and_then(|read| read(site)) {
             if !self.method_call_source_v1(site).is_some_and(|original| std::sync::Arc::ptr_eq(original, proof.0)) {
                 return None;
             }
             return Some(evidence(Result::CompletedStatic(proof)));
         }
-        if let Some(row) = result_sources.static_result.and_then(|read| read(site)) {
+        if let Some(row) = static_result {
             return Some(evidence(Result::Cataloged(row)));
         }
         if let Some(call) = self.method_call(site) {
