@@ -23,6 +23,12 @@ pub(super) fn terminators_in_place(body: &BasicBlock) -> bool {
 
 fn check_edges(function: &MirFunction, complete: bool) -> Result<(), Vec<VerificationError>> {
     let mut errors = Vec::new();
+    if !function.blocks.contains_key(&function.entry_block) {
+        errors.push(VerificationError::ControlFlowError {
+            block: function.entry_block,
+            reason: "Missing entry block".into(),
+        });
+    }
     for (block_id, block) in &function.blocks {
         if complete && (block.terminator.is_none() || !terminators_in_place(block)) {
             errors.push(VerificationError::ControlFlowError {
@@ -76,7 +82,8 @@ fn check_edges(function: &MirFunction, complete: bool) -> Result<(), Vec<Verific
 ///
 /// Checks:
 /// 1. Each PHI input references an actual CFG predecessor (no phantom predecessors)
-/// 2. All reachable predecessors have corresponding PHI inputs (no missing inputs)
+/// 2. Each PHI predecessor appears at most once (no duplicate inputs)
+/// 3. All reachable predecessors have corresponding PHI inputs (no missing inputs)
 pub(super) fn check_phi_predecessors_with(
     function: &MirFunction,
     preds: &HashMap<BasicBlockId, Vec<BasicBlockId>>,
@@ -103,11 +110,18 @@ pub(super) fn check_phi_predecessors_with(
                     }
                 };
 
-                // Collect PHI input predecessor blocks
-                let phi_input_preds: HashSet<_> = inputs.iter().map(|(bb, _)| *bb).collect();
-
-                // Check 1: Each PHI input block is actually a predecessor (no phantom preds)
+                let mut phi_input_preds = HashSet::with_capacity(inputs.len());
                 for (pred_block, _value) in inputs {
+                    if !phi_input_preds.insert(*pred_block) {
+                        errors.push(VerificationError::InvalidPhi {
+                            phi_value: *dst,
+                            block: *block_id,
+                            reason: format!(
+                                "PHI has duplicate input from predecessor bb{}",
+                                pred_block.0
+                            ),
+                        });
+                    }
                     if !expected_preds.contains(pred_block) {
                         errors.push(VerificationError::InvalidPhi {
                             phi_value: *dst,
@@ -120,7 +134,7 @@ pub(super) fn check_phi_predecessors_with(
                     }
                 }
 
-                // Check 2: All reachable predecessors have PHI inputs (no missing inputs)
+                // All reachable predecessors have PHI inputs (no missing inputs)
                 // This is CRITICAL - catches the "no input for predecessor" runtime error
                 for &expected_pred in expected_preds {
                     // Only check reachable predecessors
@@ -151,3 +165,7 @@ pub(super) fn check_phi_predecessors_with(
         Err(errors)
     }
 }
+
+#[cfg(test)]
+#[path = "cfg_tests.rs"]
+mod tests;
