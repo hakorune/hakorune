@@ -20,7 +20,6 @@ use super::emitters;
 use super::helpers;
 use super::metadata::build_function_metadata_json;
 use super::order::ordered_harness_functions;
-use crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1;
 use crate::runner::mir_json_export_model;
 use serde_json::{json, Value};
 
@@ -165,17 +164,6 @@ fn build_root_contents(
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
         crate::mir::type_contracts::local_slot::validate_local_slot_contracts(f)?;
         crate::mir::type_contracts::typed_array::validate_function(f)?;
-        let mut pinned_text_rows = Vec::new();
-        for block in f.blocks.values() {
-            for instruction in &block.instructions {
-                if let crate::mir::MirInstruction::PinnedTextOp { plan, kind, .. } = instruction {
-                    pinned_text_rows.push((*plan, *kind));
-                }
-            }
-        }
-        PinnedTextAccessPlanTableV1::default()
-            .verify_census(&pinned_text_rows)
-            .map_err(|error| format!("pinned Text plan census failed: {error:?}"))?;
         let boxed_sum_site_plans =
             crate::mir::boxed_sum_abi_plan::build_function_boxed_sum_site_plan_map(
                 f,

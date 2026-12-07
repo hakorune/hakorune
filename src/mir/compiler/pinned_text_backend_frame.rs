@@ -1,12 +1,11 @@
 //! Rust-side co-seal for the pinned-Text backend-frame contract.
 //!
 //! This owner is intentionally pre-JSON and pre-backend.  It validates the
-//! relation between the package lane cohort, the function-local access-plan
-//! census, the Residence ABI view, and one explicit compile target.  It does
+//! relation between the package lane cohort, the Residence ABI view, and
+//! one explicit compile target.  It does
 //! not publish pointers, runtime tokens, or MIR execution instructions.
 
 use crate::mir::normal_callable_semantic_package::ResolvedCallablePhysicalSignatureLoanV1;
-use crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 use crate::runtime::text_formal_residence::ResidenceAbiLayoutV1;
 
@@ -135,48 +134,6 @@ impl PinnedTextBackendFrameContractV1 {
         })
     }
 
-    #[cfg(test)]
-    pub(crate) fn from_test(
-        owner: FunctionOwnerIdV1,
-        plan_stamp: u64,
-        frame_revision: u32,
-    ) -> Self {
-        Self {
-            owner,
-            invocation_ordinal: 1,
-            source_logical_arity: 1,
-            receiver_lane_count: 0,
-            physical_formal_lane_count: 2,
-            physical_callable_lane_count: 2,
-            exact_text_root_count: 1,
-            plan_stamp,
-            plan_count: 1,
-            frame_revision,
-            frame_size: 48,
-            residence_abi_revision: "text-formal-residence-v1",
-            header_size: 32,
-            root_row_size: 16,
-            header_alignment: 8,
-            root_row_alignment: 8,
-            max_root_count: 1024,
-            max_frame_bytes: 65_536,
-            target_profile_id: "test-pinned-text-target",
-            target_triple: "x86_64-pc-linux-gnu",
-            target_data_layout: "test-layout",
-            target_little_endian: true,
-            target_pointer_width: 64,
-            target_pointer_alignment: 8,
-            target_max_root_count: 1024,
-            target_max_private_frame_bytes: 65_536,
-            consumer_abi_revision: "test-consumer-v1",
-            llvm_c_api_abi_revision: "test-llvm-c-api-v1",
-            object_cpu: "",
-            object_features: "",
-            object_codegen_opt_level: 0,
-            object_relocation_model: 0,
-            object_code_model: 0,
-        }
-    }
 }
 
 /// Scoped, non-pointer projection of an already-issued backend-frame
@@ -261,10 +218,9 @@ impl<'contract> PinnedTextBackendFrameBorrowV1<'contract> {
     }
 }
 
-/// Sole bridge for the four-input backend-frame relation.
+/// Sole bridge for the backend-frame relation. The retired plan table is empty.
 pub(crate) fn issue_pinned_text_backend_frame_contract_v1(
     signature: &ResolvedCallablePhysicalSignatureLoanV1<'_>,
-    plans: &PinnedTextAccessPlanTableV1,
     residence: ResidenceAbiLayoutV1,
     target: &PinnedTextCompileTargetCapabilityV1,
 ) -> Result<PinnedTextBackendFrameContractV1, PinnedTextBackendFrameContractIssueV1> {
@@ -296,8 +252,6 @@ pub(crate) fn issue_pinned_text_backend_frame_contract_v1(
         return Err(PinnedTextBackendFrameContractIssueV1::FrameLimitExceeded);
     }
 
-    let plan_count = u32::try_from(plans.row_count())
-        .map_err(|_| PinnedTextBackendFrameContractIssueV1::FrameSizeOverflow)?;
     Ok(PinnedTextBackendFrameContractV1 {
         owner: signature.owner(),
         invocation_ordinal: target.invocation_ordinal().get(),
@@ -306,8 +260,8 @@ pub(crate) fn issue_pinned_text_backend_frame_contract_v1(
         physical_formal_lane_count: signature.physical_formal_lane_count(),
         physical_callable_lane_count: signature.physical_callable_lane_count(),
         exact_text_root_count,
-        plan_stamp: plans.stamp(),
-        plan_count,
+        plan_stamp: 0,
+        plan_count: 0,
         frame_revision: residence.frame_revision(),
         frame_size,
         residence_abi_revision: residence.revision(),

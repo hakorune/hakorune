@@ -110,10 +110,6 @@ fn value_consumer_used_values(inst: &MirInstruction) -> Vec<ValueId> {
             ..
         } => vec![*lhs, *rhs],
         MirInstruction::MemOp { operands, .. } => operands.clone(),
-        MirInstruction::PinnedTextOp { kind, .. } => kind.used_values(),
-        MirInstruction::PinnedTextResidenceFinish { .. }
-        | MirInstruction::PinnedTextResidenceEnter { .. }
-        | MirInstruction::PinnedTextResidenceTrap { .. } => Vec::new(),
         MirInstruction::FieldGet { base, .. } | MirInstruction::ObjectFieldGet { base, .. } => {
             vec![*base]
         }

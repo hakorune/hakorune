@@ -102,10 +102,6 @@ static int hako_llvmc_read_generic_pure_program_view(
 }
 /* inc-codegen-view-owner: generic_pure_view end */
 
-#include "hako_llvmc_ffi_pinned_text_selected_preflight.inc"
-#include "hako_llvmc_ffi_pinned_text_selected_lowering.inc"
-#include "hako_llvmc_ffi_pinned_text_final_module_closure.inc"
-
 static int hako_llvmc_read_exact_seed_backend_route_tag(
     yyjson_val* root,
     char* tag_out,
@@ -292,9 +288,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
     do {
       yyjson_val* root = document_root;
       hako_llvmc_generic_pure_program_view* program = &invocation->program;
-      struct HakoPtfSelectedCandidateView ptfc_candidate;
-      struct HakoPtfSelectedLlvmDraft ptfc_draft;
-      int ptfc_selected = 0;
       if (!hako_llvmc_invocation_observe_program(invocation)) {
         if (hako_llvmc_route_trace_enabled()) {
           hako_llvmc_emit_route_trace(
@@ -308,27 +301,10 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       hako_llvmc_generic_pure_function_view* active_function = &program->entry;
       yyjson_val* fn0 = active_function->fn;
       yyjson_val* fn_metadata = active_function->metadata;
-      yyjson_val* ptfc_metadata = fn_metadata
-          ? yyjson_obj_get(fn_metadata, "pinned_text_residence_carrier_v1") : NULL;
       yyjson_val* blocks = active_function->blocks;
       size_t generic_pure_block_count = active_function->block_count;
       hako_llvmc_entry_rune_selection selection = active_function->selection;
       struct HakoLlvmcC1PredecessorProjectionV1 c1_predecessor_projection;
-      memset(&ptfc_candidate, 0, sizeof(ptfc_candidate));
-      memset(&ptfc_draft, 0, sizeof(ptfc_draft));
-      if (ptfb_contract_bound && ptfc_metadata) {
-        if (hako_llvmc_ptfc_preflight_selected_candidate(
-                program, &ptfc_candidate, err_out) != 0) {
-          return -1;
-        }
-        ptfc_selected = 1;
-      }
-      if (ptfb_contract_bound && !ptfc_selected &&
-          ptfb_census.pinned_text_op_count > 0) {
-        return set_err_owned(
-            err_out,
-            "pinned Text selected frame/carrier metadata is missing");
-      }
       if (program->selected_dynamic) {
         /* The selected helper's function name is canonical; never emit a launch alias. */
         selection.symbol = NULL;

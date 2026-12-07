@@ -90,7 +90,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/mir/builder/module_lowering_invocation_resolved_loan.rs:47:pinned_text_backend_frame_contract",
+     "src/mir/builder/module_lowering_invocation_resolved_loan.rs:46:pinned_text_backend_frame_contract",
      "src/runner/mir_json_emit/metadata.rs:464:pinned_text_backend_frame_contract"
     ],
     "count": 2,
@@ -102,7 +102,7 @@
      "src/mir/builder/pinned_text_invocation_binding.rs"
     ],
     "anchors": [
-     "src/mir/builder/module_lowering_invocation_resolved_loan.rs:47:pinned_text_backend_frame_contract"
+     "src/mir/builder/module_lowering_invocation_resolved_loan.rs:46:pinned_text_backend_frame_contract"
     ],
     "count": 2
    },
@@ -592,7 +592,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:424:value_consumer_facts",
-     "src/mir/value_consumer.rs:208:value_consumer_facts"
+     "src/mir/value_consumer.rs:204:value_consumer_facts"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -604,7 +604,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:276:value_consumer_facts",
-     "src/mir/value_consumer.rs:208:value_consumer_facts"
+     "src/mir/value_consumer.rs:204:value_consumer_facts"
     ],
     "count": 2
    },
@@ -1904,7 +1904,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:261:runes"
+     "src/runner/mir_json_emit/root.rs:249:runes"
     ],
     "count": 1
    },
@@ -4285,7 +4285,7 @@
      ],
      "anchors": [
       "lang/c-abi/shims/hako_llvmc_ffi_exact_seed_backend_route_dispatch.inc:8:exact_seed_backend_route",
-      "lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc:144:exact_seed_backend_route"
+      "lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc:140:exact_seed_backend_route"
      ],
      "count": 2
     }
@@ -5651,7 +5651,7 @@
      "src/runner/mir_json_emit/emitters/mod.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/emitters/mod.rs:451:exact_numeric_runtime_check_contracts"
+     "src/runner/mir_json_emit/emitters/mod.rs:450:exact_numeric_runtime_check_contracts"
     ],
     "count": 1
    },

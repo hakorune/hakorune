@@ -167,40 +167,6 @@ fn make_string_loop_function() -> MirFunction {
 }
 
 #[test]
-fn build_mir_json_root_rejects_pinned_text_op_without_plan() {
-    use super::root::build_mir_json_root;
-    use crate::mir::pinned_text_access_plan::{
-        PinnedTextAccessKindV1, PinnedTextAccessPlanTableV1, PinnedTextRootIdV1,
-    };
-    use crate::mir::MirModule;
-
-    let mut function = make_function("pinned_text_transport", false);
-    let root = PinnedTextRootIdV1::from_frame_row(0);
-    let kind = PinnedTextAccessKindV1::ByteLen { root };
-    let mut plans = PinnedTextAccessPlanTableV1::new(19);
-    let plan = plans.issue(kind);
-    function
-        .blocks
-        .get_mut(&BasicBlockId::new(0))
-        .expect("entry block")
-        .instructions
-        .extend([
-            MirInstruction::PinnedTextOp {
-                dst: ValueId::new(1),
-                plan,
-                kind,
-            },
-            MirInstruction::Return {
-                value: Some(ValueId::new(1)),
-            },
-        ]);
-    let mut module = MirModule::new("pinned_text_transport".to_owned());
-    module.add_function(function);
-    let error = build_mir_json_root(&module).expect_err("unpublished plan must be rejected");
-    assert!(error.contains("MissingPlan"));
-}
-
-#[test]
 fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     let mut function = make_function("null_compat", false);
     function.signature.return_type = MirType::Bool;

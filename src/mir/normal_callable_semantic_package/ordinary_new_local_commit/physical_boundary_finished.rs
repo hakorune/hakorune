@@ -442,14 +442,6 @@ impl FinishedBindings {
                 map(fault_landing);
             }
             MirInstruction::InvokeNormalResult { invoke_block, .. } => map(invoke_block),
-            MirInstruction::PinnedTextResidenceEnter {
-                normal_landing,
-                trap_landing,
-                ..
-            } => {
-                map(normal_landing);
-                map(trap_landing);
-            }
             MirInstruction::Phi { inputs, .. } => {
                 for (predecessor, _) in inputs {
                     map(predecessor);

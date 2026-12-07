@@ -30,9 +30,7 @@ pub(crate) fn check_return_outcomes(function: &MirFunction) -> Result<(), String
             | Some(MirInstruction::Jump { .. })
             | Some(MirInstruction::Branch { .. })
             | Some(MirInstruction::CheckedCallOut { .. })
-            | Some(MirInstruction::CheckedCallOutFault { .. })
-            | Some(MirInstruction::PinnedTextResidenceEnter { .. })
-            | Some(MirInstruction::PinnedTextResidenceTrap { .. }) => {}
+            | Some(MirInstruction::CheckedCallOutFault { .. }) => {}
             Some(MirInstruction::Return { value: None }) => {
                 return Err(format!(
                     "{} function={} block={} reason=return-without-value",

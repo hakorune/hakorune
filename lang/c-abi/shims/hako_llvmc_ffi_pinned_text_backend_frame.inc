@@ -241,7 +241,6 @@ static int hako_llvmc_ptfb_validate_contract(
 
 struct HakoPtfbModuleCensus {
   size_t contract_count;
-  size_t pinned_text_op_count;
   long long invocation_ordinal;
 };
 
@@ -286,7 +285,6 @@ static int hako_llvmc_collect_pinned_text_module_census_root(
     yyjson_val* contract = metadata ? yyjson_obj_get(metadata, "pinned_text_backend_frame_v1") : NULL;
     yyjson_val* carrier = metadata ? yyjson_obj_get(metadata, "pinned_text_residence_carrier_v1") : NULL;
     int has_pinned_text_op = hako_llvmc_ptfb_function_has_pinned_text_op(function);
-    if (has_pinned_text_op) census->pinned_text_op_count++;
     if (!contract) {
       if (has_pinned_text_op) {
         return set_err_owned(
@@ -299,6 +297,9 @@ static int hako_llvmc_collect_pinned_text_module_census_root(
             "pinned Text residence carrier requires a backend-frame contract");
       }
       continue;
+    }
+    if (has_pinned_text_op || carrier) {
+      return set_err_owned(err_out, "pinned Text selected operations have been retired");
     }
     if (hako_llvmc_ptfb_validate_contract(contract, err_out) != 0) {
       return -1;

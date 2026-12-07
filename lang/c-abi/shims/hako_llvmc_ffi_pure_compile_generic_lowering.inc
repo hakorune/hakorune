@@ -338,18 +338,6 @@
             return buf;
           }
         }
-        if (ptfc_selected && pred == ptfc_candidate.scalar_branch_block) {
-          if (successor == ptfc_candidate.scalar_branch_then) {
-            snprintf(
-                buf, buf_len, "%%ptfc_eq_true_%lld", ptfc_candidate.plans[2].dst);
-            return buf;
-          }
-          if (successor == ptfc_candidate.scalar_branch_else) {
-            snprintf(
-                buf, buf_len, "%%ptfc_eq_false_%lld", ptfc_candidate.plans[2].dst);
-            return buf;
-          }
-        }
         for (size_t i = 0; i < block_tail_labels_n; i++) {
           if (block_tail_labels[i].bid == pred && block_tail_labels[i].label[0]) {
             snprintf(buf, buf_len, "%%%s", block_tail_labels[i].label);
@@ -567,7 +555,7 @@
         goto GEN_ABORT;
       }
       fprintf(f, "}\n");
-      if (!ptfc_selected) hako_llvmc_emit_entry_alias_if_needed(f, &selection);
+      hako_llvmc_emit_entry_alias_if_needed(f, &selection);
       /* All typed rows must be consumed before either object emitter runs. */
       if (hako_llvmc_published_static_method_rows_finish(
               &invocation->published_call_rows, err_out) != 0 ||
@@ -577,32 +565,6 @@
         free_owned_str_consts();
         hako_llvmc_ptfb_session_close(&ptfb_session);
         return -1;
-      }
-      if (ptfc_selected) {
-        struct HakoPtfSelectedLlvmBytes ptfc_bytes;
-        int ptfc_rc = -1;
-        if (hako_llvmc_ptfc_verify_and_take_selected_llvm(
-                &ptfc_draft, &ptfc_bytes, err_out) != 0) {
-          f = NULL;
-          free_owned_str_consts();
-          return -1;
-        }
-        f = NULL;
-        if (hako_llvmc_ptfb_session_open(
-                &ptfb_session, &ptfb_census, err_out) == 0) {
-          ptfc_rc = hako_llvmc_ptfb_session_emit_object_from_bytes(
-              &ptfb_session,
-              ptfc_bytes.data,
-              ptfc_bytes.size,
-              &ptfc_candidate,
-              hako_llvmc_effective_entry_symbol(&selection),
-              obj_out,
-              err_out);
-        }
-        hako_llvmc_ptfc_release_selected_llvm_bytes(&ptfc_bytes);
-        hako_llvmc_ptfb_session_close(&ptfb_session);
-        free_owned_str_consts();
-        return ptfc_rc == 0 ? 0 : -1;
       }
       HAKO_LLVMC_CLOSE_GENERIC_OUTPUT();
 

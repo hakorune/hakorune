@@ -268,20 +268,6 @@ pub fn format_instruction(
             }
         }
 
-        MirInstruction::PinnedTextOp { dst, plan, kind } => {
-            format!(
-                "{} pinned_text.{} plan={} stamp={}",
-                format_dst(dst, types),
-                kind.tag(),
-                plan.index(),
-                plan.stamp()
-            )
-        }
-
-        MirInstruction::PinnedTextResidenceFinish { residence } => {
-            format!("pinned_text.residence.finish {:?}", residence)
-        }
-
         MirInstruction::ObjectFieldGet { dst, base, field } => {
             format!("{} = object.field.get {} {:?}", dst, base, field)
         }
@@ -481,19 +467,6 @@ pub fn format_instruction(
                 format_dst(dst, types),
                 site_id.as_u32()
             )
-        }
-
-        MirInstruction::PinnedTextResidenceEnter {
-            plan,
-            normal_landing,
-            trap_landing,
-        } => format!(
-            "pinned_text.residence.enter plan={:?} normal={} trap={}",
-            plan, normal_landing, trap_landing
-        ),
-
-        MirInstruction::PinnedTextResidenceTrap { plan } => {
-            format!("pinned_text.residence.trap plan={:?}", plan)
         }
 
         MirInstruction::Phi { dst, inputs, .. } => {

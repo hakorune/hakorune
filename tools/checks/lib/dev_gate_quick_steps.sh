@@ -25,7 +25,6 @@ dev_gate_group_label "MIR and semantic ownership"
 dev_gate_script_step "hakorune emit MIR direct-caller guard" tools/checks/hakorune_emit_mir_direct_caller_guard.sh
 dev_gate_script_step "MIR builder layer dependency guard" tools/checks/mir_builder_layer_dependency_guard.sh
 dev_gate_script_step "Selected Dynamic checked callout physicalizer smoke" tools/checks/dynamic_v2_checked_callout_physicalizer_smoke.sh
-dev_gate_script_step "Pinned Text selected preflight smoke" tools/checks/pinned_text_selected_preflight_smoke.sh
 dev_gate_script_step "LoopPatternContext zero guard" tools/checks/loop_pattern_context_zero_guard.sh
 dev_gate_script_step ".inc codegen thin-shim guard" tools/checks/inc_codegen_thin_shim_guard.sh
 dev_gate_script_step "generic-method Set policy mirror guard" tools/checks/generic_method_set_policy_mirror_guard.sh

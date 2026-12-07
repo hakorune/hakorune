@@ -130,17 +130,6 @@ impl MirInstruction {
             MirInstruction::Call(call) => call.effects,
             MirInstruction::LegacyCallV0 { effects, .. } => *effects,
             MirInstruction::MemOp { effects, .. } => *effects,
-            MirInstruction::PinnedTextOp { .. } => EffectMask::READ,
-            MirInstruction::PinnedTextResidenceEnter { .. } => {
-                EffectMask::WRITE.add(Effect::Barrier).add(Effect::Control)
-            }
-            MirInstruction::PinnedTextResidenceTrap { .. } => {
-                EffectMask::CONTROL.add(Effect::Panic)
-            }
-            MirInstruction::PinnedTextResidenceFinish { .. } => {
-                EffectMask::WRITE.add(Effect::Barrier).add(Effect::Panic)
-            }
-
             // Control flow (pure but affects execution)
             MirInstruction::Branch { .. }
             | MirInstruction::Jump { .. }
@@ -228,7 +217,6 @@ impl MirInstruction {
             MirInstruction::ArrayElementWrite { dst, .. }
             | MirInstruction::ArrayRead { dst, .. } => *dst,
             MirInstruction::MemOp { dst, .. } => *dst,
-            MirInstruction::PinnedTextOp { dst, .. } => Some(*dst),
 
             MirInstruction::MapLiteralEntryWrite { .. }
             | MirInstruction::Store { .. }
@@ -240,9 +228,6 @@ impl MirInstruction {
             | MirInstruction::CheckedCallOut { .. }
             | MirInstruction::CheckedCallOutEnd { .. }
             | MirInstruction::CheckedCallOutFault { .. }
-            | MirInstruction::PinnedTextResidenceEnter { .. }
-            | MirInstruction::PinnedTextResidenceTrap { .. }
-            | MirInstruction::PinnedTextResidenceFinish { .. }
             | MirInstruction::Debug { .. }
             | MirInstruction::KeepAlive { .. }
             | MirInstruction::DestroyOwned { .. }
@@ -270,10 +255,7 @@ impl MirInstruction {
             MirInstruction::Const { .. }
             | MirInstruction::CheckedCallOutNormalResult { .. }
             | MirInstruction::CheckedCallOutEnd { .. }
-            | MirInstruction::CheckedCallOutFault { .. }
-            | MirInstruction::PinnedTextResidenceEnter { .. }
-            | MirInstruction::PinnedTextResidenceTrap { .. }
-            | MirInstruction::PinnedTextResidenceFinish { .. } => Vec::new(),
+            | MirInstruction::CheckedCallOutFault { .. } => Vec::new(),
 
             MirInstruction::Invoke {
                 operation,
@@ -457,7 +439,6 @@ impl MirInstruction {
             MirInstruction::FutureSet { future, value } => vec![*future, *value],
             MirInstruction::Await { future, .. } => vec![*future],
             MirInstruction::MemOp { operands, .. } => operands.clone(),
-            MirInstruction::PinnedTextOp { kind, .. } => kind.used_values(),
         }
     }
 
@@ -478,17 +459,11 @@ impl MirInstruction {
             | MirInstruction::Catch { .. }
             | MirInstruction::Safepoint
             | MirInstruction::CheckedCallOutEnd { .. }
-            | MirInstruction::CheckedCallOutFault { .. }
-            | MirInstruction::PinnedTextResidenceFinish { .. }
-            | MirInstruction::PinnedTextResidenceEnter { .. }
-            | MirInstruction::PinnedTextResidenceTrap { .. } => {}
+            | MirInstruction::CheckedCallOutFault { .. } => {}
             MirInstruction::MemOp { operands, .. } => {
                 for operand in operands {
                     rewrite(operand);
                 }
-            }
-            MirInstruction::PinnedTextOp { kind, .. } => {
-                kind.rewrite_values(&mut rewrite);
             }
             MirInstruction::BinOp { lhs, rhs, .. }
             | MirInstruction::Compare { lhs, rhs, .. }

@@ -105,8 +105,6 @@ parameter_entry_backend_capability	pub(crate)	none
 passes	pub	none
 phi_core	pub	none
 phi_query	pub(crate)	none
-pinned_text_access_plan	pub(crate)	none
-pinned_text_residence_lifecycle	pub(crate)	none
 placement_effect	pub	none
 policies	pub	none
 printer	pub	none

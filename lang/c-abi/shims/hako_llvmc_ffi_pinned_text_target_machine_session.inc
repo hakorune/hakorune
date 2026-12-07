@@ -32,26 +32,10 @@ typedef char* (*hako_ptfb_copy_target_data_layout_fn)(void*);
 typedef void* (*hako_ptfb_context_create_fn)(void);
 typedef int (*hako_ptfb_create_memory_buffer_with_contents_of_file_fn)(
     const char*, void**, char**);
-typedef void* (*hako_ptfb_create_memory_buffer_with_memory_range_copy_fn)(
-    const char*, size_t, const char*);
 typedef int (*hako_ptfb_parse_ir_in_context_fn)(void*, void*, void**, char**);
 typedef void (*hako_ptfb_set_target_fn)(void*, const char*);
 typedef void (*hako_ptfb_set_data_layout_fn)(void*, const char*);
 typedef int (*hako_ptfb_emit_to_file_fn)(void*, void*, const char*, int, char**);
-
-struct HakoPtfbTargetMachineSession;
-struct HakoPtfSelectedCandidateView;
-static int hako_llvmc_ptfc_verify_final_module_v1(
-    struct HakoPtfbTargetMachineSession* session,
-    void* module,
-    const struct HakoPtfSelectedCandidateView* candidate,
-    const char* function_symbol,
-    char** err_out);
-
-/* Compile-time test instrumentation only.  Production has no evidence sink. */
-#ifndef HAKO_LLVMC_PTFC_FINAL_MODULE_EVIDENCE_V1
-#define HAKO_LLVMC_PTFC_FINAL_MODULE_EVIDENCE_V1(session, module, err_out) (0)
-#endif
 
 struct HakoPtfbTargetMachineSession {
   void* handle;
@@ -67,7 +51,6 @@ struct HakoPtfbTargetMachineSession {
   hako_ptfb_dispose_module_fn dispose_module;
   hako_ptfb_context_create_fn context_create;
   hako_ptfb_create_memory_buffer_with_contents_of_file_fn create_buffer;
-  hako_ptfb_create_memory_buffer_with_memory_range_copy_fn create_buffer_copy;
   hako_ptfb_parse_ir_in_context_fn parse_ir;
   hako_ptfb_set_target_fn set_target;
   hako_ptfb_set_data_layout_fn set_data_layout;
@@ -162,10 +145,6 @@ static int hako_llvmc_ptfb_session_open(
   session->create_buffer = (hako_ptfb_create_memory_buffer_with_contents_of_file_fn)
       hako_llvmc_ptfb_session_symbol(
           session->handle, "LLVMCreateMemoryBufferWithContentsOfFile");
-  session->create_buffer_copy =
-      (hako_ptfb_create_memory_buffer_with_memory_range_copy_fn)
-          hako_llvmc_ptfb_session_symbol(
-              session->handle, "LLVMCreateMemoryBufferWithMemoryRangeCopy");
   session->parse_ir = (hako_ptfb_parse_ir_in_context_fn)
       hako_llvmc_ptfb_session_symbol(session->handle, "LLVMParseIRInContext");
   session->set_target = (hako_ptfb_set_target_fn)
@@ -198,7 +177,7 @@ static int hako_llvmc_ptfb_session_open(
       !session->dispose_target_data || !session->dispose_memory_buffer ||
       !session->context_dispose || !session->dispose_module ||
       !session->context_create || !session->create_buffer ||
-      !session->create_buffer_copy || !session->parse_ir ||
+      !session->parse_ir ||
       !session->set_target || !session->set_data_layout || !session->emit_to_file ||
       !get_version || !get_target_from_triple || !create_machine ||
       !get_machine_triple || !create_target_data || !copy_target_data ||
@@ -271,8 +250,6 @@ static const char* hako_llvmc_ptfb_session_data_layout(
 static int hako_llvmc_ptfb_session_emit_owned_buffer(
     struct HakoPtfbTargetMachineSession* session,
     void* buffer,
-    const struct HakoPtfSelectedCandidateView* selected_candidate,
-    const char* selected_function_symbol,
     const char* obj_out,
     char** err_out) {
 #if defined(_WIN32)
@@ -309,21 +286,6 @@ static int hako_llvmc_ptfb_session_emit_owned_buffer(
   }
   session->set_target(module, hako_llvmc_ptfb_session_triple(session));
   session->set_data_layout(module, hako_llvmc_ptfb_session_data_layout(session));
-  if (selected_candidate &&
-      hako_llvmc_ptfc_verify_final_module_v1(
-          session,
-          module,
-          selected_candidate,
-          selected_function_symbol,
-          err_out) != 0) {
-    remove(tmp_path);
-    goto cleanup;
-  }
-  if (selected_candidate &&
-      HAKO_LLVMC_PTFC_FINAL_MODULE_EVIDENCE_V1(session, module, err_out) != 0) {
-    remove(tmp_path);
-    goto cleanup;
-  }
   if (session->emit_to_file(
           session->machine, module, tmp_path, /*LLVMObjectFile*/ 1, &diagnostic) != 0) {
     goto fail;
@@ -372,36 +334,8 @@ static int hako_llvmc_ptfb_session_emit_object(
   }
   if (diagnostic && session->dispose_message) session->dispose_message(diagnostic);
   return hako_llvmc_ptfb_session_emit_owned_buffer(
-      session, buffer, NULL, NULL, obj_out, err_out);
+      session, buffer, obj_out, err_out);
 #endif
-}
-
-static int hako_llvmc_ptfb_session_emit_object_from_bytes(
-    struct HakoPtfbTargetMachineSession* session,
-    const char* bytes,
-    size_t byte_count,
-    const struct HakoPtfSelectedCandidateView* selected_candidate,
-    const char* selected_function_symbol,
-    const char* obj_out,
-    char** err_out) {
-  void* buffer = NULL;
-  if (!(session && session->active && bytes && byte_count &&
-        selected_candidate && selected_function_symbol && selected_function_symbol[0] &&
-        obj_out && obj_out[0])) {
-    return set_err_owned(err_out, "inactive contract TargetMachine byte ingress");
-  }
-  buffer = session->create_buffer_copy(
-      bytes, byte_count, "hako-pinned-text-selected.ll");
-  if (!buffer) {
-    return set_err_owned(err_out, "contract LLVM byte buffer creation failed");
-  }
-  return hako_llvmc_ptfb_session_emit_owned_buffer(
-      session,
-      buffer,
-      selected_candidate,
-      selected_function_symbol,
-      obj_out,
-      err_out);
 }
 
 #endif

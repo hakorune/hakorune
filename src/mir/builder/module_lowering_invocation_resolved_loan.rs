@@ -4,11 +4,10 @@ use super::super::calls::LegacyFunctionPendingSessionV1;
 use super::super::module_draft_collector::DraftPublicationPolicyV1;
 use super::{ModuleLoweringPortChildErrorV1, ModuleLoweringPortV1, ResolvedChildDraftAdmissionV1};
 use crate::mir::normal_callable_semantic_package::ResolvedCallablePhysicalSignatureLoanV1;
-use crate::mir::pinned_text_access_plan::PinnedTextAccessPlanTableV1;
 
 impl ModuleLoweringPortV1<'_> {
     /// The target is a prerequisite of the selected signature and can be
-    /// checked before issuing a body. Access-plan agreement needs the draft.
+    /// checked before issuing a body.
     pub(in crate::mir::builder) fn pinned_text_backend_target_v1<'target>(
         loan: &ResolvedCallablePhysicalSignatureLoanV1<'_>,
         target: Option<&'target crate::mir::compiler::target_capability::PinnedTextCompileTargetCapabilityV1>,
@@ -46,7 +45,6 @@ impl ModuleLoweringPortV1<'_> {
             let backend_contract = if let Some(target) = backend_target {
                 Some(crate::mir::compiler::pinned_text_backend_frame::issue_pinned_text_backend_frame_contract_v1(
                     &loan,
-                    &PinnedTextAccessPlanTableV1::default(),
                     crate::runtime::text_formal_residence::residence_abi_layout_v1(),
                     target,
                 )
