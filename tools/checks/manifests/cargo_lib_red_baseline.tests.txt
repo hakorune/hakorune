@@ -1506,10 +1506,6 @@ mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_collect_fr
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_double_emit_returns_err
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_new_session_is_empty
 mir::builder::resolved_lowering::canonical_cfg::fragment::tests::test_reset_clears_sealed
-mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_enter_and_finish_are_canonical_cfg_writes
-mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_rejects_nonempty_trap_before_cfg_mutation
-mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_rejects_return_before_finish
-mir::builder::resolved_lowering::canonical_cfg::session::tests::pinned_text_residence_trap_is_sealed_against_rejoin_edges
 mir::builder::resolved_lowering::canonical_cfg::tests::all_blocks_can_finish_without_outgoing_edges
 mir::builder::resolved_lowering::canonical_cfg::tests::branch_updates_exact_then_and_else_predecessors
 mir::builder::resolved_lowering::canonical_cfg::tests::dangling_terminator_target_is_rejected
@@ -2547,7 +2543,6 @@ mir::inline_plan::tests::inline_runes_keep_request_and_fallback
 mir::instance_constructor_abi::tests::instance_constructor_abi_checks_n_plus_one
 mir::instruction::tests::map_literal_write_remaps_all_uses_without_creating_a_result
 mir::instruction::tests::ownership_transport_instructions_are_conservative_and_exact
-mir::instruction::tests::pinned_text_op_is_read_typed_and_transport_only
 mir::instruction::tests::test_barrier_instructions
 mir::instruction::tests::test_binop_instruction
 mir::instruction::tests::test_call_instruction
@@ -3916,12 +3911,6 @@ mir::phi_query::tests::infer_phi_base_relation_detects_same_base_through_single_
 mir::phi_query::tests::infer_phi_base_relation_marks_single_input_chain_as_window_safe
 mir::phi_query::tests::infer_phi_base_relation_memoizes_shared_binary_phi_dag
 mir::phi_query::tests::infer_phi_base_relation_reports_mixed_for_different_anchor_bases
-mir::pinned_text_access_plan::tests::plan_table_binds_one_non_zero_stamp
-mir::pinned_text_access_plan::tests::plan_table_rejects_foreign_or_mismatched_rows
-mir::pinned_text_access_plan::tests::plan_table_requires_exact_once_stamped_census
-mir::pinned_text_residence_lifecycle::tests::carrier_co_seals_frame_and_plan_provenance
-mir::pinned_text_residence_lifecycle::tests::carrier_rejects_foreign_stale_and_duplicate_placement
-mir::pinned_text_residence_lifecycle::tests::carrier_rejects_stale_frame_revision
 mir::placement_effect::tests::refresh_function_collects_folded_placement_effect_routes
 mir::placement_effect::tests::refresh_function_collects_folded_string_concat_triplet_proof
 mir::policies::call_name_classification::tests::preserves_the_two_existing_call_name_dimensions
@@ -5016,7 +5005,6 @@ runner::mir_json_emit::a_prime_i64_capability::tests::sealed_receipt_emits_stric
 runner::mir_json_emit::decls::boxed_sum_abi_tests::collect_boxed_sum_abi_plan_values_preserves_handle_payload_rows
 runner::mir_json_emit::decls::boxed_sum_abi_tests::collect_boxed_sum_abi_plan_values_preserves_unit_enum_runtime_plan
 runner::mir_json_emit::dynamic_v2_aot_admission::tests::transport_lane_names_match_python_projection
-runner::mir_json_emit::emitters::basic::tests::pinned_text_json_payload_is_typed_and_round_trippable
 runner::mir_json_emit::emitters::calls::tests::body_backed_new_closure_rejects_lossy_wire_projection
 runner::mir_json_emit::emitters::calls::tests::canonical_profile_defaults_to_mir_call_for_method
 runner::mir_json_emit::emitters::calls::tests::compatibility_profile_methodize_projects_method_as_mir_call
@@ -5050,7 +5038,6 @@ runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_stri
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_text_indexof_const_region_plans
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_text_loop_session_plans
 runner::mir_json_emit::tests::array_write::explicit_array_write_is_observable_in_mir_json
-runner::mir_json_emit::tests::build_mir_json_root_rejects_pinned_text_op_without_plan
 runner::mir_json_emit::tests::checked_callout_transport::checked_callout_transport_round_trips_without_backend_activation
 runner::mir_json_emit::tests::control_edge_args::either_branch_edge_args_rejects_with_exact_edge_kind
 runner::mir_json_emit::tests::control_edge_args::exact_none_control_edges_emit_one_function_witness
