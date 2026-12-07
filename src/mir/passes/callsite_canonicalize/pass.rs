@@ -65,7 +65,6 @@ fn canonicalize_callsite_instruction(
         // Residual legacy rows are never rewritten here: this post-pass is
         // deliberately not a second resolver and does not launder retired
         // carriers.  Downstream named-stops own the rejection.
-        MirInstruction::LegacyCallV0 { .. } => 0,
         _ => 0,
     }
 }

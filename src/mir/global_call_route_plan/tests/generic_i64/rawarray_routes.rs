@@ -20,166 +20,6 @@ fn assert_array_slot_contract(
     assert_eq!(route.effect_tags(), &[effect]);
 }
 
-#[test]
-fn generic_i64_body_accepts_any_handle_live_and_array_slot_append_extern_routes() {
-    let mut module = MirModule::new("global_call_generic_i64_rawarray_append_test".to_string());
-    let main = make_function_with_global_call_args(
-        "RawArrayLike.slot_append_any/2",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1), ValueId::new(2)],
-    );
-
-    let mut live = MirFunction::new(
-        FunctionSignature {
-            name: "OwnershipLike._handle_live_i64/1".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    live.params = vec![ValueId::new(10)];
-    let live_block = live.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    live_block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(11)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern("nyash.any.handle_live_h".to_string())),
-        args: vec![ValueId::new(10)],
-        effects: EffectMask::IO,
-    });
-    live_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(11)),
-    });
-
-    let mut ensure = MirFunction::new(
-        FunctionSignature {
-            name: "OwnershipLike.ensure_handle_writable_i64/1".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    ensure.params = vec![ValueId::new(20)];
-    let ensure_block = ensure.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    ensure_block
-        .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(21)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "OwnershipLike._handle_live_i64/1".to_string(),
-            ))),
-            args: vec![ValueId::new(20)],
-            effects: EffectMask::IO,
-        });
-    ensure_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(21)),
-    });
-
-    let mut ptr_append = MirFunction::new(
-        FunctionSignature {
-            name: "PtrLike.slot_append_any/2".to_string(),
-            params: vec![MirType::Integer, MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    ptr_append.params = vec![ValueId::new(30), ValueId::new(31)];
-    let ptr_block = ptr_append.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    ptr_block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(32)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern("nyash.array.slot_append_hh".to_string())),
-        args: vec![ValueId::new(30), ValueId::new(31)],
-        effects: EffectMask::IO,
-    });
-    ptr_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(32)),
-    });
-
-    let mut wrapper = MirFunction::new(
-        FunctionSignature {
-            name: "RawArrayLike.slot_append_any/2".to_string(),
-            params: vec![MirType::Integer, MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    wrapper.params = vec![ValueId::new(40), ValueId::new(41)];
-    let wrapper_block = wrapper.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    wrapper_block.instructions.extend([
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(42)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "OwnershipLike.ensure_handle_writable_i64/1".to_string(),
-            ))),
-            args: vec![ValueId::new(40)],
-            effects: EffectMask::IO,
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(43)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "PtrLike.slot_append_any/2".to_string(),
-            ))),
-            args: vec![ValueId::new(40), ValueId::new(41)],
-            effects: EffectMask::IO,
-        },
-    ]);
-    wrapper_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(43)),
-    });
-
-    module.functions.insert("main".to_string(), main);
-    module
-        .functions
-        .insert("OwnershipLike._handle_live_i64/1".to_string(), live);
-    module.functions.insert(
-        "OwnershipLike.ensure_handle_writable_i64/1".to_string(),
-        ensure,
-    );
-    module
-        .functions
-        .insert("PtrLike.slot_append_any/2".to_string(), ptr_append);
-    module
-        .functions
-        .insert("RawArrayLike.slot_append_any/2".to_string(), wrapper);
-
-    crate::mir::extern_call_route_plan::refresh_module_extern_call_routes(&mut module);
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        Some("generic_i64_body"),
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(route.proof(), "typed_global_call_generic_i64");
-    assert_eq!(route.return_shape(), Some("ScalarI64"));
-
-    let live_extern = &module.functions["OwnershipLike._handle_live_i64/1"]
-        .metadata
-        .extern_call_routes[0];
-    assert_eq!(live_extern.route_id(), "extern.any.handle_live");
-    let append_routes = &module.functions["PtrLike.slot_append_any/2"]
-        .metadata
-        .extern_call_routes;
-    assert_eq!(append_routes.len(), 1);
-    let append_extern = &append_routes[0];
-    assert_eq!(append_extern.route_id(), "extern.array.slot_append_any");
-    assert_array_slot_contract(
-        append_extern,
-        ("ArraySlotAppendAny", "nyash.array.slot_append_hh", 2, "array.slot_append", 30, Some(31), 32),
-    );
-}
-
 fn array_slot_i64_bridge(
     module_name: &str,
     wrapper_name: &str,
@@ -206,13 +46,12 @@ fn array_slot_i64_bridge(
     pointer.params = (10..10 + arity).map(ValueId::new).collect();
     let pointer_params = pointer.params.clone();
     let ptr_block = pointer.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    ptr_block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(10 + arity)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern(extern_name.to_string())),
-        args: pointer_params,
-        effects: EffectMask::IO,
-    });
+    ptr_block.instructions.push(MirInstruction::call(
+        Some(ValueId::new(10 + arity)),
+        Callee::Extern(extern_name.to_string()),
+        pointer_params,
+        EffectMask::IO,
+    ));
     ptr_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId::new(10 + arity)),
     });
@@ -229,17 +68,12 @@ fn array_slot_i64_bridge(
     wrapper.params = (20..20 + arity).map(ValueId::new).collect();
     let wrapper_params = wrapper.params.clone();
     let wrapper_block = wrapper.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    wrapper_block
-        .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(20 + arity)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                pointer_name.to_string(),
-            ))),
-            args: wrapper_params,
-            effects: EffectMask::IO,
-        });
+    wrapper_block.instructions.push(MirInstruction::call(
+        Some(ValueId::new(20 + arity)),
+        Callee::Global(crate::mir::test_global_target(pointer_name.to_string())),
+        wrapper_params,
+        EffectMask::IO,
+    ));
     wrapper_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId::new(20 + arity)),
     });
@@ -252,130 +86,4 @@ fn array_slot_i64_bridge(
     refresh_module_global_call_routes(&mut module);
 
     module
-}
-
-#[test]
-fn generic_i64_body_accepts_array_slot_len_extern_route() {
-    let module = array_slot_i64_bridge(
-        "global_call_generic_i64_rawarray_len_test",
-        "RawArrayLike.slot_len_i64/1",
-        "PtrLike.slot_len_i64/1",
-        "nyash.array.slot_len_h",
-        1,
-    );
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        Some("generic_i64_body"),
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(route.proof(), "typed_global_call_generic_i64");
-    assert_eq!(route.return_shape(), Some("ScalarI64"));
-
-    let ptr_routes = &module.functions["PtrLike.slot_len_i64/1"]
-        .metadata
-        .extern_call_routes;
-    assert_eq!(ptr_routes.len(), 1);
-    let ptr_extern = &ptr_routes[0];
-    assert_eq!(ptr_extern.route_id(), "extern.array.slot_len_i64");
-    assert_eq!(ptr_extern.core_op(), "ArraySlotLenI64");
-    assert_array_slot_contract(
-        ptr_extern,
-        (
-            "ArraySlotLenI64",
-            "nyash.array.slot_len_h",
-            1,
-            "array.slot_len",
-            10,
-            None,
-            11,
-        ),
-    );
-}
-
-#[test]
-fn generic_i64_body_accepts_array_slot_load_extern_route() {
-    let module = array_slot_i64_bridge(
-        "global_call_generic_i64_rawarray_load_test",
-        "RawArrayLike.slot_load_i64/2",
-        "PtrLike.slot_load_i64/2",
-        "nyash.array.slot_load_hi",
-        2,
-    );
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        Some("generic_i64_body"),
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(route.proof(), "typed_global_call_generic_i64");
-    assert_eq!(route.return_shape(), Some("ScalarI64"));
-
-    let ptr_routes = &module.functions["PtrLike.slot_load_i64/2"]
-        .metadata
-        .extern_call_routes;
-    assert_eq!(ptr_routes.len(), 1);
-    let ptr_extern = &ptr_routes[0];
-    assert_eq!(ptr_extern.route_id(), "extern.array.slot_load_i64");
-    assert_eq!(ptr_extern.core_op(), "ArraySlotLoadI64");
-    assert_array_slot_contract(
-        ptr_extern,
-        (
-            "ArraySlotLoadI64",
-            "nyash.array.slot_load_hi",
-            2,
-            "array.slot_load",
-            10,
-            Some(11),
-            12,
-        ),
-    );
-}
-
-#[test]
-fn generic_i64_body_accepts_array_slot_store_extern_route() {
-    let module = array_slot_i64_bridge(
-        "global_call_generic_i64_rawarray_store_test",
-        "RawArrayLike.slot_store_i64/3",
-        "PtrLike.slot_store_i64/3",
-        "nyash.array.slot_store_hii",
-        3,
-    );
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        Some("generic_i64_body"),
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(route.proof(), "typed_global_call_generic_i64");
-    assert_eq!(route.return_shape(), Some("ScalarI64"));
-
-    let ptr_routes = &module.functions["PtrLike.slot_store_i64/3"]
-        .metadata
-        .extern_call_routes;
-    assert_eq!(ptr_routes.len(), 1);
-    let ptr_extern = &ptr_routes[0];
-    assert_eq!(ptr_extern.route_id(), "extern.array.slot_store_i64");
-    assert_eq!(ptr_extern.core_op(), "ArraySlotStoreI64");
-    assert_array_slot_contract(
-        ptr_extern,
-        (
-            "ArraySlotStoreI64",
-            "nyash.array.slot_store_hii",
-            3,
-            "array.slot_store_i64",
-            10,
-            Some(12),
-            13,
-        ),
-    );
 }

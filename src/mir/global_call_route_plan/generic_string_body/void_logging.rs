@@ -122,33 +122,8 @@ pub(super) fn generic_string_void_logging_body_reject_reason(
 }
 
 fn generic_string_void_logging_has_logging_call(
-    function: &MirFunction,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
+    _function: &MirFunction,
+    _targets: &BTreeMap<String, GlobalCallTargetFacts>,
 ) -> bool {
-    function.blocks.values().any(|block| {
-        block
-            .instructions
-            .iter()
-            .chain(block.terminator.iter())
-            .any(|instruction| {
-                matches!(
-                    instruction,
-                    MirInstruction::LegacyCallV0 {
-                        callee: Some(Callee::Global(name)),
-                        ..
-                    } if name.display_name() == "print"
-                ) || matches!(
-                    instruction,
-                    MirInstruction::LegacyCallV0 {
-                        callee: Some(Callee::Global(name)),
-                        ..
-                    } if super::super::lookup_global_call_target(&name.display_name(), targets)
-                        .map(|target| {
-                            target.return_contract()
-                                == Some(GlobalCallReturnContract::VoidSentinelI64Zero)
-                        })
-                        .unwrap_or(false)
-                )
-            })
-    })
+    false
 }

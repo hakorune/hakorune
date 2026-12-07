@@ -1,41 +1,10 @@
 //! Call handling (split from handlers/calls.rs)
-//! - LegacyCallV0 is a terminal compatibility reject; no by-name lookup
 
 use super::*;
 
 mod externs;
 mod global;
 mod method;
-
-impl MirInterpreter {
-    pub(crate) fn reject_legacy_call(&self, callee: Option<&Callee>) -> Result<(), VMError> {
-        let error = match callee {
-            Some(Callee::Global(_)) => self.err_unsupported(
-                "[vm-reference/legacy-call/global-stopped] canonical Global target required",
-            ),
-            Some(Callee::Method { .. }) => self.err_unsupported(
-                "[vm-reference/legacy-call/method-stopped] canonical Method target required",
-            ),
-            Some(Callee::SameModuleInstance { .. }) => self.err_unsupported(
-                "SameModuleInstance calls are unsupported in the VM reference lane",
-            ),
-            Some(Callee::BirthConstructor { .. }) => self
-                .err_unsupported("BirthConstructor calls are unsupported in the VM reference lane"),
-            Some(Callee::Constructor { box_type }) => {
-                self.err_unsupported(&format!("Constructor calls for {}", box_type))
-            }
-            Some(Callee::Closure { .. }) => self.err_unsupported("Closure creation in VM"),
-            Some(Callee::Value(_)) => self.err_unsupported(
-                "[vm-reference/legacy-call/value-stopped] canonical Value target required",
-            ),
-            Some(Callee::Extern(_)) => self.err_unsupported(
-                "[vm-reference/legacy-call/extern-stopped] canonical Extern target required",
-            ),
-            None => self.err_with_context("call", "call-missing-callee: typed Callee required"),
-        };
-        Err(error)
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -148,53 +117,6 @@ mod tests {
     }
 
     #[test]
-    fn legacy_global_call_rejects_before_legacy_dispatch() {
-        let mut interp = MirInterpreter::new();
-        let instruction = MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(
-                CanonicalGlobalTargetV1::new_free_function("free".into(), 0)
-                    .expect("valid free-function target"),
-            )),
-            args: Vec::new(),
-            effects: EffectMask::PURE,
-        };
-
-        let error = interp
-            .execute_instruction(&instruction)
-            .expect_err("legacy Global must stop before the old dispatch");
-        assert!(
-            error
-                .to_string()
-                .contains("[vm-reference/legacy-call/global-stopped]"),
-            "{error}"
-        );
-    }
-
-    #[test]
-    fn legacy_value_call_rejects_before_dynamic_dispatch() {
-        let mut interp = MirInterpreter::new();
-        let instruction = MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Value(ValueId::new(42))),
-            args: Vec::new(),
-            effects: EffectMask::PURE,
-        };
-
-        let error = interp
-            .execute_instruction(&instruction)
-            .expect_err("legacy Value must stop before register load or dynamic dispatch");
-        assert!(
-            error
-                .to_string()
-                .contains("[vm-reference/legacy-call/value-stopped]"),
-            "{error}"
-        );
-    }
-
-    #[test]
     fn canonical_value_call_rejects_at_global_only_boundary() {
         let mut interp = MirInterpreter::new();
         let instruction = MirInstruction::call(
@@ -242,53 +164,5 @@ mod tests {
                 .contains("[vm-reference/canonical-call] only Global targets are admitted"),
             "{error}"
         );
-    }
-
-    #[test]
-    fn legacy_method_call_rejects_before_method_dispatch() {
-        let mut interp = MirInterpreter::new();
-        let instruction = MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "ArrayBox".to_owned(),
-                method: "get".to_owned(),
-                receiver: Some(ValueId::new(1)),
-                certainty: TypeCertainty::Known,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![ValueId::new(1), ValueId::new(2)],
-            effects: EffectMask::PURE,
-        };
-
-        let error = interp
-            .execute_instruction(&instruction)
-            .expect_err("legacy Method must stop before method dispatch");
-        assert!(
-            error
-                .to_string()
-                .contains("[vm-reference/legacy-call/method-stopped]"),
-            "{error}"
-        );
-    }
-
-    #[test]
-    fn missing_callee_rejects_before_legacy_register_lookup() {
-        let mut interp = MirInterpreter::new();
-        let func = ValueId::new(7);
-        interp
-            .regs
-            .insert(func, VMValue::String("Main.hidden/0".to_string()));
-
-        let err = interp
-            .reject_legacy_call(None)
-            .expect_err("missing Callee must reject before by-name lookup");
-
-        match err {
-            VMError::InvalidInstruction(msg) => {
-                assert_eq!(msg, "call: call-missing-callee: typed Callee required");
-            }
-            other => panic!("unexpected error kind: {:?}", other),
-        }
     }
 }

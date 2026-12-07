@@ -28,21 +28,18 @@ fn infer_string_kernel_text_consumer_marks_return_boundary_as_explicit_cold_publ
             dst: ValueId::new(3),
             value: ConstValue::Integer(8),
         },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(10)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![
+        MirInstruction::call(
+            Some(ValueId::new(10)),
+            Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![
                 ValueId::new(0),
                 ValueId::new(1),
                 ValueId::new(0),
                 ValueId::new(2),
                 ValueId::new(3),
             ],
-            effects: EffectMask::PURE,
-        },
+            EffectMask::PURE,
+        ),
     ]);
     block.instruction_spans.extend(vec![Span::unknown(); 4]);
     block.set_terminator(MirInstruction::Return {
@@ -83,21 +80,18 @@ fn derive_string_kernel_plan_refines_explicit_cold_publish_reason() {
             dst: ValueId::new(3),
             value: ConstValue::Integer(8),
         },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(10)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![
+        MirInstruction::call(
+            Some(ValueId::new(10)),
+            Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![
                 ValueId::new(0),
                 ValueId::new(1),
                 ValueId::new(0),
                 ValueId::new(2),
                 ValueId::new(3),
             ],
-            effects: EffectMask::PURE,
-        },
+            EffectMask::PURE,
+        ),
     ]);
     block.instruction_spans.extend(vec![Span::unknown(); 4]);
     block.set_terminator(MirInstruction::Return {

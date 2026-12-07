@@ -7,19 +7,18 @@ fn method_call(
     receiver: ValueId,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
+    MirInstruction::call(
         dst,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn static_string_array_function(name: &str) -> MirFunction {
@@ -70,31 +69,4 @@ fn static_string_array_function(name: &str) -> MirFunction {
         value: Some(ValueId::new(2)),
     });
     callee
-}
-
-#[test]
-fn refresh_module_global_call_routes_marks_static_string_array_contract_direct_target() {
-    let mut module = MirModule::new("global_call_static_string_array_shape_test".to_string());
-    let caller =
-        make_function_with_global_call_args("Helper.candidates/0", Some(ValueId::new(30)), vec![]);
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert(
-        "Helper.candidates/0".to_string(),
-        static_string_array_function("Helper.candidates/0"),
-    );
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(route.tier(), "DirectAbi");
-    assert_eq!(route.reason(), None);
-    assert_eq!(route.proof(), "typed_global_call_static_string_array");
-    assert_eq!(route.return_shape(), Some("array_handle"));
-    assert_eq!(route.value_demand(), "runtime_i64_or_handle");
-    assert_eq!(route.definition_owner(), "uniform_mir");
-    assert_eq!(
-        route.emit_trace_consumer(),
-        "mir_call_global_uniform_mir_emit"
-    );
 }

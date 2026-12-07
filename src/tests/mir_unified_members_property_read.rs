@@ -84,21 +84,21 @@ fn assert_property_read_uses_getter(
     let getter_receivers = instructions
         .iter()
         .filter_map(|instruction| match instruction {
-            MirInstruction::LegacyCallV0 {
+            MirInstruction::Call(crate::mir::definitions::MirCall {
                 callee:
-                    Some(Callee::Method {
+                    Callee::Method {
                         method,
                         receiver: Some(receiver),
                         ..
-                    }),
+                    },
                 args,
                 ..
-            } if method == getter_name && args.len() == 1 => Some((*receiver, args[0])),
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Global(name)),
+            }) if method == getter_name && args.len() == 1 => Some((*receiver, args[0])),
+            MirInstruction::Call(crate::mir::definitions::MirCall {
+                callee: Callee::Global(name),
                 args,
                 ..
-            } if name.display_name().ends_with(&global_suffix) && args.len() == 1 => {
+            }) if name.display_name().ends_with(&global_suffix) && args.len() == 1 => {
                 Some((args[0], args[0]))
             }
             _ => None,

@@ -46,18 +46,7 @@ pub(crate) fn call_shape(inst: &MirInstruction) -> Option<CallShape<'_>> {
             args: &call.args,
             effects: call.effects,
         }),
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(callee),
-            args,
-            effects,
-            ..
-        } => Some(CallShape {
-            dst: *dst,
-            callee,
-            args,
-            effects: *effects,
-        }),
+
         _ => None,
     }
 }

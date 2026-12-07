@@ -77,32 +77,7 @@ impl StaticStringArrayFacts {
                 self.values.insert(*dst, class);
                 true
             }
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee:
-                    Some(Callee::Method {
-                        box_name,
-                        method,
-                        receiver: Some(receiver),
-                        ..
-                    }),
-                args,
-                ..
-            } => {
-                if !matches!(box_name.as_str(), "ArrayBox" | "RuntimeDataBox")
-                    || method != "push"
-                    || self.values.get(receiver) != Some(&StaticStringArrayValueClass::Array)
-                    || self.push_string_arg(receiver, args).is_none()
-                {
-                    return false;
-                }
-                if let Some(dst) = dst {
-                    self.values
-                        .insert(*dst, StaticStringArrayValueClass::Scalar);
-                }
-                self.pushes += 1;
-                true
-            }
+
             MirInstruction::Return { value: Some(value) } => {
                 if self.values.get(value) != Some(&StaticStringArrayValueClass::Array) {
                     return false;

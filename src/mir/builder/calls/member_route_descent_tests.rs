@@ -128,9 +128,7 @@ fn lowered_me_arguments_precede_terminal_and_keep_receiver_prefix() {
             {
                 Some(call.args.as_slice())
             }
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Global(name)), args, ..
-            } if name.display_name() == "RouteOwner.routeMethod/2" => Some(args.as_slice()),
+
             _ => None,
         })
         .expect("lowered me terminal must emit the module global");
@@ -184,17 +182,7 @@ fn property_completion_uses_selected_catalog_child_but_raw_terminal() {
                 {
                     Some((result, call.args.len()))
                 }
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    callee:
-                        Some(Callee::Method {
-                            method,
-                            receiver: Some(_),
-                            ..
-                        }),
-                    args,
-                    ..
-                } if method == "propertyGetter" => Some((*dst, args.len())),
+
                 _ => None,
             })
             .collect::<Vec<_>>();

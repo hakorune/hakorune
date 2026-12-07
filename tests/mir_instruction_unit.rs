@@ -1,6 +1,6 @@
-use nyash_rust::mir::definitions::call_unified::TypeCertainty;
+use nyash_rust::mir::definitions::{call_unified::TypeCertainty, MirCall};
 use nyash_rust::mir::{
-    BinaryOp, ConstValue, Effect, EffectMask, MirInstruction, ValueId, WeakRefOp,
+    BinaryOp, Callee, ConstValue, Effect, EffectMask, MirInstruction, ValueId, WeakRefOp,
 };
 
 #[test]
@@ -37,13 +37,10 @@ fn test_call_instruction() {
     let func = ValueId::new(1);
     let arg1 = ValueId::new(2);
     let arg2 = ValueId::new(3);
-    let inst = MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func,
-        callee: None, // Legacy mode for test
-        args: vec![arg1, arg2],
+    let inst = MirInstruction::Call(MirCall {
         effects: EffectMask::IO,
-    };
+        ..MirCall::new(Some(dst), Callee::Value(func), vec![arg1, arg2])
+    });
     assert_eq!(inst.dst_value(), Some(dst));
     assert_eq!(inst.used_values(), vec![func, arg1, arg2]);
     assert_eq!(inst.effects(), EffectMask::IO);

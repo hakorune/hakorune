@@ -214,20 +214,6 @@ pub enum MirInstruction {
     /// authority; the legacy callable `func` value is not part of this shape.
     Call(MirCall),
 
-    /// Explicit compatibility ingress for the pre-R6 call carrier.
-    ///
-    /// `func` and optional `callee` are intentionally kept together so legacy
-    /// JSON/JoinIR/reference inputs can be migrated without making the
-    /// canonical instruction ambiguous. This must never be emitted by the
-    /// canonical MirBuilder publication path.
-    LegacyCallV0 {
-        dst: Option<ValueId>,
-        func: ValueId,
-        callee: Option<Callee>,
-        args: Vec<ValueId>,
-        effects: EffectMask,
-    },
-
     /// Create a function value (FunctionBox) from params/body and optional captures
     /// `%dst = new_closure [params] {body} [captures...]`
     /// Minimal lowering support: captures may be empty; 'me' is optional.

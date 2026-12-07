@@ -15,13 +15,12 @@ fn method_set_callee(receiver: Option<ValueId>, method: &str) -> Callee {
 #[test]
 fn rewrite_method_set_value_preserves_typed_call_fields_and_replaces_only_value() {
     let callee = method_set_callee(Some(ValueId(1)), "set");
-    let inst = MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(9)),
-        func: ValueId(99),
-        callee: Some(callee.clone()),
-        args: vec![ValueId(2), ValueId(3)],
-        effects: EffectMask::READ,
-    };
+    let inst = MirInstruction::call(
+        Some(ValueId(9)),
+        callee.clone(),
+        vec![ValueId(2), ValueId(3)],
+        EffectMask::READ,
+    );
 
     let rewritten = rewrite_method_set_value(&inst, ValueId(4)).expect("set call rewrite");
     match rewritten {
@@ -41,55 +40,48 @@ fn rewrite_method_set_value_rejects_finite_non_method_set_shapes() {
     let cases = vec![
         (
             "method-none",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(9)),
-                func: ValueId(99),
-                callee: Some(method_set_callee(None, "set")),
-                args: base_args.clone(),
-                effects: EffectMask::READ,
-            },
+            MirInstruction::call(
+                Some(ValueId(9)),
+                method_set_callee(None, "set"),
+                base_args.clone(),
+                EffectMask::READ,
+            ),
         ),
         (
             "global",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(9)),
-                func: ValueId(99),
-                callee: Some(Callee::Global(crate::mir::test_global_target(
-                    "array.set/2".to_string(),
-                ))),
-                args: base_args.clone(),
-                effects: EffectMask::READ,
-            },
+            MirInstruction::call(
+                Some(ValueId(9)),
+                Callee::Global(crate::mir::test_global_target("array.set/2".to_string())),
+                base_args.clone(),
+                EffectMask::READ,
+            ),
         ),
         (
             "missing-callee",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(9)),
-                func: ValueId(99),
-                callee: None,
-                args: base_args.clone(),
-                effects: EffectMask::READ,
-            },
+            MirInstruction::call(
+                Some(ValueId(9)),
+                Callee::Value(ValueId(99)),
+                base_args.clone(),
+                EffectMask::READ,
+            ),
         ),
         (
             "wrong-method",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(9)),
-                func: ValueId(99),
-                callee: Some(method_set_callee(Some(ValueId(1)), "get")),
-                args: base_args.clone(),
-                effects: EffectMask::READ,
-            },
+            MirInstruction::call(
+                Some(ValueId(9)),
+                method_set_callee(Some(ValueId(1)), "get"),
+                base_args.clone(),
+                EffectMask::READ,
+            ),
         ),
         (
             "wrong-arity",
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(9)),
-                func: ValueId(99),
-                callee: Some(method_set_callee(Some(ValueId(1)), "set")),
-                args: vec![ValueId(2)],
-                effects: EffectMask::READ,
-            },
+            MirInstruction::call(
+                Some(ValueId(9)),
+                method_set_callee(Some(ValueId(1)), "set"),
+                vec![ValueId(2)],
+                EffectMask::READ,
+            ),
         ),
         (
             "non-call",

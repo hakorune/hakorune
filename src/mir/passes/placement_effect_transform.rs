@@ -68,32 +68,30 @@ mod tests {
             };
             let mut function = MirFunction::new(signature, BasicBlockId(0));
             let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-            block.instructions.push(MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(3)),
-                func: ValueId::INVALID,
-                callee: Some(crate::mir::Callee::Method {
+            block.instructions.push(MirInstruction::call(
+                Some(ValueId(3)),
+                crate::mir::Callee::Method {
                     box_name: "StringBox".to_string(),
                     method: "substring".to_string(),
                     receiver: Some(ValueId(0)),
                     certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
                     box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::RuntimeData,
-                }),
-                args: vec![ValueId(1), ValueId(2)],
-                effects: EffectMask::PURE,
-            });
-            block.instructions.push(MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId(4)),
-                func: ValueId::INVALID,
-                callee: Some(crate::mir::Callee::Method {
+                },
+                vec![ValueId(1), ValueId(2)],
+                EffectMask::PURE,
+            ));
+            block.instructions.push(MirInstruction::call(
+                Some(ValueId(4)),
+                crate::mir::Callee::Method {
                     box_name: "StringBox".to_string(),
                     method: "length".to_string(),
                     receiver: Some(ValueId(3)),
                     certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
                     box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::RuntimeData,
-                }),
-                args: vec![],
-                effects: EffectMask::PURE,
-            });
+                },
+                vec![],
+                EffectMask::PURE,
+            ));
             block.set_terminator(MirInstruction::Return {
                 value: Some(ValueId(4)),
             });

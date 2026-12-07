@@ -115,22 +115,7 @@ fn instruction_key(i: &MirInstruction) -> String {
         MirInstruction::Compare { op, lhs, rhs, .. } => {
             format!("cmp_{:?}_{}_{}", op, lhs.as_u32(), rhs.as_u32())
         }
-        MirInstruction::LegacyCallV0 {
-            callee, func, args, ..
-        } => {
-            let args_str = args
-                .iter()
-                .map(|v| v.as_u32().to_string())
-                .collect::<Vec<_>>()
-                .join(",");
 
-            // The typed Callee is the target key. Legacy None remains an
-            // explicit compatibility key until the core field cutover.
-            callee.as_ref().map_or_else(
-                || format!("call_legacy_{}_{}", func.as_u32(), args_str),
-                |callee| format!("call_callee_{:?}_{}", callee, args_str),
-            )
-        }
         other => format!("other_{:?}", other),
     }
 }
@@ -299,55 +284,42 @@ mod tests {
         ));
     }
 
-    fn call(callee: Option<Callee>, func: ValueId) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(1)),
-            func,
+    fn call(callee: Callee) -> MirInstruction {
+        MirInstruction::call(
+            Some(ValueId::new(1)),
             callee,
-            args: vec![ValueId::new(2)],
-            effects: EffectMask::PURE,
-        }
+            vec![ValueId::new(2)],
+            EffectMask::PURE,
+        )
     }
 
     #[test]
     fn cse_call_key_uses_typed_callee_and_ignores_stale_func() {
-        let typed_a = call(
-            Some(Callee::Global(crate::mir::test_global_target(
-                "target/1".to_string(),
-            ))),
-            ValueId::new(10),
+        let make = |name: &str| {
+            call(Callee::Global(crate::mir::test_global_target(
+                name.to_owned(),
+            )))
+        };
+        assert_eq!(
+            instruction_key(&make("target/1")),
+            instruction_key(&make("target/1"))
         );
-        let typed_b = call(
-            Some(Callee::Global(crate::mir::test_global_target(
-                "target/1".to_string(),
-            ))),
-            ValueId::new(11),
+        assert_ne!(
+            instruction_key(&make("target/1")),
+            instruction_key(&make("other/1"))
         );
-        assert_eq!(instruction_key(&typed_a), instruction_key(&typed_b));
     }
 
     #[test]
     fn cse_closure_key_does_not_use_legacy_func() {
-        let make = |func| {
-            call(
-                Some(Callee::Closure {
-                    params: vec!["x".to_string()],
-                    captures: vec![("x".to_string(), ValueId::new(7))],
-                    me_capture: None,
-                }),
-                func,
-            )
+        let make = |value| {
+            call(Callee::Closure {
+                params: vec!["x".to_owned()],
+                captures: vec![("x".to_owned(), ValueId::new(value))],
+                me_capture: None,
+            })
         };
-        assert_eq!(
-            instruction_key(&make(ValueId::new(10))),
-            instruction_key(&make(ValueId::new(11)))
-        );
-    }
-
-    #[test]
-    fn cse_call_key_keeps_legacy_func_compatibility_distinct() {
-        let legacy_a = call(None, ValueId::new(10));
-        let legacy_b = call(None, ValueId::new(11));
-        assert_ne!(instruction_key(&legacy_a), instruction_key(&legacy_b));
+        assert_eq!(instruction_key(&make(7)), instruction_key(&make(7)));
+        assert_ne!(instruction_key(&make(7)), instruction_key(&make(8)));
     }
 }

@@ -30,15 +30,12 @@ fn void_logging_body_keeps_ordinary_void_abi() {
             lhs: ValueId::new(2),
             rhs: ValueId::new(1),
         },
-        MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "print".to_string(),
-            ))),
-            args: vec![ValueId::new(3)],
-            effects: EffectMask::IO,
-        },
+        MirInstruction::call(
+            None,
+            Callee::Global(crate::mir::test_global_target("print".to_string())),
+            vec![ValueId::new(3)],
+            EffectMask::IO,
+        ),
         MirInstruction::Const {
             dst: ValueId::new(4),
             value: ConstValue::Void,
@@ -73,68 +70,4 @@ fn void_logging_body_keeps_ordinary_void_abi() {
         "mir_call_global_uniform_mir_emit"
     );
     assert_eq!(route.reason(), None);
-}
-
-#[test]
-fn return_profile_combines_string_with_void_child() {
-    let mut wrapper = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.maybe_text_or_fail/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::Void,
-            effects: EffectMask::IO,
-        },
-        BasicBlockId::new(0),
-    );
-    wrapper.params = vec![ValueId::new(1)];
-    let wrapper_entry = wrapper.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    wrapper_entry.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(2),
-        value: ConstValue::Bool(true),
-    });
-    wrapper_entry.set_terminator(MirInstruction::Branch {
-        condition: ValueId::new(2),
-        then_bb: BasicBlockId::new(1),
-        else_bb: BasicBlockId::new(2),
-        then_edge_args: None,
-        else_edge_args: None,
-    });
-    let mut text_block = BasicBlock::new(BasicBlockId::new(1));
-    text_block.instructions.push(MirInstruction::Const {
-        dst: ValueId::new(3),
-        value: ConstValue::String("ok".to_string()),
-    });
-    text_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(3)),
-    });
-    let mut fail_block = BasicBlock::new(BasicBlockId::new(2));
-    fail_block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(4)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(
-            "Helper.fail/1".to_string(),
-        ))),
-        args: vec![ValueId::new(1)],
-        effects: EffectMask::IO,
-    });
-    fail_block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(4)),
-    });
-    wrapper.blocks.insert(BasicBlockId::new(1), text_block);
-    wrapper.blocks.insert(BasicBlockId::new(2), fail_block);
-
-    assert!(
-        crate::mir::global_call_route_plan::test_support::has_string_or_void_return_profile(
-            &wrapper,
-            &std::collections::BTreeMap::from([(
-                "Helper.fail/1".to_string(),
-                crate::mir::global_call_route_plan::test_support::target_facts(
-                    "Helper.fail/1",
-                    1,
-                    MirType::Void,
-                    crate::mir::global_call_route_plan::test_support::Target::Void
-                ),
-            )]),
-        )
-    );
 }

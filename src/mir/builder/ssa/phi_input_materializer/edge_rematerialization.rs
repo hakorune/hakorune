@@ -226,25 +226,7 @@ pub(super) fn rematerialize_for_pred(
                 else_val,
             }
         }
-        MirInstruction::LegacyCallV0 {
-            dst: Some(_),
-            callee: Some(callee),
-            args,
-            effects,
-            ..
-        } if is_rematerializable_string_method_call(&callee) => {
-            let args = args
-                .into_iter()
-                .map(|arg| {
-                    rematerialize_for_pred(func, analysis, arg, context, edge_kind, remat_ctx)
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            let callee = rematerialize_callee_for_pred(
-                func, analysis, callee, context, edge_kind, remat_ctx,
-            )?;
-            let dst = func.next_value_id();
-            MirInstruction::call(Some(dst), callee, args, effects)
-        }
+
         other => {
             if dominates_pred {
                 remat_ctx.remember(value, value);

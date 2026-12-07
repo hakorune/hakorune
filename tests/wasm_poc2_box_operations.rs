@@ -225,34 +225,40 @@ fn build_refget_refset_mir_module() -> MirModule {
     });
 
     // Set field value
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "setField".to_string(),
-            receiver: Some(ref_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value, new_val],
-        effects: EffectMask::WRITE,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::WRITE,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                None,
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "setField".to_string(),
+                    receiver: Some(ref_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value, new_val],
+            )
+        },
+    ));
 
     // Get field value
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: Some(result),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "getField".to_string(),
-            receiver: Some(ref_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value],
-        effects: EffectMask::READ,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::READ,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                Some(result),
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "getField".to_string(),
+                    receiver: Some(ref_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value],
+            )
+        },
+    ));
 
     // Return the result
     block.set_terminator(MirInstruction::Return {
@@ -332,33 +338,39 @@ fn build_complete_workflow_mir_module() -> MirModule {
     });
 
     // Get values from both boxes
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: Some(val1),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "getField".to_string(),
-            receiver: Some(ref1_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value],
-        effects: EffectMask::READ,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::READ,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                Some(val1),
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "getField".to_string(),
+                    receiver: Some(ref1_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value],
+            )
+        },
+    ));
 
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: Some(val2),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "getField".to_string(),
-            receiver: Some(ref2_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value],
-        effects: EffectMask::READ,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::READ,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                Some(val2),
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "getField".to_string(),
+                    receiver: Some(ref2_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value],
+            )
+        },
+    ));
 
     // Add values
     block.add_instruction(MirInstruction::BinOp {
@@ -369,34 +381,40 @@ fn build_complete_workflow_mir_module() -> MirModule {
     });
 
     // Store sum back to first box
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "setField".to_string(),
-            receiver: Some(ref1_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value, sum],
-        effects: EffectMask::WRITE,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::WRITE,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                None,
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "setField".to_string(),
+                    receiver: Some(ref1_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value, sum],
+            )
+        },
+    ));
 
     // Read back the result
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: Some(result),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
-            box_name: "InstanceBox".to_string(),
-            method: "getField".to_string(),
-            receiver: Some(ref1_ptr),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![field_value],
-        effects: EffectMask::READ,
-    });
+    block.add_instruction(MirInstruction::Call(
+        nyash_rust::mir::definitions::MirCall {
+            effects: EffectMask::READ,
+            ..nyash_rust::mir::definitions::MirCall::new(
+                Some(result),
+                Callee::Method {
+                    box_name: "InstanceBox".to_string(),
+                    method: "getField".to_string(),
+                    receiver: Some(ref1_ptr),
+                    certainty: TypeCertainty::Known,
+                    box_kind: CalleeBoxKind::RuntimeData,
+                },
+                vec![field_value],
+            )
+        },
+    ));
 
     // Return the result
     block.set_terminator(MirInstruction::Return {

@@ -17,14 +17,13 @@ use super::super::root::JsonEgressProfile;
 
 pub(crate) fn emit_call_compat_v0(
     dst: &Option<ValueId>,
-    func: &ValueId,
-    callee: Option<&Callee>,
+    callee: &Callee,
     args: &[ValueId],
     effects: &EffectMask,
     profile: JsonEgressProfile,
 ) -> Option<serde_json::Value> {
     // v0: CompatibilityV0 projects an existing Callee without reclassifying it.
-    if let Some(callee @ Callee::Method { .. }) = callee {
+    if let Callee::Method { .. } = callee {
         if profile.methodize() {
             let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
             let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
@@ -37,136 +36,131 @@ pub(crate) fn emit_call_compat_v0(
         }
     }
 
-    if let Some(callee) = callee {
-        match callee {
-            Callee::Method {
-                method, receiver, ..
-            } => {
-                // Emit as boxcall for compatibility
-                let box_val = receiver.unwrap_or(*func);
-                let args_a: Vec<_> = args.iter().map(|v| json!(v.as_u32())).collect();
-                let mut obj = json!({
-                    "op":"boxcall",
-                    "box": box_val.as_u32(),
-                    "method": method,
-                    "args": args_a,
-                    "dst": dst.map(|d| d.as_u32())
-                });
-                // Add dst_type hints for known methods
-                let m = method.as_str();
-                let dst_ty = if m == "substring"
-                    || m == "dirname"
-                    || m == "join"
-                    || m == "read_all"
-                    || m == "read"
-                {
-                    Some(json!({"kind":"handle","box_type":"StringBox"}))
-                } else if m == "length" || m == "lastIndexOf" {
-                    Some(json!("i64"))
-                } else {
-                    None
-                };
-                if let Some(t) = dst_ty {
-                    obj["dst_type"] = t;
-                }
-                Some(obj)
+    match callee {
+        Callee::Method {
+            method, receiver, ..
+        } => {
+            // Emit as boxcall for compatibility
+            let box_val = receiver.unwrap_or(ValueId::INVALID);
+            let args_a: Vec<_> = args.iter().map(|v| json!(v.as_u32())).collect();
+            let mut obj = json!({
+                "op":"boxcall",
+                "box": box_val.as_u32(),
+                "method": method,
+                "args": args_a,
+                "dst": dst.map(|d| d.as_u32())
+            });
+            // Add dst_type hints for known methods
+            let m = method.as_str();
+            let dst_ty = if m == "substring"
+                || m == "dirname"
+                || m == "join"
+                || m == "read_all"
+                || m == "read"
+            {
+                Some(json!({"kind":"handle","box_type":"StringBox"}))
+            } else if m == "length" || m == "lastIndexOf" {
+                Some(json!("i64"))
+            } else {
+                None
+            };
+            if let Some(t) = dst_ty {
+                obj["dst_type"] = t;
             }
-            Callee::SameModuleInstance { key, receiver } => {
-                if profile.is_canonical_v1() {
-                    let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
-                    let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
-                    return Some(emit_unified_mir_call(
-                        dst.map(|v| v.as_u32()),
-                        callee,
-                        &args_u32,
-                        &effects_str,
-                    ));
-                }
-                Some(emit_call_with_callee_v0(
-                    dst,
-                    args,
-                    json!({
-                        "type": "SameModuleInstance",
-                        "owner": key.owner(),
-                        "name": key.name(),
-                        "arity": key.arity(),
-                        "receiver": receiver.as_u32()
-                    }),
-                ))
+            Some(obj)
+        }
+        Callee::SameModuleInstance { key, receiver } => {
+            if profile.is_canonical_v1() {
+                let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
+                let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
+                return Some(emit_unified_mir_call(
+                    dst.map(|v| v.as_u32()),
+                    callee,
+                    &args_u32,
+                    &effects_str,
+                ));
             }
-            Callee::BirthConstructor { key, receiver } => {
-                // Display transport only; never disguise Birth as Global/boxcall.
-                if profile.is_canonical_v1() {
-                    let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
-                    let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
-                    return Some(emit_unified_mir_call(
-                        dst.map(|v| v.as_u32()),
-                        callee,
-                        &args_u32,
-                        &effects_str,
-                    ));
-                }
-                Some(emit_call_with_callee_v0(
-                    dst,
-                    args,
-                    json!({
-                        "type": "BirthConstructor", "namespace": "BirthConstructor",
-                        "owner": key.owner(), "name": key.name(), "arity": key.arity(),
-                        "receiver": receiver.as_u32()
-                    }),
-                ))
-            }
-            Callee::Global(name) => {
-                let wire_name = name.display_name();
-                if wire_name == "print" || wire_name == "println" {
-                    // Keep v0 print route stable for vm_hako / parity scripts.
-                    Some(emit_externcall_with_name(dst, "nyash.console.log", args))
-                } else {
-                    Some(emit_call_with_callee_v0(
-                        dst,
-                        args,
-                        json!({"type":"Global","name":wire_name}),
-                    ))
-                }
-            }
-            Callee::Extern(name) => {
-                // v0 keeps external route as externcall for compatibility.
-                Some(emit_externcall_with_name(dst, name, args))
-            }
-            Callee::Constructor { box_type } => Some(emit_call_with_callee_v0(
+            Some(emit_call_with_callee_v0(
                 dst,
                 args,
-                json!({"type":"Constructor","name":box_type}),
-            )),
-            Callee::Value(value) => Some(emit_call_with_callee_v0(
+                json!({
+                    "type": "SameModuleInstance",
+                    "owner": key.owner(),
+                    "name": key.name(),
+                    "arity": key.arity(),
+                    "receiver": receiver.as_u32()
+                }),
+            ))
+        }
+        Callee::BirthConstructor { key, receiver } => {
+            // Display transport only; never disguise Birth as Global/boxcall.
+            if profile.is_canonical_v1() {
+                let effects_str: Vec<&str> = if effects.is_io() { vec!["IO"] } else { vec![] };
+                let args_u32: Vec<u32> = args.iter().map(|v| v.as_u32()).collect();
+                return Some(emit_unified_mir_call(
+                    dst.map(|v| v.as_u32()),
+                    callee,
+                    &args_u32,
+                    &effects_str,
+                ));
+            }
+            Some(emit_call_with_callee_v0(
                 dst,
                 args,
-                json!({"type":"Value","value":value.as_u32()}),
-            )),
-            Callee::Closure {
-                params,
-                captures,
-                me_capture,
-            } => {
-                let captures_json: Vec<serde_json::Value> = captures
-                    .iter()
-                    .map(|(name, vid)| json!([name, vid.as_u32()]))
-                    .collect();
+                json!({
+                    "type": "BirthConstructor", "namespace": "BirthConstructor",
+                    "owner": key.owner(), "name": key.name(), "arity": key.arity(),
+                    "receiver": receiver.as_u32()
+                }),
+            ))
+        }
+        Callee::Global(name) => {
+            let wire_name = name.display_name();
+            if wire_name == "print" || wire_name == "println" {
+                // Keep v0 print route stable for vm_hako / parity scripts.
+                Some(emit_externcall_with_name(dst, "nyash.console.log", args))
+            } else {
                 Some(emit_call_with_callee_v0(
                     dst,
                     args,
-                    json!({
-                        "type":"Closure",
-                        "params": params,
-                        "captures": captures_json,
-                        "me_capture": me_capture.map(|v| v.as_u32())
-                    }),
+                    json!({"type":"Global","name":wire_name}),
                 ))
             }
         }
-    } else {
-        // v0: Legacy call format (no callee info)
-        Some(emit_call_with_optional_func(dst, func, args, None))
+        Callee::Extern(name) => {
+            // v0 keeps external route as externcall for compatibility.
+            Some(emit_externcall_with_name(dst, name, args))
+        }
+        Callee::Constructor { box_type } => Some(emit_call_with_callee_v0(
+            dst,
+            args,
+            json!({"type":"Constructor","name":box_type}),
+        )),
+        Callee::Value(value) => Some(emit_call_with_callee_v0(
+            dst,
+            args,
+            json!({"type":"Value","value":value.as_u32()}),
+        )),
+        Callee::Closure {
+            params,
+            captures,
+            me_capture,
+        } => {
+            let captures_json: Vec<serde_json::Value> = captures
+                .iter()
+                .map(|(name, vid)| json!([name, vid.as_u32()]))
+                .collect();
+            Some(emit_call_with_callee_v0(
+                dst,
+                args,
+                json!({
+                    "type":"Closure",
+                    "params": params,
+                    "captures": captures_json,
+                    "me_capture": me_capture.map(|v| v.as_u32())
+                }),
+            ))
+        }
     }
 }
 
@@ -182,27 +176,6 @@ fn emit_call_with_callee_v0(
         "dst": dst.map(|d| d.as_u32()),
         "callee": callee
     })
-}
-
-fn emit_call_with_optional_func(
-    dst: &Option<ValueId>,
-    func: &ValueId,
-    args: &[ValueId],
-    callee: Option<serde_json::Value>,
-) -> serde_json::Value {
-    let args_a: Vec<_> = args.iter().map(|v| json!(v.as_u32())).collect();
-    let mut obj = json!({
-        "op":"call",
-        "args": args_a,
-        "dst": dst.map(|d| d.as_u32())
-    });
-    if *func != ValueId::INVALID {
-        obj["func"] = json!(func.as_u32());
-    }
-    if let Some(c) = callee {
-        obj["callee"] = c;
-    }
-    obj
 }
 
 fn emit_externcall_with_name(

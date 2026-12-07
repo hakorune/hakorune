@@ -182,32 +182,6 @@ fn non_arraybox_receiver_classes_stay_untouched() {
 }
 
 #[test]
-fn legacy_call_v0_array_get_is_never_laundered() {
-    let mut module = MirModule::new("array_read_legacy".to_string());
-    let mut func = new_test_function();
-    let block = entry_block(&mut func);
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(2)),
-        func: ValueId::INVALID,
-        callee: Some(array_method_get(ValueId(10), TypeCertainty::Known)),
-        args: vec![ValueId(1)],
-        effects: EffectMask::PURE,
-    });
-    block.instruction_spans.push(Span::unknown());
-    module.add_function(func);
-
-    let rewritten = canonicalize_callsites(&mut module);
-    assert_eq!(rewritten, 0);
-    assert!(matches!(
-        &block0(&module).instructions[0],
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method { .. }),
-            ..
-        }
-    ));
-}
-
-#[test]
 fn malformed_arity_stays_untouched() {
     let mut module = array_read_call_fixture(
         "array_read_arity",

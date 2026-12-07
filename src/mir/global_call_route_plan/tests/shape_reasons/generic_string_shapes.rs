@@ -1,68 +1,6 @@
 use super::*;
 
 #[test]
-fn refresh_module_global_call_routes_marks_method_call_shape_reason() {
-    let mut module = MirModule::new("global_call_method_reason_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "Helper.slice/1",
-        Some(ValueId::new(7)),
-        vec![ValueId::new(1)],
-    );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.slice/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    callee.params = vec![ValueId::new(1)];
-    let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
-    block.instructions.extend([
-        MirInstruction::Const {
-            dst: ValueId::new(2),
-            value: ConstValue::Integer(0),
-        },
-        MirInstruction::Const {
-            dst: ValueId::new(3),
-            value: ConstValue::Integer(1),
-        },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(4)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
-                box_name: "RuntimeDataBox".to_string(),
-                method: "debugPreview".to_string(),
-                receiver: Some(ValueId::new(1)),
-                certainty: TypeCertainty::Known,
-                box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![ValueId::new(2), ValueId::new(3)],
-            effects: EffectMask::PURE,
-        },
-    ]);
-    block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId::new(4)),
-    });
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("Helper.slice/1".to_string(), callee);
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(
-        route.target_shape_reason(),
-        Some("generic_string_unsupported_method_call")
-    );
-    assert_eq!(route.target_shape_blocker_symbol(), None);
-    assert_eq!(route.target_shape_blocker_reason(), None);
-}
-
-#[test]
 fn refresh_module_global_call_routes_marks_generic_pure_string_body_direct_target() {
     let mut module = MirModule::new("global_call_generic_string_test".to_string());
     let caller = make_function_with_global_call("Helper.normalize/2", Some(ValueId::new(7)));

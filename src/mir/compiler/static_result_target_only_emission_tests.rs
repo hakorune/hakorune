@@ -60,11 +60,7 @@ fn global_calls(function: &crate::mir::MirFunction) -> Vec<(crate::mir::ValueId,
                 )),
                 _ => None,
             },
-            MirInstruction::LegacyCallV0 {
-                dst: Some(dst),
-                callee: Some(Callee::Global(target)),
-                ..
-            } => Some((*dst, target.display_name())),
+
             _ => None,
         })
         .collect()

@@ -54,30 +54,7 @@ pub(super) fn publish_user_box_route_param_value_types(
             let Some(block) = function.blocks.get(&route.block()) else {
                 continue;
             };
-            let Some(MirInstruction::LegacyCallV0 { args, .. }) =
-                block.instructions.get(route.instruction_index())
-            else {
-                continue;
-            };
-            for (arg_index, arg) in args.iter().enumerate() {
-                let target_param_index = arg_index + 1;
-                if helper_param_type_publication_policy(target_symbol, target_param_index)
-                    == HelperParamTypePublicationPolicy::PolymorphicInputDoNotPublishFromSingleObservation
-                {
-                    continue;
-                }
-                let Some(box_name) = user_box_value_box_name(
-                    function,
-                    &def_map,
-                    &route_result_lookup,
-                    *arg,
-                    param_box_origins,
-                    field_box_origins,
-                ) else {
-                    continue;
-                };
-                facts.push((target_symbol.to_string(), target_param_index, box_name));
-            }
+            continue;
         }
     }
 

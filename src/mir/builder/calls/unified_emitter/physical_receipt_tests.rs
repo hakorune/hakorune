@@ -20,7 +20,7 @@ fn call_destinations(builder: &MirBuilder) -> Vec<Option<ValueId>> {
         .iter()
         .filter_map(|instruction| match instruction {
             MirInstruction::Call(call) => Some(call.dst),
-            MirInstruction::LegacyCallV0 { dst, .. } => Some(*dst),
+
             _ => None,
         })
         .collect()
@@ -39,10 +39,7 @@ fn emitted_callee(builder: &MirBuilder) -> Callee {
         .iter()
         .find_map(|instruction| match instruction {
             MirInstruction::Call(call) => Some(call.callee.clone()),
-            MirInstruction::LegacyCallV0 {
-                callee: Some(callee),
-                ..
-            } => Some(callee.clone()),
+
             _ => None,
         })
         .expect("the policy witness must emit one typed Call")
@@ -88,11 +85,7 @@ fn typed_core_ignores_disabled_profile_without_legacy_reentry() {
             .iter()
             .find_map(|instruction| match instruction {
                 MirInstruction::Call(call) => Some((ValueId::INVALID, call.callee.clone())),
-                MirInstruction::LegacyCallV0 {
-                    func,
-                    callee: Some(callee),
-                    ..
-                } => Some((*func, callee.clone())),
+
                 _ => None,
             })
             .expect("typed core must emit one Call");
@@ -354,9 +347,5 @@ fn ordinary_value_call_under_disabled_profile_mints_canonical_value_callee() {
             Callee::Value(value) => assert_eq!(value, ValueId::new(42)),
             other => panic!("compatibility facade must emit a Value callee, got {other:?}"),
         }
-        assert!(ordinary_builder
-            .instructions_for_test()
-            .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::LegacyCallV0 { .. })));
     });
 }

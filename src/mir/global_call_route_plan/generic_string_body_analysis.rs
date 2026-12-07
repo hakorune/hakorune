@@ -54,21 +54,7 @@ pub(super) fn generic_pure_string_instruction_reject_reason(
                 instruction,
             )
         }
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Extern(_)),
-            ..
-        } => Some(GenericPureStringReject::new(
-            GlobalCallTargetShapeReason::GenericStringUnsupportedExternCall,
-        )),
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method { .. }),
-            ..
-        } => Some(GenericPureStringReject::new(
-            GlobalCallTargetShapeReason::GenericStringUnsupportedMethodCall,
-        )),
-        MirInstruction::LegacyCallV0 { .. } => Some(GenericPureStringReject::new(
-            GlobalCallTargetShapeReason::GenericStringUnsupportedCall,
-        )),
+
         MirInstruction::Branch { .. }
         | MirInstruction::Jump { .. }
         | MirInstruction::Return { .. }

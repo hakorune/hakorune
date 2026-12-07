@@ -205,31 +205,7 @@ fn handle_value_origin_box_name_inner(
                     }
                     return input_box;
                 }
-                MirInstruction::LegacyCallV0 { dst, callee, .. } => {
-                    if *dst == Some(origin) {
-                        match callee {
-                            Some(Callee::Method { .. }) => {
-                                if let Some(box_name) = user_box_method_call_result_origin_box_name(
-                                    function,
-                                    block_id,
-                                    instruction_index,
-                                ) {
-                                    return Some(box_name);
-                                }
-                            }
-                            Some(Callee::Global(_)) => {
-                                if let Some(box_name) = global_call_result_origin_box_name(
-                                    function,
-                                    block_id,
-                                    instruction_index,
-                                ) {
-                                    return Some(box_name);
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                }
+
                 _ => {}
             }
         }

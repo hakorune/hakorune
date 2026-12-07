@@ -111,12 +111,7 @@ fn finalize_metadata_type(builder: &mut MirBuilder, value: ValueId) -> Option<Mi
 
 fn call_count(builder: &MirBuilder) -> usize {
     all_instructions(builder)
-        .filter(|instruction| {
-            matches!(
-                instruction,
-                MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-            )
-        })
+        .filter(|instruction| matches!(instruction, MirInstruction::Call(_)))
         .count()
 }
 

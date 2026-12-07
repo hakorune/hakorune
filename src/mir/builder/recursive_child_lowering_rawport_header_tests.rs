@@ -180,10 +180,9 @@ fn headerport_birth_presence_refuses_before_emitting_a_call() {
         invocation_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
         "{invocation_error}"
     );
-    assert!(!instructions(&port_builder).iter().any(|instruction| matches!(
-        instruction,
-        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-    )));
+    assert!(!instructions(&port_builder)
+        .iter()
+        .any(|instruction| matches!(instruction, MirInstruction::Call(_))));
     assert!(port_builder.current_module.is_none());
 }
 

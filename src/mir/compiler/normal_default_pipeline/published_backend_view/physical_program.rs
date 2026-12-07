@@ -296,8 +296,7 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                             | InvokeOperation::OwnedFieldResidenceRelease { .. }
                             | InvokeOperation::OwnedObjectFieldRelease { .. } => continue,
                         },
-                        MirInstruction::LegacyCallV0 { .. }
-                        | MirInstruction::NewClosure { .. }
+                        MirInstruction::NewClosure { .. }
                         | MirInstruction::NewBox { .. }
                         | MirInstruction::CheckedCallOut { .. } => return None,
                         // No call target. Listed in full so a new instruction must be classified.

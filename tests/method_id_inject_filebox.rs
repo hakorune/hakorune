@@ -53,13 +53,13 @@ f.open("/tmp/test.txt", "r")
         for block in func.blocks.values() {
             for inst in &block.instructions {
                 match inst {
-                    MirInstruction::LegacyCallV0 {
+                    MirInstruction::Call(nyash_rust::mir::definitions::MirCall {
                         callee:
-                            Some(Callee::Method {
+                            Callee::Method {
                                 box_name, method, ..
-                            }),
+                            },
                         ..
-                    } if box_name == "FileBox" && method == "open" => {
+                    }) if box_name == "FileBox" && method == "open" => {
                         return;
                     }
                     _ => {}

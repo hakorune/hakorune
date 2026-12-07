@@ -15,45 +15,7 @@ pub(super) fn seed_generic_pure_string_corridor_method_values(
     let mut changed = false;
     for block in function.blocks.values() {
         for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            let MirInstruction::LegacyCallV0 {
-                dst: Some(dst),
-                callee:
-                    Some(Callee::Method {
-                        box_name,
-                        method,
-                        receiver: Some(receiver),
-                        ..
-                    }),
-                args,
-                ..
-            } = instruction
-            else {
-                continue;
-            };
-            let Some(expected_op) = generic_pure_string_corridor_method_op(box_name, method, args)
-            else {
-                continue;
-            };
-            let Some(fact) = function.metadata.string_corridor_facts.get(dst) else {
-                continue;
-            };
-            if fact.op != expected_op {
-                continue;
-            }
-            *has_string_surface = true;
-            set_string_handle_value_class(values, *receiver, &mut changed);
-            match fact.op {
-                StringCorridorOp::StrLen => {
-                    set_value_class(values, *dst, GenericPureValueClass::I64, &mut changed);
-                }
-                StringCorridorOp::StrSlice => {
-                    for arg in args {
-                        set_value_class(values, *arg, GenericPureValueClass::I64, &mut changed);
-                    }
-                    set_string_handle_value_class(values, *dst, &mut changed);
-                }
-                StringCorridorOp::FreezeStr => {}
-            }
+            continue;
         }
     }
 }

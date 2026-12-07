@@ -179,15 +179,12 @@ fn runtime_export_substring_concat_keeps_publication_sink_candidate() {
     push_binop(block, 9, BinaryOp::Add, 1, 8);
     push_unknown_span(
         block,
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId(10)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![ValueId(5), ValueId(7), ValueId(6), ValueId(8), ValueId(9)],
-            effects: EffectMask::PURE,
-        },
+        MirInstruction::call(
+            Some(ValueId(10)),
+            Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![ValueId(5), ValueId(7), ValueId(6), ValueId(8), ValueId(9)],
+            EffectMask::PURE,
+        ),
     );
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(10)),

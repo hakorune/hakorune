@@ -275,13 +275,14 @@ fn module_without_selected_static_method_is_explicit_compatibility() {
         .blocks
         .get_mut(&BasicBlockId::new(0))
         .expect("entry block");
-    block.add_instruction(MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::new(1),
-        callee: Some(Callee::Value(ValueId::new(1))),
-        args: Vec::new(),
-        effects: EffectMask::PURE,
-    });
+    block.add_instruction(MirInstruction::call(
+        None,
+        Callee::Constructor {
+            box_type: "OtherBox".into(),
+        },
+        Vec::new(),
+        EffectMask::PURE,
+    ));
     module.add_function(function);
 
     let view = PublishedMirBackendView::try_new(&module).expect("compatibility view");

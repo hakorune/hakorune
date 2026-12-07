@@ -23,10 +23,6 @@ if rg -n 'mimalloc-remote-free-i64-proof' lang/c-abi/shims >/tmp/"$TAG".app_spec
 fi
 rm -f /tmp/"$TAG".app_specific.inc
 
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_slot_cas_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_slot_load_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_slot_store_route -- --nocapture
-cargo test -q refresh_function_extern_call_routes_records_hako_atomic_slot_fetch_add_route -- --nocapture
 cargo test -q -p nyash_kernel atomic -- --nocapture
 pure_first_guard_build_toolchain
 

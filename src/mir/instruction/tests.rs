@@ -65,13 +65,12 @@ fn test_call_instruction() {
     let arg1 = ValueId::new(2);
     let arg2 = ValueId::new(3);
 
-    let inst = MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func,
-        callee: None, // Legacy mode for test
-        args: vec![arg1, arg2],
-        effects: EffectMask::IO,
-    };
+    let inst = MirInstruction::call(
+        Some(dst),
+        crate::mir::Callee::Value(func),
+        vec![arg1, arg2],
+        EffectMask::IO,
+    );
 
     assert_eq!(inst.dst_value(), Some(dst));
     assert_eq!(inst.used_values(), vec![func, arg1, arg2]);
@@ -107,7 +106,10 @@ fn typed_call_used_values_project_callee_operands_before_args() {
             },
             vec![ValueId::new(10)],
         ),
-        (Callee::Value(ValueId::new(20)), vec![ValueId::new(20)]),
+        (
+            crate::mir::Callee::Value(ValueId::new(20)),
+            vec![ValueId::new(20)],
+        ),
         (
             Callee::Closure {
                 params: vec!["x".to_string()],
@@ -122,13 +124,12 @@ fn typed_call_used_values_project_callee_operands_before_args() {
     ];
 
     for (callee, target_values) in cases {
-        let inst = MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(1)),
-            func: typed_func_sentinel,
-            callee: Some(callee),
-            args: args.clone(),
-            effects: EffectMask::PURE,
-        };
+        let inst = MirInstruction::call(
+            Some(ValueId::new(1)),
+            callee,
+            args.clone(),
+            EffectMask::PURE,
+        );
         let mut expected = target_values;
         expected.extend(args.iter().copied());
         assert_eq!(inst.used_values(), expected);
@@ -137,15 +138,12 @@ fn typed_call_used_values_project_callee_operands_before_args() {
 
 #[test]
 fn test_call_instruction_extern_name() {
-    let inst = MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::INVALID,
-        callee: Some(crate::mir::Callee::Extern(
-            "env.runtime.checkpoint".to_string(),
-        )),
-        args: vec![],
-        effects: EffectMask::IO,
-    };
+    let inst = MirInstruction::call(
+        None,
+        crate::mir::Callee::Extern("env.runtime.checkpoint".to_string()),
+        vec![],
+        EffectMask::IO,
+    );
 
     assert_eq!(inst.extern_name(), Some("env.runtime.checkpoint"));
 

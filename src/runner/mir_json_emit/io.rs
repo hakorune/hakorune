@@ -270,13 +270,12 @@ mod tests {
             let mut module = published_print_module();
             let callee = crate::mir::Callee::Extern("nyash.env.get".into());
             let instruction = if legacy {
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(ValueId::new(3)),
-                    func: ValueId::INVALID,
-                    callee: Some(callee),
-                    args: vec![ValueId::new(1)],
-                    effects: EffectMask::IO,
-                }
+                MirInstruction::call(
+                    Some(ValueId::new(3)),
+                    callee,
+                    vec![ValueId::new(1)],
+                    EffectMask::IO,
+                )
             } else {
                 MirInstruction::call(
                     Some(ValueId::new(3)),

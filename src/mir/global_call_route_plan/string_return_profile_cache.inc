@@ -26,15 +26,7 @@ fn generic_string_return_profile_cache_key(
     let mut key = function.signature.name.clone();
     let mut callees = BTreeSet::<String>::new();
     for block in function.blocks.values() {
-        for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            if let MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Global(name)),
-                ..
-            } = instruction
-            {
-                callees.insert(name.display_name());
-            }
-        }
+        for instruction in block.instructions.iter().chain(block.terminator.iter()) {}
     }
     for callee in callees {
         key.push('|');

@@ -254,31 +254,7 @@ fn infer_candidate(
                 },
             })
         }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee:
-                Some(Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(_),
-                    certainty: TypeCertainty::Known,
-                    box_kind: CalleeBoxKind::UserDefined,
-                }),
-            ..
-        } if !is_synthetic_payload_box(box_name) && !is_runtime_sum_box(box_name) => {
-            Some(ThinEntryCandidate {
-                block,
-                instruction_index,
-                value: *dst,
-                surface: ThinEntrySurface::UserBoxMethod,
-                subject: format!("{}.{}", box_name, method),
-                preferred_entry: ThinEntryPreferredEntry::ThinInternalEntry,
-                current_carrier: ThinEntryCurrentCarrier::PublicRuntime,
-                value_class: ThinEntryValueClass::Unknown,
-                demand: ThinEntryDemand::PublicHandle,
-                reason: "known user-defined receiver already has canonical Call; pass + manifest can bind a thin internal entry without adding a second semantic call dialect".to_string(),
-            })
-        }
+
         MirInstruction::VariantMake {
             dst,
             enum_name,

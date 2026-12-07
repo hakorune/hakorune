@@ -100,14 +100,6 @@ fn emit_instruction(
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, String> {
-    if let Some(code) = crate::mir::contracts::backend_core_ops::legacy_callsite_reject_code(inst) {
-        return Err(format!(
-            "[freeze:contract][mir-json/callsite:{}] inst={}",
-            code,
-            crate::mir::contracts::backend_core_ops::instruction_tag(inst)
-        ));
-    }
-
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (canonical_transport && matches!(inst, I::NullCompare { .. }))
     {
@@ -363,24 +355,11 @@ fn emit_instruction(
             "receiver": receiver.as_u32(),
             "index": index.as_u32(),
         })),
-        I::Call(call) => calls::emit_call(
-            &call.dst,
-            &crate::mir::ValueId::INVALID,
-            Some(&call.callee),
-            &call.args,
-            &call.effects,
-            profile,
-        )
-        .ok_or_else(|| "MIR JSON emit contract violation: failed to emit Call".to_string()),
-        I::LegacyCallV0 {
-            dst,
-            func,
-            callee,
-            args,
-            effects,
-            ..
-        } => calls::emit_call(dst, func, callee.as_ref(), args, effects, profile)
-            .ok_or_else(|| "MIR JSON emit contract violation: failed to emit Call".to_string()),
+        I::Call(call) => {
+            calls::emit_call(&call.dst, &call.callee, &call.args, &call.effects, profile)
+                .ok_or_else(|| "MIR JSON emit contract violation: failed to emit Call".to_string())
+        }
+
         I::CheckedCallOutNormalResult { site_id, dst } => Ok(
             control_flow::emit_checked_callout_normal_result(site_id, dst),
         ),

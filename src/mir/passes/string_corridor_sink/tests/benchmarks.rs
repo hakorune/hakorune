@@ -26,10 +26,10 @@ fn benchmark_substring_only_compiles_without_substring_len_calls() {
                     .instructions
                     .iter()
                     .filter_map(move |inst| match inst {
-                        MirInstruction::LegacyCallV0 {
-                            callee: Some(Callee::Extern(callee)),
+                        MirInstruction::Call(crate::mir::definitions::MirCall {
+                            callee: Callee::Extern(callee),
                             ..
-                        } if callee == SUBSTRING_LEN_EXTERN => {
+                        }) if callee == SUBSTRING_LEN_EXTERN => {
                             Some(format!("fn={name} bb={} inst={inst:?}", bbid.0))
                         }
                         _ => None,
@@ -65,23 +65,22 @@ fn benchmark_len_substring_views_compiles_without_loop_string_consumers() {
         for (bbid, block) in &function.blocks {
             for inst in &block.instructions {
                 match inst {
-                    MirInstruction::LegacyCallV0 {
-                        callee: Some(Callee::Extern(callee)),
+                    MirInstruction::Call(crate::mir::definitions::MirCall {
+                        callee: Callee::Extern(callee),
                         ..
-                    } if callee == SUBSTRING_LEN_EXTERN => leftover_string_consumers.push(format!(
-                        "fn={name} bb={} extern={callee} inst={inst:?}",
-                        bbid.0
-                    )),
-                    MirInstruction::LegacyCallV0 {
+                    }) if callee == SUBSTRING_LEN_EXTERN => leftover_string_consumers.push(
+                        format!("fn={name} bb={} extern={callee} inst={inst:?}", bbid.0),
+                    ),
+                    MirInstruction::Call(crate::mir::definitions::MirCall {
                         callee:
-                            Some(Callee::Method {
+                            Callee::Method {
                                 box_name,
                                 method,
                                 receiver: Some(_),
                                 ..
-                            }),
+                            },
                         ..
-                    } if method == "length" && box_name == "RuntimeDataBox" => {
+                    }) if method == "length" && box_name == "RuntimeDataBox" => {
                         leftover_string_consumers.push(format!(
                             "fn={name} bb={} runtime-data length inst={inst:?}",
                             bbid.0
@@ -122,10 +121,10 @@ fn benchmark_meso_substring_concat_len_compiles_to_arithmetic_len() {
         for (bbid, block) in &function.blocks {
             for inst in &block.instructions {
                 match inst {
-                    MirInstruction::LegacyCallV0 {
-                        callee: Some(Callee::Extern(callee)),
+                    MirInstruction::Call(crate::mir::definitions::MirCall {
+                        callee: Callee::Extern(callee),
                         ..
-                    } if callee == SUBSTRING_LEN_EXTERN
+                    }) if callee == SUBSTRING_LEN_EXTERN
                         || callee == "nyash.string.substring_hii" =>
                     {
                         leftover_string_consumers.push(format!(
@@ -133,15 +132,15 @@ fn benchmark_meso_substring_concat_len_compiles_to_arithmetic_len() {
                             bbid.0
                         ));
                     }
-                    MirInstruction::LegacyCallV0 {
+                    MirInstruction::Call(crate::mir::definitions::MirCall {
                         callee:
-                            Some(Callee::Method {
+                            Callee::Method {
                                 method,
                                 receiver: Some(_),
                                 ..
-                            }),
+                            },
                         ..
-                    } if matches!(method.as_str(), "substring" | "slice") => {
+                    }) if matches!(method.as_str(), "substring" | "slice") => {
                         leftover_string_consumers.push(format!(
                             "fn={name} bb={} method={method} inst={inst:?}",
                             bbid.0

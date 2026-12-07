@@ -96,7 +96,7 @@ where
         });
         if use_lowered {
             // R6-S1 (Global cohort): this edge used to mint
-            // `LegacyCallV0{Global(StaticBoxMethod(<Class>.birth/N))}`
+            // a legacy static birth call
             // with argv=N+1 — arity-malformed for the typed carrier,
             // and `Callee::BirthConstructor` needs the absent
             // `OrdinaryNewAdmissionClaimV1`. Stop instead of guessing.

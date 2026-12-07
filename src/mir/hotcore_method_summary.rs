@@ -68,54 +68,7 @@ pub fn refresh_function_hotcore_method_summaries(function: &mut MirFunction) {
                 MirInstruction::Safepoint | MirInstruction::Await { .. } => {
                     safepoint_count += 1;
                 }
-                MirInstruction::LegacyCallV0 { callee, .. } => {
-                    nested_call_count += 1;
-                    match callee {
-                        Some(Callee::Extern(name)) => {
-                            provider_call_count += usize::from(is_provider_like_name(name));
-                        }
-                        Some(Callee::Global(name)) => {
-                            provider_call_count +=
-                                usize::from(is_provider_like_name(&name.display_name()));
-                            public_observer_count +=
-                                usize::from(is_observer_like_name(&name.display_name()));
-                            result_capsule_materialization_count +=
-                                usize::from(is_result_capsule_like_name(&name.display_name()));
-                        }
-                        Some(Callee::Method {
-                            box_name,
-                            method,
-                            certainty,
-                            box_kind,
-                            ..
-                        }) => {
-                            if *certainty != TypeCertainty::Known {
-                                dynamic_route_count += 1;
-                            }
-                            if *box_kind != CalleeBoxKind::UserDefined {
-                                boxed_fallback_count += 1;
-                            }
-                            public_observer_count += usize::from(is_observer_like_name(box_name))
-                                + usize::from(is_observer_like_name(method));
-                            result_capsule_materialization_count +=
-                                usize::from(is_result_capsule_like_name(box_name))
-                                    + usize::from(is_result_capsule_like_name(method));
-                        }
-                        Some(Callee::SameModuleInstance { .. }) => {}
-                        Some(Callee::BirthConstructor { .. }) => {}
-                        Some(Callee::Value(_)) | None => {
-                            dynamic_route_count += 1;
-                        }
-                        Some(Callee::Constructor { box_type }) => {
-                            allocation_count += 1;
-                            result_capsule_materialization_count +=
-                                usize::from(is_result_capsule_like_name(box_type));
-                        }
-                        Some(Callee::Closure { .. }) => {
-                            allocation_count += 1;
-                        }
-                    }
-                }
+
                 _ => {}
             }
         }

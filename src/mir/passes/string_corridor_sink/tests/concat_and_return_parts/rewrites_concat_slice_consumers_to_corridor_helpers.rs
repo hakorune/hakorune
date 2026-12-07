@@ -145,10 +145,10 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         .filter(|inst| {
             matches!(
                 inst,
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Extern(name)),
+                MirInstruction::Call(crate::mir::definitions::MirCall {
+                    callee: Callee::Extern(name),
                     ..
-                } if name == SUBSTRING_LEN_EXTERN
+                }) if name == SUBSTRING_LEN_EXTERN
             )
         })
         .collect();
@@ -180,16 +180,6 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         .instructions
         .iter()
         .filter(|inst| match inst {
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Method { method, .. }),
-                args,
-                ..
-            } => args.len() == 2 && matches!(method.as_str(), "substring" | "slice"),
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Extern(name)),
-                args,
-                ..
-            } => args.len() == 3 && name == "nyash.string.substring_hii",
             _ => false,
         })
         .collect();

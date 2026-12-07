@@ -105,24 +105,7 @@ impl StringKernelConsumerAnalysis {
                 self.text_scan_mut(value_root).non_slot_uses += 1;
                 return;
             }
-            MirInstruction::LegacyCallV0 {
-                callee:
-                    Some(crate::mir::Callee::Method {
-                        method,
-                        receiver: Some(receiver),
-                        ..
-                    }),
-                ..
-            } => {
-                let receiver_root = origins.origin(*receiver);
-                if matches!(method.as_str(), "length" | "size") {
-                    self.record_text_fallback_uses_except(origins, inst, Some(receiver_root));
-                } else {
-                    self.text_scan_mut(receiver_root).non_slot_uses += 1;
-                    self.record_text_fallback_uses_except(origins, inst, Some(receiver_root));
-                }
-                return;
-            }
+
             MirInstruction::Phi { .. } => return,
             _ => {}
         }

@@ -19,19 +19,18 @@ pub(super) fn method_call(
     method: &str,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    MirInstruction::call(
+        Some(dst),
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
             box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 pub(super) fn make_signature(return_type: MirType) -> FunctionSignature {

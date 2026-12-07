@@ -89,36 +89,7 @@ fn refresh_function_generic_method_routes_with_context(
                     ),
                     super::ArrayElementWriteKind::Insert => None,
                 },
-                MirInstruction::LegacyCallV0 {
-                    callee: Some(Callee::Method { method, .. }),
-                    ..
-                } => match method.as_str() {
-                    "push" => match_generic_push_route(
-                        function,
-                        &def_map,
-                        field_handle_origins,
-                        block_id,
-                        instruction_index,
-                        inst,
-                    ),
-                    "set" => match_generic_set_route(
-                        function,
-                        &def_map,
-                        field_handle_origins,
-                        block_id,
-                        instruction_index,
-                        inst,
-                    ),
-                    "delete" => match_generic_delete_route(
-                        function,
-                        &def_map,
-                        field_handle_origins,
-                        block_id,
-                        instruction_index,
-                        inst,
-                    ),
-                    _ => None,
-                },
+
                 _ => None,
             };
             if let Some(route) = route {

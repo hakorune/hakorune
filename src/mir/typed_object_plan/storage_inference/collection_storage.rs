@@ -45,50 +45,7 @@ pub(super) fn infer_collection_element_storages_with_def_maps(
         };
         for block in function.blocks.values() {
             for inst in &block.instructions {
-                let MirInstruction::LegacyCallV0 {
-                    callee:
-                        Some(Callee::Method {
-                            method,
-                            receiver: Some(receiver),
-                            ..
-                        }),
-                    args,
-                    ..
-                } = inst
-                else {
-                    continue;
-                };
-                let Some(field_key) =
-                    typed_object_collection_field_key(function, &def_map, *receiver)
-                else {
-                    continue;
-                };
-                let Some(collection_box) = field_box_origin(field_box_origins, &field_key) else {
-                    continue;
-                };
-                let Some(value) = collection_write_value(
-                    function,
-                    &def_map,
-                    *receiver,
-                    method,
-                    args,
-                    collection_box.as_str(),
-                ) else {
-                    continue;
-                };
-                let Some(storage) = storage_for_value(
-                    module,
-                    function,
-                    &def_map,
-                    value,
-                    inferred,
-                    field_box_origins,
-                    param_storages,
-                    &CollectionElementStorageMap::new(),
-                ) else {
-                    continue;
-                };
-                merge_storage_inference(&mut element_storages, field_key, storage);
+                continue;
             }
         }
     }

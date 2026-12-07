@@ -281,19 +281,18 @@ fn vtable_method_callee_map_set_get_roundtrip() {
 
     f.get_block_mut(bb)
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        .add_instruction(MirInstruction::call(
+            None,
+            Callee::Method {
                 box_name: "MapBox".into(),
                 method: "set".into(),
                 receiver: Some(mapv),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![k, v],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![k, v],
+            EffectMask::PURE,
+        ));
 
     let k2 = f.next_value_id();
     f.get_block_mut(bb)
@@ -306,19 +305,18 @@ fn vtable_method_callee_map_set_get_roundtrip() {
     let got = f.next_value_id();
     f.get_block_mut(bb)
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(got),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        .add_instruction(MirInstruction::call(
+            Some(got),
+            Callee::Method {
                 box_name: "MapBox".into(),
                 method: "get".into(),
                 receiver: Some(mapv),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![k2],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![k2],
+            EffectMask::PURE,
+        ));
 
     f.get_block_mut(bb)
         .unwrap()
@@ -377,36 +375,34 @@ fn vtable_method_callee_map_setfield_getfield_roundtrip() {
 
     f.get_block_mut(bb)
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        .add_instruction(MirInstruction::call(
+            None,
+            Callee::Method {
                 box_name: "MapBox".into(),
                 method: "setField".into(),
                 receiver: Some(mapv),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![key, val],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![key, val],
+            EffectMask::PURE,
+        ));
 
     let got = f.next_value_id();
     f.get_block_mut(bb)
         .unwrap()
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(got),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Method {
+        .add_instruction(MirInstruction::call(
+            Some(got),
+            Callee::Method {
                 box_name: "MapBox".into(),
                 method: "getField".into(),
                 receiver: Some(mapv),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![key],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![key],
+            EffectMask::PURE,
+        ));
 
     f.get_block_mut(bb)
         .unwrap()

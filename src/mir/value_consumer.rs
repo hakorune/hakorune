@@ -116,7 +116,7 @@ fn value_consumer_used_values(inst: &MirInstruction) -> Vec<ValueId> {
         MirInstruction::FieldSet { base, value, .. } => vec![*base, *value],
         MirInstruction::WeakFieldWrite { base, value, .. } => vec![*base, *value],
         MirInstruction::VariantMake { payload, .. } => payload.iter().copied().collect(),
-        MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => inst.used_values(),
+        MirInstruction::Call(_) => inst.used_values(),
         MirInstruction::Phi { inputs, .. } => inputs.iter().map(|(_, value)| *value).collect(),
         MirInstruction::Branch {
             condition,
@@ -231,19 +231,18 @@ mod tests {
         method: &str,
         args: Vec<ValueId>,
     ) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
+        MirInstruction::call(
             dst,
-            func: ValueId::INVALID,
-            callee: Some(crate::mir::Callee::Method {
+            crate::mir::Callee::Method {
                 box_name: "RuntimeDataBox".to_string(),
                 method: method.to_string(),
                 receiver: Some(receiver),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
+            },
             args,
-            effects: EffectMask::PURE,
-        }
+            EffectMask::PURE,
+        )
     }
 
     fn make_function() -> MirFunction {
@@ -325,24 +324,22 @@ mod tests {
             .get_mut(&BasicBlockId::new(0))
             .expect("entry");
         block.instructions.extend([
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(20)),
-                func: ValueId::new(99),
-                callee: Some(crate::mir::Callee::Value(captured)),
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(21)),
-                func: ValueId::new(98),
-                callee: Some(crate::mir::Callee::Closure {
+            MirInstruction::call(
+                Some(ValueId::new(20)),
+                crate::mir::Callee::Value(captured),
+                vec![],
+                EffectMask::PURE,
+            ),
+            MirInstruction::call(
+                Some(ValueId::new(21)),
+                crate::mir::Callee::Closure {
                     params: vec!["x".to_string()],
                     captures: vec![("captured".to_string(), captured)],
                     me_capture: Some(me),
-                }),
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
+                },
+                vec![],
+                EffectMask::PURE,
+            ),
             method_call(
                 None,
                 ValueId::new(0),
@@ -371,15 +368,12 @@ mod tests {
             .get_mut(&BasicBlockId::new(0))
             .expect("entry");
         block.instructions.extend([
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(56)),
-                func: stale_func,
-                callee: Some(crate::mir::Callee::Global(crate::mir::test_global_target(
-                    "global".to_string(),
-                ))),
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
+            MirInstruction::call(
+                Some(ValueId::new(56)),
+                crate::mir::Callee::Global(crate::mir::test_global_target("global".to_string())),
+                vec![],
+                EffectMask::PURE,
+            ),
             method_call(
                 None,
                 ValueId::new(0),
@@ -401,38 +395,5 @@ mod tests {
             .metadata
             .value_consumer_facts
             .contains_key(&ValueId::new(56)));
-    }
-
-    #[test]
-    fn refresh_value_consumer_facts_preserves_legacy_func_use() {
-        let mut function = make_function();
-        let legacy_func = ValueId::new(66);
-        let block = function
-            .blocks
-            .get_mut(&BasicBlockId::new(0))
-            .expect("entry");
-        block.instructions.extend([
-            MirInstruction::LegacyCallV0 {
-                dst: None,
-                func: legacy_func,
-                callee: None,
-                args: vec![],
-                effects: EffectMask::PURE,
-            },
-            method_call(
-                None,
-                ValueId::new(0),
-                "set",
-                vec![ValueId::new(1), legacy_func],
-            ),
-        ]);
-        block.instruction_spans.extend([Span::unknown(); 2]);
-
-        refresh_function_value_consumer_facts(&mut function);
-
-        assert!(!function
-            .metadata
-            .value_consumer_facts
-            .contains_key(&legacy_func));
     }
 }

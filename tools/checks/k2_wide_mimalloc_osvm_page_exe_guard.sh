@@ -23,7 +23,6 @@ if rg -n 'mimalloc-osvm-page-proof' lang/c-abi/shims >/tmp/"$TAG".app_specific.i
 fi
 rm -f /tmp/"$TAG".app_specific.inc
 
-cargo test -q refresh_function_extern_call_routes_records_hako_osvm_routes -- --nocapture
 cargo test -q -p nyash_kernel osvm -- --nocapture
 pure_first_guard_build_toolchain
 

@@ -69,10 +69,7 @@ impl MirBuilder {
                 &call.callee,
                 crate::mir::Callee::Method { receiver: None, .. }
             ),
-            MirInstruction::LegacyCallV0 {
-                callee: Some(crate::mir::Callee::Method { receiver: None, .. }),
-                ..
-            } => true,
+
             _ => false,
         };
         if receiverless_method {
@@ -139,13 +136,7 @@ impl MirBuilder {
         // Must happen BEFORE function mutable borrow to avoid borrowck conflicts.
         let call_parts = match &instruction {
             MirInstruction::Call(call) => Some((call.dst, &call.callee, &call.args, call.effects)),
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee: Some(callee),
-                args,
-                effects,
-                ..
-            } => Some((*dst, callee, args, *effects)),
+
             _ => None,
         };
         if let Some((dst, callee, args, effects)) = call_parts {
@@ -185,7 +176,7 @@ impl MirBuilder {
                 MirInstruction::Load { dst, .. } => Some(*dst),
                 MirInstruction::StaticDataLoad { dst, .. } => Some(*dst),
                 MirInstruction::Call(call) => call.dst,
-                MirInstruction::LegacyCallV0 { dst, .. } => *dst,
+
                 MirInstruction::Phi { dst, .. } => Some(*dst),
                 MirInstruction::NewClosure { dst, .. } => Some(*dst),
                 MirInstruction::NewBox { dst, .. } => Some(*dst),
@@ -308,12 +299,7 @@ impl MirBuilder {
                 // Invariant: Call must always carry a Callee (unified path).
                 let canonical_callee = match &instruction {
                     MirInstruction::Call(call) => Some(&call.callee),
-                    MirInstruction::LegacyCallV0 { callee, .. } => {
-                        if callee.is_none() {
-                            return Err("builder invariant violated: MirInstruction::Call.callee must be Some (unified call)".into());
-                        }
-                        callee.as_ref()
-                    }
+
                     _ => None,
                 };
                 if let Some(callee) = canonical_callee {
@@ -376,13 +362,6 @@ impl MirBuilder {
                                 format!("typeop {:?} {} {:?} -> {}", op, value, ty, dst),
                             MirInstruction::Call(call) =>
                                 format!("call {:?}({:?}) -> {:?}", call.callee, call.args, call.dst),
-                            MirInstruction::LegacyCallV0 {
-                                func,
-                                callee,
-                                args,
-                                dst,
-                                ..
-                            } => format!("call {:?} {}({:?}) -> {:?}", callee, func, args, dst),
                             MirInstruction::NewBox {
                                 dst,
                                 target: crate::mir::ConstructionTarget::Named(box_type),

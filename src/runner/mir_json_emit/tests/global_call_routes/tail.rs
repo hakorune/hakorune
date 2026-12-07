@@ -9,15 +9,12 @@ fn build_mir_json_root_emits_direct_plan_for_numeric_i64_leaf_global_call() {
         .get_mut(&BasicBlockId::new(0))
         .unwrap()
         .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(7)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "Helper.add/2".to_string(),
-            ))),
-            args: vec![ValueId::new(1), ValueId::new(2)],
-            effects: EffectMask::PURE,
-        });
+        .push(MirInstruction::call(
+            Some(ValueId::new(7)),
+            Callee::Global(crate::mir::test_global_target("Helper.add/2".to_string())),
+            vec![ValueId::new(1), ValueId::new(2)],
+            EffectMask::PURE,
+        ));
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.add/2".to_string(),
@@ -112,15 +109,12 @@ fn build_mir_json_root_keeps_callee_name_and_emits_canonical_target_symbol() {
         .get_mut(&BasicBlockId::new(0))
         .unwrap()
         .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(7)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "main._helper/0".to_string(),
-            ))),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
+        .push(MirInstruction::call(
+            Some(ValueId::new(7)),
+            Callee::Global(crate::mir::test_global_target("main._helper/0".to_string())),
+            vec![],
+            EffectMask::PURE,
+        ));
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Main._helper/0".to_string(),
@@ -170,15 +164,14 @@ fn build_mir_json_root_emits_direct_plan_for_generic_pure_string_global_call() {
         .get_mut(&BasicBlockId::new(0))
         .unwrap()
         .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(7)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
+        .push(MirInstruction::call(
+            Some(ValueId::new(7)),
+            Callee::Global(crate::mir::test_global_target(
                 "Helper.normalize/2".to_string(),
-            ))),
-            args: vec![ValueId::new(1), ValueId::new(2)],
-            effects: EffectMask::PURE,
-        });
+            )),
+            vec![ValueId::new(1), ValueId::new(2)],
+            EffectMask::PURE,
+        ));
     let mut callee = MirFunction::new(
         FunctionSignature {
             name: "Helper.normalize/2".to_string(),

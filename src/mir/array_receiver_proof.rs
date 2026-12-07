@@ -73,28 +73,7 @@ pub(crate) fn match_array_get_call(inst: &MirInstruction) -> Option<ArrayGetCall
             }
             _ => None,
         },
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee:
-                Some(Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            args,
-            ..
-        } if args.len() == 1
-            && method == "get"
-            && matches!(box_name.as_str(), "ArrayBox" | "RuntimeDataBox") =>
-        {
-            Some(ArrayGetCall {
-                array_value: *receiver,
-                index_value: args[0],
-                output_value: *dst,
-                receiver_box_name: box_name.as_str(),
-            })
-        }
+
         _ => None,
     }
 }

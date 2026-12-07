@@ -1,11 +1,12 @@
 use super::*;
 
 fn non_pure_extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
-    let mut call = extern_call(dst, name, args);
-    if let MirInstruction::LegacyCallV0 { effects, .. } = &mut call {
-        *effects = EffectMask::READ;
-    }
-    call
+    MirInstruction::call(
+        Some(dst),
+        Callee::Extern(name.to_owned()),
+        args,
+        EffectMask::READ,
+    )
 }
 
 fn materialization_store_prefix() -> MirFunction {

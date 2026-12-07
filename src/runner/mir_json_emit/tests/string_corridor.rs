@@ -378,30 +378,24 @@ fn build_mir_json_root_emits_string_kernel_plan_slot_hop_substring() {
             dst: ValueId::new(4),
             value: crate::mir::ConstValue::Integer(5),
         },
-        crate::mir::MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(10)),
-            func: ValueId::INVALID,
-            callee: Some(crate::mir::Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![
+        crate::mir::MirInstruction::call(
+            Some(ValueId::new(10)),
+            crate::mir::Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![
                 ValueId::new(0),
                 ValueId::new(1),
                 ValueId::new(0),
                 ValueId::new(3),
                 ValueId::new(4),
             ],
-            effects: crate::mir::EffectMask::PURE,
-        },
-        crate::mir::MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(11)),
-            func: ValueId::INVALID,
-            callee: Some(crate::mir::Callee::Extern(
-                "nyash.string.substring_hii".to_string(),
-            )),
-            args: vec![ValueId::new(10), ValueId::new(3), ValueId::new(4)],
-            effects: crate::mir::EffectMask::PURE,
-        },
+            crate::mir::EffectMask::PURE,
+        ),
+        crate::mir::MirInstruction::call(
+            Some(ValueId::new(11)),
+            crate::mir::Callee::Extern("nyash.string.substring_hii".to_string()),
+            vec![ValueId::new(10), ValueId::new(3), ValueId::new(4)],
+            crate::mir::EffectMask::PURE,
+        ),
     ]);
     block.set_terminator(crate::mir::MirInstruction::Return {
         value: Some(ValueId::new(11)),

@@ -44,6 +44,7 @@ pub(crate) fn enforce_strict_json_tree_backend_supported(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mir::extern_call_route_plan::{ExternCallRoute, ExternCallRouteSite};
     use crate::mir::{
         BasicBlockId, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction,
         MirInstruction, MirType, ValueId,
@@ -69,19 +70,26 @@ mod tests {
                 dst: ValueId::new(2),
                 value: ConstValue::Integer(0),
             },
-            MirInstruction::LegacyCallV0 {
-                dst: Some(ValueId::new(3)),
-                func: ValueId::INVALID,
-                callee: Some(Callee::Extern(
-                    "hako.analysis.strict_json_tree_v0.kind".to_string(),
-                )),
-                args: vec![ValueId::new(1), ValueId::new(2)],
-                effects: EffectMask::IO,
-            },
+            MirInstruction::call(
+                Some(ValueId::new(3)),
+                Callee::Extern("hako.analysis.strict_json_tree_v0.kind".to_string()),
+                vec![ValueId::new(1), ValueId::new(2)],
+                EffectMask::IO,
+            ),
         ]);
+        function
+            .metadata
+            .extern_call_routes
+            .push(ExternCallRoute::new(
+                ExternCallRouteSite::new(block, 2),
+                ExternCallRouteKind::HakoAnalysisStrictJsonTreeKindV0,
+                "hako.analysis.strict_json_tree_v0.kind",
+                ValueId::new(1),
+                Some(ValueId::new(2)),
+                ValueId::new(3),
+            ));
         let mut module = MirModule::new("strict-json-tree-capability".to_string());
         module.add_function(function);
-        crate::mir::extern_call_route_plan::refresh_module_extern_call_routes(&mut module);
         module
     }
 

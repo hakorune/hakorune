@@ -457,32 +457,30 @@ mod tests {
         });
 
         let mut body = BasicBlock::new(body_id);
-        body.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(30)),
-            func: ValueId::new(0),
-            callee: Some(Callee::Method {
+        body.add_instruction(MirInstruction::call(
+            Some(ValueId::new(30)),
+            Callee::Method {
                 box_name: "ArrayBox".to_string(),
                 method: "get".to_string(),
                 receiver: Some(ValueId::new(20)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![ValueId::new(21)],
-            effects: EffectMask::PURE,
-        });
-        body.add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(31)),
-            func: ValueId::new(0),
-            callee: Some(Callee::Method {
+            },
+            vec![ValueId::new(21)],
+            EffectMask::PURE,
+        ));
+        body.add_instruction(MirInstruction::call(
+            Some(ValueId::new(31)),
+            Callee::Method {
                 box_name: "StringBox".to_string(),
                 method: "length".to_string(),
                 receiver: Some(ValueId::new(30)),
                 certainty: TypeCertainty::Known,
                 box_kind: CalleeBoxKind::RuntimeData,
-            }),
-            args: vec![],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![],
+            EffectMask::PURE,
+        ));
         body.add_instruction(MirInstruction::Jump {
             target: header_id,
             edge_args: None,

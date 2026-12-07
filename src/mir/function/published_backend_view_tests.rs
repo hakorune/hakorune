@@ -32,28 +32,6 @@ pub(super) fn static_function(key: &CanonicalSameModuleCallableKeyV1) -> MirFunc
     function
 }
 
-pub(super) fn legacy_static_function(
-    key: &CanonicalSameModuleCallableKeyV1,
-    func: ValueId,
-) -> MirFunction {
-    let mut function = static_function(key);
-    let block = function
-        .blocks
-        .get_mut(&BasicBlockId::new(0))
-        .expect("entry block");
-    block.instructions[0] = MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(10)),
-        func,
-        callee: Some(Callee::Global(
-            key.canonical_global_target_v1()
-                .expect("static key must project to global target"),
-        )),
-        args: vec![ValueId::new(1), ValueId::new(2)],
-        effects: EffectMask::PURE,
-    };
-    function
-}
-
 pub(super) fn instance_key() -> CanonicalSameModuleCallableKeyV1 {
     CanonicalSameModuleCallableKeyV1::test_instance_box_method("Counter", "step", 1)
 }
@@ -76,16 +54,15 @@ pub(super) fn instance_function(
         .blocks
         .get_mut(&BasicBlockId::new(0))
         .expect("entry block")
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(10)),
-            func,
-            callee: Some(Callee::SameModuleInstance {
+        .add_instruction(MirInstruction::call(
+            Some(ValueId::new(10)),
+            Callee::SameModuleInstance {
                 key: key.clone(),
                 receiver,
-            }),
-            args: vec![ValueId::new(1)],
-            effects: EffectMask::PURE,
-        });
+            },
+            vec![ValueId::new(1)],
+            EffectMask::PURE,
+        ));
     function
 }
 
@@ -146,25 +123,6 @@ pub(super) fn free_function_with_args(
             args,
             EffectMask::PURE,
         ));
-    function
-}
-
-pub(super) fn legacy_free_function(key: &CanonicalSameModuleCallableKeyV1, func: ValueId) -> MirFunction {
-    let mut function = free_function(key);
-    let block = function
-        .blocks
-        .get_mut(&BasicBlockId::new(0))
-        .expect("entry block");
-    block.instructions[0] = MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(10)),
-        func,
-        callee: Some(Callee::Global(
-            key.canonical_global_target_v1()
-                .expect("free key must project to global target"),
-        )),
-        args: vec![ValueId::new(1)],
-        effects: EffectMask::PURE,
-    };
     function
 }
 
@@ -229,15 +187,6 @@ fn published_free_function_is_typed_and_definition_backed() {
 #[test]
 fn published_free_function_rejects_legacy_carrier_and_wrong_arity() {
     let key = free_key();
-    let mut legacy = MirModule::new("free-function-legacy".to_owned());
-    legacy
-        .add_cataloged_box_method(key.clone(), legacy_free_function(&key, ValueId::new(9)))
-        .expect("publish relation");
-    assert!(matches!(
-        PublishedMirBackendView::try_new(&legacy).unwrap_err(),
-        PublishedMirBackendViewErrorV1::FreeFunctionCallUsesLegacyFunctionCarrier { .. }
-    ));
-
     let mut wrong_arity = MirModule::new("free-function-arity".to_owned());
     let function = free_function_with_args(&key, Vec::new());
     wrong_arity
@@ -284,26 +233,6 @@ pub(super) fn builtin_print_function(dst: Option<ValueId>, args: Vec<ValueId>) -
     function
 }
 
-pub(super) fn legacy_builtin_print_function(
-    func: ValueId,
-    dst: Option<ValueId>,
-    args: Vec<ValueId>,
-) -> MirFunction {
-    let mut function = builtin_print_function(dst, args.clone());
-    let block = function
-        .blocks
-        .get_mut(&BasicBlockId::new(0))
-        .expect("entry block");
-    block.instructions[0] = MirInstruction::LegacyCallV0 {
-        dst,
-        func,
-        callee: Some(Callee::Global(CanonicalGlobalTargetV1::builtin_print())),
-        args,
-        effects: EffectMask::IO,
-    };
-    function
-}
-
 #[test]
 fn published_builtin_print_is_typed_and_has_no_definition_lookup() {
     let mut module = MirModule::new("builtin-print".to_owned());
@@ -324,22 +253,6 @@ fn published_builtin_print_is_typed_and_has_no_definition_lookup() {
     assert_eq!(row.arity, 1);
     assert!(!row.function_name.is_null());
     assert!(row.target_symbol.is_null());
-}
-
-#[test]
-fn published_builtin_print_rejects_legacy_function_carrier() {
-    let mut module = MirModule::new("builtin-print-legacy".to_owned());
-    module.add_function(legacy_builtin_print_function(
-        ValueId::new(9),
-        None,
-        vec![ValueId::new(1)],
-    ));
-
-    let error = PublishedMirBackendView::try_new(&module).unwrap_err();
-    assert!(matches!(
-        error,
-        PublishedMirBackendViewErrorV1::BuiltinPrintUsesLegacyFunctionCarrier { .. }
-    ));
 }
 
 #[test]
@@ -388,54 +301,19 @@ fn selected_static_method_keeps_other_families_on_compatibility_routes() {
         .blocks
         .get_mut(&BasicBlockId::new(0))
         .expect("legacy entry block")
-        .add_instruction(MirInstruction::LegacyCallV0 {
-            dst: None,
-            func: ValueId::new(1),
-            callee: None,
-            args: Vec::new(),
-            effects: EffectMask::PURE,
-        });
+        .add_instruction(MirInstruction::call(
+            None,
+            Callee::Constructor {
+                box_type: "OtherBox".into(),
+            },
+            Vec::new(),
+            EffectMask::PURE,
+        ));
     module.add_function(legacy);
 
     let view = PublishedMirBackendView::try_new(&module).expect("mixed typed view");
     assert_eq!(view.route(), PublishedStaticMethodRouteV1::CanonicalTyped);
     assert_eq!(view.static_method_calls().len(), 1);
-}
-
-#[test]
-fn published_view_stops_legacy_global_before_object() {
-    // R6-S2: a clean legacy Global row (no func carrier) cannot re-enter
-    // the canonical published route; it stops before object generation.
-    let key = static_key();
-    let mut module = MirModule::new("legacy-global".to_owned());
-    module
-        .add_cataloged_box_method(
-            key.clone(),
-            legacy_static_function(&key, ValueId::INVALID),
-        )
-        .expect("publish relation");
-
-    let view = PublishedMirBackendView::try_new(&module).expect("legacy global view");
-    assert_eq!(
-        view.route(),
-        PublishedStaticMethodRouteV1::UnsupportedBeforeObject
-    );
-    assert!(view.static_method_calls().is_empty());
-}
-
-#[test]
-fn selected_static_method_rejects_legacy_function_carrier() {
-    let key = static_key();
-    let mut module = MirModule::new("legacy-carrier".to_owned());
-    module
-        .add_cataloged_box_method(key.clone(), legacy_static_function(&key, ValueId::new(9)))
-        .expect("publish relation");
-
-    let error = PublishedMirBackendView::try_new(&module).unwrap_err();
-    assert!(matches!(
-        error,
-        PublishedMirBackendViewErrorV1::StaticCallUsesLegacyFunctionCarrier { .. }
-    ));
 }
 
 #[test]
@@ -451,7 +329,7 @@ fn cataloged_publication_rejects_duplicate_and_preserves_first_definition() {
         .entry_block;
 
     let duplicate = module
-        .add_cataloged_box_method(key.clone(), legacy_static_function(&key, ValueId::new(9)))
+        .add_cataloged_box_method(key.clone(), static_function(&key))
         .unwrap_err();
     assert!(matches!(
         duplicate,

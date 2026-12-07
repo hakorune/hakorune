@@ -51,19 +51,6 @@ fn update_generic_pure_string_known_receiver_return_blockers(
     changed: &mut bool,
 ) {
     match instruction {
-        MirInstruction::LegacyCallV0 {
-            dst: Some(dst),
-            callee: Some(Callee::Method {
-                box_name, method, ..
-            }),
-            ..
-        } if box_name == "ParserBox" => {
-            let symbol = format!("{}.{}", box_name, method);
-            if blockers.get(dst) != Some(&symbol) {
-                blockers.insert(*dst, symbol);
-                *changed = true;
-            }
-        }
         MirInstruction::Copy { dst, src } => {
             if let Some(symbol) = blockers.get(src).cloned() {
                 if blockers.get(dst) != Some(&symbol) {

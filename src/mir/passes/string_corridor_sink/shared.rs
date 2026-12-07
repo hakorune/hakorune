@@ -527,13 +527,7 @@ pub(super) fn rewrite_method_set_value(
             call.args.clone(),
             call.effects,
         ),
-        MirInstruction::LegacyCallV0 {
-            dst,
-            callee: Some(callee),
-            args,
-            effects,
-            ..
-        } => (*dst, callee.clone(), args.clone(), *effects),
+
         _ => return None,
     };
     let mut new_args = args;

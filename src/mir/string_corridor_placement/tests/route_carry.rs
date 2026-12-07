@@ -10,13 +10,12 @@ fn borrowed_slice_plan_keeps_publication_contract_for_insert_mid_substring_route
     push_const(block, 2, ConstValue::Integer(8));
     push_unknown_span(
         block,
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId(3)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern("nyash.string.insert_hsi".to_string())),
-            args: vec![ValueId(0), ValueId(1), ValueId(2)],
-            effects: EffectMask::PURE,
-        },
+        MirInstruction::call(
+            Some(ValueId(3)),
+            Callee::Extern("nyash.string.insert_hsi".to_string()),
+            vec![ValueId(0), ValueId(1), ValueId(2)],
+            EffectMask::PURE,
+        ),
     );
     push_const(block, 4, ConstValue::Integer(1));
     push_const(block, 5, ConstValue::Integer(17));
@@ -132,21 +131,18 @@ fn refresh_function_carries_corridor_candidates_across_narrow_phi_route() {
     push_const(body, 72, ConstValue::Integer(3));
     push_unknown_span(
         body,
-        MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId(36)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Extern(
-                "nyash.string.substring_concat3_hhhii".to_string(),
-            )),
-            args: vec![
+        MirInstruction::call(
+            Some(ValueId(36)),
+            Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+            vec![
                 ValueId(26),
                 ValueId(66),
                 ValueId(27),
                 ValueId(71),
                 ValueId(72),
             ],
-            effects: EffectMask::PURE,
-        },
+            EffectMask::PURE,
+        ),
     );
     body.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(3),

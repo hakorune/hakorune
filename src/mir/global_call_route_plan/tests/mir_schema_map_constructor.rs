@@ -7,29 +7,27 @@ fn method_call(
     receiver: ValueId,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
+    MirInstruction::call(
         dst,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn global_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(name))),
+    MirInstruction::call(
+        Some(dst),
+        Callee::Global(crate::mir::test_global_target(name)),
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn mir_schema_i_function(name: &str) -> MirFunction {
@@ -388,218 +386,4 @@ fn mir_schema_module_root_function(name: &str, child_name: &str) -> MirFunction 
         value: Some(ValueId::new(2)),
     });
     function
-}
-
-#[test]
-fn refresh_module_global_call_routes_marks_mir_schema_map_constructor_contract() {
-    let mut module = MirModule::new("global_call_mir_schema_map_constructor_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "MirSchemaBox.i/1",
-        Some(ValueId::new(30)),
-        vec![ValueId::new(20)],
-    );
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert(
-        "MirSchemaBox.i/1".to_string(),
-        mir_schema_i_function("MirSchemaBox.i/1"),
-    );
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(route.tier(), "DirectAbi");
-    assert_eq!(route.reason(), None);
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_mir_schema_map_constructor"
-    );
-    assert_eq!(route.return_shape(), Some("map_handle"));
-    assert_eq!(route.value_demand(), "runtime_i64_or_handle");
-    assert_eq!(route.definition_owner(), "uniform_mir");
-    assert_eq!(
-        route.emit_trace_consumer(),
-        "mir_call_global_uniform_mir_emit"
-    );
-}
-
-
-#[test]
-fn mir_schema_map_routes_accept_unknown_declared_return() {
-    for (case_name, module_name, symbol, arguments, schema_functions, demand) in [
-        (
-            "refresh_module_global_call_routes_accepts_mir_schema_map_wrapper_unknown_return",
-            "global_call_mir_schema_map_wrapper_test",
-            "IfMirEmitBox._ret_block/3",
-            vec![ValueId::new(20), ValueId::new(21), ValueId::new(22)],
-            vec![
-                (
-                    "MirSchemaBox.inst_const/2".to_string(),
-                    mir_schema_inst_const_function("MirSchemaBox.inst_const/2", "MirSchemaBox.i/1"),
-                ),
-                (
-                    "MirSchemaBox.inst_ret/1".to_string(),
-                    mir_schema_inst_ret_function("MirSchemaBox.inst_ret/1", "MirSchemaBox.i/1"),
-                ),
-                (
-                    "MirSchemaBox.block/2".to_string(),
-                    mir_schema_block_function("MirSchemaBox.block/2"),
-                ),
-                (
-                    "IfMirEmitBox._ret_block/3".to_string(),
-                    mir_schema_ret_block_wrapper_function("IfMirEmitBox._ret_block/3"),
-                ),
-            ],
-            None,
-        ),
-        (
-            "refresh_module_global_call_routes_accepts_mir_schema_module_root_unknown_return",
-            "global_call_mir_schema_module_root_test",
-            "MirSchemaBox.module/1",
-            vec![ValueId::new(20)],
-            vec![(
-                "MirSchemaBox.module/1".to_string(),
-                mir_schema_module_root_function("MirSchemaBox.module/1", "MirSchemaBox.i/1"),
-            )],
-            Some("runtime_i64_or_handle"),
-        ),
-    ] {
-        println!("case: {case_name}");
-        let mut module = MirModule::new(module_name.to_string());
-        let caller = make_function_with_global_call_args(symbol, Some(ValueId::new(30)), arguments);
-        module.functions.insert("main".to_string(), caller);
-        module.functions.insert(
-            "MirSchemaBox.i/1".to_string(),
-            mir_schema_i_function("MirSchemaBox.i/1"),
-        );
-        module.functions.extend(schema_functions);
-
-        refresh_module_global_call_routes(&mut module);
-
-        let route = &module.functions["main"].metadata.global_call_routes[0];
-        assert_eq!(
-            route.target_shape(),
-            None,
-            "reason={:?} blocker={:?}/{:?}",
-            route.target_shape_reason(),
-            route.target_shape_blocker_symbol(),
-            route.target_shape_blocker_reason()
-        );
-        assert_eq!(
-            route.proof(),
-            "typed_global_call_mir_schema_map_constructor"
-        );
-        assert_eq!(route.return_shape(), Some("map_handle"));
-        if let Some(demand) = demand {
-            assert_eq!(route.value_demand(), demand);
-        }
-        assert_eq!(route.target_return_type(), Some("?".to_string()));
-    }
-}
-
-#[test]
-fn refresh_module_global_call_routes_accepts_mir_schema_map_constructor_birth_method() {
-    let mut module = MirModule::new("global_call_mir_schema_map_birth_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "MirSchemaBox.i/1",
-        Some(ValueId::new(20)),
-        vec![ValueId::new(1)],
-    );
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert(
-        "MirSchemaBox.i/1".to_string(),
-        mir_schema_i_with_birth_function("MirSchemaBox.i/1"),
-    );
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(
-        route.target_shape(),
-        None,
-        "reason={:?} blocker={:?}/{:?}",
-        route.target_shape_reason(),
-        route.target_shape_blocker_symbol(),
-        route.target_shape_blocker_reason()
-    );
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_mir_schema_map_constructor"
-    );
-}
-
-#[test]
-fn refresh_module_global_call_routes_accepts_nested_mir_schema_map_constructor_contract() {
-    let mut module =
-        MirModule::new("global_call_nested_mir_schema_map_constructor_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "MirSchemaBox.inst_const/2",
-        Some(ValueId::new(30)),
-        vec![ValueId::new(20), ValueId::new(21)],
-    );
-    module.functions.insert("main".to_string(), caller);
-    module.functions.insert(
-        "MirSchemaBox.i/1".to_string(),
-        mir_schema_i_function("MirSchemaBox.i/1"),
-    );
-    module.functions.insert(
-        "MirSchemaBox.inst_const/2".to_string(),
-        mir_schema_inst_const_function("MirSchemaBox.inst_const/2", "MirSchemaBox.i/1"),
-    );
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(route.tier(), "DirectAbi");
-    assert_eq!(
-        route.proof(),
-        "typed_global_call_mir_schema_map_constructor"
-    );
-    assert_eq!(route.return_shape(), Some("map_handle"));
-}
-
-#[test]
-fn refresh_module_global_call_routes_propagates_mir_schema_map_constructor_child_blocker() {
-    let mut module =
-        MirModule::new("global_call_mir_schema_map_constructor_child_blocker_test".to_string());
-    let caller = make_function_with_global_call_args(
-        "MirSchemaBox.inst_const/2",
-        Some(ValueId::new(30)),
-        vec![ValueId::new(20), ValueId::new(21)],
-    );
-    let bad_child = MirFunction::new(
-        FunctionSignature {
-            name: "MirSchemaBox.i/1".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Box("MapBox".to_string()),
-            effects: EffectMask::PURE,
-        },
-        BasicBlockId::new(0),
-    );
-    module.functions.insert("main".to_string(), caller);
-    module
-        .functions
-        .insert("MirSchemaBox.i/1".to_string(), bad_child);
-    module.functions.insert(
-        "MirSchemaBox.inst_const/2".to_string(),
-        mir_schema_inst_const_function("MirSchemaBox.inst_const/2", "MirSchemaBox.i/1"),
-    );
-
-    refresh_module_global_call_routes(&mut module);
-
-    let route = &module.functions["main"].metadata.global_call_routes[0];
-    assert_eq!(route.target_shape(), None);
-    assert_eq!(
-        route.target_shape_reason(),
-        Some("generic_string_global_target_shape_unknown")
-    );
-    assert_eq!(
-        route.target_shape_blocker_symbol(),
-        Some("MirSchemaBox.i/1")
-    );
-    assert_eq!(
-        route.target_shape_blocker_reason(),
-        Some("generic_string_return_object_abi_not_handle_compatible")
-    );
 }

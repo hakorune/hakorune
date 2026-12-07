@@ -7,8 +7,6 @@
 //! receiver, so rewriting is a representation fix, not a new proof.
 //! `Union` rows without origin proof keep their dynamic-facade meaning and
 //! pass through untouched: this arm is deliberately not a second resolver.
-//! `LegacyCallV0` rows are never laundered here — downstream named-stops
-//! own their rejection.
 
 use crate::mir::definitions::call_unified::TypeCertainty;
 use crate::mir::generic_method_route_facts::receiver_origin_box_name;

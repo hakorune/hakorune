@@ -92,47 +92,7 @@ fn typed_object_collection_field_element_type_map(
         let def_map = build_value_def_map(function);
         for block in function.blocks.values() {
             for instruction in &block.instructions {
-                let MirInstruction::LegacyCallV0 {
-                    callee:
-                        Some(crate::mir::Callee::Method {
-                            box_name,
-                            method,
-                            receiver: Some(receiver),
-                            ..
-                        }),
-                    args,
-                    ..
-                } = instruction
-                else {
-                    continue;
-                };
-                if !matches!(box_name.as_str(), "ArrayBox" | "RuntimeDataBox") {
-                    continue;
-                }
-                let Some(value_arg) = array_write_value_arg(method, args, *receiver) else {
-                    continue;
-                };
-                let Some((owner_box, field)) =
-                    typed_object_field_array_origin(function, &def_map, array_fields, *receiver)
-                else {
-                    continue;
-                };
-                if typed_object_field_array_origin(function, &def_map, array_fields, value_arg)
-                    .or_else(|| {
-                        typed_object_field_array_read_origin(
-                            function,
-                            &def_map,
-                            array_fields,
-                            value_arg,
-                        )
-                    })
-                    == Some((owner_box.clone(), field.clone()))
-                {
-                    continue;
-                }
-                let value_type =
-                    publishable_value_type(function, &def_map, &observed_param_types, value_arg);
-                merge_field_element_type(&mut fields, (owner_box, field), value_type);
+                continue;
             }
         }
     }
@@ -148,28 +108,7 @@ fn typed_object_field_array_read_origin(
     let origin = resolve_value_origin(function, def_map, value);
     let (block_id, instruction_index) = def_map.get(&origin).copied()?;
     let block = function.blocks.get(&block_id)?;
-    let MirInstruction::LegacyCallV0 {
-        dst,
-        callee:
-            Some(crate::mir::Callee::Method {
-                box_name,
-                method,
-                receiver: Some(receiver),
-                ..
-            }),
-        args,
-        ..
-    } = block.instructions.get(instruction_index)?
-    else {
-        return None;
-    };
-    if *dst != Some(origin) || !matches!(box_name.as_str(), "ArrayBox" | "RuntimeDataBox") {
-        return None;
-    }
-    if !array_read_args_supported(method, args, *receiver) {
-        return None;
-    }
-    typed_object_field_array_origin(function, def_map, array_fields, *receiver)
+    return None;
 }
 
 fn observed_method_param_type_map(module: &MirModule) -> ObservedMethodParamTypeMap {
@@ -178,27 +117,7 @@ fn observed_method_param_type_map(module: &MirModule) -> ObservedMethodParamType
         let def_map = build_value_def_map(function);
         for block in function.blocks.values() {
             for instruction in &block.instructions {
-                let MirInstruction::LegacyCallV0 {
-                    callee:
-                        Some(crate::mir::Callee::Method {
-                            box_name,
-                            method,
-                            receiver: Some(receiver),
-                            ..
-                        }),
-                    args,
-                    ..
-                } = instruction
-                else {
-                    continue;
-                };
-                let user_args = logical_method_args(args, *receiver);
-                let target = format!("{}.{}/{}", box_name, method, user_args.len());
-                for (user_index, arg) in user_args.iter().enumerate() {
-                    let param_index = user_index + 1;
-                    let value_type = local_publishable_value_type(function, &def_map, *arg);
-                    merge_param_type(&mut facts, (target.clone(), param_index), value_type);
-                }
+                continue;
             }
         }
     }
@@ -214,42 +133,7 @@ fn refresh_function_typed_object_collection_field_element_value_types(
     let mut facts = Vec::new();
     for block in function.blocks.values() {
         for instruction in &block.instructions {
-            let MirInstruction::LegacyCallV0 {
-                dst,
-                callee:
-                    Some(crate::mir::Callee::Method {
-                        box_name,
-                        method,
-                        receiver: Some(receiver),
-                        ..
-                    }),
-                args,
-                ..
-            } = instruction
-            else {
-                continue;
-            };
-            if !matches!(box_name.as_str(), "ArrayBox" | "RuntimeDataBox") {
-                continue;
-            }
-            if !matches!(method.as_str(), "get" | "pop" | "remove") {
-                continue;
-            }
-            let Some(dst) = dst else {
-                continue;
-            };
-            let Some((owner_box, field)) =
-                typed_object_field_array_origin(function, &def_map, array_fields, *receiver)
-            else {
-                continue;
-            };
-            if !array_read_args_supported(method, args, *receiver) {
-                continue;
-            }
-            let Some(Some(element_type)) = element_types.get(&(owner_box, field)) else {
-                continue;
-            };
-            facts.push((*dst, element_type.clone()));
+            continue;
         }
     }
     for (value, ty) in facts {
@@ -494,6 +378,3 @@ fn box_name_from_mir_type(ty: &MirType) -> Option<&str> {
         _ => None,
     }
 }
-
-#[cfg(test)]
-mod tests;

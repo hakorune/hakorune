@@ -43,27 +43,5 @@ impl BlockScheduleBox {
                 }
             }
         }
-
-        // 2) If a Copy is immediately before a Call-like, prefer it to be derived from after-PHIs copy
-        let is_call_like =
-            |mi: &MirInstruction| -> bool { matches!(mi, MirInstruction::LegacyCallV0 { .. }) };
-        for w in bb.instructions.windows(2) {
-            if let [MirInstruction::Copy { dst: _, src }, call] = w {
-                if is_call_like(call) {
-                    // best-effort: src should be one of the after-PHIs materialized ids for this bb
-                    let derived_ok = builder
-                        .function_state
-                        .schedule_mat_map
-                        .values()
-                        .any(|&v| v == *src);
-                    if !derived_ok {
-                        if crate::config::env::builder_schedule_trace() {
-                            let ring0 = crate::runtime::get_global_ring0();
-                            ring0.log.warn(&format!("[block-schedule][verify] WARN: tail Copy src=%{} is not from after-PHIs in bb={:?}", src.0, bb_id));
-                        }
-                    }
-                }
-            }
-        }
     }
 }

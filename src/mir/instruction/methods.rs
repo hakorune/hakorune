@@ -61,10 +61,7 @@ impl MirInstruction {
                 callee: Callee::Extern(name),
                 ..
             }) => Some(name.as_str()),
-            MirInstruction::LegacyCallV0 {
-                callee: Some(Callee::Extern(name)),
-                ..
-            } => Some(name.as_str()),
+
             _ => None,
         }
     }
@@ -128,7 +125,7 @@ impl MirInstruction {
 
             // Function calls use provided effect mask
             MirInstruction::Call(call) => call.effects,
-            MirInstruction::LegacyCallV0 { effects, .. } => *effects,
+
             MirInstruction::MemOp { effects, .. } => *effects,
             // Control flow (pure but affects execution)
             MirInstruction::Branch { .. }
@@ -213,7 +210,7 @@ impl MirInstruction {
             MirInstruction::NewClosure { dst, .. } => Some(*dst),
 
             MirInstruction::Call(call) => call.dst,
-            MirInstruction::LegacyCallV0 { dst, .. } => *dst,
+
             MirInstruction::ArrayElementWrite { dst, .. }
             | MirInstruction::ArrayRead { dst, .. } => *dst,
             MirInstruction::MemOp { dst, .. } => *dst,
@@ -392,19 +389,7 @@ impl MirInstruction {
                 call.for_each_value_operand(|value| used.push(value));
                 used
             }
-            MirInstruction::LegacyCallV0 {
-                callee, func, args, ..
-            } => {
-                let mut used = Vec::new();
-                if let Some(callee) = callee {
-                    callee.for_each_value_operand(|value| used.push(value));
-                } else {
-                    // Legacy path: func ValueId is the callable.
-                    used.push(*func);
-                }
-                used.extend(args.iter().copied());
-                used
-            }
+
             MirInstruction::NewClosure { captures, me, .. } => {
                 let mut used: Vec<ValueId> = Vec::new();
                 used.extend(captures.iter().map(|(_, v)| *v));
@@ -557,18 +542,7 @@ impl MirInstruction {
             MirInstruction::Call(call) => {
                 call.rewrite_value_operands(&mut rewrite);
             }
-            MirInstruction::LegacyCallV0 {
-                func, callee, args, ..
-            } => {
-                if let Some(callee) = callee {
-                    callee.rewrite_value_operands(&mut rewrite);
-                } else {
-                    rewrite(func);
-                }
-                for arg in args {
-                    rewrite(arg);
-                }
-            }
+
             MirInstruction::NewClosure { captures, me, .. } => {
                 for (_, capture) in captures {
                     rewrite(capture);

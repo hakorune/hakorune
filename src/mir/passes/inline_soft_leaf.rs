@@ -180,39 +180,7 @@ fn inline_calls_in_function(
 }
 
 fn inlineable_call(inst: &MirInstruction) -> Option<InlineCall> {
-    let MirInstruction::LegacyCallV0 {
-        dst,
-        callee: Some(callee),
-        args,
-        ..
-    } = inst
-    else {
-        return None;
-    };
-    match callee {
-        Callee::Global(name) => Some(InlineCall {
-            callee_name: name.display_name(),
-            dst: *dst,
-            args: args.clone(),
-        }),
-        Callee::Method {
-            box_name,
-            method,
-            receiver: Some(receiver),
-            certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
-            box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::UserDefined,
-        } => {
-            let mut call_args = Vec::with_capacity(args.len() + 1);
-            call_args.push(*receiver);
-            call_args.extend(args.iter().copied());
-            Some(InlineCall {
-                callee_name: format!("{}.{}/{}", box_name, method, args.len()),
-                dst: *dst,
-                args: call_args,
-            })
-        }
-        _ => None,
-    }
+    return None;
 }
 
 fn expand_leaf_call(

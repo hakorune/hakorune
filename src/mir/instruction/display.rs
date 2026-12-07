@@ -113,20 +113,7 @@ impl fmt::Display for MirInstruction {
                     write!(f, "{}; effects: {}", call_display, call.effects)
                 }
             }
-            MirInstruction::LegacyCallV0 {
-                dst,
-                func,
-                callee,
-                args,
-                effects,
-            } => {
-                let call_display = format_call_target(callee.as_ref(), *func, args);
-                if let Some(dst) = dst {
-                    write!(f, "{} = {}; effects: {}", dst, call_display, effects)
-                } else {
-                    write!(f, "{}; effects: {}", call_display, effects)
-                }
-            }
+
             MirInstruction::Return { value } => {
                 if let Some(value) = value {
                     write!(f, "ret {}", value)

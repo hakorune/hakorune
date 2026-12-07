@@ -382,21 +382,7 @@ pub fn format_instruction(
                 call_display
             }
         }
-        MirInstruction::LegacyCallV0 {
-            dst,
-            func,
-            callee,
-            args,
-            effects: _,
-        } => {
-            let call_display = format_call_target(callee.as_ref(), *func, args);
 
-            if let Some(dst) = dst {
-                format!("{} {}", format_dst(dst, types), call_display)
-            } else {
-                call_display
-            }
-        }
         MirInstruction::NewClosure {
             dst,
             params,

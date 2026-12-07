@@ -21,19 +21,18 @@ fn method_call(
     method: &str,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    MirInstruction::call(
+        Some(dst),
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(receiver),
             certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
             box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn build_narrow_phi_function() -> MirFunction {
@@ -116,21 +115,18 @@ fn build_narrow_phi_function() -> MirFunction {
         value: ConstValue::Integer(3),
     });
     body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(36)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern(
-            "nyash.string.substring_concat3_hhhii".to_string(),
-        )),
-        args: vec![
+    body.instructions.push(MirInstruction::call(
+        Some(ValueId(36)),
+        Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
+        vec![
             ValueId(26),
             ValueId(66),
             ValueId(27),
             ValueId(71),
             ValueId(72),
         ],
-        effects: EffectMask::PURE,
-    });
+        EffectMask::PURE,
+    ));
     body.instruction_spans.push(Span::unknown());
     body.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(3),

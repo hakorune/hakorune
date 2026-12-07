@@ -1,138 +1,6 @@
 use super::*;
 
 #[test]
-fn mcl5_does_not_rewrite_legacy_call_with_const_string_func() {
-    let mut module = MirModule::new("mcl5".to_string());
-    let signature = FunctionSignature {
-        name: "mcl5/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
-
-    let block = func
-        .blocks
-        .get_mut(&BasicBlockId(0))
-        .expect("entry block exists");
-
-    block.instructions.push(MirInstruction::Const {
-        dst: ValueId(1),
-        value: crate::mir::ConstValue::String("RewriteKnownMini.run/1".to_string()),
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
-        dst: ValueId(2),
-        value: crate::mir::ConstValue::Integer(7),
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(3)),
-        func: ValueId(1),
-        callee: None,
-        args: vec![ValueId(2)],
-        effects: EffectMask::PURE,
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId(3)),
-    });
-    module.add_function(func);
-
-    let rewritten = canonicalize_callsites(&mut module);
-    assert_eq!(rewritten, 0);
-
-    let inst = &module
-        .get_function("mcl5/0")
-        .expect("function exists")
-        .blocks
-        .get(&BasicBlockId(0))
-        .expect("entry block exists")
-        .instructions[2];
-
-    assert!(matches!(
-        inst,
-        MirInstruction::LegacyCallV0 {
-            dst,
-            func,
-            callee: None,
-            args,
-            effects,
-        } if *dst == Some(ValueId(3))
-            && *func == ValueId(1)
-            && args == &vec![ValueId(2)]
-            && *effects == EffectMask::PURE
-    ));
-}
-
-#[test]
-fn mcl5_does_not_rewrite_unsuffixed_legacy_target_even_when_arity_matches() {
-    let mut module = MirModule::new("mcl5_suffix".to_string());
-    let callee_sig = FunctionSignature {
-        name: "RewriteKnownMini.run/1".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
-    module.add_function(MirFunction::new(callee_sig, BasicBlockId(0)));
-
-    let signature = FunctionSignature {
-        name: "mcl5_suffix/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
-    let block = func
-        .blocks
-        .get_mut(&BasicBlockId(0))
-        .expect("entry block exists");
-
-    block.instructions.push(MirInstruction::Const {
-        dst: ValueId(1),
-        value: crate::mir::ConstValue::String("RewriteKnownMini.run".to_string()),
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
-        dst: ValueId(2),
-        value: crate::mir::ConstValue::Integer(7),
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(3)),
-        func: ValueId(1),
-        callee: None,
-        args: vec![ValueId(2)],
-        effects: EffectMask::PURE,
-    });
-    block.instruction_spans.push(Span::unknown());
-    block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId(3)),
-    });
-    module.add_function(func);
-
-    let rewritten = canonicalize_callsites(&mut module);
-    assert_eq!(rewritten, 0);
-
-    let inst = &module
-        .get_function("mcl5_suffix/0")
-        .expect("function exists")
-        .blocks
-        .get(&BasicBlockId(0))
-        .expect("entry block exists")
-        .instructions[2];
-
-    assert!(matches!(
-        inst,
-        MirInstruction::LegacyCallV0 {
-            func,
-            callee: None,
-            ..
-        } if *func == ValueId(1)
-    ));
-}
-
-#[test]
 fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
     let mut module = MirModule::new("stage1_buildbox_emit_program_json".to_string());
     let signature = FunctionSignature {
@@ -157,15 +25,14 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
         value: crate::mir::ConstValue::Void,
     });
     block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(3)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(
+    block.instructions.push(MirInstruction::call(
+        Some(ValueId(3)),
+        Callee::Global(crate::mir::test_global_target(
             "BuildBox.emit_program_json_v0/2".to_string(),
-        ))),
-        args: vec![ValueId(1), ValueId(2)],
-        effects: EffectMask::PURE,
-    });
+        )),
+        vec![ValueId(1), ValueId(2)],
+        EffectMask::PURE,
+    ));
     block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
@@ -185,14 +52,14 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
 
     assert!(matches!(
         inst,
-        MirInstruction::LegacyCallV0 {
+        MirInstruction::Call(crate::mir::definitions::MirCall {
             dst,
-            func,
-            callee: Some(Callee::Global(name)),
+
+            callee: Callee::Global(name),
             args,
             effects,
-        } if *dst == Some(ValueId(3))
-            && *func == ValueId::INVALID
+            ..
+        }) if *dst == Some(ValueId(3))
             && name.display_name() == "BuildBox.emit_program_json_v0/2"
             && args == &vec![ValueId(1), ValueId(2)]
             && *effects == EffectMask::PURE
@@ -227,15 +94,14 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
         value: crate::mir::ConstValue::Integer(7),
     });
     block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(3)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(
+    block.instructions.push(MirInstruction::call(
+        Some(ValueId(3)),
+        Callee::Global(crate::mir::test_global_target(
             "RewriteKnownMini.run".to_string(),
-        ))),
-        args: vec![ValueId(2)],
-        effects: EffectMask::PURE,
-    });
+        )),
+        vec![ValueId(2)],
+        EffectMask::PURE,
+    ));
     block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
@@ -255,10 +121,10 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
 
     assert!(matches!(
         inst,
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Global(name)),
+        MirInstruction::Call(crate::mir::definitions::MirCall {
+            callee: Callee::Global(name),
             ..
-        } if name.display_name() == "RewriteKnownMini.run/0"
+        }) if name.display_name() == "RewriteKnownMini.run/0"
     ));
 }
 
@@ -288,15 +154,14 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(11)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(
+    block.instructions.push(MirInstruction::call(
+        Some(ValueId(11)),
+        Callee::Global(crate::mir::test_global_target(
             "JsonNodeInstance.length/0".to_string(),
-        ))),
-        args: vec![ValueId(10)],
-        effects: EffectMask::PURE,
-    });
+        )),
+        vec![ValueId(10)],
+        EffectMask::PURE,
+    ));
     block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(11)),
@@ -316,14 +181,14 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
 
     assert!(matches!(
         inst,
-        MirInstruction::LegacyCallV0 {
+        MirInstruction::Call(crate::mir::definitions::MirCall {
             dst,
-            func,
-            callee: Some(Callee::Global(name)),
+
+            callee: Callee::Global(name),
             args,
             effects,
-        } if *dst == Some(ValueId(11))
-            && *func == ValueId::INVALID
+            ..
+        }) if *dst == Some(ValueId(11))
             && name.display_name() == "JsonNodeInstance.length/0"
             && args == &vec![ValueId(10)]
             && *effects == EffectMask::PURE
@@ -345,27 +210,25 @@ fn mcl4_no_legacy_callsite_variants_after_rcl3() {
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId(10)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    block.instructions.push(MirInstruction::call(
+        Some(ValueId(10)),
+        Callee::Method {
             box_name: "StringBox".to_string(),
             method: "id".to_string(),
             receiver: Some(ValueId(2)),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: vec![ValueId(3)],
-        effects: EffectMask::PURE,
-    });
+        },
+        vec![ValueId(3)],
+        EffectMask::PURE,
+    ));
     block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern("env.console.log".to_string())),
-        args: vec![ValueId(10)],
-        effects: EffectMask::IO,
-    });
+    block.instructions.push(MirInstruction::call(
+        None,
+        Callee::Extern("env.console.log".to_string()),
+        vec![ValueId(10)],
+        EffectMask::IO,
+    ));
     block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return { value: None });
     module.add_function(func);
@@ -383,16 +246,16 @@ fn mcl4_no_legacy_callsite_variants_after_rcl3() {
 
     assert!(matches!(
         &instructions[0],
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Method { .. }),
+        MirInstruction::Call(crate::mir::definitions::MirCall {
+            callee: Callee::Method { .. },
             ..
-        }
+        })
     ));
     assert!(matches!(
         &instructions[1],
-        MirInstruction::LegacyCallV0 {
-            callee: Some(Callee::Extern(_)),
+        MirInstruction::Call(crate::mir::definitions::MirCall {
+            callee: Callee::Extern(_),
             ..
-        }
+        })
     ));
 }

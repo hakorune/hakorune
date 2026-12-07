@@ -898,51 +898,6 @@ fn responsibility_local_nonprogram_roots_share_public_admission_and_reuse() {
 }
 
 #[test]
-fn finishing_rejects_optimizer_diagnostics_without_committing() {
-    use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
-    use crate::mir::{Callee, EffectMask, MirInstruction};
-
-    let mut compiler = MirCompiler::with_options(false);
-    let mut module = compiler
-        .compile_normal(normal_request(program(literal(7)), Some("already-live.hako"), HashMap::new()))
-        .unwrap()
-        .module;
-    let before = (source_file(&compiler), core_cursor(&compiler));
-    let main = module.functions.get_mut("main").unwrap();
-    let entry = main.get_block_mut(main.entry_block).unwrap();
-    let receiver = entry.instructions.iter().find_map(MirInstruction::dst_value).unwrap();
-    entry.add_instruction_before_terminator(MirInstruction::LegacyCallV0 {
-        dst: None,
-        func: receiver,
-        callee: Some(Callee::Method {
-            box_name: "IntegerBox".into(),
-            method: "is".into(),
-            receiver: Some(receiver),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        }),
-        args: Vec::new(),
-        effects: EffectMask::IO,
-    });
-    compiler.optimize = true;
-    let error = crate::test_support::with_env_vars(
-        &[
-            ("NYASH_OPT_DIAG_FAIL", Some("1")),
-            ("NYASH_OPT_DIAG_FORBID_LEGACY", None),
-            ("NYASH_MIR_DISABLE_OPT", None),
-            ("HAKO_JOINIR_STRICT", None),
-            ("NYASH_JOINIR_STRICT", None),
-            ("HAKO_JOINIR_PLANNER_REQUIRED", None),
-        ],
-        || compiler.finish_built_module(module, super::MirFinishScheduleV1::Legacy, &Default::default()),
-    )
-    .unwrap_err();
-    assert!(error.starts_with("Diagnostic failure:"), "{error}");
-    assert_eq!((source_file(&compiler), core_cursor(&compiler)), before);
-    assert!(compiler.builder.current_module.is_none());
-}
-
-#[test]
 fn finishing_rejects_an_orphan_static_plan_without_committing() {
     let mut compiler = MirCompiler::with_options(false);
     let mut module = compiler

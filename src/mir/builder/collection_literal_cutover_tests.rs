@@ -63,9 +63,8 @@ fn array_child_failure_keeps_allocation_and_only_prior_write() {
                 ..
             }
         )));
-        assert!(!instructions.iter().any(|i| matches!(
-            i,
-            MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-        )));
+        assert!(!instructions
+            .iter()
+            .any(|i| matches!(i, MirInstruction::Call(_))));
     }
 }

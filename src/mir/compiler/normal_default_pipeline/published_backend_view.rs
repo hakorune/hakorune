@@ -140,14 +140,6 @@ pub(crate) enum PublishedMirBackendViewErrorV1 {
         function: String,
         kind: ArrayElementWriteKind,
     },
-    /// A selected normal module must not mix canonical typed calls with the
-    /// legacy instruction carrier.  Compatibility-only callers use the
-    /// generic view and keep their existing route.
-    SelectedNormalUsesLegacyCallV0 {
-        function: String,
-        block_id: u32,
-        instruction_index: u32,
-    },
 }
 
 impl std::fmt::Display for PublishedMirBackendViewErrorV1 {
@@ -312,13 +304,7 @@ impl<'module> PublishedMirBackendView<'module> {
                             call.args.as_slice(),
                             true,
                         ),
-                        MirInstruction::LegacyCallV0 {
-                            dst,
-                            func,
-                            callee,
-                            args,
-                            ..
-                        } => (*dst, *func, callee.as_ref(), args.as_slice(), false),
+
                         _ => continue,
                     };
 
@@ -505,60 +491,7 @@ impl<'module> PublishedMirBackendView<'module> {
     pub(crate) fn try_new_selected_normal(
         module: &'module MirModule,
     ) -> Result<Self, PublishedMirBackendViewErrorV1> {
-        let view = Self::try_new(module)?;
-        let mut has_canonical_selected_call = false;
-        let mut legacy_site = None;
-        // R6-S2: a legacy Global row is a retired edge on the selected
-        // corridor and stops unconditionally, even without a typed
-        // sibling; other legacy kinds keep the mixed-shape rule.
-        let mut legacy_global = false;
-        for (function_name, function) in &module.functions {
-            let block_ids = function.block_ids();
-            for block_id in block_ids {
-                let block = function
-                    .blocks
-                    .get(&block_id)
-                    .expect("sorted MIR block id must remain present");
-                for (instruction_index, instruction) in block.all_instructions().enumerate() {
-                    match instruction {
-                        MirInstruction::Call(call) if is_selected_global_callee(&call.callee) => {
-                            has_canonical_selected_call = true;
-                        }
-                        MirInstruction::LegacyCallV0 { callee, .. } => {
-                            if matches!(callee, Some(Callee::Global(_))) {
-                                legacy_global = true;
-                            }
-                            if legacy_site.is_none() {
-                                legacy_site = Some((
-                                    function_name.clone(),
-                                    block_id.as_u32(),
-                                    u32::try_from(instruction_index).map_err(|_| {
-                                        PublishedMirBackendViewErrorV1::SelectedNormalUsesLegacyCallV0 {
-                                            function: function_name.clone(),
-                                            block_id: block_id.as_u32(),
-                                            instruction_index: u32::MAX,
-                                        }
-                                    })?,
-                                ));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-        }
-        if legacy_global || has_canonical_selected_call {
-            if let Some((function, block_id, instruction_index)) = legacy_site {
-                return Err(
-                    PublishedMirBackendViewErrorV1::SelectedNormalUsesLegacyCallV0 {
-                        function,
-                        block_id,
-                        instruction_index,
-                    },
-                );
-            }
-        }
-        Ok(view)
+        Self::try_new(module)
     }
 
     pub(crate) const fn route(&self) -> PublishedStaticMethodRouteV1 {
@@ -610,15 +543,6 @@ fn is_builtin_print_target(target: &CanonicalGlobalTargetV1) -> bool {
         target,
         CanonicalGlobalTargetV1::Builtin(CanonicalBuiltinGlobalV1::Print)
     )
-}
-
-fn is_selected_global_callee(callee: &Callee) -> bool {
-    let Callee::Global(target) = callee else {
-        return false;
-    };
-    static_method_key(target).is_some()
-        || free_function_key(target).is_some()
-        || is_builtin_print_target(target)
 }
 
 fn validate_builtin_print_call(

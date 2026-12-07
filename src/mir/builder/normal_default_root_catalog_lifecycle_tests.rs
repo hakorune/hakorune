@@ -283,13 +283,7 @@ fn source_backed_print_producer_publishes_typed_builtin_row() {
                 Some(call.callee.clone()),
                 call.args.len(),
             )),
-            crate::mir::MirInstruction::LegacyCallV0 {
-                dst,
-                func,
-                callee,
-                args,
-                ..
-            } => Some((*dst, *func, callee.clone(), args.len())),
+
             _ => None,
         })
         .collect::<Vec<_>>();
@@ -399,7 +393,6 @@ fn source_backed_app_main_direct_call_consumes_affine_loan() {
             matches!(
                 instruction,
                 crate::mir::MirInstruction::Call(_)
-                    | crate::mir::MirInstruction::LegacyCallV0 { .. }
                     | crate::mir::MirInstruction::Invoke {
                         operation: crate::mir::instruction::InvokeOperation::Call { .. },
                         ..
@@ -414,7 +407,7 @@ fn source_backed_app_main_direct_call_consumes_affine_loan() {
         .flat_map(|block| block.all_instructions())
         .find_map(|instruction| match instruction {
             crate::mir::MirInstruction::Call(call) => Some(call.callee.clone()),
-            crate::mir::MirInstruction::LegacyCallV0 { callee, .. } => callee.clone(),
+
             crate::mir::MirInstruction::Invoke {
                 operation: crate::mir::instruction::InvokeOperation::Call { call, .. },
                 ..
@@ -557,9 +550,7 @@ fn source_backed_declared_instance_me_method_emits_mandatory_receiver_call() {
             crate::mir::MirInstruction::Call(call) => {
                 Some((Some(call.callee.clone()), call.args.clone()))
             }
-            crate::mir::MirInstruction::LegacyCallV0 { callee, args, .. } => {
-                Some((callee.clone(), args.clone()))
-            }
+
             _ => None,
         })
         .expect("declared instance call");

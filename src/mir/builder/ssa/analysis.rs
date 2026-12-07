@@ -113,7 +113,7 @@ pub(crate) fn dominated_call_result_root(
         let (block, inst) = find_value_def(builder, current)?;
         match inst {
             MirInstruction::Copy { src, .. } => current = src,
-            MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. } => {
+            MirInstruction::Call(_) => {
                 if block == current_block {
                     return Some(current);
                 }

@@ -95,18 +95,7 @@ impl ParserProgramJsonBodyState {
                 self.const_i64_values.insert(*dst, *value);
                 true
             }
-            MirInstruction::LegacyCallV0 {
-                dst,
-                callee:
-                    Some(Callee::Method {
-                        box_name,
-                        method,
-                        receiver,
-                        ..
-                    }),
-                args,
-                ..
-            } => self.observe_parser_method_call(*dst, box_name, method, *receiver, args),
+
             MirInstruction::Return { value } => self.observe_return(*value),
             _ => false,
         }

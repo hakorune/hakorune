@@ -61,24 +61,7 @@ impl JsonFragNormalizerFacts {
                     self.map_births += 1;
                 }
             }
-            MirInstruction::LegacyCallV0 {
-                callee:
-                    Some(Callee::Method {
-                        box_name, method, ..
-                    }),
-                ..
-            } => match (box_name.as_str(), method.as_str()) {
-                ("ArrayBox" | "RuntimeDataBox", "push") => self.array_pushes += 1,
-                ("MapBox" | "RuntimeDataBox", "get") => self.map_reads += 1,
-                ("MapBox" | "RuntimeDataBox", "set") => self.map_writes += 1,
-                (
-                    "StringBox" | "RuntimeDataBox",
-                    "length" | "substring" | "indexOf" | "lastIndexOf",
-                ) => {
-                    self.string_surface = true;
-                }
-                _ => {}
-            },
+
             MirInstruction::Return { value: Some(_), .. } => self.returns_value = true,
             _ => {}
         }

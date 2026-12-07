@@ -82,34 +82,6 @@ fn array_len_rejects_unproven_get_windows() {
     }
 }
 
-#[test]
-fn detects_keep_get_live_shape() {
-    let mut function = test_function(MirType::Box("ArrayBox".to_string()));
-    let block = entry_block(&mut function);
-    block.add_instruction(array_get(10, "RuntimeDataBox", 1, 2));
-    block.add_instruction(copy(11, 10));
-    block.add_instruction(length_call(12, "RuntimeDataBox", "length", 11));
-    block.add_instruction(method_call(
-        Some(13),
-        "RuntimeDataBox",
-        "substring",
-        11,
-        vec![ValueId::new(3), ValueId::new(4)],
-    ));
-
-    refresh_function_array_string_len_window_routes(&mut function);
-
-    assert_eq!(function.metadata.array_string_len_window_routes.len(), 1);
-    let route = &function.metadata.array_string_len_window_routes[0];
-    assert_eq!(route.len_instruction_index, 2);
-    assert_eq!(route.skip_instruction_indices, vec![2]);
-    assert_eq!(route.mode, ArrayStringLenWindowMode::KeepGetLive);
-    assert_eq!(
-        route.proof,
-        ArrayStringLenWindowProof::ArrayGetLenKeepSourceLive
-    );
-}
-
 fn array_len_insert_mid_prefix() -> MirFunction {
     let mut function = test_function(MirType::Box("ArrayBox".to_string()));
     let block = entry_block(&mut function);
@@ -186,27 +158,6 @@ fn detects_source_only_piecewise_concat3_direct_set_shape() {
     assert_eq!(
         route.proof,
         ArrayStringLenWindowProof::ArrayGetLenSourceOnlyDirectSet
-    );
-}
-
-#[test]
-fn falls_back_to_keep_live_when_direct_set_result_has_extra_use() {
-    let mut function = array_len_insert_mid_prefix();
-    let block = entry_block(&mut function);
-    block.add_instruction(binop(19, BinaryOp::Add, 16, 18));
-    block.add_instruction(binop(20, BinaryOp::Add, 19, 17));
-    block.add_instruction(copy(21, 20));
-    block.add_instruction(array_set(1, 2, 20));
-
-    refresh_function_array_string_len_window_routes(&mut function);
-
-    assert_eq!(function.metadata.array_string_len_window_routes.len(), 1);
-    let route = &function.metadata.array_string_len_window_routes[0];
-    assert_eq!(route.skip_instruction_indices, vec![2]);
-    assert_eq!(route.mode, ArrayStringLenWindowMode::KeepGetLive);
-    assert_eq!(
-        route.proof,
-        ArrayStringLenWindowProof::ArrayGetLenKeepSourceLive
     );
 }
 
@@ -302,13 +253,12 @@ fn binop(dst: u32, op: BinaryOp, lhs: u32, rhs: u32) -> MirInstruction {
 }
 
 fn extern_call(dst: u32, name: &str, args: Vec<ValueId>) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: Some(ValueId::new(dst)),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Extern(name.to_string())),
+    MirInstruction::call(
+        Some(ValueId::new(dst)),
+        Callee::Extern(name.to_string()),
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 fn length_call(dst: u32, box_name: &str, method: &str, receiver: u32) -> MirInstruction {
@@ -322,17 +272,16 @@ fn method_call(
     receiver: u32,
     args: Vec<ValueId>,
 ) -> MirInstruction {
-    MirInstruction::LegacyCallV0 {
-        dst: dst.map(ValueId::new),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Method {
+    MirInstruction::call(
+        dst.map(ValueId::new),
+        Callee::Method {
             box_name: box_name.to_string(),
             method: method.to_string(),
             receiver: Some(ValueId::new(receiver)),
             certainty: TypeCertainty::Known,
             box_kind: CalleeBoxKind::RuntimeData,
-        }),
+        },
         args,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }

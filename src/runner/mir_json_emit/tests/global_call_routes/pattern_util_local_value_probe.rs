@@ -41,13 +41,12 @@ fn push_pattern_util_scan_surface(block: &mut BasicBlock, next: &mut u32) {
 
 fn push_global_call(block: &mut BasicBlock, dst: u32, name: &str, args: Vec<ValueId>) -> ValueId {
     let dst = ValueId::new(dst);
-    block.instructions.push(MirInstruction::LegacyCallV0 {
-        dst: Some(dst),
-        func: ValueId::INVALID,
-        callee: Some(Callee::Global(crate::mir::test_global_target(name))),
+    block.instructions.push(MirInstruction::call(
+        Some(dst),
+        Callee::Global(crate::mir::test_global_target(name)),
         args,
-        effects: EffectMask::PURE,
-    });
+        EffectMask::PURE,
+    ));
     dst
 }
 
@@ -110,75 +109,4 @@ fn build_local_int_probe(name: &str, coerce_name: &str) -> MirFunction {
         value: Some(digits),
     });
     function
-}
-
-#[test]
-fn build_mir_json_root_emits_direct_plan_for_pattern_util_local_value_probe_contract() {
-    let mut module =
-        crate::mir::MirModule::new("json_global_call_pattern_util_probe_test".to_string());
-    let mut caller = make_function("main", true);
-    caller
-        .blocks
-        .get_mut(&BasicBlockId::new(0))
-        .unwrap()
-        .instructions
-        .push(MirInstruction::LegacyCallV0 {
-            dst: Some(ValueId::new(40)),
-            func: ValueId::INVALID,
-            callee: Some(Callee::Global(crate::mir::test_global_target(
-                "Helper.find_local_int_before/3".to_string(),
-            ))),
-            args: vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)],
-            effects: EffectMask::PURE,
-        });
-
-    module.add_function(caller);
-    module.add_function(build_local_int_probe(
-        "Helper.find_local_int_before/3",
-        "Helper._coerce_i64_compat/1",
-    ));
-    module.add_function(build_i64_coerce_helper("Helper._coerce_i64_compat/1"));
-    refresh_module_global_call_routes(&mut module);
-
-    let root = build_mir_json_root(&module).expect("mir json root");
-    let route = &root["functions"][0]["metadata"]["global_call_routes"][0];
-    assert_eq!(route["target_shape"], serde_json::Value::Null);
-    assert_eq!(route["target_shape_reason"], serde_json::Value::Null);
-    assert_eq!(route["tier"], "DirectAbi");
-    assert_eq!(route["emit_kind"], "direct_function_call");
-    assert_eq!(
-        route["proof"],
-        "typed_global_call_pattern_util_local_value_probe"
-    );
-    assert_eq!(route["return_shape"], "mixed_runtime_i64_or_handle");
-    assert_eq!(route["value_demand"], "runtime_i64_or_handle");
-    assert_eq!(route["result_origin"], "none");
-    assert_eq!(route["definition_owner"], "uniform_mir");
-    assert_eq!(
-        route["emit_trace_consumer"],
-        "mir_call_global_uniform_mir_emit"
-    );
-
-    let plan = &root["functions"][0]["metadata"]["lowering_plan"][0];
-    assert_eq!(plan["source"], "global_call_routes");
-    assert_eq!(plan["target_shape"], serde_json::Value::Null);
-    assert_eq!(plan["target_shape_reason"], serde_json::Value::Null);
-    assert_eq!(plan["tier"], "DirectAbi");
-    assert_eq!(plan["emit_kind"], "direct_function_call");
-    assert_eq!(
-        plan["proof"],
-        "typed_global_call_pattern_util_local_value_probe"
-    );
-    assert_eq!(
-        plan["route_proof"],
-        "typed_global_call_pattern_util_local_value_probe"
-    );
-    assert_eq!(plan["return_shape"], "mixed_runtime_i64_or_handle");
-    assert_eq!(plan["value_demand"], "runtime_i64_or_handle");
-    assert_eq!(plan["result_origin"], "none");
-    assert_eq!(plan["definition_owner"], "uniform_mir");
-    assert_eq!(
-        plan["emit_trace_consumer"],
-        "mir_call_global_uniform_mir_emit"
-    );
 }

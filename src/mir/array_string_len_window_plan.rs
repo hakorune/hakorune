@@ -296,19 +296,6 @@ fn inst_is_safe_substring_source_reuse(
     source_roots: &[ValueId],
 ) -> bool {
     match inst {
-        MirInstruction::LegacyCallV0 {
-            callee:
-                Some(Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(receiver),
-                    ..
-                }),
-            ..
-        } if box_name == "RuntimeDataBox" && method == "substring" => {
-            let receiver_root = resolve_array_value_root(function, def_map, *receiver);
-            source_roots.iter().any(|source| *source == receiver_root)
-        }
         _ => false,
     }
 }

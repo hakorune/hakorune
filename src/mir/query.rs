@@ -27,10 +27,7 @@ impl<'m> MirQueryBox<'m> {
 impl<'m> MirQuery for MirQueryBox<'m> {
 
     fn writes_of(&self, inst: &MirInstruction) -> Vec<ValueId> {
-        if matches!(
-            inst,
-            MirInstruction::Call(_) | MirInstruction::LegacyCallV0 { .. }
-        ) {
+        if matches!(inst, MirInstruction::Call(_)) {
             return inst.dst_value().into_iter().collect();
         }
 
@@ -108,14 +105,13 @@ mod tests {
         )
     }
 
-    fn call(callee: Option<Callee>, dst: Option<ValueId>) -> MirInstruction {
-        MirInstruction::LegacyCallV0 {
+    fn call(callee: Callee, dst: Option<ValueId>) -> MirInstruction {
+        MirInstruction::call(
             dst,
-            func: ValueId::new(99),
             callee,
-            args: vec![ValueId::new(40), ValueId::new(41)],
-            effects: EffectMask::PURE,
-        }
+            vec![ValueId::new(40), ValueId::new(41)],
+            EffectMask::PURE,
+        )
     }
 
     #[test]
@@ -168,17 +164,11 @@ mod tests {
         ];
 
         for (callee, target_operands) in cases {
-            let instruction = call(Some(callee), Some(ValueId::new(1)));
+            let instruction = call(callee, Some(ValueId::new(1)));
             let mut expected = target_operands;
             expected.extend([ValueId::new(40), ValueId::new(41)]);
             assert_eq!(instruction.used_values(), expected);
         }
-
-        let legacy = call(None, None);
-        assert_eq!(
-            legacy.used_values(),
-            vec![ValueId::new(99), ValueId::new(40), ValueId::new(41)]
-        );
     }
 
     #[test]
@@ -186,11 +176,8 @@ mod tests {
         let function = query_function();
         let query = MirQueryBox::new(&function);
         for callee in [
-            Some(Callee::Global(crate::mir::test_global_target(
-                "global/0".to_string(),
-            ))),
-            Some(Callee::Value(ValueId::new(20))),
-            None,
+            Callee::Global(crate::mir::test_global_target("global/0".to_string())),
+            Callee::Value(ValueId::new(20)),
         ] {
             for dst in [Some(ValueId::new(1)), None] {
                 let instruction = call(callee.clone(), dst);

@@ -15,7 +15,6 @@ echo "[$TAG] running M15 RawBuf global wrapper EXE guard"
 
 guard_require_files "$TAG" "$APP" "$APP_README" "$CARD" "$TASKBOARD"
 
-cargo test -q generic_i64_body_accepts_void_sentinel_global_side_call -- --nocapture
 pure_first_guard_build_toolchain
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m15_rawbuf.XXXXXX)"

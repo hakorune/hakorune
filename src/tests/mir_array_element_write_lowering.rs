@@ -35,13 +35,14 @@ static box Main {
     {
         match instruction {
             MirInstruction::ArrayElementWrite { kind, .. } => kinds.push(*kind),
-            MirInstruction::LegacyCallV0 {
-                callee:
-                    Some(Callee::Method {
-                        box_name, method, ..
-                    }),
+            MirInstruction::Call(crate::mir::definitions::MirCall {
+                callee: Callee::Method {
+                    box_name, method, ..
+                },
                 ..
-            } if box_name == "ArrayBox" && matches!(method.as_str(), "push" | "set" | "insert") => {
+            }) if box_name == "ArrayBox"
+                && matches!(method.as_str(), "push" | "set" | "insert") =>
+            {
                 residual.push(method.clone())
             }
             _ => {}

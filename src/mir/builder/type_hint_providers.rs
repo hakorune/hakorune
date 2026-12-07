@@ -69,17 +69,7 @@ pub(in crate::mir::builder) fn annotate_missing_result_types_from_calls_and_awai
                         infer_call_result_type(type_ctx, dst, Some(&call.callee), lookup);
                     type_ctx.value_types.insert(dst, inferred);
                 }
-                MirInstruction::LegacyCallV0 {
-                    dst: Some(dst),
-                    callee,
-                    ..
-                } => {
-                    if type_ctx.value_types.contains_key(dst) {
-                        continue;
-                    }
-                    let inferred = infer_call_result_type(type_ctx, *dst, callee.as_ref(), lookup);
-                    type_ctx.value_types.insert(*dst, inferred);
-                }
+
                 _ => {}
             }
         }
