@@ -1897,22 +1897,6 @@
       "token": "ConstValue::Null"
     },
     {
-      "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/bin/rc_insertion_selfcheck/cases/basic.rs:34:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 34,
-      "source_path": "src/bin/rc_insertion_selfcheck/cases/basic.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/bin/rc_insertion_selfcheck/cases/misc.rs:113:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 113,
-      "source_path": "src/bin/rc_insertion_selfcheck/cases/misc.rs",
-      "token": "ConstValue::Null"
-    },
-    {
       "evidence": "let seeded = seed_typebox_by_name(&mut registry, \"MissingBox\");",
       "evidence_id": "src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
       "evidence_kind": "null_like_box",
@@ -3369,6 +3353,14 @@
       "token": "ConstValue::Void"
     },
     {
+      "evidence": "value: ConstValue::Null,",
+      "evidence_id": "src/mir/ownership_ssa/tests.rs:453:ConstValue::Null",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 453,
+      "source_path": "src/mir/ownership_ssa/tests.rs",
+      "token": "ConstValue::Null"
+    },
+    {
       "evidence": "value: crate::mir::ConstValue::Void,",
       "evidence_id": "src/mir/passes/callsite_canonicalize/tests/mcl.rs:25:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
@@ -3390,14 +3382,6 @@
       "evidence_kind": "mir_constant_carrier",
       "line": 185,
       "source_path": "src/mir/passes/inline_soft_leaf/tests.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/mir/passes/rc_insertion_helpers/plan.rs:28:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 28,
-      "source_path": "src/mir/passes/rc_insertion_helpers/plan.rs",
       "token": "ConstValue::Null"
     },
     {
@@ -4336,8 +4320,6 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "src/bin/rc_insertion_selfcheck/cases/basic.rs:34:ConstValue::Null",
-        "src/bin/rc_insertion_selfcheck/cases/misc.rs:113:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
@@ -4361,8 +4343,6 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/bin/rc_insertion_selfcheck/cases/basic.rs:34:ConstValue::Null",
-        "src/bin/rc_insertion_selfcheck/cases/misc.rs:113:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
@@ -4551,9 +4531,9 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:87:ConstValue::Null",
         "src/mir/ownership_ssa/classify.rs:133:ConstValue::Null",
         "src/mir/ownership_ssa/classify.rs:320:ConstValue::Null",
+        "src/mir/ownership_ssa/tests.rs:453:ConstValue::Null",
         "src/mir/passes/inline_soft_leaf/tests.rs:160:ConstValue::Null",
         "src/mir/passes/inline_soft_leaf/tests.rs:185:ConstValue::Null",
-        "src/mir/passes/rc_insertion_helpers/plan.rs:28:ConstValue::Null",
         "src/mir/passes/simplify_cfg.rs:279:ConstValue::Null",
         "src/mir/same_module_body_shape.rs:71:ConstValue::Null",
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:57:ConstValue::Null",
@@ -4661,9 +4641,9 @@
         "src/mir/ownership_ssa/classify.rs:133:ConstValue::Null",
         "src/mir/ownership_ssa/classify.rs:320:ConstValue::Null",
         "src/mir/ownership_ssa/classify.rs:321:ConstValue::Void",
+        "src/mir/ownership_ssa/tests.rs:453:ConstValue::Null",
         "src/mir/passes/inline_soft_leaf/tests.rs:160:ConstValue::Null",
         "src/mir/passes/inline_soft_leaf/tests.rs:185:ConstValue::Null",
-        "src/mir/passes/rc_insertion_helpers/plan.rs:28:ConstValue::Null",
         "src/mir/passes/simplify_cfg.rs:279:ConstValue::Null",
         "src/mir/passes/simplify_cfg.rs:279:ConstValue::Void",
         "src/mir/same_module_body_shape.rs:70:ConstValue::Void",

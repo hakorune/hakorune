@@ -6,7 +6,6 @@ DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29y/50-LANE-GATE-SSOT.
 GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh"
 
 ABI_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_handle_abi_borrowed_owned_vm.sh"
-RC_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_rc_insertion_entry_vm.sh"
 OBS_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_observability_summary_vm.sh"
 
 source "$(dirname "$0")/lib/guard_common.sh"
@@ -23,7 +22,7 @@ guard_require_exec_files "$TAG" "$GATE"
 guard_expect_in_file "$TAG" 'phase29y_core_contracts_vm.sh' "$DOC" "doc missing core contracts gate reference"
 guard_expect_in_file "$TAG" 'phase29y_core_contracts_guard.sh' "$DOC" "doc missing core contracts guard reference"
 
-for dep in "$ABI_GATE" "$RC_GATE" "$OBS_GATE"; do
+for dep in "$ABI_GATE" "$OBS_GATE"; do
   guard_require_exec_files "$TAG" "$ROOT_DIR/$dep"
   guard_expect_in_file "$TAG" "$dep" "$DOC" "doc missing dependency gate reference: $dep"
   guard_expect_in_file "$TAG" "$dep" "$GATE" "integrated gate missing dependency step: $dep"

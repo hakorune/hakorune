@@ -11,7 +11,6 @@ Related:
   - tools/checks/phase29x_runtime_core_gate_guard.sh
   - tools/smokes/v2/profiles/integration/apps/phase29x_runtime_core_gate_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29x_abi_borrowed_owned_conformance_vm.sh
-  - tools/smokes/v2/profiles/integration/apps/phase29x_rc_phase2_queue_lock_vm.sh
   - tools/smokes/v2/profiles/integration/apps/phase29x_observability_drift_guard_vm.sh
 ---
 
@@ -28,7 +27,6 @@ Related:
 1. `phase29x_runtime_core_gate_vm.sh` は次を順序固定で実行する。
    1. `phase29x_runtime_core_gate_guard.sh`
    2. `phase29x_abi_borrowed_owned_conformance_vm.sh`（X59）
-   3. `phase29x_rc_phase2_queue_lock_vm.sh`（X60）
    4. `phase29x_observability_drift_guard_vm.sh`（X61）
 2. いずれかの step が失敗した場合、integrated gate は即失敗する（silent skip しない）。
 3. X62 guard は dependency gate と SSOT wiring を検証する。

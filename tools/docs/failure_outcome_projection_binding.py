@@ -107,8 +107,8 @@ def hako_mem_free_evidence() -> list[dict[str, Any]]:
             "projection_encoding",
         ),
         anchor(
-            "src/mir/extern_call_route_plan/tests/hako_mem.rs",
-            'assert_eq!(route.return_shape(), "c_void")',
+            "src/mir/extern_call_route_plan/route.rs",
+            'assert_eq!(route.abi_return_shape(), "c_void")',
             "consumer_contract",
         ),
         anchor(

@@ -19,7 +19,6 @@ run_step() {
 }
 
 run_step "tools/checks/phase29x_observability_drift_guard.sh"
-run_step "tools/smokes/v2/profiles/integration/apps/phase29x_rc_phase2_queue_lock_vm.sh"
 run_step "tools/smokes/v2/profiles/integration/apps/phase29x_observability_temps_vm.sh"
 run_step "tools/smokes/v2/profiles/integration/apps/phase29x_observability_heap_fields_vm.sh"
 run_step "tools/smokes/v2/profiles/integration/apps/phase29x_observability_singletons_vm.sh"

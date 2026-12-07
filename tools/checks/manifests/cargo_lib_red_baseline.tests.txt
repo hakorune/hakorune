@@ -2123,7 +2123,6 @@ mir::compiler::tests::basic_lowering::test_lowering_boxcall_array_push
 mir::compiler::tests::basic_lowering::test_lowering_is_method_call_in_print
 mir::compiler::tests::basic_lowering::test_lowering_is_type_function_call_in_print
 mir::compiler::tests::basic_lowering::test_mir_dump
-mir::compiler::tests::finish_schedule::legacy_finish_schedule_keeps_legacy_rc
 mir::compiler::tests::finish_schedule::selected_dynamic_finish_schedule_rejects_scrubbed_or_partial_metadata
 mir::compiler::tests::finish_schedule::selected_dynamic_finish_schedule_skips_legacy_postseal_mutators
 mir::compiler::tests::finish_schedule::test_basic_mir_compilation
@@ -3637,12 +3636,14 @@ mir::ownership_ssa::tests::alternative_branch_tokens_forward_into_one_owned_phi_
 mir::ownership_ssa::tests::borrowed_phi_is_rejected
 mir::ownership_ssa::tests::borrowed_return_is_rejected
 mir::ownership_ssa::tests::branch_without_a_disposition_is_rejected
+mir::ownership_ssa::tests::break_edge_ends_the_loop_owner_once
 mir::ownership_ssa::tests::canonical_edge_arguments_are_rejected
 mir::ownership_ssa::tests::copy_owned_from_trivial_value_is_rejected
 mir::ownership_ssa::tests::duplicate_destroy_is_rejected_as_use_after_consume
 mir::ownership_ssa::tests::empty_carrier_edges_do_not_transfer_ownership
 mir::ownership_ssa::tests::loop_header_phi_forwards_entry_and_backedge_tokens
 mir::ownership_ssa::tests::multiple_owned_phis_transfer_in_parallel
+mir::ownership_ssa::tests::null_assignment_ends_the_previous_owner_once
 mir::ownership_ssa::tests::one_branch_forwards_while_the_other_destroys_and_replaces
 mir::ownership_ssa::tests::one_prebranch_token_can_forward_on_mutually_exclusive_edges
 mir::ownership_ssa::tests::ordinary_copy_of_owned_value_is_rejected

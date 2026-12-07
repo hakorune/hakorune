@@ -1,5 +1,7 @@
 # Phase 29y: RC insertion historical compatibility contract
 
+Status: Historical. The optional insertion pass and its replay gate were retired in DZ-3. Ownership SSA checks published responsibilities.
+
 Status: Historical/legacy after A′ Ownership SSA (2026-07-14)
 Scope: 旧post-CFG passの互換境界と退役条件を記録する。canonical event
 placement authorityは本書ではない。

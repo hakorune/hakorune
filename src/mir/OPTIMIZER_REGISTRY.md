@@ -61,5 +61,5 @@ must-not:
 
 - orchestrator 実装: `src/mir/optimizer/core.rs`（wave 順序の SSOT）
 - `optimizer_passes/` 消費点: `src/mir/optimizer/core.rs`（外部消費ゼロ）
-- `passes/` 外部消費者: `src/runner/modes/*`, `src/runner/product/llvm/*`, `src/bin/rc_insertion_selfcheck/*`
+- `passes/` 外部消費者: `src/runner/modes/*`, `src/runner/product/llvm/*`
 - REGISTRY 慣習（兄弟 doc）: `src/mir/builder/control_flow/plan/REGISTRY.md`

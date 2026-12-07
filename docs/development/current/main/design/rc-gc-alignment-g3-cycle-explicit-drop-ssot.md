@@ -34,19 +34,13 @@ Fixed matrix:
 2. `strong_cycle_observability` (`strong_cycle`)
    - gate: `tools/smokes/v2/profiles/integration/apps/phase29x_observability_summary_vm.sh`
    - coverage: strong cycle fixture (`apps/tests/phase285_leak_report.hako`) の root category 観測
-3. `explicit_drop_release_timing` (`explicit_drop_timing`)
-   - gate: `tools/smokes/v2/profiles/integration/apps/phase29x_rc_explicit_drop_vm.sh`
-   - coverage: `x = null` で `release_strong` 挿入タイミングを固定
-4. `scope_end_release_timing` (`scope_end_timing`)
-   - gate: `tools/smokes/v2/profiles/integration/apps/phase29x_rc_scope_end_release_vm.sh`
-   - coverage: return 終端 cleanup の `release_strong` タイミングを固定
 
 ## 2. Contract
 
-1. matrix は `weak_and_drop` / `strong_cycle` / `explicit_drop_timing` / `scope_end_timing` を最低1件ずつ含む。
+1. matrix は `weak_and_drop` / `strong_cycle` を最低1件ずつ含む。
 2. matrix は `g1_weak_and_drop_parity` を必須依存として持つ（G-RC-1を再利用）。
 3. strong cycle の扱いは lifecycle SSOT どおり「collector無しではリークしうる」を許容し、観測契約で固定する。
-4. explicit-drop / scope-end timing は RC insertion smoke で `release_strong` 契約を固定する。
+4. 旧挿入 pass の timing replay は退役した。所有の終了は `src/mir/ownership_ssa/tests.rs` の `null_assignment_ends_the_previous_owner_once` と `break_edge_ends_the_loop_owner_once`、および現役の Normal/Fault cleanup 検査で照合する。
 
 ## 3. Integration gate
 
@@ -59,7 +53,6 @@ Gate steps:
 1. guard（matrix/docs/gate wiring）
 2. weak/drop parity replay（G-RC-1）
 3. strong-cycle observability replay
-4. explicit-drop / scope-end timing replay
 
 ## 4. Evidence command
 

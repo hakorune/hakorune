@@ -2,8 +2,6 @@ use super::builder::MirBuilder;
 use super::function::DynamicV2MetadataPairObservation;
 use super::function::MirModule;
 use super::optimizer::MirOptimizer;
-#[cfg(feature = "rc-insertion-minimal")]
-use super::passes::rc_insertion::insert_rc_instructions;
 use super::semantic_refresh::{
     refresh_and_validate_for_boundary, refresh_module_semantic_metadata, ContractRefreshBoundary,
 };
@@ -43,23 +41,6 @@ pub(crate) use normal_default_pipeline::{
 enum MirFinishScheduleV1 {
     Legacy,
     SelectedDynamic,
-}
-
-#[cfg(any(test, feature = "rc-insertion-minimal"))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LegacyRcInsertionScheduleV1 {
-    Skip,
-    Run,
-}
-
-#[cfg(any(test, feature = "rc-insertion-minimal"))]
-impl MirFinishScheduleV1 {
-    fn legacy_rc_insertion(self) -> LegacyRcInsertionScheduleV1 {
-        match self {
-            Self::Legacy => LegacyRcInsertionScheduleV1::Run,
-            Self::SelectedDynamic => LegacyRcInsertionScheduleV1::Skip,
-        }
-    }
 }
 
 /// Select the post-build schedule from the already-sealed module metadata.
@@ -242,18 +223,6 @@ impl MirCompiler {
         let verification_result = self.verifier.verify_module(&module);
         super::compile_timing::trace_stage("verify", stage_start.elapsed());
 
-        #[cfg(feature = "rc-insertion-minimal")]
-        match schedule.legacy_rc_insertion() {
-            LegacyRcInsertionScheduleV1::Skip => {}
-            LegacyRcInsertionScheduleV1::Run => {
-                // Phase 29y.1 legacy RC insertion. The current A+ and legacy
-                // routes retain their historical behavior. A selected
-                // Binding-SSA route is forbidden from entering this pass.
-                let stage_start = Instant::now();
-                let _rc_stats = insert_rc_instructions(&mut module);
-                super::compile_timing::trace_stage("rc_insert", stage_start.elapsed());
-            }
-        }
         let stage_start = Instant::now();
         refresh_module_semantic_metadata(&mut module)?;
         super::compile_timing::trace_stage("semantic_refresh", stage_start.elapsed());

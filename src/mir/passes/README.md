@@ -13,8 +13,7 @@ Current blockers:
   closure-body metadata
 - `cse.rs` and `dce.rs` still assume the main `crate::mir::*`
   surface and module layout
-- `rc_insertion.rs` / `rc_insertion_helpers.rs` still depend on AST, runtime,
-  and config/env seams
+
 The retired optional concat3 rewrite and VM barrier-elision passes are no longer extraction candidates.
 
 ## Read First

@@ -148,9 +148,8 @@ Phase 29y は docs-first が主目的だが、後続の実装フェーズへ迷�
   - `src/mir/passes/mod.rs`
   - `src/mir/mod.rs`（compiler pipeline に接続）
   - fixture: `apps/tests/phase29y_rc_insertion_entry_noop_min.hako`
-  - smoke: `tools/smokes/v2/profiles/integration/apps/phase29y_rc_insertion_entry_vm.sh`
+  - 旧 opt-in の RC 挿入と専用 smoke は DZ-3 で退役。
   - evidence:
-    - `bash tools/smokes/v2/profiles/integration/apps/phase29y_rc_insertion_entry_vm.sh` PASS
 - Task 2b: RC insertion minimal（overwrite release 1-case） ✅ done (2026-02-11)
   - fixture: `apps/tests/phase29y_rc_insertion_overwrite_release_min.hako`
   - smoke: `tools/smokes/v2/profiles/integration/apps/archive/phase29y_rc_insertion_overwrite_release_vm.sh`

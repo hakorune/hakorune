@@ -438,6 +438,85 @@ fn duplicate_destroy_is_rejected_as_use_after_consume() {
 }
 
 #[test]
+fn null_assignment_ends_the_previous_owner_once() {
+    let (mut function, abi) = function(&[MirOwnershipKindV1::Owned], 1);
+    let abi = OwnershipFunctionAbiV1::new(
+        abi.owner(),
+        vec![MirOwnershipKindV1::Owned],
+        FunctionResultOwnershipV1::None,
+    );
+    function
+        .get_block_mut(bb(0))
+        .unwrap()
+        .add_instruction(MirInstruction::Const {
+            dst: value(1),
+            value: ConstValue::Null,
+        });
+    ret(&mut function, 0, 1);
+    assert!(matches!(
+        verify_ownership_ssa_v1(&function, &abi),
+        Err(OwnershipSsaErrorV1::MissingDispositionAtExit { values, .. })
+            if values.as_ref() == [value(0)]
+    ));
+
+    let destroy = MirInstruction::DestroyOwned { value: value(0) };
+    function
+        .get_block_mut(bb(0))
+        .unwrap()
+        .add_instruction(destroy.clone());
+    assert!(verify_ownership_ssa_v1(&function, &abi).is_ok());
+
+    function
+        .get_block_mut(bb(0))
+        .unwrap()
+        .add_instruction(destroy);
+    assert!(matches!(
+        verify_ownership_ssa_v1(&function, &abi),
+        Err(OwnershipSsaErrorV1::OwnedUseAfterConsume { value: owned, .. })
+            if owned == value(0)
+    ));
+}
+
+#[test]
+fn break_edge_ends_the_loop_owner_once() {
+    let (mut function, abi) = function(&[MirOwnershipKindV1::Owned, MirOwnershipKindV1::None], 4);
+    let abi = OwnershipFunctionAbiV1::new(
+        abi.owner(),
+        vec![MirOwnershipKindV1::Owned, MirOwnershipKindV1::None],
+        FunctionResultOwnershipV1::None,
+    );
+    jump(&mut function, 0, 1);
+    branch(&mut function, 1, 1, 2, 3);
+    jump(&mut function, 2, 1);
+    function
+        .get_block_mut(bb(3))
+        .unwrap()
+        .set_terminator(MirInstruction::Return { value: None });
+    assert!(matches!(
+        verify_ownership_ssa_v1(&function, &abi),
+        Err(OwnershipSsaErrorV1::MissingDispositionAtExit { block, values })
+            if block == bb(3) && values.as_ref() == [value(0)]
+    ));
+
+    let destroy = MirInstruction::DestroyOwned { value: value(0) };
+    function
+        .get_block_mut(bb(3))
+        .unwrap()
+        .add_instruction(destroy.clone());
+    assert!(verify_ownership_ssa_v1(&function, &abi).is_ok());
+
+    function
+        .get_block_mut(bb(3))
+        .unwrap()
+        .add_instruction(destroy);
+    assert!(matches!(
+        verify_ownership_ssa_v1(&function, &abi),
+        Err(OwnershipSsaErrorV1::OwnedUseAfterConsume { block, value: owned })
+            if block == bb(3) && owned == value(0)
+    ));
+}
+
+#[test]
 fn canonical_edge_arguments_are_rejected() {
     let (mut function, abi) = function(&[MirOwnershipKindV1::Owned], 2);
     function

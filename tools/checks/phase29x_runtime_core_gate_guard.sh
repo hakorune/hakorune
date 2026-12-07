@@ -6,7 +6,6 @@ DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29x/29x-89-runtime-cor
 GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29x_runtime_core_gate_vm.sh"
 
 X59_GATE="tools/smokes/v2/profiles/integration/apps/phase29x_abi_borrowed_owned_conformance_vm.sh"
-X60_GATE="tools/smokes/v2/profiles/integration/apps/phase29x_rc_phase2_queue_lock_vm.sh"
 X61_GATE="tools/smokes/v2/profiles/integration/apps/phase29x_observability_drift_guard_vm.sh"
 
 cd "$ROOT_DIR"
@@ -35,7 +34,7 @@ if ! rg -q '^Decision: accepted$' "$DOC"; then
   exit 1
 fi
 
-for gate in "$X59_GATE" "$X60_GATE" "$X61_GATE"; do
+for gate in "$X59_GATE" "$X61_GATE"; do
   if [[ ! -x "$ROOT_DIR/$gate" ]]; then
     echo "[runtime-core-gate-guard] ERROR: dependency gate missing or not executable: $gate"
     exit 1

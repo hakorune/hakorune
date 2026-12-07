@@ -2,15 +2,6 @@
 
 use super::*;
 
-
-#[test]
-fn legacy_finish_schedule_keeps_legacy_rc() {
-    assert_eq!(
-        MirFinishScheduleV1::Legacy.legacy_rc_insertion(),
-        LegacyRcInsertionScheduleV1::Run
-    );
-}
-
 #[test]
 fn selected_dynamic_finish_schedule_skips_legacy_postseal_mutators() {
     let mut function = MirFunction::new(
@@ -40,10 +31,6 @@ fn selected_dynamic_finish_schedule_skips_legacy_postseal_mutators() {
     let schedule = super::finish_schedule_for_normal_module(&module)
         .expect("selected pair should select the closed schedule");
     assert_eq!(schedule, MirFinishScheduleV1::SelectedDynamic);
-    assert_eq!(
-        schedule.legacy_rc_insertion(),
-        LegacyRcInsertionScheduleV1::Skip
-    );
 }
 
 #[test]
