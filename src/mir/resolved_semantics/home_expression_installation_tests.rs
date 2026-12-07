@@ -413,6 +413,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         ("\"a\" < \"b\"", true, true),
         ("(\"a\" < \"b\") || (\"z\" > \"x\")", true, true),
         ("(1 == 1) && (2 < 3)", true, true),
+        ("(\"a\" + \"b\") == \"ab\"", true, true),
         ("false && obj.missing()", true, false),
         ("1 && true", true, false),
         ("true", false, false),
@@ -486,7 +487,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         "\"x\" == 1",
         "\"x\" < 1",
         "\"x\" == null",
-        "(\"a\" + \"b\") == \"ab\"",
+        "(\"a\" + \"b\") == obj",
     ] {
         let function = crate::tests::helpers::parser::parse_fixture_method(
             &format!(
