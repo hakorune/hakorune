@@ -35,7 +35,7 @@ class InspectScopeDumpTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "i64",
                                 "selected_route": "hako.typed_object.slot_load_i64",
-                                "selected_bridge_symbol": "hako.object.exact_slot_get_i64_hii",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
                             }
                         ],
                         "array_text_residence_sessions": [

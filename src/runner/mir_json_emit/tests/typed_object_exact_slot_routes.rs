@@ -104,7 +104,7 @@ fn build_mir_json_root_emits_typed_object_exact_slot_route_decisions() {
     );
     assert_eq!(
         get_decision["selected_bridge_symbol"],
-        "hako.object.exact_slot_get_u64_hii"
+        "nyash.object.exact_slot_get_u64_hii"
     );
     assert_eq!(get_decision["selected_slot"], 0);
     assert_eq!(get_decision["selected_storage"], "u64");
@@ -136,7 +136,7 @@ fn build_mir_json_root_emits_typed_object_exact_slot_route_decisions() {
     );
     assert_eq!(
         set_decision["selected_bridge_symbol"],
-        "hako.object.exact_slot_set_i64_hii"
+        "nyash.object.exact_slot_set_i64_hii"
     );
     assert_eq!(set_decision["selected_slot"], 1);
     assert_eq!(set_decision["selected_storage"], "i64");

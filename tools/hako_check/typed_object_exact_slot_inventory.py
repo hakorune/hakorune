@@ -59,17 +59,17 @@ def _sorted_join(values: set[str]) -> str:
 
 def typed_object_exact_bridge_symbol(semantic_op: str, storage: str) -> str:
     if semantic_op == "FieldGet" and storage in SIGNED_STORAGE_FAMILIES:
-        return "hako.object.exact_slot_get_i64_hii"
+        return "nyash.object.exact_slot_get_i64_hii"
     if semantic_op == "FieldSet" and storage in SIGNED_STORAGE_FAMILIES:
-        return "hako.object.exact_slot_set_i64_hii"
+        return "nyash.object.exact_slot_set_i64_hii"
     if semantic_op == "FieldGet" and storage in UNSIGNED_STORAGE_FAMILIES:
-        return "hako.object.exact_slot_get_u64_hii"
+        return "nyash.object.exact_slot_get_u64_hii"
     if semantic_op == "FieldSet" and storage in UNSIGNED_STORAGE_FAMILIES:
-        return "hako.object.exact_slot_set_u64_hiu"
+        return "nyash.object.exact_slot_set_u64_hiu"
     if semantic_op == "FieldGet" and storage in HANDLE_STORAGE_FAMILY:
-        return "hako.object.exact_slot_get_handle_hii"
+        return "nyash.object.exact_slot_get_handle_hii"
     if semantic_op == "FieldSet" and storage in HANDLE_STORAGE_FAMILY:
-        return "hako.object.exact_slot_set_handle_hii"
+        return "nyash.object.exact_slot_set_handle_hii"
     return "none"
 
 
@@ -169,22 +169,22 @@ def typed_object_exact_slot_inventory(mir: dict[str, Any]) -> dict[str, int | st
         exact_slot_eligible_count = exact_eligible_count
         exact_bridge_symbols = _sorted_join(
             {
-                "hako.object.exact_slot_get_i64_hii"
+                "nyash.object.exact_slot_get_i64_hii"
                 if signed_count
                 else "",
-                "hako.object.exact_slot_set_i64_hii"
+                "nyash.object.exact_slot_set_i64_hii"
                 if signed_count
                 else "",
-                "hako.object.exact_slot_get_u64_hii"
+                "nyash.object.exact_slot_get_u64_hii"
                 if unsigned_count
                 else "",
-                "hako.object.exact_slot_set_u64_hiu"
+                "nyash.object.exact_slot_set_u64_hiu"
                 if unsigned_count
                 else "",
-                "hako.object.exact_slot_get_handle_hii"
+                "nyash.object.exact_slot_get_handle_hii"
                 if handle_count
                 else "",
-                "hako.object.exact_slot_set_handle_hii"
+                "nyash.object.exact_slot_set_handle_hii"
                 if handle_count
                 else "",
             }

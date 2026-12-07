@@ -220,7 +220,7 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
     );
     assert_eq!(
         get_decision.selected_bridge_symbol,
-        Some("hako.object.exact_slot_get_u64_hii")
+        Some("nyash.object.exact_slot_get_u64_hii")
     );
     assert_eq!(get_decision.selected_slot, Some(0));
     assert_eq!(get_decision.selected_storage, Some("u64"));
@@ -246,7 +246,7 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
     );
     assert_eq!(
         set_decision.selected_bridge_symbol,
-        Some("hako.object.exact_slot_set_i64_hii")
+        Some("nyash.object.exact_slot_set_i64_hii")
     );
     assert_eq!(set_decision.selected_slot, Some(1));
     assert_eq!(set_decision.selected_storage, Some("i64"));

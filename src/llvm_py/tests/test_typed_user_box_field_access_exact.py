@@ -269,7 +269,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
         )
 
         ir_txt = str(mod)
-        self.assertIn('call i64 @"hako.object.exact_slot_get_u64_hii"', ir_txt, msg=ir_txt)
+        self.assertIn('call i64 @"nyash.object.exact_slot_get_u64_hii"', ir_txt, msg=ir_txt)
         self.assertIn("i64 0", ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.get_i64_field_h", ir_txt, msg=ir_txt)
         self.assertEqual(resolver.value_types[2], "i64")
@@ -297,7 +297,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
         )
 
         ir_txt = str(mod)
-        self.assertIn('call i64 @"hako.object.exact_slot_get_i64_hii"', ir_txt, msg=ir_txt)
+        self.assertIn('call i64 @"nyash.object.exact_slot_get_i64_hii"', ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.get_i64_field_h", ir_txt, msg=ir_txt)
         self.assertEqual(resolver.value_types[2], "i64")
 
@@ -328,7 +328,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
         )
 
         ir_txt = str(mod)
-        self.assertIn('call i64 @"hako.object.exact_slot_set_u64_hiu"', ir_txt, msg=ir_txt)
+        self.assertIn('call i64 @"nyash.object.exact_slot_set_u64_hiu"', ir_txt, msg=ir_txt)
         self.assertIn("unreachable", ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.set_i64_field_h", ir_txt, msg=ir_txt)
 
@@ -359,7 +359,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
         )
 
         ir_txt = str(mod)
-        self.assertIn('call i64 @"hako.object.exact_slot_set_i64_hii"', ir_txt, msg=ir_txt)
+        self.assertIn('call i64 @"nyash.object.exact_slot_set_i64_hii"', ir_txt, msg=ir_txt)
         self.assertIn("unreachable", ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.set_i64_field_h", ir_txt, msg=ir_txt)
 
@@ -450,6 +450,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
 
         ir_txt = str(mod)
         self.assertIn("typed_object_native_direct_payload_load", ir_txt, msg=ir_txt)
+        self.assertNotIn("nyash.object.exact_slot_get_i64_hii", ir_txt, msg=ir_txt)
         self.assertNotIn("hako.object.exact_slot_get_i64_hii", ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.get_i64_field_h", ir_txt, msg=ir_txt)
         self.assertEqual(resolver.value_types[2], "i64")
@@ -492,6 +493,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
         ir_txt = str(mod)
         self.assertIn("direct_slot_payload_ptr", ir_txt, msg=ir_txt)
         self.assertIn("store i64 7", ir_txt, msg=ir_txt)
+        self.assertNotIn("nyash.object.exact_slot_set_i64_hii", ir_txt, msg=ir_txt)
         self.assertNotIn("hako.object.exact_slot_set_i64_hii", ir_txt, msg=ir_txt)
         self.assertNotIn("nyash.instance.set_i64_field_h", ir_txt, msg=ir_txt)
         self.assertNotIn("unreachable", ir_txt, msg=ir_txt)
@@ -621,7 +623,7 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
             )
 
             ir_txt = str(mod)
-            self.assertIn('call i64 @"hako.object.exact_slot_get_u64_hii"', ir_txt, msg=ir_txt)
+            self.assertIn('call i64 @"nyash.object.exact_slot_get_u64_hii"', ir_txt, msg=ir_txt)
             self.assertNotIn("direct_slot_payload_ptr", ir_txt, msg=ir_txt)
 
         self._with_env("HAKO_TYPED_OBJECT_STORE", "direct_slot_exact", run)

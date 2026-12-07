@@ -29,12 +29,12 @@ from utils.resolver_helpers import mark_as_handle
 
 _SAFE_TYPED_FIELD_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueError)
 
-_EXACT_SLOT_GET_I64 = "hako.object.exact_slot_get_i64_hii"
-_EXACT_SLOT_SET_I64 = "hako.object.exact_slot_set_i64_hii"
-_EXACT_SLOT_GET_U64 = "hako.object.exact_slot_get_u64_hii"
-_EXACT_SLOT_SET_U64 = "hako.object.exact_slot_set_u64_hiu"
-_EXACT_SLOT_GET_HANDLE = "hako.object.exact_slot_get_handle_hii"
-_EXACT_SLOT_SET_HANDLE = "hako.object.exact_slot_set_handle_hii"
+_EXACT_SLOT_GET_I64 = "nyash.object.exact_slot_get_i64_hii"
+_EXACT_SLOT_SET_I64 = "nyash.object.exact_slot_set_i64_hii"
+_EXACT_SLOT_GET_U64 = "nyash.object.exact_slot_get_u64_hii"
+_EXACT_SLOT_SET_U64 = "nyash.object.exact_slot_set_u64_hiu"
+_EXACT_SLOT_GET_HANDLE = "nyash.object.exact_slot_get_handle_hii"
+_EXACT_SLOT_SET_HANDLE = "nyash.object.exact_slot_set_handle_hii"
 _TYPED_OBJECT_EXACT_SLOT_SOURCE_PLAN = "TypedObjectExactSlotRoute"
 _TYPED_OBJECT_EXACT_SLOT_LOWERING_FORM = "exact_helper_bridge"
 

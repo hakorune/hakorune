@@ -259,7 +259,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         )
         self.assertEqual(
             inventory["typed_object_exact_bridge_symbols"],
-            "hako.object.exact_slot_get_handle_hii,hako.object.exact_slot_get_i64_hii,hako.object.exact_slot_set_u64_hiu",
+            "nyash.object.exact_slot_get_handle_hii,nyash.object.exact_slot_get_i64_hii,nyash.object.exact_slot_set_u64_hiu",
         )
 
     def test_typed_object_exact_route_sample_rows_infer_bridge_symbol(self) -> None:
@@ -288,7 +288,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                 ),
                 (
                     "typed_object_exact_route_0_selected_bridge_symbol",
-                    "hako.object.exact_slot_get_i64_hii",
+                    "nyash.object.exact_slot_get_i64_hii",
                 ),
             ],
         )
@@ -329,11 +329,11 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
     def test_typed_object_exact_bridge_symbol_helper(self) -> None:
         self.assertEqual(
             typed_object_exact_bridge_symbol("FieldGet", "i64"),
-            "hako.object.exact_slot_get_i64_hii",
+            "nyash.object.exact_slot_get_i64_hii",
         )
         self.assertEqual(
             typed_object_exact_bridge_symbol("FieldSet", "u64"),
-            "hako.object.exact_slot_set_u64_hiu",
+            "nyash.object.exact_slot_set_u64_hiu",
         )
 
     def test_typed_object_exact_slot_nativedirect_readiness_inventory_reports_direct_state(self) -> None:
@@ -656,7 +656,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         self.assertEqual(row_map["typed_object_exact_lowering_forms"], "exact_helper_bridge")
         self.assertEqual(
             row_map["typed_object_exact_bridge_symbols"],
-            "hako.object.exact_slot_get_i64_hii,hako.object.exact_slot_set_u64_hiu",
+            "nyash.object.exact_slot_get_i64_hii,nyash.object.exact_slot_set_u64_hiu",
         )
         self.assertEqual(row_map["typed_object_exact_route_sample_count"], "2")
         self.assertEqual(
@@ -669,7 +669,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         )
         self.assertEqual(
             row_map["typed_object_exact_route_0_selected_bridge_symbol"],
-            "hako.object.exact_slot_get_i64_hii",
+            "nyash.object.exact_slot_get_i64_hii",
         )
 
     def test_state_explain_emits_route_decision_exact_slot_rows(self) -> None:
@@ -684,7 +684,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "i64",
                                 "selected_route": "hako.typed_object.slot_load_i64",
-                                "selected_bridge_symbol": "hako.object.exact_slot_get_i64_hii",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
                             }
                         ]
                     }
@@ -728,7 +728,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
             self.assertIn("typed_object_exact_route_decision_count=1", text)
             self.assertIn("typed_object_exact_lowering_forms=exact_helper_bridge", text)
             self.assertIn(
-                "typed_object_exact_bridge_symbols=hako.object.exact_slot_get_i64_hii",
+                "typed_object_exact_bridge_symbols=nyash.object.exact_slot_get_i64_hii",
                 text,
             )
             self.assertIn(
@@ -740,7 +740,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                 text,
             )
             self.assertIn(
-                "typed_object_exact_route_0_selected_bridge_symbol=hako.object.exact_slot_get_i64_hii",
+                "typed_object_exact_route_0_selected_bridge_symbol=nyash.object.exact_slot_get_i64_hii",
                 text,
             )
             self.assertIn("typed_object_exact_route_sample_count=1", text)
