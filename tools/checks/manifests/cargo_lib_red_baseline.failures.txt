@@ -64,5 +64,4 @@ tests::mir::mir_corebox_router_unified::map::map_value_get_mixed_value_results_s
 tests::mir::mir_guard_let_enummatch::direct_mir_guard_let_result_ok_lowers_enum_match_shape
 tests::mir::mir_inline_plan::mir_optimizer_consumes_verified_profile_allocator_fast_required_inline
 tests::mir::mir_unified_members_property_read::once_property_read_uses_once_getter
-tests::mir::mir_unified_members_property_read::property_read_on_newbox_reuses_lowered_receiver
 tests::mir::mir_user_box_method_determinism::tests::counter_step_chain_persists_receiver_box_type_metadata
