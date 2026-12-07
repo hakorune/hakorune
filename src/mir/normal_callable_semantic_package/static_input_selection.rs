@@ -33,6 +33,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         source: &PreparedBorrowedFormalIngressV1,
         contract: &OwnedCallableParameterContractDeclarationV1,
+        note_missing_read: &mut impl FnMut(BindingRefV1, &SourceExprSiteV1),
     ) -> Result<Option<(Option<Rc<super::borrowed_formal_uses::OriginalFormalUseSourceV1>>,
         Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]>)>, String> {
         // Transport-owned formals already keep their original use proof in the entry
@@ -40,26 +41,14 @@ impl OrdinaryNewClaimLedgerV1 {
         if source.uses_checked_forward_inputs_v1(contract.owner) {
             return Ok(Some((None, Box::new([]))));
         }
-        Ok(self.checked_static_input_uses_v1(contract)?
-            .zip(self.static_input_domains_v1(source, contract)))
-    }
-
-    /// The original formal-use proof of a static input cohort: `Some(None)` only when
-    /// every formal is an i64 actual (K21); any other formal needs the same proof as before;
-    /// `None` while the proof is pending.
-    pub(super) fn checked_static_input_uses_v1(
-        &self,
-        contract: &OwnedCallableParameterContractDeclarationV1,
-    ) -> Result<Option<Option<Rc<super::borrowed_formal_uses::OriginalFormalUseSourceV1>>>, String>
-    {
-        if contract
-            .parameters
-            .iter()
-            .all(|formal| formal.kind.is_i64_actual_v1())
-        {
-            return Ok(Some(None));
-        }
-        Ok(self.checked_input_use_source_v1(contract)?.map(Some))
+        // Exact i64 formals do not use a borrowed entry. Other formals
+        // owe coverage of the original reads before we close their domains.
+        let uses = if contract.parameters.iter().all(|formal| formal.kind.is_i64_actual_v1()) {
+            Some(None)
+        } else {
+            self.checked_input_use_noting_missing_read_v1(contract, note_missing_read)?.map(Some)
+        };
+        Ok(uses.zip(self.static_input_domains_v1(source, contract)))
     }
 
     fn observed_static_result_v1(

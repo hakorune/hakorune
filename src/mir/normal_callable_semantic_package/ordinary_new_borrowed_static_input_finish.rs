@@ -169,24 +169,29 @@ impl OrdinaryNewClaimLedgerV1 {
         for owner in owners {
             let contract = static_input_contract_v1(contracts, owner)?;
             let incoming = source.static_input_rows_v1(owner)?;
+            let mut missing_read = None;
+            let prepared = self.prepare_static_expression_input_owner_v1(
+                source, selected, contract, signatures, results, &incoming, &mut missing_read,
+            )?;
             if !source.uses_checked_forward_inputs_v1(owner) {
-                // Preserve original route membership even while Completion is
-                // pending. Demand must not retry a generic Static writer.
-                let sites: Vec<_> = incoming
-                    .iter()
-                    .filter(|call| {
-                        self.local_call_for_owner(call.call.owner(), call.call.site())
-                            .is_some()
-                    })
-                    .map(|call| call.call.clone())
-                    .collect();
+                // Reserve only the original local sites. A source refusal is
+                // retained beside its reservation until this exact site is demanded.
+                let mut sites = Vec::new();
+                for row in &incoming {
+                    if self.local_call_for_owner(row.call.owner(), row.call.site()).is_none() {
+                        continue;
+                    }
+                    let refusal = if let Some((formal, read_site)) = &missing_read {
+                        self.static_missing_qualified_source_v1(source, row, *formal, read_site)?
+                    } else {
+                        None
+                    };
+                    sites.push((row.call.clone(), refusal));
+                }
                 if let Some(Ok(crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceSelectionV1::Pending(selected))) = self.borrowed_static_source_sites.as_mut() {
                     selected.extend(sites);
                 }
             }
-            let prepared = self.prepare_static_expression_input_owner_v1(
-                source, selected, contract, signatures, results, &incoming,
-            )?;
             match prepared {
                 TypedInputClosureV1::Pending => {}
                 TypedInputClosureV1::Refused(issue) => {
@@ -212,6 +217,40 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    fn static_missing_qualified_source_v1(
+        &self,
+        source: &PreparedBorrowedFormalIngressV1,
+        row: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+        formal: BindingRefV1,
+        read_site: &SourceExprSiteV1,
+    ) -> Result<Option<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceRefusalV1>, String> {
+        let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) = &row.source else {
+            return Ok(None);
+        };
+        if !original.is_current_owner_i64_source_v1()
+            || source.is_scalar_only_static_input_v1(original.callee_owner())
+        {
+            return Ok(None);
+        }
+        let required = original.source_result().required_i64_arguments().unwrap_or_default();
+        let Some(parameter) = original.parameters().iter().find(|parameter| {
+            parameter.binding == formal && required.contains(&parameter.ordinal)
+        }) else {
+            return Ok(None);
+        };
+        let Some(actual_site) = original.argument_sites().get(parameter.ordinal as usize) else {
+            return Err(freeze("static-input/original-target"));
+        };
+        Ok(original.require_qualified_scalar_source_v1().err().map(|issue| {
+            crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceRefusalV1 {
+                issue,
+                ordinal: parameter.ordinal,
+                actual_site: actual_site.clone(),
+                read_site: read_site.clone(),
+            }
+        }))
+    }
+
     fn prepare_static_expression_input_owner_v1(
         &self,
         source: &PreparedBorrowedFormalIngressV1,
@@ -220,6 +259,7 @@ impl OrdinaryNewClaimLedgerV1 {
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
         results: &VerifiedCallableResultContractCohortV1,
         incoming: &[super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1],
+        missing_read: &mut Option<(BindingRefV1, SourceExprSiteV1)>,
     ) -> Result<TypedInputClosureV1, String> {
         let owner = contract.owner;
         let debug_pending = |reason: &str| {
@@ -266,7 +306,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             completion
         };
-        let Some((uses, domains)) = self.static_input_source_evidence_v1(source, contract)? else {
+        let Some((uses, domains)) = self.static_input_source_evidence_v1(source, contract, &mut |formal, site| {
+            *missing_read = Some((formal, site.clone()));
+        })? else {
             debug_pending("source-evidence");
             return Ok(TypedInputClosureV1::Pending);
         };

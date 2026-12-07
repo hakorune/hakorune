@@ -3,20 +3,21 @@ use super::*;
 
 use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1;
 
-pub(super) fn checked_join_argument_v1(
+/// Use the integer read already established for this actual in the source walk.
+pub(super) fn original_i64_actual_read_v1<'a>(
     transport: Option<&[StaticArgumentTransportV1]>,
     candidate: &BorrowedCallActualCandidateV1,
-    read: Option<&CurrentScalarReadV1>,
-) -> bool {
-    transport.and_then(|rows| rows.get(candidate.ordinal as usize))
-        == Some(&StaticArgumentTransportV1::I64)
-        && read.is_some_and(|read| {
-            read.has_checked_integer_join()
-                && read.read() == &candidate.site
-                && matches!(candidate.value,
-                    BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
-                        if binding == read.binding())
-        })
+    read: Option<&'a CurrentScalarReadV1>,
+) -> Option<&'a CurrentScalarReadV1> {
+    read.filter(|read| {
+        transport.and_then(|rows| rows.get(candidate.ordinal as usize))
+            == Some(&StaticArgumentTransportV1::I64)
+            && read.kind() == SourceScalarKind::Integer
+            && read.read() == &candidate.site
+            && matches!(candidate.value,
+                BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
+                    if binding == read.binding())
+    })
 }
 
 /// Select the evaluator's I64 result requirement from the original formal or
@@ -28,7 +29,7 @@ pub(super) fn argument_expression_requires_i64_v1(
     formal: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1,
     candidate: &BorrowedCallActualCandidateV1,
     plan: &ExpressionSourcePlanV1,
-    checked_join: bool,
+    proven_i64_actual: bool,
 ) -> bool {
     use crate::mir::resolved_semantics::ResolvedLexicalRefV1;
     use crate::mir::resolved_value_profile::{
@@ -49,7 +50,7 @@ pub(super) fn argument_expression_requires_i64_v1(
     {
         return false;
     }
-    checked_join || prepared.source_value_sum_v1(formal.binding).is_some_and(|sum| sum.signed_only())
+    proven_i64_actual || prepared.source_value_sum_v1(formal.binding).is_some_and(|sum| sum.signed_only())
         || project_expression_class_v1(plan, |index| {
             let node = &plan.nodes()[index];
             let Node::Reference(ResolvedLexicalRefV1::Local(binding)) = node.source() else {
@@ -452,8 +453,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     {
         return lend_argument_expression_source_v1(prepared, pending, contracts, site, ordinal);
     }
-    let checked_join = checked_join_argument_v1(identity.transport, candidate, read);
-    let i64_result = argument_expression_requires_i64_v1(prepared, formal, candidate, plan, checked_join);
+    let result = static_argument_loan_result_v1(
+        prepared, identity.transport, candidate, formal, plan, read,
+    )?;
+    let i64_result = matches!(result, ArgumentExpressionResultV1::I64(_));
     if i64_result {
         let eligible = match crate::mir::resolved_semantics::home_new_prefix::borrowed_actual_source_atom_v1(input, arg.site()) {
             Some(BorrowedCallActualValueV1::Expression) => true,

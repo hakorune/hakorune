@@ -356,7 +356,7 @@ fn main_terminal_packet_denies_restored_source_only_actual() {
         .unwrap()
         .is_none());
     use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceSelectionV1;
-    ledger.borrowed_static_source_sites = Some(Ok(StaticLocalSourceSelectionV1::Pending(
+    ledger.borrowed_static_source_sites = Some(Ok(StaticLocalSourceSelectionV1::pending(
         [original.call_site().clone()].into(),
     )));
     ledger.seal_static_local_sources_v1();

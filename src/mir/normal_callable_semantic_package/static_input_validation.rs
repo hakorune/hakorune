@@ -305,7 +305,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("static-input/completion-missing"))?
             .as_ref()
             .map_err(|error| format!("{}: {error:?}", freeze("static-input/callee-completion")))?;
-        let (uses, domains) = self.static_input_source_evidence_v1(source, contract)?
+        let (uses, domains) = self.static_input_source_evidence_v1(source, contract, &mut |_, _| {})?
             .ok_or_else(|| freeze("static-input/source-uses-unfinished"))?;
         let mut seen = std::collections::BTreeSet::new();
         let mut found = None;

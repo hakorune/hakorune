@@ -41,7 +41,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         if let Some(Ok(StaticLocalSourceSelectionV1::Pending(selected))) = self.borrowed_static_source_sites.as_mut() {
-            selected.extend(sites);
+            for site in sites {
+                selected.entry(site).or_insert(None);
+            }
         }
         Ok(())
     }
@@ -53,7 +55,21 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(Ok(StaticLocalSourceSelectionV1::Pending(sites))) = self.borrowed_static_source_sites.as_ref() else {
             return;
         };
-        let sealed = sites.iter().map(|site| (site.clone(), self.check_static_local_source_v1(site))).collect();
+        let sealed = sites.iter().map(|(site, refusal)| {
+            let result = match refusal {
+                Some(refusal) => {
+                    if crate::config::env::builder_debug_enabled() {
+                        eprintln!(
+                            "[static-input/source-refusal] call={site:?} ordinal={} actual={:?} entry-read={:?}",
+                            refusal.ordinal, refusal.actual_site, refusal.read_site
+                        );
+                    }
+                    Err(refusal.issue.clone())
+                }
+                None => self.check_static_local_source_v1(site),
+            };
+            (site.clone(), result)
+        }).collect();
         self.borrowed_static_source_sites = Some(Ok(StaticLocalSourceSelectionV1::Sealed { sites: sealed, root_routes: BTreeMap::new() }));
     }
 
@@ -67,7 +83,7 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(Ok(StaticLocalSourceSelectionV1::Sealed { sites, .. })) => {
                 sites.get(site).cloned().unwrap_or(Ok(None))
             }
-            Some(Ok(StaticLocalSourceSelectionV1::Pending(sites))) if !sites.contains(site) => Ok(None),
+            Some(Ok(StaticLocalSourceSelectionV1::Pending(sites))) if !sites.contains_key(site) => Ok(None),
             Some(Ok(StaticLocalSourceSelectionV1::Pending(_))) => Err(freeze("borrowed-static/local-route-not-sealed")),
         }
     }
