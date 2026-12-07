@@ -365,39 +365,9 @@ Hint(cold)     -> request=none, hotness=cold
 `verified=false` and `fallback=keep_call` are part of the preservation
 contract. Backends must not treat this row as a mandate.
 
-M11c-soft-leaf live transform:
-
-```text
-Hint(inline) / request=prefer
--> same-module Callee::Global(name)
--> callee has one entry block, no PHI/control, no nested Call
--> callee body size <= 8 supported pure instructions
--> MIR optimizer expands the body at the callsite
--> unsupported shapes keep the original call
-```
-
-The supported first-row body vocabulary is intentionally narrow:
-
-```text
-Const
-UnaryOp
-BinOp
-Compare
-StaticDataLoad
-Copy
-Select
-TypeOp
-Return
-```
-
-Unannotated functions are not automatically inlined by this live-narrow row.
-Default automatic leaf planning is an accepted C-speed target with production
-activation 0; it must consume exact callsite facts and a bounded cost model,
-not silently treat every small function as `prefer`.
-
-`Hint(noinline)` / `request=avoid` wins over any soft inline attempt. This row
-does not add required-inline semantics and does not make backends read
-`inline_plans`.
+M11c-soft-leaf was retired with the legacy Call carrier. The MIR optimizer
+keeps advisory inline plans and keeps the original call. Required inline
+verification still uses the leaf shape check.
 
 M11c-required-vocab live schema:
 
@@ -564,8 +534,7 @@ M11c-preserve:
   Live-narrow. No backend use.
 
 M11c-soft-leaf:
-  best-effort same-module leaf MIR inline.
-  Live-narrow. Failed inline keeps the call.
+  Retired. The optimizer preserves the inline plan metadata and the original call.
 
 M10c-pre:
   pointer/handle return proof vocabulary.

@@ -5,7 +5,6 @@
 pub mod callsite_canonicalize;
 pub mod cse;
 pub mod dce;
-pub mod inline_soft_leaf;
 pub mod memory_effect;
 pub mod method_id_inject;
 pub mod placement_effect_transform;

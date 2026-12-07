@@ -81,7 +81,7 @@ impl MirOptimizer {
         self.run_canonical_simplification(module, &mut stats, roots);
         self.run_memory_cleanup_wave(module, &mut stats, roots);
         self.run_placement_effect_post(module, &mut stats);
-        self.run_late_call_and_inline(module, &mut stats);
+        crate::mir::rune_plan_refresh::refresh_module_rune_plans(module);
         self.run_optional_and_diagnostics(module, &mut stats);
 
         stats
@@ -148,15 +148,6 @@ impl MirOptimizer {
             crate::mir::passes::placement_effect_transform::apply_post_dce_transforms(module);
         if placement_effect_reruns > 0 {
             stats.intrinsic_optimizations += placement_effect_reruns;
-        }
-    }
-
-    fn run_late_call_and_inline(&mut self, module: &mut MirModule, stats: &mut OptimizationStats) {
-        // Inline consumes refreshed MIR InlinePlan metadata only.
-        crate::mir::rune_plan_refresh::refresh_module_rune_plans(module);
-        let inline_soft_leaf = crate::mir::passes::inline_soft_leaf::apply(module);
-        if inline_soft_leaf > 0 {
-            stats.intrinsic_optimizations += inline_soft_leaf;
         }
     }
 

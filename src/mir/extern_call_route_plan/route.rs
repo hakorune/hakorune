@@ -1,9 +1,10 @@
-use super::super::{BasicBlockId, Callee, MirFunction, MirInstruction, MirType, ValueId};
-use super::route_spec::{
-    classify_extern_call_route, is_hostbridge_extern_invoke_symbol, ExternCallRouteKind,
-};
+use super::super::{BasicBlockId, MirFunction, ValueId};
+use super::route_spec::ExternCallRouteKind;
+
+#[cfg(test)]
+use super::super::MirType;
+#[cfg(test)]
 use crate::mir::route_value_type_publication::route_return_shape_value_type;
-use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExternCallRouteSite {
@@ -155,33 +156,10 @@ impl ExternCallRoute {
 }
 
 pub(super) fn refresh_function_extern_call_routes(function: &mut MirFunction) {
-    let mut routes = Vec::new();
-    let used_values = function
-        .blocks
-        .values()
-        .flat_map(|block| {
-            block
-                .instructions
-                .iter()
-                .chain(block.terminator.iter())
-                .flat_map(|instruction| instruction.used_values())
-        })
-        .collect::<BTreeSet<_>>();
-    let block_ids = function.block_ids();
-
-    for block_id in block_ids {
-        let Some(block) = function.blocks.get_mut(&block_id) else {
-            continue;
-        };
-        for (instruction_index, instruction) in block.instructions.iter_mut().enumerate() {
-            continue;
-        }
-    }
-
-    function.metadata.extern_call_routes = routes;
-    publish_extern_call_route_result_value_types(function);
+    function.metadata.extern_call_routes.clear();
 }
 
+#[cfg(test)]
 fn publish_extern_call_route_result_value_types(function: &mut MirFunction) -> bool {
     let facts = function
         .metadata
@@ -202,6 +180,7 @@ fn publish_extern_call_route_result_value_types(function: &mut MirFunction) -> b
     changed
 }
 
+#[cfg(test)]
 fn publish_value_type(function: &mut MirFunction, value: ValueId, ty: MirType) -> bool {
     match function.metadata.value_types.get(&value) {
         Some(existing) if existing == &ty => false,
@@ -215,9 +194,11 @@ fn publish_value_type(function: &mut MirFunction, value: ValueId, ty: MirType) -
 
 #[cfg(test)]
 mod tests {
+    use super::super::route_spec::classify_extern_call_route;
     use super::*;
     use crate::mir::{
-        BasicBlock, ConstValue, EffectMask, FunctionSignature, MirInstruction, MirModule, MirType,
+        BasicBlock, Callee, ConstValue, EffectMask, FunctionSignature, MirInstruction, MirModule,
+        MirType,
     };
 
     fn function_with_extern_call(

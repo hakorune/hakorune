@@ -111,14 +111,3 @@ pub(super) fn match_generic_set_route(
     }
     return None;
 }
-
-pub(super) fn match_generic_delete_route(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    field_handle_origins: &FieldHandleOriginMap,
-    block: BasicBlockId,
-    instruction_index: usize,
-    inst: &MirInstruction,
-) -> Option<GenericMethodRoute> {
-    return None;
-}
