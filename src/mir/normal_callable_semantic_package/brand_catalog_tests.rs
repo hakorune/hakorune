@@ -244,7 +244,7 @@ fn ordinary_new_claim_keeps_source_construction_plan_and_override_dependency() {
         // append source (stronger than a descriptive package that lends no Integer).
         let error = issue_with_brand_catalog(&sentinel.replace("holder.items = items", replacement))
             .expect_err("unproved Array source is refused");
-        let reason = if replacement == "items.push(1) holder.items = items" { "CandidateSource" } else { "HolderEscape" };
+        let reason = if replacement == "items.push(1) holder.items = items" { "ValueSourceMissing" } else { "HolderEscape" };
         assert!(
             format!("{error:?}").contains(&format!("[array-holder/append-source]: {reason}")),
             "alias/mutation/reuse or Array payload cannot lend Integer: {replacement}: {error:?}"
