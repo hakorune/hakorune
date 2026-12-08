@@ -47813,14 +47813,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runner/runner_facade.hako",
-      "sha256": "c00b88379e20e5163dd3a667c25efb4b3d073740fa72f2132818dae07d40ddf5",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/stage1_cli.hako",
       "sha256": "1effe7b2d1be53aa5cadd44b265fe373d63315b2f2ec580398fc42bbedbf7b7b",
       "groups": [
