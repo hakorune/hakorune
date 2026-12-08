@@ -43873,16 +43873,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/emit/mir_emitter_box.hako",
-      "sha256": "0527cbb07783ac4f8a7da78c660504641fe8f6604a1f641a1e90fe6b732fb62f",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/entry/body_extraction_box.hako",
       "sha256": "f0cf6a21f41df1f07cc95d85e9505af7f9cee7894eb93002a1698163b2ca1805",
       "groups": [
