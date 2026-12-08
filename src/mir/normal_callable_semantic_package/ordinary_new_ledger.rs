@@ -295,6 +295,8 @@ impl OrdinaryNewClaimLedgerV1 {
             original_parameter_contracts,
             original_instance_input_issuance: std::cell::OnceCell::new(),
             array_holder_lifecycles: RefCell::new(BTreeMap::new()),
+            external_home_ends: Default::default(),
+            external_call_emissions: Default::default(),
             local_commits: RefCell::new(BTreeMap::new()),
             root_validation: RefCell::new(local_commit::RootNewValidation::Unregistered),
             main_arguments: RefCell::new(None),

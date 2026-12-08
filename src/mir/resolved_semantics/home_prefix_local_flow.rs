@@ -225,6 +225,7 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     lexical_ends: std::rc::Rc<std::cell::RefCell<LexicalBodyEndsV1>>,
     branch_text_ends: std::rc::Rc<std::cell::RefCell<BranchTextEndsV1>>,
     pub(super) tail_text_retirement: Option<lexical_scope_end::TailTextRetirementV1>,
+    pub(super) plugin_calls: std::rc::Rc<std::cell::RefCell<super::PluginHomeCallsV1>>,
     named_arrays:
         std::rc::Rc<std::cell::RefCell<Vec<super::named_array::NamedArrayHomeObservationV1>>>,
     input: ResolvedFunctionLoweringInputV1<'source>,
@@ -281,6 +282,7 @@ impl<'source> PrefixLocalFlow<'source> {
             opaque_formals: Default::default(),
             source_loop: None,
             named_arrays: Default::default(),
+            plugin_calls: Default::default(),
             lexical_ends: Default::default(),
             branch_text_ends: Default::default(),
             tail_text_retirement: None,

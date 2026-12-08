@@ -75,7 +75,9 @@ fn source_home_end_plans_v1(
     let mut result = Vec::new();
     let mut available = true;
     for binding in homes {
-        let plans = if let Some(plans) = ledger.take_entry_home_end_plan_v1(binding)? {
+        let plans = if let Some((subject, end)) = ledger.installed_external_home_end_v1(binding) {
+            vec![(super::RootHomeReleaseSubjectV1::Binding(subject), end.into())]
+        } else if let Some(plans) = ledger.take_entry_home_end_plan_v1(binding)? {
             plans
                 .into_iter()
                 .map(|(subject, op)| (subject, op.into()))
@@ -588,6 +590,9 @@ impl super::OrdinaryNewClaimLedgerV1 {
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
+        if self.installed_external_home_end_v1(home).is_some() {
+            return Ok(true);
+        }
         match self.take_entry_home_end_plan_v1(home)? {
             Some(_) => Ok(true),
             None => Ok(super::installed_source_home(rows, home).is_ok()),

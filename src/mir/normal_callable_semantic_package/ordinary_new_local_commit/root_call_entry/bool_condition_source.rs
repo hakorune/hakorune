@@ -116,6 +116,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
                 | Producer::Integer { .. }
                 | Producer::Operation(_)
                 | Producer::Call(_)
+                | Producer::ExternalScalar { .. }
                 | Producer::FieldRead(_)
                 | Producer::BranchNormal(_)
                 | Producer::LoopAfter { .. } => {}

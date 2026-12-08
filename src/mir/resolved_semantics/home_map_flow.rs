@@ -123,6 +123,7 @@ pub(crate) struct RootHomeFlow {
     pub(super) exits: BTreeMap<RootHomeExitKeyV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
     pub(super) maps: Vec<MapHomeObservation>,
     pub(super) local_calls: Vec<LocalCallObservationV1>,
+    pub(in crate::mir) plugin_calls: super::PluginHomeCallsV1,
     pub(super) expression_plans: Vec<HomeExpressionPlanV1>,
     pub(super) comparison_prefix_homes: crate::mir::resolved_semantics::borrowed_integer_comparison::ComparisonPrefixHomes,
 }

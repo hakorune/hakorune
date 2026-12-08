@@ -122,6 +122,10 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         self
     }
 
+    pub(in crate::mir) fn has_plugin_calls(self) -> bool {
+        self.plugin_calls.is_some()
+    }
+
     pub(in crate::mir) fn plugin_call(
         self,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1,

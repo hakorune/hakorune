@@ -9,6 +9,14 @@ pub(in super::super) fn initializer_value(
     let expected = match source {
         Producer::Integer { binding, .. } => Some(read.loan_root_initializer_v1(*binding)?),
         Producer::Call(call) => Some(original_i64_call_value(call, context)?),
+        Producer::ExternalScalar { site, binding } => {
+            let value = context.ledger().external_scalar_v1(site)
+                .ok_or_else(|| freeze("expression/external-scalar-result"))?;
+            if read.loan_root_initializer_v1(*binding)? != value {
+                return Err(freeze("expression/external-scalar-binding"));
+            }
+            Some(value)
+        }
         Producer::FieldRead(source) => {
             let (_, instruction) = context
                 .ledger()

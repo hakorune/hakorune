@@ -637,6 +637,7 @@ impl OrdinaryNewClaimLedgerV1 {
         result.extend(self.borrowed_mul_bindings_v1(owner)?);
         result.extend(self.scalar_operation_bindings_v1(owner)?);
         result.extend(self.original_checked_field_bindings_v1(owner)?);
+        self.external_call_bindings_v1(owner, &mut result)?;
 
         if let Some(scopes) = self.lexical_cleanup.borrow().get(&owner) {
             for binding in scopes.iter().flat_map(|scope| &scope.bindings) {

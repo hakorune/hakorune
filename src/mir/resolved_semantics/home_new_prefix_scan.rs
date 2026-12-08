@@ -274,6 +274,15 @@ pub(super) fn scan_statement_flow<'a, E>(
             }
             continue;
         }
+        let expression_site = SourceExprSiteV1::from_node(statement.site().node().clone());
+        if let Some(call) = input.plugin_call(&expression_site) {
+            if unavailable.is_none()
+                && !observe_plugin_call_v1(locals, homes, call, &expression_site, None)
+            {
+                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+            }
+            continue;
+        }
         let ASTNode::Local { .. } = statement.node() else {
             if super::binding_rebind::observe(
                 input,

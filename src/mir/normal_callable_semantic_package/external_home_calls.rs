@@ -1,0 +1,131 @@
+//! Retain the installed End of a selected external Home for the shared selector.
+use super::OrdinaryNewClaimLedgerV1;
+use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
+use crate::mir::plugin_source_calls::PluginSourceCallV1;
+use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+use crate::mir::resolved_semantics::{
+    BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, SourceExprSiteV1,
+};
+use crate::mir::{BasicBlockId, MirInstruction, ValueId};
+
+#[derive(Debug)]
+pub(super) struct ExternalCallEmissionV1 {
+    value: ValueId,
+    bindings: Vec<(BasicBlockId, MirInstruction)>,
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn plugin_call_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        site: &SourceExprSiteV1,
+    ) -> Option<&(PluginSourceCallV1, Vec<LiveHomeV1>)> {
+        self.completion_for_owner(owner)?
+            .cleanup()
+            .root_flow()?
+            .plugin_calls
+            .get(site)
+    }
+
+    pub(in crate::mir) fn install_external_home_v1(
+        &self,
+        site: OwnedExprSiteV1,
+        source: &PluginSourceCallV1,
+        value: ValueId,
+    ) -> Result<(), String> {
+        let end = PluginInvokeV1 {
+            config: source.config.clone(),
+            registry: source.registry.clone(),
+            declaration: source.fini.clone(),
+            receiver: Some(value),
+        };
+        if !end.has_checked_signature() || site.owner() != source.binding.owner() {
+            return Err("[freeze:contract][plugin/home-end-signature]".into());
+        }
+        let mut homes = self.external_home_ends.borrow_mut();
+        if homes.contains_key(&source.binding) {
+            return Err("[freeze:contract][plugin/duplicate-home]".into());
+        }
+        homes.insert(source.binding, (site, end));
+        Ok(())
+    }
+
+    pub(in crate::mir) fn record_external_call_v1(
+        &self,
+        site: OwnedExprSiteV1,
+        value: ValueId,
+        bindings: Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        if self
+            .external_call_emissions
+            .borrow_mut()
+            .insert(site, ExternalCallEmissionV1 { value, bindings })
+            .is_some()
+        {
+            return Err("[freeze:contract][plugin/duplicate-emission]".into());
+        }
+        Ok(())
+    }
+
+    pub(in crate::mir) fn external_scalar_v1(&self, site: &OwnedExprSiteV1) -> Option<ValueId> {
+        let (source, _) = self.plugin_call_v1(site.owner(), site.site())?;
+        source.receiver_site.as_ref()?;
+        self.external_call_emissions
+            .borrow()
+            .get(site)
+            .map(|row| row.value)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn external_call_bindings_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        let expected = self
+            .completion_for_owner(owner)
+            .and_then(|completion| completion.cleanup().root_flow())
+            .map(|flow| &flow.plugin_calls);
+        let recorded = self.external_call_emissions.borrow();
+        let mut matched = 0;
+        for (site, emission) in recorded.iter().filter(|(site, _)| site.owner() == owner) {
+            if !expected.is_some_and(|rows| rows.contains_key(site.site())) {
+                return Err("[freeze:contract][plugin/foreign-emission]".into());
+            }
+            for binding in &emission.bindings {
+                if !bindings.contains(binding) {
+                    bindings.push(binding.clone());
+                }
+            }
+            matched += 1;
+        }
+        if matched != expected.map_or(0, |rows| rows.len()) {
+            return Err("[freeze:contract][plugin/missing-emission]".into());
+        }
+        Ok(())
+    }
+
+    pub(in crate::mir) fn external_home_initializer_matches_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        binding: BindingRefV1,
+        value: ValueId,
+    ) -> bool {
+        self.external_home_ends
+            .borrow()
+            .get(&binding)
+            .is_some_and(|(birth, end)| birth == site && end.receiver == Some(value))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn installed_external_home_end_v1(
+        &self,
+        home: &LiveHomeV1,
+    ) -> Option<(BindingRefV1, InvokeOperation)> {
+        let LiveHomeV1::Stable(binding) = home else {
+            return None;
+        };
+        self.external_home_ends
+            .borrow()
+            .get(binding)
+            .map(|(_, end)| (*binding, InvokeOperation::PluginInvoke(end.clone())))
+    }
+}

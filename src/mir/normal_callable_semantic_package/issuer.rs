@@ -307,9 +307,14 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         })?,
     );
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
-        let slots: std::collections::BTreeSet<_> = catalog.selected_identities()
-            .filter_map(|(key, _, _)| selected.batch_slot(key))
+        let mut slots: std::collections::BTreeSet<_> = selected.keys()
+            .filter_map(|key| selected.batch_slot(key))
             .collect();
+        if let Some(identity) = &app_main_identity {
+            slots.extend(batch.declarations()
+                .filter(|row| row.same_declaration_identity(identity))
+                .map(|row| row.batch_slot()));
+        }
         batch.plugin_calls = crate::mir::plugin_source_calls::issue_plugin_source_calls_v1(
             &batch, |slot| slots.contains(&slot),
         ).map_err(NormalCallableSemanticPackageIssueV1::PluginSource)?;

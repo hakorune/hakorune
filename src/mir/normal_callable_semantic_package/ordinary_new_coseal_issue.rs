@@ -450,6 +450,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                 requests.require(ScanRequestV1::StaticSourceLocal, walk_triggers::has_static_source_local_v1(input, &static_source_sites) || has_current_owner_i64_source);
                 // Print expressions need the same original Home scan even
                 // without constructions, borrowed calls or owned temporaries.
+                requests.require(ScanRequestV1::ExternalHomeCall, input.has_plugin_calls());
                 requests.require(ScanRequestV1::PrintOperand, walk_triggers::has_print_expression_v1(input));
                 requests.require(ScanRequestV1::ConditionOperand, crate::mir::resolved_semantics::home_new_prefix::requires_condition_expression_walk_v1(input));
                 requests.require(ScanRequestV1::ValueExpression,

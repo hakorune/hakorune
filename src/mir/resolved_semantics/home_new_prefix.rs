@@ -468,6 +468,7 @@ pub(crate) fn scan_new_home_flow<E>(
                     .collect(),
                 maps,
                 local_calls,
+                plugin_calls: Default::default(),
                 expression_plans: Vec::new(),
                 comparison_prefix_homes: Default::default(),
             },
@@ -599,6 +600,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 .unwrap_or(HomePrefixUnavailableV1::TerminalNotCovered))
         });
     }
+    let plugin_calls = locals.plugin_calls.borrow().clone();
     Ok((
         results,
         RootHomeFlow {
@@ -612,6 +614,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 .collect(),
             maps,
             local_calls,
+            plugin_calls,
             expression_plans: locals.expression_plans(),
             comparison_prefix_homes: locals.comparison_prefix_homes(),
         },
@@ -619,6 +622,36 @@ pub(crate) fn scan_new_home_flow<E>(
         argument_observations,
         result_prefixes,
     ))
+}
+
+pub(in crate::mir) type PluginHomeCallsV1 = BTreeMap<
+    SourceExprSiteV1,
+    (crate::mir::plugin_source_calls::PluginSourceCallV1, Vec<LiveHomeV1>),
+>;
+
+/// The common walk owns the acquisition and the original live prefix on Fault.
+fn observe_plugin_call_v1(
+    locals: &mut PrefixLocalFlow<'_>,
+    homes: &mut HomesV1,
+    call: &crate::mir::plugin_source_calls::PluginSourceCallV1,
+    site: &SourceExprSiteV1,
+    destination: Option<BindingRefV1>,
+) -> bool {
+    let live = homes.contains(&LiveHomeV1::Stable(call.binding));
+    match call.declaration.role {
+        crate::box_callable::BoxCallableRole::Birth if !live && destination == Some(call.binding) => {},
+        crate::box_callable::BoxCallableRole::Method if live => {},
+        _ => return false,
+    }
+    if locals.plugin_calls.borrow_mut().insert(site.clone(), (call.clone(), homes.to_vec())).is_some() {
+        return false;
+    }
+    if call.receiver_site.is_none() {
+        locals.acquire_external_home(homes, call.binding);
+    } else if let Some(binding) = destination {
+        locals.install_scalar_call_result(binding, SourceScalarKind::Integer);
+    }
+    true
 }
 
 #[path = "home_borrowed_call_port.rs"]

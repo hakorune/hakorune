@@ -38,6 +38,7 @@ const HAKO_LLVMC_LIFECYCLE_STORAGE_DYNAMIC: u32 = 12;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PublishedLifecycleCheckedOperationKindV1 {
     NewBox,
+    PluginInvoke,
     MapNew,
     MapFieldHas,
     MapFieldKeys,
@@ -185,6 +186,7 @@ impl PublishedLifecycleCheckedOperationKindV1 {
             }
             InvokeOperation::OwnedObjectFieldRelease { .. } => Some(Self::ObjectFieldRelease),
             InvokeOperation::ReclaimUnpublished { .. } => Some(Self::ReclaimUnpublished),
+            InvokeOperation::PluginInvoke(_) => Some(Self::PluginInvoke),
             InvokeOperation::IntrinsicArrayNew => Some(Self::ArrayNew),
             InvokeOperation::ScriptArgumentsNew { .. } => Some(Self::ScriptArgumentsNew),
             InvokeOperation::ArrayStateContractClaim { .. } => Some(Self::ArrayClaim),

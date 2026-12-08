@@ -49,6 +49,7 @@ mod context;
 mod ledger_statement;
 mod lineage;
 mod script_scope;
+mod plugin_call;
 mod source_node;
 pub(super) use source_node::binding_rebind_target_role_v1;
 use source_node::SourceNodePosition;

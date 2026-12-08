@@ -28,6 +28,7 @@ pub(crate) enum CurrentScalarProducerV1 {
         value: i64,
     },
     Call(LocalCallObservationV1),
+    ExternalScalar { site: OwnedExprSiteV1, binding: BindingRefV1 },
     FieldRead(Rc<super::super::field_read::ScalarFieldReadSourceV1>),
     Initializer(Rc<CheckedInitializerExpressionFrameV1>),
     Operation(Rc<super::super::ExpressionScalarOperationLoanV1>),
@@ -423,6 +424,14 @@ impl PrefixLocalFlow<'_> {
                             self.scalar_field_read_source_v1(initializer.binding(), original)
                         {
                             CurrentScalarProducerV1::FieldRead(source)
+                        } else if kind == SourceScalarKind::Integer
+                            && self.plugin_calls.borrow().get(original).is_some_and(|(call, _)|
+                                call.declaration.role == crate::box_callable::BoxCallableRole::Method)
+                        {
+                            CurrentScalarProducerV1::ExternalScalar {
+                                site: OwnedExprSiteV1::new(self.input.owner(), original.clone()),
+                                binding: initializer.binding(),
+                            }
                         } else if let Some(ResolvedLiteralSourceV1::Integer(value)) =
                             function.expression_source().literal(original)
                         {

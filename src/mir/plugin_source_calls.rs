@@ -7,22 +7,23 @@ use std::sync::Arc;
 
 use crate::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
 use crate::box_callable::providers::plugin_declarations::{
-    resolve_plugin_toml, selected_plugin_declarations_v1,
+    resolve_plugin_toml, SelectedPluginConfigV1,
 };
 use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
-use crate::config::nyash_toml_v2::NyashConfigV2;
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
 use crate::mir::resolved_semantics::{BindingRefV1, SourceExprSiteV1, SourcePathSegmentV1};
 
 pub(crate) type PluginSourceCallsV1 = BTreeMap<SourceExprSiteV1, PluginSourceCallV1>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PluginSourceCallV1 {
     pub(crate) config: Arc<PathBuf>,
+    pub(crate) registry: Arc<BoxCallableRegistry>,
     pub(crate) declaration: Arc<PluginCallableDeclarationV1>,
     /// The exact Home acquired by this birth or borrowed by this method.
     pub(crate) binding: BindingRefV1,
+    pub(crate) receiver_site: Option<SourceExprSiteV1>,
     pub(crate) fini: Arc<PluginCallableDeclarationV1>,
 }
 
@@ -66,16 +67,16 @@ pub(super) fn issue_plugin_source_calls_v1(
             if candidates.is_empty() {
                 return ControlFlow::Continue(());
             }
-            let Some((path, registered)) = config.get_or_insert_with(compilation_config) else {
+            let Some((path, selected)) = config.get_or_insert_with(compilation_config) else {
                 return ControlFlow::Continue(());
             };
             let mut calls = BTreeMap::new();
             for (initializer, new) in candidates {
-                if !registered.contains(new.class()) {
+                if !selected.declares_box(new.class()) {
                     continue;
                 }
                 let registry =
-                    match registry.get_or_insert_with(|| selected_plugin_declarations_v1(path)) {
+                    match registry.get_or_insert_with(|| selected.declarations().map(Arc::new)) {
                         Ok(registry) => registry,
                         Err(error) => return ControlFlow::Break(error.clone()),
                     };
@@ -104,8 +105,10 @@ pub(super) fn issue_plugin_source_calls_v1(
                     site.clone(),
                     PluginSourceCallV1 {
                         config: Arc::clone(path),
+                        registry: Arc::clone(registry),
                         declaration: Arc::new(declaration.clone()),
                         binding,
+                        receiver_site: None,
                         fini: Arc::new(fini.clone()),
                     },
                 );
@@ -127,12 +130,11 @@ pub(super) fn issue_plugin_source_calls_v1(
                     continue;
                 };
                 let name = &birth.declaration.box_name;
-                let registry = registry
-                    .as_ref()
-                    .and_then(|value| value.as_ref().ok())
-                    .expect("birth came from the selected declarations");
-                let declaration = (method.arity() == 0)
-                    .then(|| lookup(registry, name, BoxCallableRole::Method, method.selector()))
+                let supported_position = matches!(site.node().segments(),
+                    [SourcePathSegmentV1::Body(_)]
+                    | [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)]);
+                let declaration = (method.arity() == 0 && supported_position)
+                    .then(|| lookup(&birth.registry, name, BoxCallableRole::Method, method.selector()))
                     .flatten()
                     .filter(|row| row.result == PluginValueTypeV1::I64);
                 let Some(declaration) = declaration else {
@@ -146,9 +148,19 @@ pub(super) fn issue_plugin_source_calls_v1(
                     site.clone(),
                     PluginSourceCallV1 {
                         declaration: Arc::new(declaration.clone()),
+                        receiver_site: Some(method.receiver_site().clone()),
                         ..birth.clone()
                     },
                 );
+            }
+            let receiver_sites: BTreeSet<_> = calls.values()
+                .filter_map(|call| call.receiver_site.as_ref()).collect();
+            let plugin_bindings: BTreeSet<_> = calls.values().map(|call| call.binding).collect();
+            if let Some((site, _)) = function.variable_refs().find(|(site, reference)| {
+                matches!(reference, crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)
+                    if plugin_bindings.contains(binding) && !receiver_sites.contains(site))
+            }) {
+                return ControlFlow::Break(format!("plugin/unsupported-handle-use at {site:?}"));
             }
             by_slot.insert(slot, calls);
             ControlFlow::Continue(())
@@ -160,17 +172,9 @@ pub(super) fn issue_plugin_source_calls_v1(
     }
 }
 
-fn compilation_config() -> Option<(Arc<PathBuf>, BTreeSet<String>)> {
-    let path = std::path::Path::new(&resolve_plugin_toml())
-        .canonicalize()
-        .ok()?;
-    let config = NyashConfigV2::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
-    let registered = config
-        .libraries
-        .into_values()
-        .flat_map(|row| row.boxes)
-        .collect();
-    Some((Arc::new(path), registered))
+fn compilation_config() -> Option<(Arc<PathBuf>, SelectedPluginConfigV1)> {
+    let config = SelectedPluginConfigV1::load(std::path::Path::new(&resolve_plugin_toml())).ok()?;
+    Some((Arc::new(config.path().into()), config))
 }
 
 fn lookup<'a>(

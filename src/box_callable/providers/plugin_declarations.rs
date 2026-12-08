@@ -8,7 +8,7 @@ use crate::config::nyash_toml_v2::NyashConfigV2;
 use crate::runtime::plugin_loader_v2::PluginCallableExport;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn resolve_plugin_toml() -> String {
     // Prefer hako.toml, fallback to nyash.toml (check CWD, then HAKO_ROOT)
@@ -76,18 +76,59 @@ struct ManifestType {
 
 /// Load and validate the selected registration without opening any libraries.
 pub fn selected_plugin_declarations_v1(config_path: &Path) -> Result<BoxCallableRegistry, String> {
-    let config_path = config_path
-        .canonicalize()
-        .map_err(|e| format!("plugin/loadset-config {}: {e}", config_path.display()))?;
+    SelectedPluginConfigV1::load(config_path)?.declarations()
+}
+
+/// Keep the same registration snapshot from name eligibility through typed
+/// registry issuance. Unselected code never opens the provider manifests.
+pub(crate) struct SelectedPluginConfigV1 {
+    path: PathBuf,
+    config: NyashConfigV2,
+    registration: toml::Value,
+}
+
+impl SelectedPluginConfigV1 {
+    pub(crate) fn load(path: &Path) -> Result<Self, String> {
+        let path = path
+            .canonicalize()
+            .map_err(|e| format!("plugin/loadset-config {}: {e}", path.display()))?;
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| format!("plugin/loadset-config {}: {e}", path.display()))?;
+        let config = NyashConfigV2::from_str(&text)
+            .map_err(|e| format!("plugin/loadset-config {}: {e}", path.display()))?;
+        let registration = toml::from_str(&text)
+            .map_err(|e| format!("plugin/loadset-config {}: {e}", path.display()))?;
+        Ok(Self {
+            path,
+            config,
+            registration,
+        })
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub(crate) fn declares_box(&self, name: &str) -> bool {
+        self.config
+            .libraries
+            .values()
+            .any(|library| library.boxes.iter().any(|item| item == name))
+    }
+
+    pub(crate) fn declarations(&self) -> Result<BoxCallableRegistry, String> {
+        issue_declarations(&self.path, &self.config, &self.registration)
+    }
+}
+
+fn issue_declarations(
+    config_path: &Path,
+    config: &NyashConfigV2,
+    registration: &toml::Value,
+) -> Result<BoxCallableRegistry, String> {
     let root = config_path
         .parent()
         .expect("a canonical config path has a parent");
-    let config_text = std::fs::read_to_string(&config_path)
-        .map_err(|e| format!("plugin/loadset-config {}: {e}", config_path.display()))?;
-    let config = NyashConfigV2::from_str(&config_text)
-        .map_err(|e| format!("plugin/loadset-config {}: {e}", config_path.display()))?;
-    let registration: toml::Value = toml::from_str(&config_text)
-        .map_err(|e| format!("plugin/loadset-config {}: {e}", config_path.display()))?;
     let mut libraries: Vec<_> = config.libraries.iter().collect();
     libraries.sort_unstable_by_key(|(provider, _)| *provider);
     let mut exports = Vec::new();
@@ -116,7 +157,7 @@ pub fn selected_plugin_declarations_v1(config_path: &Path) -> Result<BoxCallable
             let box_definition: ManifestBox = manifest_item(&mut document, box_name)
                 .map_err(|e| manifest_error(provider, &manifest, e))?;
             let registered = config
-                .get_box_config(provider, box_name, &registration)
+                .get_box_config(provider, box_name, registration)
                 .ok_or_else(|| format!("plugin/registration-missing {source}"))?;
             if registered.type_id != box_definition.type_id
                 || registered.abi_version != implementation.ffi_version

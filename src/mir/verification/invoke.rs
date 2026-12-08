@@ -3,6 +3,9 @@
 
 use super::cfg;
 use super::geometry::{FunctionVerificationGeometry, ModuleGeometry};
+#[path = "invoke_plugin.rs"]
+mod plugin;
+
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 
 #[path = "invoke_dynamic_materialization.rs"]
@@ -620,6 +623,9 @@ fn check_function_inner(
         if let Err(reason) = string::check_with_geometry(function) {
             errors.push(error(function.entry_block, reason));
         }
+    }
+    if let Err((block, reason)) = plugin::check(function) {
+        errors.push(error(block, reason));
     }
     if let Err(reason) = owned_array::check(function) {
         errors.push(error(function.entry_block, reason));

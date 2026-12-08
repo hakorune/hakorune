@@ -34,6 +34,12 @@ impl CallableSemanticLoweringState {
             return Ok(LocalValuePlacement::Copy);
         };
         let owned = OwnedExprSiteV1::new(self.owner, site.clone());
+        if ledger.plugin_call_v1(self.owner, site).is_some_and(|(call, _)| call.receiver_site.is_none()) {
+            if !ledger.external_home_initializer_matches_v1(&owned, binding, value) {
+                return Err(freeze("placement-external-result-drift"));
+            }
+            return Ok(LocalValuePlacement::ReuseInitializer);
+        }
         let reuse = if ledger.has_owned_array_construction(&owned) {
             if !ledger.owned_array_initializer_matches(&owned, binding, value) {
                 return Err(freeze("placement-owned-array-result-drift"));

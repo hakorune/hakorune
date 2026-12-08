@@ -83,6 +83,12 @@ pub(super) fn observe<'a, E>(
             locals.install_uninitialized(binding);
             continue;
         };
+        if let Some(call) = input.plugin_call(site) {
+            if unavailable.is_none() && !observe_plugin_call_v1(locals, homes, call, site, Some(binding)) {
+                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+            }
+            continue;
+        }
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
         if let Some(ResolvedLexicalRefV1::Local(source)) = function.variable_ref(site) {
             if locals.shared_acquisition_v1(source).is_some() {
