@@ -43603,14 +43603,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/compat/codegen/llvm_emit_compat_box.hako",
-      "sha256": "63235b0657e0a29d7f6d2c9b9196a04d5217e5c2e675e0784945675f40a2992d",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/compiler/analysis/bounded_body_snapshot/budget_v0.hako",
       "sha256": "ea7e9f7081fac30310074a75884b9657878f5cb0122adcca06f6be9621e3111f",
       "groups": [
