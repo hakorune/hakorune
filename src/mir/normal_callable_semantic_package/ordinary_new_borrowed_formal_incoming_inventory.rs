@@ -8,13 +8,17 @@ pub(super) enum IncomingObservationScopeV1 {
     Both,
     SourceOnly,
     LegacyOnly,
+    OmittedCaller,
 }
 impl IncomingObservationScopeV1 {
     fn legacy(self) -> bool {
-        self != Self::SourceOnly
+        matches!(self, Self::Both | Self::LegacyOnly)
     }
     fn source(self) -> bool {
         self != Self::LegacyOnly
+    }
+    fn entry(self) -> bool {
+        matches!(self, Self::Both | Self::SourceOnly)
     }
 }
 type IncomingObservationResultV1 = (
@@ -123,6 +127,22 @@ impl BorrowedIncomingInventoryV1 {
         &self,
     ) -> impl Iterator<Item = &BorrowedIncomingCallDraftV1> {
         self.source_rows_with_method_v1().map(|(row, _)| row)
+    }
+    /// Lend only the call rows issued for entry actuals.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn entry_rows_v1(
+        &self,
+    ) -> impl Iterator<Item = &BorrowedIncomingCallDraftV1> {
+        self.observations
+            .iter()
+            .filter(|row| row.scope.entry())
+            .filter_map(|row| row.original.1.as_ref().ok())
+    }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn entry_source_only_rows_v1(
+        &self,
+    ) -> impl Iterator<Item = &BorrowedIncomingCallDraftV1> {
+        self.observations.iter()
+            .filter(|row| row.scope == IncomingObservationScopeV1::SourceOnly)
+            .filter_map(|row| row.original.1.as_ref().ok())
     }
     /// Lend the retained original method together with its successful source.
     /// A missing method remains visible to the consumer as an obligation.
@@ -394,7 +414,7 @@ impl BorrowedIncomingInventoryV1 {
         &self,
         owners: &std::collections::BTreeSet<FunctionOwnerIdV1>,
     ) -> Result<Box<[BorrowedIncomingCallDraftV1]>, BorrowedIncomingDraftErrorV1> {
-        self.project_scope_v1(owners, false)
+        self.project_scope_v1(owners, false, IncomingObservationScopeV1::legacy)
     }
 
     /// Checked projection of the original source census, including SourceOnly
@@ -402,11 +422,22 @@ impl BorrowedIncomingInventoryV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn project_source_v1(
         &self, owners: &std::collections::BTreeSet<FunctionOwnerIdV1>,
     ) -> Result<Box<[BorrowedIncomingCallDraftV1]>, BorrowedIncomingDraftErrorV1> {
-        self.project_scope_v1(owners, true)
+        self.project_scope_v1(owners, true, IncomingObservationScopeV1::source)
+    }
+
+    /// The original census keeps refusals from the complete source walk.
+    /// Successful calls from omitted static bodies owe no entry actuals.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn project_entry_v1(
+        &self, owners: &std::collections::BTreeSet<FunctionOwnerIdV1>,
+    ) -> Result<Box<[BorrowedIncomingCallDraftV1]>, BorrowedIncomingDraftErrorV1> {
+        self.project_scope_v1(owners, true, IncomingObservationScopeV1::entry)
     }
 
     fn project_scope_v1(
-        &self, owners: &std::collections::BTreeSet<FunctionOwnerIdV1>, source: bool,
+        &self,
+        owners: &std::collections::BTreeSet<FunctionOwnerIdV1>,
+        source: bool,
+        participates: fn(IncomingObservationScopeV1) -> bool,
     ) -> Result<Box<[BorrowedIncomingCallDraftV1]>, BorrowedIncomingDraftErrorV1> {
         let registered = if source { &self.source_owners } else { &self.owners };
         if !owners.is_subset(registered) {
@@ -414,7 +445,7 @@ impl BorrowedIncomingInventoryV1 {
         }
         let mut seen = std::collections::BTreeSet::new();
         self.observations.iter()
-            .filter(|row| if source { row.scope.source() } else { row.scope.legacy() })
+            .filter(|row| participates(row.scope))
             .map(|row| &row.original)
             .filter(|(owner, _)| owner.is_none_or(|owner| owners.contains(&owner)))
             .map(|(_, row)| {

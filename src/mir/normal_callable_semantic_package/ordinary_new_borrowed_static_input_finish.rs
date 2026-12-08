@@ -161,7 +161,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let owners: BTreeSet<_> = source
             .source_incoming
-            .source_rows_v1()
+            .entry_rows_v1()
             .filter(|call| source.uses_checked_forward_inputs_v1(call.callee)
                 || self.is_static_expression_input_owner_v1(source, call.callee))
             .map(|call| call.callee)
@@ -197,7 +197,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 TypedInputClosureV1::Refused(issue) => {
                     for call in source
                         .source_incoming
-                        .source_rows_v1()
+                        .entry_rows_v1()
                         .filter(|row| row.callee == owner)
                     {
                         if let Some(row) = self.borrowed_formal_actuals.get_mut(&call.call) {
@@ -320,10 +320,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut seen = std::collections::BTreeSet::new();
         let mut missing = false;
         let mut replacements = Vec::new();
-        let tagged = self.uses_tagged_static_inputs_v1(source, contract);
-        for call in incoming.iter().filter(|call| {
-            !tagged || self.static_input_caller_owes_actuals_v1(call)
-        }) {
+        for call in incoming {
             if !seen.insert(call.call.clone()) {
                 return Err(freeze("static-input/original-row-duplicate"));
             }
@@ -346,10 +343,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 .and_then(|row| row.completed_static_lifecycle_source_v1(selected, original));
             if matches!(original.source_result(), crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactString)
                 && lifecycle_result.is_none() { debug_pending("text-result"); return Ok(TypedInputClosureV1::Pending); }
-            // Every caller keeps its original identity check above. Only a caller
-            // recorded as omitted from this closed-app artifact may lack its row.
             let Some(rows) = self.borrowed_formal_actuals.get(&call.call) else {
-                missing |= self.static_input_caller_owes_actuals_v1(call);
+                missing = true;
                 continue;
             };
             let rows = match rows {

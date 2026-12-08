@@ -119,7 +119,7 @@ impl OrdinaryNewClaimLedgerV1 {
             || source.source_incoming.sum_vetoed_owners_v1().contains(&owner) {
             return Err(freeze("borrowed-entry/text-domain-unfinished"));
         }
-        let originals: Vec<_> = source.source_incoming.source_rows_v1().filter(|row| row.callee == owner).collect();
+        let originals: Vec<_> = source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner).collect();
         if originals.len() != view.incoming.len() || originals.iter().any(|original|
             !view.incoming.iter().any(|row| row.call == original.call && row.callee == original.callee
                 && row.arguments == original.arguments && row.source.same_original_source_v1(&original.source))) {
@@ -151,10 +151,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         freeze("borrowed-entry/source-use-completion-pending"), structure.owner))?;
                 if !Rc::ptr_eq(uses, &complete) { return Err(freeze("static-input/original-use-identity")); }
                 let mut actuals = Vec::new();
-                let execution: Box<[_]> = incoming.iter().copied()
-                    .filter(|call| !*tagged || self.static_input_caller_owes_actuals_v1(call))
-                    .collect();
-                for call in &execution {
+                for call in incoming {
                     match &call.source {
                         super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Instance(target) => {
                             let (selected, signatures) = self.original_instance_input_issuance.get()
@@ -207,7 +204,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         Ok(BorrowedFormalDomainV1::from_source_v1(*ordinal, *binding, Rc::clone(domain)))
                     }).collect::<Result<Vec<_>, String>>()?.into_boxed_slice()
                 };
-                (domains, execution, BorrowedEntryActualsV1::Executable(actuals.into_boxed_slice()))
+                (domains, incoming.clone(), BorrowedEntryActualsV1::Executable(actuals.into_boxed_slice()))
             }
         };
         Ok(BorrowedOrdinaryEntrySourceRefV1 {

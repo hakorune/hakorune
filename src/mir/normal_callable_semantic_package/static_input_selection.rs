@@ -23,7 +23,7 @@ impl PreparedBorrowedFormalIngressV1 {
             }
             return Ok(rows);
         }
-        self.source_incoming.project_source_v1(&owners)
+        self.source_incoming.project_entry_v1(&owners)
             .map_err(|issue| format!("{}: {issue:?}", freeze("static-input/source-cohort-veto")))
     }
 }
@@ -94,35 +94,15 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
-    /// The one rule for owing a Static actual row, asked after the caller
-    /// census is validated. Every caller keeps its source identity and vetoes;
-    /// only a caller that the co-seal recorded as omitted from this closed-app
-    /// artifact, under the same caller owner and declaration key, may lack its
-    /// actual row. Root, Birth, selected and unclassified callers owe one.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn static_input_caller_owes_actuals_v1(
-        &self,
-        call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    ) -> bool {
-        use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
-
-        let BorrowedIncomingSourceV1::Static(original) = &call.source else {
-            return true;
-        };
-        !self.omitted_static_callers.as_deref().is_some_and(|omitted| {
-            omitted.get(&call.call.owner()) == Some(original.caller())
-        })
-    }
-
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn allows_general_tagged_static_input_v1(
         &self,
         source: &PreparedBorrowedFormalIngressV1,
         owner: FunctionOwnerIdV1,
     ) -> bool {
         // A downstream forwarding read cannot establish this entry's input
-        // protocol. Every caller that owes an actual row must have its source row.
-        let mut callers = source.source_incoming.source_rows_v1().filter(|row| {
-            row.callee == owner && self.static_input_caller_owes_actuals_v1(row)
-        }).peekable();
+        // protocol. Every issued entry row must have its source snapshot.
+        let mut callers = source.source_incoming.entry_rows_v1()
+            .filter(|row| row.callee == owner).peekable();
         !source.uses_checked_forward_inputs_v1(owner)
             && !self.static_expression_input_owner_v1(source, owner, false)
             && callers.peek().is_some()
@@ -146,8 +126,8 @@ impl OrdinaryNewClaimLedgerV1 {
         use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
 
         let mut has_carrier = false;
-        let complete = source.source_incoming.source_rows_v1()
-            .filter(|row| row.callee == owner && self.static_input_caller_owes_actuals_v1(row))
+        let complete = source.source_incoming.entry_rows_v1()
+            .filter(|row| row.callee == owner)
             .all(|row| {
                 let BorrowedIncomingSourceV1::Static(original) = &row.source else {
                     return false;
@@ -232,7 +212,7 @@ impl OrdinaryNewClaimLedgerV1 {
         allow_tagged: bool,
     ) -> bool {
         let signed_expression = source.has_signed_static_expression_input_v1(owner);
-        source.source_incoming.source_rows_v1().filter(|row| row.callee == owner).any(|row| {
+        source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner).any(|row| {
             let source_input = match &row.source {
                 super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) => {
                     let finite_forward =
@@ -320,7 +300,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         for call in source
             .source_incoming
-            .source_rows_v1()
+            .entry_rows_v1()
             .filter(|call| call.callee == owner)
         {
             if !self

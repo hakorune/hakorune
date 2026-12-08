@@ -417,7 +417,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn ori
     catalog: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     owner: FunctionOwnerIdV1,
 ) -> Result<bool, (OwnedExprSiteV1, String)> {
-    for call in source.source_incoming.source_rows_v1().filter(|row| row.callee == owner) {
+    for call in source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner) {
         if OrdinaryNewClaimLedgerV1::original_finite_instance_input_request_v1(source, catalog, owner)
             .map_err(|issue| (call.call.clone(), issue))? { return Ok(true); }
         if source.original_returned_field_participant_request_v1(owner)
