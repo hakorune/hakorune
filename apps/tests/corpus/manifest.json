@@ -46989,14 +46989,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/archive/legacy_script_builder/builder.hako",
-      "sha256": "9e09f355ac133341207fbcb5d74eb24388a8dc4c2d12bc3f13bb127175a5239d",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/archive/legacy_script_builder/emit.hako",
       "sha256": "72a1b598a27d2b255d929d00249d4ae6f0eaafb92fa026285b3681e9122a91dc",
       "groups": [
@@ -47005,24 +46997,8 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/archive/legacy_script_builder/function.hako",
-      "sha256": "478614e84fca1a9ea491a44d78268433a2919db1dc22c4f3aaf4d370f99c3776",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/archive/legacy_script_builder/module.hako",
       "sha256": "c5cdc6c34ee253a67b8035d5f802725037ce6df2db944733a5c5e223f2637de4",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/llvm_ir/archive/legacy_script_builder/types.hako",
-      "sha256": "1c600a94bcac89cf75b5c6f554ab1917b3dcc0cbd93af72aac563e9f76b85123",
       "groups": [
         "B"
       ],
