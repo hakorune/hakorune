@@ -40,7 +40,6 @@ backend.ll_emit.runtime_decl_registry = "backend/ll_emit/runtime_decl_registry_b
 backend.ll_emit.static_data_registry = "backend/ll_emit/static_data_registry_box.hako"
 backend.ll_emit.generated.runtime_decl_defaults = "backend/ll_emit/generated/runtime_decl_defaults.hako"
 backend.ll_emit.generated.static_data_defaults = "backend/ll_emit/generated/static_data_defaults.hako"
-adapters.map_kv_string_to_array = "adapters/map_kv_string_to_array.hako"
 
 # MIR helpers (exported as stable module names)
 mir.schema = "mir/mir_schema_box.hako"

@@ -51659,14 +51659,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/adapters/map_kv_string_to_array.hako",
-      "sha256": "0196c2c8bbe4534a392db3b2f3adec23fbafb326f017928c6bb1efe7014521b5",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/backend/backend_daily_owner_policy_box.hako",
       "sha256": "81c1bb9374586087b528d73f4dc8556d4bc15a0d385010e697f56d5684b66f52",
       "groups": [
