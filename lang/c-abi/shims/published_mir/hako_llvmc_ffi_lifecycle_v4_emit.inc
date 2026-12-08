@@ -24,6 +24,7 @@ static int lv4_edge_label(char label[64], const hako_lv4_input* in, size_t fi,
 
 #include "hako_llvmc_ffi_lifecycle_v4_map_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_string_emit.inc"
+#include "hako_llvmc_ffi_lifecycle_v4_plugin_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_invocation_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_dispatch.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_script_arguments_emit.inc"
@@ -112,6 +113,8 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       fprintf(f, "  %%owned_get%u = alloca i64, align 8\n", lv4_u(block, "id"));
     if (lv4_shared_kind(op) && !lv4_is(op, "kind", "shared_release"))
       fprintf(f, "  %%shared_out%u = alloca i64, align 8\n", lv4_u(block, "id"));
+    if (lv4_is(op, "kind", "plugin_invoke"))
+      fprintf(f, "  %%plugin_out%u = alloca %%nyrt.plugin.value, align 8\n", lv4_u(block, "id"));
     lv4_map_alloca(f, op, lv4_u(block, "id"), session);
     lv4_string_alloca(f, op, lv4_u(block, "id"));
     lv4_invocation_alloca(f, op, lv4_u(block, "id"));
@@ -155,6 +158,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
   }
   if (ordinary) for (size_t i = 0; i < yyjson_arr_size(params); i++)
     lv4_emit_borrowed_parameter_guard(f, in, fn, yyjson_arr_get(params, i), i);
+  if (!fi) lv4_plugin_prepare(f, in);
   fprintf(f, "  br label %%bb%u\n", lv4_u(fn, "entry"));
   for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
     yyjson_val* block = yyjson_arr_get(blocks, bi);
@@ -319,7 +323,11 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         const char* storage = kind == LV4_MAP ? "map" : kind == LV4_KEY ? "key" :
             kind == LV4_OUTCOME ? "outcome" : kind == LV4_MAP_VIEW ? "view" :
             kind == LV4_TEXT_VIEW ? "text" : NULL;
-        if (kind == LV4_OWNED_STRING) {
+        if (lv4_is(producer_op, "kind", "plugin_invoke")) {
+          uint32_t pb = lv4_u(ins, "invoke_block");
+          fprintf(f, "  %%plugin_payload%u = getelementptr inbounds %%nyrt.plugin.value, ptr %%plugin_out%u, i32 0, i32 2\n"
+              "  %%v%u = load i64, ptr %%plugin_payload%u, align 8\n", dst, pb, dst, dst);
+        } else if (kind == LV4_OWNED_STRING) {
           lv4_string_result_emit(f, dst, lv4_u(ins, "invoke_block"));
         } else if (kind == LV4_DYNAMIC_CARRIER && lv4_is(producer_op, "kind", "ordinary_call") &&
             lv4_is(producer_op, "result", "nullable_text")) {
@@ -428,6 +436,10 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       unsigned long long site = yyjson_get_uint(yyjson_obj_get(op, "site"));
       if (hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
         if (!lv4_counted_emit(f, op, b, normal_label, fault_label)) return 0;
+        continue;
+      }
+      if (lv4_is(op, "kind", "plugin_invoke")) {
+        lv4_plugin_invoke(f, op, b, normal_label, fault_label);
         continue;
       }
       if (lv4_string_operation(op)) {
@@ -714,6 +726,7 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
       "declare i32 @\"nyash.fault.record_static_v1\"(ptr, i32, i64, i64, i64)\n"
       "declare i32 @\"nyash.fault.frame_dispose_v1\"(ptr)\n"
       "declare i32 @\"nyash.fault.report_final_v1\"(ptr)\n");
+  lv4_plugin_globals(f, in);
   lv4_string_globals(f, in);
   lv4_invocation_globals(f, in);
   lv4_dispatch_globals(f, in);
