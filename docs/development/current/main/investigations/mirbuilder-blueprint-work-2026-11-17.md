@@ -316,6 +316,45 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 - 道案内: `design/mirbuilder-route-guide.md`。
 - 確かめ方: 編集中は、変えた所を通る入力だけ。main に入れる前に 1 度、全入力の比較・全 lib・固定 suite。**到達の地図の取り直しは、毎回はしない**(道をまとめて消した回か、数回に 1 度)。
 
+### 束 14 と、その先の予定(2026-12-09 にまとめた)
+
+上から順。Stage1 の次の壁がまとめ直しの役目の中に来たら、まとめ直しを先に閉じる。別の所に来たら、壁を先に越えてよい(Astra の答え、2026-12-08)。全コーパスと全 lib は、束の締めで 1 周だけ回す。
+
+| # | やる事 | 状態 |
+|---|---|---|
+| ON-1 | 物の End の子の選び方を 1 か所(`ordinary_new_object_end.rs` の `fresh_fields_v1`)にする | 済(`0b04986a74`、束 14 で統合)。差 0、持ち主 2 → 1 |
+| PX-1 | plugin の型付きの宣言を、既存の `BoxCallableRegistry` に載せる(段 1) | 済(`06703ac2ca`、束 14 で統合)。同じ loadset の type ID の重複は読み込みで拒否。続きは PX-1b |
+| ON-2 | field の Array Push の Fault 出口を、End の持ち主(v2)から読む | 済(`6e8171b535`、束 14 で統合)。v1 の外からの直呼び 1 → 0 |
+| PM-1 | 公開 MIR に文字列の Add・Print・End を足し、保存した JSON だけから EXE を作る(種の正本の最初の組) | 実行中 |
+| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 予定(PM-1 の後) |
+| ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 予定 |
+| PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 予定。公開 MIR の形と C の宣言をユーザーに見せて名前を確定 |
+| AS-1 | 後から代入する `c = new X()` を、共通の代入の入口で受ける(利用者の Box から) | 予定 |
+| ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める | 予定 |
+| ON-4 | 実引数の元を caller・site・引数の番号ごとに 1 回決める | 予定 |
+| DZ-8 | VM の退役: Rust の VM、CLI の `--backend vm`・`vm-hako`・`--repl`、VM の smoke と `plugin-module-core8`。smoke の入力は期待する出力を付けて corpus へ移す | 予定(ユーザーの OK 2026-12-09) |
+| PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
+| W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
+| W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
+| C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
+| close-14 | 束 14 の締め | 予定 |
+
+selfhost の後(順は、その時に決める):
+
+- 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致、`.json.zst` の Release、manifest、Rust の frontend を印で固める(印の公開はその都度ユーザーの OK)。
+- .hako のコンパイラに、名前の番号(symbol)の表を入れる。
+- plugin を広げる: Text → FileBox → Map・Array の plugin → python の parser。
+- バイナリの形(deterministic CBOR)は、本物の種で大きさ・読む時間・メモリが問題になった時だけ。
+- `tools/hako_check` を .hako で作り直す。.hako を読む Python の道具も .hako へ。
+- Mac・Windows は、使いたくなった時に、その OS で「公開 MIR → EXE」の道を通す。
+
+その他の残り:
+
+- dependabot の PR の残り 9 本が、自動で閉じたかを確かめる。
+- PR の CI の赤(Windows の C harness の `dlsym`、macOS の build)の原因。
+- 作業ツリーの残り(中身のある物、main に無い物 18 本ほど)。
+- `_coerce_text_compat` の 70 個の複製を、std へ寄せる(使い手が出てきた時)。
+
 ### 文書
 
 | # | やる事 | 状態 |
