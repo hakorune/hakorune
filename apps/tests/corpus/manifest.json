@@ -51819,14 +51819,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/common/modules_inspect_box.hako",
-      "sha256": "e0b7419879aa2ad6927b1a7da9c74953d020258d79b3d2e562d4def4e0b394a4",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/common/string_helpers.hako",
       "sha256": "aef7a64d716ff2fdc9b7e1547f4755c1dfe4c98a823130d70a2dbc5864db2e47",
       "groups": [
