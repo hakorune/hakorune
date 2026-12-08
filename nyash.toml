@@ -160,7 +160,6 @@ search_paths = ["target/release"]
 "selfhost.shared.json.core.json_scan" = "lang/src/shared/json/core/json_scan.hako"
 "selfhost.shared.json.stringify" = "lang/src/shared/json/stringify.hako"
 "selfhost.shared.mir.loopform" = "lang/src/shared/mir/loop_form_box.hako"
-"selfhost.shared.mir.control_form" = "lang/src/shared/mir/control_form_box.hako"
 "selfhost.vm.entry_s0" = "lang/src/vm/boxes/mini_vm_s0_entry.hako"
 "selfhost.vm.mir_s0" = "lang/src/vm/boxes/mir_vm_s0.hako"
 "selfhost.vm.helpers.operator" = "lang/src/vm/boxes/operator_box.hako"

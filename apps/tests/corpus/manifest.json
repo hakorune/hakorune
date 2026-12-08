@@ -48453,14 +48453,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/mir/control_form_box.hako",
-      "sha256": "5819a3b35ab34ca1dd623dcc7ea9eb5eb24dfc62cf7122dbfb2b9678e2a4353c",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/mir/json_emit_box.hako",
       "sha256": "df56b679d34bd199c86b94a40f9b99add32a0bb7ffdd611003c8412ff355baef",
       "groups": [
