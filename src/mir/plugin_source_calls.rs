@@ -14,6 +14,35 @@ use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1
 use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
 use crate::mir::resolved_semantics::{BindingRefV1, SourceExprSiteV1, SourcePathSegmentV1};
 
+use crate::parser::{ParserOrdinaryBoxSourceCoverageV1, ParserOrdinaryBoxSourceRowV1};
+
+#[derive(Debug)]
+pub(crate) enum NewSourceTargetV1 {
+    Ordinary(ParserOrdinaryBoxSourceRowV1),
+    SelectedExternal,
+    Static,
+    Builtin,
+    Missing { can_select_external: bool },
+    Duplicate,
+}
+
+impl NewSourceTargetV1 {
+    pub(crate) fn from_declarations(coverage: &ParserOrdinaryBoxSourceCoverageV1, class: &str) -> Self {
+        if coverage.declares_static_box(class) {
+            return Self::Static;
+        }
+        match coverage.row_for(class) {
+            Ok(Some(row)) => Self::Ordinary(row.clone()),
+            Err(_) => Self::Duplicate,
+            Ok(None) if coverage.declares_non_ordinary_box(class) => Self::Missing { can_select_external: false },
+            Ok(None) if crate::box_trait::is_builtin_box(class) => Self::Builtin,
+            Ok(None) => Self::Missing { can_select_external: true },
+        }
+    }
+}
+
+pub(crate) type NewSourceTargetsV1 = BTreeMap<SourceExprSiteV1, NewSourceTargetV1>;
+
 pub(crate) type PluginSourceCallsV1 = BTreeMap<SourceExprSiteV1, PluginSourceCallV1>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,54 +56,36 @@ pub(crate) struct PluginSourceCallV1 {
     pub(crate) fini: Arc<PluginCallableDeclarationV1>,
 }
 
-pub(super) fn issue_plugin_source_calls_v1(
+pub(super) fn issue_local_new_targets_v1(
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     eligible: impl Fn(u32) -> bool,
-) -> Result<BTreeMap<u32, PluginSourceCallsV1>, String> {
-    let mut by_slot = BTreeMap::new();
-    if crate::config::env::disable_plugins() {
-        return Ok(by_slot);
-    }
+) -> Result<(BTreeMap<u32, NewSourceTargetsV1>, BTreeMap<u32, PluginSourceCallsV1>), String> {
+    let mut targets_by_slot = BTreeMap::new();
+    let mut calls_by_slot = BTreeMap::new();
+    let plugins_enabled = !crate::config::env::disable_plugins();
+    let coverage = batch.ordinary_box_coverage();
     let mut config = None;
     let mut registry = None;
     let result = batch
         .try_for_each_lowering_input(|slot, input| {
-            if !eligible(slot) {
-                return ControlFlow::Continue(());
-            }
             let function = input.function();
             let expressions = function.expression_source();
-            let candidates: Vec<_> = expressions
-                .initializers()
-                .filter_map(|row| {
-                    let site = row.initializer_site()?;
-                    if !matches!(
-                        site.node().segments(),
-                        [
-                            SourcePathSegmentV1::Body(_),
-                            SourcePathSegmentV1::Initializer(_)
-                        ]
-                    ) {
-                        return None;
-                    }
-                    let new = expressions.construction(site)?;
-                    let name = new.class();
-                    (!batch.ordinary_box_coverage().declares_box(name)
-                        && !crate::box_trait::is_builtin_box(name))
-                    .then_some((row, new))
-                })
-                .collect();
-            if candidates.is_empty() {
-                return ControlFlow::Continue(());
-            }
-            let Some((path, selected)) = config.get_or_insert_with(compilation_config) else {
-                return ControlFlow::Continue(());
-            };
-            let mut calls = BTreeMap::new();
-            for (initializer, new) in candidates {
-                if !selected.declares_box(new.class()) {
+            let mut targets = NewSourceTargetsV1::new();
+            let mut calls = PluginSourceCallsV1::new();
+            for write in function.local_value_writes(input.body_shape()).filter(|write| write.is_direct_root()) {
+                let Some(new) = expressions.construction(write.value) else { continue };
+                let name = new.class();
+                let target = NewSourceTargetV1::from_declarations(coverage, name);
+                let selected = (write.replacement.is_none() && plugins_enabled && eligible(slot)
+                    && matches!(target, NewSourceTargetV1::Missing { can_select_external: true }))
+                    .then(|| config.get_or_insert_with(compilation_config).as_ref())
+                    .flatten()
+                    .filter(|(_, selected)| selected.declares_box(name));
+                let Some((path, selected)) = selected else {
+                    targets.insert(write.value.clone(), target);
                     continue;
-                }
+                };
+                targets.insert(write.value.clone(), NewSourceTargetV1::SelectedExternal);
                 let registry =
                     match registry.get_or_insert_with(|| selected.declarations().map(Arc::new)) {
                         Ok(registry) => registry,
@@ -87,8 +98,8 @@ pub(super) fn issue_plugin_source_calls_v1(
                         new.class()
                     ));
                 }
-                let binding = initializer.binding();
-                if function.declaration_binding(initializer.declaration_site()) != Some(binding) {
+                let binding = write.binding;
+                if function.declaration_binding(write.declaration) != Some(binding) {
                     return ControlFlow::Break(format!("plugin/birth-binding at {site:?}"));
                 }
                 let find = |role, selector| lookup(registry, new.class(), role, selector);
@@ -113,6 +124,7 @@ pub(super) fn issue_plugin_source_calls_v1(
                     },
                 );
             }
+            targets_by_slot.insert(slot, targets);
             if calls.is_empty() {
                 return ControlFlow::Continue(());
             }
@@ -162,12 +174,12 @@ pub(super) fn issue_plugin_source_calls_v1(
             }) {
                 return ControlFlow::Break(format!("plugin/unsupported-handle-use at {site:?}"));
             }
-            by_slot.insert(slot, calls);
+            calls_by_slot.insert(slot, calls);
             ControlFlow::Continue(())
         })
         .map_err(|issue| format!("plugin/source-loan {issue:?}"))?;
     match result {
-        ControlFlow::Continue(()) => Ok(by_slot),
+        ControlFlow::Continue(()) => Ok((targets_by_slot, calls_by_slot)),
         ControlFlow::Break(error) => Err(error),
     }
 }

@@ -529,6 +529,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
         rows,
         callable_index,
         main_callable_slot,
+        local_new_targets: Default::default(),
         plugin_calls: Default::default(),
         has_app_main_free_static_candidate,
         declared_instance_call_source,

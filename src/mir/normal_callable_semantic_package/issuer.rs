@@ -262,6 +262,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         .map_err(
             |error| NormalCallableSemanticPackageIssueV1::QualifiedStaticClaim { _error: error },
         )?;
+    let mut slots = std::collections::BTreeSet::new();
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
         catalog
             .exclude_closed_app_static_keys(&closed_app_unreachable)
@@ -307,18 +308,16 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         })?,
     );
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
-        let mut slots: std::collections::BTreeSet<_> = selected.keys()
-            .filter_map(|key| selected.batch_slot(key))
-            .collect();
+        slots.extend(selected.keys().filter_map(|key| selected.batch_slot(key)));
         if let Some(identity) = &app_main_identity {
             slots.extend(batch.declarations()
                 .filter(|row| row.same_declaration_identity(identity))
                 .map(|row| row.batch_slot()));
         }
-        batch.plugin_calls = crate::mir::plugin_source_calls::issue_plugin_source_calls_v1(
-            &batch, |slot| slots.contains(&slot),
-        ).map_err(NormalCallableSemanticPackageIssueV1::PluginSource)?;
     }
+    (batch.local_new_targets, batch.plugin_calls) = crate::mir::plugin_source_calls::issue_local_new_targets_v1(
+        &batch, |slot| slots.contains(&slot),
+    ).map_err(NormalCallableSemanticPackageIssueV1::PluginSource)?;
     // Dynamic invocation source targets span every cataloged callable. The
     // Dynamic Loop candidate below is only one consumer and cannot serve as
     // the ordinary-expression source catalog.

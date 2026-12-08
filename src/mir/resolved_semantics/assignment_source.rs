@@ -4,9 +4,13 @@
 //! operation: plain and compound assignments share those paths.  This row is
 //! emitted during the same shadow traversal as the body-shape inventory.
 
-use super::body_shape::ShadowBodyShapeDraftV0;
+use super::body_shape::{ShadowBodyShapeDraftV0, VerifiedResolvedBodyShapeInventoryV1};
 use super::source_site::{SourceExprSiteV1, SourceStmtSiteV1};
 use super::source_site::{SourcePathSegmentV1, SourcePathV1};
+use super::{
+    BindingKindV1, BindingOriginV1, BindingRefV1, ResolvedAssignmentTargetV1,
+    SourceBindingSiteV1, VerifiedResolvedFunctionV1,
+};
 use crate::ast::ASTNode;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +42,91 @@ impl ResolvedAssignmentSourceV1 {
 
     pub(crate) const fn form(&self) -> ResolvedAssignmentFormV1 {
         self.form
+    }
+}
+
+/// The same lexical result destination for a declaration or a plain assignment.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ResolvedLocalWriteV1<'a> {
+    pub(crate) binding: BindingRefV1,
+    pub(crate) declaration: &'a SourceBindingSiteV1,
+    pub(crate) value: &'a SourceExprSiteV1,
+    pub(crate) replacement: Option<&'a ResolvedAssignmentSourceV1>,
+}
+
+impl ResolvedLocalWriteV1<'_> {
+    pub(crate) fn is_direct_root(self) -> bool {
+        matches!(
+            self.value.node().segments(),
+            [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)]
+                | [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Value]
+        )
+    }
+}
+
+impl VerifiedResolvedFunctionV1 {
+    pub(crate) fn local_assignment_write<'a>(
+        &'a self,
+        assignment: &'a ResolvedAssignmentSourceV1,
+    ) -> Option<ResolvedLocalWriteV1<'a>> {
+        if assignment.form() != ResolvedAssignmentFormV1::Plain {
+            return None;
+        }
+        let ResolvedAssignmentTargetV1::BindingRebind(binding) =
+            self.assignment_target(assignment.target_site())?
+        else {
+            return None;
+        };
+        let record = self.binding(*binding)?;
+        let BindingOriginV1::Source(declaration @ SourceBindingSiteV1::Local { .. }) =
+            record.origin()
+        else {
+            return None;
+        };
+        if !matches!(record.kind(), BindingKindV1::Local { .. })
+            || self.declaration_binding(declaration) != Some(*binding)
+        {
+            return None;
+        }
+        Some(ResolvedLocalWriteV1 {
+            binding: *binding,
+            declaration,
+            value: assignment.value_site(),
+            replacement: Some(assignment),
+        })
+    }
+
+    pub(crate) fn local_result_read<'a>(
+        &'a self,
+        read: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<&'a SourceExprSiteV1> {
+        use super::source_value_flow::SourceValueOriginV1;
+        let flow = self.expression_source().value_flow()?;
+        let SourceValueOriginV1::Expression(site) = flow.origin(flow.read(read, binding)?)? else {
+            return None;
+        };
+        Some(site)
+    }
+
+    pub(crate) fn local_value_writes<'a>(
+        &'a self,
+        shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
+    ) -> impl Iterator<Item = ResolvedLocalWriteV1<'a>> + 'a {
+        let initializers = self.expression_source().initializers().filter_map(|row| {
+            Some(ResolvedLocalWriteV1 {
+                binding: row.binding(),
+                declaration: row.declaration_site(),
+                value: row.initializer_site()?,
+                replacement: None,
+            })
+        });
+        initializers.chain(shape.into_iter().flat_map(|shape| {
+            shape
+                .assignment_sources()
+                .iter()
+                .filter_map(|row| self.local_assignment_write(row))
+        }))
     }
 }
 

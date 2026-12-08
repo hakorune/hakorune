@@ -28,19 +28,19 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use pr
 /// This produces passive class/constructor identity only; prefix availability,
 /// borrowing and lifecycle permission remain the subsequent walk's responsibility.
 pub(super) fn collect_local_candidates_v1(
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    _batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
 ) -> Result<Vec<OrdinaryNewCandidate>, OrdinaryNewCoSealIssueV1> {
     let function = input.function();
     let owner = input.owner();
     let mut candidates = Vec::new();
-    for initializer in function.expression_source().initializers() {
-        let Some(initializer_site) = initializer.initializer_site() else {
-            continue;
-        };
-        if !is_direct_local_initializer(initializer_site.node().segments())
-            || input.plugin_call(initializer_site).is_some()
+    for write in function.local_value_writes(input.body_shape()).filter(|write| write.replacement.is_none()) {
+        let initializer_site = write.value;
+        use crate::mir::plugin_source_calls::NewSourceTargetV1;
+        let Some(target) = input.local_new_target(initializer_site) else { continue };
+        if matches!(target, NewSourceTargetV1::SelectedExternal)
+            || (write.replacement.is_some() && !matches!(target, NewSourceTargetV1::Ordinary(_)))
         {
             continue;
         }
@@ -58,12 +58,12 @@ pub(super) fn collect_local_candidates_v1(
         else {
             continue;
         };
-        if initializer.binding().owner() != owner
-            || function.declaration_binding(initializer.declaration_site())
-                != Some(initializer.binding())
+        if write.binding.owner() != owner
+            || function.declaration_binding(write.declaration)
+                != Some(write.binding)
             || !matches!(
                 function
-                    .binding(initializer.binding())
+                    .binding(write.binding)
                     .map(|row| row.kind()),
                 Some(BindingKindV1::Local { .. })
             )
@@ -71,13 +71,13 @@ pub(super) fn collect_local_candidates_v1(
             return Err(OrdinaryNewCoSealIssueV1::InitializerBindingMismatch { site });
         }
         if let Some(candidate) = OrdinaryNewCandidate::resolve(
-            batch,
+            target,
             instance_constructors,
             site,
             class.clone().into_boxed_str(),
             arguments.len(),
-            initializer.binding(),
-            initializer.declaration_site().clone(),
+            write.binding,
+            write.declaration.clone(),
             !field_initializers.is_empty(),
         )? {
             candidates.push(candidate);

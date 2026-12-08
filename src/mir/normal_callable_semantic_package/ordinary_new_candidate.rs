@@ -1,6 +1,7 @@
 //! Existing descriptor ownership before the caller source walk.
 //! This private candidate issues no availability, transfer or physical progress.
 use super::*;
+use crate::mir::plugin_source_calls::NewSourceTargetV1;
 
 #[path = "ordinary_new_local_new_source.rs"]
 mod source;
@@ -52,31 +53,26 @@ impl OrdinaryNewCandidate {
         arity: usize,
         has_overrides: bool,
     ) -> Result<Option<OrdinaryNewSiteResolutionV1>, OrdinaryNewCoSealIssueV1> {
-        if batch.ordinary_box_coverage().declares_static_box(&class) {
-            return Err(OrdinaryNewCoSealIssueV1::NewStaticBox {
+        let target = NewSourceTargetV1::from_declarations(batch.ordinary_box_coverage(), &class);
+        Self::resolve_selected_site(&target, instance_constructors, site, class, arity, has_overrides)
+    }
+
+    fn resolve_selected_site(
+        target: &NewSourceTargetV1,
+        instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+        site: OwnedExprSiteV1,
+        class: Box<str>,
+        arity: usize,
+        has_overrides: bool,
+    ) -> Result<Option<OrdinaryNewSiteResolutionV1>, OrdinaryNewCoSealIssueV1> {
+        let box_source = match target {
+            NewSourceTargetV1::Ordinary(row) => row,
+            NewSourceTargetV1::SelectedExternal | NewSourceTargetV1::Builtin => return Ok(None),
+            NewSourceTargetV1::Static => return Err(OrdinaryNewCoSealIssueV1::NewStaticBox {
                 diagnostic: crate::mir::resolved_semantics::new_static_box_diagnostic(&class),
-            });
-        }
-        let Some(box_source) = batch
-            .ordinary_box_coverage()
-            .row_for(class.as_ref())
-            .map_err(|_| OrdinaryNewCoSealIssueV1::OrdinaryBoxCoverageDuplicate {
-                site: site.clone(),
-                class: class.clone(),
-            })?
-        else {
-            // Builtin/plugin constructors retain their existing
-            // compatibility owner.  They are deliberately outside the
-            // source-backed ordinary-Box claim ledger; only an unknown
-            // user Box is a coverage error here.  A name the user declared
-            // as a non-ordinary Box (`static`, ...) is a user declaration, so
-            // it never falls back to the builtin of the same name.
-            if crate::box_trait::is_builtin_box(class.as_ref())
-                && !batch.ordinary_box_coverage().declares_non_ordinary_box(class.as_ref())
-            {
-                return Ok(None);
-            }
-            return Err(OrdinaryNewCoSealIssueV1::OrdinaryBoxCoverageMissing { site, class });
+            }),
+            NewSourceTargetV1::Duplicate => return Err(OrdinaryNewCoSealIssueV1::OrdinaryBoxCoverageDuplicate { site, class }),
+            NewSourceTargetV1::Missing { .. } => return Err(OrdinaryNewCoSealIssueV1::OrdinaryBoxCoverageMissing { site, class }),
         };
         let (object, destruction) =
             instance_constructors
@@ -158,7 +154,7 @@ impl OrdinaryNewCandidate {
     }
 
     pub(super) fn resolve(
-        batch: &VerifiedResolvedCallableSemanticBatchV1,
+        target: &NewSourceTargetV1,
         instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
         site: OwnedExprSiteV1,
         class: Box<str>,
@@ -167,8 +163,8 @@ impl OrdinaryNewCandidate {
         declaration: SourceBindingSiteV1,
         has_overrides: bool,
     ) -> Result<Option<Self>, OrdinaryNewCoSealIssueV1> {
-        let Some(resolution) = Self::resolve_site(
-            batch,
+        let Some(resolution) = Self::resolve_selected_site(
+            target,
             instance_constructors,
             site,
             class,
