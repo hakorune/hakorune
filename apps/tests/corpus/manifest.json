@@ -53123,14 +53123,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/opt/vm_hot_path.hako",
-      "sha256": "fc65696887ecb42cdd9f4c8dc8cdfdc09f89595038a42dce1533452438a846cf",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/route_orchestrator_skeleton.hako",
       "sha256": "d9f1460dc8fa819538951b29a4df45d99cb9774004617fd1429c5886877fe1bb",
       "groups": [
