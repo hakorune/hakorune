@@ -17,6 +17,7 @@ use super::product::{
 use super::resolver::{
     traverse_shadow_root_v1, ShadowLambdaModeV0, ShadowMethodCallObservationModeV0,
 };
+use super::lexical_observation::CallableLexicalObservationV1;
 use super::root_traversal::{FileCallScopeV1, ShadowRootTraversalInputV1};
 use super::traversal_profile::ShadowTraversalProfileV1;
 
@@ -199,11 +200,25 @@ pub(in crate::mir) fn observe_qualified_receiver_shadow_view_v0(
     .finish_qualified_receiver_observations()
 }
 
-pub(in crate::mir) fn observe_method_calls_shadow_view_v0(
+#[cfg(test)]
+pub(super) fn observe_method_calls_shadow_view_v0(
     view: FunctionSyntaxViewV1<'_>,
     file_calls: Option<FileCallScopeV1<'_>>,
 ) -> Result<BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>, ShadowResolveErrorV0> {
-    traverse_shadow_root_v1(
+    observe_callable_lexical_source_v1(view, file_calls).map(|(calls, _)| calls)
+}
+
+pub(in crate::mir) fn observe_callable_lexical_source_v1(
+    view: FunctionSyntaxViewV1<'_>,
+    file_calls: Option<FileCallScopeV1<'_>>,
+) -> Result<
+    (
+        BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>,
+        Option<CallableLexicalObservationV1>,
+    ),
+    ShadowResolveErrorV0,
+> {
+    Ok(traverse_shadow_root_v1(
         ShadowRootTraversalInputV1::dense(view).with_file_calls(file_calls),
         ShadowLambdaModeV0::Reject,
         BTreeSet::new(),
@@ -211,7 +226,7 @@ pub(in crate::mir) fn observe_method_calls_shadow_view_v0(
         ShadowMethodCallObservationModeV0::All,
         false,
     )?
-    .finish_method_call_observations()
+    .finish_callable_lexical_observation())
 }
 
 /// Observation-only Script traversal for the later direct-static target

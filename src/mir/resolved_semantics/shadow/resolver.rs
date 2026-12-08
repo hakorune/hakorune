@@ -16,6 +16,7 @@ use crate::mir::resolved_semantics::{
 };
 
 use super::ids::{ShadowBindingOrdinalV0, ShadowRegionIdV0, ShadowScopeIdV0};
+use super::lexical_observation::CallableLexicalObservationV1;
 use super::owner_boundary::ShadowLambdaSyntaxV0;
 use super::path::ShadowSourcePathV0;
 use super::product::{
@@ -340,6 +341,22 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
     ) -> Result<BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>, ShadowResolveErrorV0>
     {
         Ok(self.method_call_observations)
+    }
+
+    pub(super) fn finish_callable_lexical_observation(
+        self,
+    ) -> (
+        BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>,
+        Option<CallableLexicalObservationV1>,
+    ) {
+        let lexical = CallableLexicalObservationV1::from_resolution(
+            &self.bindings,
+            self.declarations,
+            self.variable_uses,
+            self.assignment_targets,
+            self.scopes,
+        );
+        (self.method_call_observations, lexical)
     }
 
     pub(super) fn record_lambda(

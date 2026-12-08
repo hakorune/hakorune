@@ -5,6 +5,7 @@ mod call_row;
 mod call_substitution;
 mod disposition;
 mod error;
+mod expression_environment;
 mod expression_proof;
 mod function_proof;
 mod requirements;

@@ -6,12 +6,15 @@ use crate::mir::builder::{
 };
 use crate::mir::exact_trivial_scalar_abi::{DeclaredResultKindV1, ExactTrivialScalarAbiV1};
 use crate::mir::resolved_control_flow::DeclaredFunctionResultContractV1;
-use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourcePathV1};
+use crate::mir::resolved_semantics::{
+    BodyChildRoleV1, ExprChildRoleV1, SourceBindingSiteV1, SourceNodeSiteV1, SourcePathV1,
+};
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 
 use super::call_row::CallableResultCallRowsV1;
+use super::expression_environment::ExpressionEnvironmentV1;
 use super::expression_proof::{
-    ExpressionEnvironmentV1, ExpressionProofContextV1, ExpressionProofV1, I64ExpressionFactV1,
+    ExpressionProofContextV1, ExpressionProofV1, I64ExpressionFactV1,
 };
 use super::normal_return::NormalResultV1;
 use super::requirements::{union_requirements, RequirementSetV1};
@@ -133,6 +136,7 @@ pub(super) fn prove_function<'targets, 'catalog>(
         &mut context,
         declaration.body(),
         &paths,
+        None,
         0,
         &mut returns,
         &mut normal_integer_branches,
@@ -259,6 +263,7 @@ fn analyze_statements(
     context: &mut ExpressionProofContextV1<'_, '_, '_>,
     statements: &[ASTNode],
     paths: &[SourcePathV1],
+    body_scope: Option<&SourceNodeSiteV1>,
     loop_depth: usize,
     returns: &mut Vec<ReturnProofV1>,
     normal_integer_branches: &mut super::NormalIntegerBranchesV1,
@@ -282,29 +287,27 @@ fn analyze_statements(
                     break;
                 }
                 for (index, (name, initial)) in variables.iter().zip(initial_values).enumerate() {
-                    if context.contains_binding(name) {
+                    let ordinal = index as u32;
+                    let declaration = SourceBindingSiteV1::Local { statement: path.stmt(), ordinal };
+                    let Some(binding) = context.declaration_binding(name, declaration) else {
+                        *fatal = Some(CallableResultUnavailableReasonV1::UnboundLocal);
+                        break;
+                    };
+                    if context.contains_binding(&binding) {
                         *fatal = Some(CallableResultUnavailableReasonV1::DuplicateLocal);
                         break;
                     }
-                    let receiver_fact = initial
-                        .as_ref()
-                        .and_then(|initial| context.core_receiver_fact(initial));
-                    let fact = match initial {
-                        Some(initial) => context.prove_expression(
-                            initial,
-                            &expr_child_path(
-                                statement,
-                                path,
-                                ExprChildRoleV1::LocalInitializer(index as u32),
-                            ),
-                        )?,
-                        None => I64ExpressionFactV1::Unknown(
+                    let (fact, receiver_fact) = match initial {
+                        Some(initial) => {
+                            let initializer = expr_child_path(statement, path, ExprChildRoleV1::LocalInitializer(ordinal));
+                            let receiver = context.core_receiver_fact(initial, &initializer);
+                            (context.prove_expression(initial, &initializer)?, receiver)
+                        }
+                        None => (I64ExpressionFactV1::Unknown(
                             CallableResultUnavailableReasonV1::UnknownExpression,
-                        )
-                        .into(),
+                        ).into(), None),
                     };
-                    context.publish_binding(name, fact);
-                    context.publish_core_receiver_binding(name, receiver_fact);
+                    context.publish_binding(binding, fact, receiver_fact);
                 }
                 flow.fallthrough = Some(context.environment().clone());
             }
@@ -313,17 +316,17 @@ fn analyze_statements(
                     *fatal = Some(CallableResultUnavailableReasonV1::UnsupportedAssignmentTarget);
                     break;
                 };
-                if !context.contains_binding(name) {
+                let target = expr_child_path(statement, path, ExprChildRoleV1::AssignmentTarget);
+                let Some(binding) = context.assignment_binding(name, &target.expr())
+                    .filter(|binding| context.contains_binding(binding))
+                else {
                     *fatal = Some(CallableResultUnavailableReasonV1::UnboundLocal);
                     break;
-                }
-                let receiver_fact = context.core_receiver_fact(value);
-                let fact = context.prove_expression(
-                    value,
-                    &expr_child_path(statement, path, ExprChildRoleV1::AssignmentValue),
-                )?;
-                context.publish_binding(name, fact);
-                context.publish_core_receiver_binding(name, receiver_fact);
+                };
+                let value_path = expr_child_path(statement, path, ExprChildRoleV1::AssignmentValue);
+                let receiver_fact = context.core_receiver_fact(value, &value_path);
+                let fact = context.prove_expression(value, &value_path)?;
+                context.publish_binding(binding, fact, receiver_fact);
                 flow.fallthrough = Some(context.environment().clone());
             }
             ASTNode::Return {
@@ -348,6 +351,22 @@ fn analyze_statements(
                     )
                     .into(),
                 });
+            }
+            ASTNode::Program { statements, .. } => {
+                let role = BodyChildRoleV1::ProgramBody;
+                let scope = body_scope_site(statement, path, role);
+                if scope.as_ref().and_then(|site| context.scope_bindings(site)).is_none() {
+                    *fatal = Some(CallableResultUnavailableReasonV1::UnsupportedStatementKind);
+                    break;
+                }
+                let paths = body_child_paths(statement, path, role, statements.len());
+                let child = analyze_statements(
+                    context, statements, &paths, scope.as_ref(), loop_depth, returns,
+                    normal_integer_branches, fatal,
+                )?;
+                flow.fallthrough = child.fallthrough;
+                flow.breaks.extend(child.breaks);
+                flow.continues.extend(child.continues);
             }
             ASTNode::If {
                 condition,
@@ -382,6 +401,7 @@ fn analyze_statements(
                     context,
                     then_body,
                     &then_paths,
+                    body_scope_site(statement, path, BodyChildRoleV1::IfThen).as_ref(),
                     loop_depth,
                     returns,
                     normal_integer_branches,
@@ -395,6 +415,7 @@ fn analyze_statements(
                         context,
                         else_body,
                         &else_paths,
+                        body_scope_site(statement, path, BodyChildRoleV1::IfElse).as_ref(),
                         loop_depth,
                         returns,
                         normal_integer_branches,
@@ -431,6 +452,7 @@ fn analyze_statements(
                     context,
                     body,
                     &body_paths,
+                    body_scope_site(statement, path, BodyChildRoleV1::LoopBody).as_ref(),
                     returns,
                     normal_integer_branches,
                     fatal,
@@ -442,6 +464,11 @@ fn analyze_statements(
             }
             ASTNode::Continue { .. } if loop_depth != 0 => {
                 flow.continues.push(context.environment().clone());
+            }
+            ASTNode::Print { expression, .. } => {
+                let value = expr_child_path(statement, path, ExprChildRoleV1::PrintValue);
+                let _ = context.prove_expression(expression, &value)?;
+                flow.fallthrough = Some(context.environment().clone());
             }
             ASTNode::FunctionCall { .. }
             | ASTNode::MethodCall { .. }
@@ -458,6 +485,11 @@ fn analyze_statements(
             break;
         }
     }
+    if let Some(declarations) = body_scope.and_then(|site| context.scope_bindings(site)) {
+        for environment in flow.fallthrough.iter_mut().chain(&mut flow.breaks).chain(&mut flow.continues) {
+            environment.discard_scope(declarations);
+        }
+    }
     Ok(flow)
 }
 
@@ -465,6 +497,7 @@ fn analyze_loop(
     context: &mut ExpressionProofContextV1<'_, '_, '_>,
     body: &[ASTNode],
     body_paths: &[SourcePathV1],
+    body_scope: Option<&SourceNodeSiteV1>,
     returns: &mut Vec<ReturnProofV1>,
     normal_integer_branches: &mut super::NormalIntegerBranchesV1,
     fatal: &mut Option<CallableResultUnavailableReasonV1>,
@@ -484,6 +517,7 @@ fn analyze_loop(
             context,
             body,
             body_paths,
+            body_scope,
             1,
             returns,
             normal_integer_branches,
@@ -702,6 +736,14 @@ fn expr_child_path(parent: &ASTNode, path: &SourcePathV1, role: ExprChildRoleV1)
         role.segment_for(parent)
             .expect("[freeze:contract][source_path/callable_result_stmt_expr_role]"),
     )
+}
+
+fn body_scope_site(
+    statement: &ASTNode,
+    parent: &SourcePathV1,
+    role: BodyChildRoleV1,
+) -> Option<SourceNodeSiteV1> {
+    Some(parent.child(role.kind_for(statement)?.root_segment()?).node())
 }
 
 fn body_child_paths(

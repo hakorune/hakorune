@@ -9,6 +9,8 @@ mod block_expr;
 mod entry;
 mod expr;
 mod ids;
+mod lexical_observation;
+pub(in crate::mir) use lexical_observation::CallableLexicalObservationV1;
 mod owner_boundary;
 mod path;
 mod product;
@@ -23,9 +25,9 @@ mod traversal_profile;
 mod vocabulary;
 
 #[cfg(test)]
-use entry::resolve_function_shadow_v0;
+use entry::{observe_method_calls_shadow_view_v0, resolve_function_shadow_v0};
 pub(in crate::mir) use entry::{
-    observe_method_calls_shadow_view_v0, observe_qualified_receiver_shadow_view_v0,
+    observe_callable_lexical_source_v1, observe_qualified_receiver_shadow_view_v0,
     observe_script_method_calls_shadow_view_v0,
 };
 pub(super) use entry::{

@@ -215,7 +215,8 @@ pub(crate) use selected_callable_deferred::{
     SelectedCallableResolverDeferredBatchV1, SelectedCallableResolverInputV1,
 };
 pub(in crate::mir) use shadow::{
-    observe_method_calls_shadow_view_v0, observe_qualified_receiver_shadow_view_v0,
+    observe_callable_lexical_source_v1, observe_qualified_receiver_shadow_view_v0,
+    CallableLexicalObservationV1,
     observe_script_method_calls_shadow_view_v0, FileCallScopeV1, ShadowMethodCallReceiverV0,
     ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,
 };
