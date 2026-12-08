@@ -158,37 +158,11 @@ impl OrdinaryNewClaimLedgerV1 {
     /// operations, which the caller names per lane.
     fn prior_home_unwind(&self, prior_homes: &[LiveHomeV1]) -> Option<Vec<HomeCleanupActionV1>> {
         let rows = self.local_commits.borrow();
-        let mut operations = Vec::new();
-        for binding in prior_homes.iter().rev() {
-            match self.take_entry_home_end_plan_v1(binding) {
-                Ok(Some(plans)) => {
-                    operations.extend(plans.into_iter().map(|(_, operation)| operation.into()));
-                    continue;
-                }
-                Ok(None) => {}
-                Err(issue) => {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[prior-home] take entry unavailable home={binding:?}: {issue}");
-                    }
-                    return None;
-                }
-            }
-            match installed_source_home(&rows, binding) {
-                Ok(row) if row.end_available() => {
-                    operations.extend(row.end_operations());
-                }
-                other => {
-                    if crate::config::env::builder_debug_enabled() {
-                        eprintln!("[prior-home] unavailable home={binding:?}: {}", match &other {
-                            Ok(row) => format!("end operations unavailable: {}", row.end_unavailable_reason()),
-                            Err(issue) => format!("not installed: {issue:?}"),
-                        });
-                    }
-                    return None;
-                }
-            }
-        }
-        Some(operations)
+        // Reverse the Home sequence before expanding each Home's own End order.
+        let newest_first: Vec<_> = prior_homes.iter().rev().cloned().collect();
+        root_home::prior_home_end_operations_v2(self, &rows, &newest_first)
+            .ok()
+            .flatten()
     }
 
     /// One canonical identity across pending result claims and transferred commits.
