@@ -48517,14 +48517,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/tools/vm_front/LAYER_GUARD.hako",
-      "sha256": "0b255c51724d487cc70bb12aaccb17f45541a9fc64fdcb828a23deb23b7daaff",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/using/resolve_ssot_box.hako",
       "sha256": "7fcf52cfa4361fdedd3a0897ee0b8e3591665887ae22eda7d38481a38c50b8db",
       "groups": [
