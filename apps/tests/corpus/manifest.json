@@ -47133,32 +47133,8 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/instructions/copy.hako",
-      "sha256": "d1cdc1e5cbe663c8da5fc36fb3a0a2fc4ee8936318220b93e77179b97c0b0ab5",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/instructions/jump.hako",
       "sha256": "a818de0ed60df5073ea8d710af444e659a6a42e088686249230ea017711d3bbd",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/llvm_ir/instructions/loopform.hako",
-      "sha256": "e616403a088a1409c534e263a414e8ff92824b6d2d15dd5e3db33c1d385cfec8",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/llvm_ir/instructions/mir_call.hako",
-      "sha256": "9f0161500c304d9f135a7ee867e31629e242fcbcff0e5e6b9ab20f40ca216f8d",
       "groups": [
         "B"
       ],
