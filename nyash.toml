@@ -254,7 +254,6 @@ search_paths = ["target/release"]
 # Temporary alias keys removed (Phase‑20.33 TTL reached). Use `selfhost.shared.*` above.
 
 # Numeric core boxes (Phase 21.6)
-"nyash.core.numeric.intarray" = "lang/src/runtime/numeric/intarray_core_box.hako"
 "nyash.core.numeric.matrix_i64" = "lang/src/runtime/numeric/mat_i64_box.hako"
 
 # v2 Plugin libraries (loader reads these for TypeBox ABI)

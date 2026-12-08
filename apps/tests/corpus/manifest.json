@@ -48029,14 +48029,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runtime/numeric/intarray_core_box.hako",
-      "sha256": "0bc30452591be07e62f4e26acfcd06c64f6fa6eef7b2523feabd6f1b63c6eb60",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runtime/numeric/mat_i64_box.hako",
       "sha256": "492702d6dc76f6420f9f61179cf3f68b3282f80890101d7d9b71132e3bd78cc2",
       "groups": [
