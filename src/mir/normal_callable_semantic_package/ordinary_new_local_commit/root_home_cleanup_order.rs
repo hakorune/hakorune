@@ -1,7 +1,8 @@
 //! Retain original exit obligations across the existing affine root progress.
 //! Sequence membership uses exact source origins, never emitted MIR discovery.
 use super::{
-    freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, RootHomeExitProgress,
+    freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, HomeLookupError,
+    RootHomeExitProgress,
     RootHomeReleaseOriginV1, SourceStmtSiteV1, TerminalRelationV1, TerminalReturnedSourceV1,
     ValueId,
 };
@@ -57,22 +58,20 @@ pub(in crate::mir::normal_callable_semantic_package) struct RootHomeCleanupOrder
     normal: Box<[usize]>,
     acquisition_fault: Box<[usize]>,
 }
+type HomeEndPlan = Vec<(
+    LiveHomeV1,
+    super::RootHomeReleaseSubjectV1,
+    HomeCleanupActionV1,
+)>;
+
 /// Expand complete installed End plans in the original caller-supplied order.
 /// No exit identity is invented for a Call Fault; unavailable never becomes empty.
 fn source_home_end_plans_v1(
     ledger: &super::OrdinaryNewClaimLedgerV1,
     rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
     homes: &[LiveHomeV1],
-) -> Result<
-    Option<
-        Vec<(
-            LiveHomeV1,
-            super::RootHomeReleaseSubjectV1,
-            HomeCleanupActionV1,
-        )>,
-    >,
-    String,
-> {
+    lookup_reason: fn(HomeLookupError) -> &'static str,
+) -> Result<Option<HomeEndPlan>, String> {
     let mut result = Vec::new();
     let mut available = true;
     for binding in homes {
@@ -82,11 +81,8 @@ fn source_home_end_plans_v1(
                 .map(|(subject, op)| (subject, op.into()))
                 .collect()
         } else {
-            let home =
-                super::installed_source_home(rows, binding).map_err(|error| match error {
-                    super::HomeLookupError::Missing => freeze("root-home-not-installed"),
-                    super::HomeLookupError::Duplicate => freeze("duplicate-root-home"),
-                })?;
+            let home = super::installed_source_home(rows, binding)
+                .map_err(|error| freeze(lookup_reason(error)))?;
             if let super::LocalCommitV1::CallReceived(row) = home {
                 if let Some(parents) = &row.field_support_parents {
                     for parent in parents.iter() {
@@ -103,8 +99,8 @@ fn source_home_end_plans_v1(
                     }
                 }
             }
-            available &= home.end_available();
             if !home.end_available() {
+                available = false;
                 continue;
             }
             home.end_plan().into_vec()
@@ -153,17 +149,34 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_selectio
     rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
     full_homes: &[LiveHomeV1],
     normal_homes: &[LiveHomeV1],
-) -> Result<
-    Option<(
-        Vec<(
-            LiveHomeV1,
-            super::RootHomeReleaseSubjectV1,
-            HomeCleanupActionV1,
-        )>,
-        Vec<usize>,
-    )>,
-    String,
-> {
+) -> Result<Option<(HomeEndPlan, Vec<usize>)>, String> {
+    select_source_home_ends_v2(ledger, rows, full_homes, normal_homes, |error| match error {
+        HomeLookupError::Missing => "root-home-not-installed",
+        HomeLookupError::Duplicate => "duplicate-root-home",
+    })
+}
+
+/// A prior-Home unwind uses the same complete End selection. Keep the
+/// installed-Home lookup diagnostics of the prior-Home boundary.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn prior_home_end_operations_v2(
+    ledger: &super::OrdinaryNewClaimLedgerV1,
+    rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+    homes: &[LiveHomeV1],
+) -> Result<Option<Vec<HomeCleanupActionV1>>, String> {
+    let selected = select_source_home_ends_v2(ledger, rows, homes, homes, |error| match error {
+        HomeLookupError::Missing => "prior-home-not-installed",
+        HomeLookupError::Duplicate => "duplicate-prior-home",
+    })?;
+    Ok(selected.map(|(full, _)| full.into_iter().map(|(_, _, operation)| operation).collect()))
+}
+
+fn select_source_home_ends_v2(
+    ledger: &super::OrdinaryNewClaimLedgerV1,
+    rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+    full_homes: &[LiveHomeV1],
+    normal_homes: &[LiveHomeV1],
+    lookup_reason: fn(HomeLookupError) -> &'static str,
+) -> Result<Option<(HomeEndPlan, Vec<usize>)>, String> {
     for (index, binding) in full_homes.iter().enumerate() {
         if full_homes[..index]
             .iter()
@@ -199,7 +212,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_selectio
             }
         }
     }
-    let Some(full) = source_home_end_plans_v1(ledger, rows, full_homes)? else {
+    let Some(full) = source_home_end_plans_v1(ledger, rows, full_homes, lookup_reason)? else {
         return Ok(None);
     };
     for (index, (_, subject, _)) in full.iter().enumerate() {

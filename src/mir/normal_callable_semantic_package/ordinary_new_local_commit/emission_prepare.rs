@@ -87,7 +87,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 })
             }
         };
-        let mut operands = Vec::new();
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[new-emission] site={site:?} execution={:?} destruction_complete={} prior_homes_known={}",
                 execution.as_ref().map(|_| ()), destruction.supports_complete_execution(children.is_some()), prior_homes.is_some());
@@ -99,37 +98,21 @@ impl OrdinaryNewClaimLedgerV1 {
         if !destruction.supports_complete_execution(children.is_some()) {
             cause.get_or_insert(NewEmissionUnavailableV1::DestructionIncomplete);
         }
-        match prior_homes {
+        let operands = match prior_homes {
             None => {
                 cause.get_or_insert(NewEmissionUnavailableV1::HomePrefix);
+                Vec::new()
             }
             Some((prior_homes, required_unwind)) => {
                 if required_unwind != site {
                     return Err(freeze("prepare-outward-site"));
                 }
-                for binding in prior_homes {
-                    if let Some(plans) = self.take_entry_home_end_plan_v1(binding)? {
-                        operands.extend(plans.into_iter().map(|(_, operation)| operation.into()));
-                        continue;
-                    }
-                    let prior =
-                        installed_source_home(rows, binding).map_err(|error| match error {
-                            HomeLookupError::Missing => freeze("prior-home-not-installed"),
-                            HomeLookupError::Duplicate => freeze("duplicate-prior-home"),
-                        })?;
-                    if crate::config::env::builder_debug_enabled() && !prior.end_available() {
-                        eprintln!("[new-emission] site={site:?} prior Home {binding:?} End unavailable: {}", prior.end_unavailable_reason());
-                    }
-                    // The plan exists only where the sealed residence proof
-                    // does; an unavailable prior Home leaves the row retained.
-                    if prior.end_available() {
-                        operands.extend(prior.end_operations());
-                    } else {
-                        cause.get_or_insert(NewEmissionUnavailableV1::PriorHomeEnd);
-                    }
-                }
+                root_home::prior_home_end_operations_v2(self, rows, prior_homes)?.unwrap_or_else(|| {
+                    cause.get_or_insert(NewEmissionUnavailableV1::PriorHomeEnd);
+                    Vec::new()
+                })
             }
-        }
+        };
         Ok(match cause {
             None => (NewEmissionProgress::Prepared { operands, reclaim }, Ok(())),
             Some(cause) => (
