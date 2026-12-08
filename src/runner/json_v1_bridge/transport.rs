@@ -12,12 +12,34 @@ mod unique_json;
 use shape::*;
 
 pub fn parse_canonical_document_transport_v1(json: &str) -> Result<Value, String> {
-    let document = unique_json::parse(json)?;
+    let document = parse_wire_json(json)?;
     validate_canonical_document_transport_v1(&document)?;
     Ok(document)
 }
 
 pub(crate) fn validate_canonical_document_transport_v1(document: &Value) -> Result<(), String> {
+    decode_canonical_document(document, |_| {})
+}
+
+/// Independently validated executable String transport. Legacy canonical
+/// documents still have their existing inspection-only contract.
+pub(crate) fn decode_string_seed(document: &Value) -> Result<MirFunction, String> {
+    if document["canonical_transport_v1"]["version"] != 2 {
+        return Err(error("seed-version"));
+    }
+    let mut root = None;
+    decode_canonical_document(document, |function| root = Some(function))?;
+    root.ok_or_else(|| error("seed-root"))
+}
+
+pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {
+    unique_json::parse(json)
+}
+
+fn decode_canonical_document(
+    document: &Value,
+    mut consume: impl FnMut(MirFunction),
+) -> Result<(), String> {
     if document["schema_version"] != "1.0" {
         return Err(error("schema"));
     }
@@ -27,9 +49,11 @@ pub(crate) fn validate_canonical_document_transport_v1(document: &Value) -> Resu
         &["version", "module_name", "callable_definitions"],
         &[],
     )?;
-    if module["version"] != 1 {
-        return Err(error("version"));
-    }
+    let strings = match module["version"].as_u64() {
+        Some(1) => false,
+        Some(2) => true,
+        _ => return Err(error("version")),
+    };
     string(module, "module_name")?;
     let functions = array(document, "functions")?;
     let mut by_name = BTreeMap::new();
@@ -57,17 +81,29 @@ pub(crate) fn validate_canonical_document_transport_v1(document: &Value) -> Resu
             return Err(error("duplicate-definition"));
         }
     }
+    if strings
+        && (functions.len() != 1
+            || !definitions.is_empty()
+            || string(&functions[0], "name")? != "main")
+    {
+        return Err(error("string-program-root"));
+    }
     for function in functions {
         let name = string(function, "name")?;
-        validate_function(function, &definitions)
+        let verified = validate_function(function, &definitions, strings)
             .map_err(|reason| format!("{reason} function={name}"))?;
+        consume(verified);
     }
     Ok(())
 }
 
 type Definitions<'a> = BTreeMap<(&'a str, &'a str, &'a str, u32), &'a Value>;
 
-fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(), String> {
+fn validate_function(
+    value: &Value,
+    definitions: &Definitions<'_>,
+    strings: bool,
+) -> Result<MirFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
     let contract = &metadata["canonical_transport_v1"];
@@ -97,7 +133,7 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
     }
     let types = array(signature, "params")?
         .iter()
-        .map(ty)
+        .map(|value| transport_type(value, strings))
         .collect::<Result<Vec<_>, _>>()?;
     let params = array(value, "params")?
         .iter()
@@ -108,6 +144,14 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
     }
     validate_carriers(contract, &types)?;
     nullable_string(contract, "source_file")?;
+    if strings
+        && contract["source_file"].as_str().is_some_and(|path| {
+            path.contains(['\\', ':'])
+                || path.split('/').any(|part| matches!(part, "" | "." | ".."))
+        })
+    {
+        return Err(error("seed-source-path"));
+    }
     if !contract["line_number"].is_null() {
         id(contract, "line_number")?;
     }
@@ -126,7 +170,7 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
         FunctionSignature {
             name: name.into(),
             params: types,
-            return_type: ty(&signature["return_type"])?,
+            return_type: transport_type(&signature["return_type"], strings)?,
             effects: effects(signature)?,
         },
         entry,
@@ -136,7 +180,7 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
     function.next_value_id = id(contract, "next_value_id")?;
     function.locals = array(contract, "locals")?
         .iter()
-        .map(ty)
+        .map(|value| transport_type(value, strings))
         .collect::<Result<_, _>>()?;
     let mut defined = BTreeSet::new();
     for param in &params {
@@ -154,7 +198,7 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
             return Err(error("empty-block"));
         }
         for (index, row) in rows.iter().enumerate() {
-            let instruction = instruction::parse(row, definitions)?;
+            let instruction = instruction::parse(row, definitions, strings)?;
             if matches!(
                 instruction,
                 crate::mir::MirInstruction::Return { .. }
@@ -205,15 +249,25 @@ fn validate_function(value: &Value, definitions: &Definitions<'_>) -> Result<(),
         function
             .metadata
             .value_types
-            .insert(ValueId::new(id), ty(value)?);
+            .insert(ValueId::new(id), transport_type(value, strings)?);
     }
-    correspondence::validate(value, &function, definitions)?;
+    correspondence::validate(value, &function, definitions, strings)?;
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
+    if strings {
+        if !crate::mir::portable_string::supports(&function)
+            || !contract["declared_params"]
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        {
+            return Err(error("string-program-profile"));
+        }
+        crate::mir::portable_string::verify_scalar_operands(&function)?;
+    }
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
-    Ok(())
+    Ok(function)
 }
 
 fn validate_carriers(contract: &Value, types: &[crate::mir::MirType]) -> Result<(), String> {

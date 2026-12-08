@@ -86,6 +86,7 @@ pub(crate) use compiler::canonical_source_identity::CanonicalSourceBytesDigestV1
 pub(crate) use compiler::normal_source_plan;
 pub mod cfg_extractor; // Phase 154: CFG extraction for hako_check
 pub(crate) mod checked_callout; // canonical MIR-owned checked Normal/Fault callout vocabulary
+pub(crate) mod portable_string;
 pub mod contracts; // backend-core instruction contracts (SSOT)
 pub mod core_method_op; // MIR-side CoreMethodOp carrier vocabulary
 pub(crate) mod core_method_result_kind; // generated neutral Core result-kind view

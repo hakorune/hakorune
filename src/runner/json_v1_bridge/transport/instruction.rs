@@ -1,10 +1,17 @@
 //! Finite instruction parsing; the executable v1 reader stays unchanged.
 use super::{shape::*, Definitions};
-use crate::mir::instruction::{FaultFrameMode, InvokeCallResultKind, InvokeOperation};
+use crate::mir::instruction::{
+    FaultFrameMode, InvokeCallResultKind, InvokeOperation, StringInvokeOperand,
+    StringInvokeOperation,
+};
 use crate::mir::{BasicBlockId, ConstValue, MirInstruction as I, ValueId};
 use serde_json::Value;
 
-pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, String> {
+pub(super) fn parse(
+    row: &Value,
+    definitions: &Definitions<'_>,
+    strings: bool,
+) -> Result<I, String> {
     let op = string(row, "op")?;
     let dst = || id(row, "dst").map(ValueId::new);
     let operand = |key| id(row, key).map(ValueId::new);
@@ -39,7 +46,7 @@ pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, Str
                 &["dst_type", "cmp_kind"],
             )?;
             if let Some(hint) = row.get("dst_type") {
-                ty(hint)?;
+                transport_type(hint, strings)?;
             }
             if row.get("cmp_kind").is_some() {
                 return Err(error("compare-kind-outside-profile"));
@@ -69,7 +76,7 @@ pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, Str
         "phi" => {
             fields(row, &["op", "dst", "incoming", "type_hint"], &["dst_type"])?;
             if let Some(hint) = row.get("dst_type") {
-                ty(hint)?;
+                transport_type(hint, strings)?;
             }
             let mut inputs = Vec::new();
             for pair in array(row, "incoming")? {
@@ -88,7 +95,7 @@ pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, Str
                 type_hint: if row["type_hint"].is_null() {
                     None
                 } else {
-                    Some(ty(&row["type_hint"])?)
+                    Some(transport_type(&row["type_hint"], strings)?)
                 },
             }
         }
@@ -114,25 +121,31 @@ pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, Str
                 &["op", "operation", "fault_frame", "normal", "fault"],
                 &[],
             )?;
-            fields(&row["operation"], &["kind", "result", "call"], &[])?;
-            if row["operation"]["kind"] != "call" || row["operation"]["result"] != "i64" {
-                return Err(error("invoke-outside-profile"));
-            }
-            let call = parse_call(&row["operation"]["call"], definitions, "i64")?;
-            if call.dst.is_some() {
-                return Err(error("embedded-result"));
-            }
-            I::Invoke {
-                operation: InvokeOperation::Call {
+            let value = &row["operation"];
+            let operation = if strings {
+                InvokeOperation::String(parse_string_operation(value)?)
+            } else {
+                fields(value, &["kind", "result", "call"], &[])?;
+                if value["kind"] != "call" || value["result"] != "i64" {
+                    return Err(error("invoke-outside-profile"));
+                }
+                let call = parse_call(&value["call"], definitions, "i64")?;
+                if call.dst.is_some() {
+                    return Err(error("embedded-result"));
+                }
+                InvokeOperation::Call {
                     call,
                     result: InvokeCallResultKind::I64,
-                },
+                }
+            };
+            I::Invoke {
+                operation,
                 fault_frame: operand("fault_frame")?,
                 normal_landing: BasicBlockId::new(id(row, "normal")?),
                 fault_landing: BasicBlockId::new(id(row, "fault")?),
             }
         }
-        "canonical_call" => {
+        "canonical_call" if !strings => {
             fields(row, &["op", "call"], &[])?;
             let call = parse_call(&row["call"], definitions, "i1")?;
             if call.dst.is_none() {
@@ -185,6 +198,50 @@ pub(super) fn parse(row: &Value, definitions: &Definitions<'_>) -> Result<I, Str
             }
         }
         _ => return Err(error("instruction-outside-profile")),
+    })
+}
+
+fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> {
+    fn operand(row: &Value) -> Result<StringInvokeOperand, String> {
+        Ok(match string(row, "kind")? {
+            "static_text" => {
+                fields(row, &["kind", "utf8"], &[])?;
+                StringInvokeOperand::StaticText {
+                    utf8: string(row, "utf8")?.into(),
+                }
+            }
+            "normal_integer" => {
+                fields(row, &["kind", "value"], &[])?;
+                StringInvokeOperand::NormalInteger(ValueId::new(id(row, "value")?))
+            }
+            "owned_string" => {
+                fields(row, &["kind", "value"], &[])?;
+                StringInvokeOperand::OwnedString(ValueId::new(id(row, "value")?))
+            }
+            _ => return Err(error("string-operand")),
+        })
+    }
+    Ok(match string(row, "kind")? {
+        "string_add" => {
+            fields(row, &["kind", "left", "right"], &[])?;
+            StringInvokeOperation::Add {
+                left: operand(&row["left"])?,
+                right: operand(&row["right"])?,
+            }
+        }
+        "string_print" => {
+            fields(row, &["kind", "value"], &[])?;
+            StringInvokeOperation::Print {
+                value: operand(&row["value"])?,
+            }
+        }
+        "string_end" => {
+            fields(row, &["kind", "value"], &[])?;
+            StringInvokeOperation::End {
+                value: ValueId::new(id(row, "value")?),
+            }
+        }
+        _ => return Err(error("invoke-outside-profile")),
     })
 }
 

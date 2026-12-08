@@ -1,5 +1,6 @@
 //! Cross-surface consistency of data. This never proves source authorization.
 use super::{shape::*, Definitions};
+use crate::mir::instruction::InvokeNormalResultKind;
 use crate::mir::{MirFunction, MirType, ValueId};
 use serde_json::Value;
 
@@ -7,6 +8,7 @@ pub(super) fn validate(
     value: &Value,
     function: &MirFunction,
     definitions: &Definitions<'_>,
+    strings: bool,
 ) -> Result<(), String> {
     // Direct producer kinds are explicit wire data, not a source-type solver.
     let producer_types = function
@@ -19,8 +21,19 @@ pub(super) fn validate(
                 I::Const {
                     value: ConstValue::Integer(_),
                     ..
+                } => MirType::Integer,
+                I::InvokeNormalResult { invoke_block, .. } => {
+                    let I::Invoke { operation, .. } =
+                        function.blocks.get(invoke_block)?.terminator.as_ref()?
+                    else {
+                        return None;
+                    };
+                    match operation.normal_result_kind()? {
+                        InvokeNormalResultKind::I64 => MirType::Integer,
+                        InvokeNormalResultKind::OwnedString => MirType::String,
+                        _ => return None,
+                    }
                 }
-                | I::InvokeNormalResult { .. } => MirType::Integer,
                 I::Const {
                     value: ConstValue::Bool(_),
                     ..
@@ -53,7 +66,9 @@ pub(super) fn validate(
             let producer_type = match row["op"].as_str() {
                 Some("const") => Some(ty(&row["value"]["type"])?),
                 Some("compare") => Some(MirType::Bool),
-                Some("invoke_normal_result") => Some(MirType::Integer),
+                Some("invoke_normal_result") => {
+                    producer_types.get(&ValueId::new(id(row, "dst")?)).cloned()
+                }
                 Some("canonical_call") => Some(MirType::Bool),
                 _ => None,
             };
@@ -73,12 +88,13 @@ pub(super) fn validate(
             }
             if let Some(hint) = row.get("dst_type") {
                 let dst = ValueId::new(id(row, "dst")?);
-                if function.metadata.value_types.get(&dst) != Some(&ty(hint)?) {
+                if function.metadata.value_types.get(&dst) != Some(&transport_type(hint, strings)?)
+                {
                     return Err(error("destination-type-drift"));
                 }
             }
             let call = match row["op"].as_str() {
-                Some("invoke") => &row["operation"]["call"],
+                Some("invoke") if row["operation"]["kind"] == "call" => &row["operation"]["call"],
                 Some("canonical_call") => &row["call"],
                 _ => continue,
             };
