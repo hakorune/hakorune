@@ -44543,26 +44543,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/pipeline_v2/emit_mir_flow.hako",
-      "sha256": "34ccde256210f6418029025064284ba0ea82d95feb6964a66813660956e9a28b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/pipeline_v2/emit_mir_flow_map.hako",
-      "sha256": "3235e8c02e850ecfcb998ff1d2c4f63bf0ccdd4ca3fbcca3bd77b13c370999f6",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/pipeline_v2/emit_newbox_box.hako",
       "sha256": "57e3c26fa76e41354e36840bcc25a74ef37875ab51741b391c4ef5f33ed48d98",
       "groups": [
@@ -44663,16 +44643,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/pipeline_v2/name_resolve_box.hako",
-      "sha256": "8edf7703b6217ead8ff55654ade45e1bc8e91fd40cdd7eb97440bc96ffd2deab",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/pipeline_v2/namespace_box.hako",
       "sha256": "b4bb78488d948ac42224f1c25c713b783d47169704e2de86464f2e29333f5cec",
       "groups": [
@@ -44713,28 +44683,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/pipeline_v2/pipeline_emit_box.hako",
-      "sha256": "5dcd6d9502210921b9da09a54344e050c1cc0635ef7398d671903177c60b9fec",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/pipeline_v2/pipeline_helpers_box.hako",
       "sha256": "1d4948e6f0d7d3be201c394afe6cdab643ba5da3e200207d60e717b5a8fb4c73",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/pipeline_v2/readonly_map_view.hako",
-      "sha256": "4a995d85ac2688bbf54aa7f517640a7a549896096b2d6832b610ba3ef97d5494",
       "groups": [
         "A",
         "B"
@@ -44805,16 +44755,6 @@
     {
       "path": "lang/src/compiler/pipeline_v2/stage1_name_args_normalizer_box.hako",
       "sha256": "d24cc4a83a2deb3d4ca8eb52a0c6a03b0cec96236d6e260d791a49ec1a0407ca",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/pipeline_v2/terminator_guard_box.hako",
-      "sha256": "ed9b5fc30ef317b9a4b475dd10f22c9673866012e85e020704b7113c9f95a26e",
       "groups": [
         "A",
         "B"
