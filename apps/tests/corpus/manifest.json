@@ -47813,30 +47813,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runner/stage1_cli_env/emit_pipeline.hako",
-      "sha256": "e244fed6ec55b82b510c4f5221ff86411b0d1fa273ee359cb4ba8460dcd0af81",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/runner/stage1_cli_env/input_contract.hako",
-      "sha256": "55738da060c2f8ae291ea780e14554c375dfc790f2591570efda9bafbe7b3b33",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/runner/stage1_cli_env/mode_contract.hako",
-      "sha256": "19b99fb170aa1428580d06c09f7e9b48d0d7e3199e95b3f2e49f42b3e3346e13",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/stage1_cli_env_entry.hako",
       "sha256": "aeb6d3282975f2d0fcef5b698755f447d178832357eeb1b0ccd5120568bfee82",
       "groups": [
