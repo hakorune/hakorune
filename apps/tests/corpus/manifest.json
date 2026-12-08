@@ -52107,14 +52107,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/boxes/flow_debugger.hako",
-      "sha256": "1912b048c09f4aaa4eca7da5013ee0a58e1afc2f9a24d167a07c62d2d3d6c539",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako",
       "sha256": "0c015dcec2c219673348598a634795ada97c41723b41be5068d35f3bb73f64a4",
       "groups": [
@@ -52141,14 +52133,6 @@
     {
       "path": "lang/src/vm/boxes/json_cur.hako",
       "sha256": "8e5fb142db72b40bb1ab4c1798aa9a3d7bc4859187bcaf490054f01e9319a156",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/boxes/mini_collections.hako",
-      "sha256": "37dac641a394e9d7004f64c41b0b254c0fc4786ea494eacd7831936f4e331fd7",
       "groups": [
         "B"
       ],
@@ -52203,14 +52187,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/boxes/minivm_probe.hako",
-      "sha256": "6ad341c19815dc8ad5c975c6654e6be4eb761d37b2e0769da6a31e65dd720920",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/boxes/mir_call_v1_handler.hako",
       "sha256": "6f2bc3a63b16ea0800267f925656aba63fb85744323b4f7a7ae70c3d598bceb2",
       "groups": [
@@ -52221,14 +52197,6 @@
     {
       "path": "lang/src/vm/boxes/mir_i64_intrinsics.hako",
       "sha256": "23404ec1f6ffa3ade3afa3cb7ee523418cf6ce16f6aca70ee3d3855d6354c779",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/boxes/mir_vm_m2.hako",
-      "sha256": "31b2a04efad7cf28ee468f9d450ef51ab3fc0ce05d3d99f89bb0d6ec5e8d138c",
       "groups": [
         "B"
       ],
@@ -52379,14 +52347,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/boxes/release_manager.hako",
-      "sha256": "3d5d2002bf532d3377245f659ce9f002b3e6b6b79fd0c0238b5985489205df64",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/boxes/result_box.hako",
       "sha256": "06daa2c2d2c09f23e25e8ac7d1369824456ea8d8e5d765b9e3381cffb6c317cf",
       "groups": [
@@ -52411,32 +52371,8 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/boxes/rune_host.hako",
-      "sha256": "efa2b245e0d8941eaa4ac7823d501ad4abc95ec845bc1c349acf37bec4f12444",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/boxes/scanner_box.hako",
-      "sha256": "cc7b33d9ce1e56c2397f381eb2dc92e7b729c670433fb03966258396138423fe",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/boxes/seam_inspector.hako",
       "sha256": "f7f97753034d53561e3df275f2528b61d01772097efa1c0d454272f30e69f1d7",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/boxes/step_runner.hako",
-      "sha256": "1b01220ac304a1b7670e7b7cdfa513caaf675e0f6dc544a7d9e92db0b5b0a0a4",
       "groups": [
         "B"
       ],
