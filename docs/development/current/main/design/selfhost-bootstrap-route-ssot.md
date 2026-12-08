@@ -125,6 +125,24 @@ Stage0 size guard:
 - detailed shape status/removal table:
   `docs/development/current/main/design/stage0-llvm-line-shape-inventory-ssot.md`
 
+Verified seed and minimum bootstrap version (2026-12-08、ユーザーの決定。方針だけ。実際の印・ハッシュ・対応 target は最初の合格の時に manifest に記録する):
+
+- selfhost の後、.hako のコンパイラをビルドするのは、1 つ前の検証済みの .hako コンパイラ(種)。Rust の frontend(parser・MirBuilder など)は、最新の .hako コンパイラのソースを追わない。
+- 普段は種を使う(A)。種の正本は、コンパイラ自身の公開 MIR(JSON)。それを EXE にする backend・runtime・linker の版と手順を一緒に固定し、対応する OS 用の EXE を添える。
+- 復旧と種の監査には、版を順にたどる(B)。最初の固定 Rust 版から、次のコンパイラのソースを読める節目の印だけをたどる。各印には、それをビルドできる直前の種を書く。
+- Rust が最新の構文と意味を追い続ける形(C)は採らない。意味を 2 か所で保守しないため。
+- 新しい構文・型・所有の規則は 2 段で解禁する。
+  - v1: v0 が読める書き方で、新しい規則を読む力を足す。v0 で v1 を作り、正例・拒否例と自己ビルドを通して v1 を種に昇格する。
+  - v2: ここで初めて、コンパイラ自身のソースが新しい規則を使う。必要な最小の種を v1 と書く。
+  - 公開 MIR・runtime ABI が変わる時も、旧種を起動できる組と、新しい形を読める backend・runtime を先に用意してから出力を切り替える。
+- 種の昇格の条件(自己ホスト成立の条件は `stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md` の自己コンパイル成立条件を読む):
+  - 生成した Stage2 自身で Stage3 を作り、Stage2 と Stage3 を作った公開 MIR がバイト一致する。許す差があるなら、意味の無い差だけを規則に書く。
+  - 同じ固定コーパスを両世代に渡し、正例の出力・終了値、Fault、拒否例の診断が期待値と合う。
+  - 空の作業場所で、ハッシュを照合した種から次の版を作り直せる。
+- 置き場所: Git にはソース・作り直し方・小さな manifest(前の種、commit、entry、全 import と設定、MIR・runtime ABI の版、backend・LLVM・linker・runtime の版、target とビルド引数、成果物のハッシュ)・固定コーパスと期待値を置く。大きな MIR と OS ごとの EXE は、印の付いた GitHub Release に置く。
+- Rust の frontend と、最初の種に至る入力ソースは、最初の種が上の条件を通った時に印で固める。固めた後に保守するのは、公開 MIR を読む backend、OS・CPU 対応、linker、runtime・kernel ABI、復旧の手順。安全の欠陥や再生成を妨げる誤コンパイルは、差を限った保守版として別の印・ハッシュで出し、種とコーパスを再検証する。
+- 今の作業(最初の Stage1 を作るための Rust 側の不足の追加)は、最初の Stage1 の固定ソースが実際に当たった不足だけを、短い通常プログラムに切り出して直す。最初の種の後でコンパイラが使いたいだけの機能は、.hako 側の v1→v2 の手順で足す。
+
 SSOT:
 - `docs/development/current/main/design/recipe-tree-and-parts-ssot.md`
 
