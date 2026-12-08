@@ -21,7 +21,8 @@ use super::{finish_schedule_for_normal_module, MirCompileResult, MirCompiler};
 mod lifecycle_admission;
 pub(in crate::mir) mod published_backend_view;
 pub(crate) use published_backend_view::{
-    emit_lifecycle_physical_abi_json, PublishedLifecyclePhysicalAbiInputV1,
+    emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
+    PublishedLifecyclePhysicalAbiInputV1,
     PublishedLifecycleRuntimeRequirementsV1,
 };
 

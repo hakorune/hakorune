@@ -5,6 +5,16 @@ use super::instruction::{
 use super::value_origin::{indexed_value_definitions, ValueOriginQueryContext};
 use super::{ConstValue, MirFunction, MirInstruction, MirType, ValueId};
 
+pub(crate) fn root(module: &super::MirModule) -> Option<&MirFunction> {
+    if module.functions.len() != 1 || !module.canonical_callable_definitions.is_empty() {
+        return None;
+    }
+    module
+        .functions
+        .get("main")
+        .filter(|function| supports(function))
+}
+
 pub(crate) fn supports(function: &MirFunction) -> bool {
     function.params.is_empty()
         && function.signature.params.is_empty()

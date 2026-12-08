@@ -152,12 +152,12 @@ pub(super) fn issue_exact_numeric_checks(
     Ok(checks)
 }
 
-pub(super) fn issue_diagnostic_sites(
-    program: &PublishedLifecyclePhysicalProgramV1<'_>,
+pub(in super::super) fn issue_diagnostic_sites(
+    functions: &[super::super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>],
 ) -> Result<Vec<PublishedLifecycleOperationDiagnosticSiteV1>, String> {
     let mut sites = Vec::new();
     let mut coordinates = BTreeSet::new();
-    for (function_ordinal, physical_function) in program.functions().iter().enumerate() {
+    for (function_ordinal, physical_function) in functions.iter().enumerate() {
         let function =
             u32::try_from(function_ordinal).map_err(|_| fault("site-function-overflow"))?;
         let mut borrowed_compares = crate::mir::verification::borrowed_integer_comparison

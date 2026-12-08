@@ -26,7 +26,8 @@ pub use lowering_input::{CanonicalLoweringErrorV1, VerifiedResolvedSourceUnitV1}
 use module_session::InvocationIdentityIssuerV1;
 pub(in crate::mir) use normal_default_pipeline::published_backend_view;
 pub(crate) use normal_default_pipeline::{
-    emit_lifecycle_physical_abi_json, PublishedLifecyclePhysicalAbiInputV1,
+    emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
+    PublishedLifecyclePhysicalAbiInputV1,
     PublishedLifecycleRuntimeRequirementsV1,
 };
 pub use normal_default_pipeline::{

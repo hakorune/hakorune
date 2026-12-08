@@ -14,7 +14,8 @@ use birth_actuals::{BorrowedBirthActualTransportV1, ObjectBirthActualTransportV1
 
 #[path = "physical_abi_row_obligations.rs"]
 mod row_obligations;
-use row_obligations::{issue_diagnostic_sites, issue_exact_numeric_checks, issue_usize_returns};
+pub(super) use row_obligations::issue_diagnostic_sites;
+use row_obligations::{issue_exact_numeric_checks, issue_usize_returns};
 pub(crate) use row_obligations::take_parameter_objects_v1;
 
 use super::compiled_entry_contract::CompiledEntryFormalKindV1;
@@ -356,7 +357,6 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
         &self.layouts
     }
 
-    #[cfg(test)]
     pub(crate) fn diagnostic_sites(&self) -> &[PublishedLifecycleOperationDiagnosticSiteV1] {
         &self.diagnostic_sites
     }
@@ -379,16 +379,6 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
             .map(|check| check.declared_type_name.as_str())
     }
 
-    pub(crate) fn diagnostic_site_at(
-        &self,
-        function: u32,
-        block: u32,
-        instruction: u32,
-    ) -> Option<PublishedLifecycleOperationDiagnosticSiteV1> {
-        self.diagnostic_sites.iter().copied().find(|site| {
-            site.function == function && site.block == block && site.instruction == instruction
-        })
-    }
     /// The same admitted Integer view, projected to its receiving Birth ABI.
     pub(in crate::mir) fn borrowed_birth_actual(&self, site: &OwnedExprSiteV1, ordinal: u32) -> Option<BorrowedBirthActualTransportV1> {
         self.borrowed_birth_actuals.get(&(site.clone(), ordinal)).copied()
@@ -485,7 +475,7 @@ impl<'module> PublishedMirBackendView<'module> {
         // Inspect every actual, including unused formals; never specialize a body.
         let (borrowed_birth_actuals, object_birth_actuals) =
             self.issue_borrowed_birth_actuals(&entry)?;
-        let diagnostic_sites = issue_diagnostic_sites(entry.program())?;
+        let diagnostic_sites = issue_diagnostic_sites(entry.program().functions())?;
         let exact_numeric_checks =
             issue_exact_numeric_checks(self.module(), entry.program())?;
         // The process projection is an entry epilogue, not a MIR Invoke.

@@ -32,15 +32,6 @@ pub(super) fn key(key: &CanonicalSameModuleCallableKeyV1) -> Value {
     }, "owner": key.owner(), "name": key.name(), "arity": key.arity()})
 }
 
-pub(super) fn string_seed(module: &MirModule) -> bool {
-    module.functions.len() == 1
-        && module.canonical_callable_definitions.is_empty()
-        && module
-            .functions
-            .get("main")
-            .is_some_and(crate::mir::portable_string::supports)
-}
-
 pub(super) fn module(module: &MirModule, strings: bool) -> Value {
     json!({"version": if strings { 2 } else { 1 }, "module_name": module.name,
         "callable_definitions": module.canonical_callable_definitions.iter().map(|(id, symbol)| {

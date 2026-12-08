@@ -144,7 +144,7 @@ fn build_root_contents(
 ) -> Result<serde_json::Value, String> {
     let use_v1_schema = profile.is_canonical_v1();
     let canonical_transport = use_v1_schema && super::canonical_transport::selected(module);
-    let string_seed = canonical_transport && super::canonical_transport::string_seed(module);
+    let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut funs = Vec::new();
     let mut export_functions = Vec::new();

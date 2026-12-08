@@ -223,7 +223,8 @@ pub use builder::MirBuilder;
 pub(crate) use compiler::selected_dynamic_w6_activation::StaticArtifactReceiptConsumedFenceV1;
 pub(crate) use compiler::NormalPublishedCompileOutcome;
 pub(crate) use compiler::{
-    emit_lifecycle_physical_abi_json, PublishedLifecyclePhysicalAbiInputV1,
+    emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
+    PublishedLifecyclePhysicalAbiInputV1,
     PublishedLifecycleRuntimeRequirementsV1,
 };
 pub use compiler::{
