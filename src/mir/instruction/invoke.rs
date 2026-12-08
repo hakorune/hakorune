@@ -752,3 +752,13 @@ impl InvokeOperation {
         }
     }
 }
+
+
+impl super::MirInstruction {
+    pub(in crate::mir) fn invoke_normal_projection(&self) -> Option<(crate::mir::BasicBlockId, ValueId)> {
+        match self {
+            Self::InvokeNormalResult { invoke_block, dst } => Some((*invoke_block, *dst)),
+            _ => None,
+        }
+    }
+}

@@ -8,7 +8,7 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction as Inst, MirType, Val
 
 pub(super) fn check(
     function: &MirFunction,
-    projections: &BTreeMap<BasicBlockId, (usize, BasicBlockId, ValueId)>,
+    projections: &super::super::geometry::InvokeProjections,
 ) -> Result<(), (BasicBlockId, &'static str)> {
     let mut births = BTreeMap::<ValueId, &PluginInvokeV1>::new();
     let mut acquired_at = BTreeMap::new();

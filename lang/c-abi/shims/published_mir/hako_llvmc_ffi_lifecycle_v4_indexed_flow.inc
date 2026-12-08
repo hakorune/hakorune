@@ -24,6 +24,7 @@ static int lv4_indexed_map_readable(hako_lv4_function_index* fn, uint32_t id,
   return value->origin >= 0 && state[value->origin] == LV4_LIVE;
 }
 
+#include "hako_llvmc_ffi_lifecycle_v4_plugin_flow.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_map_support.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_field_borrow.inc"
 
@@ -99,27 +100,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
         return 0;
       }
     } else if (lv4_is(op, "kind", "plugin_invoke")) {
-      uint32_t role = lv4_u(op, "role");
-      if (fi || birth || ordinary || (faulted && role != HAKO_PLUGIN_RELEASE)) return 0;
-      if (role == HAKO_PLUGIN_BIRTH) {
-        if (state[bi]) return 0;
-        normal[bi] = LV4_LIVE;
-      } else {
-        uint32_t id = lv4_u(op, "receiver");
-        hako_lv4_value* value = lv4_index_value(fn, id);
-        if (!lv4_indexed_live(fn, id, LV4_PLUGIN_HANDLE, state, 0, 0)) return 0;
-        yyjson_val* acquisition = yyjson_obj_get(lv4_term(yyjson_arr_get(hako_physical_blocks(fn->function), (size_t)value->origin)), "operation");
-        if (!lv4_is(acquisition, "kind", "plugin_invoke") ||
-            lv4_u(acquisition, "role") != HAKO_PLUGIN_BIRTH ||
-            !hako_physical_same_plugin_box(hako_physical_plugin_row(in->root, op),
-                hako_physical_plugin_row(in->root, acquisition))) return 0;
-        if (role == HAKO_PLUGIN_RELEASE) {
-          state[value->origin] = normal[value->origin] = 0;
-        } else {
-          if (state[bi]) return 0;
-          normal[bi] = LV4_LIVE;
-        }
-      }
+      if (fi || birth || ordinary || !lv4_plugin_step(in, fn, op, bi, faulted, state, normal)) return 0;
     } else if (lv4_shared_kind(op)) {
       if (!lv4_shared_step(in, fn, op, block, birth, faulted, state, normal, bi)) return 0;
     } else if (lv4_owned_array_kind(op)) {

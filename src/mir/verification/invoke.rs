@@ -34,7 +34,6 @@ mod string;
 pub(in crate::mir) use string::check_source_uses as check_string_call_source_uses;
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction};
-use std::collections::BTreeMap;
 
 /// Which admission question a caller asks of the cataloged call-edge
 /// domain rule. `Sealed` enforces the Integer-domain corridor ABI —
@@ -453,15 +452,7 @@ fn check_function_inner(
     }
     // Compute actual edges, not a potentially stale predecessor cache.
     let predecessors = function.actual_predecessors();
-    let mut projections = BTreeMap::new();
-    for (&landing, block) in &function.blocks {
-        for inst in block.all_instructions() {
-            if let MirInstruction::InvokeNormalResult { invoke_block, dst } = inst {
-                let row = projections.entry(*invoke_block).or_insert((0, landing, *dst));
-                row.0 += 1;
-            }
-        }
-    }
+    let projections = function.invoke_projections();
     for (id, block) in &function.blocks {
         for instruction in &block.instructions {
             if matches!(
@@ -600,10 +591,10 @@ fn check_function_inner(
             }
         }
         for (index, instruction) in block.all_instructions().enumerate() {
-            let MirInstruction::InvokeNormalResult { invoke_block, .. } = instruction else {
+            let Some((invoke_block, _)) = instruction.invoke_normal_projection() else {
                 continue;
             };
-            let valid_origin = function.blocks.get(invoke_block).is_some_and(|origin| {
+            let valid_origin = function.blocks.get(&invoke_block).is_some_and(|origin| {
                 matches!(&origin.terminator, Some(MirInstruction::Invoke { normal_landing, .. })
                     if normal_landing == id)
             });
@@ -626,7 +617,7 @@ fn check_function_inner(
             errors.push(error(function.entry_block, reason));
         }
     }
-    if let Err((block, reason)) = plugin::check(function, &projections) {
+    if let Err((block, reason)) = plugin::check(function, projections) {
         errors.push(error(block, reason));
     }
     if let Err(reason) = owned_array::check(function) {
