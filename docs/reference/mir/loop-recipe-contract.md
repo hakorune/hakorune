@@ -48,9 +48,7 @@ a typed rejection. It checks these relations.
   exit targets follow the control structure, and unreachable items are
   rejected. [Control structure checks](../../../src/mir/loop_recipe_contract/typed_schema_v2_structure.rs)
 
-[The fixed Hako fixture](../../../lang/src/mir/builder/loop_recipe/emit_m8c_scans_wire.hako)
-prints a V2 artifact with its `source_binding`. Production has no entry
-point that verifies or accepts an external artifact.
+External recipe artifacts have no production verification or admission entry.
 
 The compiler builds V2 recipes from resolved source and calls
 `LoopRecipeVerifierV2::verify` on the recipe. The source-loop producer checks

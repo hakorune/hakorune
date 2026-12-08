@@ -9,11 +9,6 @@ Scope: Phase 21.6+ / 21.8 / 25 で導入する **数値コア箱（numeric core 
 
 ## 代表モジュール
 
-- `intarray_core_box.hako`
-  - 数値一次元配列コア（IntArrayCore）の Box ラッパ。
-  - Phase 21.6: Rust プラグイン `IntArrayCore` に委譲。
-  - Phase 25: `.hako` 実装に移行し、Ring0 は `alloc/free/load/store` などの intrinsic のみ提供する方針。
-  - constructor は `new IntArrayCore(len)` を用いる。
 - `mat_i64_box.hako`
   - 行列箱 `MatI64`（i64 行列）の Box 実装。
   - 現状: `ArrayBox` を core にした ring1 wrapper で、数値核 `mul_naive` の本体は `lang.runtime.kernel.numeric.matrix_i64` 側に寄せる。
@@ -31,7 +26,7 @@ Scope: Phase 21.6+ / 21.8 / 25 で導入する **数値コア箱（numeric core 
 
 ## IntArrayCore Box API（設計メモ）
 
-実装ファイル: `lang/src/runtime/numeric/intarray_core_box.hako`
+以下は旧 Ring1 ラッパの設計メモ。
 
 ### フィールド設計
 

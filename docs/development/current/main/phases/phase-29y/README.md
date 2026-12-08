@@ -53,7 +53,7 @@ Scope: self-host 後に "脱Rustランタイム（NyRT/.hako）" を進める前
 - `82-VM-HAKO-BOXCALL-CONTRACT-SSOT.md`:
   - vm-hako `boxcall` method args 契約（subset/runtime共有）SSOT。
 - `83-VM-S0-REFACTOR-OUTSOURCE-INSTRUCTIONS.md`:
-  - `mir_vm_s0.hako` の BoxShape 分割を外部AIへ委託する固定指示書（挙動不変）。
+  - 旧 VM の BoxShape 分割に使った固定指示書（挙動不変）。
 - `84-MODULE-REGISTRY-HYGIENE-SSOT.md`:
   - `hako.toml` / `nyash.toml` の module registry 境界（top-only/override/duplicate）を固定する。
 - `P0-DOCS-FINALIZE-INSTRUCTIONS.md`:

@@ -6,4 +6,3 @@ Purpose
 
 Current boxes
 - `legacy_emit_object_bridge_box.hako`
-- `llvm_emit_compat_box.hako`

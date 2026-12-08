@@ -358,15 +358,7 @@ lang/src/compiler/lib/<stable_owner_module>_native_seed.hako
 ```
 
 `stable_owner_module` is derived from the selected `owner_edge_id`, not from
-the Rust source path. For example:
-
-```text
-hakorune_mir_builder::metadata_context
-  -> lang/src/compiler/lib/metadata_context_native_seed.hako
-
-hakorune_mir_builder::type_context
-  -> lang/src/compiler/lib/type_context_native_seed.hako
-```
+the Rust source path.
 
 Collation rules:
 

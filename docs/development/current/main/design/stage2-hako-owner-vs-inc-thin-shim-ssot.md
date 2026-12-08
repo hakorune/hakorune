@@ -139,7 +139,7 @@ Related:
 - `hako_llvmc_ffi_pure_compile.inc` remains the compiler orchestrator owner, but `mir_call` route/need/accept tables are no longer owned inline there.
 - `lang/src/runtime/collections/method_policy_box.hako` now also owns the fallback routes for `RuntimeDataBox` generic `get/set/has/push`, so runtime-data facade semantics stay in `.hako` owner vocabulary instead of re-growing box-name ladders inside the shim.
 - `nyash.runtime_data.get_hh` now preserves the mixed runtime i64/handle return contract for map reads, so the route-policy split does not silently narrow `RuntimeDataBox` facade semantics.
-- `lang/src/runtime/kernel/string/chain_policy.hako` is the first `.hako` semantic-owner landing for string-chain route / retained-form vocabulary.
+- `hako_llvmc_ffi_string_chain_policy.inc` provides the executable string-chain route and retained-form vocabulary.
 - Current bounded stop-line is now landed enough for a perf return:
   - `pure_compile.inc` owns orchestration and dispatch entry only
   - `runtime/meta/` owns or documents compiler semantic tables for `mir_call`
@@ -185,7 +185,6 @@ Note:
 - `hako_llvmc_ffi_generic_method_match.inc`
 - `hako_llvmc_ffi_compiler_state.inc`
 - `hako_llvmc_ffi_string_concat_emit.inc`
-- `lang/src/runtime/kernel/string/chain_policy.hako`
 - `hako_llvmc_ffi_string_chain_policy.inc`
 - `lang/src/runtime/collections/method_policy_box.hako`
 - `hako_llvmc_ffi_generic_method_policy.inc`

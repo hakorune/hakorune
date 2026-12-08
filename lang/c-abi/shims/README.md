@@ -540,7 +540,7 @@ Rules:
 - `hako_llvmc_ffi_string_chain_terms.inc` is the shared term layer for string-chain policy/window seams; keep route-term definitions out of the heavy producer-window helpers.
 - `hako_llvmc_ffi_string_candidate_plan_readers.inc` owns register-rooted candidate/plan JSON readers; keep metadata access out of `string_chain_terms.inc`.
 - `hako_llvmc_ffi_string_loop_seed.inc` is now only a family facade; keep matcher/copy/emit details inside the dedicated seed-family includes and preserve dispatch order there.
-- `hako_llvmc_ffi_string_chain_policy.inc` is the compiler-side bridge to `lang/src/runtime/kernel/string/chain_policy.hako`; keep route / retained-form / post-store observer names aligned and avoid reopening the `pure_compile` ladder.
+- `hako_llvmc_ffi_string_chain_policy.inc` holds the string-chain route and retained-form vocabulary. Keep the post-store observer vocabulary aligned with it and keep the route logic out of `pure_compile`.
 - `hako_llvmc_ffi_mir_call_route_policy.inc` and
   `hako_llvmc_ffi_mir_call_need_policy.inc` are the current executable native
   consumers after their stale `.hako` tables were retired; do not regrow

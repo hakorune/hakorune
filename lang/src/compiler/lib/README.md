@@ -12,54 +12,10 @@ Placement SSOT:
 Scope:
 - ordinary Hako library code for compiler meaning, text formatting, JSON
   serialization, and projection value helpers
-- initial files belong here:
-  - `text_builder.hako`
-  - `canonical_json.hako`
-  - `projection_value.hako`
-  - `projector_support.hako`
-- first Rust-oracle parity pilot library:
-  - `storage_class_classifier.hako`
-- second Rust-oracle parity pilot library:
-  - `placement_effect_tag_formatter.hako`
-- third Rust-oracle parity pilot library:
-  - `static_scalar_fact_classifier.hako`
-- first shadow-projector support library:
-  - `return_emission_projector.hako`
-- first native source owner candidate:
-  - `next_value_id_prepared_state_kernel.hako`
-- first native source seed:
-  - `return_emission_native_seed.hako`
-- second native source seed:
-  - `function_region_stack_pop_native_seed.hako`
-- third native source seed:
-  - `slot_registry_release_native_seed.hako`
-- fourth native source seed:
-  - `carrier_merge_assignment_native_seed.hako`
-- fifth native source seed:
-  - `box_field_initialization_native_seed.hako`
-- second shadow-projector support library:
-  - `function_region_stack_pop_projector.hako`
-- third shadow-projector support library:
-  - `slot_registry_release_projector.hako`
-- fourth shadow-projector support library:
-  - `module_metadata_publication_projector.hako`
-- fifth shadow-projector support library:
-- sixth shadow-projector support library:
-  - `typed_object_plan_refresh_projector.hako`
-- eighth shadow-projector support library:
-  - `all_functions_phi_materialization_projector.hako`
-- ninth shadow-projector support library:
-  - `carrier_merge_assignment_projector.hako`
-- tenth shadow-projector support library:
-  - `box_field_initialization_projector.hako`
-- executable placement guard:
-  - `tools/checks/rust_lifecycle_hako_compiler_canonical_json_value_writer_guard.sh`
-- executable inventory guard:
-  - `tools/checks/rust_lifecycle_hako_shadow_projector_stage_state_inventory_guard.sh`
-- first shadow parity guard:
-  - `tools/checks/rust_lifecycle_mirbuilder_return_emission_hako_shadow_parity_guard.sh`
-- first Rust-oracle parity pilot gate:
-  - `tools/checks/rust_lifecycle_mirbuilder_storage_class_classifier_parity_gate.sh`
+- Inputs to current Rust code generation:
+  - `write_push_arrayappendany_caller_orientation_contract.hako`
+  - `write_push_surface_policy_classifier.hako`
+  - `write_set_mapstore_route_policy.hako`
 
 Allowed:
 - reuse of existing `StringBox`, `ArrayBox`, and `OrderedMapBox`

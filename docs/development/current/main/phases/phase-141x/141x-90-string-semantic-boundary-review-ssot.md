@@ -9,7 +9,6 @@ lifetime-sensitive and native fast-path substrate stays in Rust.
 
 - `.hako` semantic owner:
   - `lang/src/runtime/kernel/string/README.md`
-  - `lang/src/runtime/kernel/string/chain_policy.hako`
   - `lang/src/runtime/kernel/string/search.hako`
 - VM-facing runtime wrapper:
   - `lang/src/runtime/collections/string_core_box.hako`
