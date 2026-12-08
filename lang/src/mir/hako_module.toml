@@ -49,7 +49,6 @@ builder.internal.registry_authority_box = "builder/internal/registry_authority_b
 builder.internal.fallback_authority_box = "builder/internal/fallback_authority_box.hako"
 
 # MIR emitter
-min_emitter = "min_emitter.hako"
 
 [dependencies]
 "selfhost.shared" = "^1.0.0"

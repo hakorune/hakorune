@@ -47733,14 +47733,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/mir/min_emitter.hako",
-      "sha256": "746995f35704db418ce5b96ac09024596b0c988696ae155c170d5686ff551162",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/compat/stage1_cli.hako",
       "sha256": "28a98de7b6a3a93874c721d013ec1bf255460c32990ee17d3fd1b8534d802cf4",
       "groups": [
