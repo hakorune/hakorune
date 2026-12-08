@@ -48293,14 +48293,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/common/entry_point_base.hako",
-      "sha256": "70fd209d4473caffdbc9b5128047ba9bd229b6afd45bcff3cc40b74a4694ef7d",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/common/mini_vm_binop.hako",
       "sha256": "30f9c9d2fafaff296ae0f627c3f59eed6d15bc397d8a89e5e1b2448e31b0f00a",
       "groups": [

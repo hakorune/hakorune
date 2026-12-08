@@ -11,7 +11,6 @@ common.string_helpers = "common/string_helpers.hako"
 common.string_ops = "common/string_ops.hako"
 common.box_helpers = "common/box_helpers.hako"
 common.box_type_inspector = "common/box_type_inspector_box.hako"
-common.entry_point_base = "common/entry_point_base.hako"
 common.common_imports = "common/common_imports.hako"
 
 # JSON tooling
