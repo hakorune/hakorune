@@ -50211,22 +50211,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/archive/examples/v0_const_binop.hako",
-      "sha256": "5a1682ab3e82dce3c45ac85eeccdbe9b898ab9e0b98ff15acef375142552dfd9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/llvm_ir/archive/legacy_script_builder/aot_facade.hako",
-      "sha256": "43fb0806bbf0b26f6dcff729aa15f109ef7cbf95fc98c734e58c611befe94005",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/archive/legacy_script_builder/builder.hako",
       "sha256": "9e09f355ac133341207fbcb5d74eb24388a8dc4c2d12bc3f13bb127175a5239d",
       "groups": [
@@ -50261,14 +50245,6 @@
     {
       "path": "lang/src/llvm_ir/archive/legacy_script_builder/types.hako",
       "sha256": "1c600a94bcac89cf75b5c6f554ab1917b3dcc0cbd93af72aac563e9f76b85123",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/llvm_ir/archive/legacy_script_builder/v0_builder.hako",
-      "sha256": "70fe2a892a08dbf98b4b5b0a60478b53770f6b8077e8e3d533d3eaf876d68fd7",
       "groups": [
         "B"
       ],
