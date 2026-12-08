@@ -88,8 +88,7 @@ Related:
 
 ## Gates
 
-- loopless subset:
-  - `./tools/hako_check_loopless_gate.sh`
+- 旧 loopless lint は退役。規則と例は [Hako check rules](../../../../../tools/hako-check-rules.md) を参照。
 - planner-required dev gate v4:
   - `./tools/smokes/v2/profiles/integration/joinir/phase29bp_planner_required_dev_gate_v4_vm.sh`
 - JoinIR regression pack:

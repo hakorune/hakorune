@@ -12,7 +12,7 @@ Related:
   - src/box_callable/
   - src/type_abi/
   - src/runtime/plugin_loader_v2/enabled/box_callable_registry.rs
-  - tools/hako_check/boxcall_contract.py
+  - tools/mir_tools/boxcall_contract.py
 ---
 
 # BOXCALL-REG-011: SSOT Ladder Reconciliation
@@ -89,7 +89,7 @@ cargo test -q --lib seeds_plugin_lifecycle_export_as_birth_and_fini_targets
 cargo test -q --lib plugin_callable_exports_project_to_catalog_through_registry
 cargo test -q --lib plugin_snapshot_registry_projects_to_empty_catalog
 cargo test -q --lib descriptor_aliases_cover_box_callable_projection
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 ## Acceptance

@@ -5,7 +5,7 @@ Scope: define the observation-only hako_check perf-surface report contract.
 Blocker: HAKO-CHECK-PERF-SURFACE-CONTRACT-296X-001
 Related:
   - docs/development/current/main/phases/phase-296x/296x-75-HAKO-MIMALLOC-PERF-PARITY-SELFHOST-HANDOFF-GATE.md
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
 ---
 
 # 296x-76 hako_check Perf Surface Contract

@@ -93,7 +93,6 @@ search_paths = ["target/release"]
 "apps.field_initializer_route_probe" = "apps/field_initializer_route_probe"
 "apps.lib" = "apps/lib"
 "tools.hako_shared" = "tools/hako_shared"
-"tools.hako_check" = "tools/hako_check"
 
 [modules]
 # Corpus fixture for a qualified call through a production-mode using alias.
@@ -704,16 +703,3 @@ log = { method_id = 1 }
 print = { method_id = 1 }
 println = { method_id = 1 }  # Phase 122.5: alias for log (same method_id as log)
 fini = { method_id = 4294967295 }
-"tools.hako_check.analysis_consumer" = "tools/hako_check/analysis_consumer.hako"
-"tools.hako_check.rules.rule_include_forbidden" = "tools/hako_check/rules/rule_include_forbidden.hako"
-"tools.hako_check.rules.rule_using_quoted" = "tools/hako_check/rules/rule_using_quoted.hako"
-"tools.hako_check.rules.rule_static_top_assign" = "tools/hako_check/rules/rule_static_top_assign.hako"
-"tools.hako_check.rules.rule_global_assign" = "tools/hako_check/rules/rule_global_assign.hako"
-"tools.hako_check.rules.rule_dead_methods" = "tools/hako_check/rules/rule_dead_methods.hako"
-"tools.hako_check.rules.rule_jsonfrag_usage" = "tools/hako_check/rules/rule_jsonfrag_usage.hako"
-"tools.hako_check.cli" = "tools/hako_check/cli.hako"
-"tools.hako_check.render.graphviz" = "tools/hako_check/render/graphviz.hako"
-"tools.hako_parser.tokenizer" = "tools/hako_parser/tokenizer.hako"
-"tools.hako_parser.parser_core" = "tools/hako_parser/parser_core.hako"
-"tools.hako_parser.ast_emit" = "tools/hako_parser/ast_emit.hako"
-"tools.hako_parser.cli" = "tools/hako_parser/cli.hako"

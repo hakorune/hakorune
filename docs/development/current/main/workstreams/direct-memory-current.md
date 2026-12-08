@@ -93,7 +93,7 @@ direct storage routes.
 - [x] LANG-DM-006C: hako_check FastPath explain adapter
   - output: add a read-only developer diagnostic for existing direct-memory MIR
     metadata
-  - tool: `tools/hako_check/fastpath_explain.py`
+  - tool: `tools/mir_tools/fastpath_explain.py`
   - contract: `hako-check-fastpath-explain-v0`
   - consumes caller-provided MIR JSON only; it does not emit MIR, rewrite
     source, select keepers, or own lowering policy
@@ -106,8 +106,8 @@ direct storage routes.
 - [x] LANG-DM-006D: hako_check FastPath explain developer wrapper
   - output: make the FastPath explain adapter usable as a development tool
     without a manual MIR JSON step
-  - tool: `tools/hako_check/fastpath_explain.sh`
-  - root entry: `tools/hako_check.sh fastpath-explain`
+  - tool: `tools/mir_tools/fastpath_explain.sh`
+  - root entry: `tools/mir_tools.sh fastpath-explain`
   - supports `--app app.hako` by emitting a temporary MIR JSON artifact, then
     calling the stable read-only Python adapter
   - supports `--mir-json app.mir.json` for prebuilt artifacts
@@ -209,7 +209,7 @@ direct storage routes.
   RequiredFastPath metadata one developer-facing report without widening
   `.hako` syntax or moving keeper selection into hako_check.
 - 2026-06-01: LANG-DM-006D added the developer wrapper
-  `tools/hako_check/fastpath_explain.sh`. It can run from `.hako` source by
+  `tools/mir_tools/fastpath_explain.sh`. It can run from `.hako` source by
   emitting temporary MIR JSON first, but the policy owner stays the existing
   read-only `fastpath_explain.py` contract.
 - 2026-06-03: RouteDecision direction accepted as the next cleanup shape when

@@ -980,13 +980,13 @@ message.
   - output: add a read-only hako_check entry that reports field buckets and
     record-state residence candidates/reject reasons from existing MIR JSON
   - desired entry shape:
-    `tools/hako_check.sh state-explain`
+    `tools/mir_tools.sh state-explain`
   - no compiler build, no benchmark run, no source rewrite, no persistent MIR
     artifact, and no keeper selection
   - implemented:
-    - `tools/hako_check/state_explain.py`
-    - `tools/hako_check/state_explain.sh`
-    - `tools/hako_check.sh state-explain`
+    - `tools/mir_tools/state_explain.py`
+    - `tools/mir_tools/state_explain.sh`
+    - `tools/mir_tools.sh state-explain`
   - contract: `hako-check-state-explain-v0`
   - result on representative app / `HakoAllocPageModel`:
     - `bucket_primitive_hot_state_field_count=6`
@@ -1002,8 +1002,8 @@ message.
     - `record_state_residence_candidate_field_count=6`
     - `record_state_source_migration_selected=0`
   - validation:
-    `python3 -m py_compile tools/hako_check/state_explain.py` and
-    `bash tools/hako_check.sh state-explain --app apps/hako-alloc-mimalloc-comparison-in-process-object-lifecycle-small-block-proof/main.hako --box HakoAllocPageModel --topn 6`
+    `python3 -m py_compile tools/mir_tools/state_explain.py` and
+    `bash tools/mir_tools.sh state-explain --app apps/hako-alloc-mimalloc-comparison-in-process-object-lifecycle-small-block-proof/main.hako --box HakoAllocPageModel --topn 6`
 
 - [x] MIM-119: front-aware route / HotCore status reconciliation
   - output: record which front already owns HotCore direct-exact metadata and
@@ -1020,7 +1020,7 @@ message.
     `HakoAllocObjectLifecycleFacade`, not `HakoAllocObjectLifecycleHotCore`,
     so HotCore metadata is expected to be absent there
   - read-only probe:
-    `bash tools/hako_check.sh fastpath-explain --app apps/hako-alloc-mimalloc-comparison-in-process-object-lifecycle-small-block-proof/main.hako --method HakoAllocObjectLifecycleFacade.objectLifecycleSmallAlloc/1 --topn 4`
+    `bash tools/mir_tools.sh fastpath-explain --app apps/hako-alloc-mimalloc-comparison-in-process-object-lifecycle-small-block-proof/main.hako --method HakoAllocObjectLifecycleFacade.objectLifecycleSmallAlloc/1 --topn 4`
   - probe result:
     `hotcore_method_summary_count=0`,
     `direct_exact_hotcore_call_plan_count=0`,

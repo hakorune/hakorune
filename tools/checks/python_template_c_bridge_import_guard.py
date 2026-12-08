@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCAN_ROOTS = (
     ROOT / "tools" / "allocator",
-    ROOT / "tools" / "hako_check",
+    ROOT / "tools" / "mir_tools",
 )
 
 DIAGNOSTIC_MODULES = {

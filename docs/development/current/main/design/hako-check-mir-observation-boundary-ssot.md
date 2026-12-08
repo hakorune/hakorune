@@ -7,7 +7,7 @@ Related:
   - docs/development/current/main/phases/phase-296x/296x-81-HAKO-MIMALLOC-PERF-SELECT-PAGE-SINGLE-PAGE-FAST-PATH.md
   - docs/development/current/main/design/hako-optimization-toolbox-usability-ssot.md
   - docs/development/current/main/design/hako-inspect-scope-dump-ssot.md
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
 ---
 
 # hako_check / MIR Observation Boundary
@@ -41,13 +41,13 @@ Exception: `hako_check fastpath-explain` may also render compiler-emitted
 choose the preferred route, compute proof facts, infer miss reasons, or decide
 fallback policy. The compiler/MIR metadata remains the only truth.
 
-Developer convenience exception: `tools/hako_check/fastpath_explain.sh --app`
+Developer convenience exception: `tools/mir_tools/fastpath_explain.sh --app`
 may emit a temporary MIR JSON artifact before invoking the stable
 `fastpath_explain.py` adapter. This wrapper is allowed only as a tool entrypoint:
 it does not build the compiler, persist MIR by default, run benchmarks, select
 keepers, or change the read-only Python contract.
 
-The same wrapper exception applies to `tools/hako_check/state_explain.sh --app`.
+The same wrapper exception applies to `tools/mir_tools/state_explain.sh --app`.
 It may emit temporary MIR JSON before invoking `state_explain.py`, but it does
 not become a MIR producer or state-residence planner.
 
@@ -177,7 +177,7 @@ fastpath-first:
 
 ### Source Perf-Surface v1
 
-Owner: `tools/hako_check`.
+Owner: `tools/mir_tools`.
 
 ```text
 output_contract=hako-check-perf-surface-v1
@@ -234,7 +234,7 @@ summary=ok
 
 ### FastPath Explain v0
 
-Owner: `tools/hako_check`, read-only MIR JSON adapter.
+Owner: `tools/mir_tools`, read-only MIR JSON adapter.
 
 ```text
 output_contract=hako-check-fastpath-explain-v0
@@ -298,7 +298,7 @@ Missing direct-exact call plan:
 
 ### State Explain v0
 
-Owner: `tools/hako_check`, read-only MIR JSON adapter.
+Owner: `tools/mir_tools`, read-only MIR JSON adapter.
 
 ```text
 output_contract=hako-check-state-explain-v0
@@ -340,7 +340,7 @@ summary=ok
 - `hako_check` does not rewrite source.
 - `hako_check fastpath-explain` does not emit MIR; it consumes a caller-provided
   MIR JSON file only.
-- `tools/hako_check/fastpath_explain.sh --app` is a developer wrapper that emits
+- `tools/mir_tools/fastpath_explain.sh --app` is a developer wrapper that emits
   temporary MIR JSON before calling the read-only adapter; it is not a MIR
   analysis owner.
 - `hako_check state-explain` follows the same boundary: it renders metadata and

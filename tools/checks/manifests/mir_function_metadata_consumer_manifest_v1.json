@@ -1051,11 +1051,11 @@
    "production_consumer": {
     "owners": [
      "src/mir/record_state_residence_plan.rs",
-     "tools/hako_check/state_explain.py"
+     "tools/mir_tools/state_explain.py"
     ],
     "anchors": [
      "src/mir/record_state_residence_plan.rs:23:record_state_field_access_plans",
-     "tools/hako_check/state_explain.py:226:\"record_state_field_access_plans\""
+     "tools/mir_tools/state_explain.py:226:\"record_state_field_access_plans\""
     ],
     "count": 2
    },
@@ -1620,12 +1620,12 @@
     "owners": [
      "src/mir/effect_summary.rs",
      "src/mir/receiver_snapshot_publication_plan.rs",
-     "tools/hako_check/fastpath_explain.py"
+     "tools/mir_tools/fastpath_explain.py"
     ],
     "anchors": [
      "src/mir/effect_summary.rs:35:effect_summaries",
      "src/mir/receiver_snapshot_publication_plan.rs:36:effect_summaries",
-     "tools/hako_check/fastpath_explain.py:547:\"effect_summaries\""
+     "tools/mir_tools/fastpath_explain.py:547:\"effect_summaries\""
     ],
     "count": 3
    },
@@ -1676,11 +1676,11 @@
    "production_consumer": {
     "owners": [
      "src/mir/receiver_snapshot_publication_plan.rs",
-     "tools/hako_check/fastpath_explain.py"
+     "tools/mir_tools/fastpath_explain.py"
     ],
     "anchors": [
      "src/mir/receiver_snapshot_publication_plan.rs:33:receiver_snapshot_publication_plans",
-     "tools/hako_check/fastpath_explain.py:549:\"receiver_snapshot_publication_plans\""
+     "tools/mir_tools/fastpath_explain.py:549:\"receiver_snapshot_publication_plans\""
     ],
     "count": 2
    },

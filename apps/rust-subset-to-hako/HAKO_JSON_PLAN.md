@@ -112,12 +112,6 @@ Known working precedent:
 docs/reference/boxes-system/filebox.md:
   current practical FileBox file-input reference
 
-tools/hako_parser/cli.hako:
-  new FileBox()
-  open(path)
-  read()
-  close()
-
 phase-29y feature matrix:
   newbox(FileBox), FileBox.open(path, mode), FileBox.read(), FileBox.close()
   are ported for the vm-hako route.

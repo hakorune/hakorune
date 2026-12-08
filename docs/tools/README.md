@@ -3,7 +3,7 @@
 Status: Active
 Scope: 開発中に使うツールの単一導線（hako_check / smokes / bug origin triage）
 Related:
-- tools/hako_check/README.md
+- tools/mir_tools/README.md
 - docs/how-to/smokes.md
 - docs/tools/cli-options.md
 - docs/tools/check-scripts-index.md
@@ -69,28 +69,10 @@ bash tools/archive/legacy-selfhost/engineering/bug_origin_triage.sh apps/tests/p
 - `bug_origin_triage.sh` は archived internal engineering helper。
 - day-to-day runtime front door ではない。
 
-## 2. `.hako` ルール検証（hako_check）
+## 2. MIR の観測
 
-前提:
-
-- `hako_check` は explicit `--backend vm` を正本にしない
-- 入口は `bash tools/hako_check/*.sh` / `bash tools/hako_check/run_tests.sh` の薄い wrapper に寄せる
-- analyzer test では `NYASH_USE_NY_COMPILER=0` を使い、legacy disable aliases は増やさない
-- `tools/hako_check.sh` は既存の L1 MIR cache を優先利用してから通常 emit にフォールバックできる
-- 変わっていない失敗 emit は key 単位の `emit-failed` marker で再試行を抑制できる
-- cache fast path を切るときだけ `HAKO_CHECK_MIR_CACHE=0` を使う
-
-全ルール:
-
-```bash
-bash tools/hako_check/run_tests.sh
-```
-
-特定ケースのみ:
-
-```bash
-bash tools/hako_check/run_tests.sh tools/hako_check/tests/HC015_arity_mismatch
-```
+`bash tools/mir_tools.sh --help` で検査・集計の入口を表示する。
+旧 .hako lint の意味と例は [Hako check rules](hako-check-rules.md) に記録した。
 
 ## 3. スモーク実行（回帰確認）
 

@@ -150,7 +150,7 @@ JSON/report surface:
 src/runner/mir_json_emit/metadata.rs:
   emits fastmem_table_length_facts[]
 
-tools/hako_check/*:
+tools/mir_tools/*:
   later check/report surface, only after Rust metadata shape lands
 ```
 

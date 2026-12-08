@@ -432,7 +432,7 @@ plugin_catalog_routeplan_consumer_count=0
 `PLUGIN-CATALOG-006` adds the first concrete tooling example through:
 
 ```bash
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 This example remains fixture-based and observation-only. It documents the

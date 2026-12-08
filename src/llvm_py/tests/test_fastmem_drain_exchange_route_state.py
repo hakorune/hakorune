@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_HAKO_CHECK_ROOT = _REPO_ROOT / "tools" / "hako_check"
+_HAKO_CHECK_ROOT = _REPO_ROOT / "tools" / "mir_tools"
 for _path in (str(_REPO_ROOT), str(_HAKO_CHECK_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)

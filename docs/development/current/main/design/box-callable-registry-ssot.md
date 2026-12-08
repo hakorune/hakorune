@@ -858,7 +858,7 @@ It demonstrates the projection shape with fixture rows, not live plugin loading.
 Entry:
 
 ```bash
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Acceptance:

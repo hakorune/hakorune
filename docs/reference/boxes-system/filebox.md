@@ -47,18 +47,6 @@ Use the normal provider route once the app behavior is stable.
 ## Known Working Anchors
 
 ```text
-tools/hako_parser/cli.hako
-  new FileBox()
-  open(path)
-  read()
-  close()
-
-tools/hako_check/hako_source_checker.hako
-  new FileBox()
-  open(path)
-  read()
-  close()
-
 apps/selfhost-runtime/mir_loader.hako
   new FileBox()
   open(path, "r")

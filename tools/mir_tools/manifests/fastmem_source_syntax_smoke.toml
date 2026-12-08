@@ -1,0 +1,867 @@
+schema_version = 0
+
+[[fixtures]]
+id = "SAME_REMOTE_FREE_PUBLISH_BODY"
+kind = "success"
+label = "same/remote free publish body preflight"
+source = "lang/src/hako_alloc/memory/page_meta_same_remote_free_publish_body_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_remote_free_publish_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_remote_free_publish_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "remote-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "SAME_REMOTE_FREE_PUBLISH_BODY_RUNTIME"
+kind = "mir_failure"
+label = "same/remote free publish body runtime bridge"
+source = "lang/src/hako_alloc/memory/page_meta_same_remote_free_publish_body_runtime_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_remote_free_publish_body_runtime.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_remote_free_publish_body_runtime.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_remote_free_publish_body_runtime.blockislive.stderr.expected.txt"
+
+[[fixtures]]
+id = "SAME_OWNER_FREE_BODY"
+kind = "success"
+label = "same-owner free body preflight"
+source = "lang/src/hako_alloc/memory/page_meta_same_owner_free_body_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_owner_free_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_owner_free_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_owner_free_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/same_owner_free_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "LOCAL_FREE_ALLOC_BODY"
+kind = "success"
+label = "local-free alloc body preflight"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_alloc_body_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_alloc_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_alloc_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_alloc_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_alloc_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "LOCAL_FREE_TO_FREE_REFILL_BODY"
+kind = "mir_emit_failure"
+label = "local-free to free-head refill body"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_to_free_refill_body_box.hako"
+features = "stage3,rune"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_body.mir.emit.stderr.expected.txt"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "LOCAL_FREE_TO_FREE_REFILL_COUNTER_BODY"
+kind = "mir_emit_failure"
+label = "local-free to free-head refill counter body"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_to_free_refill_counter_body_box.hako"
+features = "stage3,rune"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_counter_body.mir.emit.stderr.expected.txt"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_counter_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_counter_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_counter_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_to_free_refill_counter_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "FREE_HEAD_ALLOC_BODY"
+kind = "success"
+label = "free-head allocation body"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_alloc_body_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_alloc_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_alloc_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_alloc_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_alloc_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "REFILL_THEN_FREE_HEAD_ALLOC_BODY"
+kind = "success"
+label = "refill-then-free-head allocation body"
+source = "lang/src/hako_alloc/memory/page_meta_refill_then_free_head_alloc_body_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/refill_then_free_head_alloc_body.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/refill_then_free_head_alloc_body.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/refill_then_free_head_alloc_body.local.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/refill_then_free_head_alloc_body.local.check.expected.kv"
+
+[[fixtures]]
+id = "PAGE_LOCAL_ALLOC_ROUTE_CFG_PREFLIGHT"
+kind = "success"
+label = "page-local alloc route CFG preflight"
+source = "lang/src/hako_alloc/memory/page_meta_page_local_alloc_route_cfg_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_alloc_route_cfg_preflight.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_alloc_route_cfg_preflight.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "page-local-alloc-route-cfg-preflight"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "PAGE_LOCAL_ALLOC_ROUTE_CFG_PRODUCER"
+kind = "success"
+label = "page-local alloc route CFG producer profile"
+source = "lang/src/hako_alloc/memory/page_meta_page_local_alloc_route_cfg_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_alloc_route_cfg_producer.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_alloc_route_cfg_producer.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "page-local-alloc-route-cfg"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "PAGE_LOCAL_ROUTE_BODY_JOIN_PREFLIGHT"
+kind = "success"
+label = "page-local route body join preflight"
+source = "lang/src/hako_alloc/memory/page_meta_page_local_alloc_route_cfg_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_route_body_join_preflight.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_route_body_join_preflight.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "page-local-route-body-join-preflight"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "PAGE_LOCAL_ROUTE_BODY_JOIN_PRODUCER"
+kind = "success"
+label = "page-local route body join producer profile"
+source = "lang/src/hako_alloc/memory/page_meta_page_local_alloc_route_cfg_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_route_body_join_producer.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_local_route_body_join_producer.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "page-local-route-body-join"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "PAGE_MAP_RELEASE_BOX"
+kind = "mir_failure"
+label = "page-map release seam smoke"
+source = "lang/src/hako_alloc/memory/page_map_release_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_release_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_release_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_release_box.blockislive.stderr.expected.txt"
+
+[[fixtures]]
+id = "FREE_HEAD"
+kind = "success"
+label = "free-head read fastmem pilot"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_read_fastmem_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head.layout-table.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head.layout-table.check.expected.kv"
+
+[[fixtures]]
+id = "FASTMEM_BRANCH_RETURN_SCOPE"
+kind = "success"
+label = "fastmem branch return scope"
+source = "lang/src/hako_alloc/memory/page_meta_fastmem_branch_return_scope_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/fastmem_branch_return_scope.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/fastmem_branch_return_scope.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "check_failure"
+check_expect_failure = true
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/fastmem_branch_return_scope.layout-table.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/fastmem_branch_return_scope.layout-table.check.expected.kv"
+
+[[fixtures]]
+id = "FASTMEM_BRANCH_CFG_LOWERING"
+kind = "mir_emit_failure"
+label = "fastmem branch cfg lowering"
+source = "lang/src/hako_alloc/memory/page_meta_fastmem_branch_cfg_lowering_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_route_cfg_smoke/fastmem_branch_cfg_lowering.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_route_cfg_smoke/fastmem_branch_cfg_lowering.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/fastmem_branch_cfg_lowering.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "fastmem-branch-cfg-lowering"
+kind = "check_failure"
+check_expect_failure = true
+report_expected = "tools/mir_tools/manifests/fastmem_route_cfg_smoke/fastmem_branch_cfg_lowering.fastmem-branch-cfg-lowering.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_route_cfg_smoke/fastmem_branch_cfg_lowering.fastmem-branch-cfg-lowering.check.expected.kv"
+
+[[fixtures]]
+id = "PROVIDER_ACTIVATION_MODELED_OPEN_PILOT_BOX"
+kind = "mir_failure"
+label = "provider activation modeled open pilot box"
+source = "lang/src/hako_alloc/memory/provider_activation_modeled_open_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_modeled_open_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_modeled_open_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_modeled_open_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_ACTIVATION_DRY_RUN_UNSUPPORTED_BEHAVIOR_BOX"
+kind = "mir_failure"
+label = "provider activation dry-run unsupported behavior box"
+source = "lang/src/hako_alloc/memory/provider_activation_dry_run_unsupported_behavior_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_dry_run_unsupported_behavior_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_dry_run_unsupported_behavior_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_dry_run_unsupported_behavior_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_ACTIVATION_INPUT_BUNDLE_INVENTORY_BOX"
+kind = "mir_failure"
+label = "provider activation input bundle inventory box"
+source = "lang/src/hako_alloc/memory/provider_activation_input_bundle_inventory_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_input_bundle_inventory_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_input_bundle_inventory_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_input_bundle_inventory_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_ACTIVATION_UNSUPPORTED_OUTCOME_LEDGER_BOX"
+kind = "mir_failure"
+label = "provider activation unsupported outcome ledger box"
+source = "lang/src/hako_alloc/memory/provider_activation_unsupported_outcome_ledger_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_unsupported_outcome_ledger_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_unsupported_outcome_ledger_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_activation_unsupported_outcome_ledger_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_BOUNDARY_DIAGNOSTIC_VOCABULARY_BOX"
+kind = "mir_failure"
+label = "provider boundary diagnostic vocabulary box"
+source = "lang/src/hako_alloc/memory/provider_boundary_diagnostic_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_boundary_diagnostic_vocabulary_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_boundary_diagnostic_vocabulary_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_boundary_diagnostic_vocabulary_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_INACTIVE_BOUNDARY_INVENTORY_BOX"
+kind = "mir_failure"
+label = "provider inactive boundary inventory box"
+source = "lang/src/hako_alloc/memory/provider_inactive_boundary_inventory_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_inactive_boundary_inventory_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_inactive_boundary_inventory_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_inactive_boundary_inventory_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_SELECTION_INVENTORY_BOX"
+kind = "mir_failure"
+label = "provider selection inventory box"
+source = "lang/src/hako_alloc/memory/provider_selection_inventory_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_selection_inventory_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_selection_inventory_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_selection_inventory_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "USIZE_FIELD_PROBE_BOX"
+kind = "mir_failure"
+label = "usize field probe box"
+source = "lang/src/hako_alloc/memory/usize_field_probe_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/usize_field_probe_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/usize_field_probe_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/usize_field_probe_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_READINESS_PREFLIGHT_BOX"
+kind = "mir_failure"
+label = "provider readiness preflight box"
+source = "lang/src/hako_alloc/memory/provider_readiness_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_readiness_preflight_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_readiness_preflight_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_readiness_preflight_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_CAPABILITY_GATE_INVENTORY_BOX"
+kind = "mir_failure"
+label = "provider call capability gate inventory box"
+source = "lang/src/hako_alloc/memory/provider_call_capability_gate_inventory_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_capability_gate_inventory_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_capability_gate_inventory_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_capability_gate_inventory_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_MODELED_OPEN_PILOT_BOX"
+kind = "mir_failure"
+label = "provider call modeled open pilot box"
+source = "lang/src/hako_alloc/memory/provider_call_modeled_open_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_modeled_open_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_modeled_open_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_modeled_open_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_NOOP_EXECUTION_SEAM_PILOT_BOX"
+kind = "mir_failure"
+label = "provider call noop execution seam pilot box"
+source = "lang/src/hako_alloc/memory/provider_call_noop_execution_seam_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_noop_execution_seam_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_noop_execution_seam_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_noop_execution_seam_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_REAL_API_EXECUTION_PREFLIGHT_BOX"
+kind = "mir_failure"
+label = "provider call real api execution preflight box"
+source = "lang/src/hako_alloc/memory/provider_call_real_api_execution_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_execution_preflight_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_execution_preflight_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_execution_preflight_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_REAL_API_STUB_EXECUTION_PILOT_BOX"
+kind = "mir_failure"
+label = "provider call real api stub execution pilot box"
+source = "lang/src/hako_alloc/memory/provider_call_real_api_stub_execution_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_stub_execution_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_stub_execution_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_real_api_stub_execution_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_EXTERNAL_API_CALL_STUB_EXECUTION_PILOT_BOX"
+kind = "mir_failure"
+label = "provider call external api call stub execution pilot box"
+source = "lang/src/hako_alloc/memory/provider_call_external_api_call_stub_execution_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_call_stub_execution_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_call_stub_execution_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_call_stub_execution_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_EXECUTION_CAPABILITY_PREFLIGHT_BOX"
+kind = "mir_failure"
+label = "provider call execution capability preflight box"
+source = "lang/src/hako_alloc/memory/provider_call_execution_capability_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_execution_capability_preflight_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_execution_capability_preflight_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_execution_capability_preflight_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_EXTERNAL_API_ADAPTER_PREFLIGHT_BOX"
+kind = "mir_failure"
+label = "provider call external api adapter preflight box"
+source = "lang/src/hako_alloc/memory/provider_call_external_api_adapter_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_preflight_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_preflight_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_preflight_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "REAL_EXTERNAL_PROVIDER_API_ADAPTER_EXECUTION_PREFLIGHT_BOX"
+kind = "mir_failure"
+label = "real external provider api adapter execution preflight box"
+source = "lang/src/hako_alloc/memory/real_external_provider_api_adapter_execution_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_adapter_execution_preflight_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_adapter_execution_preflight_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_adapter_execution_preflight_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "REAL_EXTERNAL_PROVIDER_API_CALL_FIRST_PATTERN_PILOT_BOX"
+kind = "mir_failure"
+label = "real external provider api call first pattern pilot box"
+source = "lang/src/hako_alloc/memory/real_external_provider_api_call_first_pattern_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_call_first_pattern_pilot_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_call_first_pattern_pilot_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/real_external_provider_api_call_first_pattern_pilot_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_EXTERNAL_API_ADAPTER_INVENTORY_BOX"
+kind = "mir_failure"
+label = "provider call external api adapter inventory box"
+source = "lang/src/hako_alloc/memory/provider_call_external_api_adapter_inventory_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_inventory_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_inventory_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_external_api_adapter_inventory_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PROVIDER_CALL_DRY_RUN_UNSUPPORTED_BEHAVIOR_BOX"
+kind = "mir_failure"
+label = "provider call dry-run unsupported behavior box"
+source = "lang/src/hako_alloc/memory/provider_call_dry_run_unsupported_behavior_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_dry_run_unsupported_behavior_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_dry_run_unsupported_behavior_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/provider_call_dry_run_unsupported_behavior_box.report.stderr.expected.txt"
+
+[[fixtures]]
+id = "PILOT"
+kind = "success"
+label = "fastmem layout-table producer pilot"
+source = "lang/src/hako_alloc/memory/page_meta_fastmem_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/pilot.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/pilot.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/pilot.layout-table.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/pilot.layout-table.check.expected.kv"
+
+[[fixtures]]
+id = "OWNER"
+kind = "success"
+label = "owner read fastmem pilot"
+source = "lang/src/hako_alloc/memory/page_meta_owner_read_fastmem_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner.layout-table.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner.layout-table.check.expected.kv"
+
+[[fixtures]]
+id = "OWNER_EQ"
+kind = "mir_emit_failure"
+label = "owner-equality fastmem pilot"
+source = "lang/src/hako_alloc/memory/page_meta_owner_eq_fastmem_pilot_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner_eq.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner_eq.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner_eq.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "owner-runtime"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner_eq.owner-runtime.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/owner_eq.owner-runtime.check.expected.kv"
+
+[[fixtures]]
+id = "LOCAL_FREE_HEAD"
+kind = "mir_emit_failure"
+label = "local-free head preflight"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_head_preflight_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_head.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_head.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_head.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_head.layout-table.stderr.expected.txt"
+
+[[fixtures]]
+id = "LOCAL_FREE_MEMOP"
+kind = "mir_emit_failure"
+label = "local-free memop vocabulary preflight"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_memop_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_memop.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_memop.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_memop.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_memop.local-free.stderr.expected.txt"
+
+[[fixtures]]
+id = "LOCAL_FREE_PUSH_PRECONDITION"
+kind = "mir_emit_failure"
+label = "local-free push precondition"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_push_precondition_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_push_precondition.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_push_precondition.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_push_precondition.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "LOCAL_FREE_POP_PRECONDITION"
+kind = "mir_emit_failure"
+label = "local-free pop precondition"
+source = "lang/src/hako_alloc/memory/page_meta_local_free_pop_precondition_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_pop_precondition.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_pop_precondition.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/local_free_pop_precondition.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "FREE_HEAD_PUSH_PRECONDITION"
+kind = "mir_emit_failure"
+label = "free-head push precondition"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_push_precondition_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_precondition.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_precondition.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_precondition.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "FREE_HEAD_POP_PRECONDITION"
+kind = "mir_emit_failure"
+label = "free-head pop precondition"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_pop_precondition_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_precondition.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_precondition.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_precondition.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/llvm_expected_layout_ref.stderr.expected.txt"
+
+[[fixtures]]
+id = "FREE_HEAD_PUSH_VOCABULARY"
+kind = "success"
+label = "free-head push vocabulary"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_push_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_vocabulary.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_vocabulary.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_push_vocabulary.local-free.stderr.expected.txt"
+
+[[fixtures]]
+id = "FREE_HEAD_POP_VOCABULARY"
+kind = "mir_emit_failure"
+label = "free-head pop vocabulary"
+source = "lang/src/hako_alloc/memory/page_meta_free_head_pop_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_vocabulary.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_vocabulary.mir.expected.kv"
+mir_emit_expect_failure = true
+mir_emit_stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_vocabulary.mir.emit.stderr.expected.txt"
+
+[[fixtures.producers]]
+profile = "local-free"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/free_head_pop_vocabulary.local-free.stderr.expected.txt"
+
+[[fixtures]]
+id = "ATOMIC_REMOTE_HEAD_PUSH_VOCABULARY"
+kind = "success"
+label = "atomic remote head push vocabulary"
+source = "lang/src/hako_alloc/memory/page_meta_atomic_remote_head_push_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_push_vocabulary.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_push_vocabulary.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "remote-free-preflight"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_push_vocabulary.remote-free-preflight.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_push_vocabulary.remote-free-preflight.check.expected.kv"
+
+[[fixtures]]
+id = "ATOMIC_REMOTE_HEAD_DRAIN_VOCABULARY"
+kind = "success"
+label = "atomic remote head drain vocabulary"
+source = "lang/src/hako_alloc/memory/page_meta_atomic_remote_head_drain_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_drain_vocabulary.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_drain_vocabulary.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "remote-free-drain-preflight"
+kind = "check_failure"
+check_expect_failure = true
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_drain_vocabulary.remote-free-drain-preflight.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/atomic_remote_head_drain_vocabulary.remote-free-drain-preflight.check.expected.kv"
+
+[[fixtures]]
+id = "DRAIN_REMOTE_LIST_TO_LOCAL_VOCABULARY"
+kind = "success"
+label = "drain remote list to local vocabulary"
+source = "lang/src/hako_alloc/memory/page_meta_drain_remote_list_to_local_vocabulary_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/drain_remote_list_to_local_vocabulary.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/drain_remote_list_to_local_vocabulary.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "remote-free-drain-to-local"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/drain_remote_list_to_local_vocabulary.remote-free-drain-to-local.stderr.expected.txt"
+
+[[fixtures]]
+id = "REMOTE_OWNER_BRANCH_ROUTING_LOWERING_BOX"
+kind = "success"
+label = "remote-owner branch routing lowering box"
+source = "lang/src/hako_alloc/memory/page_meta_remote_owner_branch_routing_lowering_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/remote_owner_branch_routing_lowering_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/remote_owner_branch_routing_lowering_box.mir.expected.kv"
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/drain_remote_list_to_local_vocabulary.remote-free-drain-to-local.stderr.expected.txt"
+
+[[fixtures]]
+id = "PAGE_MAP_BRIDGE_BOX"
+kind = "mir_failure"
+label = "page-map bridge box"
+source = "lang/src/hako_alloc/memory/page_map_bridge_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_bridge_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_bridge_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "success"
+report_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_bridge_box.report.expected.kv"
+check_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/page_map_bridge_box.check.expected.kv"
+
+[[fixtures]]
+id = "ALLOCATOR_FACADE_BOX"
+kind = "mir_failure"
+label = "allocator facade box"
+source = "lang/src/hako_alloc/memory/allocator_facade_box.hako"
+features = "stage3,rune"
+ast_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/allocator_facade_box.ast.expected.kv"
+mir_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/allocator_facade_box.mir.expected.kv"
+mir_expect_failure = true
+
+[[fixtures.producers]]
+profile = "layout-table"
+kind = "report_failure"
+expect_failure = true
+stderr_expected = "tools/mir_tools/manifests/fastmem_source_syntax_smoke/allocator_facade_box.layout-table.stderr.expected.txt"

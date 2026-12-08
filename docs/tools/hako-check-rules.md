@@ -1,6 +1,6 @@
 # 旧 hako_check の規則
 
-退役した .hako lint の記録。規則と検査例は、当時の `tools/hako_check/tests/` の入力と期待値に基づく。行ベースの走査は `method ` を前提にしており、現在の `name(args) {` を一貫して数えられなかった。以下の ok/ng は当時の期待を示す。
+退役した .hako lint の記録。規則と検査例は、基点 `26fd7707e2` の旧 lint fixture の入力と期待値に基づく。行ベースの走査は `method ` を前提にしており、現在の `name(args) {` を一貫して数えられなかった。以下の ok/ng は当時の期待を示す。
 
 | ID・名前 | 意味 | 旧入力の ok / ng |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | HC017 非 ASCII 引用符 | スマート引用符を探す | `tests/HC017_non_ascii_quotes`。ok は ASCII の引用符、ng はスマート引用符。規則は skip され、期待 JSON は空の診断だった |
 | HC018 トップレベル local | メソッドの外側にある `local` の宣言を検出する | `tests/HC018_top_level_local`。ok はメソッド内に宣言。ng はファイルの先頭に宣言 |
 | HC019 未使用コードのまとめ | 未到達のメソッドと未参照の static box をまとめて診断する | `tests/HC019_dead_code`。ok は helper が参照される。ng は `Main.unused/0` と `UnusedBox` が残る |
-| HC020 到達不能ブロック | MIR の CFG に到達情報があれば `reachable = false` のブロックを診断する | 専用 `tests/HC020_*` は無い。旧 CFG smoke では `entry` は ok、到達不能の `dead` は ng |
+| HC020 到達不能ブロック | MIR の CFG に到達情報があれば `reachable = false` のブロックを診断する | 専用 `tests/HC020_*` は無い。旧 CFG smoke は `reachable = false` のタグを検査。到達可能なら診断しない |
 | HC021 analyzer の直接 I/O | analyzer rule の直接ファイル I/O やファイル操作を検出する | `tests/HC021_analyzer_io_safety`。ok は渡された本文を処理。ng は rule が `new FileBox` やファイル操作を使う |
 | HC022 Stage-3 記法 | 当時 Stage-3 ゲートの対象だった `while` や `for` を検出する | `tests/HC022_stage3_gate`。ok は `loop(...)`。ng は旧 `while`・`for` |
 | HC023 未割当 | 旧 lint に実装なし | ok/ng fixture なし |

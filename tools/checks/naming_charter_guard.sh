@@ -103,7 +103,6 @@ NYVM_WRAPPER_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/nyvm_wrapper_m
 FASTMEM_PARSER_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/fastmem_parser_parity_smoke.sh"
 PARSER_OPT_ANNOTATIONS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_opt_annotations_dual_route_noop.sh"
 PARSER_TRY_COMPAT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_try_compat_boundary.sh"
-PARSER_MIN_METHODS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_min_methods_ok.sh"
 PARSER_RUNE_DECL_TRACE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_rune_decl_local_attrs_selected_entry_trace.sh"
 GATE_C_OOB_STRICT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/gate_c_oob_strict_fail_vm.sh"
 NY_MIR_BUILDER="$ROOT_DIR/tools/ny_mir_builder.sh"
@@ -113,9 +112,9 @@ SMOKE_PREFLIGHT="$ROOT_DIR/tools/smokes/v2/lib/preflight.sh"
 SMOKE_PLUGIN_MANAGER="$ROOT_DIR/tools/smokes/v2/lib/plugin_manager.sh"
 SMOKE_TEST_RUNNER="$ROOT_DIR/tools/smokes/v2/lib/test_runner.sh"
 SMOKE_AUTO_DETECT_CONF="$ROOT_DIR/tools/smokes/v2/configs/auto_detect.conf"
-FASTMEM_SOURCE_SYNTAX_SMOKE="$ROOT_DIR/tools/hako_check/fastmem_source_syntax_smoke.sh"
-FASTMEM_TERMINAL_LADDER_SMOKE="$ROOT_DIR/tools/hako_check/fastmem_terminal_ladder_smoke.sh"
-FASTMEM_SOURCE_MANIFEST_RUNNER="$ROOT_DIR/tools/hako_check/fastmem_source_manifest_runner.py"
+FASTMEM_SOURCE_SYNTAX_SMOKE="$ROOT_DIR/tools/mir_tools/fastmem_source_syntax_smoke.sh"
+FASTMEM_TERMINAL_LADDER_SMOKE="$ROOT_DIR/tools/mir_tools/fastmem_terminal_ladder_smoke.sh"
+FASTMEM_SOURCE_MANIFEST_RUNNER="$ROOT_DIR/tools/mir_tools/fastmem_source_manifest_runner.py"
 SELFHOST_JSON_V0_TRY_CATCH_CANARY="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh"
 SELFHOST_STABLE_PATHS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
 SELFHOST_PLANNER_REQUIRED_DEV_GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_planner_required_dev_gate_vm.sh"
@@ -367,7 +366,6 @@ REQUIRED_FILES=(
   "$FASTMEM_PARSER_PARITY_SMOKE"
   "$PARSER_OPT_ANNOTATIONS_SMOKE"
   "$PARSER_TRY_COMPAT_SMOKE"
-  "$PARSER_MIN_METHODS_SMOKE"
   "$PARSER_RUNE_DECL_TRACE_SMOKE"
   "$GATE_C_OOB_STRICT_SMOKE"
   "$NY_MIR_BUILDER"
@@ -873,11 +871,6 @@ require_fixed 'LEGACY_NYASH_BIN="./target/release/nyash"' "$PARSER_TRY_COMPAT_SM
 if rg -n '^\s*BIN="\./target/release/nyash"' "$PARSER_TRY_COMPAT_SMOKE"; then
   guard_fail "$TAG" "parser try-compat smoke must spell Hakorune-first binary resolver"
 fi
-require_fixed 'BIN="${NYASH_BIN:-./target/release/hakorune}"' "$PARSER_MIN_METHODS_SMOKE"
-require_fixed 'Hakorune binary not found' "$PARSER_MIN_METHODS_SMOKE"
-if rg -n 'nyash binary not found|^\s*BIN="\./target/release/nyash"' "$PARSER_MIN_METHODS_SMOKE"; then
-  guard_fail "$TAG" "parser min-methods smoke must keep Hakorune default and Hakorune-first error wording"
-fi
 require_fixed 'HAKORUNE_BIN="${HAKORUNE_BIN:-$NYASH_ROOT/target/release/hakorune}"' "$PARSER_RUNE_DECL_TRACE_SMOKE"
 require_fixed 'LEGACY_NYASH_BIN="$NYASH_ROOT/target/release/nyash"' "$PARSER_RUNE_DECL_TRACE_SMOKE"
 require_fixed 'Hakorune binary not found' "$PARSER_RUNE_DECL_TRACE_SMOKE"
@@ -935,7 +928,7 @@ for fastmem_smoke in "$FASTMEM_SOURCE_SYNTAX_SMOKE" "$FASTMEM_TERMINAL_LADDER_SM
   require_fixed 'LEGACY_NYASH_BIN="$ROOT/target/release/nyash"' "$fastmem_smoke"
   require_fixed 'BIN="${NYASH_BIN:-$HAKORUNE_BIN}"' "$fastmem_smoke"
   if rg -n '^\s*BIN="\$ROOT/target/release/nyash"|hakorune/nyash binary not found' "$fastmem_smoke"; then
-    guard_fail "$TAG" "fastmem hako_check smokes must spell Hakorune-first resolver and legacy fallback"
+    guard_fail "$TAG" "fastmem MIR tools smokes must spell Hakorune-first resolver and legacy fallback"
   fi
 done
 require_fixed 'Hakorune binary not found' "$FASTMEM_SOURCE_MANIFEST_RUNNER"

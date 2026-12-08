@@ -38,7 +38,7 @@ Scope: `tools/` 配下の頻用導線。履歴・実験スクリプトは原則�
   - fallback/helper トグル混入を quick gate 前に fail-fast で検出
 - `tools/dev/direct_loop_progression_sweep.sh`
   - direct route（`--emit-mir-json -> --mir-json-file`）の loop progression を profile 単位で監視
-- `tools/hako_check.sh`  
+- `tools/mir_tools.sh`
   - lint/解析導線
 - `tools/selfhost/mainline/build_stage1.sh`
   - phase-1 compatibility 直接実行（launch/exe 任意）

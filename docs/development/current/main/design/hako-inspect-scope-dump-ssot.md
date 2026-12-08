@@ -80,7 +80,7 @@ comment anchors over debug instructions.
 Initial CLI shape:
 
 ```bash
-bash tools/hako_check.sh inspect scope \
+bash tools/mir_tools.sh inspect scope \
   --span src/hako_alloc.hako:120:145 \
   --emit mir,mir-json,report \
   --out target/hako-inspect/alloc_fastpath
@@ -89,7 +89,7 @@ bash tools/hako_check.sh inspect scope \
 Optional comment-anchor selector:
 
 ```bash
-bash tools/hako_check.sh inspect scope \
+bash tools/mir_tools.sh inspect scope \
   --region alloc_fastpath \
   --emit mir,mir-json,llvm,asm,report \
   --format bundle \
@@ -99,7 +99,7 @@ bash tools/hako_check.sh inspect scope \
 Route-focused selector:
 
 ```bash
-bash tools/hako_check.sh inspect route \
+bash tools/mir_tools.sh inspect route \
   --selected-route hako.typed_object.slot_load_i64 \
   --emit mir,asm,report
 ```
@@ -107,7 +107,7 @@ bash tools/hako_check.sh inspect route \
 Sealed lowering-shape comparison:
 
 ```bash
-bash tools/hako_check.sh inspect shape \
+bash tools/mir_tools.sh inspect shape \
   --bundle target/hako-inspect/loop \
   --c-asm target/hako-inspect/reference/c-loop.objdump.txt \
   --c-symbol c_loop \
@@ -121,7 +121,7 @@ digest, and labels it `external_reference_only`.
 Mark-focused selector:
 
 ```bash
-bash tools/hako_check.sh inspect mark \
+bash tools/mir_tools.sh inspect mark \
   --label alloc_fastpath.enter \
   --window 12 \
   --emit mir
