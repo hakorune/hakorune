@@ -47717,14 +47717,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runner/facade/runner_facade.hako",
-      "sha256": "96dd6e3cac20c5b881a01f5af50752818f8e9e2643b1b18b2415ec08f55875a9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/launcher.hako",
       "sha256": "859f5092d7bac2dfe815d10bf9aa18b6700bbc7d67c9a0e9bc51e2903a9a1c34",
       "groups": [
