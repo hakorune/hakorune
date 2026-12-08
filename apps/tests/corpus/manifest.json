@@ -43663,16 +43663,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/analysis/bounded_body_snapshot/path_v0.hako",
-      "sha256": "feb6be7b615cd0c3532cc2fd06084a4ca94ce7c2c916e7a074ccffbb101ac4eb",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/analysis/bounded_body_snapshot/reader_expr_child_v0.hako",
       "sha256": "857d8086cb45b3b7cf22de8371efa9971c9c0fcf6131a5d40e7f280982a832b8",
       "groups": [
