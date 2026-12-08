@@ -9,4 +9,4 @@ path = "src/lib.rs"
 crate-type = ["rlib"]
 
 [dependencies]
-wasmtime = "35.0.0"
+wasmtime = "36.0.19"
