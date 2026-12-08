@@ -47211,16 +47211,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/parser/rune/rune_attrs_box.hako",
-      "sha256": "6379d27f28a32b9cc45e0e68f2531cb31e69054195826c2c5c8ad7d104de632b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/parser/rune/rune_contract_box.hako",
       "sha256": "794f97e781e19e434c31a753fd74e8ca6846e1274fd5c9fa3e7784c089b53c09",
       "groups": [
@@ -47381,38 +47371,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/parser/source_carrier_v1/source_declaration_builder_v1.hako",
-      "sha256": "a95dfe6863f3dbb7859047162ff5412b9d626317181acebe50980825bdc13294",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/parser/source_carrier_v1/source_declaration_records_v1.hako",
-      "sha256": "eeb353bd14810eb1cfd2795ce1e62246c847c33fd6fcfb365af840da01e5127a",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/parser/source_carrier_v1/source_declaration_refs_v1.hako",
       "sha256": "5633934fedfd09763648190996113cf958e92b7d476464f7a1c412c667c5d196",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/parser/source_carrier_v1/source_declaration_sealer_v1.hako",
-      "sha256": "20638be56b194d5fcb763b1575d46ee903353cec72a9560ebf64f4233147f5b2",
       "groups": [
         "A",
         "B"
