@@ -284,6 +284,25 @@ pub(super) fn scan_statement_flow<'a, E>(
             continue;
         }
         let ASTNode::Local { .. } = statement.node() else {
+            if let Some(write) = input.body_shape().and_then(|shape| {
+                shape.assignment_sources().iter()
+                    .find(|row| row.statement_site() == statement.site())
+                    .and_then(|row| function.local_assignment_write(row))
+            }) {
+                let owned = OwnedExprSiteV1::new(input.owner(), write.value.clone());
+                if selected.contains_key(&owned) {
+                    local_call_flow::stage_argument_expressions(
+                        input, &statement, &owned, locals, unavailable.is_none(), homes,
+                        local_calls, path_calls, scalar_field, borrowed_actuals,
+                    )?;
+                    super::new_local::observe_selected_new_local(
+                        input, write, &owned, selected, results, argument_observations,
+                        locals, homes, selected_seen, unavailable, scalar_field,
+                        local_calls, borrowed_actuals,
+                    )?;
+                    continue;
+                }
+            }
             if super::binding_rebind::observe(
                 input,
                 &statement,

@@ -361,6 +361,14 @@ impl LexicalReceiverClassSourceV1<'_> {
                             return Ok(Some((source.declared_type().into(), Some(Box::new(BorrowedReceiverSourceV1::DeclaredRead(source))))));
                         }
                     }
+                    if need.rebound {
+                        let acquired = input.function().local_result_read(&need.receiver_site, need.receiver_binding)
+                            .filter(|origin| input.function().local_value_writes(input.body_shape()).any(|write| {
+                                write.binding == need.receiver_binding && write.value == *origin
+                            }))
+                            .and_then(|origin| self.new_classes.get(&OwnedExprSiteV1::new(need.owner, origin.clone())));
+                        return Ok(acquired.map(|class| (class.clone(), None)));
+                    }
                     let mut initializers = input
                         .function()
                         .expression_source()

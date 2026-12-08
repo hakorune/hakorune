@@ -141,6 +141,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
     binding: BindingRefV1,
     declaration: SourceBindingSiteV1,
     home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
+    replacement_placement: Option<(BasicBlockId, MirInstruction)>,
     argument_rows: Result<
         Box<[super::OrdinaryNewTrivialArgumentV1]>,
         crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
@@ -377,6 +378,7 @@ impl NewLocalCommitV1 {
             binding,
             declaration,
             home_prefix,
+            replacement_placement: None,
             argument_rows,
             children,
             emission: NewEmissionProgress::Unprepared,
@@ -480,6 +482,13 @@ pub(super) fn installed_source_home<'a>(
         LiveHomeV1::Stable(binding) => {
             let row = installed_home(rows, *binding)?;
             if matches!(row, LocalCommitV1::TextResidence(_)) {
+                return Err(HomeLookupError::Missing);
+            }
+            Ok(row)
+        }
+        LiveHomeV1::Acquired { binding, site } => {
+            let row = rows.get(site).ok_or(HomeLookupError::Missing)?;
+            if !matches!(row, LocalCommitV1::Ordinary(_)) || row.binding() != Some(*binding) || row.local().is_none() {
                 return Err(HomeLookupError::Missing);
             }
             Ok(row)
@@ -619,6 +628,30 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
 
+    pub(crate) fn complete_local_replacement_v1(
+        &self, site: &OwnedExprSiteV1, binding: BindingRefV1, initializer: ValueId,
+        placement: (BasicBlockId, MirInstruction),
+    ) -> Result<(), String> {
+        let MirInstruction::Copy { dst: local, src } = placement.1 else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        if src != initializer {
+            return Err(freeze("replacement-commit-placement"));
+        }
+        let mut rows = self.local_commits.borrow_mut();
+        let row = rows.get_mut(site).ok_or_else(|| freeze("replacement-commit-missing"))?;
+        if row.ordinary().and_then(|row| row.home_prefix.as_ref().ok())
+            .and_then(CallerNewHomePrefixV1::replacement).is_none()
+            || row.binding() != Some(binding) || row.local().is_some()
+            || row.initializer() != Some(initializer) || initializer == local
+        {
+            return Err(freeze("local-initializer-mismatch"));
+        }
+        row.install(local);
+        row.ordinary_mut().expect("checked ordinary replacement").replacement_placement = Some(placement);
+        Ok(())
+    }
+
     /// The caller supplies exact BindingRefs from the existing callable state
     /// and values from the sole completed-local terminal. Validate the entire
     /// statement before committing any row, including ordinal and RHS identity.
@@ -635,7 +668,8 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         if self.claims.borrow().values().any(|claim| {
-            claim.destination.owner() == owner
+            super::coseal_helpers::is_direct_local_initializer(claim.core().site().site().node().segments())
+                && claim.destination.owner() == owner
                 && matches!(&claim.declaration,
                 SourceBindingSiteV1::Local { statement: expected, .. }
                     if expected.node() == statement)
@@ -646,7 +680,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut commits = Vec::new();
         for (site, row) in rows
             .iter()
-            .filter(|(_, row)| row.at_statement(owner, statement))
+            .filter(|(site, row)| row.at_statement(owner, statement)
+                && (row.ordinary().is_none()
+                    || super::coseal_helpers::is_direct_local_initializer(site.site().node().segments())))
         {
             let Some(SourceBindingSiteV1::Local { ordinal, .. }) = row.declaration() else {
                 unreachable!("at_statement requires Local");

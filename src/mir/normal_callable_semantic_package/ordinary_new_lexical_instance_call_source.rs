@@ -706,7 +706,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 // inside one the route coverage names the uncovered site. Only
                 // structural corruption (batch loan, duplicate issuance) is a
                 // hard freeze.
-                if need.rebound && !matches!(borrowed_receiver_source.as_deref(), Some(BorrowedReceiverSourceV1::DeclaredRead(_))) {
+                if need.rebound && (need.self_receiver || need.parameter_index.is_some()) {
                     return Ok(None);
                 }
                 let Some((target, target_batch_slot)) = unique_instance_target(

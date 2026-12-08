@@ -406,6 +406,23 @@ impl OrdinaryNewClaimLedgerV1 {
         self.result_claims.borrow().contains_key(site) || self.has_result_new_commit(site)
     }
 
+    pub(crate) fn has_pending_local_new_v1(&self, site: &OwnedExprSiteV1) -> bool {
+        self.claims.borrow().contains_key(site)
+    }
+
+    pub(crate) fn has_local_new_commit_v1(&self, site: &OwnedExprSiteV1) -> bool {
+        matches!(self.local_commits.borrow().get(site), Some(local_commit::LocalCommitV1::Ordinary(_)))
+    }
+
+    pub(crate) fn local_new_write_destination_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Option<(BindingRefV1, SourceExprSiteV1)> {
+        let claims = self.claims.borrow();
+        let claim = claims.get(site)?;
+        let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
+        Some((claim.destination, target))
+    }
+
     /// Whether a taken return-position commit row exists at this exact
     /// site. Used by the caller's completion-forwarding gate — a `Value`
     /// segment is shared by assignment/print/nowait children that hold no

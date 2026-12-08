@@ -32,7 +32,7 @@ fn lexical_claim_local_target(
     u32,
 )> {
     use crate::mir::resolved_semantics::{
-        ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1,
+        ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1,
     };
     if site.owner() != input.owner() {
         return None;
@@ -57,29 +57,14 @@ fn lexical_claim_local_target(
             input.function().binding(binding).map(|row| row.kind()),
             Some(BindingKindV1::Local { .. })
         )
-        || input.function().assignment_targets().any(|(_, target)| {
-            matches!(
-                target,
-                ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding
-            )
-        })
     {
         return None;
     }
-    let mut initializers = input
-        .function()
-        .expression_source()
-        .initializers()
-        .filter(|initializer| initializer.binding() == binding);
-    if initializers.next().is_none() || initializers.next().is_some() {
-        return None;
-    }
-    let mut claim_rows = candidates
-        .iter()
-        .filter(|candidate| candidate.destination == binding);
-    let Some(candidate) = claim_rows.next() else {
-        return None;
-    };
+    let origin = input.function().local_result_read(call.receiver_site(), binding)?;
+    let mut claim_rows = candidates.iter().filter(|candidate| {
+        candidate.destination == binding && candidate.site.site() == origin
+    });
+    let candidate = claim_rows.next()?;
     if claim_rows.next().is_some() {
         return None;
     }

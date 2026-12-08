@@ -35,7 +35,7 @@ pub(super) fn collect_local_candidates_v1(
     let function = input.function();
     let owner = input.owner();
     let mut candidates = Vec::new();
-    for write in function.local_value_writes(input.body_shape()).filter(|write| write.replacement.is_none()) {
+    for write in function.local_value_writes(input.body_shape()) {
         let initializer_site = write.value;
         use crate::mir::plugin_source_calls::NewSourceTargetV1;
         let Some(target) = input.local_new_target(initializer_site) else { continue };

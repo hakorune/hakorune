@@ -109,6 +109,7 @@ pub(crate) struct CallerNewHomePrefixV1 {
     prior_homes: Box<[LiveHomeV1]>,
     normal_homes: Box<[LiveHomeV1]>,
     outward_fault: NewFaultContinuationV1,
+    replacement: Option<LocalHomeReplacementV1>,
 }
 
 impl CallerNewHomePrefixV1 {
@@ -125,7 +126,11 @@ impl CallerNewHomePrefixV1 {
             prior_homes: homes.fault_order(),
             normal_homes: homes.normal_order_after(moved),
             outward_fault,
+            replacement: None,
         }
+    }
+    pub(crate) fn replacement(&self) -> Option<&LocalHomeReplacementV1> {
+        self.replacement.as_ref()
     }
     pub(crate) fn normal_homes(&self) -> &[LiveHomeV1] {
         &self.normal_homes
@@ -143,6 +148,12 @@ impl CallerNewHomePrefixV1 {
     pub(crate) fn outward_fault(&self) -> &NewFaultContinuationV1 {
         &self.outward_fault
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LocalHomeReplacementV1 {
+    pub(crate) target: SourceExprSiteV1,
+    pub(crate) previous: Option<LiveHomeV1>,
 }
 
 /// Destination-less prefix facts for a return-position `new`. The fresh

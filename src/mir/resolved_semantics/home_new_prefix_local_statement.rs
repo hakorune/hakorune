@@ -520,13 +520,14 @@ pub(super) fn observe<'a, E>(
                 continue;
             }
         }
-        if let Some(destination) = selected.get(&owned) {
+        if selected.contains_key(&owned) {
             super::new_local::observe_selected_new_local(
                 input,
-                site,
+                super::super::assignment_source::ResolvedLocalWriteV1 {
+                    value: site, binding, declaration: &declaration, replacement: None,
+                },
                 &owned,
-                binding,
-                *destination,
+                selected,
                 results,
                 argument_observations,
                 locals,

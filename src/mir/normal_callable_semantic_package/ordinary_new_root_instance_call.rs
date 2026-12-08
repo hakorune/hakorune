@@ -184,31 +184,41 @@ impl OrdinaryNewClaimLedgerV1 {
             if binding.owner() != owner {
                 return Err(freeze("root-instance-call-binding-owner"));
             }
-            if input.function().assignment_targets().any(|(_, target)| {
-            matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
-        }) {
-            return Err(freeze("root-instance-call-reassignment"));
-        }
             // A moved Home keeps its original acquisition while its receiver
             // is the current binding.  Use the exit's checked Home rather than
             // interpreting the move initializer as a second allocation.
             let origin = homes.iter().find(|home| home.binding() == binding)
                 .and_then(|home| home.stable_origin())
                 .unwrap_or(binding);
-            let mut initializers = input
-                .function()
-                .expression_source()
-                .initializers()
-                .filter(|initializer| initializer.binding() == origin);
-            let initializer = initializers
-                .next()
-                .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;
-            if initializers.next().is_some() {
-                return Err(freeze("root-instance-call-initializer-duplicate"));
-            }
-            let initializer_site = initializer
-                .initializer_site()
-                .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?;
+            let initializer_site = if let Some(exact) = homes.iter().find_map(|home| match home {
+                crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { binding: home, site } if *home == binding => Some(site.site()),
+                _ => None,
+            }) {
+                if input.function().local_result_read(call.receiver_site(), binding) != Some(exact) {
+                    return Err(freeze("root-instance-call-reassignment"));
+                }
+                exact
+            } else {
+                if input.function().assignment_targets().any(|(_, target)| {
+                    matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
+                }) {
+                    return Err(freeze("root-instance-call-reassignment"));
+                }
+                let mut initializers = input
+                    .function()
+                    .expression_source()
+                    .initializers()
+                    .filter(|initializer| initializer.binding() == origin);
+                let initializer = initializers
+                    .next()
+                    .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;
+                if initializers.next().is_some() {
+                    return Err(freeze("root-instance-call-initializer-duplicate"));
+                }
+                initializer
+                    .initializer_site()
+                    .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?
+            };
             let owned_initializer = OwnedExprSiteV1::new(owner, initializer_site.clone());
             let claims = self.claims.borrow();
             let (receiver_class, receiver_object) = if let Some(claim) = claims.get(&owned_initializer) {

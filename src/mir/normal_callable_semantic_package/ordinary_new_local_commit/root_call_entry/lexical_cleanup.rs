@@ -1,7 +1,7 @@
 //! Original lexical body fallthrough consumes the shared cleanup order.
 use super::*;
 use crate::mir::builder::EmittedSourceCleanupV2;
-use crate::mir::resolved_semantics::SourceNodeSiteV1;
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1};
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings;
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -67,6 +67,34 @@ impl OrdinaryNewClaimLedgerV1 {
         SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)
     }
 
+    pub(in crate::mir) fn prepare_local_replacement_cleanup_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Result<Option<SourceCleanupPlanV2<SourceNodeSiteV1>>, String> {
+        let rows = self.local_commits.borrow();
+        let Some(row) = rows.get(site).and_then(super::super::super::LocalCommitV1::ordinary) else {
+            return Ok(None);
+        };
+        let Some((prefix, previous)) = row.home_prefix.as_ref().ok().and_then(|prefix| {
+            Some((prefix, prefix.replacement()?.previous.as_ref()?))
+        }) else {
+            return Ok(None);
+        };
+        if row.emission.local().is_none() || !prefix.normal_homes().contains(previous) {
+            return Err(freeze("replacement-end/installation-missing"));
+        }
+        let new = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
+            binding: prefix.destination(), site: site.clone(),
+        };
+        let live = std::iter::once(new)
+            .chain(prefix.normal_homes().iter().filter(|home| *home != previous).cloned())
+            .collect::<Vec<_>>();
+        let (full, normal) = super::super::super::root_home::source_replacement_end_selection_v2(
+            self, &rows, previous, &live,
+        )?.ok_or_else(|| freeze("replacement-end/home-not-installed"))?;
+        let full = full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
+        SourceCleanupPlanV2::new(site.site().node().clone(), site.owner(), full, normal).map(Some)
+    }
+
     pub(in crate::mir) fn record_lexical_body_cleanup(
         &self,
         owner: FunctionOwnerIdV1,
@@ -103,10 +131,30 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        {
+            let commits = self.local_commits.borrow();
+            for (site, commit) in commits.iter().filter(|(site, _)| site.owner() == owner) {
+                let Some(commit) = commit.ordinary() else { continue };
+                let Some(replacement) = commit.home_prefix.as_ref().ok().and_then(|prefix| prefix.replacement()) else { continue };
+                let placement = commit.replacement_placement.as_ref()
+                    .ok_or_else(|| freeze("replacement-end/placement-missing"))?;
+                if replacement.previous.is_some() && !rows.iter().any(|emitted| {
+                    &emitted.plan.exit == site.site().node() && emitted.from == placement.0
+                }) {
+                    return Err(freeze("replacement-end/cleanup-before-placement-or-missing"));
+                }
+                if !super::super::physical_boundary::check_binding(function, finishing, placement.0, &placement.1)? {
+                    return Err(freeze("replacement-end/placement-drift"));
+                }
+            }
+        }
         for emitted in rows {
-            let expected = self
-                .prepare_lexical_body_cleanup(owner, &emitted.plan.exit)?
-                .ok_or_else(|| freeze("lexical-end/source-missing"))?;
+            let replacement_site = OwnedExprSiteV1::new(owner, SourceExprSiteV1::from_node(emitted.plan.exit.clone()));
+            let expected = match self.prepare_local_replacement_cleanup_v1(&replacement_site)? {
+                Some(plan) => plan,
+                None => self.prepare_lexical_body_cleanup(owner, &emitted.plan.exit)?
+                    .ok_or_else(|| freeze("lexical-end/source-missing"))?,
+            };
             if emitted.plan.full != expected.full || emitted.plan.normal != expected.normal {
                 return Err(freeze("lexical-end/source-plan-drift"));
             }

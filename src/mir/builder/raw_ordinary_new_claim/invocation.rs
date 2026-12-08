@@ -664,7 +664,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
                 crate::mir::resolved_semantics::SourcePathSegmentV1::Body(_),
                 crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(_),
             ]
-        ) && !ledger.has_result_new_commit(&site)
+        ) && !ledger.has_result_new_commit(&site) && !ledger.has_local_new_commit_v1(&site)
         {
             return Ok(());
         }
@@ -707,15 +707,6 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         let Some(site) = self.current_source_site_v1() else {
             return Ok(None);
         };
-        if !matches!(
-            site.segments(),
-            [
-                crate::mir::resolved_semantics::SourcePathSegmentV1::Body(_),
-                crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(_)
-            ]
-        ) {
-            return Ok(None);
-        }
         let Some(owner) = self.callable_owner_v1() else {
             return Err("[freeze:contract][raw-ordinary-new/claim-owner-missing]".to_owned());
         };
@@ -723,6 +714,15 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             owner,
             crate::mir::resolved_semantics::SourceExprSiteV1::from_node(site),
         );
+        if !matches!(
+            site.site().node().segments(),
+            [
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Body(_),
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(_)
+            ]
+        ) && !ledger.has_pending_local_new_v1(&site) {
+            return Ok(None);
+        }
         ledger
             .try_take(&site, class, argument_count)
             .map_err(|error| format!("[freeze:contract][raw-ordinary-new/claim] {error:?}"))

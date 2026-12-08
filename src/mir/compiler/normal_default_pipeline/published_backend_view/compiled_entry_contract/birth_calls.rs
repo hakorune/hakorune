@@ -14,11 +14,8 @@ pub(super) fn issue_birth_calls_for_program(
 ) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
     let indexed = births.to_vec();
     for (i, actual) in actuals.iter().enumerate() {
-        if actuals[..i].iter().any(|previous| {
-            previous.site() == actual.site()
-                || (actual.destination().is_some()
-                    && previous.destination() == actual.destination())
-        }) || actual.owner() != actual.site().owner()
+        if actuals[..i].iter().any(|previous| previous.site() == actual.site())
+            || actual.owner() != actual.site().owner()
             || actual
                 .arguments()
                 .iter()

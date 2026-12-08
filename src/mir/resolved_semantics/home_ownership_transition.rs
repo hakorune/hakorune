@@ -208,8 +208,14 @@ impl<'source> PrefixLocalFlow<'source> {
         construction_source: Option<
             std::rc::Rc<crate::mir::normal_callable_semantic_package::ConstructionSourceStructureV1>,
         >,
+        exact: bool,
     ) {
-        homes.install(LiveHomeV1::Stable(binding));
+        if exact {
+            homes.release(binding);
+            homes.install(LiveHomeV1::Acquired { binding, site: acquisition.clone() });
+        } else {
+            homes.install(LiveHomeV1::Stable(binding));
+        }
         self.install_selected_normal_home(binding, acquisition, construction_source);
     }
 

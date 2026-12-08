@@ -539,6 +539,17 @@ impl<'source> PrefixLocalFlow<'source> {
         self.store(binding, StoredLocal::Trivial(Some(kind)));
     }
 
+    pub(super) fn replaceable_home_v1(&self, binding: BindingRefV1, homes: &HomesV1) -> Option<Option<LiveHomeV1>> {
+        match self.locals.get(&binding)? {
+            StoredLocal::Uninitialized => Some(None),
+            StoredLocal::Home { acquisition, .. } => {
+                let expected = LiveHomeV1::Acquired { binding, site: acquisition.clone() };
+                homes.contains(&expected).then_some(Some(expected))
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn install_uninitialized(&mut self, binding: BindingRefV1) {
         self.store(binding, StoredLocal::Uninitialized);
     }

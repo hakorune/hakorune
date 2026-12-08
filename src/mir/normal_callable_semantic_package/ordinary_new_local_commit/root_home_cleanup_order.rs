@@ -112,7 +112,7 @@ fn source_home_end_plans_v1(
                 LiveHomeV1::Text(acquisition) => {
                     super::RootHomeReleaseSubjectV1::Text(acquisition.clone())
                 }
-                LiveHomeV1::Stable(_) => subject,
+                LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. } => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
                         super::RootHomeReleaseSubjectV1::Binding(*binding)
@@ -170,6 +170,25 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         HomeLookupError::Duplicate => "duplicate-prior-home",
     })?;
     Ok(selected.map(|(full, _)| full.into_iter().map(|(_, _, operation)| operation).collect()))
+}
+
+/// The displaced object's full End group is attempted on Normal. The
+/// live replacement and other Homes are obligations of an End fault.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_replacement_end_selection_v2(
+    ledger: &super::OrdinaryNewClaimLedgerV1,
+    rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+    previous: &LiveHomeV1,
+    live: &[LiveHomeV1],
+) -> Result<Option<(HomeEndPlan, Vec<usize>)>, String> {
+    let old = std::slice::from_ref(previous);
+    let Some((mut full, normal)) = source_home_end_selection_v2(ledger, rows, old, old)? else {
+        return Ok(None);
+    };
+    let Some((residual, _)) = source_home_end_selection_v2(ledger, rows, live, &[])? else {
+        return Ok(None);
+    };
+    full.extend(residual);
+    Ok(Some((full, normal)))
 }
 
 fn select_source_home_ends_v2(
