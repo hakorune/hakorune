@@ -6,7 +6,10 @@ use crate::box_callable::BoxCallableRole as Role;
 use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction as Inst, MirType, ValueId};
 
-pub(super) fn check(function: &MirFunction) -> Result<(), (BasicBlockId, &'static str)> {
+pub(super) fn check(
+    function: &MirFunction,
+    projections: &BTreeMap<BasicBlockId, (usize, BasicBlockId, ValueId)>,
+) -> Result<(), (BasicBlockId, &'static str)> {
     let mut births = BTreeMap::<ValueId, &PluginInvokeV1>::new();
     let mut acquired_at = BTreeMap::new();
     let mut external = BTreeSet::new();
@@ -29,28 +32,23 @@ pub(super) fn check(function: &MirFunction) -> Result<(), (BasicBlockId, &'stati
             Role::Fini => continue,
             _ => return Err((block, "plugin/role")),
         };
-        let dst = function.blocks.get(normal_landing).and_then(|landing| {
-            landing.instructions.iter().find_map(|inst| match inst {
-                Inst::InvokeNormalResult { dst, invoke_block } if *invoke_block == block => {
-                    Some(*dst)
-                }
-                _ => None,
-            })
-        });
-        let Some(dst) = dst else {
+        let Some(&(1, landing, result)) = projections.get(&block) else {
             return Err((block, "plugin/normal-result"));
         };
+        if landing != *normal_landing {
+            return Err((block, "plugin/normal-result-edge"));
+        }
         if function
             .metadata
             .value_types
-            .get(&dst)
+            .get(&result)
             .is_some_and(|actual| *actual != expected)
         {
             return Err((block, "plugin/result-type"));
         }
         if call.declaration.role == Role::Birth {
-            births.insert(dst, call);
-            acquired_at.insert(block, dst);
+            births.insert(result, call);
+            acquired_at.insert(block, result);
         }
     }
     if external.is_empty() {
@@ -106,11 +104,11 @@ pub(super) fn check(function: &MirFunction) -> Result<(), (BasicBlockId, &'stati
                 if let InvokeOperation::PluginInvoke(call) = operation {
                     match call.declaration.role {
                         Role::Birth if !faulted => {
-                            let dst = acquired_at[&block];
-                            if live.contains(&dst) {
+                            let acquired = acquired_at[&block];
+                            if live.contains(&acquired) {
                                 return Err((block, "plugin/home-reacquired"));
                             }
-                            normal.push(dst);
+                            normal.push(acquired);
                         }
                         Role::Method
                             if !faulted && call.receiver.is_some_and(|id| live.contains(&id)) => {}

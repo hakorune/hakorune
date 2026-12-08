@@ -50,7 +50,7 @@ pub struct CheckedRequest<'a> {
     pub receiver: Option<u64>,
 }
 
-pub fn artifact_sha256(path: &Path) -> Result<String, std::io::Error> {
+fn artifact_sha256(path: &Path) -> Result<String, std::io::Error> {
     let bytes = std::fs::read(path)?;
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
