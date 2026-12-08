@@ -51019,22 +51019,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/opt/mir_aot_prep.hako",
-      "sha256": "7ab48fc444f52b5cf17ccfe0672bc0bda5a292c924cf29f703d51b2b9caf301b",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/opt/mir_inline_expand.hako",
-      "sha256": "1f835868f0fc16dfb34f549116a63cd7d833b1bafcbc75d0a264068a5840dcb5",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/compat/stage1_cli.hako",
       "sha256": "28a98de7b6a3a93874c721d013ec1bf255460c32990ee17d3fd1b8534d802cf4",
       "groups": [
