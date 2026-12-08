@@ -51899,14 +51899,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/json/mir_builder2.hako",
-      "sha256": "d92c72eb9a31c88808b6c7f66fb7af181142c32fe522cf04ea16aa140ac239d6",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/json/mir_builder_min.hako",
       "sha256": "896d25f501240b0846f7c65eb04b1da3fdb4733431e27c41e05bf35ca5978d4e",
       "groups": [
