@@ -46321,38 +46321,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_block_expr_shape_scan.hako",
-      "sha256": "a7c094f730341a6119bccc855ca205e2c8ae439d25ef002890dd03329b61bf8b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_bool_recipe_compare_publication.hako",
       "sha256": "196e00df9e1e7c80a2f245b232438a964ca75bf1e1834b9652962caafe8324fb",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_box_declaration_shape_scan.hako",
-      "sha256": "ed5835d5ccf5066dcbb321d5d09e5b0751557fae96e17cee253afc5cf3588b30",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_brand_declaration_shape_scan.hako",
-      "sha256": "789cb6d64de5e7f86e7ef0ebd8721d007f853ddcd9c4403f15b683afc48bf909",
       "groups": [
         "A",
         "B"
@@ -46421,28 +46391,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_dispatch_support_shape_scan.hako",
-      "sha256": "17debe7c9bfe427b3921c164cf1c43a1e26a6f6780049ba5199d2e642bc13c5d",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_enum_ctor_shape_scan.hako",
       "sha256": "d4b2b55e0533616557dc648fdfd0b4cccda9988fe3554800737d8e8ed1e47ed9",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_enum_declaration_shape_scan.hako",
-      "sha256": "44369abd07bff097be46ea069b6cba30fe9172eb82156b9634989733967eb0d7",
       "groups": [
         "A",
         "B"
@@ -46551,16 +46501,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_expr_me_shape_scan.hako",
-      "sha256": "16efe657a6fb39a6df9b10ea5e2371318beaceb3fd4e8f23eedf21fc12300a68",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_expr_method_shape_scan.hako",
       "sha256": "b9b5d0a776837052d4282b0ca3e9a30cbc777acf40a2df2609c0feec9af36bc0",
       "groups": [
@@ -46611,16 +46551,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_expr_unary_shape_scan.hako",
-      "sha256": "23d420b6f5af8b0274790112bf3b445fb111ed687c03c6d32efbe3b77c99c423",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_extern_stmt_shape_scan.hako",
       "sha256": "332a7e05e7784fc3ee19d5506212b88f0fbb542eddaa6bccafde61a4bbd0d741",
       "groups": [
@@ -46643,16 +46573,6 @@
     {
       "path": "lang/src/compiler/mirbuilder/program_json_function_declaration_shape_scan.hako",
       "sha256": "ac50b462a9d96f0e18c262f4695d161c67a641381e686d910e30a77147f0041b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_if_branch_occupancy_shape_scan.hako",
-      "sha256": "2cff5c771d2cd69de22019fbb03c146a2715bfb64646041ffe6090dc2a49a754",
       "groups": [
         "A",
         "B"
@@ -46791,16 +46711,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_loop_recipe_dto_snapshot.hako",
-      "sha256": "55936df225b43256df55023d83c4ed486ab3f9e7a70b4d43b7935ef482327c68",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_looprange_shape_scan.hako",
       "sha256": "b8461a45bfd84699d854516d026568033246e1ac5d40fdd9fa84fa8cc217620b",
       "groups": [
@@ -46851,108 +46761,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipe_port_sig_dto_snapshot.hako",
-      "sha256": "e2640334384ef3375d64b640062fdd4a39d70a4cca59667dcd97036ee663c7df",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipe_shape_kind_dto_snapshot.hako",
-      "sha256": "d93a402ace8ebf29a0ea6a95580641a1131df9cc93b4f77915175baf7dc276ce",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipe_stmt_seq_dto_snapshot.hako",
-      "sha256": "d624d4c53af92c417ff725dc122cdce675044929247c1df6da71291cc2e41b34",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_if_branch_arena_builder.hako",
-      "sha256": "762165baee3cde2a505344e562f2cc3570eec41af7e186fff534624f19915267",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_loop_body_arena_builder.hako",
-      "sha256": "a0f7186ae3913929ed8247a17036dbedfea3469b1e7e8b1a34f14074a845851f",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_minimal_dto_snapshot.hako",
       "sha256": "5e8d418b7203b6b34c81df7fac024fb18b8786659672b88fb965c9e37bd2771b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_one_shape_arena_builder.hako",
-      "sha256": "4741723652cd093505d863cf9d0af2582869ef8175708ef5466f16489636d7bc",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_recursive_nested_arena_builder.hako",
-      "sha256": "2020d07dd07210f56e3007e255a471aee695b38bb9ecd2daff93a6298463002e",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_runtime_publication_bridge.hako",
-      "sha256": "43d48167faa2d4b54299726c51d82c611bca3d45a6ffcccfc50608800472d9f0",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipebodies_verifier_boundary_snapshot.hako",
-      "sha256": "f9666c9c8af181b5834a353d8af4c3ae734d1807d7da082dff1e20171cefcbff",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_recipematcher_execution_boundary.hako",
-      "sha256": "cdf24ec42f68acdfacf0c30b1aad3766c2ecb30aa32f3a614bc1bd63e4b13c79",
       "groups": [
         "A",
         "B"
@@ -46973,16 +46783,6 @@
     {
       "path": "lang/src/compiler/mirbuilder/program_json_seq_recipe_dto_snapshot.hako",
       "sha256": "9229f9d5b29a64fec56b849c39931d041141d93c49834ff65d0f175f0313bc8a",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_stmt_only_block_recipe_snapshot.hako",
-      "sha256": "559cf51fb400c1250310931560f0d8e5b8e24b11e6ecf0c84d2a29ee8198aa6e",
       "groups": [
         "A",
         "B"
@@ -47013,16 +46813,6 @@
     {
       "path": "lang/src/compiler/mirbuilder/program_json_try_shape_scan.hako",
       "sha256": "91106cfc3226a11aba4d06e43718d3bf737d46d72684e1a1b9b520839f1fdf4b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/mirbuilder/program_json_trycatch_shape_scan.hako",
-      "sha256": "15f9cb6ac8ce36851ba48c5d3dbddb89a7e9cebf263cde83802bd1fa578a9578",
       "groups": [
         "A",
         "B"
