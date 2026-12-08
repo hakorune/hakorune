@@ -47681,16 +47681,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/pipeline_v2/json_minify_box.hako",
-      "sha256": "15b5dc05b5f7b635b2246e8c9b9ee8b097081f28c1327721d1085631cab720db",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/pipeline_v2/local_ssa_box.hako",
       "sha256": "fb601df83f3884ea1fce8dc36e9b869a091dd1084c288fb9733ab23ba046dfa8",
       "groups": [
