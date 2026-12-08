@@ -5,6 +5,11 @@ Scope: unchanged boxtorrent-mini, canonical EXE, expected output and exit.
 Refs: [RULES](../../../RULES.md), [CURRENT_STATE](../CURRENT_STATE.toml), [Home contract](../../../../reference/language/ownership.md), [Map contract](../../../../reference/runtime/runtime-data-dispatch.md).
 
 ## 現在地
+- AS-1 調査（基点 `9edf34e569`）
+  - 最初の差は `src/mir/resolved_semantics/shadow/stmt.rs:108,330,375`。初期化と代入は同じ式の解決と値フローに入る。初期化だけが束縛・右辺の関係を初期化表に残し、`src/mir/normal_callable_semantic_package/ordinary_new_coseal_issue_source.rs:38` がその表だけを読む。代入には `src/mir/resolved_semantics/assignment_source.rs:19` の対象・右辺と Resolve の束縛がある。
+  - 書き込みの答えは元の束縛と右辺の位置を持つ。置き場は初期化か置き換えかを持ち、置き換えでは直前の取得元が無い場合を `None` とする。空の束縛に End は無い。右辺 Fault は元の Home を保持し、Normal は新しい値の書き込み後に `source_home_end_selection_v2` が置き換え前の取得元を終える。
+  - `src/mir/resolved_semantics/home_prefix_text.rs:193` の対象選択、`src/mir/normal_callable_semantic_package/ordinary_new_local_commit.rs:461` の束縛だけの End 検索、`src/mir/normal_callable_semantic_package/ordinary_new_root_instance_call.rs:187` の受け手検索が後続の接点。元の取得位置と完了した書き込みの証拠を使う。
+  - 利用者 Box の対照を正規 CLI で実測。宣言時の初期化は EXE 生成に成功。宣言後の初回と二回代入は `ordinary-new/local-commit/artifact-unowned-lifecycle-site`。
 - WC-1: 未使用の TLS cache を退役。別 thread による LIFO 再利用後に、元の weak と古い lease の両方が無効で、同じ raw 番号では新しい値を読めることを 1 テストで検証する。
 - nullable先行着地: Shared fresh/Clone/Moveの4読取、T? formal/new/literal-nullの格納と既存読取、元sourceで一度選ぶ初期化と9形の理由付き拒否（alias含む）を接続。元writer/constructor/field/canonical child・Normal/Faultと独立検証を保持し、formal/loan/Homeの偽装なし。各着地で最適化target/quick CLI/runtime・固定8/8・既知115失敗名一致、対象EXE/C検証PASS。先行合計production純増415/test純増102（責務移管の+3は純減扱いしない）。詳細はGit履歴。
 - 宣言Null着地（明示Birth）: Statement/Declarationの共通Init origin/keyで元Box宣言・field/type・完全zero-writer inventoryへ結び、実在entry receiverでbody前に一度install。NullにHome/Endはなく、後続のFresh/ForwardとFault検証を保持。AST/site/Birth/ownerの捏造、未設定slotのnull読み、AllocationOnlyの初期化済み扱い、新opcode/公開ABI/runtime変更なし。
