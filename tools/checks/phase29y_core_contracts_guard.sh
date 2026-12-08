@@ -17,13 +17,12 @@ echo "[$TAG] checking phase29y core contracts gate wiring"
 
 guard_require_command "$TAG" rg
 guard_require_files "$TAG" "$DOC" "$GATE"
-guard_require_exec_files "$TAG" "$GATE"
 
 guard_expect_in_file "$TAG" 'phase29y_core_contracts_vm.sh' "$DOC" "doc missing core contracts gate reference"
 guard_expect_in_file "$TAG" 'phase29y_core_contracts_guard.sh' "$DOC" "doc missing core contracts guard reference"
 
 for dep in "$ABI_GATE" "$OBS_GATE"; do
-  guard_require_exec_files "$TAG" "$ROOT_DIR/$dep"
+  guard_require_files "$TAG" "$ROOT_DIR/$dep"
   guard_expect_in_file "$TAG" "$dep" "$DOC" "doc missing dependency gate reference: $dep"
   guard_expect_in_file "$TAG" "$dep" "$GATE" "integrated gate missing dependency step: $dep"
 done

@@ -275,3 +275,15 @@ id = "mir-owner-count"
 label = "MIR owner syntax count ratchet"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/mir_owner_count_guard.sh"]
+
+[[rows]]
+id = "phase29y-core-contracts-wiring"
+label = "Phase 29y core contracts wiring"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/phase29y_core_contracts_guard.sh"]
+
+[[rows]]
+id = "rc-gc-g3-cycle-timing-wiring"
+label = "RC/GC G3 cycle and drop timing wiring"
+profiles = ["quick-static"]
+cmd = ["bash", "tools/checks/rc_gc_alignment_g3_cycle_timing_guard.sh"]

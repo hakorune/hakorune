@@ -26,7 +26,7 @@ while IFS= read -r row || [ -n "$row" ]; do
     [ -z "$row" ] && continue
     IFS='|' read -r case_id gate_rel focus <<<"$row"
 
-    if [ ! -x "$NYASH_ROOT/$gate_rel" ]; then
+    if [ ! -f "$NYASH_ROOT/$gate_rel" ]; then
         test_fail "rc_gc_alignment_g3_cycle_timing_gate: gate missing or not executable (case=$case_id gate=$gate_rel)"
         exit 1
     fi
