@@ -52779,14 +52779,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/hakorune-vm/core_bridge.hako",
-      "sha256": "e0186b72990bbe4f7adc5ecc8f6a94e57475d8fe59bda9d628ca627d144b3e5a",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/hakorune-vm/core_bridge_ops.hako",
       "sha256": "dbbc634f7a10fa3b87a3a09f9ef7ff6fdd3045d219e47586db9b96f4ce29e7e4",
       "groups": [
@@ -52813,14 +52805,6 @@
     {
       "path": "lang/src/vm/hakorune-vm/entry/main.hako",
       "sha256": "65d05aaf53d64d812d3713b9e53e7a2538a1499b3d307b23498ce553eef253df",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/error_builder.hako",
-      "sha256": "f8049a8cb7053a5393f260e1b5cac78e667e27db226f69cd7e87a137474a9abd",
       "groups": [
         "B"
       ],
@@ -52885,14 +52869,6 @@
     {
       "path": "lang/src/vm/hakorune-vm/instrs_locator.hako",
       "sha256": "ccd923c91b2bf9295c6572e2506d7f5320d7fe9d291975ed13a02093817bdfe9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/instruction_array_locator.hako",
-      "sha256": "2c516f6a64812e13e1edb8c8541e14d6b82534525db81624af5d1f18c90d4352",
       "groups": [
         "B"
       ],
@@ -53067,176 +53043,8 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_array_map_isempty_size.hako",
-      "sha256": "b8daf72fba13e5a158126839006b4a9957968bc761becd15a0440b70206695ee",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_barrier.hako",
-      "sha256": "8f8884082e3e283616d4be2058105f33a9f2a4bb112c20edb305cb721186c7af",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/hakorune-vm/tests/integration/test_boxcall.hako",
       "sha256": "7e27767219521b1f14e273eeac5eabd8ee19403ad766b003291421b24f231acc",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_mircall_phase1.hako",
-      "sha256": "a3e6340324f676e6421f38e8a000529ad9d9d8d4b44f3e1ae9e905ab69342c35",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_mircall_phase2_closure.hako",
-      "sha256": "607f988e882c93134a0443c466476cc1880ae8bd0b979a95b6aa5f463f0cea62",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_mircall_phase2_constructor.hako",
-      "sha256": "004215cd6470a549cf84a68a82f2a8908d584b361b5a56f9774d785207b6bf50",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_mircall_phase2_method.hako",
-      "sha256": "a20d07cedb33174d8b1a0a417a7167a626fa6d9fd56f4b7a99994f3b45254806",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_mircall_phase2_module.hako",
-      "sha256": "059a2ac0a29583ee2afb85c6bf8b849d63840931a42676800ecb5aa709566f45",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_nop_safepoint.hako",
-      "sha256": "f06cde59540a998e133fbd967090d51dcc37c85e3685e3e47c87a2cd14207c1c",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_phase2_day4.hako",
-      "sha256": "f202df179a0fc7fe20190e0ca4ddc80dd32d0be09815abba2a42735bbd8ee18c",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_phase2_day5.hako",
-      "sha256": "8ec2e3e79172ed1cbc4e609fe5343800a233dd505f598eb3fb2b62d99fdc107e",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_typeop.hako",
-      "sha256": "2b153ffe051feb736384902b3ea9912512510a4c8b1b85ceba3793342b0c26d9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_vm_return_compare.hako",
-      "sha256": "2a924ee8d084e95762852a3c5f00a334d28f2f0f9f65f09cf6bd3165cf44016d",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/regression/test_compare_bug.hako",
-      "sha256": "478d1c3bfd96a8f1deaefc54aaa323b887dab5f8933cacd851919221707aca52",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/regression/test_mapbox_fix_verification.hako",
-      "sha256": "c3cafa0e3a54450a8de3bfe910ff9f0e1a334528b45e2534f5499cf6e005deda",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/regression/test_mapbox_get_behavior.hako",
-      "sha256": "413a40efe06803cfe9ebb30a0b353dfa7dea7caa7ca0aa393c0c3ff1196262ba",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/regression/test_mapbox_get_null_gate.hako",
-      "sha256": "7ee8cf265685ded79c335be7d6a1a9d5afaf989858f3d83070dafd4faab72a53",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/unit/test_callable.hako",
-      "sha256": "8c1cb683ac79048092e63c5a43c1411ce55fba6272c9f9b2c60aa0e1f669261c",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/unit/test_null_vs_zero.hako",
-      "sha256": "0d815c4d23e13c1cfa0c5571a6d4029b781b2896fa2e5408433da75688069a1d",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/unit/test_phase1_day3.hako",
-      "sha256": "06abd50a19ea9fd2433aac98266d2a6d1dfdecdf53d054b124599df935a94629",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/unit/test_phase1_minimal.hako",
-      "sha256": "08eb26c8e8274219f151d13636e04f81826611238e5aa7dac3b57ab2d5be9494",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/hakorune-vm/tests/unit/test_string_size_char_isempty.hako",
-      "sha256": "cde08b4548c2ffdfe37dd92a104ec856e045daf394d2ea33794e3028950e7a45",
       "groups": [
         "B"
       ],
