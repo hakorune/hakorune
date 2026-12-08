@@ -47941,16 +47941,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/tests/funcscanner_launcher_probe.hako",
-      "sha256": "84f50e6579a421b883bbae18350b1d8267fc5f58a79b7848f34e046b330238f7",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/tests/funcscanner_parse_params_trim_min.hako",
       "sha256": "a22da2321656b69261f398d04ff7fd7da3ad647bf1c6d36816413e9ec21dc34a",
       "groups": [
@@ -47973,16 +47963,6 @@
     {
       "path": "lang/src/compiler/tests/funcscanner_skip_ws_min.hako",
       "sha256": "e11aae6e3c7351a7fbd483e3ac2cae2c20579dde3a2c1a85a56f60b2f0b61066",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/funcscanner_trim_min.hako",
-      "sha256": "c5f0628ddaf7c7c3b00285311ecaa424ef7fab9bcd851ebdab0eece4b54420b6",
       "groups": [
         "A",
         "B"
