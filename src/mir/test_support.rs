@@ -85,3 +85,24 @@ pub(crate) fn a_prime_receipt() -> APrimeI64PhysicalReceiptV1 {
     )
     .expect("valid A-prime test fixture")
 }
+
+pub(crate) fn callable_source_request(source: &str, path: &str) -> super::NormalCompileRequestV1 {
+    use crate::mir::NormalCompileRequestV1;
+    use crate::runner::modes::common_util::normal_callable::{
+        materialize_normal_callable_program_with_identity_v1,
+        NormalCallableMaterializationOutcomeV1,
+    };
+
+    crate::runtime::ring0::ensure_global_ring0_initialized();
+    let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
+        materialize_normal_callable_program_with_identity_v1(
+            source,
+            crate::parser::ParserBuildConfig::default(),
+            path,
+        )
+        .expect("materialize callable source")
+    else {
+        panic!("fixture must use the source-backed entry");
+    };
+    NormalCompileRequestV1::for_mir_mode_callable_source(source, Some(path), Default::default())
+}

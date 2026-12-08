@@ -48,17 +48,13 @@ mir::passes::string_corridor_sink::tests::benchmarks::benchmark_meso_substring_c
 mir::passes::string_corridor_sink::tests::benchmarks::benchmark_substring_only_compiles_without_substring_len_calls
 mir::string_corridor_relation::tests::refresh_function_records_stable_length_scalar_on_len_substring_views_benchmark
 mir::string_corridor_relation::tests::refresh_function_records_stable_length_scalar_on_substring_only_benchmark
-mir::type_contracts::local_slot::tests::source_if_and_loop_writes_preserve_one_local_slot
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_intrin_clz_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_mem_alloc
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_commit_bytes_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_decommit_bytes_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_page_size_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_reserve_bytes_i64
-tests::mir::mir_brand_constructor::tests::mir_builder_keeps_unresolved_function_failure_for_non_brand_calls
-tests::mir::mir_compound_assignment_evaluated_place::evaluated_place_compound_assignment_lowers_local_field_and_index
 tests::mir::mir_corebox_router_unified::array::array_value_get_uses_unified_receiver_arg_shape_and_element_return
-tests::mir::mir_corebox_router_unified::array::array_value_mixed_element_results_stay_unknown
 tests::mir::mir_corebox_router_unified::map::map_value_get_missing_key_stays_unknown_after_typed_write
 tests::mir::mir_corebox_router_unified::map::map_value_get_mixed_value_results_stay_unknown
 tests::mir::mir_guard_let_enummatch::direct_mir_guard_let_result_ok_lowers_enum_match_shape

@@ -82,6 +82,19 @@ fn method_call_result_types(
     for function in module.functions.values() {
         for block in function.blocks.values() {
             for inst in &block.instructions {
+                if box_name == "ArrayBox" && method == "get" {
+                    if let MirInstruction::ArrayRead {
+                        dst,
+                        operation: crate::mir::instruction::ArrayReadOperationV1::Element { .. },
+                        ..
+                    } = inst
+                    {
+                        result_types.push(
+                            dst.and_then(|dst| function.metadata.value_types.get(&dst).cloned()),
+                        );
+                        continue;
+                    }
+                }
                 if let MirInstruction::ArrayElementWrite { kind, .. } = inst {
                     if method == "insert" && *kind == ArrayElementWriteKind::Insert {
                         result_types.push(Some(MirType::Void));
