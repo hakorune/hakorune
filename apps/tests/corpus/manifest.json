@@ -49397,14 +49397,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/hakorune-vm/tests/integration/test_boxcall.hako",
-      "sha256": "7e27767219521b1f14e273eeac5eabd8ee19403ad766b003291421b24f231acc",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/hakorune-vm/typeop_handler.hako",
       "sha256": "65a67e26569387e8f48d3f6d9aa7965c032c869ac8fa050afa1d49b22660ab29",
       "groups": [
