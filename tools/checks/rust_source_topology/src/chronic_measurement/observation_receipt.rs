@@ -1,7 +1,7 @@
 use std::path::{Component, Path};
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use crate::sha256::sha256_bytes;
 
 use super::error::ChronicScanErrorV1;
 use super::model::{
@@ -472,7 +472,7 @@ fn receipt_hash(receipt: &ChronicObservationReceiptV1) -> Result<String, Chronic
         serde_json::to_vec(&input).map_err(|error| ChronicScanErrorV1::ReportSerialize {
             detail: error.to_string(),
         })?;
-    Ok(format!("sha256:{:x}", Sha256::digest(bytes)))
+    Ok(sha256_bytes(&bytes))
 }
 
 #[cfg(test)]

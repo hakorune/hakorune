@@ -5,6 +5,8 @@ use std::path::Path;
 use proc_macro2::Span;
 use quote::ToTokens;
 use sha2::{Digest, Sha256};
+
+use crate::sha256::{format_digest, sha256_bytes};
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
@@ -674,10 +676,6 @@ fn byte_offset(line_starts: &[usize], line: usize, column: usize, source: &str) 
             .unwrap_or(line_source.len())
 }
 
-fn sha256_bytes(bytes: &[u8]) -> String {
-    format!("sha256:{:x}", Sha256::digest(bytes))
-}
-
 fn observation_sort_key(observation: &ChronicObservationV1) -> (usize, usize, String) {
     let range = match observation {
         ChronicObservationV1::CallSite { source_range, .. }
@@ -709,7 +707,7 @@ fn hash_source_scope(files: &[ChronicFileObservationV1]) -> String {
         hasher.update(file.source_digest.as_bytes());
         hasher.update([0]);
     }
-    format!("sha256:{:x}", hasher.finalize())
+    format_digest(&hasher.finalize())
 }
 
 fn evidence_hash(report: &ChronicMeasurementReportV1) -> Result<String, ChronicScanErrorV1> {
