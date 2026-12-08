@@ -48957,22 +48957,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/engines/hakorune/engine.hako",
-      "sha256": "e1ac731400cf6dd033f67fc49573182c09f50283e3384388c6d4dd0f0f967d90",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/engines/mini/engine.hako",
-      "sha256": "2a1460637e1ac8f833cd1066ee111afb4909da108e02483774cf9c41b23874da",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/gc/gc_box.hako",
       "sha256": "12f3d598a65197ee6e9f610f31d13406ce6c7de08a740f6485b61fdcebbefc6f",
       "groups": [
