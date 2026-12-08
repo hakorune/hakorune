@@ -48005,14 +48005,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runtime/kernel/string/chain_policy.hako",
-      "sha256": "fe5acf91855520fe9b8610af601950b12d350d385b563126118a54b1b3f9cc0a",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runtime/kernel/string/search.hako",
       "sha256": "bf155dac44a6cd52fcea8cee991a8fb0db1335980e6e3ec288932c9589b70e4f",
       "groups": [
