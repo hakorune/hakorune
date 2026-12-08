@@ -1686,7 +1686,7 @@ summary=ok
 State Explain
 - `hako_check state-explain` is a MIR-backed diagnostic adapter for state and
   residence work. It consumes an existing MIR JSON artifact and reports
-  user-box field buckets, DirectState candidate metadata, record layout facts,
+  user-box field buckets, typed-object field routes, record layout facts,
   and the current `RecordStateResidencePlanV0` plan count.
 - This is not a source linter and not an optimizer. It does not emit MIR,
   rewrite source, choose keepers, migrate `PageState`, infer public semantics,
@@ -1737,12 +1737,6 @@ record_decl_count
 record_layout_plan_count
 typed_object_plan_count
 selected_typed_object_plan_count
-direct_state_plan_count
-direct_state_positive_candidate_count
-direct_state_mixed_candidate_count
-selected_direct_state_plan_count
-selected_direct_state_positive_candidate_count
-selected_direct_state_mixed_candidate_count
 record_state_residence_plan_count
 record_state_field_access_plan_count
 record_state_field_access_lowering_enabled=0
@@ -1796,14 +1790,11 @@ summary=ok
   record-state access sites already have typed-object exact slot storage
   coverage; it is not permission to enable record-state lowering or
   RouteDecision rows.
-- Typed-object exact-slot inventory/report rows are route-decision-first when
-  `metadata.route_decisions` contains `TypedObjectExactSlotRoute` with
-  `selected_lowering_form=exact_helper_bridge`. In that case the exact-slot
-  counts come from the selected route rows, not from plan heuristics, so the
-  report reflects the actual selected bridge rather than a predicted one.
-  The same surface also emits `typed_object_exact_route_decision_count`,
-  `typed_object_exact_lowering_forms`, and `typed_object_exact_bridge_symbols`
-  so the exact-helper bridge can be inspected without reopening the MIR.
+- Typed-object exact-slot inventory counts published `TypedObjectExactSlotRoute`
+  rows by operation, storage and lowering form. It lists the symbols carried
+  by both `exact_helper_bridge` and `native_direct` rows. A native-direct row
+  carries the bridge for stores that use the helper path. An input without a
+  published row contributes no exact-slot route or symbol.
 
 Default test env (recommended)
 - `NYASH_DISABLE_PLUGINS=1` – avoid dynamic plugin path and noise

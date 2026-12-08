@@ -1055,7 +1055,7 @@
     ],
     "anchors": [
      "src/mir/record_state_residence_plan.rs:23:record_state_field_access_plans",
-     "tools/hako_check/state_explain.py:228:\"record_state_field_access_plans\""
+     "tools/hako_check/state_explain.py:226:\"record_state_field_access_plans\""
     ],
     "count": 2
    },
@@ -1625,7 +1625,7 @@
     "anchors": [
      "src/mir/effect_summary.rs:35:effect_summaries",
      "src/mir/receiver_snapshot_publication_plan.rs:36:effect_summaries",
-     "tools/hako_check/fastpath_explain.py:548:\"effect_summaries\""
+     "tools/hako_check/fastpath_explain.py:547:\"effect_summaries\""
     ],
     "count": 3
    },
@@ -1680,7 +1680,7 @@
     ],
     "anchors": [
      "src/mir/receiver_snapshot_publication_plan.rs:33:receiver_snapshot_publication_plans",
-     "tools/hako_check/fastpath_explain.py:550:\"receiver_snapshot_publication_plans\""
+     "tools/hako_check/fastpath_explain.py:549:\"receiver_snapshot_publication_plans\""
     ],
     "count": 2
    },
@@ -1900,7 +1900,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:242:runes"
+     "src/runner/mir_json_emit/root.rs:241:runes"
     ],
     "count": 1
    },
@@ -3468,7 +3468,7 @@
       "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc:133:same_module_fusion_plans"
+      "lang/c-abi/shims/hako_llvmc_ffi_same_module_typed_field_rmw_emit.inc:95:same_module_fusion_plans"
      ],
      "count": 1
     }
@@ -4257,7 +4257,7 @@
     ],
     "anchors": [
      "src/mir/exact_seed_backend_route.rs:94:exact_seed_backend_route",
-     "src/mir/mod.rs:111:exact_seed_backend_route"
+     "src/mir/mod.rs:110:exact_seed_backend_route"
     ],
     "count": 3
    },

@@ -40,7 +40,6 @@ diagnostics	pub	none
 direct_array_access_plan	pub	none
 direct_array_extent_fact	pub	none
 direct_exact_hotcore_call_plan	pub	none
-direct_state_plan	pub	none
 dynamic_carrier_contract	pub(crate)	none
 dynamic_invocation_contract	pub(crate)	none
 dynamic_operator_contract	pub(crate)	none

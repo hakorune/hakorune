@@ -44971,26 +44971,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/lib/direct_state_plan_refresh_native_seed.hako",
-      "sha256": "3c81abcdd8efdd0260503337355e36ad1b3ebc2148e0b4e98180415d522dd458",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/lib/direct_state_plan_refresh_projector.hako",
-      "sha256": "e7c2fbebe2f87cf1f659213aa09b82c2573a7cd62b3e44c0f64db76688c1361d",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/lib/direct_step_placement_classifier.hako",
       "sha256": "27693c7dd089589857b26449cb0c25224eee6df4e5b1768d691b50d3a258a111",
       "groups": [
@@ -46122,7 +46102,7 @@
     },
     {
       "path": "lang/src/compiler/lib/typed_object_plan_refresh_native_seed.hako",
-      "sha256": "cc5d1e5f8a5f722aa3d8b41e65c2acf4df96002af2928a2879fd3d8ee1f85681",
+      "sha256": "03ffd1f1f4948c6d4694d80f57134da33c80411d9ba89afe2fdf1f8b0dead5bb",
       "groups": [
         "A",
         "B"

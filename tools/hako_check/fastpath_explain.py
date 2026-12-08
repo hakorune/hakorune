@@ -152,7 +152,6 @@ def direct_memory_access_kind(access_kind: str) -> bool:
     return (
         access_kind.startswith("direct_array_")
         or access_kind.startswith("span_")
-        or access_kind.startswith("direct_state_")
         or access_kind.startswith("record_state_")
     )
 

@@ -60,10 +60,6 @@ static box TypedObjectPlanRefreshFixtureApi {
         plan_observed_source_order_finalize_module_1.set("marker", "crate::mir::typed_object_plan::refresh_module_typed_object_plans(&mut module);")
         plan_observed_source_order_finalize_module_1.set("byte_offset", 10618)
         plan_observed_source_order_finalize_module.push(plan_observed_source_order_finalize_module_1)
-        local plan_observed_source_order_finalize_module_2 = new MapBox()
-        plan_observed_source_order_finalize_module_2.set("marker", "crate::mir::direct_state_plan::refresh_module_direct_state_plans(&mut module);")
-        plan_observed_source_order_finalize_module_2.set("byte_offset", 10705)
-        plan_observed_source_order_finalize_module.push(plan_observed_source_order_finalize_module_2)
         plan_observed_source_order.set("finalize_module", plan_observed_source_order_finalize_module)
         local plan_observed_source_order_refresh_entrypoint = new ArrayBox()
         local plan_observed_source_order_refresh_entrypoint_0 = new MapBox()
@@ -100,7 +96,6 @@ static box TypedObjectPlanRefreshFixtureApi {
         local plan_non_claims = new MapBox()
         plan_non_claims.set("typed_object_field_value_type_refresh", 0)
         plan_non_claims.set("typed_object_collection_field_element_refresh", 0)
-        plan_non_claims.set("direct_state_plan_refresh", 0)
         plan_non_claims.set("full_semantic_refresh", 0)
         plan_non_claims.set("all_functions_phi_materialization", 0)
         plan_non_claims.set("full_finalize_module", 0)
@@ -126,7 +121,6 @@ static box TypedObjectPlanRefreshFixtureApi {
     \"abi_changed\": 0,
     \"all_functions_phi_materialization\": 0,
     \"backend_route_changed\": 0,
-    \"direct_state_plan_refresh\": 0,
     \"full_finalize_module\": 0,
     \"full_semantic_refresh\": 0,
     \"generated_hako_artifact\": 0,
@@ -150,10 +144,6 @@ static box TypedObjectPlanRefreshFixtureApi {
       {
         \"byte_offset\": 10618,
         \"marker\": \"crate::mir::typed_object_plan::refresh_module_typed_object_plans(&mut module);\"
-      },
-      {
-        \"byte_offset\": 10705,
-        \"marker\": \"crate::mir::direct_state_plan::refresh_module_direct_state_plans(&mut module);\"
       }
     ],
     \"refresh_entrypoint\": [

@@ -1,7 +1,6 @@
 use super::control_edge_args::VerifiedExactNoneControlEdgeArgsV1;
 use super::decls::{
     collect_boxed_sum_abi_plan_values,
-    collect_direct_state_plan_values,
     collect_record_layout_plan_values,
     collect_record_state_residence_plan_values, collect_sorted_enum_decl_values,
     collect_sorted_record_decl_values, collect_sorted_user_box_decl_values,
@@ -287,10 +286,6 @@ fn build_root_contents(
             json!(collect_typed_object_plan_values(module)),
         ),
         ("object_storage_plans", json!([])),
-        (
-            "direct_state_plans",
-            json!(collect_direct_state_plan_values(module)),
-        ),
         (
             "record_state_residence_plans",
             json!(collect_record_state_residence_plan_values(module)),

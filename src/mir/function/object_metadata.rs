@@ -1,5 +1,5 @@
 pub use hakorune_mir_plans::{
-    DirectStateFieldPlan, DirectStatePlan, RecordLayoutFieldPlan, RecordLayoutPlan,
+    RecordLayoutFieldPlan, RecordLayoutPlan,
     RecordStateFieldAccessPlan, RecordStateResidenceFieldPlan, RecordStateResidencePlan,
     RecordStateResidenceRejectedFieldPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
     TypedObjectPlan,

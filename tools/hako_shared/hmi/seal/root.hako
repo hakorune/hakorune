@@ -264,7 +264,6 @@ static box HmiRootSealV1 {
         fields.push("record_decls")
         fields.push("typed_object_plans")
         fields.push("object_storage_plans")
-        fields.push("direct_state_plans")
         fields.push("record_state_residence_plans")
         fields.push("record_layout_plans")
         fields.push("static_table_contract_specs")

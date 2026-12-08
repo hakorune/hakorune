@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from naming_helper import encode_static_method
 from instructions.llvm_decl import declare_function
 from instructions.sum_runtime import merge_user_box_decls
-from instructions.typed_object_exact import exact_object_plans, storage_tag
+from instructions.typed_object_exact import storage_tag
 
 _SAFE_ENTRY_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueError)
 
@@ -42,7 +42,7 @@ def ensure_ny_main(builder) -> None:
     b = ir.IRBuilder(entry)
 
     # Phase 285LLVM-1.1: Register user box declarations before calling main
-    exact_plans = exact_object_plans(getattr(builder, 'typed_object_plans', []))
+    exact_plans = getattr(builder, 'typed_object_plans', [])
     if exact_plans:
         _emit_typed_object_layout_registration(b, builder.module, exact_plans)
     registered_box_decls = merge_user_box_decls(getattr(builder, 'user_box_decls', []))

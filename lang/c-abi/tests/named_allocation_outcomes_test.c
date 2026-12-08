@@ -6,7 +6,7 @@
 #include <string.h>
 #include "yyjson.h"
 enum { HAKO_LLVMC_RUNTIME_MODE_REQUIRES_DIRECT_ARRAY_I64_EXACT = 2 };
-struct HakoLlvmcAllocationConfig { int runtime_flags; int exact_slot_helper; };
+struct HakoLlvmcAllocationConfig { int runtime_flags; };
 #include "../shims/hako_llvmc_ffi_typed_object_root_lookup.inc"
 #include "../shims/hako_llvmc_ffi_named_allocation_select.inc"
 static unsigned selections, allocations, releases;

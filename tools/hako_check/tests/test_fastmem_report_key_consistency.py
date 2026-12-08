@@ -16,7 +16,6 @@ from fastmem_mir_to_llvm_producer_report_body import build_report_rows
 import state_explain
 from typed_object_exact_slot_inventory import (
     typed_object_exact_route_sample_rows,
-    typed_object_exact_bridge_symbol,
     typed_object_exact_slot_route_decisions,
     typed_object_exact_slot_inventory,
     typed_object_exact_slot_nativedirect_guard_surface_inventory,
@@ -146,7 +145,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         }
         self.assertTrue(required_keys.issubset(baseline))
 
-    def test_typed_object_exact_slot_inventory_reflects_storage_families(self) -> None:
+    def test_typed_object_exact_slot_inventory_requires_routes_for_storage_families(self) -> None:
         mir = {
             "user_box_decls": [
                 {
@@ -172,21 +171,21 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         }
 
         inventory = typed_object_exact_slot_inventory(mir)
-        self.assertEqual(inventory["typed_object_exact_slot_get_i64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_set_i64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_get_u64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_set_u64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_get_handle_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_set_handle_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_helper_call_count"], 3)
+        self.assertEqual(inventory["typed_object_exact_slot_get_i64_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_set_i64_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_get_u64_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_set_u64_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_get_handle_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_set_handle_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_helper_call_count"], 0)
         self.assertEqual(inventory["typed_object_inline_slot_load_count"], 0)
         self.assertEqual(inventory["typed_object_inline_slot_store_count"], 0)
-        self.assertEqual(inventory["typed_object_compat_field_get_count"], 1)
+        self.assertEqual(inventory["typed_object_compat_field_get_count"], 0)
         self.assertEqual(inventory["typed_object_get_compat_i64_count"], 0)
         self.assertEqual(inventory["typed_object_exact_name_lookup_count"], 0)
         self.assertEqual(inventory["typed_object_exact_internal_dispatch_count"], 0)
         self.assertEqual(inventory["typed_object_exact_silent_fallback_count"], 0)
-        self.assertEqual(inventory["typed_object_required_route_failfast_count"], 1)
+        self.assertEqual(inventory["typed_object_required_route_failfast_count"], 0)
 
     def test_typed_object_exact_slot_inventory_prefers_route_decisions_when_present(self) -> None:
         mir = {
@@ -200,6 +199,8 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "i64",
                                 "selected_route": "hako.typed_object.slot_load_i64",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
+                                "fallback_policy": "fail_fast",
                             },
                             {
                                 "source_plan_kind": "TypedObjectExactSlotRoute",
@@ -207,6 +208,8 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "u64",
                                 "selected_route": "hako.typed_object.slot_store_u64",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_set_u64_hiu",
+                                "fallback_policy": "fail_fast",
                             },
                             {
                                 "source_plan_kind": "TypedObjectExactSlotRoute",
@@ -214,6 +217,8 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "handle",
                                 "selected_route": "hako.typed_object.slot_load_handle",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_handle_hii",
+                                "fallback_policy": "fail_fast",
                             },
                         ]
                     }
@@ -244,15 +249,15 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
 
         inventory = typed_object_exact_slot_inventory(mir)
         self.assertEqual(inventory["typed_object_exact_slot_get_i64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_set_i64_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_get_u64_count"], 1)
+        self.assertEqual(inventory["typed_object_exact_slot_set_i64_count"], 0)
+        self.assertEqual(inventory["typed_object_exact_slot_get_u64_count"], 0)
         self.assertEqual(inventory["typed_object_exact_slot_set_u64_count"], 1)
         self.assertEqual(inventory["typed_object_exact_slot_get_handle_count"], 1)
-        self.assertEqual(inventory["typed_object_exact_slot_set_handle_count"], 1)
+        self.assertEqual(inventory["typed_object_exact_slot_set_handle_count"], 0)
         self.assertEqual(inventory["typed_object_exact_helper_call_count"], 3)
         self.assertEqual(inventory["typed_object_exact_slot_eligible_count"], 3)
-        self.assertEqual(inventory["typed_object_compat_field_get_count"], 1)
-        self.assertEqual(inventory["typed_object_required_route_failfast_count"], 1)
+        self.assertEqual(inventory["typed_object_compat_field_get_count"], 0)
+        self.assertEqual(inventory["typed_object_required_route_failfast_count"], 3)
         self.assertEqual(inventory["typed_object_exact_route_decision_count"], 3)
         self.assertEqual(
             inventory["typed_object_exact_lowering_forms"], "exact_helper_bridge"
@@ -262,7 +267,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
             "nyash.object.exact_slot_get_handle_hii,nyash.object.exact_slot_get_i64_hii,nyash.object.exact_slot_set_u64_hiu",
         )
 
-    def test_typed_object_exact_route_sample_rows_infer_bridge_symbol(self) -> None:
+    def test_typed_object_exact_route_sample_rows_report_missing_bridge_symbol(self) -> None:
         rows = typed_object_exact_route_sample_rows(
             [
                 {
@@ -288,12 +293,12 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                 ),
                 (
                     "typed_object_exact_route_0_selected_bridge_symbol",
-                    "nyash.object.exact_slot_get_i64_hii",
+                    "none",
                 ),
             ],
         )
 
-    def test_typed_object_exact_slot_route_decisions_filter_exact_helper_bridge(self) -> None:
+    def test_typed_object_exact_slot_route_decisions_include_both_exact_forms(self) -> None:
         mir = {
             "functions": [
                 {
@@ -322,21 +327,12 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         }
 
         decisions = typed_object_exact_slot_route_decisions(mir)
-        self.assertEqual(len(decisions), 1)
+        self.assertEqual(len(decisions), 2)
+        self.assertEqual(decisions[1]["selected_lowering_form"], "native_direct")
         self.assertEqual(decisions[0]["selected_route"], "hako.typed_object.slot_load_i64")
         self.assertEqual(decisions[0]["selected_lowering_form"], "exact_helper_bridge")
 
-    def test_typed_object_exact_bridge_symbol_helper(self) -> None:
-        self.assertEqual(
-            typed_object_exact_bridge_symbol("FieldGet", "i64"),
-            "nyash.object.exact_slot_get_i64_hii",
-        )
-        self.assertEqual(
-            typed_object_exact_bridge_symbol("FieldSet", "u64"),
-            "nyash.object.exact_slot_set_u64_hiu",
-        )
-
-    def test_typed_object_exact_slot_nativedirect_readiness_inventory_reports_direct_state(self) -> None:
+    def test_typed_object_exact_slot_nativedirect_readiness_inventory_reports_native_route(self) -> None:
         mir = {
             "functions": [
                 {
@@ -346,31 +342,15 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                             {
                                 "source_plan_kind": "TypedObjectExactSlotRoute",
                                 "semantic_op": "FieldGet",
-                                "selected_lowering_form": "exact_helper_bridge",
+                                "selected_lowering_form": "native_direct",
                                 "selected_storage": "i64",
                                 "selected_route": "hako.typed_object.slot_load_i64",
+                                "receiver_box_name": "Counter",
+                                "selected_slot": 0,
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
                             }
                         ]
                     },
-                }
-            ],
-            "direct_state_plans": [
-                {
-                    "box_name": "Counter",
-                    "state_repr": "direct_v0",
-                    "field_decl_authority": True,
-                    "selected_field_count": 1,
-                    "unsupported_field_count": 0,
-                    "materialization_boundary_known": True,
-                    "positive_net_expected": True,
-                    "fields": [
-                        {
-                            "name": "count",
-                            "slot": 0,
-                            "declared_type": "i64",
-                            "storage": "i64",
-                        }
-                    ],
                 }
             ],
             "typed_object_plans": [
@@ -392,10 +372,6 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         }
 
         inventory = typed_object_exact_slot_nativedirect_readiness_inventory(mir)
-        self.assertEqual(inventory["typed_object_direct_state_plan_count"], 1)
-        self.assertEqual(inventory["typed_object_direct_state_field_count"], 1)
-        self.assertEqual(inventory["typed_object_direct_state_selected_count"], 1)
-        self.assertEqual(inventory["typed_object_direct_state_selected_field_count"], 1)
         self.assertEqual(inventory["typed_object_native_direct_candidate_count"], 1)
         self.assertEqual(inventory["typed_object_native_direct_ready"], 0)
         self.assertEqual(inventory["typed_object_native_direct_open"], 0)
@@ -569,6 +545,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "i64",
                                 "selected_route": "hako.typed_object.slot_load_i64",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
                             },
                             {
                                 "source_plan_kind": "TypedObjectExactSlotRoute",
@@ -576,6 +553,7 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
                                 "selected_lowering_form": "exact_helper_bridge",
                                 "selected_storage": "u64",
                                 "selected_route": "hako.typed_object.slot_store_u64",
+                                "selected_bridge_symbol": "nyash.object.exact_slot_set_u64_hiu",
                             },
                         ],
                         "fastmem_regions": [
@@ -645,8 +623,8 @@ class FastMemReportKeyConsistencyTest(unittest.TestCase):
         )
         row_map = dict(rows)
         self.assertEqual(row_map["typed_object_exact_slot_get_i64_count"], "1")
-        self.assertEqual(row_map["typed_object_exact_slot_set_i64_count"], "1")
-        self.assertEqual(row_map["typed_object_exact_slot_get_u64_count"], "1")
+        self.assertEqual(row_map["typed_object_exact_slot_set_i64_count"], "0")
+        self.assertEqual(row_map["typed_object_exact_slot_get_u64_count"], "0")
         self.assertEqual(row_map["typed_object_exact_slot_set_u64_count"], "1")
         self.assertEqual(row_map["typed_object_exact_helper_call_count"], "2")
         self.assertEqual(row_map["typed_object_exact_slot_eligible_count"], "2")

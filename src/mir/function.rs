@@ -47,7 +47,7 @@ pub use fastmem::{
 };
 pub use metadata::FunctionMetadata;
 pub use object_metadata::{
-    DirectStateFieldPlan, DirectStatePlan, RecordDecl, RecordLayoutFieldPlan, RecordLayoutPlan,
+    RecordDecl, RecordLayoutFieldPlan, RecordLayoutPlan,
     RecordStateFieldAccessPlan, RecordStateResidenceFieldPlan, RecordStateResidencePlan,
     RecordStateResidenceRejectedFieldPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
     TypedObjectPlan, UserBoxFieldDecl, WeakFieldContractSpec, WeakFieldId, WeakFieldWriteContract,

@@ -46,8 +46,6 @@ Scope:
 - fifth shadow-projector support library:
 - sixth shadow-projector support library:
   - `typed_object_plan_refresh_projector.hako`
-- seventh shadow-projector support library:
-  - `direct_state_plan_refresh_projector.hako`
 - eighth shadow-projector support library:
   - `all_functions_phi_materialization_projector.hako`
 - ninth shadow-projector support library:

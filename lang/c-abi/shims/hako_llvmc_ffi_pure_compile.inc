@@ -389,6 +389,57 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       auto struct BlockPhi* ensure_phi_block(long long bid){ for (int i=0;i<phi_n;i++){ if (phis[i].bid==bid) return &phis[i]; } if (phi_n<ARR_LEN(phis)){ phis[phi_n].bid=bid; phis[phi_n].rec_n=0; return &phis[phi_n++]; } note_generic_capacity_overflow("generic_phi_block_inventory_full"); return NULL; }
       auto long long read_int(yyjson_val* obj, const char* key){ yyjson_val* v= yyjson_obj_get(obj,key); return v? (long long)yyjson_get_sint(v) : 0; }
       auto const char* read_str(yyjson_val* obj, const char* key){ yyjson_val* v= yyjson_obj_get(obj,key); return v? yyjson_get_str(v) : NULL; }
+      struct TypedObjectFieldRoute {
+        const char* symbol;
+        int native_direct;
+        int checked;
+      };
+
+      auto int read_typed_object_field_route(
+          long long bid, size_t ii, int plan_index, const char* field, long long slot,
+          const char* storage, int store, struct TypedObjectFieldRoute* out) {
+        yyjson_val* rows = fn_metadata ? yyjson_obj_get(fn_metadata, "route_decisions") : NULL;
+        const char* semantic = store ? "FieldSet" : "FieldGet";
+        yyjson_val* plan = typed_object_plan_at_index(root, plan_index);
+        const char* box_name = plan ? read_str(plan, "box_name") : NULL;
+        *out = (struct TypedObjectFieldRoute){0};
+        if (yyjson_is_arr(rows)) {
+          for (size_t i = 0; i < yyjson_arr_size(rows); ++i) {
+            yyjson_val* row = yyjson_arr_get(rows, i);
+            const char* kind = read_str(row, "source_plan_kind");
+            long long block, index, selected_slot;
+            if (!kind || strcmp(kind, "TypedObjectExactSlotRoute") ||
+                !hako_llvmc_json_read_i64_field(row, "block", &block) || block != bid ||
+                !hako_llvmc_json_read_i64_field(row, "instruction_index", &index) ||
+                index != (long long)ii) continue;
+            const char* op = read_str(row, "semantic_op");
+            const char* field_id = read_str(row, "field_id");
+            const char* receiver = read_str(row, "receiver_box_name");
+            const char* selected_storage = read_str(row, "selected_storage");
+            const char* form = read_str(row, "selected_lowering_form");
+            const char* symbol = read_str(row, "selected_bridge_symbol");
+            if (out->symbol || !op || strcmp(op, semantic) ||
+                !field_id || strcmp(field_id, field) ||
+                !receiver || !box_name || strcmp(receiver, box_name) ||
+                !hako_llvmc_json_read_i64_field(row, "selected_slot", &selected_slot) ||
+                selected_slot != slot || !selected_storage ||
+                (strcmp(selected_storage, storage) &&
+                 (strcmp(selected_storage, "i64") || strcmp(storage, "isize")) &&
+                 (strcmp(selected_storage, "u64") || strcmp(storage, "usize"))) ||
+                !form || (strcmp(form, "native_direct") && strcmp(form, "exact_helper_bridge")) ||
+                !llvm_quoted_symbol_name_is_safe(symbol)) return 0;
+            out->symbol = symbol;
+            out->checked = 1;
+            out->native_direct = !strcmp(form, "native_direct");
+          }
+        }
+        if (out->symbol) return 1;
+        if (!typed_object_storage_is_legacy_i64(storage) &&
+            !typed_object_storage_is_handle(storage)) return 0;
+        out->symbol = store ? "nyash.object.field_set_hii" : "nyash.object.field_get_hii";
+        return 1;
+      }
+
       auto size_t generic_pure_function_param_count(yyjson_val* fn) {
         yyjson_val* params = fn ? yyjson_obj_get(fn, "params") : NULL;
         return (params && yyjson_is_arr(params)) ? yyjson_arr_size(params) : 0;

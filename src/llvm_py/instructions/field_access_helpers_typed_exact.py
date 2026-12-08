@@ -1,3 +1,5 @@
+import os
+
 from typing import Any, Dict, Optional
 
 import llvmlite.ir as ir
@@ -8,12 +10,7 @@ from instructions.field_access_helpers_common import (
     _direct_slot_nativedirect_storage_supported,
     _direct_slot_payload_ptr,
     _ensure_handle,
-    _field_ptr,
-    _is_exact_slot_u64_storage,
-    _lower_direct_slot_nativedirect_get,
-    _lower_direct_slot_nativedirect_set,
     _mark_bool_immediate,
-    _mark_float_immediate,
     _mark_integer_immediate,
     _resolve_receiver,
 )
@@ -21,23 +18,10 @@ from instructions.primitive_handles import resolver_value_type, unbox_primitive_
 from instructions.typed_object_exact import (
     exact_field_plan_for_box,
     is_handle_storage,
-    is_signed_storage,
-    is_unsigned_storage,
+    normalize_storage,
 )
 from instructions.typeop import _emit_trap
 from utils.resolver_helpers import mark_as_handle
-
-_SAFE_TYPED_FIELD_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueError)
-
-_EXACT_SLOT_GET_I64 = "nyash.object.exact_slot_get_i64_hii"
-_EXACT_SLOT_SET_I64 = "nyash.object.exact_slot_set_i64_hii"
-_EXACT_SLOT_GET_U64 = "nyash.object.exact_slot_get_u64_hii"
-_EXACT_SLOT_SET_U64 = "nyash.object.exact_slot_set_u64_hiu"
-_EXACT_SLOT_GET_HANDLE = "nyash.object.exact_slot_get_handle_hii"
-_EXACT_SLOT_SET_HANDLE = "nyash.object.exact_slot_set_handle_hii"
-_TYPED_OBJECT_EXACT_SLOT_SOURCE_PLAN = "TypedObjectExactSlotRoute"
-_TYPED_OBJECT_EXACT_SLOT_LOWERING_FORM = "exact_helper_bridge"
-
 
 def _handle_box_type(meta: Any) -> Optional[str]:
     if isinstance(meta, dict) and meta.get("kind") == "handle":
@@ -57,13 +41,19 @@ def _exact_field_plan_for_receiver(
     resolver,
     box_vid: Optional[int],
     field_name: str,
+    route: Optional[Dict[str, Any]],
 ) -> Optional[Dict[str, Any]]:
-    receiver_box_type = _receiver_box_type(resolver, box_vid)
-    return exact_field_plan_for_box(
+    receiver_box_type = (
+        route["receiver_box_name"] if route else _receiver_box_type(resolver, box_vid)
+    )
+    plan = exact_field_plan_for_box(
         getattr(resolver, "typed_object_plans", []),
         receiver_box_type,
         field_name,
     )
+    if route is not None and plan is None:
+        raise RuntimeError("[typed-object/exact] route has no matching field plan")
+    return plan
 
 
 def _current_route_decisions_for_site(resolver) -> list[Dict[str, Any]]:
@@ -88,167 +78,52 @@ def _selected_typed_object_exact_slot_route_decision(
     field_name: str,
     semantic_op: str,
 ) -> Optional[Dict[str, Any]]:
+    rows = [
+        row
+        for row in _current_route_decisions_for_site(resolver)
+        if isinstance(row, dict) and row.get("source_plan_kind") == "TypedObjectExactSlotRoute"
+    ]
+    if not rows:
+        return None
+    if len(rows) != 1:
+        raise RuntimeError("[typed-object/exact] multiple routes at one field site")
+    row = rows[0]
     receiver_box_type = _receiver_box_type(resolver, box_vid)
-    for decision in _current_route_decisions_for_site(resolver):
-        if not isinstance(decision, dict):
-            continue
-        if decision.get("source_plan_kind") != _TYPED_OBJECT_EXACT_SLOT_SOURCE_PLAN:
-            continue
-        if decision.get("semantic_op") != semantic_op:
-            continue
-        if decision.get("selected_lowering_form") != _TYPED_OBJECT_EXACT_SLOT_LOWERING_FORM:
-            continue
-        if decision.get("field_id") not in (None, field_name):
-            continue
-        if decision.get("receiver_box_name") not in (None, receiver_box_type):
-            continue
-        if not isinstance(decision.get("selected_bridge_symbol"), str):
-            continue
-        if not isinstance(decision.get("selected_route"), str):
-            continue
-        return decision
-    return None
+    if (
+        row.get("semantic_op") != semantic_op
+        or row.get("field_id") != field_name
+        or not isinstance(row.get("receiver_box_name"), str)
+        or (receiver_box_type is not None and row["receiver_box_name"] != receiver_box_type)
+        or row.get("selected_lowering_form") not in ("exact_helper_bridge", "native_direct")
+        or not isinstance(row.get("selected_bridge_symbol"), str)
+        or not row["selected_bridge_symbol"]
+        or type(row.get("selected_slot")) is not int
+    ):
+        raise RuntimeError("[typed-object/exact] invalid route for field site")
+    return row
 
 
-def _selected_typed_object_exact_slot_native_direct_route_decision(
-    *,
-    resolver,
-    box_vid: Optional[int],
-    field_name: str,
-    semantic_op: str,
-) -> Optional[Dict[str, Any]]:
-    receiver_box_type = _receiver_box_type(resolver, box_vid)
-    for decision in _current_route_decisions_for_site(resolver):
-        if not isinstance(decision, dict):
-            continue
-        if decision.get("source_plan_kind") != _TYPED_OBJECT_EXACT_SLOT_SOURCE_PLAN:
-            continue
-        if decision.get("semantic_op") != semantic_op:
-            continue
-        if decision.get("selected_lowering_form") != "native_direct":
-            continue
-        if decision.get("field_id") not in (None, field_name):
-            continue
-        if decision.get("receiver_box_name") not in (None, receiver_box_type):
-            continue
-        selected_route = decision.get("selected_route")
-        if not isinstance(selected_route, str):
-            continue
-        if not selected_route.startswith("hako.typed_object.slot_"):
-            continue
-        backend = decision.get("selected_backend")
-        if backend is not None and backend not in (
-            "typed_object_exact_slot_nativedirect",
-            "typed_object_exact_slot_native_direct",
-        ):
-            continue
-        return decision
-    return None
+def _exact_field_slot(field_plan, route):
+    storage = field_plan["storage"]
+    slot = field_plan.get("slot")
+    if type(slot) is not int or slot < 0:
+        raise RuntimeError("[typed-object/exact] malformed field slot")
+    if route is None:
+        if storage not in ("i64", "handle"):
+            raise RuntimeError(f"[typed-object/exact] route required for field storage: {storage}")
+        return slot
+    expected_storage = {"isize": "i64", "usize": "u64"}.get(storage, storage)
+    if slot != route["selected_slot"] or expected_storage != normalize_storage(route.get("selected_storage")):
+        raise RuntimeError("[typed-object/exact] route does not match field layout")
+    return route["selected_slot"]
 
 
-def _exact_slot_storage_lane(storage: Any) -> Optional[str]:
-    if _is_exact_slot_u64_storage(storage):
-        return "u64"
-    if is_signed_storage(storage):
-        return "i64"
-    if is_handle_storage(storage):
-        return "handle"
-    return None
-
-
-def _lower_exact_slot_get_bridge(
-    builder: ir.IRBuilder,
-    module: ir.Module,
-    recv_h: ir.Value,
-    slot: int,
-    storage: Any,
-    bridge_symbol: str,
-    dst_vid: Optional[int],
-    vmap: Dict[int, Any],
-    resolver,
-) -> ir.Value:
-    i64 = ir.IntType(64)
-    lane = _exact_slot_storage_lane(storage)
-    if lane is None:
-        raise RuntimeError(
-            f"[typed-object/exact] unsupported exact slot storage for bridge get: {storage}"
-        )
-    callee = _declare(module, bridge_symbol, i64, [i64, i64])
-    result = builder.call(callee, [recv_h, ir.Constant(i64, slot)], name="exact_slot_get")
-    if dst_vid is not None:
-        vmap[int(dst_vid)] = result
-        if lane == "handle":
-            mark_as_handle(resolver, int(dst_vid))
-        else:
-            _mark_integer_immediate(resolver, int(dst_vid))
-    return result
-
-
-def _lower_exact_slot_native_direct_get(
-    builder: ir.IRBuilder,
-    module: ir.Module,
-    recv_h: ir.Value,
-    slot: int,
-    storage: Any,
-    dst_vid: Optional[int],
-    vmap: Dict[int, Any],
-    resolver,
-) -> Optional[ir.Value]:
-    if not _direct_slot_nativedirect_storage_supported(storage):
-        raise RuntimeError(
-            f"[typed-object/native-direct] unsupported exact slot storage: {storage}"
-        )
-    ptr = _direct_slot_payload_ptr(builder, recv_h, slot)
-    result = builder.load(ptr, name="typed_object_native_direct_payload_load")
-    if dst_vid is not None:
-        vmap[int(dst_vid)] = result
-        if is_handle_storage(storage):
-            mark_as_handle(resolver, int(dst_vid))
-        else:
-            _mark_integer_immediate(resolver, int(dst_vid))
-    return result
-
-
-def _lower_exact_slot_native_direct_set(
-    builder: ir.IRBuilder,
-    module: ir.Module,
-    recv_h: ir.Value,
-    slot: int,
-    storage: Any,
-    value_val: ir.Value,
-) -> Optional[ir.Value]:
-    if not _direct_slot_nativedirect_storage_supported(storage):
-        raise RuntimeError(
-            f"[typed-object/native-direct] unsupported exact slot storage: {storage}"
-        )
-    ptr = _direct_slot_payload_ptr(builder, recv_h, slot)
-    builder.store(value_val, ptr)
-    return ir.Constant(ir.IntType(64), 1)
-
-
-def _lower_exact_slot_set_bridge(
-    builder: ir.IRBuilder,
-    module: ir.Module,
-    recv_h: ir.Value,
-    slot: int,
-    storage: Any,
-    bridge_symbol: str,
-    value_val: ir.Value,
-) -> ir.Value:
-    i64 = ir.IntType(64)
-    lane = _exact_slot_storage_lane(storage)
-    if lane is None:
-        raise RuntimeError(
-            f"[typed-object/exact] unsupported exact slot storage for bridge set: {storage}"
+def _use_native_direct(route, storage):
+    return (
+        route["selected_lowering_form"] == "native_direct"
+        and os.environ.get("HAKO_TYPED_OBJECT_STORE") == "direct_slot_exact"
+        and _direct_slot_nativedirect_storage_supported(storage)
     )
-    callee = _declare(module, bridge_symbol, i64, [i64, i64, i64])
-    status = builder.call(
-        callee,
-        [recv_h, ir.Constant(i64, slot), value_val],
-        name="exact_slot_set",
-    )
-    _trap_if_status_zero(builder, status, name_hint="exact_slot_set")
-    return status
 
 
 def _trap_if_status_zero(builder: ir.IRBuilder, status: ir.Value, *, name_hint: str) -> None:
@@ -269,140 +144,37 @@ def _lower_exact_object_field_get(
     module: ir.Module,
     box_vid: Optional[int],
     field_plan: Dict[str, Any],
+    route: Optional[Dict[str, Any]],
     dst_vid: Optional[int],
     vmap: Dict[int, Any],
     resolver,
     preds,
     block_end_values,
     bb_map,
-) -> Optional[ir.Value]:
+) -> ir.Value:
     i64 = ir.IntType(64)
-    storage = field_plan.get("storage")
-    field_name = field_plan.get("name")
-    if not isinstance(field_name, str):
-        raise RuntimeError("[typed-object/exact] malformed field name")
-    try:
-        slot = int(field_plan.get("slot"))
-    except (TypeError, ValueError):
-        raise RuntimeError("[typed-object/exact] malformed field slot")
+    storage = field_plan["storage"]
+    slot = _exact_field_slot(field_plan, route)
     recv_val = _resolve_receiver(
         builder, box_vid, vmap, resolver, preds, block_end_values, bb_map
     )
     recv_h = _ensure_handle(builder, module, recv_val)
-    slot_val = ir.Constant(i64, slot)
-    direct_result = _lower_direct_slot_nativedirect_get(
-        builder,
-        recv_h,
-        slot,
-        storage,
-        dst_vid,
-        vmap,
-        resolver,
-    )
-    if direct_result is not None:
-        return direct_result
-    native_direct_route = _selected_typed_object_exact_slot_native_direct_route_decision(
-        resolver=resolver,
-        box_vid=box_vid,
-        field_name=field_name,
-        semantic_op="FieldGet",
-    )
-    if native_direct_route is not None:
-        return _lower_exact_slot_native_direct_get(
-            builder,
-            module,
-            recv_h,
-            slot,
-            storage,
-            dst_vid,
-            vmap,
-            resolver,
-        )
-    selected_route = _selected_typed_object_exact_slot_route_decision(
-        resolver=resolver,
-        box_vid=box_vid,
-        field_name=field_name,
-        semantic_op="FieldGet",
-    )
-    if selected_route is not None:
-        bridge_symbol = selected_route.get("selected_bridge_symbol")
-        selected_slot = selected_route.get("selected_slot")
-        selected_storage = selected_route.get("selected_storage")
-        if not isinstance(bridge_symbol, str):
-            raise RuntimeError("[typed-object/exact] route missing bridge symbol")
-        if not isinstance(selected_slot, int):
-            raise RuntimeError("[typed-object/exact] route missing slot")
-        if not isinstance(selected_storage, str):
-            raise RuntimeError("[typed-object/exact] route missing storage")
-        return _lower_exact_slot_get_bridge(
-            builder,
-            module,
-            recv_h,
-            selected_slot,
-            selected_storage,
-            bridge_symbol,
-            dst_vid,
-            vmap,
-            resolver,
-        )
-    if _is_exact_slot_u64_storage(storage):
-        return _lower_exact_slot_get_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "u64",
-            _EXACT_SLOT_GET_U64,
-            dst_vid,
-            vmap,
-            resolver,
-        )
-    if storage == "i64":
-        return _lower_exact_slot_get_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "i64",
-            _EXACT_SLOT_GET_I64,
-            dst_vid,
-            vmap,
-            resolver,
-        )
-    if is_handle_storage(storage):
-        return _lower_exact_slot_get_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "handle",
-            _EXACT_SLOT_GET_HANDLE,
-            dst_vid,
-            vmap,
-            resolver,
-        )
-    if is_unsigned_storage(storage):
-        callee = _declare(module, "nyash.object.field_get_u64_hii", i64, [i64, i64])
-        result = builder.call(callee, [recv_h, slot_val], name="exact_field_get_u64")
-        if dst_vid is not None:
-            vmap[int(dst_vid)] = result
-            _mark_integer_immediate(resolver, int(dst_vid))
-        return result
-    if is_signed_storage(storage):
-        callee = _declare(module, "nyash.object.field_get_i64_hii", i64, [i64, i64])
-        result = builder.call(callee, [recv_h, slot_val], name="exact_field_get_i64")
-        if dst_vid is not None:
-            vmap[int(dst_vid)] = result
-            _mark_integer_immediate(resolver, int(dst_vid))
-        return result
-    if is_handle_storage(storage):
-        callee = _declare(module, "nyash.object.field_get_hii", i64, [i64, i64])
-        result = builder.call(callee, [recv_h, slot_val], name="exact_field_get_h")
-        if dst_vid is not None:
-            vmap[int(dst_vid)] = result
+    if route is not None and _use_native_direct(route, storage):
+        ptr = _direct_slot_payload_ptr(builder, recv_h, slot)
+        result = builder.load(ptr, name="typed_object_native_direct_payload_load")
+    else:
+        symbol = route["selected_bridge_symbol"] if route else "nyash.object.field_get_hii"
+        callee = _declare(module, symbol, i64, [i64, i64])
+        result = builder.call(callee, [recv_h, ir.Constant(i64, slot)], name="exact_slot_get")
+    if dst_vid is not None:
+        vmap[int(dst_vid)] = result
+        if is_handle_storage(storage):
             mark_as_handle(resolver, int(dst_vid))
-        return result
-    return None
+        elif field_plan.get("declared_type") in ("Bool", "BoolBox", "bool", "i1"):
+            _mark_bool_immediate(resolver, int(dst_vid))
+        else:
+            _mark_integer_immediate(resolver, int(dst_vid))
+    return result
 
 
 def _lower_exact_object_field_set(
@@ -411,22 +183,16 @@ def _lower_exact_object_field_set(
     box_vid: Optional[int],
     value_vid: Optional[int],
     field_plan: Dict[str, Any],
+    route: Optional[Dict[str, Any]],
     vmap: Dict[int, Any],
     resolver,
     preds,
     block_end_values,
     bb_map,
-) -> Optional[ir.Value]:
+) -> ir.Value:
     i64 = ir.IntType(64)
-    void = ir.VoidType()
-    storage = field_plan.get("storage")
-    field_name = field_plan.get("name")
-    if not isinstance(field_name, str):
-        raise RuntimeError("[typed-object/exact] malformed field name")
-    try:
-        slot = int(field_plan.get("slot"))
-    except (TypeError, ValueError):
-        raise RuntimeError("[typed-object/exact] malformed field slot")
+    storage = field_plan["storage"]
+    slot = _exact_field_slot(field_plan, route)
     recv_val = _resolve_receiver(
         builder, box_vid, vmap, resolver, preds, block_end_values, bb_map
     )
@@ -444,100 +210,21 @@ def _lower_exact_object_field_set(
         name_hint=f"exact_field_set_{value_vid}",
     )
     value_val = _canonical_i64(builder, value_val, name_hint="exact_field_set_final")
-    slot_val = ir.Constant(i64, slot)
-    direct_status = _lower_direct_slot_nativedirect_set(
-        builder,
-        recv_h,
-        slot,
-        storage,
-        value_val,
-    )
-    if direct_status is not None:
-        return direct_status
-    native_direct_route = _selected_typed_object_exact_slot_native_direct_route_decision(
-        resolver=resolver,
-        box_vid=box_vid,
-        field_name=field_name,
-        semantic_op="FieldSet",
-    )
-    if native_direct_route is not None:
-        return _lower_exact_slot_native_direct_set(
-            builder,
-            module,
-            recv_h,
-            slot,
-            storage,
-            value_val,
-        )
+    if field_plan.get("declared_type") in ("Bool", "BoolBox", "bool", "i1"):
+        nonzero = builder.icmp_unsigned("!=", value_val, ir.Constant(i64, 0))
+        value_val = builder.zext(nonzero, i64, name="exact_field_set_bool")
+    if route is not None and _use_native_direct(route, storage):
+        ptr = _direct_slot_payload_ptr(builder, recv_h, slot)
+        builder.store(value_val, ptr)
+        return ir.Constant(i64, 1)
 
-    selected_route = _selected_typed_object_exact_slot_route_decision(
-        resolver=resolver,
-        box_vid=box_vid,
-        field_name=field_name,
-        semantic_op="FieldSet",
-    )
-    if selected_route is not None:
-        bridge_symbol = selected_route.get("selected_bridge_symbol")
-        selected_slot = selected_route.get("selected_slot")
-        selected_storage = selected_route.get("selected_storage")
-        if not isinstance(bridge_symbol, str):
-            raise RuntimeError("[typed-object/exact] route missing bridge symbol")
-        if not isinstance(selected_slot, int):
-            raise RuntimeError("[typed-object/exact] route missing slot")
-        if not isinstance(selected_storage, str):
-            raise RuntimeError("[typed-object/exact] route missing storage")
-        return _lower_exact_slot_set_bridge(
-            builder,
-            module,
-            recv_h,
-            selected_slot,
-            selected_storage,
-            bridge_symbol,
-            value_val,
-        )
-
-    if _is_exact_slot_u64_storage(storage):
-        return _lower_exact_slot_set_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "u64",
-            _EXACT_SLOT_SET_U64,
-            value_val,
-        )
-    if storage == "i64":
-        return _lower_exact_slot_set_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "i64",
-            _EXACT_SLOT_SET_I64,
-            value_val,
-        )
-    if is_handle_storage(storage):
-        return _lower_exact_slot_set_bridge(
-            builder,
-            module,
-            recv_h,
-            slot,
-            "handle",
-            _EXACT_SLOT_SET_HANDLE,
-            value_val,
-        )
-    if is_unsigned_storage(storage):
-        callee = _declare(module, "nyash.object.field_set_u64_hiu", i64, [i64, i64, i64])
-        status = builder.call(callee, [recv_h, slot_val, value_val], name="exact_field_set_u64")
-        _trap_if_status_zero(builder, status, name_hint="exact_field_set_u64")
-        return status
-    if is_signed_storage(storage):
-        callee = _declare(module, "nyash.object.field_set_i64_hii", i64, [i64, i64, i64])
-        status = builder.call(callee, [recv_h, slot_val, value_val], name="exact_field_set_i64")
-        _trap_if_status_zero(builder, status, name_hint="exact_field_set_i64")
-        return status
-    if is_handle_storage(storage):
-        callee = _declare(module, "nyash.object.field_set_hii", void, [i64, i64, i64])
-        builder.call(callee, [recv_h, slot_val, value_val])
+    operands = [recv_h, ir.Constant(i64, slot), value_val]
+    if route is None:
+        callee = _declare(module, "nyash.object.field_set_hii", ir.VoidType(), [i64, i64, i64])
+        builder.call(callee, operands)
         return ir.Constant(i64, 0)
-    return None
+
+    callee = _declare(module, route["selected_bridge_symbol"], i64, [i64, i64, i64])
+    status = builder.call(callee, operands, name="exact_slot_set")
+    _trap_if_status_zero(builder, status, name_hint="exact_slot_set")
+    return status

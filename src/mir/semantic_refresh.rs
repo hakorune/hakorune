@@ -22,7 +22,6 @@ use super::{
     direct_array_access_plan::refresh_function_direct_array_access_plans,
     direct_array_extent_fact::refresh_function_direct_array_extent_facts_with_def_map,
     direct_exact_hotcore_call_plan::refresh_module_direct_exact_hotcore_call_plans,
-    direct_state_plan::refresh_module_direct_state_plans,
     effect_summary::refresh_function_effect_summaries,
     exact_numeric_field_contracts::refresh_module_exact_numeric_runtime_check_contracts,
     exact_numeric_value_facts::refresh_module_exact_numeric_value_facts,
@@ -301,7 +300,6 @@ fn refresh_module_layout_and_decl_plans(module: &mut MirModule) -> Result<(), St
     refresh_module_typed_object_plans(module)?;
     refresh_module_boxed_sum_abi_plans(module);
     refresh_module_record_and_packed_layout_plans(module);
-    refresh_module_direct_state_plans(module);
     refresh_module_record_state_residence_plans(module);
     refresh_module_typed_object_field_value_types(module);
     Ok(())

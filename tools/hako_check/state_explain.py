@@ -3,8 +3,7 @@
 
 This is a hako_check diagnostic adapter, not an optimizer. It consumes MIR JSON
 metadata that the compiler already produced and reports user-box field buckets,
-DirectState candidates, and the current absence/presence of record-state
-residence plans.
+published typed-object field routes, and record-state residence plans.
 """
 
 from __future__ import annotations
@@ -217,7 +216,6 @@ def main() -> int:
     user_box_decls = root_list(data, "user_box_decls")
     record_decls = root_list(data, "record_decls")
     typed_object_plans = root_list(data, "typed_object_plans")
-    direct_state_plans = root_list(data, "direct_state_plans")
     record_layout_plans = root_list(data, "record_layout_plans")
     record_state_residence_plans = root_list(data, "record_state_residence_plans")
     array_text_residence_session_rows = function_metadata_rows(
@@ -234,7 +232,6 @@ def main() -> int:
     box_bucket_counts: Counter[tuple[str, str]] = Counter(
         (owner, bucket) for owner, _, bucket in field_rows
     )
-    direct_state_by_box = {str(plan.get("box_name", "unknown")): plan for plan in direct_state_plans}
     typed_object_by_box = {
         str(plan.get("box_name", "unknown")): plan for plan in typed_object_plans
     }
@@ -245,28 +242,6 @@ def main() -> int:
     ]
     typed_object_exact_slot_inventory_rows = typed_object_exact_slot_inventory(data)
     typed_object_exact_route_rows = typed_object_exact_slot_route_decisions(data)
-    selected_direct_state_plans = [
-        plan
-        for plan in direct_state_plans
-        if args.box_filter is None or str(plan.get("box_name", "unknown")) == args.box_filter
-    ]
-    positive_direct_state = [
-        plan for plan in direct_state_plans if bool(plan.get("positive_net_expected"))
-    ]
-    mixed_direct_state = [
-        plan
-        for plan in direct_state_plans
-        if int(plan.get("unsupported_field_count") or 0) > 0
-    ]
-    selected_positive_direct_state = [
-        plan for plan in selected_direct_state_plans if bool(plan.get("positive_net_expected"))
-    ]
-    selected_mixed_direct_state = [
-        plan
-        for plan in selected_direct_state_plans
-        if int(plan.get("unsupported_field_count") or 0) > 0
-    ]
-
     record_state_candidate_fields = [
         (owner, field)
         for owner, field, bucket in field_rows
@@ -427,12 +402,6 @@ def main() -> int:
         f"typed_object_exact_internal_dispatch_count={typed_object_exact_slot_inventory_rows['typed_object_exact_internal_dispatch_count']}",
         f"typed_object_exact_silent_fallback_count={typed_object_exact_slot_inventory_rows['typed_object_exact_silent_fallback_count']}",
         f"typed_object_required_route_failfast_count={typed_object_exact_slot_inventory_rows['typed_object_required_route_failfast_count']}",
-        f"direct_state_plan_count={len(direct_state_plans)}",
-        f"direct_state_positive_candidate_count={len(positive_direct_state)}",
-        f"direct_state_mixed_candidate_count={len(mixed_direct_state)}",
-        f"selected_direct_state_plan_count={len(selected_direct_state_plans)}",
-        f"selected_direct_state_positive_candidate_count={len(selected_positive_direct_state)}",
-        f"selected_direct_state_mixed_candidate_count={len(selected_mixed_direct_state)}",
         f"record_state_residence_plan_count={len(record_state_residence_plans)}",
         f"record_state_field_access_plan_count={len(record_state_field_access_plans)}",
         f"record_state_field_access_lowering_enabled={record_state_field_access_lowering_enabled}",
@@ -490,27 +459,13 @@ def main() -> int:
 
     for idx, (owner, field) in enumerate(record_state_candidate_fields[: max(0, args.topn)]):
         prefix = f"record_state_candidate_{idx}"
-        direct_plan = direct_state_by_box.get(owner)
         lines.extend(
             [
                 f"{prefix}_box={owner}",
                 f"{prefix}_field={field_name(field)}",
                 f"{prefix}_declared_type={field_type(field)}",
-                f"{prefix}_direct_state_plan_present={bool_text(direct_plan is not None)}",
+                f"{prefix}_direct_state_plan_present=0",
                 f"{prefix}_accepted_shape=box_private_primitive_subfield",
-            ]
-        )
-
-    for idx, plan in enumerate(selected_direct_state_plans[: max(0, args.topn)]):
-        prefix = f"direct_state_plan_{idx}"
-        lines.extend(
-            [
-                f"{prefix}_box={plan.get('box_name', 'unknown')}",
-                f"{prefix}_state_repr={plan.get('state_repr', 'unknown')}",
-                f"{prefix}_selected_field_count={plan.get('selected_field_count', 'unknown')}",
-                f"{prefix}_unsupported_field_count={plan.get('unsupported_field_count', 'unknown')}",
-                f"{prefix}_materialization_boundary_known={bool_text(bool(plan.get('materialization_boundary_known')))}",
-                f"{prefix}_positive_net_expected={bool_text(bool(plan.get('positive_net_expected')))}",
             ]
         )
 

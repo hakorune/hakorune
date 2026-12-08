@@ -1,6 +1,5 @@
 use super::metadata::FunctionMetadata;
 use super::object_metadata::{
-    DirectStatePlan,
     RecordDecl,
     RecordLayoutPlan, RecordStateResidencePlan, TypedObjectPlan, UserBoxFieldDecl,
     WeakFieldContractSpec,
@@ -386,9 +385,6 @@ pub struct ModuleMetadata {
 
     /// Backend-readable typed object layouts derived from user box field metadata.
     pub typed_object_plans: Vec<TypedObjectPlan>,
-
-    /// Metadata-only direct-state candidates derived from user box field metadata.
-    pub direct_state_plans: Vec<DirectStatePlan>,
 
     /// Metadata-only box-private record-state residence candidates.
     pub record_state_residence_plans: Vec<RecordStateResidencePlan>,

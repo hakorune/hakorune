@@ -172,7 +172,10 @@
                 field,
                 &slot,
                 &storage)) return 0;
-        if (same_module_function_direct_slot_nativedirect_backend_enabled() &&
+        struct TypedObjectFieldRoute route;
+        if (!read_typed_object_field_route(bid, ii, typed_plan_index, field, slot, storage, 1, &route)) return 0;
+        if (route.native_direct &&
+            same_module_function_direct_slot_nativedirect_backend_enabled() &&
             same_module_function_direct_slot_nativedirect_storage_supported(storage)) {
           char ptr_name[96];
           char value_ref[96];
@@ -210,69 +213,20 @@
           snprintf(ab + used, sizeof(ab) - used, ", i64 %lld", slot);
         }
         append_i64_arg_ref(ab, sizeof(ab), value_reg, 0);
-        if (typed_object_exact_slot_helper_enabled() &&
-            typed_object_storage_is_exact_slot_u64(storage)) {
+        if (route.checked) {
           char status_name[96];
-          if (value_is_const && value_const < 0) return 0;
-          if (!value_is_const) {
-            same_module_function_emit_unsigned_nonnegative_trap(
-                value_base,
-                bid,
-                ii);
+          if (typed_object_storage_is_unsigned_exact(storage)) {
+            if (value_is_const && value_const < 0) return 0;
+            if (!value_is_const) {
+              same_module_function_emit_unsigned_nonnegative_trap(value_base, bid, ii);
+            }
           }
-          snprintf(status_name, sizeof(status_name), "exact_slot_set_u64_%lld_%zu", bid, ii);
-          EMIT("  %%%s = call i64 @\"nyash.object.exact_slot_set_u64_hiu\"(%s)\n",
-               status_name,
-               ab);
+          snprintf(status_name, sizeof(status_name), "exact_field_set_%lld_%zu", bid, ii);
+          EMIT("  %%%s = call i64 @\"%s\"(%s)\n", status_name, route.symbol, ab);
           same_module_function_emit_exact_status_trap(status_name, bid, ii);
-          return 1;
+        } else {
+          EMIT("  call void @\"%s\"(%s)\n", route.symbol, ab);
         }
-        if (typed_object_exact_slot_helper_enabled() &&
-            typed_object_storage_is_exact_slot_i64(storage)) {
-          char status_name[96];
-          snprintf(status_name, sizeof(status_name), "exact_slot_set_i64_%lld_%zu", bid, ii);
-          EMIT("  %%%s = call i64 @\"nyash.object.exact_slot_set_i64_hii\"(%s)\n",
-               status_name,
-               ab);
-          same_module_function_emit_exact_status_trap(status_name, bid, ii);
-          return 1;
-        }
-        if (typed_object_exact_slot_helper_enabled() &&
-            typed_object_storage_is_exact_slot_handle(storage)) {
-          char status_name[96];
-          snprintf(status_name, sizeof(status_name), "exact_slot_set_handle_%lld_%zu", bid, ii);
-          EMIT("  %%%s = call i64 @\"nyash.object.exact_slot_set_handle_hii\"(%s)\n",
-               status_name,
-               ab);
-          same_module_function_emit_exact_status_trap(status_name, bid, ii);
-          return 1;
-        }
-        if (typed_object_storage_is_unsigned_exact(storage)) {
-          char status_name[96];
-          if (value_is_const && value_const < 0) return 0;
-          if (!value_is_const) {
-            same_module_function_emit_unsigned_nonnegative_trap(
-                value_base,
-                bid,
-                ii);
-          }
-          snprintf(status_name, sizeof(status_name), "exact_field_set_u64_%lld_%zu", bid, ii);
-          EMIT("  %%%s = call i64 @\"nyash.object.field_set_u64_hiu\"(%s)\n",
-               status_name,
-               ab);
-          same_module_function_emit_exact_status_trap(status_name, bid, ii);
-          return 1;
-        }
-        if (typed_object_storage_is_signed_exact(storage)) {
-          char status_name[96];
-          snprintf(status_name, sizeof(status_name), "exact_field_set_i64_%lld_%zu", bid, ii);
-          EMIT("  %%%s = call i64 @\"nyash.object.field_set_i64_hii\"(%s)\n",
-               status_name,
-               ab);
-          same_module_function_emit_exact_status_trap(status_name, bid, ii);
-          return 1;
-        }
-        EMIT("  call void @\"nyash.object.field_set_hii\"(%s)\n", ab);
         return 1;
       }
 
@@ -294,7 +248,10 @@
                 field,
                 &slot,
                 &storage)) return 0;
-        if (same_module_function_direct_slot_nativedirect_backend_enabled() &&
+        struct TypedObjectFieldRoute route;
+        if (!read_typed_object_field_route(bid, ii, typed_plan_index, field, slot, storage, 0, &route)) return -1;
+        if (route.native_direct &&
+            same_module_function_direct_slot_nativedirect_backend_enabled() &&
             same_module_function_direct_slot_nativedirect_storage_supported(storage)) {
           char ptr_name[96];
           snprintf(ptr_name, sizeof(ptr_name), "direct_slot_payload_ptr_%lld_%zu", bid, ii);
@@ -317,22 +274,7 @@
           if (used >= sizeof(ab)) return 0;
           snprintf(ab + used, sizeof(ab) - used, ", i64 %lld", slot);
         }
-        if (typed_object_exact_slot_helper_enabled() &&
-            typed_object_storage_is_exact_slot_u64(storage)) {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.exact_slot_get_u64_hii\"(%s)\n", dst, ab);
-        } else if (typed_object_exact_slot_helper_enabled() &&
-                   typed_object_storage_is_exact_slot_i64(storage)) {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.exact_slot_get_i64_hii\"(%s)\n", dst, ab);
-        } else if (typed_object_exact_slot_helper_enabled() &&
-                   typed_object_storage_is_exact_slot_handle(storage)) {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.exact_slot_get_handle_hii\"(%s)\n", dst, ab);
-        } else if (typed_object_storage_is_unsigned_exact(storage)) {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.field_get_u64_hii\"(%s)\n", dst, ab);
-        } else if (typed_object_storage_is_signed_exact(storage)) {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.field_get_i64_hii\"(%s)\n", dst, ab);
-        } else {
-          EMIT("  %%r%lld = call i64 @\"nyash.object.field_get_hii\"(%s)\n", dst, ab);
-        }
+        EMIT("  %%r%lld = call i64 @\"%s\"(%s)\n", dst, route.symbol, ab);
         if (!same_module_function_publish_reg_metadata(dst)) {
           set_type(dst, T_I64);
         }
