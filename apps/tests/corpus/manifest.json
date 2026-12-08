@@ -44793,46 +44793,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/tests/breakfinder_direct_min.hako",
-      "sha256": "5184806f79bc933f28dc1d886f0e7491686082dcd7dbe98377e8d53c12fc7096",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/funcscanner_fib_min.hako",
-      "sha256": "80959c43cc8568990772f13cd7915c2e23f8d21ce692e315c346446436ab96af",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/funcscanner_parse_params_trim_min.hako",
-      "sha256": "a22da2321656b69261f398d04ff7fd7da3ad647bf1c6d36816413e9ec21dc34a",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/funcscanner_scan_methods_min.hako",
-      "sha256": "e4ffdf13a86dff389547eecf4bb557a1b7d4831e5d9830e4db205d7ae95159f3",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/tests/funcscanner_skip_ws_min.hako",
       "sha256": "e11aae6e3c7351a7fbd483e3ac2cae2c20579dde3a2c1a85a56f60b2f0b61066",
       "groups": [
@@ -44843,38 +44803,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/tests/loopssa_breakfinder_min.hako",
-      "sha256": "9625a0b401001cb1b614b52e41931aa003bf4cfed330777197e7a07f30dbb8b0",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/loopssa_breakfinder_slot.hako",
-      "sha256": "9c21d6591c6ce7b31a4925ce86edf98f7afe50cfd2e2da766b49bcd14c9a6111",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/tests/stageb_min_sample.hako",
       "sha256": "321c13fea73633cb8d4404989224ca857727b53987da482deb1c103a2c48af9b",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/tests/stageb_mini_driver.hako",
-      "sha256": "31929e2b5f9cd8b6d353aaa85f91d438dd968d6f8d115019ef741b877f43c291",
       "groups": [
         "A",
         "B"
