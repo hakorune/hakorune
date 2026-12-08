@@ -4,7 +4,6 @@ version = "1.0.0"
 
 [exports]
 # JSON adapter facade and common helpers
-json_adapter = "json_adapter.hako"
 common.mini_vm_scan = "common/mini_vm_scan.hako"
 common.mini_vm_binop = "common/mini_vm_binop.hako"
 common.mini_vm_compare = "common/mini_vm_compare.hako"

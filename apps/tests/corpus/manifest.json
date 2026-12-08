@@ -51971,14 +51971,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/shared/json_adapter.hako",
-      "sha256": "6de76d669e2504a275ae92fb7048f00abb9133bfa1e1ec03efa48fd880f189a7",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/mir/block_builder_box.hako",
       "sha256": "1a942299721cb640b4660d2956e00d9c69b2030f249cd2c4d37fff937dcd43d7",
       "groups": [
