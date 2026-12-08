@@ -96,6 +96,7 @@ pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
     Batch {
         _error: ResolvedCallableSemanticBatchIssueV1,
     },
+    PluginSource(String),
     OrdinaryNew {
         _error: OrdinaryNewCoSealIssueV1,
     },
@@ -170,6 +171,7 @@ pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
 impl NormalCallableSemanticPackageIssueV1 {
     pub(in crate::mir) fn call_diagnostic(&self) -> Option<String> {
         match self {
+            Self::PluginSource(error) => Some(error.clone()),
             Self::QualifiedStaticClaim {
                 _error: super::qualified_static_call_claim::QualifiedStaticCallClaimIndexIssueV1::TargetInventory(error),
             } => error.call_diagnostic(),
@@ -279,7 +281,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         .catalog()
         .source_backed_app_main()
         .map(|main| main.parser_identity().clone());
-    let (batch, root_execution) = source
+    let (mut batch, root_execution) = source
         .consume_into_semantic_package(|source, root_execution| {
             let batch = match app_main_identity.as_ref() {
                 Some(identity) => {
@@ -304,6 +306,14 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
             NormalCallableSemanticPackageIssueV1::SelectedMapping { _error: error }
         })?,
     );
+    if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
+        let slots: std::collections::BTreeSet<_> = catalog.selected_identities()
+            .filter_map(|(key, _, _)| selected.batch_slot(key))
+            .collect();
+        batch.plugin_calls = crate::mir::plugin_source_calls::issue_plugin_source_calls_v1(
+            &batch, |slot| slots.contains(&slot),
+        ).map_err(NormalCallableSemanticPackageIssueV1::PluginSource)?;
+    }
     // Dynamic invocation source targets span every cataloged callable. The
     // Dynamic Loop candidate below is only one consumer and cannot serve as
     // the ordinary-expression source catalog.

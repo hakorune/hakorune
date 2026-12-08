@@ -5,33 +5,11 @@
  * Behavior: Quiet by default; use NYASH_CLI_VERBOSE=1 or NYASH_DEBUG_PLUGIN=1 for logs
  */
 
+use crate::box_callable::providers::plugin_declarations::resolve_plugin_toml;
 use crate::runtime::get_global_ring0;
 use crate::runtime::{
     get_global_plugin_host, get_global_registry, init_global_plugin_host, PluginConfig,
 };
-
-fn resolve_plugin_toml() -> String {
-    // Prefer hako.toml, fallback to nyash.toml (check CWD, then HAKO_ROOT)
-    let cwd_hako = std::path::Path::new("hako.toml");
-    if cwd_hako.exists() {
-        return "hako.toml".to_string();
-    }
-    let cwd_ny = std::path::Path::new("nyash.toml");
-    if cwd_ny.exists() {
-        return "nyash.toml".to_string();
-    }
-    if let Some(root) = crate::config::env::hako_root() {
-        let p = std::path::Path::new(&root).join("hako.toml");
-        if p.exists() {
-            return p.to_string_lossy().to_string();
-        }
-        let p2 = std::path::Path::new(&root).join("nyash.toml");
-        if p2.exists() {
-            return p2.to_string_lossy().to_string();
-        }
-    }
-    "nyash.toml".to_string()
-}
 
 pub fn init_bid_plugins() {
     let cli_verbose = crate::config::env::cli_verbose_enabled();

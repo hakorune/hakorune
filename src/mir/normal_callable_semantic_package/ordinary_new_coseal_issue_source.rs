@@ -39,7 +39,9 @@ pub(super) fn collect_local_candidates_v1(
         let Some(initializer_site) = initializer.initializer_site() else {
             continue;
         };
-        if !is_direct_local_initializer(initializer_site.node().segments()) {
+        if !is_direct_local_initializer(initializer_site.node().segments())
+            || input.plugin_call(initializer_site).is_some()
+        {
             continue;
         }
         let site = OwnedExprSiteV1::new(owner, initializer_site.clone());
