@@ -48517,14 +48517,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/tools/loader_front/LAYER_GUARD.hako",
-      "sha256": "26eb30d216032d93aaabc833ceb168998564c41422750e73f52945d9e7f14533",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/tools/runner_front/LAYER_GUARD.hako",
       "sha256": "e2cd959aed4e8f7bc532e627b2f5802a202fad39971236452154bb42719da8e4",
       "groups": [
