@@ -318,7 +318,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 
 ### 束 14 と、その先の予定(2026-12-09 にまとめた)
 
-上から順。Stage1 の次の壁がまとめ直しの役目の中に来たら、まとめ直しを先に閉じる。別の所に来たら、壁を先に越えてよい(Astra の答え、2026-12-08)。全コーパスと全 lib は、束の締めで 1 周だけ回す。
+crate 化は、別の回の枠を作らず、まとめ直しの回の中で進める(メンテナの決定 2026-12-06: 同じ変更で本当の逆向きの依存か二重の判断が消える時だけ crate を移す)。上から順。Stage1 の次の壁がまとめ直しの役目の中に来たら、まとめ直しを先に閉じる。別の所に来たら、壁を先に越えてよい(Astra の答え、2026-12-08)。全コーパスと全 lib は、束の締めで 1 周だけ回す。
 
 | # | やる事 | 状態 |
 |---|---|---|
@@ -330,8 +330,8 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 予定 |
 | PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 予定。公開 MIR の形と C の宣言をユーザーに見せて名前を確定 |
 | AS-1 | 後から代入する `c = new X()` を、共通の代入の入口で受ける(利用者の Box から) | 予定 |
-| ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める | 予定 |
-| ON-4 | 実引数の元を caller・site・引数の番号ごとに 1 回決める | 予定 |
+| ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める。1 つにした持ち主は、逆向きの依存が切れるなら同じ回で設計図 27 節の `resolve` の側へ寄せる(crate 化の続き) | 予定 |
+| ON-4 | 実引数の元を caller・site・引数の番号ごとに 1 回決める。ON-3 と同じく、持ち主を 27 節の crate の行き先へ寄せられるか測る | 予定 |
 | DZ-8 | VM の退役: Rust の VM、CLI の `--backend vm`・`vm-hako`・`--repl`、VM の smoke と `plugin-module-core8`。smoke の入力は期待する出力を付けて corpus へ移す | 予定(ユーザーの OK 2026-12-09) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
