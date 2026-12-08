@@ -140,6 +140,7 @@ Verified seed and minimum bootstrap version (2026-12-08、ユーザーの決定�
   - 同じ固定コーパスを両世代に渡し、正例の出力・終了値、Fault、拒否例の診断が期待値と合う。
   - 空の作業場所で、ハッシュを照合した種から次の版を作り直せる。
 - 置き場所: Git にはソース・作り直し方・小さな manifest(前の種、commit、entry、全 import と設定、MIR・runtime ABI の版、backend・LLVM・linker・runtime の版、target とビルド引数、成果物のハッシュ)・固定コーパスと期待値を置く。大きな MIR と OS ごとの EXE は、印の付いた GitHub Release に置く。
+  - Rust の frontend を固める印には、Rust の toolchain の版(`rust-toolchain.toml`)と `Cargo.lock` も入れる。何年か後でも同じ Rust の版で作り直せるようにするため。依存 crate の取得が将来できなくなる心配があれば、その印の時に crate の控え(vendor)も Release に置く(2026-12-08 に、版の固定が無い事を見つけた)。
 - Rust の frontend と、最初の種に至る入力ソースは、最初の種が上の条件を通った時に印で固める。固めた後に保守するのは、公開 MIR を読む backend、OS・CPU 対応、linker、runtime・kernel ABI、復旧の手順。安全の欠陥や再生成を妨げる誤コンパイルは、差を限った保守版として別の印・ハッシュで出し、種とコーパスを再検証する。
 - 今の作業(最初の Stage1 を作るための Rust 側の不足の追加)は、最初の Stage1 の固定ソースが実際に当たった不足だけを、短い通常プログラムに切り出して直す。最初の種の後でコンパイラが使いたいだけの機能は、.hako 側の v1→v2 の手順で足す。
 - 種を全部失った時の復旧(B の手順): 固めた Rust の印から最初の種 v0 を作り、各節目の印のソースを 1 つ前の種でビルドして、最新まで順にたどる。各節目の印には、使う Rust のツールチェーン・LLVM の版と、ビルドに使う直前の種を manifest に書いておく。節目の印は、公開してよい commit を指す新しい印だけにする(古いローカルの印は公開しない)。印の公開は、その都度ユーザーが決める。
