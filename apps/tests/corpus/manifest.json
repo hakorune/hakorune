@@ -48813,14 +48813,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/core/extern_iface.hako",
-      "sha256": "833564686a51907448f1d5811afb4fe212c95db40fe43464e05dbf670eb29459",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/core/json_v0_reader.hako",
       "sha256": "9f10f48387f5af55be3302e478eb1c92aee83d3f93a91ba368ea2ebede9fcf36",
       "groups": [
@@ -48959,14 +48951,6 @@
     {
       "path": "lang/src/vm/core/state.hako",
       "sha256": "a750de7a00edece59888498c410ebb0e1634351b0baaf864b91a1fcab7c3f60e",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/core/value.hako",
-      "sha256": "8c7490cb752f27ccb3fa2d8b8e469ce832800b24bdda0720dc1bc472fcf32275",
       "groups": [
         "B"
       ],
