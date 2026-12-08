@@ -45181,14 +45181,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/hako_alloc/memory/arc_box.hako",
-      "sha256": "1adb6a4c4e35f4c1f6162194e343fc6c293dd2834faaf7e1821bec23393930ab",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/hako_alloc/memory/atomic_bitmap_pilot_box.hako",
       "sha256": "ef6d6e429960a38102cc83a4dbb584f12165d1e0b9a6819aa4e3b27e68081e16",
       "groups": [
@@ -46191,14 +46183,6 @@
     {
       "path": "lang/src/hako_alloc/memory/reclaim_scheduler_request_marker_box.hako",
       "sha256": "45d21349d6ba5c0913f4ef3ca7f4cded05f47ec436176f79a55fae32d35d39fb",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/hako_alloc/memory/refcell_box.hako",
-      "sha256": "cbd2bc144526deb4bba94b7bd861423eac2635bb66e4b49959494551fe263935",
       "groups": [
         "B"
       ],
