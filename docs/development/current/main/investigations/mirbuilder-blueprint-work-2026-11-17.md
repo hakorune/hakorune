@@ -328,7 +328,7 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | PM-1 | 公開 MIR に文字列の Add・Print・End を足し、保存した JSON だけから EXE を作る(種の正本の最初の組) | 済(`6dca3333a8`、束 14 で統合)。transport の版 2、操作 `string_add`・`string_print`・`string_end`。保存した JSON だけから `counter=1`。2 回の出力がバイト一致 |
 | ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 後(Stage1 の公開 MIR が出せてから)。PM-1 の目安: Stage1 の拒否まで 411 MB、入口 1 file の名前の重複は約 11 KB |
 | ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 済(`e961476d11`、束 14 で統合)。差 0、−52 行。End を v2 なしで決める所 約 19 → 約 17 |
-| PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 済(`9edf34e569`、束 14 で統合)。閉じた EXE で `counter=1`、fini 1 回、成功 → 拒否 0。C 用の物理形式まで。名前はユーザーに見せて確定 |
+| PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 済(`9edf34e569`、束 14 で統合)。閉じた EXE で `counter=1`、fini 1 回、成功 → 拒否 0。C 用の物理形式まで。名前はユーザーが仮名のまま確定(2026-12-09): `PluginInvoke`、`plugin_invoke`、`nyrt_plugin_invoke_checked_v1` |
 | AS-1 | 後から代入する `c = new X()` を、共通の代入の入口で受ける(利用者の Box から) | 実行中 |
 | PX-1c | plugin の呼び出しを公開 MIR(transport の版 2)に写し、保存した JSON だけから EXE を作る。`.so` の場所は target ごとの manifest で照合する。今は閉じた EXE の時だけ解決しているので、dump と公開 JSON でも同じ解決を 1 回で使う | 予定(名前の確定の後) |
 | ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める。1 つにした持ち主は、逆向きの依存が切れるなら同じ回で設計図 27 節の `resolve` の側へ寄せる(crate 化の続き) | 予定 |
