@@ -47101,14 +47101,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/emit/LLVMEmitBox.hako",
-      "sha256": "1784cfb4a3947772b307facd635c1206d61abe0c1b3802ff5347a6298212d0c6",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/instructions/binop.hako",
       "sha256": "a600b71f51870cb77c4990b744d5ff9b923c3c59f189e7071b72998f4ee78043",
       "groups": [

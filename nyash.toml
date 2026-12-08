@@ -189,7 +189,6 @@ search_paths = ["target/release"]
 "selfhost.llvm.ir.aot_prep" = "lang/src/llvm_ir/boxes/aot_prep.hako"
 "hako.mir.builder.pattern_registry" = "lang/src/mir/builder/pattern_registry.hako"
 "hako.using.resolve.ssot" = "lang/src/using/resolve_ssot_box.hako"
-"hako.llvm.emit" = "lang/src/llvm_ir/emit/LLVMEmitBox.hako"
 "hako.mir.builder.internal.prog_scan" = "lang/src/mir/builder/internal/prog_scan_box.hako"
 "hako.mir.builder.internal.pattern_util" = "lang/src/mir/builder/internal/pattern_util_box.hako"
 "hako.mir.builder.internal.if_mir_emit" = "lang/src/mir/builder/internal/if_mir_emit_box.hako"
