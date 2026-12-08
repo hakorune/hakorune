@@ -118,7 +118,28 @@ pub(super) fn load_plugin(
             lib_path.display()
         ));
     }
-    let lib = unsafe { Library::new(&lib_path) }.map_err(|e| {
+    load_library(loader, lib_name, lib_def, &lib_path, false)
+}
+
+/// A selected artifact has an exact target path. Only this lane requires
+/// successful initialization and a TypeBox descriptor for every requested Box.
+pub(in crate::runtime::plugin_loader_v2::enabled) fn load_checked_library(
+    loader: &PluginLoaderV2,
+    lib_name: &str,
+    lib_def: &LibraryDefinition,
+    path: &Path,
+) -> BidResult<()> {
+    load_library(loader, lib_name, lib_def, path, true)
+}
+
+fn load_library(
+    loader: &PluginLoaderV2,
+    lib_name: &str,
+    lib_def: &LibraryDefinition,
+    lib_path: &Path,
+    required: bool,
+) -> BidResult<()> {
+    let lib = unsafe { Library::new(lib_path) }.map_err(|e| {
         // Phase 97: Use structured error reporter
         let ctx = PluginErrorContext::load_failed(
             lib_name,
@@ -133,7 +154,10 @@ pub(super) fn load_plugin(
         if let Ok(init_sym) =
             lib_arc.get::<Symbol<unsafe extern "C" fn() -> i32>>(b"nyash_plugin_init\0")
         {
-            let _ = init_sym();
+            let result = init_sym();
+            if required && result != 0 {
+                return Err(BidError::PluginError);
+            }
         }
     }
 
@@ -153,6 +177,8 @@ pub(super) fn load_plugin(
                 lib_arc.get::<Symbol<&super::super::types::NyashTypeBoxFfi>>(sym_name.as_bytes())
             {
                 specs::record_typebox_spec(loader, lib_name, box_type, &*tb_sym)?;
+            } else if required {
+                return Err(BidError::PluginError);
             } else if dbg_on() {
                 get_global_ring0().log.debug(&format!(
                     "[PluginLoaderV2] NOTE: TypeBox symbol not found for {}.{} (symbol='{}'). Migrate plugin to Nyash ABI v2 to enable per-Box dispatch.",

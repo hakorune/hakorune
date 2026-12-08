@@ -13,6 +13,7 @@ use crate::box_callable::BoxCallableRegistry;
 use crate::box_trait::NyashBox;
 use crate::config::nyash_toml_v2::{LibraryDefinition, NyashConfigV2};
 pub(super) use specs::LoadedBoxSpec;
+pub(super) use library::load_checked_library;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 

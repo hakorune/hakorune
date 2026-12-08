@@ -14,6 +14,8 @@ use crate::runtime::text_formal_abi::TextFormalWirePairV1;
 
 use super::lease_identity::{exact_text_ref, root_text_ref, HostHandleLeaseIdentityV1};
 use super::{Registry, SlotTable, DROP_EPOCH};
+#[cfg(all(feature = "plugins", not(target_arch = "wasm32")))]
+use super::{Arc, HandlePayload, NyashBox};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum SlotRetirementStateV1 {
@@ -427,6 +429,33 @@ impl Registry {
         let policy = self.alloc_policy_mode();
         let mut table = self.table.write();
         let _ = request_slot_retirement_v1(&mut table, policy, slot, None);
+    }
+
+    /// Consume a checked external owner under the same slot lock as retain.
+    /// Checked receiver IDs are never reused after successful consumption.
+    #[cfg(all(feature = "plugins", not(target_arch = "wasm32")))]
+    pub(super) fn take_checked_box(
+        &self,
+        slot: u64,
+        matches: impl FnOnce(&dyn NyashBox) -> bool,
+    ) -> Option<Arc<dyn NyashBox>> {
+        let idx = usize::try_from(slot).ok()?;
+        let mut table = self.table.write();
+        let object = table.slots.get(idx)?.as_ref()?.stable_box_ref()?;
+        if !matches(object.as_ref()) || !matches!(
+            table.call_lifetime.states.get(idx),
+            Some(SlotCallLifetimeStateV1::Active {
+                call_pins: 0,
+                retirement: SlotRetirementStateV1::Open,
+            })
+        ) {
+            return None;
+        }
+        let Some(HandlePayload::StableBox(object)) = table.slots[idx].take() else {
+            unreachable!("validated stable Box");
+        };
+        retire_slot_now(&mut table, HostHandleAllocPolicyMode::None, idx, slot);
+        Some(object)
     }
 
     #[inline(always)]

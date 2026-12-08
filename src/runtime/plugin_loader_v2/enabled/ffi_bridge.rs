@@ -119,6 +119,7 @@ fn decode_tlv_result(
                         allow_compat_shim: route.allow_compat_shim,
                         instance_id: inst,
                         fini_method_id,
+                        checked: false,
                         finalized: std::sync::atomic::AtomicBool::new(false),
                     });
                     Box::new(super::types::PluginBoxV2 {

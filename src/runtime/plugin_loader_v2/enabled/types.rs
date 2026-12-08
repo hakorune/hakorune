@@ -50,32 +50,21 @@ pub struct PluginHandleInner {
     pub allow_compat_shim: bool,
     pub instance_id: u32,
     pub fini_method_id: Option<u32>,
+    pub(super) checked: bool,
     pub(super) finalized: std::sync::atomic::AtomicBool,
 }
 
 impl Drop for PluginHandleInner {
     fn drop(&mut self) {
-        if let Some(plan) = self.dropbox_execution_plan() {
-            if !self
-                .finalized
-                .swap(true, std::sync::atomic::Ordering::SeqCst)
-            {
-                if dbg_on() {
-                    get_global_ring0().log.debug(&format!(
-                        "[PluginHandleInner] fini id={} instance_id={}",
-                        plan.fini_id, self.instance_id
-                    ));
-                }
-                let tlv_args = PluginHandleInner::fini_tlv_args();
-                let _ = invoke_plugin_lifecycle(
-                    plan.invoke_route,
-                    plan.type_id,
-                    plan.fini_id,
-                    self.instance_id,
-                    &tlv_args,
-                );
+        if dbg_on() && !self.finalized.load(std::sync::atomic::Ordering::SeqCst) {
+            if let Some(plan) = self.dropbox_execution_plan() {
+                get_global_ring0().log.debug(&format!(
+                    "[PluginHandleInner] fini id={} instance_id={}",
+                    plan.fini_id, self.instance_id
+                ));
             }
         }
+        let _ = self.finalize_once(false);
     }
 }
 
@@ -116,22 +105,25 @@ impl PluginHandleInner {
     }
 
     pub fn finalize_now(&self) {
-        if let Some(plan) = self.dropbox_execution_plan() {
-            if !self
-                .finalized
-                .swap(true, std::sync::atomic::Ordering::SeqCst)
-            {
-                crate::runtime::leak_tracker::finalize_plugin("PluginBox", self.instance_id);
-                let tlv_args = Self::fini_tlv_args();
-                let _ = invoke_plugin_lifecycle(
-                    plan.invoke_route,
-                    plan.type_id,
-                    plan.fini_id,
-                    self.instance_id,
-                    &tlv_args,
-                );
-            }
+        let _ = self.finalize_once(true);
+    }
+
+    pub(super) fn finalize_once(&self, track: bool) -> Option<i32> {
+        let plan = self.dropbox_execution_plan()?;
+        if self.finalized.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return None;
         }
+        if track {
+            crate::runtime::leak_tracker::finalize_plugin("PluginBox", self.instance_id);
+        }
+        let (status, _, _) = invoke_plugin_lifecycle(
+            plan.invoke_route,
+            plan.type_id,
+            plan.fini_id,
+            self.instance_id,
+            &Self::fini_tlv_args(),
+        );
+        Some(status)
     }
 }
 
@@ -203,6 +195,7 @@ impl NyashBox for PluginBoxV2 {
                     allow_compat_shim: self.inner.allow_compat_shim,
                     instance_id: new_instance_id,
                     fini_method_id: self.inner.fini_method_id,
+                    checked: false,
                     finalized: std::sync::atomic::AtomicBool::new(false),
                 }),
             })
@@ -257,6 +250,7 @@ pub fn make_plugin_box_v2(
             allow_compat_shim: resolve_global_allow_compat_shim(type_id),
             instance_id,
             fini_method_id: None,
+            checked: false,
             finalized: std::sync::atomic::AtomicBool::new(false),
         }),
     }
@@ -279,6 +273,7 @@ pub fn construct_plugin_box(
             allow_compat_shim: resolve_global_allow_compat_shim(type_id),
             instance_id,
             fini_method_id,
+            checked: false,
             finalized: std::sync::atomic::AtomicBool::new(false),
         }),
     }
