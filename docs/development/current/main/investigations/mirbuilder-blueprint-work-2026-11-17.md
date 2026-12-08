@@ -325,9 +325,9 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | ON-1 | 物の End の子の選び方を 1 か所(`ordinary_new_object_end.rs` の `fresh_fields_v1`)にする | 済(`0b04986a74`、束 14 で統合)。差 0、持ち主 2 → 1 |
 | PX-1 | plugin の型付きの宣言を、既存の `BoxCallableRegistry` に載せる(段 1) | 済(`06703ac2ca`、束 14 で統合)。同じ loadset の type ID の重複は読み込みで拒否。続きは PX-1b |
 | ON-2 | field の Array Push の Fault 出口を、End の持ち主(v2)から読む | 済(`6e8171b535`、束 14 で統合)。v1 の外からの直呼び 1 → 0 |
-| PM-1 | 公開 MIR に文字列の Add・Print・End を足し、保存した JSON だけから EXE を作る(種の正本の最初の組) | 実行中 |
-| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 予定(PM-1 の後) |
-| ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 予定 |
+| PM-1 | 公開 MIR に文字列の Add・Print・End を足し、保存した JSON だけから EXE を作る(種の正本の最初の組) | 済(`6dca3333a8`、束 14 で統合)。transport の版 2、操作 `string_add`・`string_print`・`string_end`。保存した JSON だけから `counter=1`。2 回の出力がバイト一致 |
+| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 後(Stage1 の公開 MIR が出せてから)。PM-1 の目安: Stage1 の拒否まで 411 MB、入口 1 file の名前の重複は約 11 KB |
+| ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 実行中 |
 | PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 予定。公開 MIR の形と C の宣言をユーザーに見せて名前を確定 |
 | AS-1 | 後から代入する `c = new X()` を、共通の代入の入口で受ける(利用者の Box から) | 予定 |
 | ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める。1 つにした持ち主は、逆向きの依存が切れるなら同じ回で設計図 27 節の `resolve` の側へ寄せる(crate 化の続き) | 予定 |
