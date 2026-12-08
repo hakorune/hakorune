@@ -52475,48 +52475,8 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/collect_empty_args_smoke.hako",
-      "sha256": "4772c55baf7c67159204797c79809a75f841820fbb4f9d9e1329e849fcccca94",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/collect_empty_args_using_smoke.hako",
       "sha256": "e7c0b6208ef569c092b8e8bfd5e313b9ac6477351e386fd8f82fa17e168d233f",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/collect_literal_eval.hako",
-      "sha256": "928e9a5428d4021f74b80d9499b2ecaa2b3586561689f49fa892155d2bf915d5",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/collect_mixed_smoke.hako",
-      "sha256": "df14355b172c225ef32c76b2c3c4218e837db48e017160781a6e6537b340f98e",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/collect_mixed_using_smoke.hako",
-      "sha256": "7f4a199fcba4c67c5df38709c8e5061861505bb5b77525f3c92307050eb29fda",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/collect_prints_loader_smoke.hako",
-      "sha256": "39d8e871c1aec77723189871f2d617837bafe769ab0329a72c1f57611cb8e5ce",
       "groups": [
         "B"
       ],
@@ -52701,14 +52661,6 @@
     {
       "path": "lang/src/vm/engines/mini/engine.hako",
       "sha256": "2a1460637e1ac8f833cd1066ee111afb4909da108e02483774cf9c41b23874da",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/flow_runner.hako",
-      "sha256": "095e1d7fc679abf3df58006bf8aef32dcddcb5c3a187a56f918aefc5de4cc2d2",
       "groups": [
         "B"
       ],
@@ -53437,14 +53389,6 @@
     {
       "path": "lang/src/vm/route_orchestrator_skeleton.hako",
       "sha256": "d9f1460dc8fa819538951b29a4df45d99cb9774004617fd1429c5886877fe1bb",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/run_core_wrapper.hako",
-      "sha256": "aa4a666039ab972fe5d56cea68f7f88c0521021981dd71c0e412d7f10998f62a",
       "groups": [
         "B"
       ],
