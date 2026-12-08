@@ -47213,14 +47213,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/mir/builder/func_body/cli_run_shape_box.hako",
-      "sha256": "aeba0e8029d1a647494042c2c51437e1d5fb812d6db0cff73a5f8e9dd951d5ce",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/mir/builder/func_body/extern_call_box.hako",
       "sha256": "1785483024dbe1098f8c27b18e9adb78bd9f4cf230a6205d32cbb354f99d30c3",
       "groups": [
@@ -47335,14 +47327,6 @@
     {
       "path": "lang/src/mir/builder/internal/loop_force_route_box.hako",
       "sha256": "1f900fbf68489572f54277789f56c28a94da693d7d248cf17d2b6bd1aef6ea40",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/mir/builder/internal/loop_opts_adapter_box.hako",
-      "sha256": "920fcd4c81457426dd29ab8a0d8c3fa2b594bff8c6ed6d37183e98583065a4dd",
       "groups": [
         "B"
       ],
@@ -47661,14 +47645,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/mir/builder/internal/prog_scan_box.hako",
-      "sha256": "fd8c019885a12af0690bcfdcdc32cf5e94fc834f086e10c96d5b77fcb5849d87",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/mir/builder/internal/program_json_input_contract_box.hako",
       "sha256": "8312e431f66df1f44f998371f35578ab88d31bf9d4ceb8e36d647f48b3f645d7",
       "groups": [
@@ -47711,14 +47687,6 @@
     {
       "path": "lang/src/mir/builder/internal/unsupported_tail_box.hako",
       "sha256": "140a3d174382c974472b413f55698bc18bf4b7ca7c56d5eed9fc2ea650c01de9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/mir/builder/loop_recipe/emit_m8c_scans_wire.hako",
-      "sha256": "60d85c85eb0be308bf189315b06baec843294f804829500bf99f8b120070a43b",
       "groups": [
         "B"
       ],

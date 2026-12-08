@@ -202,7 +202,6 @@ search_paths = ["target/release"]
 "selfhost.llvm.ir.aot_prep" = "lang/src/llvm_ir/boxes/aot_prep.hako"
 "hako.mir.builder.pattern_registry" = "lang/src/mir/builder/pattern_registry.hako"
 "hako.using.resolve.ssot" = "lang/src/using/resolve_ssot_box.hako"
-"hako.mir.builder.internal.prog_scan" = "lang/src/mir/builder/internal/prog_scan_box.hako"
 "hako.mir.builder.internal.program_json_shape" = "lang/src/mir/builder/internal/program_json_shape_box.hako"
 "hako.mir.builder.internal.pattern_util" = "lang/src/mir/builder/internal/pattern_util_box.hako"
 "hako.mir.builder.internal.if_mir_emit" = "lang/src/mir/builder/internal/if_mir_emit_box.hako"
@@ -262,7 +261,6 @@ search_paths = ["target/release"]
 "hako.mir.builder.internal.delegate_provider" = "lang/src/mir/builder/internal/delegate_provider_box.hako"
 "hako.mir.builder.internal.delegate_finalize" = "lang/src/mir/builder/internal/delegate_finalize_box.hako"
 "hako.mir.builder.internal.finalize_chain" = "lang/src/mir/builder/internal/finalize_chain_box.hako"
-"hako.mir.builder.internal.loop_opts_adapter" = "lang/src/mir/builder/internal/loop_opts_adapter_box.hako"
 
 # Stage‑B support modules
 "hako.compiler.entry.bundle_resolver" = "lang/src/compiler/entry/bundle_resolver.hako"
