@@ -640,14 +640,33 @@ pub(in crate::mir) type PluginHomeCallsV1 = BTreeMap<
     (crate::mir::plugin_source_calls::PluginSourceCallV1, Vec<LiveHomeV1>),
 >;
 
+/// Observe the selected producer at its resolved lexical result destination.
+fn observe_external_write_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    write: super::ResolvedLocalWriteV1<'_>,
+    locals: &mut PrefixLocalFlow<'_>,
+    homes: &mut HomesV1,
+    unavailable: &mut Option<HomePrefixUnavailableV1>,
+) -> bool {
+    let Some(call) = input.plugin_call(write.value) else { return false };
+    if unavailable.is_none()
+        && (call.write.as_ref() != Some(&write.into())
+            || (write.replacement.is_some() && locals.replaceable_home_v1(write.binding, homes) != Some(None))
+            || !observe_plugin_call_v1(locals, homes, call, write.value))
+    {
+        unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+    }
+    true
+}
+
 /// The common walk owns the acquisition and the original live prefix on Fault.
 fn observe_plugin_call_v1(
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     call: &crate::mir::plugin_source_calls::PluginSourceCallV1,
     site: &SourceExprSiteV1,
-    destination: Option<BindingRefV1>,
 ) -> bool {
+    let destination = call.write.as_ref().map(|write| write.binding);
     let live = homes.contains(&LiveHomeV1::Stable(call.binding));
     match call.declaration.role {
         crate::box_callable::BoxCallableRole::Birth if !live && destination == Some(call.binding) => {},

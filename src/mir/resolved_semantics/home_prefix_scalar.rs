@@ -405,6 +405,17 @@ impl PrefixLocalFlow<'_> {
                     SourceValueOriginV1::Entry(root) if self.signed_formals.contains(root) => {
                         CurrentScalarProducerV1::SignedEntry(*root)
                     }
+                    SourceValueOriginV1::Expression(original) if kind == SourceScalarKind::Integer
+                        && self.plugin_calls.borrow().get(original).is_some_and(|(call, _)|
+                            call.receiver_site.is_some() && call.write.is_some()) =>
+                    {
+                        let calls = self.plugin_calls.borrow();
+                        let binding = calls.get(original)?.0.write.as_ref()?.binding;
+                        CurrentScalarProducerV1::ExternalScalar {
+                            site: OwnedExprSiteV1::new(self.input.owner(), original.clone()),
+                            binding,
+                        }
+                    }
                     SourceValueOriginV1::Expression(original) => {
                         let mut definitions = function
                             .expression_source()
@@ -424,14 +435,6 @@ impl PrefixLocalFlow<'_> {
                             self.scalar_field_read_source_v1(initializer.binding(), original)
                         {
                             CurrentScalarProducerV1::FieldRead(source)
-                        } else if kind == SourceScalarKind::Integer
-                            && self.plugin_calls.borrow().get(original).is_some_and(|(call, _)|
-                                call.declaration.role == crate::box_callable::BoxCallableRole::Method)
-                        {
-                            CurrentScalarProducerV1::ExternalScalar {
-                                site: OwnedExprSiteV1::new(self.input.owner(), original.clone()),
-                                binding: initializer.binding(),
-                            }
                         } else if let Some(ResolvedLiteralSourceV1::Integer(value)) =
                             function.expression_source().literal(original)
                         {

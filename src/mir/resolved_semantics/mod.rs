@@ -84,7 +84,7 @@ pub(in crate::mir) mod source_value_class;
 pub(crate) mod source_value_flow;
 mod verifier;
 
-pub(crate) use assignment_source::{ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1};
+pub(crate) use assignment_source::{ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, ResolvedLocalWriteV1};
 pub(crate) use block_expr_expectation::{
     issue_resolved_block_expr_expectation_v1, ResolvedBlockExpressionExpectationIssueV1,
     VerifiedResolvedBlockExpressionExpectationV1,

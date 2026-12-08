@@ -277,7 +277,7 @@ pub(super) fn scan_statement_flow<'a, E>(
         let expression_site = SourceExprSiteV1::from_node(statement.site().node().clone());
         if let Some(call) = input.plugin_call(&expression_site) {
             if unavailable.is_none()
-                && !observe_plugin_call_v1(locals, homes, call, &expression_site, None)
+                && !observe_plugin_call_v1(locals, homes, call, &expression_site)
             {
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
@@ -289,6 +289,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                     .find(|row| row.statement_site() == statement.site())
                     .and_then(|row| function.local_assignment_write(row))
             }) {
+                if observe_external_write_v1(input, write, locals, homes, unavailable) {
+                    continue;
+                }
                 let owned = OwnedExprSiteV1::new(input.owner(), write.value.clone());
                 if selected.contains_key(&owned) {
                     local_call_flow::stage_argument_expressions(

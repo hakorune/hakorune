@@ -414,13 +414,15 @@ impl OrdinaryNewClaimLedgerV1 {
         matches!(self.local_commits.borrow().get(site), Some(local_commit::LocalCommitV1::Ordinary(_)))
     }
 
-    pub(crate) fn local_new_write_destination_v1(
+    pub(crate) fn binding_write_destination_v1(
         &self, site: &OwnedExprSiteV1,
     ) -> Option<(BindingRefV1, SourceExprSiteV1)> {
-        let claims = self.claims.borrow();
-        let claim = claims.get(site)?;
-        let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
-        Some((claim.destination, target))
+        if let Some(claim) = self.claims.borrow().get(site) {
+            let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
+            return Some((claim.destination, target));
+        }
+        let write = self.plugin_call_v1(site.owner(), site.site())?.0.write.as_ref()?;
+        Some((write.binding, write.target.clone()?))
     }
 
     /// Whether a taken return-position commit row exists at this exact

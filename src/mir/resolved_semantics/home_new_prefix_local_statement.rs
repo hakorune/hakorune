@@ -83,10 +83,10 @@ pub(super) fn observe<'a, E>(
             locals.install_uninitialized(binding);
             continue;
         };
-        if let Some(call) = input.plugin_call(site) {
-            if unavailable.is_none() && !observe_plugin_call_v1(locals, homes, call, site, Some(binding)) {
-                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
-            }
+        let write = super::super::ResolvedLocalWriteV1 {
+            value: site, binding, declaration: &declaration, replacement: None,
+        };
+        if observe_external_write_v1(input, write, locals, homes, unavailable) {
             continue;
         }
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
@@ -523,9 +523,7 @@ pub(super) fn observe<'a, E>(
         if selected.contains_key(&owned) {
             super::new_local::observe_selected_new_local(
                 input,
-                super::super::assignment_source::ResolvedLocalWriteV1 {
-                    value: site, binding, declaration: &declaration, replacement: None,
-                },
+                write,
                 &owned,
                 selected,
                 results,

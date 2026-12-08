@@ -157,7 +157,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 let rhs_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
                     owner, crate::mir::resolved_semantics::SourceExprSiteV1::from_node(value_site),
                 );
-                if let Some((binding, target_site)) = claims.local_new_write_destination_v1(&rhs_site) {
+                if let Some((binding, target_site)) = claims.binding_write_destination_v1(&rhs_site) {
                     let ASTNode::Assignment { target, value, .. } = input else { unreachable!() };
                     let ASTNode::Variable { name, .. } = *target else {
                         return Err(freeze("rebind-target-site"));
@@ -169,16 +169,24 @@ impl RawInvocationChildPortV1<'_, '_> {
                     }
                     let rhs = self.with_prepared_child_source_v1(
                         super::raw_structured_child_scope::PreparedRawChildSourceV1::Exact(child),
-                        |port| lower_raw_expression_with_recursion_guard_v1(builder, port, *value),
+                        |port| port.lower_expression(builder, *value),
                     )?;
-                    let local = builder.next_value_id();
-                    let placement = super::stmts::variable_stmt::emit_local_materialization(
-                        builder, crate::mir::MirInstruction::Copy { dst: local, src: rhs },
-                    )?;
-                    super::metadata::propagate::propagate(builder, rhs, local);
+                    use super::stmts::variable_stmt::{emit_local_materialization, LocalValuePlacement};
+                    let placement = state.borrow().local_write_placement_v1(binding, rhs_site.site(), None, rhs, &claims)?;
+                    let (local, physical) = match placement {
+                        LocalValuePlacement::Copy => {
+                            let local = builder.next_value_id();
+                            let physical = emit_local_materialization(
+                                builder, crate::mir::MirInstruction::Copy { dst: local, src: rhs },
+                            )?;
+                            super::metadata::propagate::propagate(builder, rhs, local);
+                            (local, Some(physical))
+                        }
+                        LocalValuePlacement::ReuseInitializer => (rhs, None),
+                    };
+                    state.borrow_mut().rebind_evaluated_write_v1(target_site.node(), binding, rhs, local, physical.as_ref())?;
                     builder.function_state.variable_ctx.variable_map.insert(name, local);
-                    state.borrow_mut().rebind(target_site.node(), local)?;
-                    claims.complete_local_replacement_v1(&rhs_site, binding, rhs, placement)?;
+                    claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, physical)?;
                     if let Some(plan) = claims.prepare_local_replacement_cleanup_v1(&rhs_site)? {
                         let emitted = super::ordinary_new_admission::selected::source_loop_cleanup::emit(
                             builder, &mut state.borrow_mut(), plan,

@@ -67,6 +67,17 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    pub(in crate::mir::normal_callable_semantic_package) fn external_write_result_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        binding: BindingRefV1,
+        value: ValueId,
+    ) -> bool {
+        self.plugin_call_v1(site.owner(), site.site()).is_some_and(|(call, _)| {
+            call.write.as_ref().is_some_and(|write| write.binding == binding && write.target.is_some())
+        }) && self.external_call_emissions.borrow().get(site).is_some_and(|row| row.value == value)
+    }
+
     pub(in crate::mir) fn external_scalar_v1(&self, site: &OwnedExprSiteV1) -> Option<ValueId> {
         let (source, _) = self.plugin_call_v1(site.owner(), site.site())?;
         source.receiver_site.as_ref()?;

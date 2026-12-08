@@ -33,6 +33,17 @@ impl CallableSemanticLoweringState {
         let Some(site) = relation.initializer_site() else {
             return Ok(LocalValuePlacement::Copy);
         };
+        self.local_write_placement_v1(binding, site, relation.declared_type_name(), value, ledger)
+    }
+
+    pub(in crate::mir::builder) fn local_write_placement_v1(
+        &self,
+        binding: BindingRefV1,
+        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+        annotation: Option<&str>,
+        value: ValueId,
+        ledger: &OrdinaryNewClaimLedgerV1,
+    ) -> Result<LocalValuePlacement, String> {
         let owned = OwnedExprSiteV1::new(self.owner, site.clone());
         if ledger.plugin_call_v1(self.owner, site).is_some_and(|(call, _)| call.receiver_site.is_none()) {
             if !ledger.external_home_initializer_matches_v1(&owned, binding, value) {
@@ -73,7 +84,7 @@ impl CallableSemanticLoweringState {
             false
         };
         if reuse {
-            validate_map_local_annotation(relation.declared_type_name())?;
+            validate_map_local_annotation(annotation)?;
             Ok(LocalValuePlacement::ReuseInitializer)
         } else {
             Ok(LocalValuePlacement::Copy)

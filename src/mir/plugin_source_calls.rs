@@ -53,7 +53,20 @@ pub(crate) struct PluginSourceCallV1 {
     /// The exact Home acquired by this birth or borrowed by this method.
     pub(crate) binding: BindingRefV1,
     pub(crate) receiver_site: Option<SourceExprSiteV1>,
+    pub(crate) write: Option<PluginResultWriteV1>,
     pub(crate) fini: Arc<PluginCallableDeclarationV1>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PluginResultWriteV1 {
+    pub(crate) binding: BindingRefV1,
+    pub(crate) target: Option<SourceExprSiteV1>,
+}
+
+impl From<crate::mir::resolved_semantics::ResolvedLocalWriteV1<'_>> for PluginResultWriteV1 {
+    fn from(write: crate::mir::resolved_semantics::ResolvedLocalWriteV1<'_>) -> Self {
+        Self { binding: write.binding, target: write.replacement.map(|row| row.target_site().clone()) }
+    }
 }
 
 pub(super) fn issue_local_new_targets_v1(
@@ -72,11 +85,13 @@ pub(super) fn issue_local_new_targets_v1(
             let expressions = function.expression_source();
             let mut targets = NewSourceTargetsV1::new();
             let mut calls = PluginSourceCallsV1::new();
-            for write in function.local_value_writes(input.body_shape()).filter(|write| write.is_direct_root()) {
+            let writes: BTreeMap<_, _> = function.local_value_writes(input.body_shape())
+                .filter(|write| write.is_direct_root()).map(|write| (write.value, write)).collect();
+            for write in writes.values().copied() {
                 let Some(new) = expressions.construction(write.value) else { continue };
                 let name = new.class();
                 let target = NewSourceTargetV1::from_declarations(coverage, name);
-                let selected = (write.replacement.is_none() && plugins_enabled && eligible(slot)
+                let selected = (plugins_enabled && eligible(slot)
                     && matches!(target, NewSourceTargetV1::Missing { can_select_external: true }))
                     .then(|| config.get_or_insert_with(compilation_config).as_ref())
                     .flatten()
@@ -120,6 +135,7 @@ pub(super) fn issue_local_new_targets_v1(
                         declaration: Arc::new(declaration.clone()),
                         binding,
                         receiver_site: None,
+                        write: Some(write.into()),
                         fini: Arc::new(fini.clone()),
                     },
                 );
@@ -142,9 +158,9 @@ pub(super) fn issue_local_new_targets_v1(
                     continue;
                 };
                 let name = &birth.declaration.box_name;
-                let supported_position = matches!(site.node().segments(),
-                    [SourcePathSegmentV1::Body(_)]
-                    | [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)]);
+                let write = writes.get(site).copied().map(PluginResultWriteV1::from);
+                let supported_position = write.is_some()
+                    || matches!(site.node().segments(), [SourcePathSegmentV1::Body(_)]);
                 let declaration = (method.arity() == 0 && supported_position)
                     .then(|| lookup(&birth.registry, name, BoxCallableRole::Method, method.selector()))
                     .flatten()
@@ -161,6 +177,7 @@ pub(super) fn issue_local_new_targets_v1(
                     PluginSourceCallV1 {
                         declaration: Arc::new(declaration.clone()),
                         receiver_site: Some(method.receiver_site().clone()),
+                        write,
                         ..birth.clone()
                     },
                 );

@@ -628,18 +628,24 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
 
-    pub(crate) fn complete_local_replacement_v1(
+    pub(crate) fn complete_binding_replacement_v1(
         &self, site: &OwnedExprSiteV1, binding: BindingRefV1, initializer: ValueId,
-        placement: (BasicBlockId, MirInstruction),
+        local: ValueId, placement: Option<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
-        let MirInstruction::Copy { dst: local, src } = placement.1 else {
+        let mut rows = self.local_commits.borrow_mut();
+        let Some(row) = rows.get_mut(site) else {
+            return self.external_write_result_v1(site, binding, initializer)
+                .then_some(()).ok_or_else(|| freeze("replacement-commit-missing"));
+        };
+        let Some(placement) = placement else {
             return Err(freeze("replacement-commit-placement"));
         };
-        if src != initializer {
+        let MirInstruction::Copy { dst, src } = placement.1 else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        if src != initializer || dst != local {
             return Err(freeze("replacement-commit-placement"));
         }
-        let mut rows = self.local_commits.borrow_mut();
-        let row = rows.get_mut(site).ok_or_else(|| freeze("replacement-commit-missing"))?;
         if row.ordinary().and_then(|row| row.home_prefix.as_ref().ok())
             .and_then(CallerNewHomePrefixV1::replacement).is_none()
             || row.binding() != Some(binding) || row.local().is_some()

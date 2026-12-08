@@ -216,16 +216,19 @@ struct LocalInitializerProofV1 {
 
 impl LocalInitializerProofV1 {
     fn from_completed(binding: BindingRefV1, row: &CompletedLocalBindingV1) -> Option<Self> {
-        let copies = match row.materialization() {
-            Some(step) => vec![step.clone()],
-            None if row.initializer() == row.local() => Vec::new(),
-            None => return None,
+        Self::for_write(binding, row.initializer(), row.local(), row.materialization())
+    }
+
+    fn for_write(
+        binding: BindingRefV1, initializer: ValueId, value: ValueId,
+        materialization: Option<&(BasicBlockId, MirInstruction)>,
+    ) -> Option<Self> {
+        let copies = match materialization {
+            Some(step) if local_initializer_operands(&step.1) == Some((initializer, value)) => vec![step.clone()],
+            None if initializer == value => Vec::new(),
+            _ => return None,
         };
-        Some(Self {
-            binding,
-            value: row.initializer(),
-            copies,
-        })
+        Some(Self { binding, value: initializer, copies })
     }
 
     fn loan(
@@ -324,14 +327,21 @@ impl MaterializedValuesV1 {
         binding: BindingRefV1,
         row: &CompletedLocalBindingV1,
     ) -> Option<LocalProvenanceV1> {
-        let proof = LocalProvenanceV1 {
+        Self::write_provenance(binding, row.initializer(), row.local(), row.materialization())
+    }
+
+    pub(super) fn write_provenance(
+        binding: BindingRefV1, initializer: ValueId, value: ValueId,
+        materialization: Option<&(BasicBlockId, MirInstruction)>,
+    ) -> Option<LocalProvenanceV1> {
+        let local = LocalInitializerProofV1::for_write(binding, initializer, value, materialization)?;
+        Some(LocalProvenanceV1 {
             purpose: LocalProducerPurposeV1::Initializer,
             root: binding,
-            root_value: row.initializer(),
-            copies: Vec::new(),
-            local_initializer: Some(LocalInitializerProofV1::from_completed(binding, row)?),
-        };
-        Self::append_local_materialization(proof, row)
+            root_value: initializer,
+            copies: local.copies.clone(),
+            local_initializer: Some(local),
+        })
     }
 
     fn append_local_materialization(
