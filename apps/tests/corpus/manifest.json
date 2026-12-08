@@ -51011,14 +51011,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/mir/externs/ssot_emit.hako",
-      "sha256": "6914a46c2ab482a61428fa8deb536e1063b3fb0f70f91851efdf3e6a3fbe24d9",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/mir/min_emitter.hako",
       "sha256": "746995f35704db418ce5b96ac09024596b0c988696ae155c170d5686ff551162",
       "groups": [
