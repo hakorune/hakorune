@@ -48011,14 +48011,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/externs/normalize/core_extern_normalize.hako",
-      "sha256": "4d7d859b52061450ff19b1341f7a8301607bb069fae765b55709cd8fb6487541",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/hako_alloc/memory/abandoned_reclaim_inventory_box.hako",
       "sha256": "9d5d41fd1a78dbd7065a7014f7e0483edddd46777cb5251e995a3c9b2cb232f7",
       "groups": [
