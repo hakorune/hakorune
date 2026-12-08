@@ -44154,7 +44154,7 @@
     },
     {
       "path": "lang/src/compiler/parser/enum/parser_enum_inventory_box.hako",
-      "sha256": "4217c86df74d5caeae65cad2dd9cf6aa306ce2220c4e9c8253eddc81345ed04c",
+      "sha256": "9bcecc2a9590f1ac9803f0a92022c161539b4a85a902853c2d08c466e2d2ca4a",
       "groups": [
         "A",
         "B"
@@ -47158,7 +47158,7 @@
     },
     {
       "path": "lang/src/mir/builder/MirBuilderBox.hako",
-      "sha256": "598d54c506bebf80981fecf9eb3747d6779f5256269332b580c714d3c7fff60e",
+      "sha256": "7caf1d53ef5af4aa4c947a14f8667b561420d730b0bffdb05253d584b0d5f53e",
       "groups": [
         "B"
       ],
@@ -47286,7 +47286,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/fallback_authority_box.hako",
-      "sha256": "7593e764f8eb8bf2fa4307f955110b8aa68a6fa8eae0d5ace5ef261727bb1804",
+      "sha256": "2d618c8daef55b30621356199d99078d0140fbd0c3e07dc5c342b83ccd6caa11",
       "groups": [
         "B"
       ],
@@ -47662,7 +47662,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/registry_authority_box.hako",
-      "sha256": "978a7927879cc1d4e2dabbee54ca8a2ae8bf768ec961720aa382d07b2b5c0801",
+      "sha256": "b5f017e6c7757606b192e184608ac33babc2a4ab270318f94eed1bc759b0fc11",
       "groups": [
         "B"
       ],
