@@ -4,7 +4,7 @@
 //! This retains their exact relation; it does not issue Home availability or
 //! claim that Fault cleanup is implemented.
 
-use super::birth_abi_handoff::BirthAbiHandoffV1;
+use super::{birth_abi_handoff::BirthAbiHandoffV1, object_end};
 use super::OrdinaryNewClaimLedgerV1;
 use super::{CallerNewHomePrefixV1, HomePrefixUnavailableV1, ResultNewHomePrefixV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
@@ -520,7 +520,7 @@ impl NewLocalCommitV1 {
             "teardown requires a supported profile and sealed field residences"
         );
         let children = self.children.as_deref().unwrap_or(&[]);
-        super::object_end::operations_v1(self.object, false, children, base)
+        object_end::operations_v1(self.object, false, children, base)
             .map(|(field, operation)| {
                 (
                     match field {

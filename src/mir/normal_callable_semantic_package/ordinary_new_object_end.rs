@@ -1,7 +1,7 @@
 //! One physical operation order for an already-proven complete object End.
-//! Callers retain source/destruction/availability authority and attach their
+//! Callers retain source and availability authority and attach their
 //! own original release subjects. This projection creates no Home or receipt.
-use super::{OwnedFieldChildKindV1, OwnedFieldChildV1};
+use super::{ObjectDestructionDispositionV1, OwnedFieldChildKindV1, OwnedFieldChildV1};
 use crate::mir::instruction::{InvokeOperation, ObjectEndStepV1};
 use crate::mir::ValueId;
 use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
@@ -52,4 +52,15 @@ pub(super) fn operations_v1(
             },
         ),
     })
+}
+
+pub(super) fn fresh_fields_v1(
+    destruction: ObjectDestructionDispositionV1,
+    children: Option<&[OwnedFieldChildV1]>,
+) -> Result<&[OwnedFieldChildV1], &'static str> {
+    match destruction {
+        ObjectDestructionDispositionV1::NUMERIC_NO_HOOK => Ok(&[]),
+        _ if destruction.requires_field_end() => children.ok_or("fresh-result-cleanup/children"),
+        _ => Err("fresh-result-cleanup/destruction"),
+    }
 }
