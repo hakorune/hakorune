@@ -51051,14 +51051,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runner/gate_c/controller.hako",
-      "sha256": "4a10b20ab02c690debc583db757fd90436f1abf99feb2986c76acd6ff69c9afa",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/launcher.hako",
       "sha256": "859f5092d7bac2dfe815d10bf9aa18b6700bbc7d67c9a0e9bc51e2903a9a1c34",
       "groups": [
