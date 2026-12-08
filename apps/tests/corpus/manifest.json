@@ -47701,6 +47701,14 @@
       "coverage_exe": false
     },
     {
+      "path": "lang/src/runner/compat/stage1_cli.hako",
+      "sha256": "28a98de7b6a3a93874c721d013ec1bf255460c32990ee17d3fd1b8534d802cf4",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
       "path": "lang/src/runner/entry/launcher_native_entry.hako",
       "sha256": "cd2ca0ed28adef47f44f9d1cb14fb7db521a74d260257189f0d7e06b7fbff377",
       "groups": [
@@ -47799,6 +47807,78 @@
     {
       "path": "lang/src/runner/stage1_cli.hako",
       "sha256": "1effe7b2d1be53aa5cadd44b265fe373d63315b2f2ec580398fc42bbedbf7b7b",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/config.hako",
+      "sha256": "604b3aedceb9b69564241bdaf86c6e47fdc9ce3e2f4ad271a339dc01ca677f76",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/core.hako",
+      "sha256": "b08750a7d1318b7ce94aedfda1afd1e766c7e7a7e39a23b72816dbb9974c394e",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/dispatch.hako",
+      "sha256": "c8ffe6175522387062cf0d6421882a8c0ddc0a65941e9aba7774287503a634f6",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/program_json_build.hako",
+      "sha256": "26efc72a26484c0df6c402907675a2fc8299fcd973c96c7be655ce547ec7c46a",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/program_json_input.hako",
+      "sha256": "d621bc112d8f0165d8102a63908b59973806027d82aa97119d642ab30172dce3",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/program_json_mir.hako",
+      "sha256": "b4f0109a4d3021db498526910b225b659e9015c576193dc5ae4a7a055668fa23",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/raw_subcommand_emit_mir.hako",
+      "sha256": "7fb9e2d740a422ff5a1e8cafa8b6588a9938a8c5b40c5a682803ee66e4d0d325",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/raw_subcommand_input.hako",
+      "sha256": "e24f643a6783ffd17661c286ae854769d58524cf669961c00a4e880e2fedca9a",
+      "groups": [
+        "B"
+      ],
+      "coverage_exe": false
+    },
+    {
+      "path": "lang/src/runner/stage1_cli/raw_subcommand_run.hako",
+      "sha256": "5677bd9bcac7fbf81102da0889378ace0e90d7c26d337b7e48b9fa7c96314c25",
       "groups": [
         "B"
       ],
