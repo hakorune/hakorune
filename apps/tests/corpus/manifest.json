@@ -47701,14 +47701,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runner/compat/stage1_cli.hako",
-      "sha256": "28a98de7b6a3a93874c721d013ec1bf255460c32990ee17d3fd1b8534d802cf4",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runner/entry/launcher_native_entry.hako",
       "sha256": "cd2ca0ed28adef47f44f9d1cb14fb7db521a74d260257189f0d7e06b7fbff377",
       "groups": [
