@@ -53,11 +53,7 @@ pipeline_v2.emit_return_box = "pipeline_v2/emit_return_box.hako"
 pipeline_v2.emit_binop_box = "pipeline_v2/emit_binop_box.hako"
 
 # Builder / SSA / Rewrite (scaffolds)
-builder.mod = "builder/mod.hako"
 builder.ssa.local = "builder/ssa/local_ssa.hako"
-builder.ssa.loop = "builder/ssa/loopssa.hako"
-builder.rewrite.special = "builder/rewrite/special.hako"
-builder.rewrite.known = "builder/rewrite/known.hako"
 build.build_box = "build/build_box.hako"
 build.build_bundle_input_box = "build/build_bundle_input_box.hako"
 build.build_bundle_resolver_box = "build/build_bundle_resolver_box.hako"

@@ -43813,68 +43813,8 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/builder/mod.hako",
-      "sha256": "3a468ba9b703330f9a84379933102734e3c9922e8ef438c1eaaeb63dff8e2089",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/builder/rewrite/known.hako",
-      "sha256": "b82339289f08a02f2e98b4765c00b885185341fa57c99818aa57c109b23339b0",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/builder/rewrite/special.hako",
-      "sha256": "ccfa88f1bb3bb5773bd8a1efbe33a5bce9f5a2ee380c6a1ac3f6476530e0b2e0",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/builder/ssa/exit_phi/break_finder.hako",
-      "sha256": "218cfccaba5dab0371f9f5dfa21c7bff16e42884916c164e315abdf1a77b6fb7",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/builder/ssa/exit_phi/phi_injector.hako",
-      "sha256": "97d26941b952d66746af6b600e9370f79a06d28977944e7ebf9dda37871f2768",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/builder/ssa/local_ssa.hako",
       "sha256": "c998c62dbca790eecd930db0e39ab67e70288a6f81bb4be8fae46d7fdacea3a1",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
-      "path": "lang/src/compiler/builder/ssa/loopssa.hako",
-      "sha256": "d17142db852d990982ae767a3e3f48d5fb9398e4692bdb30133700c936fcc622",
       "groups": [
         "A",
         "B"
