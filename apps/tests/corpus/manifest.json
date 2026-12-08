@@ -48525,14 +48525,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/vm/LAYER_GUARD.hako",
-      "sha256": "d162ee35de5c7cf363ed3186c58f0a1fa55fcd933129802d77889ff2086409d6",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/vm/boxes/abi_adapter_registry.hako",
       "sha256": "79afd8918cb7128287b004910b58174fdcad4b8467110f0a7d66e932b54dd439",
       "groups": [
@@ -48871,14 +48863,6 @@
     {
       "path": "lang/src/vm/boxes/vm_kernel_box.hako",
       "sha256": "bf219aa3cec44b34f97ea90a900263656012d51ce00fdc4a8d2dd4c84e394199",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/collect_empty_args_using_smoke.hako",
-      "sha256": "e7c0b6208ef569c092b8e8bfd5e313b9ac6477351e386fd8f82fa17e168d233f",
       "groups": [
         "B"
       ],
@@ -49543,46 +49527,6 @@
     {
       "path": "lang/src/vm/helpers/method_alias_policy.hako",
       "sha256": "33a5394c035eb41bf2e3a12ba743b75ca936a5b2c7f8f0d224a4ac4d081bc6d6",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/json_loader.hako",
-      "sha256": "23d4f6a4de2d3b4d337e621ba0e39f34fa2aa1e303f3cd0bbd5e0a3b4723c02f",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/mini_vm.hako",
-      "sha256": "84c93a8d1b0a4ff2f0a6703699390f1c08b6138f77d817cdc431e1c7737ab413",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/mini_vm_if_branch.hako",
-      "sha256": "fc2ccbd77721cb4f60a75b98a0fd41dbd2cba7122d1a44e61170841f8fd11926",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/mini_vm_lib.hako",
-      "sha256": "527ea510d61d4d97c380e7405df9027263cb676a0bc76f563568cfdb0b8ba94c",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/vm/mir_min_entry.hako",
-      "sha256": "f121ca1664dd24cd4a880941d19f4b8c0e070856aca18844f5614300a967af74",
       "groups": [
         "B"
       ],
