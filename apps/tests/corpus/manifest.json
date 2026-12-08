@@ -48165,30 +48165,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/selfhost/mir_builder/LAYER_GUARD.hako",
-      "sha256": "ebd1682ca07605f58c347a8e17633bd894878af18210aad32ab0ffd06dae7e49",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/selfhost/mir_builder/phi.hako",
-      "sha256": "68196ae8143e5c8cc1f1cdd6f648effb7013b38863461cc237cdd664e9e67e30",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/selfhost/mir_builder/verify.hako",
-      "sha256": "fd6dca4b07ffc62a1f33df7ba44daf9e74a2bb119c89248472174db7d7d6aa6f",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/shared/backend/backend_daily_owner_policy_box.hako",
       "sha256": "81c1bb9374586087b528d73f4dc8556d4bc15a0d385010e697f56d5684b66f52",
       "groups": [
