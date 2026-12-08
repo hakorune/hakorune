@@ -51443,14 +51443,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runtime/kernel/kernel_hub_box.hako",
-      "sha256": "69b70c2b1fb83aa8622f01b98422cbe86d8dfeb2988b126aa7d9402bc3d2148e",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runtime/kernel/numeric/matrix_i64.hako",
       "sha256": "a955e0975577006943b92a806b39814be8c8099471abd5c92c4a3a14e9feaae3",
       "groups": [
