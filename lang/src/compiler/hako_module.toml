@@ -49,7 +49,6 @@ entry.body_extraction_box = "entry/body_extraction_box.hako"
 entry.using_resolver = "entry/using_resolver_box.hako"
 
 # MIR builder JSON v0 helpers
-mirbuilder.program_json_v0_rune_attrs_box = "mirbuilder/program_json_v0_rune_attrs_box.hako"
 
 [dependencies]
 "selfhost.shared" = "^1.0.0"
