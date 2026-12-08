@@ -35,7 +35,7 @@ pub extern "C" fn nyash_python_parse(
         }
     };
 
-    let result = Python::with_gil(|py| parse_python_code(py, code));
+    let result = Python::attach(|py| parse_python_code(py, code));
 
     match serde_json::to_string(&result) {
         Ok(json) => {
@@ -71,7 +71,7 @@ fn parse_python_code(py: Python, code: &str) -> ParseResult {
     };
 
     // Pythonのastモジュールをインポート
-    let ast_module = match py.import_bound("ast") {
+    let ast_module = match py.import("ast") {
         Ok(m) => m,
         Err(e) => {
             result.dump = Some(format!("Failed to import ast module: {}", e));
@@ -183,7 +183,7 @@ extern "C" fn pyparser_invoke_id(
                     }
                 }
             };
-            let parse_result = Python::with_gil(|py| parse_python_code(py, &code));
+            let parse_result = Python::attach(|py| parse_python_code(py, &code));
             match serde_json::to_string(&parse_result) {
                 Ok(json) => unsafe {
                     if result_len.is_null() {
@@ -258,9 +258,9 @@ fn analyze_ast(_py: Python, node: &Bound<'_, PyAny>, result: &mut ParseResult) {
 
     // 子ノードを再帰的に解析
     // ast.walk() を使って全ノードを取得
-    if let Ok(ast_module) = node.py().import_bound("ast") {
+    if let Ok(ast_module) = node.py().import("ast") {
         if let Ok(walk_iter) = ast_module.call_method1("walk", (node,)) {
-            if let Ok(nodes) = walk_iter.iter() {
+            if let Ok(nodes) = walk_iter.try_iter() {
                 for child_result in nodes {
                     if let Ok(child) = child_result {
                         // 自分自身はスキップ（すでにカウント済み）
@@ -334,9 +334,9 @@ mod tests {
 
     #[test]
     fn test_simple_parse() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
 
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let code = "def main():\n    return 0";
             let result = parse_python_code(py, code);
 
