@@ -50,7 +50,7 @@ mir.root_hydrator = "mir/mir_root_hydrator_box.hako"
 
 [private]
 # Internal builders kept private for now
-# json/mir_builder2.hako, json/json_inst_encode_box.hako
+# json/json_inst_encode_box.hako
 
 [dependencies]
 "selfhost.vm" = "^1.0.0"
