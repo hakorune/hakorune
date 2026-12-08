@@ -249,7 +249,13 @@ impl LoadedTarget {
         if status != 0 {
             return Err(Fault::Method);
         }
+        if len < 4 {
+            return Err(Fault::Result);
+        }
         let id = u32::from_le_bytes(bytes[..4].try_into().expect("fixed output buffer"));
+        if id == 0 {
+            return Err(Fault::Result);
+        }
         let instance = Arc::new(PluginBoxV2 {
             box_type: self.box_name.clone(),
             inner: Arc::new(PluginHandleInner {
@@ -263,7 +269,7 @@ impl LoadedTarget {
                 finalized: false.into(),
             }),
         });
-        if len != 4 || id == 0 {
+        if len != 4 {
             // Drop owns reclamation once a successful native birth supplied an ID.
             return Err(Fault::Result);
         }
