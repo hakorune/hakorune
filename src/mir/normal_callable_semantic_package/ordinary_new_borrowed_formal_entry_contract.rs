@@ -142,7 +142,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 (self.checked_entry_domains_v1(structure.source, structure.owner, view, &incoming)?,
                     view.incoming.clone(), incoming)
             }
-            EntryStructureEvidenceV1::OriginalInputs { uses, incoming, domains, tagged } => {
+            EntryStructureEvidenceV1::OriginalInputs { uses, domains, tagged, .. } => {
                 let catalog = self.original_parameter_contracts.as_ref();
                 let contract = catalog.for_owner(structure.owner).next()
                     .ok_or_else(|| freeze("borrowed-entry/entry-owner"))?;
@@ -151,7 +151,12 @@ impl OrdinaryNewClaimLedgerV1 {
                         freeze("borrowed-entry/source-use-completion-pending"), structure.owner))?;
                 if !Rc::ptr_eq(uses, &complete) { return Err(freeze("static-input/original-use-identity")); }
                 let mut actuals = Vec::new();
-                for call in incoming {
+                let incoming: Box<[_]> = structure.source.source_incoming.entry_rows_v1()
+                    .filter(|row| row.callee == structure.owner).collect();
+                if incoming.is_empty() {
+                    return Err(freeze("borrowed-entry/original-input-not-ready"));
+                }
+                for call in &incoming {
                     match &call.source {
                         super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Instance(target) => {
                             let (selected, signatures) = self.original_instance_input_issuance.get()
@@ -204,7 +209,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         Ok(BorrowedFormalDomainV1::from_source_v1(*ordinal, *binding, Rc::clone(domain)))
                     }).collect::<Result<Vec<_>, String>>()?.into_boxed_slice()
                 };
-                (domains, incoming.clone(), BorrowedEntryActualsV1::Executable(actuals.into_boxed_slice()))
+                (domains, incoming, BorrowedEntryActualsV1::Executable(actuals.into_boxed_slice()))
             }
         };
         Ok(BorrowedOrdinaryEntrySourceRefV1 {

@@ -209,12 +209,12 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let uses = Rc::clone(source.original_formal_uses_v1(owner)?);
         if !uses.matches_contract(contract) { return Err(freeze("borrowed-entry/original-use-contract")); }
-        let mut originals = source.source_incoming.source_rows_v1()
-            .filter(|row| row.callee == owner).peekable();
-        let Some(first) = originals.peek() else { return Err(freeze("borrowed-entry/finite-incoming-missing")) };
+        let incoming: Box<[_]> = source.source_incoming.source_rows_v1()
+            .filter(|row| row.callee == owner).collect();
+        let Some(first) = incoming.first() else { return Err(freeze("borrowed-entry/finite-incoming-missing")) };
         let first_source = first.source.as_loan()?;
         let mut sites = BTreeSet::new();
-        for row in originals {
+        for row in &incoming {
             let original = row.source.as_loan()?;
             if original.call_site() != &row.call || original.callee_owner() != owner
                 || original.target_batch_slot() != contract.batch_slot || original.target() != first_source.target()
@@ -259,8 +259,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        let incoming = source.source_incoming.entry_rows_v1()
-            .filter(|row| row.callee == owner).collect();
         Ok(Some(BorrowedEntryStructureV1 {
             owner, source,
             formals: borrowed.iter().map(|row| (row.ordinal, row.binding)).collect(),
