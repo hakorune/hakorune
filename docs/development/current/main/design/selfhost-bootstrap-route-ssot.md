@@ -141,6 +141,12 @@ Verified seed and minimum bootstrap version (2026-12-08、ユーザーの決定�
   - 空の作業場所で、ハッシュを照合した種から次の版を作り直せる。
 - 置き場所: Git にはソース・作り直し方・小さな manifest(前の種、commit、entry、全 import と設定、MIR・runtime ABI の版、backend・LLVM・linker・runtime の版、target とビルド引数、成果物のハッシュ)・固定コーパスと期待値を置く。大きな MIR と OS ごとの EXE は、印の付いた GitHub Release に置く。
   - Rust の frontend を固める印には、Rust の toolchain の版(`rust-toolchain.toml`)と `Cargo.lock` も入れる。何年か後でも同じ Rust の版で作り直せるようにするため。依存 crate の取得が将来できなくなる心配があれば、その印の時に crate の控え(vendor)も Release に置く(2026-12-08 に、版の固定が無い事を見つけた)。
+- 公開 MIR と C 用の物理 JSON(2026-12-09、ユーザーの決定):
+  - 種の正本は、OS に依存しない、版を固定した公開 MIR(JSON)。manifest には通称でなく、実際の schema と transport の版を書く。
+  - C 用の物理 JSON(`hako.published-lifecycle-physical-program.v2`)は、公開 MIR と選んだ target・runtime から作る backend の入力として残す。種にはしない(Linux x86-64 の配置に結びつくため)。
+  - 目指す道: 保存した公開 MIR のバイト → 版に対応した reader で独立に検証 → backend の入力 → 物理化 → EXE。source からのコンパイルも、種の読み込みも、検証の後の同じ物理化を使う。
+  - 2026-12-09 の時点で、公開 MIR の transport が運べる `Invoke` は、同じ module の static box method の i64 の結果だけ。文字列の操作も運べない。広げる単位は「実際の入力で使う操作と、その結果・所有・失敗」の組。順は、文字列の Add・Print・End → Stage1 が使う操作 → Array・Map・Box・入出力。
+  - C の物理形式にすでにある操作を、同じ意味のまま公開 MIR に足す時は Claude が決め、名前を後で報告する。新しい意味の操作・ABI は、毎回ユーザーが決める。
 - Rust の frontend と、最初の種に至る入力ソースは、最初の種が上の条件を通った時に印で固める。固めた後に保守するのは、公開 MIR を読む backend、OS・CPU 対応、linker、runtime・kernel ABI、復旧の手順。安全の欠陥や再生成を妨げる誤コンパイルは、差を限った保守版として別の印・ハッシュで出し、種とコーパスを再検証する。
 - 今の作業(最初の Stage1 を作るための Rust 側の不足の追加)は、最初の Stage1 の固定ソースが実際に当たった不足だけを、短い通常プログラムに切り出して直す。最初の種の後でコンパイラが使いたいだけの機能は、.hako 側の v1→v2 の手順で足す。
 - 種を全部失った時の復旧(B の手順): 固めた Rust の印から最初の種 v0 を作り、各節目の印のソースを 1 つ前の種でビルドして、最新まで順にたどる。各節目の印には、使う Rust のツールチェーン・LLVM の版と、ビルドに使う直前の種を manifest に書いておく。節目の印は、公開してよい commit を指す新しい印だけにする(古いローカルの印は公開しない)。印の公開は、その都度ユーザーが決める。
