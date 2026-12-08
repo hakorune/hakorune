@@ -439,3 +439,11 @@ selfhost の “復帰作業” を再開する条件:
 - planner_required のタグが欠落しない
 - JSON v0 bridge が static box 呼び出しを解決できる
 - fast gate と selfhost canary の両方が green
+
+## After Selfhost (later work)
+
+- hako_check の作り直し(2026-12-08、ユーザーの決定)。
+  - 古い .hako の lint(`tools/hako_check` の `cli.hako`・`rules/`・`tools/hako_parser`)は動かず、VM の道だけに依存し、古い `method ` の書き方しか数えないため、退役する。
+  - 規則 HC011〜HC032 の意味と例は文書に残す。
+  - selfhost の後に、本物の .hako の parser の AST を読む、閉じた EXE の道具として .hako で作り直す。
+  - .hako のソースを見る新しい道具は .hako で書き、Python の道具は増やさない。
