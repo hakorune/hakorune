@@ -43901,16 +43901,6 @@
       "cadence": "every"
     },
     {
-      "path": "lang/src/compiler/debug/debug_box.hako",
-      "sha256": "6feb8cffacb4abea1c92d9f9a3b776ef058b8420cbbfacf6ee25fa16a9f47a54",
-      "groups": [
-        "A",
-        "B"
-      ],
-      "coverage_exe": false,
-      "cadence": "every"
-    },
-    {
       "path": "lang/src/compiler/emit/common/call_emit_box.hako",
       "sha256": "57108592c45c19c06f605112530bd9fbbab81ce602b2d7d6d4dc6c493c8a4aca",
       "groups": [
