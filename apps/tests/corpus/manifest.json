@@ -47989,14 +47989,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/runtime/gc/gc_box.hako",
-      "sha256": "81a70eacd1059917d0db51b7c4bded7f9435b71b023913e92a62fcc63b052142",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/runtime/host/host_facade_box.hako",
       "sha256": "d6c156bb7648c7fafc99fe8fb4fb09313cc7b4c2fa76de6b561904daf5e5142e",
       "groups": [
