@@ -258,8 +258,11 @@ fn root_cleanup_order_expands_original_received_homes_and_preserves_fault_only_h
             projection.fault_homes()[1].clone(),
             projection.fault_homes()[0].clone(),
         ];
-        let call_fault = source_home_end_plans_v1(ledger, &rows, &input).unwrap().unwrap();
+        let (call_fault, selected) = source_home_end_selection_v2(ledger, &rows, &input, &input)
+            .unwrap()
+            .unwrap();
         assert_eq!(call_fault.len(), 2 * plan_len);
+        assert!(selected.iter().copied().eq(0..call_fault.len()));
         for (index, binding) in input.iter().enumerate() {
             let part = &call_fault[index * plan_len..(index + 1) * plan_len];
             assert!(part.iter().all(|(home, subject, _)| home == binding

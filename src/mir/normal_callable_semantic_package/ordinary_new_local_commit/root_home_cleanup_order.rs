@@ -59,7 +59,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct RootHomeCleanupOrder
 }
 /// Expand complete installed End plans in the original caller-supplied order.
 /// No exit identity is invented for a Call Fault; unavailable never becomes empty.
-pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_plans_v1(
+fn source_home_end_plans_v1(
     ledger: &super::OrdinaryNewClaimLedgerV1,
     rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
     homes: &[LiveHomeV1],
@@ -73,14 +73,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_plans_v1
     >,
     String,
 > {
-    for (index, binding) in homes.iter().enumerate() {
-        if homes[..index]
-            .iter()
-            .any(|earlier| conflicting_home(earlier, binding))
-        {
-            return Err(freeze("root-cleanup-order/duplicate-home"));
-        }
-    }
     let mut result = Vec::new();
     let mut available = true;
     for binding in homes {
