@@ -50,7 +50,7 @@ mismatched opaque identity. The legacy AST-only seal remains a compatibility
 origin and cannot enter the source-backed semantic package.
 
 In a closed App EXE, the package may project physical identities and source
-inventory with the source inventory's same-brand zero-incoming static proof.
+inventory with the source inventory's same-brand static reachability proof.
 Complete declarations remain in the catalog; omitted identities retain their
 original parser pairing so co-seal validation distinguishes physical omission
 from a lost selected row. The selected static child port consumes only the

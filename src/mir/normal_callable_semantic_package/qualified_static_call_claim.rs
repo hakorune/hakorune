@@ -121,9 +121,9 @@ impl QualifiedStaticCallClaimIndexV1 {
         let inventory =
             VerifiedWholeSourceStaticCallTargetInventoryV1::verify_with_file_calls(declarations, &imports, file_brands)
                 .map_err(QualifiedStaticCallClaimIndexIssueV1::TargetInventory)?;
-        let closed_app_zero_incoming = declarations
+        let closed_app_unreachable = declarations
             .source_backed_app_main()
-            .map(|main| inventory.closed_app_zero_incoming_static_keys(main))
+            .map(|main| inventory.closed_app_unreachable_static_keys(main))
             .unwrap_or_default();
         let targets = inventory.into_targets();
         let results =
@@ -204,7 +204,7 @@ impl QualifiedStaticCallClaimIndexV1 {
                 rows,
                 current_owner_rows,
             },
-            closed_app_zero_incoming,
+            closed_app_unreachable,
         ))
     }
 

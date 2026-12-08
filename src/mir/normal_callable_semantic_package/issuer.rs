@@ -251,7 +251,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
     // Qualified static-box call claims ride the same sealed authorities the
     // publication owner later consumes — minted ahead of the construction
     // issuer so it can admit `Alias.m(..)` provider arguments.
-    let (static_claim_index, closed_app_zero_incoming) =
+    let (static_claim_index, closed_app_unreachable) =
         super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1::issue(
             catalog.catalog(),
             import_rows.iter().cloned(),
@@ -262,7 +262,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         )?;
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
         catalog
-            .exclude_closed_app_static_keys(&closed_app_zero_incoming)
+            .exclude_closed_app_static_keys(&closed_app_unreachable)
             .map_err(
                 |error| NormalCallableSemanticPackageIssueV1::SourceBackedCatalog { _error: error },
             )?;

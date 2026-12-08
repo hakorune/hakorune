@@ -72,6 +72,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 
 ## 3. 注記と集計
 
+- 閉じた App EXE の static 省略は `m/source_call_target/whole_source_inventory.rs::closed_app_unreachable_static_keys` が決める。元の root から既存の call 行を辿り、届く集合を確定する。独立の co-seal `m/normal_callable_semantic_package/direct_call_co_seal.rs` は、省略記録の owner・key を元の宣言と照合する。呼び手数で削る旧固定点を置き換え、既存の書き手には選択済みの行が届く。
+
 - 型付き field の get / set は既存の FieldGet / FieldSet 発行を共有し、`m/route_decision/typed_object.rs::typed_object_exact_slot_route_decision_for_field` が storage・slot・bridge symbol・lowering form を一度だけ決める。物理側の `physical_program_field_ref.rs` は広幅の整数と handle の行を独立に照合する。Python と C の互換経路は同じ行を読み、C same-module の native direct は既存の store 条件を使う。旧 direct-state 表と backend の補助 symbol 選択を撤去した。
 - Call の target は `m/source_call_target/whole_source_inventory.rs::verify` などで照合し、`b/calls/emit.rs::emit_unified_call` の通常・互換入口はいずれも正規の MIR を発行する。完成後の独立検証は `m/verification.rs::verify_function_body`。旧 Call carrier と配列書き込みの llvmlite 投影を退役し、MIR v0 の wire は既存の入出力が扱う。
 - `new` の claim（NR-1、設計図 §4・§6）。元の構築関係は Resolve から借り、Lower の claim を `m/normal_callable_semantic_package/ordinary_new_ledger.rs::take_claim` で一度だけ消費する。local と return に必要な照合はそれぞれ保持し、Birth の引き渡し、MIR の書き手、完成後の検証は従来の契約を使う。 `new` の引数は `m/resolved_semantics/selected_new_arguments.rs` の元の行を claim に移す。Borrowed formal の read・assignment・initializer も Resolve の元の行を借りる。

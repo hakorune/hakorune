@@ -110,18 +110,14 @@ unavailable caller/cause, and the one target catalog, all branded by the same
 declaration catalog. It owns no Stage-B nested-result policy, candidate
 cardinality, Builder, MIR, runtime, or production route.
 
-For a parser-sealed closed App, the same inventory can project static methods
-with no possible incoming call. It requires complete MethodCall observation
-and an exact App catalog brand. The zero-incoming rule is applied to a
-fixed point: incoming calls from already omitted canonical static callers no
-longer keep a candidate selected. Every remaining call with the candidate's
-method and arity must have an exact *different* canonical target; a non-exact
-row keeps the candidate. Main-owner and explicitly annotated visibility/ABI
-methods remain selected, as do self/recursive cycles without a zero-incoming
-seed. Nonstatic callers are never omitted by this projection. Source calls,
-declarations and targets remain intact, and AllSource selection is unchanged.
-This is physical-selection evidence, not declaration removal, entry permission
-or a transport proof; selected incoming/cohort vetoes still apply.
+For a parser-sealed closed App, the same inventory projects static methods
+outside the reach of its retained roots. Complete MethodCall observation and
+an exact App catalog brand are required. The Main owner, existing visibility
+and ABI runes, and nonstatic callers seed a worklist. Exact calls keep their
+canonical target. Unresolved calls keep all static candidates of the same
+method and arity. Recursive cycles stay selected when reachable from a root.
+Source calls, declarations and targets remain intact. AllSource selection
+and the source and incoming/cohort checks continue to use those original rows.
 
 ## Retired Raw cursor prototype
 
