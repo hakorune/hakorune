@@ -5043,12 +5043,6 @@ runner::product::llvm::tests::policy_preserves_distinct_legacy_projections
 runner::product::llvm::tests::selected_explicit_pyvm_is_rejected_before_execution
 runner::product::llvm::tests::selected_without_pyvm_reaches_boundary_stage
 runner::reference::vm_hako::compile_bridge::tests::nonprogram_macro_output_rejects_before_vm_hako_compiler_admission
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_intrin_clz_i64
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_mem_alloc
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_commit_bytes_i64
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_decommit_bytes_i64
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_page_size_i64
-runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_extern_hako_osvm_reserve_bytes_i64
 runner::reference::vm_hako::tests::boxcall_contract::compile::compile_v0_emits_mir_call_open_with_two_args
 runner::reference::vm_hako::tests::boxcall_contract::subset::callee::subset_accepts_global_callee_calls_without_legacy_func_reg
 runner::reference::vm_hako::tests::boxcall_contract::subset::link_read::subset_accepts_boxcall_link_exe_with_three_args
@@ -5716,7 +5710,6 @@ tests::mir::mir_core13_normalize::tests::core13_normalize_keeps_canonical_method
 tests::mir::mir_core13_normalize::tests::core13_normalize_produces_no_lowered_away_tags
 tests::mir::mir_corebox_router_unified::array::array_value_clear_uses_unified_receiver_arg_shape_and_void_return
 tests::mir::mir_corebox_router_unified::array::array_value_contains_uses_unified_receiver_arg_shape_and_bool_return
-tests::mir::mir_corebox_router_unified::array::array_value_get_uses_unified_receiver_arg_shape_and_element_return
 tests::mir::mir_corebox_router_unified::array::array_value_index_of_uses_unified_receiver_arg_shape_and_integer_return
 tests::mir::mir_corebox_router_unified::array::array_value_insert_uses_unified_receiver_arg_shape
 tests::mir::mir_corebox_router_unified::array::array_value_join_uses_unified_receiver_arg_shape_and_string_return

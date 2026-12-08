@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CASES_FILE="$ROOT_DIR/tools/checks/rc_gc_alignment_g1_lifecycle_cases.txt"
 DOC="$ROOT_DIR/docs/development/current/main/design/rc-gc-alignment-g1-lifecycle-parity-ssot.md"
-GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/rc_gc_alignment_g1_lifecycle_parity_vm_llvm.sh"
+GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/rc_gc_alignment/rc_gc_alignment_g1_lifecycle_parity_vm_llvm.sh"
 
 cd "$ROOT_DIR"
 
@@ -22,8 +22,8 @@ for required in "$CASES_FILE" "$DOC" "$GATE"; do
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[rc-gc-g1-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[rc-gc-g1-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 

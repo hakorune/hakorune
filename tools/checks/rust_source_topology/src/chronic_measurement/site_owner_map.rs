@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use crate::sha256::sha256_bytes;
 
 use super::error::ChronicScanErrorV1;
 use super::model::ChronicAllowanceKindV1;
@@ -419,7 +419,7 @@ fn site_owner_map_hash(map: &ChronicSiteOwnerMapV1) -> Result<String, ChronicSca
         serde_json::to_vec(&input).map_err(|error| ChronicScanErrorV1::ReportSerialize {
             detail: error.to_string(),
         })?;
-    Ok(format!("sha256:{:x}", Sha256::digest(bytes)))
+    Ok(sha256_bytes(&bytes))
 }
 
 fn is_sha256_digest(value: &str) -> bool {

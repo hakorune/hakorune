@@ -56,7 +56,12 @@ static box Main {
 }
 "#;
 
-        let err = build(source).expect_err("non-brand function should remain unresolved");
-        assert!(err.contains("Unresolved function: 'MissingBrand'"), "{err}");
+        let request =
+            crate::mir::test_support::callable_source_request(source, "missing_brand.hako");
+        let err = MirCompiler::with_options(false)
+            .compile_normal(request)
+            .err()
+            .expect("non-brand function should remain unresolved");
+        assert!(err.contains("[call/target-missing] MissingBrand"), "{err}");
     }
 }

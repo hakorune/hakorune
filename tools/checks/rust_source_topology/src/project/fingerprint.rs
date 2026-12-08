@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use sha2::{Digest, Sha256};
+pub(crate) use crate::sha256::sha256_bytes;
 
 use super::process_error::CargoProcessEvidenceErrorV1;
 
@@ -106,10 +106,6 @@ pub fn collect_workspace_input_fingerprints_v1(
         repository_cargo_config,
         external_cargo_configs,
     })
-}
-
-pub(crate) fn sha256_bytes(bytes: &[u8]) -> String {
-    format!("sha256:{:x}", Sha256::digest(bytes))
 }
 
 fn fingerprint_file(
@@ -263,7 +259,7 @@ fn cargo_home() -> Option<PathBuf> {
 fn validate_repository_cargo_config(bytes: &[u8]) -> Result<(), CargoProcessEvidenceErrorV1> {
     let text = std::str::from_utf8(bytes)
         .map_err(|_| CargoProcessEvidenceErrorV1::RepositoryCargoConfigNotUtf8)?;
-    let document = text.parse::<toml::Value>().map_err(|error| {
+    let document = toml::from_str::<toml::Value>(text).map_err(|error| {
         CargoProcessEvidenceErrorV1::RepositoryCargoConfigInvalid {
             detail: error.message().to_string(),
         }

@@ -3,8 +3,8 @@ use crate::chronic_measurement::error::SiteOwnerMapReferenceFailureV1;
 use crate::chronic_measurement::site_owner_map_reference::{
     validate_site_owner_map_toml_with_references_v1, SiteOwnerMapReferenceContextV1,
 };
+use crate::sha256::sha256_bytes;
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use std::path::Path;
 
 const SOURCE_COMMIT: &str = "d9cff5b744edee3b6450db5d0ffc74478f32b49a";
@@ -371,7 +371,7 @@ fn site_owner_map_hash_matches_independent_golden_vector() {
     let expected_bytes = decode_hex(&golden.canonical_json_hex);
     assert_eq!(bytes, expected_bytes);
     assert_eq!(
-        format!("sha256:{:x}", Sha256::digest(&bytes)),
+        sha256_bytes(&bytes),
         golden.sha256
     );
 }

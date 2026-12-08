@@ -123,7 +123,6 @@ Current modules
 - `allocator_metadata_records.hako`
 - `allocator_facade_box.hako`
 - `alloc_fast_path_heap_box.hako`
-- `arc_box.hako`
 - `layout_box.hako`
 - `osvm_backed_fast_path_heap_box.hako`
 - `osvm_fast_path_reuse_route_box.hako`
@@ -201,7 +200,6 @@ Current modules
 - `purge_policy_box.hako`
 - `remote_free_page_integration_box.hako`
 - `remote_free_abandoned_owner_policy_box.hako`
-- `refcell_box.hako`
 - `remote_free_policy_box.hako`
 - `secure_entropy_inventory_box.hako`
 - `secure_entropy_backed_free_list_box.hako`

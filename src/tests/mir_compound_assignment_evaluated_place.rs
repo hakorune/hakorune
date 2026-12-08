@@ -37,7 +37,7 @@ static box Main {
 
     let printed = crate::mir::MirPrinter::new().print_module(&module);
     let first_field_get = printed.find("field.get").expect("field read");
-    let array_get = printed.find("ArrayBox.get").expect("index read");
+    let array_get = printed.find("array.read").expect("canonical index read");
     let rhs_field_get = printed[array_get + 1..]
         .find("field.get")
         .map(|offset| array_get + 1 + offset)
@@ -77,7 +77,7 @@ static box Main {
         "index store follows RHS evaluation"
     );
     assert_eq!(
-        printed.matches("ArrayBox.get").count(),
+        printed.matches("array.read").count(),
         1,
         "index reads once"
     );

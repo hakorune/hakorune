@@ -77,10 +77,9 @@ static box Main {
   }
 }
 "#;
-    let ast = NyashParser::parse_from_string(source).unwrap();
-    let result = MirCompiler::with_options(false)
-        .compile_with_source(ast, Some("local-contract-if-loop.hako"))
-        .unwrap();
+    let request =
+        crate::mir::test_support::callable_source_request(source, "local-contract-if-loop.hako");
+    let result = MirCompiler::with_options(false).compile_normal(request).unwrap();
     let function = result
         .module
         .functions

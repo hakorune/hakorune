@@ -132,6 +132,6 @@ impl<'catalog> VerifiedSourceStaticCallTargetCatalogV1<'catalog> {
                 ),
             );
         }
-        Ok(Self { declarations, rows })
+        Ok(Self { declarations, rows, lexical: BTreeMap::new() })
     }
 }

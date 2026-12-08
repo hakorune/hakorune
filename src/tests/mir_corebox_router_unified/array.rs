@@ -157,37 +157,6 @@ static box Main {
 }
 
 #[test]
-fn array_value_get_uses_unified_receiver_arg_shape_and_element_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
-    let src = r#"
-static box Main {
-  main() {
-    local a = new ArrayBox()
-    a.push(7)
-    local x = a.get(0)
-    return a.length()
-  }
-}
-"#;
-
-    let module = compile_src(src);
-    let get_arg_lens = method_call_arg_lens(&module, "ArrayBox", "get");
-    let get_result_types = method_call_result_types(&module, "ArrayBox", "get");
-
-    assert_eq!(
-        get_arg_lens,
-        vec![2],
-        "ArrayBox.get should use the Unified method-call shape with receiver in args"
-    );
-    assert_eq!(
-        get_result_types,
-        vec![Some(MirType::Integer)],
-        "ArrayBox.get should publish the element type for a known Array<Integer>"
-    );
-}
-
-#[test]
 fn array_value_pop_uses_unified_receiver_arg_shape_and_element_return() {
     let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
     let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");

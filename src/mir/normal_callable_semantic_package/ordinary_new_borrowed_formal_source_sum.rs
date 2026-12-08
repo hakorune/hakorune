@@ -178,8 +178,11 @@ impl OriginalSourceSumsV1 {
     pub(super) fn instance_result_references_v1(
         &self,
     ) -> impl Iterator<Item = &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1>
-    {
-        self.graph.nodes.iter().filter_map(|node| node.instance_result.as_ref())
+{
+        self.graph
+            .nodes
+            .iter()
+            .filter_map(|node| node.instance_result.as_ref())
     }
 }
 /// Closed source premises, not an evaluation, ABI or cleanup capability.

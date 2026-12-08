@@ -14,7 +14,6 @@ Pointers:
 
 ## Responsibility
 - Provide script-side orchestration primitives for execution:
-  - Runner facade (`facade/runner_facade.hako`) for entry selection and pre/post hooks.
   - Stage1 CLI launcher (`launcher.hako`) for top-level command dispatch.
 - Delegate actual execution to existing backend keeps（LLVM / ny-llvmc / residual VM keep）。既定挙動は変えない。
 - `launcher.hako` is a thin public/front-door keep for Stage1 CLI facade/orchestration, not a long-term pipeline-detail owner.
@@ -40,20 +39,6 @@ Pointers:
     - Program(JSON) marker predicates are now also centralized behind `_program_json_text_present(...)` and `_program_json_has_markers(...)`, so inline payload probing, emit-program output validation, and emit-mir input validation share one same-file contract
     - visible legacy stringify in env/debug/argv shaping is now centralized behind `_coerce_text_compat(...)`, so raw/subcmd cleanup can reduce `"" + x` residue without changing the lane contract
 
-- `facade/runner_facade.hako`
-  - Contract（draft）:
-    - Entry: `Runner.run(entry: string, args: array<string>) -> i64`
-    - Gate: `HAKO_SCRIPT_RUNNER=1`（default OFF）。
-  - Role:
-    - Script-first runner facade（Phase 20.10）。
-    - Pre-hooks: validate entry/args, emit short diagnostics。
-    - Post-hooks: normalize result / metrics（将来）。
-  - Notes:
-    - Keep this layer pure; platform I/O は C-ABI 側に委譲。
-    - Fail-Fast: invalid entry/args は非0で即終了。
-    - Short diagnostics:
-      - Success: `[script-runner] invoke`
-      - Failure: `[script-runner] invoke: FAIL`
 
 - `launcher.hako`
   - Contract（draft）:
@@ -82,7 +67,7 @@ Pointers:
   - VM/LLVM の実行コアは Rust 側（Stage0 / NyRT）に委譲する。
 - current selfhost authority entry is `stage1_cli_env.hako`; `compat/stage1_cli.hako` is the canonical compat owner, and `launcher.hako` is a thin public/front-door keep rather than an authority surface.
 - top-level `stage1_cli.hako` is now a compatibility wrapper; canonical compat owner lives under `compat/stage1_cli.hako`.
-- top-level `runner_facade.hako`, `launcher_native_entry.hako`, and `stage1_cli_env_entry.hako` are compatibility wrappers; canonical homes are under `facade/` and `entry/`.
+- The top-level `launcher_native_entry.hako` and `stage1_cli_env_entry.hako` wrap the corresponding entries under `entry/`.
 - daily/current reading should follow canonical paths first and only touch top-level wrappers when a legacy caller still names them.
 - shell-side exact env transport lives in `tools/selfhost/lib/stage1_contract.sh`; `tools/selfhost/compat/run_stage1_cli.sh` is a compatibility wrapper around that contract, not a second authority route.
 - shared env/source resolution contract is isolated in `Stage1InputContractBox` inside `stage1_cli_env.hako`; keep input shaping out of `Main` and out of authority/compat boxes.

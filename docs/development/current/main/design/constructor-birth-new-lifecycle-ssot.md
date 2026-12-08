@@ -1244,15 +1244,6 @@ These methods are normal public methods. Future `configure`, `clear`, or
 contracts / transitions or row guard. They must not be implemented as direct
 receiver `birth(...)` calls.
 
-Compatibility exception:
-
-```text
-lang/src/hako_alloc/memory/arc_box.hako: arc.birth(ptr)
-```
-
-This remains a legacy non-constructor host facade exception. It is not
-permission to add source-level receiver `birth(...)` lifecycle reuse.
-
 ## Factories
 
 Named construction variants belong in factory methods or factory boxes, not in

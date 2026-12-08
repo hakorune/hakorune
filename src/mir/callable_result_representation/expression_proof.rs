@@ -10,61 +10,24 @@ use crate::mir::dynamic_operator_contract::{
 };
 use crate::mir::resolved_semantics::borrowed_integer_comparison::checked_borrowed_integer_order_v1;
 use crate::mir::resolved_semantics::{
-    ExprChildRoleV1, ResolvedBinaryOperatorV1, SourceExprSiteV1, SourcePathV1,
+    CallableLexicalObservationV1, ExprChildRoleV1, ResolvedBinaryOperatorV1, SourceBindingSiteV1,
+    SourceExprSiteV1, SourceNodeSiteV1, SourcePathV1,
 };
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 use crate::mir::source_core_receiver::{SourceCoreReceiverFactV1, VerifiedSourceCoreReceiverV1};
 
 use super::call_proof::CallProofContextV1;
-use super::{NormalIntegerComparisonV1, NormalReturnValueV1 as NormalValue};
+use super::expression_environment::{
+    merge_normal_bindings, ExpressionEnvironmentV1, NormalBindingsV1, ReachingNormalValueV1,
+    ResultBindingV1,
+};
+use super::NormalReturnValueV1 as NormalValue;
 
 pub(super) struct ExpressionProofV1 {
     pub(super) admission: I64ExpressionFactV1,
     reaching: ReachingNormalValueV1,
     condition: Option<ConditionProofV1>,
 }
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-struct ReachingNormalValueV1 {
-    kind: NormalValue,
-    original_formal: Option<u32>,
-    comparison: Option<SourceExprSiteV1>,
-}
-
-impl ReachingNormalValueV1 {
-    fn merge(&self, other: &Self) -> Option<Self> {
-        let original_formal = self
-            .original_formal
-            .filter(|_| self.original_formal == other.original_formal);
-        let kind = if self.kind == other.kind {
-            self.kind
-        } else if original_formal.is_some()
-            && matches!(
-                (self.kind, other.kind),
-                (NormalValue::Borrowed, NormalValue::I64)
-                    | (NormalValue::I64, NormalValue::Borrowed)
-            )
-        {
-            // Both paths still hold the same argument. The unchecked path
-            // prevents an I64 result, but the borrow can still be returned.
-            NormalValue::Borrowed
-        } else {
-            return None;
-        };
-        let comparison = (kind == NormalValue::I64
-            && original_formal.is_some()
-            && self.comparison == other.comparison)
-            .then(|| self.comparison.clone())
-            .flatten();
-        Some(Self {
-            kind,
-            original_formal,
-            comparison,
-        })
-    }
-}
-
-type NormalBindingsV1 = BTreeMap<String, ReachingNormalValueV1>;
 
 struct ConditionProofV1 {
     on_true: NormalBindingsV1,
@@ -78,17 +41,6 @@ impl ConditionProofV1 {
             on_false: bindings.clone(),
         }
     }
-}
-
-fn merge_normal_bindings(mut left: NormalBindingsV1, right: &NormalBindingsV1) -> NormalBindingsV1 {
-    left.retain(|name, value| {
-        let Some(joined) = right.get(name).and_then(|other| value.merge(other)) else {
-            return false;
-        };
-        *value = joined;
-        true
-    });
-    left
 }
 
 impl From<I64ExpressionFactV1> for ExpressionProofV1 {
@@ -207,70 +159,6 @@ impl I64ExpressionFactV1 {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ExpressionEnvironmentV1 {
-    i64_bindings: BTreeMap<String, I64ExpressionFactV1>,
-    normal_bindings: NormalBindingsV1,
-    core_receiver_bindings: BTreeMap<String, SourceCoreReceiverFactV1>,
-}
-
-impl ExpressionEnvironmentV1 {
-    pub(super) fn merge(left: &Self, right: &Self) -> Self {
-        let i64_bindings = left
-            .i64_bindings
-            .iter()
-            .filter_map(|(name, left_fact)| {
-                right.i64_bindings.get(name).map(|right_fact| {
-                    (
-                        name.clone(),
-                        I64ExpressionFactV1::merge_paths(left_fact, right_fact),
-                    )
-                })
-            })
-            .collect();
-        let core_receiver_bindings = left
-            .core_receiver_bindings
-            .iter()
-            .filter_map(|(name, left_fact)| {
-                right
-                    .core_receiver_bindings
-                    .get(name)
-                    .filter(|right_fact| *right_fact == left_fact)
-                    .map(|_| (name.clone(), *left_fact))
-            })
-            .collect();
-        let normal_bindings =
-            merge_normal_bindings(left.normal_bindings.clone(), &right.normal_bindings);
-        Self {
-            i64_bindings,
-            normal_bindings,
-            core_receiver_bindings,
-        }
-    }
-
-    pub(super) fn normal_integer_comparisons_v1(&self) -> Vec<NormalIntegerComparisonV1> {
-        self.normal_bindings
-            .values()
-            .filter_map(|value| {
-                let site = value.comparison.as_ref()?;
-                let formal = value.original_formal?;
-                (value.kind == NormalValue::I64).then(|| NormalIntegerComparisonV1 {
-                    formal,
-                    site: site.clone(),
-                })
-            })
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect()
-    }
-
-    pub(super) fn binding_count(&self) -> usize {
-        self.i64_bindings
-            .len()
-            .saturating_add(self.core_receiver_bindings.len())
-    }
-}
-
 #[derive(Debug, Clone)]
 pub(super) struct CallRowDraftStateV1<'targets> {
     rows: CallableResultCallRowsV1<'targets>,
@@ -279,6 +167,7 @@ pub(super) struct CallRowDraftStateV1<'targets> {
 
 pub(super) struct ExpressionProofContextV1<'targets, 'catalog, 'rows> {
     current_key: &'catalog CanonicalSameModuleCallableKeyV1,
+    lexical: Option<&'targets CallableLexicalObservationV1>,
     environment: ExpressionEnvironmentV1,
     pub(super) call_proof: CallProofContextV1<'targets, 'catalog, 'rows>,
     call_rows: CallableResultCallRowsV1<'targets>,
@@ -306,6 +195,7 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
             super::CallableSourceValueClassV1,
         >,
     ) -> Result<Self, CallableResultCatalogErrorV1> {
+        let lexical = targets.lexical(current_key);
         let mut i64_bindings = BTreeMap::new();
         let mut normal_bindings = BTreeMap::new();
         for (ordinal, name) in declaration.params().iter().enumerate() {
@@ -328,18 +218,25 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                     arity: declaration.params().len(),
                 }
             })?;
+            let key = match lexical {
+                Some(_) => {
+                    ResultBindingV1::Resolved(SourceBindingSiteV1::Parameter { index: ordinal })
+                }
+                None => ResultBindingV1::Name(name.clone()),
+            };
             normal_bindings.insert(
-                name.clone(),
+                key.clone(),
                 ReachingNormalValueV1 {
                     kind: normal,
                     original_formal: (normal == NormalValue::Borrowed).then_some(ordinal),
                     comparison: None,
                 },
             );
-            i64_bindings.insert(name.clone(), I64ExpressionFactV1::Exact([ordinal].into()));
+            i64_bindings.insert(key, I64ExpressionFactV1::Exact([ordinal].into()));
         }
         Ok(Self {
             current_key,
+            lexical,
             environment: ExpressionEnvironmentV1 {
                 i64_bindings,
                 normal_bindings,
@@ -364,17 +261,42 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         self.environment = environment;
     }
 
-    pub(super) fn binding(&self, name: &str) -> Option<&I64ExpressionFactV1> {
-        self.environment.i64_bindings.get(name)
+    pub(super) fn declaration_binding(
+        &self,
+        name: &str,
+        site: SourceBindingSiteV1,
+    ) -> Option<ResultBindingV1> {
+        match self.lexical {
+            Some(lexical) => lexical
+                .declares(&site)
+                .then_some(ResultBindingV1::Resolved(site)),
+            None => Some(ResultBindingV1::Name(name.to_owned())),
+        }
     }
 
-    pub(super) fn publish_binding(&mut self, name: &str, fact: ExpressionProofV1) {
-        self.environment
-            .i64_bindings
-            .insert(name.to_owned(), fact.admission);
-        self.environment
-            .normal_bindings
-            .insert(name.to_owned(), fact.reaching);
+    pub(super) fn assignment_binding(
+        &self,
+        name: &str,
+        site: &SourceExprSiteV1,
+    ) -> Option<ResultBindingV1> {
+        match self.lexical {
+            Some(lexical) => lexical
+                .assignment(site)
+                .cloned()
+                .map(ResultBindingV1::Resolved),
+            None => Some(ResultBindingV1::Name(name.to_owned())),
+        }
+    }
+
+    pub(super) fn scope_bindings(&self, site: &SourceNodeSiteV1) -> Option<&[SourceBindingSiteV1]> {
+        self.lexical?.scope_bindings(site)
+    }
+
+    fn read_binding(&self, name: &str, site: &SourceExprSiteV1) -> Option<ResultBindingV1> {
+        match self.lexical {
+            Some(lexical) => lexical.read(site).cloned().map(ResultBindingV1::Resolved),
+            None => Some(ResultBindingV1::Name(name.to_owned())),
+        }
     }
 
     pub(super) fn condition_environments(
@@ -427,27 +349,35 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         }
     }
 
-    pub(super) fn publish_core_receiver_binding(
+    pub(super) fn publish_binding(
         &mut self,
-        name: &str,
-        fact: Option<SourceCoreReceiverFactV1>,
+        binding: ResultBindingV1,
+        proof: ExpressionProofV1,
+        core_receiver: Option<SourceCoreReceiverFactV1>,
     ) {
-        if let Some(fact) = fact {
+        if let Some(fact) = core_receiver {
             self.environment
                 .core_receiver_bindings
-                .insert(name.to_owned(), fact);
+                .insert(binding.clone(), fact);
         } else {
-            self.environment.core_receiver_bindings.remove(name);
+            self.environment.core_receiver_bindings.remove(&binding);
         }
+        self.environment
+            .i64_bindings
+            .insert(binding.clone(), proof.admission);
+        self.environment
+            .normal_bindings
+            .insert(binding, proof.reaching);
     }
 
-    pub(super) fn contains_binding(&self, name: &str) -> bool {
-        self.environment.i64_bindings.contains_key(name)
+    pub(super) fn contains_binding(&self, binding: &ResultBindingV1) -> bool {
+        self.environment.i64_bindings.contains_key(binding)
     }
 
     pub(super) fn core_receiver_fact(
         &self,
         expression: &ASTNode,
+        path: &SourcePathV1,
     ) -> Option<SourceCoreReceiverFactV1> {
         if let Ok(proof) = VerifiedSourceCoreReceiverV1::verify(expression) {
             return Some(proof.fact());
@@ -455,10 +385,17 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         let ASTNode::Variable { name, .. } = expression else {
             return None;
         };
-        if matches!(self.binding(name), Some(I64ExpressionFactV1::ExactString)) {
+        let binding = self.read_binding(name, &path.expr())?;
+        if matches!(
+            self.environment.i64_bindings.get(&binding),
+            Some(I64ExpressionFactV1::ExactString)
+        ) {
             return Some(SourceCoreReceiverFactV1::ExactStringOnSuccess);
         }
-        self.environment.core_receiver_bindings.get(name).copied()
+        self.environment
+            .core_receiver_bindings
+            .get(&binding)
+            .copied()
     }
 
     pub(super) fn call_row_state(&self) -> CallRowDraftStateV1<'targets> {
@@ -521,13 +458,19 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                 }).with_normal(normal)
             }
             ASTNode::Variable { name, .. } => {
-                let mut value = ExpressionProofV1::from(self.binding(name).cloned().unwrap_or(
-                    I64ExpressionFactV1::Unknown(CallableResultUnavailableReasonV1::UnboundLocal),
-                ));
-                value.reaching = self
-                    .environment
-                    .normal_bindings
-                    .get(name)
+                let binding = self.read_binding(name, &path.expr());
+                let mut value = ExpressionProofV1::from(
+                    binding
+                        .as_ref()
+                        .and_then(|key| self.environment.i64_bindings.get(key))
+                        .cloned()
+                        .unwrap_or(I64ExpressionFactV1::Unknown(
+                            CallableResultUnavailableReasonV1::UnboundLocal,
+                        )),
+                );
+                value.reaching = binding
+                    .as_ref()
+                    .and_then(|key| self.environment.normal_bindings.get(key))
                     .cloned()
                     .unwrap_or_default();
                 value
@@ -654,15 +597,13 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                 // Receiver evaluation belongs to the same original expression
                 // walk, before arguments. Preserve its nested call sites and
                 // already-proven result rather than reclassifying only spelling.
-                let receiver_result = self.prove_expression(
-                    object,
-                    &Self::child_path(expression, path, ExprChildRoleV1::Receiver),
-                )?;
+                let receiver_path = Self::child_path(expression, path, ExprChildRoleV1::Receiver);
+                let receiver_result = self.prove_expression(object, &receiver_path)?;
                 let receiver_fact =
                     if matches!(receiver_result.admission, I64ExpressionFactV1::ExactString) {
                         Some(SourceCoreReceiverFactV1::ExactStringOnSuccess)
                     } else {
-                        self.core_receiver_fact(object)
+                        self.core_receiver_fact(object, &receiver_path)
                     };
                 let receiver_pending = matches!(
                     receiver_result.admission.admission_fact(),

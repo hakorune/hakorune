@@ -2,7 +2,7 @@
 
 目的
 - LLVM line でまだ live な `.hako` 資産を小さく保つ。
-- 現在の live owner は `AotPrep` / `normalize` / compat `emit` だけに絞る。
+- 現在の live owner は `AotPrep` / `normalize`。
 - backend-zero の daily caller route はここに増やさず、`lang/src/shared/backend/` と `lang/c-abi/` に寄せる。
 
 Live surfaces
@@ -12,11 +12,6 @@ Live surfaces
   - `print` / `ref_*` / legacy `array_*` の normalize helper
 - `instructions/**`
   - quick/smoke の self-param helper
-- `emit/LLVMEmitBox.hako`
-  - legacy shim to `lang/src/compat/codegen/llvm_emit_compat_box.hako`
-  - legacy phase2034 canary scripts are deleted; this box is not an active smoke gate
-  - root-first daily replacement lives in `lang/src/shared/backend/llvm_backend_box.hako`, but that does not replace the provider-first compat/proof canary surface yet
-  - repo-local direct import callers are gone; the remaining live surface is explicit proof/canary coverage plus the compat bridge
 
 Archived surfaces
 - legacy script-builder / AotFacade route は `archive/legacy_script_builder/**` に退避した。
@@ -38,4 +33,4 @@ Entry pointers
 
 Fail-fast
 - archived route を daily route に戻す変更はここで受けない。
-- compat emit 以外の新しい backend caller が必要なら `llvm_ir` ではなく `shared/backend` 側で設計を起こす。
+- 新しい backend caller は `shared/backend` 側で設計を起こす。

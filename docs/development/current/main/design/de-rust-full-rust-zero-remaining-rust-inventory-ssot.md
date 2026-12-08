@@ -198,7 +198,6 @@ Related:
 1. `lang/src/llvm_ir/boxes/aot_prep.hako`
 2. `lang/src/llvm_ir/boxes/aot_prep/**`
 3. `lang/src/llvm_ir/boxes/normalize/**`
-4. `lang/src/llvm_ir/emit/LLVMEmitBox.hako`
    - live compat keep, not daily owner
 5. `lang/src/llvm_ir/archive/legacy_script_builder/**`
    - archive keep

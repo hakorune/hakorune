@@ -301,52 +301,42 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             .filter(|row| row.batch_slot == batch_slot)
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
 
-        self.source
-            .with_callable_semantic_syntax(|loan| {
-                let syntax = loan
-                    .rows()
-                    .get(index)
-                    .filter(|row| row.batch_slot() == batch_slot)
-                    .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
-                let input = self.lowering_input_from_syntax(semantic, syntax.declaration())?;
-                Ok(callback(input, semantic.method_source_observation.clone()))
-            })
-            .map_err(
-                |error| ResolvedCallableSemanticBatchLoanErrorV1::ParserSyntax { _error: error },
-            )?
+        let input = self.lowering_input_for_row(semantic)?;
+        Ok(callback(input, semantic.method_source_observation.clone()))
     }
 
-    /// Walk the same lowering inputs with one parser loan. Each visited row
-    /// keeps the individual input checks and callers can stop at the first veto.
+    /// Walk the same lowering inputs as individual loans, in batch order.
     pub(crate) fn try_for_each_lowering_input<B>(
         &self,
-        mut visit: impl for<'source> FnMut(u32, ResolvedFunctionLoweringInputV1<'source>) -> std::ops::ControlFlow<B>,
+        mut visit: impl for<'source> FnMut(
+            u32,
+            ResolvedFunctionLoweringInputV1<'source>,
+        ) -> std::ops::ControlFlow<B>,
     ) -> Result<std::ops::ControlFlow<B>, ResolvedCallableSemanticBatchLoanErrorV1> {
         use std::ops::ControlFlow;
-        self.source
-            .with_callable_semantic_syntax(|loan| {
-                for (index, semantic) in self.rows.iter().enumerate() {
-                    if usize::try_from(semantic.batch_slot).ok() != Some(index) {
-                        return Err(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow);
-                    }
-                    let syntax = loan.rows().get(index)
-                        .filter(|row| row.batch_slot() == semantic.batch_slot)
-                        .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
-                    let input = self.lowering_input_from_syntax(semantic, syntax.declaration())?;
-                    if let ControlFlow::Break(result) = visit(semantic.batch_slot, input) {
-                        return Ok(ControlFlow::Break(result));
-                    }
-                }
-                Ok(ControlFlow::Continue(()))
-            })
-            .map_err(|error| ResolvedCallableSemanticBatchLoanErrorV1::ParserSyntax { _error: error })?
+
+        for (index, semantic) in self.rows.iter().enumerate() {
+            if usize::try_from(semantic.batch_slot).ok() != Some(index) {
+                return Err(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow);
+            }
+            let input = self.lowering_input_for_row(semantic)?;
+            if let ControlFlow::Break(result) = visit(semantic.batch_slot, input) {
+                return Ok(ControlFlow::Break(result));
+            }
+        }
+        Ok(ControlFlow::Continue(()))
     }
 
-    fn lowering_input_from_syntax<'source>(
+    fn lowering_input_for_row<'source>(
         &'source self,
         semantic: &'source VerifiedResolvedCallableSemanticRowV1,
-        declaration: &'source crate::ast::ASTNode,
     ) -> Result<ResolvedFunctionLoweringInputV1<'source>, ResolvedCallableSemanticBatchLoanErrorV1> {
+        // Batch issue checked the full syntax and parameter projection and
+        // sealed this row against the same immutable parser source.
+        let declaration = self
+            .source
+            .callable_declaration(semantic.batch_slot)
+            .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
         let callable_index = self.callable_index.as_ref().filter(|index| {
             self.main_callable_slot == Some(semantic.batch_slot)
                 || index.header_for_owner(semantic.owner).is_some()

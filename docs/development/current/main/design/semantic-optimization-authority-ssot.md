@@ -11,7 +11,6 @@ Related:
   - docs/development/current/main/design/birth-placement-ssot.md
   - docs/development/current/main/design/canonical-lowering-visibility-ssot.md
   - lang/src/runtime/kernel/string/README.md
-  - lang/src/runtime/kernel/string/chain_policy.hako
   - lang/src/runtime/kernel/string/search.hako
   - lang/src/runtime/collections/array_core_box.hako
   - lang/src/runtime/collections/map_core_box.hako

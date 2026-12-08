@@ -17,7 +17,7 @@ use super::super::callable_source_anchor::{
     DirectCallableDeclarationKindV1, PreparedCallableSourceV1,
 };
 use super::super::initial_callable_program_source::{
-    InitialCallableFinalSlotV1, VerifiedInitialCallableProgramSourceV1,
+    declaration_at, InitialCallableFinalSlotV1, VerifiedInitialCallableProgramSourceV1,
 };
 use super::super::source_path::SourceProgramCallablePathV1;
 use super::normal_root_execution_preservation::{
@@ -465,6 +465,13 @@ impl VerifiedFinalCallableProgramSourceV1 {
         };
         let loan = borrow_callable_declaration_syntax_v1(&self.ast, catalog)?;
         Ok(Some(callback(catalog, loan)))
+    }
+
+    /// Read the declaration from the immutable final slot used at batch issue.
+    pub(crate) fn callable_declaration(&self, batch_slot: u32) -> Option<&ASTNode> {
+        self.slots
+            .get(usize::try_from(batch_slot).ok()?)
+            .map(|&slot| declaration_at(&self.ast, slot))
     }
 
     /// Lend every final callable plus the exact parameter-source subset.

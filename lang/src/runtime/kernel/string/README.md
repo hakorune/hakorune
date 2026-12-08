@@ -85,32 +85,6 @@ It only records the current executor path under a `.hako`-owned route.
     carry search policy locally
   - VM wrapper helper names should read like wrapper-via-owner adapters, not
     like the final owner entrypoints themselves
-- `chain_policy.hako`
-  - `boundary_kind_store() -> "Store"`
-  - `post_store_use_len_observer() -> "LenObserver"`
-  - `substring_retained_form(...) -> retained-form tag`
-  - `concat_pair_route(...) -> route tag`
-  - `insert_mid_route(...) -> route tag`
-  - `concat3_route(...) -> route tag`
-  - first stage2 semantic-owner landing for concat / substring / post-store observer vocabulary
-  - current compiler-side mirror lives in `lang/c-abi/shims/hako_llvmc_ffi_string_chain_policy.inc`
-  - that mirror now owns route / retained-form / post-store observer names on the compiler side, so string placement traces no longer hardcode those `.hako` owner terms directly
 
-## Current Narrow Frontier
-
-- `search.hako` is at the v0 landing point for the current string-search pilot
-- current authoring lane is semantic boundary tightening only
-- further widening is paused until a new exact blocker appears; if none appears, stop the lane and move to inventory or the next fixed order
-
-## Examples
-
-- concat/substring/indexOf specialization policy
-- concat/substring/post-store observer route vocabulary
-- materialize/view boundary rules
-- `find_index` / `contains` / `starts_with` の control structure
-
-## Non-goals
-
-- raw memory leaf を今すぐ `.hako` へ移すこと
-- `NyashBox` / host handle に transient token を混ぜること
-- boxed helper ABI の上にそのまま low-level search を積むこと
+Compiler string-chain route, retained-form and post-store observer vocabulary
+lives in [the native lowering policy](../../../../c-abi/shims/hako_llvmc_ffi_string_chain_policy.inc).

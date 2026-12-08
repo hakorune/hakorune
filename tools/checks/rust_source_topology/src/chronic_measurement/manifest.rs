@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
+use crate::sha256::sha256_bytes;
 
 use super::error::ChronicScanErrorV1;
 
@@ -104,7 +104,7 @@ pub(crate) fn load_scope_manifest(
     files.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
     Ok(LoadedScopeV1 {
         manifest,
-        manifest_hash: format!("sha256:{:x}", Sha256::digest(bytes)),
+        manifest_hash: sha256_bytes(&bytes),
         files,
     })
 }

@@ -32,6 +32,13 @@ brand and full source target inventory separately: instance callers may have a
 static target and callee disposition without a static-solver call-site proof.
 This preservation grants no executable argument, entry, cleanup or ABI permission.
 
+For callable bodies with a lexical `Program`, the result proof reads the
+resolver's original declaration, read and rebind sites from the same traversal
+as the call inventory. At a scope exit it projects the resolver's declared
+bindings out of the reaching representation facts. Return observations and
+the remaining bindings follow the existing control flow. Lexical End and
+Fault-edge cleanup stay with the existing lifecycle owner.
+
 Canonical `SourcePathV1` is the only expression-site vocabulary. Nested call
 arguments are proved child-before-parent. Required callee argument ordinals are
 substituted through the caller's ordered facts, while non-required non-`i64`

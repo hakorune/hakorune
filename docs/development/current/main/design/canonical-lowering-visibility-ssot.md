@@ -7,7 +7,6 @@ Related:
   - CURRENT_TASK.md
   - docs/development/current/main/design/semantic-optimization-authority-ssot.md
   - docs/development/current/main/phases/phase-151x/README.md
-  - lang/src/runtime/kernel/string/chain_policy.hako
   - lang/src/runtime/collections/method_policy_box.hako
   - lang/c-abi/shims/hako_llvmc_ffi_string_chain_policy.inc
   - lang/c-abi/shims/hako_llvmc_ffi_generic_method_lowering.inc

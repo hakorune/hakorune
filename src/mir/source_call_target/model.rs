@@ -136,6 +136,7 @@ impl VerifiedStaticImportAliasViewV1<'_> {
 #[derive(Debug)]
 pub(crate) struct VerifiedSourceCallTargetCatalogV1<'catalog> {
     pub(super) declarations: &'catalog VerifiedSameModuleCallableDeclarationCatalogV1,
+    pub(super) lexical: BTreeMap<CanonicalSameModuleCallableKeyV1, crate::mir::resolved_semantics::CallableLexicalObservationV1>,
     pub(super) rows:
         BTreeMap<(CanonicalSameModuleCallableKeyV1, SourceExprSiteV1), VerifiedSourceCallTargetV1>,
 }
@@ -146,6 +147,12 @@ pub(crate) type VerifiedSourceStaticCallTargetCatalogV1<'catalog> =
     VerifiedSourceCallTargetCatalogV1<'catalog>;
 
 impl VerifiedSourceCallTargetCatalogV1<'_> {
+    pub(in crate::mir) fn lexical(&self, caller: &CanonicalSameModuleCallableKeyV1)
+        -> Option<&crate::mir::resolved_semantics::CallableLexicalObservationV1>
+    {
+        self.lexical.get(caller)
+    }
+
     /// Tests whether this catalog retains the exact declaration authority.
     ///
     /// Key equality is insufficient: equal declarations from another source

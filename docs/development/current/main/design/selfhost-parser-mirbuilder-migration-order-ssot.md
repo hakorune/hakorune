@@ -153,7 +153,6 @@ Staged migration order:
 
 Args-kept exceptions (current SSOT):
 - なし（`stageb_*` fixture の outer/payload entry は `main()` へ移行済み）。
-- `lang/src/compiler/tests/stageb_min_sample.hako` / `lang/src/compiler/tests/stageb_mini_driver.hako` は `synthetic_args` 明示注入で `args.length()/get(i)` 経路の coverage を維持する。
 - legacy entry 文字列（`"static method main"` / `"method main"`）の検出契約は `compiler_stageb.hako` 側 SSOT（`MainDetectionHelper.findLegacyMainBody`）で維持する。
 
 Legacy detection literals decision (accepted, 2026-02-08):

@@ -20,7 +20,7 @@ run_cargo_test_filter_group "k2-wide-osvm-first-row" "vm-hako subset acceptance"
   subset_accepts_externcall_hako_osvm \
   subset_accepts_boxcall_osvmcore \
   subset_rejects_boxcall_osvmcore \
-  compile_v0_emits_mir_call_extern_hako_osvm
+  subset_accepts_mir_call_extern_hako_osvm_reserve_bytes_i64
 
 echo "[k2-wide-osvm-first-row] --- substrate/vm/abi route lock ---"
 rg -F -q 'using selfhost.runtime.substrate.value_repr.current_lane_box as CurrentLaneBox' "$OSVM_CORE_FILE"

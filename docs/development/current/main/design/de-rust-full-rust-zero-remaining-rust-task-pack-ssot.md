@@ -304,7 +304,6 @@ rule:
 - target owners:
   - `lang/src/llvm_ir/boxes/aot_prep/**`
   - `lang/src/llvm_ir/boxes/normalize/**`
-  - `lang/src/llvm_ir/emit/LLVMEmitBox.hako`
   - `lang/src/llvm_ir/archive/legacy_script_builder/**`
   - `HAKO_CAPI_PURE=1` pure-pack routes
 - exact work:

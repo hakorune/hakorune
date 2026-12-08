@@ -7,7 +7,7 @@ use crate::mir::builder::{
     VerifiedSameModuleCallableDeclarationCatalogV1, VerifiedSameModuleCallableDeclarationV1,
 };
 use crate::mir::resolved_semantics::{
-    observe_method_calls_shadow_view_v0, FileCallScopeV1, FunctionSyntaxViewV1, ShadowMethodCallReceiverV0,
+    observe_callable_lexical_source_v1, FileCallScopeV1, FunctionSyntaxViewV1, ShadowMethodCallReceiverV0,
     ShadowResolveErrorV0, SourceExprSiteV1,
 };
 
@@ -83,9 +83,10 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
             return Err(WholeSourceStaticCallTargetInventoryErrorV1::ImportCatalogMismatch);
         }
 
-        let (calls, first_method_observation_unavailable) =
+        let (calls, first_method_observation_unavailable, lexical) =
             observe_all_calls(declarations, file_brands)?;
-        let targets = seal_static_targets(declarations, imports, &calls)?;
+        let mut targets = seal_static_targets(declarations, imports, &calls)?;
+        targets.lexical = lexical;
         Ok(Self {
             declarations,
             calls,
@@ -218,9 +219,11 @@ fn observe_all_calls<'catalog>(
             VerifiedWholeSourceMethodCallSiteV1<'catalog>,
         >,
         Option<WholeSourceMethodObservationUnavailableV1>,
+        BTreeMap<CanonicalSameModuleCallableKeyV1, crate::mir::resolved_semantics::CallableLexicalObservationV1>,
     ),
     WholeSourceStaticCallTargetInventoryErrorV1,
 > {
+    let mut lexical = BTreeMap::new();
     let mut calls = BTreeMap::new();
     let mut first_method_observation_unavailable = None;
     for (caller, declaration) in declarations.declarations() {
@@ -238,7 +241,7 @@ fn observe_all_calls<'catalog>(
                 .then(|| caller.owner()),
             brands,
         });
-        let observed = match observe_method_calls_shadow_view_v0(view, file_calls) {
+        let (observed, scopes) = match observe_callable_lexical_source_v1(view, file_calls) {
             Ok(observed) => observed,
             Err(cause) if is_bounded_method_observation_unavailability(&cause) => {
                 first_method_observation_unavailable.get_or_insert_with(|| {
@@ -258,6 +261,9 @@ fn observe_all_calls<'catalog>(
                 );
             }
         };
+        if let Some(scopes) = scopes {
+            lexical.insert(caller.clone(), scopes);
+        }
         for (site, observation) in observed {
             let call = VerifiedSourceMethodCallSiteV1::verify(declarations, caller, site.clone())
                 .map_err(WholeSourceStaticCallTargetInventoryErrorV1::MethodCallSite)?;
@@ -287,6 +293,7 @@ fn observe_all_calls<'catalog>(
     Ok((
         calls,
         first_method_observation_unavailable,
+        lexical,
     ))
 }
 

@@ -4,7 +4,6 @@ version = "1.0.0"
 
 [exports]
 # JSON adapter facade and common helpers
-json_adapter = "json_adapter.hako"
 common.mini_vm_scan = "common/mini_vm_scan.hako"
 common.mini_vm_binop = "common/mini_vm_binop.hako"
 common.mini_vm_compare = "common/mini_vm_compare.hako"
@@ -12,7 +11,6 @@ common.string_helpers = "common/string_helpers.hako"
 common.string_ops = "common/string_ops.hako"
 common.box_helpers = "common/box_helpers.hako"
 common.box_type_inspector = "common/box_type_inspector_box.hako"
-common.entry_point_base = "common/entry_point_base.hako"
 common.common_imports = "common/common_imports.hako"
 
 # JSON tooling
@@ -41,7 +39,6 @@ backend.ll_emit.runtime_decl_registry = "backend/ll_emit/runtime_decl_registry_b
 backend.ll_emit.static_data_registry = "backend/ll_emit/static_data_registry_box.hako"
 backend.ll_emit.generated.runtime_decl_defaults = "backend/ll_emit/generated/runtime_decl_defaults.hako"
 backend.ll_emit.generated.static_data_defaults = "backend/ll_emit/generated/static_data_defaults.hako"
-adapters.map_kv_string_to_array = "adapters/map_kv_string_to_array.hako"
 
 # MIR helpers (exported as stable module names)
 mir.schema = "mir/mir_schema_box.hako"
@@ -52,7 +49,7 @@ mir.root_hydrator = "mir/mir_root_hydrator_box.hako"
 
 [private]
 # Internal builders kept private for now
-# json/mir_builder2.hako, json/json_inst_encode_box.hako
+# json/json_inst_encode_box.hako
 
 [dependencies]
 "selfhost.vm" = "^1.0.0"

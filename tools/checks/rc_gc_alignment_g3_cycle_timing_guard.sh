@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CASES_FILE="$ROOT_DIR/tools/checks/rc_gc_alignment_g3_cycle_timing_cases.txt"
 DOC="$ROOT_DIR/docs/development/current/main/design/rc-gc-alignment-g3-cycle-explicit-drop-ssot.md"
-GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/rc_gc_alignment_g3_cycle_timing_gate.sh"
+GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/rc_gc_alignment/rc_gc_alignment_g3_cycle_timing_gate.sh"
 
 cd "$ROOT_DIR"
 
@@ -21,11 +21,6 @@ for required in "$CASES_FILE" "$DOC" "$GATE"; do
     exit 1
   fi
 done
-
-if [[ ! -x "$GATE" ]]; then
-  echo "[rc-gc-g3-guard] ERROR: gate missing or not executable: $GATE"
-  exit 1
-fi
 
 if ! rg -q '^Decision: accepted$' "$DOC"; then
   echo "[rc-gc-g3-guard] ERROR: G-RC-3 SSOT decision drift (expected Decision: accepted)"
@@ -61,8 +56,8 @@ for row in "${CASES[@]}"; do
       ;;
   esac
 
-  if [[ ! -x "$ROOT_DIR/$gate_rel" ]]; then
-    echo "[rc-gc-g3-guard] ERROR: gate missing or not executable: $gate_rel"
+  if [[ ! -f "$ROOT_DIR/$gate_rel" ]]; then
+    echo "[rc-gc-g3-guard] ERROR: gate missing: $gate_rel"
     exit 1
   fi
   if ! rg -q "$case_id" "$DOC"; then

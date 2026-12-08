@@ -6,7 +6,6 @@ Updated: 2026-02-13
 Related:
 - src/runner/mir_json_v0.rs
 - src/runner/modes/vm_hako.rs
-- lang/src/vm/boxes/mir_vm_s0.hako
 - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_array_get_parity_vm.sh
 - tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_array_set_parity_vm.sh
 ---

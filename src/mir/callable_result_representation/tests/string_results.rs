@@ -293,7 +293,8 @@ fn string_result_cannot_swallow_incompatible_call_row() {
     );
     // Reusing this exact site with a different caller requirement is a
     // structural ledger error, independent of its enclosing String result.
-    context.publish_binding("x", I64ExpressionFactV1::Exact([1].into()).into());
+    let binding = super::super::expression_environment::ResultBindingV1::Name("x".into());
+    context.publish_binding(binding, I64ExpressionFactV1::Exact([1].into()).into(), None);
     assert!(matches!(
         context.prove_expression(expression, &path),
         Err(CallableResultCatalogErrorV1::DuplicateCallResultSite { .. })

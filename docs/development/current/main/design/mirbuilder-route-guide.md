@@ -13,6 +13,8 @@ commit beeb34e635 のソースを読んで作成した。掃除 1 と CU-1 で�
 4. その中で先に `b/raw_expression_dispatch/statement_surface.rs:255 try_build_with_port_v1`(If/Loop/Assignment/CompoundAssignment/Return/Local…)を試し、残りを `mod.rs:179-` の式 match(Literal/BinaryOp/MethodCall/FunctionCall/FieldAccess/New…)へ。match の末尾 `mod.rs:615` は `unsupported_raw_ast_node_error_v1`。`Break`/`Continue` の arm はどこにも無い。`Lambda` は `mod.rs:354` で `legacy_lambda_surface_retired_v1`(`mod.rs:22`)のエラーを返す。
 5. 台帳の種類と構文による選択は `b/raw_invocation_source_transport/source_node.rs:33` の一箇所。早い文位置は Local・Nowait・Outbox。Return・束縛再代入・Map・変数は式位置で、通常の文の span 設定と式の観測が済んでから選ぶ。
 
+callable batch の発行は `m/callable_semantic_batch/issuer.rs::issue_resolved_callable_semantic_batch_with_policy_and_main_v1` で全宣言と元の形式引数を照合し、各 source 投影を封印する。Lower は `m/callable_semantic_batch/model.rs::lowering_input_for_row` で対象行の宣言を借りる。完成 MIR の独立検証は `m/verification::MirVerifier` が行う。単一・一括の lowering 入力を読むたびに全 callable の構文 loan を再構築する経路を外した。
+
 完成 MIR の Invoke 診断は `m/verification/invoke.rs::check_module_with_source` が関数内を block 番号・命令順に照合して並べる。scalar source coverage の不一致箇所も `m/compiler/normal_default_pipeline/published_backend_view/physical_program_scalar.rs::validate_selected_scalar_operations` が最小の block 番号から選ぶ。
 
 local prefix の原本は `m/normal_callable_semantic_package/ordinary_new_local_commit/root_validation.rs::validate_owner_body` が完成した関数で照合し、exit 側は source 順と実際の座標を確かめる。Lowering は既存の prefix に発行し、独立の Finalized は実際の経路を検証する。

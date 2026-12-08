@@ -2,6 +2,7 @@ pub mod chronic_measurement;
 mod extract;
 mod model;
 pub mod project;
+mod sha256;
 
 pub use chronic_measurement::{
     observation_receipt_json, project_observation_receipt, scan_scope_manifest,

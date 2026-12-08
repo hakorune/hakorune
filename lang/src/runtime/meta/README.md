@@ -59,18 +59,6 @@ Rule:
 - `291x-300` closes the current root cleanup with `CoreMethodContractBox` as
   the only live semantic contract owner here.
 
-## Active Support Exports
-
-- `support/json_shape_parser.hako`
-  - `JsonShapeToMap.parse(json)` and helper functions.
-  - owner-audited by `291x-298`.
-  - quarantined under `support/` by `291x-299`.
-  - active support / JoinIR fixture utility, not a compiler semantic contract
-    table.
-  - `JsonShapeToMap._read_value_from_pair/1` is referenced by JoinIR bridge
-    dispatch and frontend tests.
-  - delete only after the bridge/frontend caller count reaches zero.
-
 ## Retired Modules
 
 - `mir_call_route_policy_box.hako`
