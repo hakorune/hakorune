@@ -46989,14 +46989,6 @@
       "coverage_exe": false
     },
     {
-      "path": "lang/src/llvm_ir/LAYER_GUARD.hako",
-      "sha256": "7fce0ec6eefcd557fc6560f2e926eba1525a5065a0c23a4b0bd19daaf3b9b5ce",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
       "path": "lang/src/llvm_ir/archive/legacy_script_builder/builder.hako",
       "sha256": "9e09f355ac133341207fbcb5d74eb24388a8dc4c2d12bc3f13bb127175a5239d",
       "groups": [
