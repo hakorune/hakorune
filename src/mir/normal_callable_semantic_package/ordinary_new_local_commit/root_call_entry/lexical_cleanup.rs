@@ -168,3 +168,82 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[test]
+fn finalized_local_replacement_requires_the_displaced_end_after_placement() {
+    let (completed, ledger) =
+        crate::mir::builder::lexical_call_projection_document_completion_fixture(
+            "box Cell { slot: i64
+                birth(n: i64) { me.slot = n }
+                get(): i64 { return me.slot }
+            }
+            static box Main { main() {
+                local other = new Cell(19)
+                local c
+                c = new Cell(7)
+                c = new Cell(11)
+                local n = c.get()
+                print(\"value=\" + n)
+                return 0
+            } }",
+        );
+    let (key, module, same, keys, cohort) =
+        completed.document_preflight_parts_for_test(true).unwrap();
+    assert!(Rc::ptr_eq(&same, &ledger));
+    ledger
+        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .unwrap();
+    let (owner, placement, other) = {
+        let commits = ledger.local_commits.borrow();
+        let replacement = commits.iter().find_map(|(site, row)| {
+            let row = row.ordinary()?;
+            row.home_prefix.as_ref().ok()?.replacement()?.previous.as_ref()?;
+            Some((site.owner(), row.replacement_placement.clone().unwrap()))
+        }).expect("the replacement has an old Home and a committed placement");
+        let other = commits.iter().find_map(|(site, row)| {
+            matches!(site.site().node().segments(), [
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Body(0),
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(0),
+            ]).then(|| row.local()).flatten()
+        }).expect("a different live binding");
+        (replacement.0, replacement.1, other)
+    };
+    let old_end = ledger.lexical_cleanup.borrow()[&owner][0].normal_origins[0].clone();
+    ledger.with_finished_projection(owner, |symbol, projection| {
+        let function = module.get_function(symbol).unwrap();
+        ledger.validate_lexical_body_cleanup(owner, function, Some(projection))?;
+        let (end_id, expected_end) = projection.required_effect_binding(function, &old_end)?;
+        let (install_id, install) = projection.relation_binding(function, &placement)?
+            .expect("the installed new value is live");
+        let MirInstruction::Invoke { normal_landing, .. } = expected_end else {
+            panic!("object End");
+        };
+        for mutation in ["end-before-placement", "wrong-binding", "missing-end"] {
+            let mut changed = function.clone();
+            match mutation {
+                "end-before-placement" => {
+                    let instructions = &mut changed.blocks.get_mut(&install_id).unwrap().instructions;
+                    let index = instructions.iter().position(|row| *row == install).unwrap();
+                    let install = instructions.remove(index);
+                    changed.blocks.get_mut(&normal_landing).unwrap().instructions.insert(0, install);
+                }
+                "wrong-binding" => {
+                    let terminator = changed.blocks.get_mut(&end_id).unwrap().terminator.as_mut().unwrap();
+                    let MirInstruction::Invoke { operation, .. } = terminator else { panic!("object End") };
+                    operation.rewrite_values(|value| *value = other);
+                }
+                "missing-end" => {
+                    changed.blocks.get_mut(&end_id).unwrap().terminator = Some(
+                        MirInstruction::Jump { target: normal_landing, edge_args: None },
+                    );
+                }
+                _ => unreachable!(),
+            }
+            let error = ledger.validate_lexical_body_cleanup(owner, &changed, Some(projection)).unwrap_err();
+            assert!(error.contains("freeze:contract"), "{mutation}: {error}");
+            eprintln!("AS1_MUTATION\t{mutation}\t{error}");
+        }
+        Ok(())
+    }).unwrap();
+}

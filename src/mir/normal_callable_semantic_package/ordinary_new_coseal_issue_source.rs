@@ -28,7 +28,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use pr
 /// This produces passive class/constructor identity only; prefix availability,
 /// borrowing and lifecycle permission remain the subsequent walk's responsibility.
 pub(super) fn collect_local_candidates_v1(
-    _batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
 ) -> Result<Vec<OrdinaryNewCandidate>, OrdinaryNewCoSealIssueV1> {
@@ -108,7 +107,7 @@ pub(super) fn prepare_local_candidates_by_slot_v1(
             }
             let candidates = batch
                 .with_lowering_input(slot, |input| {
-                    collect_local_candidates_v1(batch, instance_constructors, input)
+                    collect_local_candidates_v1(instance_constructors, input)
                 })
                 .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)
                 .and_then(|rows| rows);
