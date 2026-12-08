@@ -12,7 +12,7 @@ Related:
   - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
   - docs/reference/language/types.md
   - docs/reference/runtime/substrate-capabilities.md
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
   - docs/development/current/main/investigations/mimalloc-hako-port-capability-gap-inventory-investigation-2026-06-08.md
   - docs/development/current/main/investigations/mimalloc-hako-port-capability-gap-inventory-task-ledger-2026-06-08.md
 ---

@@ -16,9 +16,8 @@ Related:
 
 ## Naming Policy
 
-Preferred names for new exact-slot work use the `hako.*` / `hakorune.*`
-namespace family. Existing `nyash.*` exports remain legacy aliases until the
-runtime migration is complete.
+The exact-slot C ABI uses the `nyash.object.exact_slot_*` family. The
+`hako.object.exact_slot_*` names already published remain aliases.
 
 ## Decision
 
@@ -32,12 +31,12 @@ compat / public object route:
   name lookup, object compatibility, debug/reflection, materialization fallback
 
 exact slot route:
-  hako.object.exact_slot_get_i64_hii
-  hako.object.exact_slot_set_i64_hii
-  hako.object.exact_slot_get_u64_hii
-  hako.object.exact_slot_set_u64_hiu
-  hako.object.exact_slot_get_handle_hii
-  hako.object.exact_slot_set_handle_hii
+  nyash.object.exact_slot_get_i64_hii
+  nyash.object.exact_slot_set_i64_hii
+  nyash.object.exact_slot_get_u64_hii
+  nyash.object.exact_slot_set_u64_hiu
+  nyash.object.exact_slot_get_handle_hii
+  nyash.object.exact_slot_set_handle_hii
   no name lookup, no compat rediscovery, no silent fallback after selection
 
 final NativeDirect route:
@@ -87,29 +86,29 @@ MIR / RouteDecision route names:
   hako.typed_object.slot_store_handle
 
 C ABI symbol names:
-  hako.object.exact_slot_get_i64_hii
-  hako.object.exact_slot_set_i64_hii
-  hako.object.exact_slot_get_u64_hii
-  hako.object.exact_slot_set_u64_hiu
-  hako.object.exact_slot_get_handle_hii
-  hako.object.exact_slot_set_handle_hii
-
-Legacy alias names:
   nyash.object.exact_slot_get_i64_hii
   nyash.object.exact_slot_set_i64_hii
   nyash.object.exact_slot_get_u64_hii
   nyash.object.exact_slot_set_u64_hiu
   nyash.object.exact_slot_get_handle_hii
   nyash.object.exact_slot_set_handle_hii
+
+Compatibility aliases:
+  hako.object.exact_slot_get_i64_hii
+  hako.object.exact_slot_set_i64_hii
+  hako.object.exact_slot_get_u64_hii
+  hako.object.exact_slot_set_u64_hiu
+  hako.object.exact_slot_get_handle_hii
+  hako.object.exact_slot_set_handle_hii
 ```
 
 Do not make compact call-shape suffixes such as `hii` the semantic SSOT. They
 are ABI artifacts. The semantic SSOT is the route decision plus value class.
 
-`hako.object.exact_slot_get_handle_hii` means the field storage / return class
+`nyash.object.exact_slot_get_handle_hii` means the field storage / return class
 is a handle. It is not the right primary route for an i64 field benchmark.
 i64 field access must use `hako.typed_object.slot_load_i64` and, while
-helper-backed, the `hako.object.exact_slot_get_i64_hii` ABI row.
+helper-backed, the `nyash.object.exact_slot_get_i64_hii` ABI row.
 
 ## Route Decision Contract
 
@@ -143,7 +142,7 @@ TYPEDOBJ-ABI-002 uses one semantic route with an explicit lowering form:
 {
   "selected_route": "hako.typed_object.slot_load_i64",
   "lowering_form": "exact_helper_bridge",
-  "bridge_symbol": "hako.object.exact_slot_get_i64_hii",
+  "bridge_symbol": "nyash.object.exact_slot_get_i64_hii",
   "native_direct_ready": false
 }
 ```
@@ -227,21 +226,9 @@ During transition, existing helpers may keep compatibility-shaped return values
 for legacy callers. The planner/verifier must ensure selected exact routes do
 not rely on those values as semantic fallback.
 
-Legacy `nyash.object.*` exact-slot exports remain migration aliases only and
-must not become the preferred naming in new docs or routes.
-
-Implementation migration may choose one of these two forms:
-
-```text
-preferred:
-  add hako.object.exact_slot_get_i64_hii as the preferred export
-  keep nyash.object.exact_slot_get_i64_hii as a legacy alias
-
-minimal bridge:
-  call the existing nyash.object.exact_slot_get_i64_hii export
-  report migration_alias_used=1
-  keep RouteDecision selected_route=hako.typed_object.slot_load_i64
-```
+New routes and bridge calls use the canonical `nyash.object.exact_slot_*`
+exports. Existing `hako.object.exact_slot_*` exports remain compatibility
+aliases that call the corresponding canonical implementation.
 
 Both forms must keep the semantic route in the `hako.*` namespace.
 
@@ -277,7 +264,7 @@ lease_barrier_policy_required=1
 
 Do not reopen broad `field_get_hii` helper optimization once the owner is the
 exact ABI boundary. The next keeper must either move the benchmark route to
-`hako.object.exact_slot_get_i64_hii` or move the selected route to inline
+`nyash.object.exact_slot_get_i64_hii` or move the selected route to inline
 direct load/store.
 
 ## Report / Check Fields
@@ -289,7 +276,7 @@ typed_object_exact_slot_get_i64_count
 typed_object_exact_slot_set_i64_count
 typed_object_exact_helper_call_count
 typed_object_exact_lowering_form=exact_helper_bridge|native_direct|none
-typed_object_exact_bridge_symbol=hako.object.exact_slot_get_i64_hii|none
+typed_object_exact_bridge_symbol=nyash.object.exact_slot_get_i64_hii|none
 typed_object_migration_alias_used=0|1
 typed_object_inline_slot_load_count
 typed_object_inline_slot_store_count
@@ -330,7 +317,7 @@ TYPEDOBJ-ABI-001:
 TYPEDOBJ-ABI-002:
   Route i64 typed field benchmark through selected
   hako.typed_object.slot_load_i64 and helper-backed
-  hako.object.exact_slot_get_i64_hii.
+  nyash.object.exact_slot_get_i64_hii.
   Keep field_get_hii as compat/legacy.
   Keep lowering_form=exact_helper_bridge.
   Do not open NativeDirect.

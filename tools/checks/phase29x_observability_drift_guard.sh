@@ -70,10 +70,6 @@ if ! rg -q 'phase29x_observability_categories.txt' "$SUMMARY_SMOKE"; then
   echo "[observability-drift-guard] ERROR: summary smoke missing category inventory binding"
   exit 1
 fi
-if ! rg -q 'phase29x_rc_phase2_queue_lock_vm.sh' "$GATE"; then
-  echo "[observability-drift-guard] ERROR: gate missing X60 precondition step"
-  exit 1
-fi
 for smoke in \
   phase29x_observability_temps_vm.sh \
   phase29x_observability_heap_fields_vm.sh \

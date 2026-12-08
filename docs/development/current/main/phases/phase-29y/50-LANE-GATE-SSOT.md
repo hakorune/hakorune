@@ -52,8 +52,7 @@ Full profile:
 
 Core contracts gate（fixed order）:
 1. `tools/smokes/v2/profiles/integration/apps/phase29y_handle_abi_borrowed_owned_vm.sh`
-2. `tools/smokes/v2/profiles/integration/apps/phase29y_rc_insertion_entry_vm.sh`
-3. `tools/smokes/v2/profiles/integration/apps/phase29y_observability_summary_vm.sh`
+2. `tools/smokes/v2/profiles/integration/apps/phase29y_observability_summary_vm.sh`
 
 ## 2. Contract
 
@@ -73,8 +72,7 @@ Core contracts gate（fixed order）:
 14. optional GC lane は full profile でのみ実行し、quick profile の日常運用から分離する。
 15. `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1` のときだけ quick profile 末尾で
     `phase29x_derust_done_matrix_vm.sh` を追加実行する（既定は OFF）。
-16. RC insertion overwrite gate（`phase29y_rc_insertion_overwrite_release_vm.sh`）は lane gate の必須stepに含めない。
-17. failure は先頭の失敗stepで fail-fast し、後段を実行しない。
+16. failure は先頭の失敗stepで fail-fast し、後段を実行しない。
 
 ## 3. Integration gate
 

@@ -391,9 +391,6 @@ There is no canonical `.hako` ordinary Box method parser/issuer today.
 FuncScannerBox / StageBRuneBox:
   mode-B compatibility rescan; never authority
 
-tools/hako_parser:
-  tool-only name-sorted scanner; never authority
-
 ParserDeclarationBox:
   narrow declaration evidence; semantic_publication_allowed=false
 

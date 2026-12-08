@@ -621,9 +621,10 @@ Run the light baseline before and after every foundation row:
 ```bash
 cargo test -q fastmem --lib
 bash tools/smokes/v2/profiles/integration/parser/fastmem_parser_parity_smoke.sh
-bash tools/hako_check/fastmem_capability_inventory_smoke.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```
+
+The historical baseline also ran the standalone capability inventory smoke, retired in DZ-5.
 
 Current audited baseline before `FASTMEM-BASELINE0`:
 

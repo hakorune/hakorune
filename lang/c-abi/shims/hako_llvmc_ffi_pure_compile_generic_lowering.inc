@@ -304,12 +304,11 @@
             if (!op || strcmp(op, "field_set") != 0) continue;
             box_reg = read_int(ins, "box");
             field = read_str(ins, "field");
-            if (generic_pure_read_typed_object_field_slot(
-                    box_reg,
-                    field,
-                    &field_slot) &&
-                (typed_object_storage_is_unsigned_exact(field_slot.storage) ||
-                 typed_object_storage_is_signed_exact(field_slot.storage))) {
+            struct TypedObjectFieldRoute route;
+            if (generic_pure_read_typed_object_field_slot(box_reg, field, &field_slot) &&
+                read_typed_object_field_route(
+                    bid, ii, field_slot.typed_plan_index, field, field_slot.slot,
+                    field_slot.storage, 1, &route) && route.checked) {
               last_exact_status_ii = ii;
             }
           }

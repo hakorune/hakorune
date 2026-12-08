@@ -37,7 +37,7 @@ pub(crate) use model::{
     GenericMethodRouteSurface,
 };
 use origin_inference::{infer_typed_object_field_handle_origins, typed_object_value_box_name};
-use write_routes::{match_generic_delete_route, match_generic_push_route, match_generic_set_route};
+use write_routes::{match_generic_push_route, match_generic_set_route};
 
 #[cfg(test)]
 pub(crate) mod test_support;

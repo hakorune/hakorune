@@ -4,8 +4,7 @@ Date: 2026-06-07
 Scope: MIM-PORT-FMEM-109.
 Related:
   - docs/development/current/main/phases/phase-296x/296x-607-MIM-PORT-FMEM-108-PAGEMAPRELEASE-POINTER-LOOKUP-PREFLIGHT-SELECTION.md
-  - tools/hako_check/fastmem_source_syntax_smoke.sh
-  - tools/hako_check/fastmem_check_smoke.sh
+  - tools/mir_tools/fastmem_source_syntax_smoke.sh
 ---
 
 # 296x-608 MIM-PORT-FMEM-109 Source-Syntax Smoke Manifest Runner
@@ -59,8 +58,8 @@ runner:
 
 ```text
 seed manifest runner landed:
-  tools/hako_check/fastmem_source_manifest_runner.py
-  tools/hako_check/fastmem_source_syntax_smoke.sh now calls it for the landed
+  tools/mir_tools/fastmem_source_manifest_runner.py
+  tools/mir_tools/fastmem_source_syntax_smoke.sh now calls it for the landed
   same/remote free publish body seed fixture
   legacy shell assertions stay in place
 ```
@@ -187,7 +186,6 @@ do not move fastmem_check_smoke.sh in the first cleanup row
 ## Verification
 
 ```bash
-bash tools/hako_check/fastmem_check_smoke.sh
-bash tools/hako_check/fastmem_source_syntax_smoke.sh
+bash tools/mir_tools/fastmem_source_syntax_smoke.sh
 bash tools/checks/current_state_pointer_guard.sh
 ```

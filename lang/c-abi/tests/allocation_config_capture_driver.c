@@ -30,7 +30,6 @@ int main(int argc, char** argv) {
   /* Reverse every observed predicate after capture. */
   setenv("HAKO_ARRAY_SLOT_STORE", (config.runtime_flags & 2) ? "" : "direct_array_i64_exact", 1);
   setenv("HAKO_TYPED_OBJECT_STORE", (config.runtime_flags & 1) ? "single_thread_exact" : "direct_slot_exact", 1);
-  setenv("HAKO_TYPED_OBJECT_EXACT_SLOT_HELPER", config.exact_slot_helper ? "0" : "1", 1);
   char* error = NULL;
   yyjson_doc* doc = hako_json_v1_read_owned_file(argv[1], &error);
   assert(doc);
@@ -40,6 +39,6 @@ int main(int argc, char** argv) {
   hako_llvmc_invocation_destroy(&invocation);
   if (error) fprintf(stderr, "%s\n", error);
   free(error);
-  printf("%d %d %d\n", rc, config.runtime_flags, config.exact_slot_helper);
+  printf("%d %d\n", rc, config.runtime_flags);
   return rc != 0;
 }

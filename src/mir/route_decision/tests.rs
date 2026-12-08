@@ -2,8 +2,7 @@ use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::direct_array_access_plan::refresh_function_direct_array_access_plans;
 use crate::mir::function::{
-    DirectStateFieldPlan, DirectStatePlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
-    TypedObjectPlan,
+    TypedObjectFieldPlan, TypedObjectFieldStorage, TypedObjectPlan, UserBoxFieldDecl,
 };
 use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::{
@@ -85,32 +84,6 @@ fn typed_object_route_plan() -> TypedObjectPlan {
                 declared_type_name: Some("handle".to_string()),
                 storage: TypedObjectFieldStorage::Handle,
                 is_weak: false,
-            },
-        ],
-    }
-}
-
-fn direct_state_ready_plan() -> DirectStatePlan {
-    DirectStatePlan {
-        box_name: "Page".to_string(),
-        state_repr: "direct_v0".to_string(),
-        field_decl_authority: true,
-        selected_field_count: 2,
-        unsupported_field_count: 0,
-        materialization_boundary_known: true,
-        positive_net_expected: true,
-        fields: vec![
-            DirectStateFieldPlan {
-                name: "capacity".to_string(),
-                slot: 0,
-                declared_type_name: Some("usize".to_string()),
-                storage: TypedObjectFieldStorage::USize,
-            },
-            DirectStateFieldPlan {
-                name: "used".to_string(),
-                slot: 1,
-                declared_type_name: Some("i64".to_string()),
-                storage: TypedObjectFieldStorage::I64,
             },
         ],
     }
@@ -220,7 +193,7 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
     );
     assert_eq!(
         get_decision.selected_bridge_symbol,
-        Some("hako.object.exact_slot_get_u64_hii")
+        Some("nyash.object.exact_slot_get_u64_hii")
     );
     assert_eq!(get_decision.selected_slot, Some(0));
     assert_eq!(get_decision.selected_storage, Some("u64"));
@@ -246,17 +219,36 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
     );
     assert_eq!(
         set_decision.selected_bridge_symbol,
-        Some("hako.object.exact_slot_set_i64_hii")
+        Some("nyash.object.exact_slot_set_i64_hii")
     );
     assert_eq!(set_decision.selected_slot, Some(1));
     assert_eq!(set_decision.selected_storage, Some("i64"));
     assert_eq!(set_decision.field_id.as_deref(), Some("used"));
     assert_eq!(set_decision.receiver_box_name.as_deref(), Some("Page"));
     assert_eq!(set_decision.fallback_policy, "fail_fast");
+
+    let fields = &mut module.metadata.typed_object_plans[0].fields;
+    fields[0].storage = TypedObjectFieldStorage::U16;
+    fields[1].storage = TypedObjectFieldStorage::I32;
+    refresh_module_typed_object_exact_slot_route_decisions(&mut module);
+    let decisions = &module.functions["main"].metadata.route_decisions;
+    assert_eq!(decisions.len(), 2);
+    assert_eq!(decisions[0].selected_storage, Some("u16"));
+    assert_eq!(
+        decisions[0].selected_bridge_symbol,
+        Some("nyash.object.field_get_u64_hii")
+    );
+    assert_eq!(decisions[0].selected_slot, Some(0));
+    assert_eq!(decisions[1].selected_storage, Some("i32"));
+    assert_eq!(
+        decisions[1].selected_bridge_symbol,
+        Some("nyash.object.field_set_i64_hii")
+    );
+    assert_eq!(decisions[1].selected_slot, Some(1));
 }
 
 #[test]
-fn route_decision_reports_typed_object_exact_slot_native_direct_when_direct_state_is_ready() {
+fn route_decision_reports_typed_object_exact_slot_native_direct_when_integer_layout_is_ready() {
     let mut function = MirFunction::new(
         FunctionSignature {
             name: "main".to_string(),
@@ -286,10 +278,17 @@ fn route_decision_reports_typed_object_exact_slot_native_direct_when_direct_stat
         .metadata
         .typed_object_plans
         .push(typed_object_route_plan());
-    module
-        .metadata
-        .direct_state_plans
-        .push(direct_state_ready_plan());
+    module.metadata.user_box_field_decls.insert(
+        "Page".to_string(),
+        [("capacity", "usize"), ("used", "i64")]
+            .into_iter()
+            .map(|(name, type_name)| UserBoxFieldDecl {
+                name: name.to_string(),
+                declared_type_name: Some(type_name.to_string()),
+                is_weak: false,
+            })
+            .collect(),
+    );
     module.add_function(function);
 
     refresh_module_typed_object_exact_slot_route_decisions(&mut module);
@@ -304,7 +303,10 @@ fn route_decision_reports_typed_object_exact_slot_native_direct_when_direct_stat
     assert_eq!(decision.preferred_route, "hako.typed_object.slot_load_u64");
     assert_eq!(decision.selected_route, "hako.typed_object.slot_load_u64");
     assert_eq!(decision.selected_lowering_form, Some("native_direct"));
-    assert_eq!(decision.selected_bridge_symbol, None);
+    assert_eq!(
+        decision.selected_bridge_symbol,
+        Some("nyash.object.exact_slot_get_u64_hii")
+    );
     assert_eq!(decision.selected_slot, Some(0));
     assert_eq!(decision.selected_storage, Some("u64"));
     assert_eq!(decision.field_id.as_deref(), Some("capacity"));
@@ -314,6 +316,20 @@ fn route_decision_reports_typed_object_exact_slot_native_direct_when_direct_stat
         .proof_ids
         .iter()
         .any(|proof| *proof == "native_direct_ready"));
+
+    module
+        .metadata
+        .user_box_field_decls
+        .get_mut("Page")
+        .unwrap()
+        .push(UserBoxFieldDecl {
+            name: "next".to_string(),
+            declared_type_name: Some("Handle".to_string()),
+            is_weak: false,
+        });
+    refresh_module_typed_object_exact_slot_route_decisions(&mut module);
+    let decision = &module.functions["main"].metadata.route_decisions[0];
+    assert_eq!(decision.selected_lowering_form, Some("exact_helper_bridge"));
 }
 
 #[test]

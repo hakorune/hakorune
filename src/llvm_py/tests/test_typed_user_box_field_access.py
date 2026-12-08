@@ -14,7 +14,6 @@ from instructions.field_access import lower_field_get, lower_field_set
 from instructions.newbox import lower_newbox
 from builders.entry import ensure_ny_main
 from instructions.field_access_helpers_typed import (
-    _selected_typed_object_exact_slot_native_direct_route_decision,
     _selected_typed_object_exact_slot_route_decision,
 )
 from type_facts import make_box_handle_fact

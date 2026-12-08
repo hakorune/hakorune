@@ -55,7 +55,6 @@ def run_one(tmp_dir: Path, sample_idx: int) -> dict[str, str]:
     env = os.environ.copy()
     env["HAKO_TYPED_OBJECT_STORE"] = "single_thread_exact"
     env["HAKO_ARRAY_SLOT_STORE"] = "single_thread_exact"
-    env["HAKO_TYPED_OBJECT_EXACT_SLOT_HELPER"] = "1"
     subprocess.run(
         [
             "bash",

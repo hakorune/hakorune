@@ -347,7 +347,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         && row.owner() == input.owner() && row.site() == site)
                     .ok_or_else(|| BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()))?;
                 let first_observation = observations.len();
-                let source_only = caller.is_none() || omitted_static_callers.contains_key(&input.owner());
+                let omitted = omitted_static_callers.contains_key(&input.owner());
+                let source_only = caller.is_none() || omitted;
                 static_seen.insert(owned.clone());
                 let mut source_static_observation = None;
                 if let (Some(context), Some(caller)) = (static_context, caller) {
@@ -599,6 +600,10 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             (argument.ordinal(), argument.site().clone(), formal.binding)
                         })
                         .collect();
+                    // Source identity and its type refusals belong to the complete
+                    // scan. Only the entry-actual obligation follows physical
+                    // selection of the caller.
+                    let scope = if omitted { inventory::IncomingObservationScopeV1::OmittedCaller } else { scope };
                     observations.push(inventory::IncomingObservationV1::new(scope,
                         Some(*callee),
                         Ok(BorrowedIncomingCallDraftV1 {

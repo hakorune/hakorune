@@ -95,7 +95,7 @@ direct_exact_pair:
 
 ```bash
 bash tools/checks/current_state_pointer_guard.sh
-bash tools/hako_check.sh perf-surface --target benchmarks/bench_kilo_micro_userbox_counter_step_chain.hako --contract-version v1
+bash tools/mir_tools.sh perf-surface --target benchmarks/bench_kilo_micro_userbox_counter_step_chain.hako --contract-version v1
 python3 tools/mir_check/method_shape_report.py --mir-json <mir-json> --method Counter.step_chain/0
 bash tools/perf/bench_micro_c_vs_aot_stat.sh kilo_micro_userbox_counter_step_chain 1 5
 ```

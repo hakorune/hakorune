@@ -10,7 +10,7 @@ Scope: M11c-soft-leaf best-effort same-module MIR inline for advisory Hint(inlin
 
 ## Decision
 
-`M11c-soft-leaf` is live for narrow best-effort MIR inline.
+`M11c-soft-leaf` is retired. The descriptions below record the former transform.
 
 Accepted shape:
 

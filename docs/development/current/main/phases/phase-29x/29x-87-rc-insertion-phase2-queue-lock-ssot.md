@@ -1,4 +1,6 @@
 ---
+
+Status: Historical. The optional insertion pass and its replay gate were retired in DZ-3. Ownership SSA checks published responsibilities.
 Status: Active
 Decision: accepted
 Date: 2026-02-13

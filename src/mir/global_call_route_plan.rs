@@ -32,7 +32,6 @@ mod pattern_util_local_value_probe_body;
 mod program_json_emit_body;
 mod same_module_static_helper_contract;
 mod shape_blocker;
-mod static_string_array_body;
 mod string_return_profile;
 mod type_label;
 mod value_type_publish;
@@ -65,7 +64,6 @@ use program_json_emit_body::is_program_json_emit_body_function;
 use same_module_static_helper_contract::{
     infer_same_module_static_helper_return_contract, same_module_static_helper_contract_allowed,
 };
-use static_string_array_body::is_static_string_array_body_function;
 use string_return_profile::GenericStringReturnProfileCache;
 use value_type_publish::{
     propagate_global_call_box_value_types, publish_global_call_route_param_value_types,
@@ -234,12 +232,6 @@ fn classify_global_call_target_shape(
     if is_jsonfrag_instruction_array_normalizer_body_function(function) {
         return GlobalCallTargetClassification::direct(
             GlobalCallTargetShape::GenericPureStringBody,
-        );
-    }
-    if is_static_string_array_body_function(function) {
-        return GlobalCallTargetClassification::direct_contract(
-            GlobalCallProof::StaticStringArray,
-            GlobalCallReturnContract::ArrayHandle,
         );
     }
     if is_mir_schema_map_constructor_body_candidate(function, targets) {

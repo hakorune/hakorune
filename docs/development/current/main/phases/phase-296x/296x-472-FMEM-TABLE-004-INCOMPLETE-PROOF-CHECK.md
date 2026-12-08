@@ -4,9 +4,9 @@ Date: 2026-06-06
 Scope: FMEM-TABLE-004 report/check rejection for incomplete FastMemory table access proofs.
 Related:
   - docs/development/current/main/phases/phase-296x/296x-471-FMEM-TABLE-003B-OVERFLOW-PROOF.md
-  - tools/hako_check/fastmem_check.py
-  - tools/hako_check/fastmem_capability_inventory_common.py
-  - tools/hako_check/tests/fastmem_capability_inventory/bad_table_access_proof_inventory.kv
+  - tools/mir_tools/fastmem_check.py
+  - tools/mir_tools/fastmem_capability_inventory_common.py
+  - tools/mir_tools/tests/fastmem_capability_inventory/bad_table_access_proof_inventory.kv
 ---
 
 # 296x-472 FMEM-TABLE-004 Incomplete Proof Check
@@ -48,16 +48,16 @@ open product activation, hook install, global allocator, or winner claim
 
 ```bash
 python3 -m py_compile \
-  tools/hako_check/replacement_front_report.py \
-  tools/hako_check/fastmem_capability_inventory_common.py \
-  tools/hako_check/fastmem_capability_inventory_impl.py \
-  tools/hako_check/fastmem_check.py
+  tools/mir_tools/replacement_front_report.py \
+  tools/mir_tools/fastmem_capability_inventory_common.py \
+  tools/mir_tools/fastmem_capability_inventory_impl.py \
+  tools/mir_tools/fastmem_check.py
 
-bash tools/hako_check/fastmem_check_smoke.sh
-bash tools/hako_check/fastmem_capability_inventory_smoke.sh
 bash tools/checks/current_state_pointer_guard.sh
 git diff --check
 ```
+
+The original acceptance run also used the standalone FastMemory check and capability inventory smokes, retired in DZ-5.
 
 ## Next
 

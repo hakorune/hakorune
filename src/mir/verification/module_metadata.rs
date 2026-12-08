@@ -1,6 +1,8 @@
 use std::collections::BTreeSet;
 
+use crate::mir::declared_type_storage::storage_for_declared_type;
 use crate::mir::function::{StaticDataPlan, TypedObjectPlan};
+use crate::mir::record_layout_plan::RECORD_LAYOUT_KIND_VALUE_AGGREGATE_V0;
 use crate::mir::typed_object_plan::TYPED_OBJECT_LAYOUT_KIND_RUNTIME_SLOT_OBJECT_V0;
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{MirInstruction, MirModule};
@@ -10,6 +12,7 @@ pub(super) fn check_module_metadata_invariants(
 ) -> Result<(), Vec<VerificationError>> {
     let mut errors = Vec::new();
     check_typed_object_plans(module, &mut errors);
+    check_record_layout_plans(module, &mut errors);
     check_static_data_plans(module, &mut errors);
     check_static_data_loads(module, &mut errors);
 
@@ -17,6 +20,53 @@ pub(super) fn check_module_metadata_invariants(
         Ok(())
     } else {
         Err(errors)
+    }
+}
+
+fn check_record_layout_plans(module: &MirModule, errors: &mut Vec<VerificationError>) {
+    let mut layouts = BTreeSet::new();
+    let mut ids = BTreeSet::new();
+    for plan in &module.metadata.record_layout_plans {
+        let name = &plan.record_name;
+        let key = "record_layout_plans";
+        if !layouts.insert(name) || plan.layout_id == 0 || !ids.insert(plan.layout_id) {
+            push_error(
+                errors,
+                key,
+                name,
+                "duplicate record layout or invalid layout id",
+            );
+        }
+        if plan.layout_kind != RECORD_LAYOUT_KIND_VALUE_AGGREGATE_V0 {
+            push_error(errors, key, name, "unsupported record layout kind");
+        }
+        let Some(declaration) = module.metadata.record_decls.get(name) else {
+            push_error(errors, key, name, "missing backing record declaration");
+            continue;
+        };
+        if plan.field_count as usize != declaration.fields.len()
+            || plan.fields.len() != declaration.fields.len()
+        {
+            push_error(errors, key, name, "record layout field count mismatch");
+            continue;
+        }
+        for (slot, (field, declared)) in plan.fields.iter().zip(&declaration.fields).enumerate() {
+            let storage =
+                storage_for_declared_type(&module.metadata, declared.declared_type_name.as_deref());
+            if field.name != declared.name
+                || field.slot as usize != slot
+                || field.declared_type_name != declared.declared_type_name
+                || declared.is_weak
+                || storage != Some(field.storage)
+            {
+                push_error(
+                    errors,
+                    key,
+                    name,
+                    &format!("record layout field at slot {slot} disagrees with its declaration"),
+                );
+            }
+        }
     }
 }
 
@@ -400,6 +450,43 @@ mod tests {
             VerificationError::ModuleMetadataInvariantViolation { reason, .. } => reason.clone(),
             other => panic!("unexpected verifier error: {:?}", other),
         }
+    }
+
+    #[test]
+    fn verifier_checks_published_record_layout_against_its_declaration() {
+        use crate::mir::function::{RecordDecl, UserBoxFieldDecl};
+
+        let mut module = MirModule::new("record-layout-test".to_owned());
+        module.metadata.record_decls.insert(
+            "Meta".to_owned(),
+            RecordDecl {
+                name: "Meta".to_owned(),
+                type_parameters: vec![],
+                fields: vec![UserBoxFieldDecl {
+                    name: "size".to_owned(),
+                    declared_type_name: Some("usize".to_owned()),
+                    is_weak: false,
+                }],
+                default_field_names: vec![],
+            },
+        );
+        crate::mir::record_layout_plan::refresh_module_record_layout_plans(&mut module);
+        assert!(check_module_metadata_invariants(&module).is_ok());
+
+        module.metadata.record_layout_plans[0].fields[0].slot = 1;
+        assert!(first_reason(&module).contains("field at slot 0 disagrees"));
+        module.metadata.record_layout_plans[0].fields[0].slot = 0;
+
+        module.metadata.record_layout_plans[0].fields[0].storage = TypedObjectFieldStorage::Handle;
+        assert!(first_reason(&module).contains("field at slot 0 disagrees"));
+        module.metadata.record_layout_plans[0].fields[0].storage = TypedObjectFieldStorage::USize;
+
+        module.metadata.record_layout_plans[0].field_count = 0;
+        assert!(first_reason(&module).contains("field count mismatch"));
+        module.metadata.record_layout_plans[0].field_count = 1;
+
+        module.metadata.record_decls.clear();
+        assert!(first_reason(&module).contains("missing backing record declaration"));
     }
 
     #[test]

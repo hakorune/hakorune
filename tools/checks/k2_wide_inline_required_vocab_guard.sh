@@ -12,13 +12,13 @@ echo "[$TAG] running M11c-required-vocab guard"
 run_cargo_test_filter_group "$TAG" "required inline vocabulary acceptance" \
   parser_accepts_canonical_rune_control_plane_surface_and_roundtrips_ast_json \
   parser_rejects_invalid_lowering_rune_value \
-  mir_preserves_rune_lowering_inline_required_as_inline_plan_metadata
+  mir_preserves_rune_lowering_inline_required_as_inline_plan_metadata \
+  mir_verifier_runs_required_inline_check
 
 guard_require_files "$TAG" \
   crates/hakorune_frontend_ast/src/attrs.rs \
   lang/src/compiler/parser/rune/rune_contract_box.hako \
   src/mir/inline_plan.rs \
-  src/mir/passes/inline_soft_leaf.rs \
   docs/development/current/main/design/inline-plan-ssot.md \
   docs/development/current/main/phases/phase-293x/293x-056-M11C-REQUIRED-INLINE-VOCAB.md
 
@@ -39,9 +39,9 @@ guard_expect_fixed_in_file "$TAG" \
   "src/mir/inline_plan.rs" \
   "MIR InlinePlan must record rune_lowering as the source"
 guard_expect_fixed_in_file "$TAG" \
-  "InlineRequest::Required => {}" \
-  "src/mir/passes/inline_soft_leaf.rs" \
-  "soft leaf inliner must preserve required inline requests"
+  "required_inline_plan_verified(function, plan)" \
+  "src/mir/inline_plan.rs" \
+  "InlinePlan must keep verification of required requests"
 guard_expect_fixed_in_file "$TAG" \
   "M11c-required-vocab live schema" \
   "docs/development/current/main/design/inline-plan-ssot.md" \

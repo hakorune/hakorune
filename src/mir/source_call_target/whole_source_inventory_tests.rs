@@ -109,7 +109,7 @@ fn app_omissions(source: &str) -> std::collections::BTreeSet<CanonicalSameModule
     .expect("closed App import view");
     let inventory = VerifiedWholeSourceStaticCallTargetInventoryV1::verify(&declarations, &imports)
         .expect("closed App MethodCall inventory");
-    inventory.closed_app_zero_incoming_static_keys(
+    inventory.closed_app_unreachable_static_keys(
         declarations
             .source_backed_app_main()
             .expect("App Main co-seal"),
@@ -163,10 +163,12 @@ fn closed_app_static_omission_distinguishes_exact_other_from_uncertain_incoming(
         right(p) { return me.left(p) }
         self_call(p) { return me.self_call(p) }
     } static box Main { main() { return 0 } }";
-    assert!(
-        app_omissions(cycle).is_empty(),
-        "zero-incoming closure retains cycles"
-    );
+    let cycle_keys: std::collections::BTreeSet<_> = ["left", "right", "self_call"]
+        .into_iter()
+        .map(|name| CanonicalSameModuleCallableKeyV1::static_box_method("Cycle", name, 1))
+        .collect();
+    assert_eq!(app_omissions(cycle), cycle_keys);
+
     let original_size_class = format!(
         "{} static box Main {{ main() {{ return 0 }} }}",
         include_str!("../../../lang/src/hako_alloc/memory/size_class_box.hako")
@@ -211,7 +213,7 @@ fn closed_app_static_omission_rejects_foreign_app_brand() {
     let inventory =
         VerifiedWholeSourceStaticCallTargetInventoryV1::verify(&declarations, &imports).unwrap();
     assert!(inventory
-        .closed_app_zero_incoming_static_keys(foreign.source_backed_app_main().unwrap())
+        .closed_app_unreachable_static_keys(foreign.source_backed_app_main().unwrap())
         .is_empty());
 }
 

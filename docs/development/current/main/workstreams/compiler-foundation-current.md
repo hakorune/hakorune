@@ -308,7 +308,7 @@ Proof:
 
 ```bash
 cargo test -q --lib box_callable
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 ### BOXCALL-REG-011: SSOT ladder reconciliation and proof commands
@@ -351,7 +351,7 @@ cargo test -q --lib seeds_plugin_lifecycle_export_as_birth_and_fini_targets
 cargo test -q --lib plugin_callable_exports_project_to_catalog_through_registry
 cargo test -q --lib plugin_snapshot_registry_projects_to_empty_catalog
 cargo test -q --lib descriptor_aliases_cover_box_callable_projection
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Do not use broad `cargo test -q --lib plugin_loader_v2` as this row's proof.
@@ -418,7 +418,7 @@ Proof:
 
 ```bash
 cargo test -q --lib box_callable
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 ### BOXCALL-CATALOG-001: existing surface catalogs as provider rows
@@ -456,7 +456,7 @@ Proof:
 
 ```bash
 cargo test -q --lib box_callable
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Stop line:
@@ -498,7 +498,7 @@ Proof:
 
 ```bash
 cargo test -q --lib buffer_surface_catalog
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Stop line:
@@ -540,7 +540,7 @@ Proof:
 
 ```bash
 cargo test -q --lib box_callable
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Stop line:
@@ -585,7 +585,7 @@ Proof:
 
 ```bash
 cargo test -q --lib type_registry
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Stop line:
@@ -631,7 +631,7 @@ Proof:
 
 ```bash
 cargo test -q --lib plugin_loader_snapshot
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 Stop line:
@@ -679,7 +679,7 @@ Proof:
 cargo test -q --lib box_callable
 cargo test -q --lib type_abi
 cargo test -q --lib plugin_loader_snapshot
-bash tools/hako_check.sh boxcall-contract --include-plugin-catalog-sample
+bash tools/mir_tools.sh boxcall-contract --include-plugin-catalog-sample
 ```
 
 ### COLL-VISIBLE-000: collection visible semantics lane card
@@ -719,7 +719,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### BUFFER-VISIBLE-INVENTORY-001: Buffer visible semantics inventory
@@ -776,7 +776,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### BUFFER-VISIBLE-CONTRACT-002: Buffer behavior fixtures / report
@@ -811,7 +811,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### BUFFER-HAKO-CORE-003: first .hako Buffer visible owner
@@ -846,7 +846,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### BUFFER-NUMERIC-LE-004: Buffer typed numeric policy
@@ -880,7 +880,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### STRING-VISIBLE-INVENTORY-001: String visible policy inventory
@@ -916,7 +916,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### STRING-HAKO-POLICY-002: first .hako String policy owner
@@ -949,7 +949,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### MAP-VISIBLE-CONTRACT-001: Map visible contract
@@ -987,7 +987,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### ARRAY-VISIBLE-CONTRACT-001: Array visible contract
@@ -1025,7 +1025,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### COLL-VISIBLE-CLOSEOUT-001: collection visible semantics closeout
@@ -1056,7 +1056,7 @@ summary=ok
 Proof:
 
 ```bash
-bash tools/hako_check.sh collection-visible-contract
+bash tools/mir_tools.sh collection-visible-contract
 ```
 
 ### COREPLAN-FOUND-000: next expressivity family selection

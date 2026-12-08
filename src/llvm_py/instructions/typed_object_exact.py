@@ -50,33 +50,39 @@ def is_handle_storage(raw: Any) -> bool:
     return normalize_storage(raw) == "handle"
 
 
-def plan_requires_typed_object_helpers(plan: Any) -> bool:
-    if not isinstance(plan, dict):
-        return False
-    for field in plan.get("fields", []) or []:
-        if not isinstance(field, dict):
-            return False
-        storage = normalize_storage(field.get("storage"))
-        if storage is None:
-            return False
-        if storage not in _LEGACY_STORAGES:
-            return True
-    return False
-
-
-def exact_object_plans(plans: Iterable[Any]) -> list[Dict[str, Any]]:
-    return [
-        plan
-        for plan in plans or []
-        if isinstance(plan, dict) and plan_requires_typed_object_helpers(plan)
-    ]
+def exact_object_plans(
+    plans: Iterable[Any], functions: Iterable[Dict[str, Any]],
+) -> list[Dict[str, Any]]:
+    # A box with an exact field route needs the typed-object carrier even
+    # when each of its fields fits the compatibility i64/handle layout.
+    routed_boxes = {
+        row.get("receiver_box_name")
+        for function in functions
+        for row in ((function.get("metadata") or {}).get("route_decisions") or [])
+        if isinstance(row, dict)
+        and row.get("source_plan_kind") == "TypedObjectExactSlotRoute"
+        and isinstance(row.get("receiver_box_name"), str)
+    }
+    exact_plans = []
+    for plan in plans or []:
+        if not isinstance(plan, dict):
+            continue
+        storages = {
+            normalize_storage(field.get("storage")) if isinstance(field, dict) else None
+            for field in plan.get("fields", []) or []
+        }
+        if storages and None not in storages and (
+            plan.get("box_name") in routed_boxes or storages - _LEGACY_STORAGES
+        ):
+            exact_plans.append(plan)
+    return exact_plans
 
 
 def exact_object_plan_for_box(plans: Iterable[Any], box_name: Any) -> Optional[Dict[str, Any]]:
     if not isinstance(box_name, str):
         return None
-    for plan in exact_object_plans(plans):
-        if plan.get("box_name") == box_name:
+    for plan in plans or []:
+        if isinstance(plan, dict) and plan.get("box_name") == box_name:
             return plan
     return None
 

@@ -13,11 +13,6 @@ pub(crate) mod a_prime_i64_physical_receipt; // sealed post-session A-prime LLVM
 pub mod agg_local_scalarization; // generic agg_local scalarization owner seam folded from landed pilots
 pub(crate) mod array_element_write; // canonical Array mutation owner
 pub(crate) mod array_receiver_proof; // shared RuntimeDataBox -> ArrayBox receiver proof
-pub mod array_record_autouse_eligibility; // MIR-owned eligibility metadata for future packed ArrayBox auto-use
-pub(crate) mod array_record_backend_capability; // backend fail-fast for required packed ArrayBox record routes
-pub mod array_record_materialization_boundary; // MIR-owned materialization / escape boundary metadata for packed ArrayBox auto-use
-pub mod array_record_packed_autouse_pilot; // MIR-owned non-escaping packed ArrayBox auto-use pilot metadata
-pub mod array_record_storage_plan; // MIR-owned ArrayBox packed record storage descriptors
 pub mod array_rmw_window_plan; // MIR-owned route plans for array get/+1/set windows
 pub mod array_string_len_window_plan; // MIR-owned route plans for array get/length windows
 pub mod array_text_combined_region_plan; // MIR-owned combined array/text region route plans
@@ -101,7 +96,6 @@ pub mod diagnostics; // freeze diagnostics helpers (SSOT)
 pub mod direct_array_access_plan; // MIR-owned DirectArray access plans
 pub mod direct_array_extent_fact; // MIR-owned DirectArray extent facts
 pub mod direct_exact_hotcore_call_plan; // MIR-owned direct-exact HotCore call-edge plans
-pub mod direct_state_plan; // metadata-only direct mutable-state candidate plans
 pub(crate) mod dynamic_carrier_contract; // neutral opaque Dynamic carrier lifecycle vocabulary
 pub(crate) mod dynamic_invocation_contract; // source-bound Dynamic semantic envelope
 pub(crate) mod dynamic_operator_contract; // profile-neutral Dynamic Add/Less semantic envelope
@@ -127,8 +121,6 @@ pub(crate) mod generated; // checked-in generated MIR descriptor tables
 pub(crate) mod generic_method_route_facts; // reusable facts for generic-method route planners
 pub mod generic_method_route_plan; // MIR-owned generic method route policy plans
 pub mod global_call_route_plan; // MIR-owned unsupported global user-call route inventory
-pub mod hako_alloc_aligned_small_packed_store_pilot; // MIR-owned C210 aligned-small metadata packed-store pilot
-pub mod hako_alloc_huge_page_packed_store_pilot; // MIR-owned C211 huge-page metadata packed-store pilot
 pub mod hotcore_method_summary; // MIR-owned summaries for selected direct-exact hot-core callees
 pub(crate) mod inline_leaf; // shared narrow leaf inline shape contract for optimizer/verifier
 pub mod inline_plan; // MIR-owned InlinePlan metadata derived from rune hints
@@ -185,8 +177,6 @@ pub mod semantic_refresh; // MIR semantic metadata refresh owner (SSOT)
 pub mod slot_registry; // Phase 9.79b.1: method slot resolution (IDs)
 pub(crate) mod source_call_target; // pre-Builder canonical source-call target proofs
 pub(crate) mod source_core_receiver; // bounded source-only Core receiver representation proof
-pub mod source_packed_array_autouse_pilot; // MIR-owned source PackedArray<T> pilot metadata
-pub mod source_packed_array_direct_read_consumption; // MIR-owned source PackedArray<T> direct-read consumption metadata
 mod spanned_instruction;
 pub mod ssot; // Shared helpers (SSOT) for instruction lowering
 pub mod static_data_plan; // MIR-owned static readonly table rows for backend emission

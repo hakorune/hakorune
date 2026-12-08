@@ -9,7 +9,7 @@ Related:
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
   - tools/perf/bench_micro_c_vs_aot_lanes.sh
   - tools/perf/bench_micro_aot_asm.sh
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
 ---
 
 # 296x-660 MIMALLOC-AOT-KERNEL-FRONT-SELECT-001

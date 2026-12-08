@@ -34,8 +34,6 @@ c-core = ["dep:nyash-c-core"]
 # プラグイン機構の有効化（ネイティブ環境のみ推奨）
 plugins = ["dep:libloading"]
 perf-observe = []
-# Phase 29z P0: RC insertion pass opt-in (default OFF)
-rc-insertion-minimal = []
 # LLVM features split
 # - llvm-boundary: native Boundary C-ABI / ny-llvmc selected owner
 # - llvmlite-compat: explicit Python/llvmlite compatibility keep lane
@@ -70,11 +68,6 @@ path = "src/main.rs"
 [[bin]]
 name = "ny_mir_builder"
 path = "src/bin/ny_mir_builder.rs"
-
-[[bin]]
-name = "rc_insertion_selfcheck"
-path = "src/bin/rc_insertion_selfcheck.rs"
-required-features = ["rc-insertion-minimal"]
 
 # Examples for development - only available as examples, not bins
 [[example]]

@@ -13,7 +13,6 @@ RECORD_SSOT="docs/development/current/main/design/record-and-packed-array-loweri
 INDEX="docs/tools/check-scripts-index.md"
 MIR_MOD="src/mir/mod.rs"
 SHARED_GATE="src/mir/backend_capability.rs"
-ARRAY_BACKEND_GATE="src/mir/array_record_backend_capability.rs"
 EXACT_BACKEND_GATE="src/mir/exact_numeric_backend_capability.rs"
 WASM_BACKEND="src/backend/wasm/mod.rs"
 WASM_CODEGEN="src/backend/wasm/codegen/mod.rs"
@@ -36,7 +35,6 @@ guard_require_files \
   "$INDEX" \
   "$MIR_MOD" \
   "$SHARED_GATE" \
-  "$ARRAY_BACKEND_GATE" \
   "$EXACT_BACKEND_GATE" \
   "$WASM_BACKEND" \
   "$WASM_CODEGEN" \
@@ -56,17 +54,9 @@ guard_expect_in_file "$TAG" 'C212 status:' "$PLAN" "mimalloc plan must record C2
 guard_expect_in_file "$TAG" '`C212` is complete as' "$RECORD_SSOT" "record SSOT must mark C212 complete"
 guard_expect_in_file "$TAG" "$SELF_SCRIPT" "$INDEX" "check script index must list C212 guard"
 
-guard_expect_in_file "$TAG" 'array_record_backend_capability' "$MIR_MOD" "MIR root must expose array-record backend gate"
 guard_expect_in_file "$TAG" 'backend_capability' "$MIR_MOD" "MIR root must expose shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$SHARED_GATE" "shared backend gate must exist"
 guard_expect_in_file "$TAG" 'enforce_exact_numeric_backend_supported' "$SHARED_GATE" "shared gate must keep exact numeric checks"
-guard_expect_in_file "$TAG" 'enforce_array_record_backend_supported' "$SHARED_GATE" "shared gate must add packed record checks"
-guard_expect_in_file "$TAG" 'ARRAY_RECORD_BACKEND_PACKED_ROUTE_UNSUPPORTED_TAG' "$ARRAY_BACKEND_GATE" "packed record backend tag must be named"
-guard_expect_in_file "$TAG" '\[freeze:backend\]\[array-record/packed-route-unsupported\]' "$ARRAY_BACKEND_GATE" "packed record backend tag must be stable"
-guard_expect_in_file "$TAG" 'arraybox.inline_record_columns_v0' "$ARRAY_BACKEND_GATE" "packed record consumer capability must be stable"
-guard_expect_in_file "$TAG" 'silent_fallback_allowed=false' "$ARRAY_BACKEND_GATE" "packed record backend gate must reject silent fallback"
-guard_expect_in_file "$TAG" 'filter(|plan| plan.backend_lowering_enabled)' "$ARRAY_BACKEND_GATE" "packed record gate must only require explicit backend routes"
-guard_expect_in_file "$TAG" 'backend_supports_packed_record_inline_columns' "$ARRAY_BACKEND_GATE" "packed record gate must define backend support boundary"
 
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$WASM_BACKEND" "wasm backend must use shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_wasm_mir_backend_supported' "$WASM_CODEGEN" "wasm codegen must use shared wasm gate"
@@ -76,7 +66,6 @@ guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$PYVM_EXEC" "pyvm h
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$LLVM_MOD" "legacy llvm object emit must use shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$LLVM_FALLBACK" "llvm fallback must use shared backend gate"
 
-cargo test -q mir::array_record_backend_capability
 cargo test -q mir::backend_capability
 
 if rg -n 'crate::mir::exact_numeric_backend_capability::enforce_exact_numeric_backend_supported' \

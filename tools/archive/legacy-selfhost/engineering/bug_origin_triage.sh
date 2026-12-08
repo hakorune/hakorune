@@ -83,10 +83,6 @@ if [ -n "$EXPECT_RC" ] && ! [[ "$EXPECT_RC" =~ ^-?[0-9]+$ ]]; then
   exit 2
 fi
 
-if [ -z "$STAGE1_ENTRY" ] && [ -f "$ROOT_DIR/tools/hako_check/cli.hako" ]; then
-  STAGE1_ENTRY="$ROOT_DIR/tools/hako_check/cli.hako"
-fi
-
 TMP_DIR="$(mktemp -d /tmp/bug_origin_triage.XXXXXX)"
 cleanup() {
   if [ "$KEEP_TEMP" -eq 1 ] || [ "$PRESERVE_ON_EXIT" -eq 1 ]; then

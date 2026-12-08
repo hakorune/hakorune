@@ -126,10 +126,9 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
     }
 
 
-    /// Source-complete, conservative zero-incoming static projection for one
-    /// closed App executable. An exact call to a different canonical method
-    /// does not keep this candidate; an unresolved same-selector call does.
-    pub(crate) fn closed_app_zero_incoming_static_keys(
+    /// Physically omit static methods outside the reach of the retained roots
+    /// of one closed App executable. All source rows remain in the catalog.
+    pub(crate) fn closed_app_unreachable_static_keys(
         &self,
         app_main: &AppMainCatalogCoSealV1,
     ) -> BTreeSet<CanonicalSameModuleCallableKeyV1> {
@@ -156,85 +155,57 @@ impl<'catalog> VerifiedWholeSourceStaticCallTargetInventoryV1<'catalog> {
         {
             return BTreeSet::new();
         }
-        // Keep the same conservative incoming rule after each physical
-        // omission. Source rows stay intact; an omitted caller cannot keep
-        // an otherwise uncalled candidate physically selected.
-        let mut omitted = BTreeSet::new();
-        loop {
-            let next: BTreeSet<_> = self
-                .declarations
-                .static_declarations()
-                .filter(|(key, declaration)| {
-                    !omitted.contains(*key)
-                        && self
-                            .static_retention(key, declaration_rune_names(declaration), app_key, &omitted)
-                            .is_none()
-                })
-                .map(|(key, _)| key.clone())
-                .collect();
-            if next.is_empty() {
-                if crate::config::env::builder_debug_enabled() {
-                    for (key, declaration) in self.declarations.static_declarations() {
-                        if !omitted.contains(key) {
-                            eprintln!(
-                                "[closed-app-omission] retained {key:?}: {:?}",
-                                self.static_retention(key, declaration_rune_names(declaration), app_key, &omitted)
-                            );
-                        }
-                    }
-                    eprintln!("[closed-app-omission] omitted {} static methods", omitted.len());
+        let mut candidates = BTreeMap::<_, Vec<_>>::new();
+        let mut frontier = Vec::new();
+        for (key, declaration) in self.declarations.declarations() {
+            if key.namespace() == SameModuleCallableNamespaceV1::StaticBoxMethod {
+                candidates.entry((key.name(), key.arity())).or_default().push(key);
+                if key.owner() != app_key.owner()
+                    && !declaration.attrs().runes.iter().any(|rune| matches!(
+                        rune.name.as_str(),
+                        "Public" | "Internal" | "FfiSafe" | "Symbol" | "CallConv"
+                            | "ReturnsOwned" | "FreeWith"
+                    ))
+                {
+                    continue;
                 }
-                return omitted;
             }
-            omitted.extend(next);
+            frontier.push(key);
         }
-    }
 
-    /// Why a static method must stay physically selected, or `None` when
-    /// nothing retained can reach it. Main and its static children are roots;
-    /// explicit visibility/ABI metadata is retained; an unresolved same-selector
-    /// call from a retained caller keeps the candidate.
-    fn static_retention<'a>(
-        &'a self,
-        key: &CanonicalSameModuleCallableKeyV1,
-        rune_names: impl Iterator<Item = &'a str>,
-        app_key: &CanonicalSameModuleCallableKeyV1,
-        omitted: &BTreeSet<CanonicalSameModuleCallableKeyV1>,
-    ) -> Option<StaticRetentionV1<'a>> {
-        if key.owner() == app_key.owner() {
-            return Some(StaticRetentionV1::AppRoot);
+        let mut outgoing = BTreeMap::<_, Vec<_>>::new();
+        for row in self.calls() {
+            let call = row.call();
+            outgoing.entry(call.caller()).or_default().push(call);
         }
-        for name in rune_names {
-            if matches!(
-                name,
-                "Public" | "Internal" | "FfiSafe" | "Symbol" | "CallConv" | "ReturnsOwned" | "FreeWith"
-            ) {
-                return Some(StaticRetentionV1::Rune(name));
+        let mut reachable: BTreeSet<_> = frontier.iter().copied().collect();
+        while let Some(caller) = frontier.pop() {
+            for call in outgoing.get(caller).into_iter().flatten() {
+                let Some(keys) = candidates.get(&(call.method(), call.arity())) else {
+                    continue;
+                };
+                let target = self.target(caller, call.site());
+                for &key in keys {
+                    if target.is_none_or(|target| target.target() == key)
+                        && reachable.insert(key)
+                    {
+                        frontier.push(key);
+                    }
+                }
             }
         }
-        self.calls()
-            .filter(|row| !omitted.contains(row.call().caller()))
-            .find(|row| {
-                let call = row.call();
-                call.method() == key.name()
-                    && call.arity() == key.arity()
-                    && self
-                        .target(call.caller(), call.site())
-                        .is_none_or(|target| target.target() == key)
-            })
-            .map(|row| StaticRetentionV1::Incoming(row.call().caller(), row.call().site()))
+
+        let omitted: BTreeSet<_> = candidates
+            .into_values()
+            .flatten()
+            .filter(|key| !reachable.contains(key))
+            .cloned()
+            .collect();
+        if crate::config::env::builder_debug_enabled() {
+            eprintln!("[closed-app-omission] omitted {} static methods", omitted.len());
+        }
+        omitted
     }
-}
-
-fn declaration_rune_names(declaration: &VerifiedSameModuleCallableDeclarationV1) -> impl Iterator<Item = &str> {
-    declaration.attrs().runes.iter().map(|rune| rune.name.as_str())
-}
-
-#[derive(Debug)]
-enum StaticRetentionV1<'a> {
-    AppRoot,
-    Rune(&'a str),
-    Incoming(&'a CanonicalSameModuleCallableKeyV1, &'a SourceExprSiteV1),
 }
 
 fn observe_all_calls<'catalog>(

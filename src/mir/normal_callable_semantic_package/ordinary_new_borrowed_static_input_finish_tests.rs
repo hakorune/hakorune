@@ -571,23 +571,17 @@ fn package_for(
     .unwrap()
 }
 
-/// The rows of one callee's original incoming calls, by target name.
-fn incoming_rows<'a>(
-    package: &'a Package,
+fn entry_sites(
+    package: &Package,
     name: &str,
-) -> Vec<&'a super::super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1> {
-    package
-        .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
-        .source_incoming
-        .source_rows_v1()
-        .filter(|row| matches!(&row.source,
+) -> Vec<OwnedExprSiteV1> {
+    package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+        .source_incoming.entry_rows_v1()
+        .filter_map(|row| match &row.source {
             super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
-                if original.target().name() == name))
+                if original.target().name() == name => Some(row.call.clone()),
+            _ => None,
+        })
         .collect()
 }
 
@@ -610,9 +604,10 @@ fn static_input_birth_caller_owes_its_actual_row() {
         assert_eq!(calls.iter().filter(|call| is_birth(call)).count(), 1, "{selection:?}");
         assert_eq!(calls.len(), 2, "{selection:?}: one Birth and one Main caller");
         let ledger = &package.ordinary_new_claim_ledger;
-        for row in incoming_rows(&package, "class_size") {
-            assert!(ledger.static_input_caller_owes_actuals_v1(row), "{selection:?}");
-            assert!(ledger.borrowed_formal_actuals[&row.call]
+        let sites = entry_sites(&package, "class_size");
+        assert!(calls.iter().all(|call| sites.contains(call.call_site())), "{selection:?}");
+        for site in sites {
+            assert!(ledger.borrowed_formal_actuals[&site]
                 .as_ref()
                 .unwrap()
                 .require_executable_v1()
@@ -626,11 +621,7 @@ fn static_input_birth_caller_owes_its_actual_row() {
     let (birth, main): (Vec<_>, Vec<_>) = calls.iter().cloned().partition(|call| is_birth(call));
     assert_eq!((birth.len(), main.len()), (1, 1));
     let ledger = &package.ordinary_new_claim_ledger;
-    let birth_row = incoming_rows(&package, "word")
-        .into_iter()
-        .find(|row| &row.call == birth[0].call_site())
-        .unwrap();
-    assert!(ledger.static_input_caller_owes_actuals_v1(birth_row));
+    assert!(entry_sites(&package, "word").contains(birth[0].call_site()));
     assert!(!ledger.borrowed_formal_actuals.contains_key(birth[0].call_site()));
     assert!(ledger.borrowed_formal_actuals[main[0].call_site()]
         .as_ref()
@@ -639,17 +630,25 @@ fn static_input_birth_caller_owes_its_actual_row() {
         .is_err(), "the sibling Main row alone does not finish");
     assert!(ledger.checked_completed_static_expression_input_v1(&main[0]).unwrap().is_none());
 
-    // Finish once as if the Birth caller were recorded as omitted, then put the
-    // co-seal's own record back: the finished Main row is no longer lent.
+    // The Main row can close on its own when the Birth source has no call.
+    let main_only = package_for(&text.replace("new Page(0, LayoutBox.word())", "new Page(0, 8)"),
+        Selection::ClosedAppExecutable);
+    let main_calls = static_cohort(&main_only, "word");
+    assert_eq!(main_calls.len(), 1);
+    assert!(zero_arguments(&main_only.ordinary_new_claim_ledger, &main_calls[0]).unwrap().is_some());
+
+    // A finished Main row alone cannot discharge the real Birth caller.
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let record = ledger.omitted_static_callers.clone().expect("the co-seal record");
-    let mut forged = (*record).clone();
-    forged.insert(birth[0].call_site().owner(), birth[0].caller().clone());
-    ledger.omitted_static_callers = Some(Rc::new(forged));
-    finish(&mut package).unwrap();
-    let ledger = &package.ordinary_new_claim_ledger;
-    assert!(ledger.checked_completed_static_expression_input_v1(&main[0]).unwrap().is_some());
-    Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap().omitted_static_callers = Some(record);
+    let main_call = &main[0];
+    let forged = StaticInputFinishV1::finish_arguments_v1(
+        main_call,
+        ledger.completion_index[&main_call.callee_owner()].as_ref().unwrap(),
+        ledger.borrowed_formal_actuals[main_call.call_site()].as_ref().unwrap(),
+        StaticInputEvidenceV1::Qualified { uses: None, domains: Box::new([]) },
+        Box::new([]),
+        None,
+    );
+    ledger.borrowed_formal_actuals.insert(main_call.call_site().clone(), Ok(forged));
     let error = package
         .ordinary_new_claim_ledger
         .checked_completed_static_expression_input_v1(&main[0])
@@ -675,11 +674,9 @@ fn static_input_omits_only_recorded_closed_app_callers() {
             calls.iter().cloned().partition(|call| call.caller() == &direct);
         assert_eq!((from_direct.len(), others.len()), (1, 1), "{selection:?}");
         let ledger = &package.ordinary_new_claim_ledger;
-        let row = incoming_rows(&package, "check")
-            .into_iter()
-            .find(|row| &row.call == from_direct[0].call_site())
-            .unwrap();
-        assert_eq!(ledger.static_input_caller_owes_actuals_v1(row), !omitted, "{selection:?}");
+        let sites = entry_sites(&package, "check");
+        assert!(sites.contains(others[0].call_site()), "{selection:?}");
+        assert_eq!(sites.contains(from_direct[0].call_site()), !omitted, "{selection:?}");
         assert!(ledger
             .checked_completed_static_expression_input_v1(&others[0])
             .unwrap()

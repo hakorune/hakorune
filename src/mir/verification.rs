@@ -27,7 +27,6 @@ mod contract_carriers;
 pub(crate) mod local_slot_writes;
 mod fastmem;
 pub(crate) mod geometry;
-mod hako_alloc_metadata;
 mod hako_alloc_page_lifecycle;
 mod inline_required;
 mod invoke;
@@ -175,10 +174,6 @@ impl MirVerifier {
         collect_errors!(
             self.errors,
             contract_carriers::check_contract_carrier_invariants(module)
-        );
-        collect_errors!(
-            self.errors,
-            hako_alloc_metadata::check_hako_alloc_metadata_invariants(module)
         );
         collect_errors!(
             self.errors,

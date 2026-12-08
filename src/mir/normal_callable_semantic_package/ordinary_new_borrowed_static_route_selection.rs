@@ -24,8 +24,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }));
             }
         }
-        for (row, legacy) in source.source_incoming.source_rows_with_legacy_v1() {
-            if legacy { continue; }
+        for row in source.source_incoming.entry_source_only_rows_v1() {
             let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) = &row.source
                 else { continue; };
             if !crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(original.parameters()) {
@@ -237,7 +236,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // demand remains selected: emission will preserve the original refusal
         // before taking publication instead of retrying the generic call.
         for (row, legacy) in source.source_incoming.exact_rows().map(|row| (row, true))
-            .chain(source.source_incoming.source_rows_with_legacy_v1().filter(|(_, legacy)| !legacy)) {
+            .chain(source.source_incoming.entry_source_only_rows_v1().map(|row| (row, false))) {
             let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) =
                 &row.source
             else {
@@ -261,7 +260,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         // A qualified scalar expression is owned by its argument frame, so
         // selecting the ordinary root does not require a local packet.
-        for row in source.source_incoming.source_rows_v1() {
+        for row in source.source_incoming.entry_rows_v1() {
             if let super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) = &row.source {
                 if original.qualified_scalar_result_v1().is_some()
                     && crate::mir::resolved_value_profile::expression_position::CallExecutorV1::at(row.call.site()).is_argument_frame()

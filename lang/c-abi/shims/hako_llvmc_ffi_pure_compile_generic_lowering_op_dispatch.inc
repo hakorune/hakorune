@@ -106,33 +106,14 @@
                     field,
                     &field_slot)) {
               long long box_base = resolve_copy_source_reg(box_reg);
-              int exact_unsigned = typed_object_storage_is_unsigned_exact(field_slot.storage);
-              int exact_signed = typed_object_storage_is_signed_exact(field_slot.storage);
-              int exact_slot_u64 =
-                  typed_object_exact_slot_helper_enabled() &&
-                  typed_object_storage_is_exact_slot_u64(field_slot.storage);
-              int exact_slot_i64 =
-                  typed_object_exact_slot_helper_enabled() &&
-                  typed_object_storage_is_exact_slot_i64(field_slot.storage);
-              int exact_slot_handle =
-                  typed_object_exact_slot_helper_enabled() &&
-                  typed_object_storage_is_exact_slot_handle(field_slot.storage);
-              int status_returning_set =
-                  exact_unsigned || exact_signed || exact_slot_u64 || exact_slot_i64 ||
-                  exact_slot_handle;
-              const char* set_symbol = exact_slot_u64
-                  ? "nyash.object.exact_slot_set_u64_hiu"
-                  : (exact_slot_i64
-                         ? "nyash.object.exact_slot_set_i64_hii"
-                         : (exact_slot_handle
-                                ? "nyash.object.exact_slot_set_handle_hii"
-                                : (exact_unsigned
-                                       ? "nyash.object.field_set_u64_hiu"
-                                       : (exact_signed
-                                              ? "nyash.object.field_set_i64_hii"
-                                              : "nyash.object.field_set_hii"))));
+              struct TypedObjectFieldRoute route;
+              if (!read_typed_object_field_route(
+                      bid, ii, field_slot.typed_plan_index, field, field_slot.slot, field_slot.storage, 1, &route)) {
+                note_pure_unsupported_shape(bid, ii, op, "typed_object_field_set_plan_missing", NULL);
+                goto GEN_ABORT;
+              }
               char status_name[96];
-              if (exact_unsigned || exact_slot_u64) {
+              if (typed_object_storage_is_unsigned_exact(field_slot.storage)) {
                 if (has_const(value_base, &value_const)) {
                   if (value_const < 0) {
                     note_pure_unsupported_shape(
@@ -162,39 +143,39 @@
                 }
               }
               if (has_const(value_base, &value_const)) {
-                if (status_returning_set) {
+                if (route.checked) {
                   snprintf(status_name, sizeof(status_name), "exact_field_set_%lld_%zu", bid, ii);
                   EMIT("  %%%s = call i64 @\"%s\"(i64 %%r%lld, i64 %lld, i64 %lld)\n",
                        status_name,
-                       set_symbol,
+                       route.symbol,
                        box_base,
                        field_slot.slot,
                        value_const);
                 } else {
                   EMIT("  call void @\"%s\"(i64 %%r%lld, i64 %lld, i64 %lld)\n",
-                       set_symbol,
+                       route.symbol,
                        box_base,
                        field_slot.slot,
                        value_const);
                 }
               } else {
-                if (status_returning_set) {
+                if (route.checked) {
                   snprintf(status_name, sizeof(status_name), "exact_field_set_%lld_%zu", bid, ii);
                   EMIT("  %%%s = call i64 @\"%s\"(i64 %%r%lld, i64 %lld, i64 %%r%lld)\n",
                        status_name,
-                       set_symbol,
+                       route.symbol,
                        box_base,
                        field_slot.slot,
                        value_base);
                 } else {
                   EMIT("  call void @\"%s\"(i64 %%r%lld, i64 %lld, i64 %%r%lld)\n",
-                       set_symbol,
+                       route.symbol,
                        box_base,
                        field_slot.slot,
                        value_base);
                 }
               }
-              if (status_returning_set) {
+              if (route.checked) {
                 EMIT("  %%exact_status_ok_%lld_%zu = icmp ne i64 %%%s, 0\n",
                      bid,
                      ii,
@@ -233,24 +214,15 @@
                     field,
                     &field_slot)) {
               long long box_base = resolve_copy_source_reg(box_reg);
-              const char* get_symbol =
-                  (typed_object_exact_slot_helper_enabled() &&
-                   typed_object_storage_is_exact_slot_u64(field_slot.storage))
-                      ? "nyash.object.exact_slot_get_u64_hii"
-                      : ((typed_object_exact_slot_helper_enabled() &&
-                          typed_object_storage_is_exact_slot_i64(field_slot.storage))
-                             ? "nyash.object.exact_slot_get_i64_hii"
-                             : ((typed_object_exact_slot_helper_enabled() &&
-                                 typed_object_storage_is_exact_slot_handle(field_slot.storage))
-                                    ? "nyash.object.exact_slot_get_handle_hii"
-                                    : (typed_object_storage_is_unsigned_exact(field_slot.storage)
-                                           ? "nyash.object.field_get_u64_hii"
-                                           : (typed_object_storage_is_signed_exact(field_slot.storage)
-                                                  ? "nyash.object.field_get_i64_hii"
-                                                  : "nyash.object.field_get_hii"))));
+              struct TypedObjectFieldRoute route;
+              if (!read_typed_object_field_route(
+                      bid, ii, field_slot.typed_plan_index, field, field_slot.slot, field_slot.storage, 0, &route)) {
+                note_pure_unsupported_shape(bid, ii, op, "typed_object_field_get_plan_missing", NULL);
+                goto GEN_ABORT;
+              }
               EMIT("  %%r%lld = call i64 @\"%s\"(i64 %%r%lld, i64 %lld)\n",
                    dst,
-                   get_symbol,
+                   route.symbol,
                    box_base,
                    field_slot.slot);
               if (!generic_pure_publish_reg_metadata(dst)) {

@@ -66,7 +66,7 @@ impl OrdinaryNewClaimLedgerV1 {
             // Input execution/Completion is demanded by their later consumers.
             return Ok(Some(view.definition));
         }
-        for row in source.source_incoming.source_rows_v1().filter(|row| row.callee == owner) {
+        for row in source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner) {
             let BorrowedIncomingSourceV1::Static(original) = &row.source else {
                 continue;
             };

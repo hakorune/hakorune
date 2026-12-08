@@ -14,44 +14,6 @@
         return 1;
       }
 
-      auto int same_module_function_typed_field_slot_u64(
-          long long box_reg,
-          const char* field,
-          long long* slot_out) {
-        int typed_plan_index = -1;
-        long long slot = -1;
-        const char* storage = NULL;
-        if (!typed_object_exact_slot_helper_enabled()) return 0;
-        if (!get_typed_object_binding(box_reg, &typed_plan_index)) return 0;
-        if (!typed_object_plan_field_runtime_slot_with_storage(
-                typed_plan_index,
-                field,
-                &slot,
-                &storage)) return 0;
-        if (!typed_object_storage_is_exact_slot_u64(storage)) return 0;
-        if (slot_out) *slot_out = slot;
-        return 1;
-      }
-
-      auto int same_module_function_typed_field_slot_i64(
-          long long box_reg,
-          const char* field,
-          long long* slot_out) {
-        int typed_plan_index = -1;
-        long long slot = -1;
-        const char* storage = NULL;
-        if (!typed_object_exact_slot_helper_enabled()) return 0;
-        if (!get_typed_object_binding(box_reg, &typed_plan_index)) return 0;
-        if (!typed_object_plan_field_runtime_slot_with_storage(
-                typed_plan_index,
-                field,
-                &slot,
-                &storage)) return 0;
-        if (!typed_object_storage_is_exact_slot_i64(storage)) return 0;
-        if (slot_out) *slot_out = slot;
-        return 1;
-      }
-
       auto int same_module_function_read_typed_field_rmw_plan_row(
           yyjson_val* row,
           long long bid,
@@ -335,9 +297,8 @@
           return same_module_function_emit_typed_object_field_set(ins, bid, ii);
         }
         if (!strcmp(op, "field_get")) {
-          if (same_module_function_emit_typed_object_field_get(ins, bid, ii)) {
-            return 1;
-          }
+          int emitted = same_module_function_emit_typed_object_field_get(ins, bid, ii);
+          if (emitted != 0) return emitted > 0;
           return same_module_function_emit_map_field_get(f, fn_index, ins, bid, ii);
         }
         if (!strcmp(op, "compare")) {

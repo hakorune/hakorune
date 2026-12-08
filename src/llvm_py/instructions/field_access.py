@@ -6,20 +6,14 @@ from instructions.field_access_helpers import (
     _boxed_field_key,
     _canonical_bool_i64,
     _canonical_i64,
-    _current_function_name,
     _declare,
     _declared_type_matches_box_type,
-    _direct_slot_nativedirect_selected,
-    _direct_slot_nativedirect_storage_supported,
     _exact_field_plan_for_receiver,
     _ensure_handle,
     _field_ptr,
     _floatish_llvm_value,
     _is_bool_immediate_meta,
-    _is_exact_slot_u64_storage,
     _is_float_immediate_meta,
-    _lower_direct_slot_nativedirect_get,
-    _lower_direct_slot_nativedirect_set,
     _lower_exact_object_field_get,
     _lower_exact_object_field_set,
     _lower_typed_bool_field_get,
@@ -32,6 +26,7 @@ from instructions.field_access_helpers import (
     _mark_float_immediate,
     _mark_integer_immediate,
     _resolve_receiver,
+    _selected_typed_object_exact_slot_route_decision,
     _resolve_typed_float_value,
     _typed_bool_field_enabled,
     _typed_bool_field_set_enabled,
@@ -42,12 +37,6 @@ from instructions.field_access_helpers import (
 )
 from instructions.mir_call.runtime_data_dispatch import lower_runtime_data_field_call
 from instructions.primitive_handles import resolver_value_type, unbox_primitive_handle_if_needed
-from instructions.typed_object_exact import (
-    exact_field_plan_for_box,
-    is_handle_storage,
-    is_signed_storage,
-    is_unsigned_storage,
-)
 from type_facts import is_box_handle_fact
 from utils.resolver_helpers import mark_as_handle
 from utils.values import resolve_i64_strict
@@ -147,13 +136,17 @@ def lower_field_get(
     block_end_values,
     bb_map,
 ) -> ir.Value:
-    exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name)
+    route = _selected_typed_object_exact_slot_route_decision(
+        resolver=resolver, box_vid=box_vid, field_name=field_name, semantic_op="FieldGet",
+    )
+    exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name, route)
     if exact_field_plan is not None:
-        exact_result = _lower_exact_object_field_get(
+        return _lower_exact_object_field_get(
             builder,
             module,
             box_vid,
             exact_field_plan,
+            route,
             dst_vid,
             vmap,
             resolver,
@@ -161,8 +154,6 @@ def lower_field_get(
             block_end_values,
             bb_map,
         )
-        if exact_result is not None:
-            return exact_result
     if _typed_float_field_enabled(
         box_vid=box_vid,
         field_name=field_name,
@@ -271,22 +262,24 @@ def lower_field_set(
         block_end_values,
         bb_map,
     )
-    exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name)
+    route = _selected_typed_object_exact_slot_route_decision(
+        resolver=resolver, box_vid=box_vid, field_name=field_name, semantic_op="FieldSet",
+    )
+    exact_field_plan = _exact_field_plan_for_receiver(resolver, box_vid, field_name, route)
     if exact_field_plan is not None:
-        exact_result = _lower_exact_object_field_set(
+        return _lower_exact_object_field_set(
             builder,
             module,
             box_vid,
             value_vid,
             exact_field_plan,
+            route,
             vmap,
             resolver,
             preds,
             block_end_values,
             bb_map,
         )
-        if exact_result is not None:
-            return exact_result
     if _typed_float_field_set_enabled(
         box_vid=box_vid,
         field_name=field_name,

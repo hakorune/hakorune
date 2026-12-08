@@ -169,7 +169,7 @@ the smallest fields needed for MIR-FMEM-008C-C.
 Read-only files:
 
 ```text
-tools/hako_check/
+tools/mir_tools/
 tools/allocator/
 docs/development/current/main/phases/phase-296x/*FMEM*
 ```

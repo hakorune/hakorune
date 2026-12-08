@@ -17,7 +17,7 @@ impl PreparedBorrowedFormalIngressV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn original_instance_source_targets_v1(
         &self,
     ) -> impl Iterator<Item = &LexicalInstanceCallSourceTargetV1> {
-        self.source_incoming.source_rows_v1().filter_map(|row| row.source.instance())
+        self.source_incoming.entry_rows_v1().filter_map(|row| row.source.instance())
     }
 }
 
@@ -37,7 +37,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Box<[BorrowedIncomingCallDraftV1]>, String> {
         let owners = std::collections::BTreeSet::from([owner]);
         let rows = if Self::original_finite_instance_input_request_v1(source, catalog, owner)? {
-            source.source_incoming.project_source_v1(&owners)
+            source.source_incoming.project_entry_v1(&owners)
         } else {
             source.source_incoming.project(&owners)
         };
@@ -53,7 +53,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // projection below retains all owner/global scan errors and duplicates.
         if let Some(call) = source
             .source_incoming
-            .source_rows_v1()
+            .entry_rows_v1()
             .find(|row| &row.call == site)
         {
             if Self::original_finite_instance_input_request_v1(source, catalog, call.callee)? {

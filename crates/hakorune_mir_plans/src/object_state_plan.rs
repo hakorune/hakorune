@@ -1,4 +1,4 @@
-//! Typed object, direct-state, and record-state passive plan vocabulary.
+//! Typed object and record-state passive plan vocabulary.
 //!
 //! This module defines metadata rows only. It does not infer field storage,
 //! scan MIR modules, choose routes, or enable lowering.
@@ -24,35 +24,6 @@ pub struct TypedObjectPlan {
     pub layout_kind: String,
     pub field_count: u32,
     pub fields: Vec<TypedObjectFieldPlan>,
-}
-
-/// Metadata-only direct-state candidate for a user box.
-///
-/// This is deliberately not a backend layout contract. It records the
-/// field-declaration authority and primitive-field surface that a later guard
-/// may select for NativeDirect lowering.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DirectStateFieldPlan {
-    pub name: String,
-    pub slot: u32,
-    pub declared_type_name: Option<String>,
-    pub storage: TypedObjectFieldStorage,
-}
-
-/// MIR-owned candidate row for direct mutable state representation.
-///
-/// `state_repr` is the stable report key (`direct_v0`), while implementation
-/// details such as object layout and lowering stay closed until a later guard.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DirectStatePlan {
-    pub box_name: String,
-    pub state_repr: String,
-    pub field_decl_authority: bool,
-    pub selected_field_count: u32,
-    pub unsupported_field_count: u32,
-    pub materialization_boundary_known: bool,
-    pub positive_net_expected: bool,
-    pub fields: Vec<DirectStateFieldPlan>,
 }
 
 /// Metadata-only box-private record residence candidate field.

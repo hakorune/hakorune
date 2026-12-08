@@ -157,11 +157,10 @@ python3 lang/c-abi/tests/pure_document_lifetime_test.py /tmp/hako-document-lifet
   lifetime, not source admission, Map cutover or concurrent compilation.
 
 Allocation configuration ownership
-- File ingress captures `HAKO_TYPED_OBJECT_STORE`, `HAKO_ARRAY_SLOT_STORE` and
-  `HAKO_TYPED_OBJECT_EXACT_SLOT_HELPER` once through the private common owner.
-  The borrowed core receives runtime flags and an independent helper boolean.
-  Nested Named/field/method emitters and runtime requirements use this value.
-  Runtime bits remain1/2; single-thread exact helper selection is not a new bit.
+- File ingress captures `HAKO_TYPED_OBJECT_STORE` and `HAKO_ARRAY_SLOT_STORE`
+  through the private common owner. The borrowed core passes runtime flags 1/2
+  to the nested Named, field and method emitters and to the runtime mode check.
+  Typed field emitters read the bridge symbol from Rust's route decision.
 - `generic_method_lowering.inc` keeps dispatch; direct Array emission and fused
   String slot stores are included at their original lexical positions from
   `generic_direct_array_emit.inc` and `generic_array_string_slot_store.inc`.
@@ -169,10 +168,10 @@ Allocation configuration ownership
 - Build `tests/allocation_config_capture_driver.c` with the same C dependencies
   as the document driver above (ASan optional), then run:
   `python3 lang/c-abi/tests/allocation_config_capture_test.py DRIVER`.
-  Its16 physical cases cover12 input classes plus unset/unknown/nonexact values.
-  After capture the driver changes ambient settings; both walkers' allocation,
-  typed field get/set, Array get and generated runtime requirements must still
-  follow the capture. No atomic environment snapshot or concurrency claim.
+  Eight physical cases cover six mode combinations plus unset and unknown.
+  The driver reverses the ambient settings after capture. Both walkers use the
+  captured allocation and Array modes, and emit the typed get/set bridges
+  selected by the published rows in every mode.
 
 Named allocation emission
 - `shims/hako_llvmc_ffi_named_allocation_select.inc` selects the existing physical

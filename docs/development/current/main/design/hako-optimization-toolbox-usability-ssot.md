@@ -4,7 +4,7 @@ Date: 2026-05-27
 Scope: optimization toolbox entry points for hako_check, MIR shape, mimalloc exact-EXE measurement, and row guards.
 Related:
   - AGENTS.md
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
   - docs/development/current/main/design/hako-check-mir-observation-boundary-ssot.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-90-mimalloc-benchmark-taskboard.md
@@ -48,8 +48,8 @@ source-level implementation row.
 Owner:
 
 ```text
-tools/hako_check/perf_surface_inventory.py
-tools/hako_check/README.md
+tools/mir_tools/perf_surface_inventory.py
+tools/mir_tools/README.md
 ```
 
 Use when the question is:
@@ -150,7 +150,7 @@ Is the current row's card, taskboard, CURRENT_STATE pointer, tool contract, and 
 Every new optimization row that adds a durable tool should add:
 
 ```text
-1. tool under tools/allocator, tools/hako_check, or tools/mir_check
+1. tool under tools/allocator, tools/mir_tools, or tools/mir_check
 2. guard under tools/checks
 3. check-scripts-index entry
 4. active card evidence

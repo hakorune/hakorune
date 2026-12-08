@@ -310,10 +310,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut seen = std::collections::BTreeSet::new();
         let mut found = None;
         let incoming = source.static_input_rows_v1(owner)?;
-        let tagged = self.uses_tagged_static_inputs_v1(source, contract);
-        for call in incoming.iter().filter(|call| {
-            !tagged || self.static_input_caller_owes_actuals_v1(call)
-        }) {
+        for call in &incoming {
             if !seen.insert(call.call.clone()) {
                 return Err(freeze("static-input/original-row-duplicate"));
             }
@@ -329,14 +326,9 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Err(freeze("static-input/original-target"));
             }
-            // The same rule as finishing: only a recorded omitted caller may lack a row.
-            let Some(actuals) = self.borrowed_formal_actuals.get(&call.call) else {
-                if self.static_input_caller_owes_actuals_v1(call) {
-                    return Err(freeze("static-input/cohort-missing"));
-                }
-                continue;
-            };
-            let actuals = actuals.as_ref().map_err(Clone::clone)?;
+            let actuals = self.borrowed_formal_actuals.get(&call.call)
+                .ok_or_else(|| freeze("static-input/cohort-missing"))?
+                .as_ref().map_err(Clone::clone)?;
             let BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(proof) = &actuals.phase
             else {
                 return Err(freeze("static-input/cohort-unfinished"));

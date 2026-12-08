@@ -63,10 +63,9 @@ static const char* hako_llvmc_backend_compile_recipe(void) {
   return getenv("HAKO_BACKEND_COMPILE_RECIPE");
 }
 
-/* Invocation-local physical settings; helper is not a runtime ABI flag. */
+/* Invocation-local physical settings. */
 struct HakoLlvmcAllocationConfig {
   int runtime_flags;
-  int exact_slot_helper;
 };
 
 /* Physical ingress policy captured by each invocation.  This is transport
@@ -78,18 +77,15 @@ enum HakoLlvmcIngressProfile {
 };
 
 static struct HakoLlvmcAllocationConfig hako_llvmc_capture_allocation_config(void) {
-  struct HakoLlvmcAllocationConfig config = {0, 0};
+  struct HakoLlvmcAllocationConfig config = {0};
   const char* typed_store = getenv("HAKO_TYPED_OBJECT_STORE");
   const char* array_store = getenv("HAKO_ARRAY_SLOT_STORE");
-  const char* helper = getenv("HAKO_TYPED_OBJECT_EXACT_SLOT_HELPER");
   if (typed_store && strcmp(typed_store, "direct_slot_exact") == 0) {
     config.runtime_flags |= HAKO_LLVMC_RUNTIME_MODE_REQUIRES_DIRECT_SLOT_EXACT;
   }
   if (array_store && strcmp(array_store, "direct_array_i64_exact") == 0) {
     config.runtime_flags |= HAKO_LLVMC_RUNTIME_MODE_REQUIRES_DIRECT_ARRAY_I64_EXACT;
   }
-  config.exact_slot_helper = typed_store && helper &&
-      !strcmp(typed_store, "single_thread_exact") && !strcmp(helper, "1");
   return config;
 }
 

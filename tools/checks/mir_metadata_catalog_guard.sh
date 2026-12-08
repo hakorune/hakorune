@@ -20,15 +20,10 @@ STRING_KERNEL_VERIFIER="$ROOT_DIR/src/mir/verification/string_kernel.rs"
 EXACT_NUMERIC_CONTRACTS="$ROOT_DIR/src/mir/exact_numeric_field_contracts.rs"
 EXACT_NUMERIC_BACKEND="$ROOT_DIR/src/mir/exact_numeric_backend_capability.rs"
 EXACT_SEED_BACKEND="$ROOT_DIR/src/mir/exact_seed_backend_route.rs"
-ARRAY_RECORD_BOUNDARY="$ROOT_DIR/src/mir/array_record_materialization_boundary.rs"
-ARRAY_RECORD_PACKED_PILOT="$ROOT_DIR/src/mir/array_record_packed_autouse_pilot.rs"
-SOURCE_PACKED_AUTOUSE="$ROOT_DIR/src/mir/source_packed_array_autouse_pilot.rs"
-SOURCE_PACKED_DIRECT="$ROOT_DIR/src/mir/source_packed_array_direct_read_consumption.rs"
-ARRAY_RECORD_BACKEND="$ROOT_DIR/src/mir/array_record_backend_capability.rs"
 LLVM_STRING_CANDIDATE_SHIM="$ROOT_DIR/lang/c-abi/shims/hako_llvmc_ffi_string_candidate_plan_readers.inc"
 LLVM_PURE_COMPILE_SHIM="$ROOT_DIR/lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc"
-PACKED_BACKEND_GUARD="$ROOT_DIR/tools/checks/k2_wide_packed_record_backend_failfast_guard.sh"
-SOURCE_PACKED_AUTOUSE_GUARD="$ROOT_DIR/tools/checks/k2_wide_source_packed_array_autouse_pilot_guard.sh"
+PACKED_ELIGIBILITY="$ROOT_DIR/src/stage1/program_json_v0/packed_array_eligibility_checker.rs"
+PACKED_LITERAL_LOWERING="$ROOT_DIR/src/stage1/program_json_v0/lowering/typed_array.rs"
 INDEX="$ROOT_DIR/docs/tools/check-scripts-index.md"
 
 guard_require_command "$TAG" rg
@@ -39,12 +34,9 @@ guard_require_files "$TAG" \
   "$ROOT_EMIT" "$FUNCTION_METADATA" \
   "$SEMANTIC_REFRESH" "$RUNE_CONTRACTS" "$INLINE_REQUIRED" \
   "$STRING_KERNEL_VERIFIER" "$EXACT_NUMERIC_CONTRACTS" \
-  "$EXACT_NUMERIC_BACKEND" "$EXACT_SEED_BACKEND" "$ARRAY_RECORD_BOUNDARY" \
-  "$ARRAY_RECORD_PACKED_PILOT" "$SOURCE_PACKED_AUTOUSE" \
-  "$SOURCE_PACKED_DIRECT" "$ARRAY_RECORD_BACKEND" \
-  "$LLVM_STRING_CANDIDATE_SHIM" \
-  "$LLVM_PURE_COMPILE_SHIM" "$PACKED_BACKEND_GUARD" \
-  "$SOURCE_PACKED_AUTOUSE_GUARD" "$INDEX"
+  "$EXACT_NUMERIC_BACKEND" "$EXACT_SEED_BACKEND" \
+  "$LLVM_STRING_CANDIDATE_SHIM" "$LLVM_PURE_COMPILE_SHIM" \
+  "$PACKED_ELIGIBILITY" "$PACKED_LITERAL_LOWERING" "$INDEX"
 
 manifest_out="$(mktemp "/tmp/${TAG}.XXXXXX")"
 trap 'rm -f "$manifest_out"' EXIT
@@ -53,4 +45,4 @@ cat "$manifest_out"
 
 mir_metadata_catalog_check_all
 
-echo "[$TAG] ok module_keys=14 seed_keys=1"
+echo "[$TAG] ok module_keys=6 seed_keys=1"

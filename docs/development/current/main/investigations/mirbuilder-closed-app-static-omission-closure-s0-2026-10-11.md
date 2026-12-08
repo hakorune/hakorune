@@ -43,27 +43,22 @@ the remaining callee, not an omitted-owner query. No workaround was applied.
 ## Decision
 
 Source authority + canonical issuer: existing verified whole-source target
-inventory, AppMain catalog co-seal and declaration attributes. Extend only
-`closed_app_zero_incoming_static_keys` to the least fixed point of its same
-zero-incoming omission rule: once a caller is omitted, its outgoing calls
-cannot alone keep another candidate physically selected.
+inventory, AppMain catalog co-seal and declaration attributes. AY-3 uses the
+least fixed point reachable from the retained roots. Main-owner methods,
+existing visibility/FFI/ABI runes and nonstatic callers seed that fixed point.
+An exact call follows its canonical target. An unresolved call keeps static
+candidates with the same method and arity. Only static methods outside the
+fixed point are omitted, including disconnected cycles.
 
-Non-authority: runtime reachability, MIR names, scalar draft spelling,
-failed incoming query, changing Main to add evidence, or a new root list.
-
-Fail-fast boundary: keep Main-owner methods and Public/Internal/FFI/ABI rune
-methods; keep a candidate on unresolved same-selector calls from any retained
-caller. Observation gaps and foreign AppMain brand still yield no omissions.
-Instance/top-level retained callers remain incoming evidence. Cycles remain
-selected under this conservative zero-incoming rule. Retain all original
-source declarations, target claims and inventory; only physical membership
-changes. AllSource selection is unchanged. NoIncoming and whole-cohort veto
-for still-selected owners remain intact.
+Complete source observation and the canonical AppMain brand are required.
+The original declarations, target claims and inventory remain available for
+source and type checks. AllSource selection stays unchanged. NoIncoming and
+whole-cohort veto for still-selected owners remain intact.
 
 ## Tasks and acceptance
 
-1. Replace the existing one-pass projection with monotonic finite closure
-   in that same owner. Do not add an incoming-error suppression or authority.
+1. Compute the monotonic reachable closure in the same source owner.
+   Keep the incoming validations on the original source rows.
 2. Extend existing omission tests with a multi-level unrooted chain, Main and
    exported roots keeping their dependencies, uncertain instance incoming,
    and a disconnected cycle. Preserve existing foreign-brand/gap tests.
@@ -76,12 +71,10 @@ for still-selected owners remain intact.
 5. Commit/push verified changes, then return pointer to the open root-exit
    S0 with exact remaining physical boundaries; no parent acceptance claim.
 
-Non-claims: no global dead-code elimination, closed-world reachability sweep,
-cycle deletion, source rewrite, broader scalar entry, general JSON Invoke
-admission, whole SizeClassBox/mimalloc-lite/MirBuilder completion, or physical
-old-owner retirement. This replaces one-pass physical selection responsibility;
-source readers and shared incoming validators are retained.
-
+Scope: the projection is limited to physical static-method membership in a
+closed App EXE. Global dead-code elimination, source rewrite, broader scalar
+entry and general JSON Invoke admission are separate work. Source readers and
+shared incoming validators remain in use.
 
 ## Implementation evidence
 

@@ -14,7 +14,7 @@ Related:
   - tools/ny_mir_builder.sh
   - lang/c-abi/shims/hako_aot_shared_impl.inc
   - crates/nyash_kernel/src/entry.rs
-  - tools/hako_check/README.md
+  - tools/mir_tools/README.md
 ---
 
 # PERF-USERBOX Link / Startup Attribution SSOT

@@ -138,13 +138,6 @@ pub enum VerificationError {
         value: ValueId,
         reason: String,
     },
-    /// hako_alloc metadata row invariant violation before allocator rows may
-    /// consume packed metadata facts.
-    HakoAllocMetadataInvariantViolation {
-        record_name: String,
-        layout_id: u32,
-        reason: String,
-    },
     /// hako_alloc page lifecycle surface violation before lifecycle consumers may
     /// rely on the frozen M207 vocabulary.
     HakoAllocPageLifecycleInvariantViolation {
@@ -436,17 +429,6 @@ impl std::fmt::Display for VerificationError {
                     declared_type_name,
                     value,
                     reason
-                )
-            }
-            VerificationError::HakoAllocMetadataInvariantViolation {
-                record_name,
-                layout_id,
-                reason,
-            } => {
-                write!(
-                    f,
-                    "[mir/verify:hako_alloc_metadata] record={} layout_id={} reason={}",
-                    record_name, layout_id, reason
                 )
             }
             VerificationError::HakoAllocPageLifecycleInvariantViolation { owner, reason } => {

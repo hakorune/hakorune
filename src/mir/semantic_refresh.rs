@@ -8,10 +8,6 @@
 
 use super::{
     agg_local_scalarization::refresh_function_agg_local_scalarization_routes,
-    array_record_autouse_eligibility::refresh_module_array_record_autouse_eligibility_plans,
-    array_record_materialization_boundary::refresh_module_array_record_materialization_boundary_plans,
-    array_record_packed_autouse_pilot::refresh_module_array_record_packed_autouse_pilot_plans,
-    array_record_storage_plan::refresh_module_array_record_storage_plans,
     array_rmw_window_plan::refresh_function_array_rmw_window_routes,
     array_string_len_window_plan::refresh_function_array_string_len_window_routes,
     array_text_combined_region_plan::refresh_function_array_text_combined_region_routes,
@@ -26,7 +22,6 @@ use super::{
     direct_array_access_plan::refresh_function_direct_array_access_plans,
     direct_array_extent_fact::refresh_function_direct_array_extent_facts_with_def_map,
     direct_exact_hotcore_call_plan::refresh_module_direct_exact_hotcore_call_plans,
-    direct_state_plan::refresh_module_direct_state_plans,
     effect_summary::refresh_function_effect_summaries,
     exact_numeric_field_contracts::refresh_module_exact_numeric_runtime_check_contracts,
     exact_numeric_value_facts::refresh_module_exact_numeric_value_facts,
@@ -39,8 +34,6 @@ use super::{
     function::ModuleMetadata,
     generic_method_route_plan::refresh_function_generic_method_routes,
     global_call_route_plan::refresh_function_global_call_routes,
-    hako_alloc_aligned_small_packed_store_pilot::refresh_module_hako_alloc_aligned_small_packed_store_pilot_plans,
-    hako_alloc_huge_page_packed_store_pilot::refresh_module_hako_alloc_huge_page_packed_store_pilot_plans,
     hotcore_method_summary::refresh_function_hotcore_method_summaries,
     local_fastpath_fact::refresh_function_local_fastpath_facts,
     map_repr_plan::refresh_function_map_repr_plans,
@@ -69,8 +62,6 @@ use super::{
     rune_plan_refresh::refresh_function_rune_plans,
     same_module_definition_plan::refresh_module_same_module_definition_plans,
     same_module_fusion_plan::refresh_module_same_module_fusion_plans,
-    source_packed_array_autouse_pilot::refresh_module_source_packed_array_autouse_pilot_plans,
-    source_packed_array_direct_read_consumption::refresh_module_source_packed_array_direct_read_consumption_plans,
     string_dead_text_region_plan::refresh_function_string_dead_text_region_plans_with_def_map,
     sum_placement::refresh_function_sum_placement_facts_with_def_map,
     type_contracts::parameter_entry::refresh_function_parameter_entry_contracts,
@@ -287,14 +278,6 @@ pub fn refresh_module_semantic_metadata(module: &mut MirModule) -> Result<(), St
 /// not accidentally move those timing boundaries.
 pub fn refresh_module_record_and_packed_layout_plans(module: &mut MirModule) {
     refresh_module_record_layout_plans(module);
-    refresh_module_array_record_storage_plans(module);
-    refresh_module_array_record_autouse_eligibility_plans(module);
-    refresh_module_array_record_materialization_boundary_plans(module);
-    refresh_module_array_record_packed_autouse_pilot_plans(module);
-    refresh_module_source_packed_array_autouse_pilot_plans(module);
-    refresh_module_source_packed_array_direct_read_consumption_plans(module);
-    refresh_module_hako_alloc_aligned_small_packed_store_pilot_plans(module);
-    refresh_module_hako_alloc_huge_page_packed_store_pilot_plans(module);
 }
 
 /// Refresh the JSON v0 bridge metadata subset after callsite canonicalization.
@@ -317,7 +300,6 @@ fn refresh_module_layout_and_decl_plans(module: &mut MirModule) -> Result<(), St
     refresh_module_typed_object_plans(module)?;
     refresh_module_boxed_sum_abi_plans(module);
     refresh_module_record_and_packed_layout_plans(module);
-    refresh_module_direct_state_plans(module);
     refresh_module_record_state_residence_plans(module);
     refresh_module_typed_object_field_value_types(module);
     Ok(())

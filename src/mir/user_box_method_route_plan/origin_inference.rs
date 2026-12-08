@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use super::return_shape::{UserBoxFieldReturnHints, UserBoxMethodInferredReturn};
 use super::target_collection::{
     method_target_symbol, parse_method_symbol, UserBoxMethodTargetFacts,
 };
@@ -348,35 +347,6 @@ fn collect_birth_field_param_bindings(module: &MirModule) -> BTreeMap<(String, S
         }
     }
     bindings
-}
-
-pub(crate) fn build_user_box_field_return_hints(
-    module: &MirModule,
-    field_box_origins: &FieldBoxOriginMap,
-) -> UserBoxFieldReturnHints {
-    let mut hints = UserBoxFieldReturnHints::new();
-    for plan in &module.metadata.typed_object_plans {
-        for field in &plan.fields {
-            let hint = if field.storage.uses_integer_lane() {
-                UserBoxMethodInferredReturn::ScalarI64
-            } else {
-                UserBoxMethodInferredReturn::ObjectHandle
-            };
-            hints.insert((plan.box_name.clone(), field.name.clone()), hint);
-        }
-    }
-    for ((box_name, field), origin) in field_box_origins {
-        let Some(field_box) = box_origin_known(origin) else {
-            continue;
-        };
-        let hint = if field_box == "StringBox" {
-            UserBoxMethodInferredReturn::StringHandle
-        } else {
-            UserBoxMethodInferredReturn::ObjectHandle
-        };
-        hints.insert((box_name.clone(), field.clone()), hint);
-    }
-    hints
 }
 
 pub(crate) fn user_box_route_receiver_box_name(

@@ -2022,10 +2022,9 @@ Scope:
 - keep legacy `$NYASH_BIN` override behavior untouched in this slice;
 - keep parser fixture behavior unchanged in this slice.
 
-Affected scripts:
+Affected scripts still present:
 
 ```text
-tools/smokes/v2/profiles/integration/parser/parser_min_methods_ok.sh
 tools/smokes/v2/profiles/integration/parser/parser_rune_decl_local_attrs_selected_entry_trace.sh
 ```
 
@@ -2033,7 +2032,6 @@ Acceptance:
 
 ```bash
 bash tools/checks/naming_charter_guard.sh
-bash -n tools/smokes/v2/profiles/integration/parser/parser_min_methods_ok.sh
 bash -n tools/smokes/v2/profiles/integration/parser/parser_rune_decl_local_attrs_selected_entry_trace.sh
 git diff --check
 tools/checks/dev_gate.sh quick
@@ -2086,7 +2084,7 @@ Scope:
 Affected files:
 
 ```text
-tools/hako_check/fastmem_source_manifest_runner.py
+tools/mir_tools/fastmem_source_manifest_runner.py
 tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh
 tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh
 ```
@@ -2095,7 +2093,7 @@ Acceptance:
 
 ```bash
 bash tools/checks/naming_charter_guard.sh
-python3 -m py_compile tools/hako_check/fastmem_source_manifest_runner.py
+python3 -m py_compile tools/mir_tools/fastmem_source_manifest_runner.py
 bash -n tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh
 bash -n tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh
 git diff --check
@@ -2337,7 +2335,7 @@ Status: landed naming-cleanup cut.
 
 Scope:
 
-- make `tools/hako_check` fastmem smoke scripts spell the Hakorune-first
+- make `tools/mir_tools` fastmem smoke scripts spell the Hakorune-first
   executable resolver explicitly;
 - keep caller-provided `$HAKO_BIN` as the preferred override alias;
 - keep caller-provided `$NYASH_BIN` as historical compatibility override;
@@ -2349,16 +2347,16 @@ Scope:
 Affected scripts:
 
 ```text
-tools/hako_check/fastmem_source_syntax_smoke.sh
-tools/hako_check/fastmem_terminal_ladder_smoke.sh
+tools/mir_tools/fastmem_source_syntax_smoke.sh
+tools/mir_tools/fastmem_terminal_ladder_smoke.sh
 ```
 
 Acceptance:
 
 ```bash
 bash tools/checks/naming_charter_guard.sh
-bash -n tools/hako_check/fastmem_source_syntax_smoke.sh
-bash -n tools/hako_check/fastmem_terminal_ladder_smoke.sh
+bash -n tools/mir_tools/fastmem_source_syntax_smoke.sh
+bash -n tools/mir_tools/fastmem_terminal_ladder_smoke.sh
 git diff --check
 tools/checks/dev_gate.sh quick
 ```

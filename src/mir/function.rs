@@ -47,13 +47,9 @@ pub use fastmem::{
 };
 pub use metadata::FunctionMetadata;
 pub use object_metadata::{
-    ArrayRecordAutoUseEligibilityPlan, ArrayRecordMaterializationBoundaryPlan,
-    ArrayRecordPackedAutoUsePilotPlan, ArrayRecordStorageColumnPlan, ArrayRecordStoragePlan,
-    DirectStateFieldPlan, DirectStatePlan, HakoAllocAlignedSmallPackedStorePilotPlan,
-    HakoAllocHugePagePackedStorePilotPlan, RecordDecl, RecordLayoutFieldPlan, RecordLayoutPlan,
+    RecordDecl, RecordLayoutFieldPlan, RecordLayoutPlan,
     RecordStateFieldAccessPlan, RecordStateResidenceFieldPlan, RecordStateResidencePlan,
-    RecordStateResidenceRejectedFieldPlan, SourcePackedArrayAutoUsePilotPlan,
-    SourcePackedArrayDirectReadConsumptionPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
+    RecordStateResidenceRejectedFieldPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
     TypedObjectPlan, UserBoxFieldDecl, WeakFieldContractSpec, WeakFieldId, WeakFieldWriteContract,
 };
 #[cfg(test)]

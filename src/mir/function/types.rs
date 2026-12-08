@@ -1,10 +1,7 @@
 use super::metadata::FunctionMetadata;
 use super::object_metadata::{
-    ArrayRecordAutoUseEligibilityPlan, ArrayRecordMaterializationBoundaryPlan,
-    ArrayRecordPackedAutoUsePilotPlan, ArrayRecordStoragePlan, DirectStatePlan,
-    HakoAllocAlignedSmallPackedStorePilotPlan, HakoAllocHugePagePackedStorePilotPlan, RecordDecl,
-    RecordLayoutPlan, RecordStateResidencePlan, SourcePackedArrayAutoUsePilotPlan,
-    SourcePackedArrayDirectReadConsumptionPlan, TypedObjectPlan, UserBoxFieldDecl,
+    RecordDecl,
+    RecordLayoutPlan, RecordStateResidencePlan, TypedObjectPlan, UserBoxFieldDecl,
     WeakFieldContractSpec,
 };
 use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType, ValueId};
@@ -389,42 +386,11 @@ pub struct ModuleMetadata {
     /// Backend-readable typed object layouts derived from user box field metadata.
     pub typed_object_plans: Vec<TypedObjectPlan>,
 
-    /// Metadata-only direct-state candidates derived from user box field metadata.
-    pub direct_state_plans: Vec<DirectStatePlan>,
-
     /// Metadata-only box-private record-state residence candidates.
     pub record_state_residence_plans: Vec<RecordStateResidencePlan>,
 
     /// Backend-readable record layouts derived from record declaration metadata.
     pub record_layout_plans: Vec<RecordLayoutPlan>,
-
-    /// Metadata-only ArrayBox packed record storage descriptors.
-    pub array_record_storage_plans: Vec<ArrayRecordStoragePlan>,
-
-    /// Metadata-only eligibility rows for future ArrayBox inline-record auto-use.
-    pub array_record_autouse_eligibility_plans: Vec<ArrayRecordAutoUseEligibilityPlan>,
-
-    /// Metadata-only materialization/escape boundary for future ArrayBox auto-use.
-    pub array_record_materialization_boundary_plans: Vec<ArrayRecordMaterializationBoundaryPlan>,
-
-    /// Metadata-only non-escaping packed ArrayBox auto-use pilot rows.
-    pub array_record_packed_autouse_pilot_plans: Vec<ArrayRecordPackedAutoUsePilotPlan>,
-
-    /// Metadata-only source `PackedArray<T>` auto-use pilot rows.
-    pub source_packed_array_autouse_pilot_plans: Vec<SourcePackedArrayAutoUsePilotPlan>,
-
-    /// Metadata-only source `PackedArray<Record>` direct-read consumption rows.
-    /// These rows expose per-record-field direct read slots for future consumers
-    /// without enabling runtime/backend lowering.
-    pub source_packed_array_direct_read_consumption_plans:
-        Vec<SourcePackedArrayDirectReadConsumptionPlan>,
-
-    /// Metadata-only aligned-small hako_alloc packed-store pilot rows.
-    pub hako_alloc_aligned_small_packed_store_pilot_plans:
-        Vec<HakoAllocAlignedSmallPackedStorePilotPlan>,
-
-    /// Metadata-only huge-page hako_alloc packed-store pilot rows.
-    pub hako_alloc_huge_page_packed_store_pilot_plans: Vec<HakoAllocHugePagePackedStorePilotPlan>,
 
     /// Backend-readable static readonly table rows.
     /// MIR owns this row shape; backend emitters only serialize rows.

@@ -3,9 +3,9 @@ Status: SSOT
 Scope: fastmem source-syntax smoke row taxonomy and discovery rules
 Decision: accepted
 Related:
-- tools/hako_check/fastmem_source_manifest_runner.py
-- tools/hako_check/manifests/fastmem_source_syntax_smoke.toml
-- tools/hako_check/README.md
+- tools/mir_tools/fastmem_source_manifest_runner.py
+- tools/mir_tools/manifests/fastmem_source_syntax_smoke.toml
+- tools/mir_tools/README.md
 - docs/development/current/main/design/mimalloc-hako-port-capability-gap-inventory-ssot.md
 ---
 

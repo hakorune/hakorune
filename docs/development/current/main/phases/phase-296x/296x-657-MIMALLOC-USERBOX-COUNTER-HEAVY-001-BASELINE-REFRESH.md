@@ -8,7 +8,7 @@ Related:
   - docs/development/current/main/phases/phase-296x/296x-649-HAKO-MIMALLOC-USERBOX-COUNTER-HEAVY-OPTIMIZATION.md
   - tools/perf/build_perf_release.sh
   - tools/perf/bench_micro_c_vs_aot_stat.sh
-  - tools/hako_check.sh
+  - tools/mir_tools.sh
 ---
 
 # 296x-657 MIMALLOC-USERBOX-COUNTER-HEAVY-001 Baseline Refresh
@@ -51,7 +51,7 @@ not an optimization keeper.
 Command:
 
 ```bash
-bash tools/hako_check.sh perf-surface \
+bash tools/mir_tools.sh perf-surface \
   --target benchmarks/bench_kilo_micro_userbox_counter_step_chain.hako \
   --methods step_chain,step \
   --contract-version v1

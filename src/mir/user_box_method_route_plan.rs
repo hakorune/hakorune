@@ -10,7 +10,6 @@ use std::collections::BTreeMap;
 
 use crate::mir::core_method_op::{LoweringPlanEmitKind, LoweringPlanTier};
 mod convergence;
-mod materialization;
 mod origin_inference;
 mod return_shape;
 mod target_collection;
@@ -411,13 +410,7 @@ pub fn refresh_module_user_box_method_routes(module: &mut MirModule) -> bool {
 }
 
 pub fn refresh_function_user_box_method_routes(function: &mut MirFunction) {
-    materialization::refresh_function_user_box_method_routes_with_context(
-        function,
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-    );
+    function.metadata.user_box_method_routes.clear();
 }
 
 fn format_user_box_method_type_label(ty: &MirType) -> String {

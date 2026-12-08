@@ -1,6 +1,6 @@
 use super::{
     finish_schedule_for_normal_module,
-    LegacyRcInsertionScheduleV1, MirCompiler, MirFinishScheduleV1,
+    MirCompiler, MirFinishScheduleV1,
 };
 use crate::ast::{ASTNode, LiteralValue};
 use crate::mir::exact_numeric_value_facts::ExactNumericValueFactSource;

@@ -12,7 +12,6 @@ from .field_access_helpers_typed_exact import (
     _lower_exact_object_field_get,
     _lower_exact_object_field_set,
     _receiver_box_type,
-    _selected_typed_object_exact_slot_native_direct_route_decision,
     _selected_typed_object_exact_slot_route_decision,
 )
 

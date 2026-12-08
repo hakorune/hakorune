@@ -329,7 +329,6 @@ forbidden = (
     "refresh_module_rune_plans",
     "optimize_module",
     "refresh_and_validate_for_boundary",
-    "insert_rc_instructions",
     "refresh_module_semantic_metadata",
     "canonicalize_for_site",
 )

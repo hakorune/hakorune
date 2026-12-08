@@ -64,7 +64,7 @@ type-system claim. The seal has no public copy/clone/reconstruction API and
 can be finished only once; H1 guards enforce that shape.
 
 The ordinary branch is the only future source authority. `ParserBox`,
-`FuncScannerBox`, `StageBRuneBox`, `tools/hako_parser`, ProgramJSON, and
+`FuncScannerBox`, `StageBRuneBox`, ProgramJSON, and
 MapBox remain non-authoritative compatibility surfaces. The branch must parse
 the Box body once and carry the resulting `ParserNodeProductV1` disposition;
 it must never save a source slice for a later rescan.

@@ -251,7 +251,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
     // Qualified static-box call claims ride the same sealed authorities the
     // publication owner later consumes — minted ahead of the construction
     // issuer so it can admit `Alias.m(..)` provider arguments.
-    let (static_claim_index, closed_app_zero_incoming) =
+    let (static_claim_index, closed_app_unreachable) =
         super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1::issue(
             catalog.catalog(),
             import_rows.iter().cloned(),
@@ -262,7 +262,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         )?;
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
         catalog
-            .exclude_closed_app_static_keys(&closed_app_zero_incoming)
+            .exclude_closed_app_static_keys(&closed_app_unreachable)
             .map_err(
                 |error| NormalCallableSemanticPackageIssueV1::SourceBackedCatalog { _error: error },
             )?;
@@ -369,10 +369,8 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
             .map(|calls| (calls, Default::default())),
     }
     .map_err(|error| NormalCallableSemanticPackageIssueV1::CoreMethodSource { _error: error })?;
-    let omitted_static_callers = Rc::new(
-        validate_cataloged_source_co_seal_v1(&catalog, &batch, &selected)
-            .map_err(|error| NormalCallableSemanticPackageIssueV1::Batch { _error: error })?,
-    );
+    let omitted_static_callers = validate_cataloged_source_co_seal_v1(&catalog, &batch, &selected)
+        .map_err(|error| NormalCallableSemanticPackageIssueV1::Batch { _error: error })?;
     let app_main_root = app_main_relation::validate_app_main_root_owner_relation_v1(&catalog, &batch)
         .map_err(|error| NormalCallableSemanticPackageIssueV1::AppMainRoot { _error: error })?;
     let mut direct_call_loans = match app_main_identity.as_ref() {

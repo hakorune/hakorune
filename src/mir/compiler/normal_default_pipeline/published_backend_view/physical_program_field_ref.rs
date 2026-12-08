@@ -109,6 +109,7 @@ fn project_field_get(
     };
     let mut rows = function.metadata.route_decisions.iter().filter(|decision| {
         decision.source_plan_kind == "TypedObjectExactSlotRoute"
+            && matches!(decision.selected_storage, Some("i64" | "u64" | "handle"))
             && decision.semantic_op == "FieldGet"
             && decision.block == block
             && decision.instruction_index == instruction_index
@@ -189,6 +190,7 @@ fn project_field_set(
     };
     let mut rows = function.metadata.route_decisions.iter().filter(|decision| {
         decision.source_plan_kind == "TypedObjectExactSlotRoute"
+            && matches!(decision.selected_storage, Some("i64" | "u64" | "handle"))
             && decision.semantic_op == "FieldSet"
             && decision.block == block
             && decision.instruction_index == instruction_index

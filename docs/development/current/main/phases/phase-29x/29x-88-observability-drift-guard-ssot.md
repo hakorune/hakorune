@@ -39,7 +39,6 @@ Fixed order:
 1. category inventory は 5件ちょうど、重複なし、固定順（上記）を維持する。
 2. `src/runtime/leak_tracker.rs` は 5カテゴリすべての stable output line を持つ。
 3. `phase29x_observability_summary_vm.sh` は category inventory を参照し、順序・一意性を検証する。
-4. X61 gate は X60 precondition（`phase29x_rc_phase2_queue_lock_vm.sh`）を前提実行する。
 5. X61 gate は X14-X17 observability smokes（temps/heap_fields/singletons/summary）を再生し、5カテゴリ契約の drift を検出する。
 
 ## 3. Integration gate

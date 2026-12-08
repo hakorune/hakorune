@@ -20,7 +20,6 @@ run_step() {
 
 run_step "tools/checks/phase29x_runtime_core_gate_guard.sh"
 run_step "tools/smokes/v2/profiles/integration/apps/phase29x_abi_borrowed_owned_conformance_vm.sh"
-run_step "tools/smokes/v2/profiles/integration/apps/phase29x_rc_phase2_queue_lock_vm.sh"
 run_step "tools/smokes/v2/profiles/integration/apps/phase29x_observability_drift_guard_vm.sh"
 
 test_pass "phase29x_runtime_core_gate_vm: PASS (X62 runtime core integrated gate locked)"

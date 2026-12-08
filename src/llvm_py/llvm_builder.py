@@ -35,6 +35,7 @@ from builders.pgo_build_policy import (
 
 from resolver import Resolver
 from mir_reader import build_builder_input
+from instructions.typed_object_exact import exact_object_plans
 from instructions.llvm_attrs import apply_runtime_llvm_attrs as _apply_runtime_llvm_attrs
 
 _FUNC_DECL_RE = re.compile(r"^define\b.*@([^(]+)\(")
@@ -271,7 +272,7 @@ class NyashLLVMBuilder:
         builder_input = build_builder_input(mir_json, scan_call_arities)
         self.user_box_decls = builder_input.user_box_decls
         self.enum_decls = builder_input.enum_decls
-        self.typed_object_plans = builder_input.typed_object_plans
+        self.typed_object_plans = exact_object_plans(builder_input.typed_object_plans, builder_input.functions)
         self.resolver.typed_object_plans = self.typed_object_plans
         functions = builder_input.functions
         self.call_arities = builder_input.call_arities

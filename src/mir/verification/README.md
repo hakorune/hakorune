@@ -12,7 +12,7 @@ This directory owns MIR verifier checks that run from
 | `MirVerifier::verify_function` | MIR verifier | function-local MIR correctness | used directly by VM verifier gate |
 | `runner::modes::common_util::verifier_gate` | runner | optional VM / VM-Hako verifier enforcement | `NYASH_VM_VERIFY_MIR=1` |
 | `builder/control_flow/verify` | CorePlan verifier | verifies CorePlan before lowering | always-on for verified plan paths |
-| `tools/hako_check` | tooling | observation/report checks | read-only, not semantic truth |
+| `tools/mir_tools` | tooling | observation/report checks | read-only, not semantic truth |
 
 ## String pair liveness annotations
 
