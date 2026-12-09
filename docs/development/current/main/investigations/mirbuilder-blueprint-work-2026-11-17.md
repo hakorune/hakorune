@@ -359,7 +359,8 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | SM-2 | 実行の結果の残り: entry が String などを返した時の `UnsupportedProcessResult` の Fault(今は handle の番号が exit に出る、`crates/nyash_kernel/src/entry.rs:17`)。`phase291x_mapbox_hako_get_missing_min` の期待を決まり(Fault 114・exit 70)へ。extern 呼び出しを式の分類そのものに入れる | 済(SM-2c `7e6cd4f552`、束 18 で統合予定): 範囲外の整数は Fault 102、Bool・Float は `UnsupportedProcessResult`(reason 116、details 1 Bool・2 Float)。String・Array・Box(所有のある値)は物理 ABI の root の設計が要るので後(案 2 つは SM-2c の付録) |
 | LIB-1 | kernel に既にある文字列の操作(`indexOf(x,from)`・`lastIndexOf`・`substring(i)`・`contains`)を閉じた EXE と公開 MIR へ。呼び手 0 の `split_lines` を消す。下調べは sonnet-selfhost-libs | 実行中(`sm-2b` の上) |
 | LIB-2 | Stage1 の写しの helper を `lang/src/shared` へまとめる(text・数・JSON の読み書き)。新しい名前は作らない。呼び手を移したら写しを消す | 予定(LIB-1 の後) |
-| PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す → 決まった長さの結果 → 所有の文字列・bytes → handle。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
+| PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
+| PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後(PX-2 と並べる) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
