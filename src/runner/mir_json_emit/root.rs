@@ -145,6 +145,7 @@ fn build_root_contents(
     let use_v1_schema = profile.is_canonical_v1();
     let canonical_transport = use_v1_schema && super::canonical_transport::selected(module);
     let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
+    let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut funs = Vec::new();
     let mut export_functions = Vec::new();
@@ -188,7 +189,9 @@ fn build_root_contents(
                 )?;
 
                 // Phase 131-13: Terminator emitted inline (no delayed copies)
-                if let Some(term) = emitters::emit_terminator(&bb.terminator, canonical_transport)?
+                if let Some(term) = emitters::emit_terminator(
+                    &bb.terminator, canonical_transport, &mut plugin_declarations,
+                )?
                 {
                     insts.push(term);
                 }
@@ -319,6 +322,10 @@ fn build_root_contents(
             super::canonical_transport::module(module, string_seed),
         ));
     }
+    let plugin_rows = plugin_declarations.public_rows()?;
+    if !plugin_rows.is_empty() {
+        root_metadata.push(("plugin_declarations", json!(plugin_rows)));
+    }
     let export_summary =
         mir_json_export_model::summarize_root(use_v1_schema, funs.len(), root_metadata.len());
     debug_assert_eq!(export_summary.function_count, funs.len());
@@ -349,8 +356,9 @@ fn build_root_contents(
     let serialized_export_document = mir_json_export_model::serialize_document(&export_document);
     debug_assert_eq!(serialized_export_document, root);
     if canonical_transport {
-        crate::runner::json_v1_bridge::validate_canonical_document_transport_v1(
+        crate::runner::json_v1_bridge::validate_canonical_document_from_source(
             &serialized_export_document,
+            plugin_declarations.selected_source(),
         )?;
     }
 

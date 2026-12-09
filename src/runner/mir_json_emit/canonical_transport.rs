@@ -110,6 +110,7 @@ pub(super) fn ty(value: &MirType, strings: bool) -> Result<Value, String> {
     Ok(match value {
         MirType::Integer => json!("i64"),
         MirType::String if strings => json!("string"),
+        MirType::Box(name) if strings => json!({"kind":"handle", "box_type":name}),
         MirType::Bool => json!("i1"),
         MirType::Void => json!("void"),
         MirType::Unknown => json!("unknown"),

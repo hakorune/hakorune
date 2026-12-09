@@ -115,7 +115,7 @@ fn map_value_wire_kind_is_explicit_and_has_no_object_identity() {
             kind,
         });
         let encoded =
-            encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None).unwrap();
+            encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap();
         assert_eq!(
             encoded,
             json!({"kind": "map_install_value", "map": 1,
@@ -133,7 +133,7 @@ fn map_install_text_publishes_inline_utf8_without_a_value_operand() {
         utf8: "sealed payload".into(),
     });
     let encoded =
-        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None).unwrap();
+        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap();
     assert_eq!(
         encoded,
         json!({"kind": "map_install_text", "map": 1, "key": 2,
@@ -149,7 +149,7 @@ fn map_install_empty_array_publishes_no_payload_operand() {
         key: ValueId(2),
     });
     let encoded =
-        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None).unwrap();
+        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap();
     assert_eq!(
         encoded,
         json!({"kind": "map_install_empty_array", "map": 1, "key": 2, "site": 42})
@@ -165,7 +165,7 @@ fn map_install_borrowed_array_publishes_ordered_map_elements() {
         elements: vec![ValueId(7), ValueId(7), ValueId(9)].into_boxed_slice(),
     });
     let encoded =
-        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None).unwrap();
+        encode_invoke(&op, &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap();
     assert_eq!(
         encoded,
         json!({"kind": "map_install_borrowed_array", "map": 1, "key": 2,
@@ -194,6 +194,7 @@ fn map_view_reads_publish_typed_index_and_text_operations() {
             Some(42),
             None,
             None,
+            &mut PluginWireDeclarations::default(),
         )
         .unwrap(),
         json!({"kind": "map_array_index_map", "map": 1,
@@ -208,6 +209,7 @@ fn map_view_reads_publish_typed_index_and_text_operations() {
             Some(43),
             None,
             None,
+            &mut PluginWireDeclarations::default(),
         )
         .unwrap(),
         json!({"kind": "map_get_text", "map": 2,
@@ -230,6 +232,7 @@ fn map_array_length_publishes_typed_i64_operation() {
         Some(44),
         None,
         None,
+        &mut PluginWireDeclarations::default(),
     )
     .unwrap();
     assert_eq!(
@@ -346,7 +349,7 @@ fn nullable_receiver_call_serializes_nullable_handle_and_checked_release() {
 fn checked_string_transport_preserves_bytes_operand_roles_and_sites() {
     use crate::mir::instruction::{StringInvokeOperand as Operand, StringInvokeOperation as Op};
     let encode = |operation| encode_invoke(&InvokeOperation::String(operation),
-        &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None).unwrap();
+        &BTreeMap::new(), &BTreeMap::new(), 0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap();
     let add = Op::Add { left: Operand::StaticText { utf8: "猫\0".into() },
         right: Operand::NormalInteger(ValueId(7)) };
     assert_eq!(encode(add), json!({"kind":"string_add", "site":42,
@@ -368,20 +371,20 @@ fn checked_string_transport_preserves_bytes_operand_roles_and_sites() {
         let row = MirInstruction::StringCompare { dst: ValueId(12), op,
             left: Operand::OwnedString(ValueId(9)), right: Operand::StaticText { utf8:"界".into() } };
         assert_eq!(encode_instruction(None, &row, &BTreeMap::new(), 0, None, None,
-            &BTreeMap::new(), None).unwrap(), json!({"op":"string_compare", "dst":12,
+            &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(), json!({"op":"string_compare", "dst":12,
                 "comparison":comparison, "left":{"kind":"owned_string", "value":9},
                 "right":{"kind":"static_text", "utf8":"界"}}));
     }
     let row = MirInstruction::StringLength { dst: ValueId(10), value: Operand::OwnedString(ValueId(9)) };
     assert_eq!(encode_instruction(None, &row, &BTreeMap::new(), 0, None, None,
-        &BTreeMap::new(), None).unwrap(),
+        &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(),
         json!({"op":"string_length", "dst":10, "value":{"kind":"owned_string", "value":9}}));
     assert_eq!(encode(Op::Substring { value: Operand::OwnedString(ValueId(9)), start: Operand::NormalInteger(ValueId(1)), end: Operand::NormalInteger(ValueId(2)) }),
         json!({"kind":"string_substring", "site":42, "value":{"kind":"owned_string", "value":9},
             "start":{"kind":"normal_integer", "value":1}, "end":{"kind":"normal_integer", "value":2}}));
     let row = MirInstruction::StringIndexOf { dst: ValueId(11), value: Operand::OwnedString(ValueId(9)), needle: Operand::StaticText { utf8:"界".into() } };
     assert_eq!(encode_instruction(None, &row, &BTreeMap::new(), 0, None, None,
-        &BTreeMap::new(), None).unwrap(),
+        &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(),
         json!({"op":"string_index_of", "dst":11, "value":{"kind":"owned_string", "value":9}, "needle":{"kind":"static_text", "utf8":"界"}}));
     // Cross the original-source boundary as well as the wire projection:
     // declared and inferred Text both borrow, materialize and transfer once.
@@ -439,7 +442,7 @@ fn owned_array_transport_preserves_descriptor_and_borrowed_result_role() {
             let mut expected = json!({"kind":kind, "array":1, "object_id":7, "nullable":nullable, "site":42});
             if let Some((key, value)) = extra { expected[key] = json!(value); }
             assert_eq!(encode_invoke(&operation, &BTreeMap::new(), &BTreeMap::new(),
-                0, Some(42), None, None).unwrap(), expected);
+                0, Some(42), None, None, &mut PluginWireDeclarations::default()).unwrap(), expected);
             assert_eq!(operation.normal_result_kind(), if kind == "array_owned_get" {
                 Some(InvokeNormalResultKind::BorrowedNullableHandle)
             } else { None });
@@ -447,7 +450,7 @@ fn owned_array_transport_preserves_descriptor_and_borrowed_result_role() {
             // Missing diagnostic identity cannot be serialized into a valid
             // checked operation, even when no final ABI view was supplied.
             assert!(encode_invoke(&operation, &BTreeMap::new(), &BTreeMap::new(),
-                0, None, None, None).is_err());
+                0, None, None, None, &mut PluginWireDeclarations::default()).is_err());
         }
     }
 }

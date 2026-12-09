@@ -44,7 +44,6 @@ require_text() {
 require_file "$TASKBOARD"
 require_file "$CARD"
 require_file "$INDEX"
-require_file "$DEV_GATE"
 require_file "$REAL_APP_TASKBOARD"
 require_file "$HAKO_ALLOC_README"
 require_file "$HAKO_ALLOC_MODULE"
@@ -68,6 +67,7 @@ required_guards=(
   "tools/checks/k2_wide_hako_alloc_page_source_policy_exe_guard.sh"
   "tools/checks/k2_wide_hako_alloc_production_facade_stress_exe_guard.sh"
   "tools/checks/k2_wide_production_allocator_port_entry_plan_guard.sh"
+  "tools/checks/k2_wide_production_allocator_port_closeout_guard.sh"
 )
 
 required_card_files=(
@@ -89,18 +89,16 @@ for app in "${required_apps[@]}"; do
   require_file "$app/test.sh"
 done
 
+gate_steps="$(bash "$DEV_GATE" --list-steps)"
 for guard in "${required_guards[@]}"; do
   require_file "$guard"
   require_text "$INDEX" "$guard"
-  require_text "$DEV_GATE" "$guard"
+  rg -Fxq -- "      - $guard" <<<"$gate_steps" || fail "missing allocator gate step: $guard"
 done
 
 for card in "${required_cards[@]}"; do
   require_file "$card"
 done
-
-require_text "$INDEX" "tools/checks/k2_wide_production_allocator_port_closeout_guard.sh"
-require_text "$DEV_GATE" "tools/checks/k2_wide_production_allocator_port_closeout_guard.sh"
 
 require_text "$TASKBOARD" '| `M46 hako_alloc production facade boundary` | `live-narrow` |'
 require_text "$TASKBOARD" '| `M47 allocator local page policy proof` | `live-narrow` |'

@@ -44,45 +44,6 @@ pub(super) fn verify_instruction_kinds(
     Ok(())
 }
 
-pub(super) fn verify_call_ownership(
-    block: BasicBlockId,
-    func: ValueId,
-    callee: Option<&Callee>,
-    args: &[ValueId],
-    dst: Option<ValueId>,
-    kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
-) -> Result<(), OwnershipSsaErrorV1> {
-    let target = match callee {
-        None => Some(func),
-        Some(Callee::Method {
-            receiver: Some(receiver),
-            ..
-        })
-        | Some(Callee::SameModuleInstance { receiver, .. })
-        | Some(Callee::BirthConstructor { receiver, .. })
-        | Some(Callee::Value(receiver)) => Some(*receiver),
-        Some(
-            Callee::Global(_)
-            | Callee::Extern(_)
-            | Callee::Constructor { .. }
-            | Callee::Method { receiver: None, .. }
-            | Callee::Closure { .. },
-        ) => None,
-    };
-
-    let target_is_managed =
-        target.is_some_and(|value| kinds.get(&value) != Some(&MirOwnershipKindV1::None));
-    let args_are_managed = args
-        .iter()
-        .any(|value| kinds.get(value) != Some(&MirOwnershipKindV1::None));
-    let destination_is_managed =
-        dst.is_some_and(|value| kinds.get(&value) != Some(&MirOwnershipKindV1::None));
-    if target_is_managed || args_are_managed || destination_is_managed {
-        return Err(OwnershipSsaErrorV1::ManagedCallOwnershipUnsupported { block });
-    }
-    Ok(())
-}
-
 pub(super) fn process_instruction(
     block: BasicBlockId,
     instruction: &MirInstruction,

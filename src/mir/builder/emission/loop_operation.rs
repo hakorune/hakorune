@@ -16,15 +16,6 @@ pub(in crate::mir::builder) fn emit_add_i64_at(
     emit_binary_i64_at(builder, block, BinaryOp::Add, lhs, rhs)
 }
 
-pub(in crate::mir::builder) fn emit_sub_i64_at(
-    builder: &mut MirBuilder,
-    block: crate::mir::BasicBlockId,
-    lhs: ValueId,
-    rhs: ValueId,
-) -> Result<ValueId, String> {
-    emit_binary_i64_at(builder, block, BinaryOp::Sub, lhs, rhs)
-}
-
 pub(in crate::mir::builder) fn emit_compare_i64_at(
     builder: &mut MirBuilder,
     block: crate::mir::BasicBlockId,

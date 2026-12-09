@@ -192,7 +192,7 @@ mod tests {
     use crate::mir::builder::normal_instance_constructor_admission::InstanceConstructorPhysicalSourceIssueV1;
     use crate::mir::builder::program_root_work_plan::{
         PreparedProgramRootImmediateWorkV1, PreparedProgramRootRuntimeWorkV1,
-        PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
+        PreparedProgramRootWorkPlanV1,
     };
     use crate::mir::resolved_semantics::{
         FunctionSemanticResolverSessionV1, ScriptRootSemanticDispositionV1,
@@ -240,11 +240,9 @@ box Holder {
         };
         let plan = PreparedProgramRootWorkPlanV1::prepare_with_instance_box_transfers_and_constructor_sources(
             statements,
-            false,
-            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-            Some(package.selected_callable_sources()),
+            package.selected_callable_sources(),
             Some(&cohort),
-            Some(&constructor_source_cohort),
+            &constructor_source_cohort,
         )
         .expect("physical source transfer");
         assert!(matches!(
@@ -340,11 +338,9 @@ box Holder {
             };
             let plan = PreparedProgramRootWorkPlanV1::prepare_with_instance_box_transfers_and_constructor_sources(
             statements,
-            false,
-            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-            Some(package.selected_callable_sources()),
+            package.selected_callable_sources(),
             None,
-            Some(&physical),
+            &physical,
         )
         .expect("physical source transfer");
             let parts = plan.into_parts();

@@ -14,26 +14,6 @@ use super::raw_invocation_source_transport::{
 };
 use super::recursive_child_lowering::{RawInvocationChildPortV1, RecursiveChildLoweringPortV1};
 
-fn drive_located_invocation_body_v1<Port, T>(
-    builder: &mut MirBuilder,
-    port: &mut Port,
-    statements: Vec<ASTNode>,
-    context: RawInvocationSourceContextV1,
-    result_index: Option<usize>,
-    result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
-) -> Result<T, String>
-where
-    Port: RawSourceTransportPortV1 + RawExpressionDispatchPortV1,
-    T: std::fmt::Debug,
-{
-    let mut body = LocatedInvocationBlockPortV1 {
-        statements: statements.into_iter(),
-        source: context,
-        child: port,
-    };
-    drive_legacy_block_with_result_v1(builder, &mut body, result_index, result)
-}
-
 impl RawInvocationChildPortV1<'_, '_> {
     pub(super) fn lower_body_with_result_v1<T: std::fmt::Debug>(
         &mut self,
@@ -45,9 +25,12 @@ impl RawInvocationChildPortV1<'_, '_> {
         self.prepare_function_control_v1(builder)?;
         let context = self.current_source_context_v1()
             .ok_or_else(|| "[freeze:contract][raw-invocation/missing-root-body-receipt]".to_owned())?;
-        drive_located_invocation_body_v1(
-            builder, self, input, context, result_index, result,
-        )
+        let mut body = LocatedInvocationBlockPortV1 {
+            statements: input.into_iter(),
+            source: context,
+            child: self,
+        };
+        drive_legacy_block_with_result_v1(builder, &mut body, result_index, result)
     }
 }
 

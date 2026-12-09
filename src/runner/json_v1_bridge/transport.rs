@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod correspondence;
 mod instruction;
+mod plugin;
 mod shape;
 #[cfg(test)]
 mod tests;
@@ -17,18 +18,25 @@ pub fn parse_canonical_document_transport_v1(json: &str) -> Result<Value, String
     Ok(document)
 }
 
-pub(crate) fn validate_canonical_document_transport_v1(document: &Value) -> Result<(), String> {
-    decode_canonical_document(document, |_| {})
+fn validate_canonical_document_transport_v1(document: &Value) -> Result<(), String> {
+    decode_canonical_document(document, None, |_| {})
 }
 
-/// Independently validated executable String transport. Legacy canonical
+pub(crate) fn validate_canonical_document_from_source(
+    document: &Value,
+    source: Option<&crate::mir::instruction::PluginInvokeV1>,
+) -> Result<(), String> {
+    decode_canonical_document(document, source, |_| {})
+}
+
+/// Independently validated executable transport. Legacy canonical
 /// documents still have their existing inspection-only contract.
 pub(crate) fn decode_string_seed(document: &Value) -> Result<MirFunction, String> {
     if document["canonical_transport_v1"]["version"] != 2 {
         return Err(error("seed-version"));
     }
     let mut root = None;
-    decode_canonical_document(document, |function| root = Some(function))?;
+    decode_canonical_document(document, None, |function| root = Some(function))?;
     root.ok_or_else(|| error("seed-root"))
 }
 
@@ -38,6 +46,7 @@ pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {
 
 fn decode_canonical_document(
     document: &Value,
+    source: Option<&crate::mir::instruction::PluginInvokeV1>,
     mut consume: impl FnMut(MirFunction),
 ) -> Result<(), String> {
     if document["schema_version"] != "1.0" {
@@ -88,11 +97,15 @@ fn decode_canonical_document(
     {
         return Err(error("string-program-root"));
     }
+    let mut plugin_table = plugin::PluginTable::bind(document, strings, source)?;
     for function in functions {
         let name = string(function, "name")?;
-        let verified = validate_function(function, &definitions, strings)
+        let verified = validate_function(function, &definitions, strings, plugin_table.as_mut())
             .map_err(|reason| format!("{reason} function={name}"))?;
         consume(verified);
+    }
+    if let Some(table) = plugin_table {
+        table.verify_used()?;
     }
     Ok(())
 }
@@ -103,6 +116,7 @@ fn validate_function(
     value: &Value,
     definitions: &Definitions<'_>,
     strings: bool,
+    mut plugin_table: Option<&mut plugin::PluginTable>,
 ) -> Result<MirFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
@@ -198,7 +212,7 @@ fn validate_function(
             return Err(error("empty-block"));
         }
         for (index, row) in rows.iter().enumerate() {
-            let instruction = instruction::parse(row, definitions, strings)?;
+            let instruction = instruction::parse(row, definitions, strings, plugin_table.as_deref_mut())?;
             if matches!(
                 instruction,
                 crate::mir::MirInstruction::Return { .. }
@@ -246,10 +260,15 @@ fn validate_function(
         if key != &id.to_string() || id >= function.next_value_id {
             return Err(error("foreign-value-type"));
         }
+        let ty = if plugin_table.is_some() {
+            plugin::value_type(value)?
+        } else {
+            transport_type(value, strings)?
+        };
         function
             .metadata
             .value_types
-            .insert(ValueId::new(id), transport_type(value, strings)?);
+            .insert(ValueId::new(id), ty);
     }
     correspondence::validate(value, &function, definitions, strings)?;
     validate_spans(contract, &function)?;

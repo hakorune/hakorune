@@ -11,6 +11,7 @@ pub(super) fn parse(
     row: &Value,
     definitions: &Definitions<'_>,
     strings: bool,
+    plugin_table: Option<&mut super::plugin::PluginTable>,
 ) -> Result<I, String> {
     let op = string(row, "op")?;
     let dst = || id(row, "dst").map(ValueId::new);
@@ -122,7 +123,10 @@ pub(super) fn parse(
                 &[],
             )?;
             let value = &row["operation"];
-            let operation = if strings {
+            let operation = if strings && value["kind"] == "plugin_invoke" {
+                let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
+                InvokeOperation::PluginInvoke(table.operation(value)?)
+            } else if strings {
                 InvokeOperation::String(parse_string_operation(value)?)
             } else {
                 fields(value, &["kind", "result", "call"], &[])?;

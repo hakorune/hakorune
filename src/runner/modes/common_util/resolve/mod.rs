@@ -25,7 +25,6 @@ pub mod context;
 pub mod path_util;
 pub mod prelude_manager;
 pub mod root;
-pub mod seam;
 pub mod strip;
 pub mod using_resolution;
 

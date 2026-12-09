@@ -58,7 +58,9 @@ pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
     let block = &function.blocks[&block_id];
 
     let row = if block.terminator.is_some() {
-        super::emitters::emit_terminator(&block.terminator, false)
+        super::emitters::emit_terminator(
+            &block.terminator, false, &mut crate::mir::instruction::plugin_wire::PluginWireDeclarations::default(),
+        )
             .expect("emit fixture terminator")
             .expect("fixture terminator row")
     } else {
