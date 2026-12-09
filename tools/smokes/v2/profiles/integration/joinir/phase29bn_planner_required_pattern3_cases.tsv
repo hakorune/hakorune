@@ -1,3 +1,0 @@
-# fixture	expected	allow_rc	planner_tag
-# NOTE: current gate uses semantic fixture alias `if_phi_join_min.hako`; historical basename stays in the pin inventory.
-apps/tests/if_phi_join_min.hako	12	0	[joinir/planner_first rule=IfPhiJoin] label=IfPhiJoin

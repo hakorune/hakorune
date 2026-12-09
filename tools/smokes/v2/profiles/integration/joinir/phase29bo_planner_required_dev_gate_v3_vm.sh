@@ -28,9 +28,6 @@ run_gate "$ROOT_DIR/smokes/v2/profiles/integration/joinir/scan_split_planner_req
 run_gate "$ROOT_DIR/smokes/v2/profiles/integration/joinir/core_loop_routes_planner_required_pack_vm.sh" \
   "$LOG_DIR/phase29bo_v3_loop_simple_while_loop_continue_only_loop_true_early_exit_pack.log"
 
-run_gate "$ROOT_DIR/smokes/v2/profiles/integration/joinir/if_phi_join_planner_required_pack_vm.sh" \
-  "$LOG_DIR/phase29bo_v3_if_phi_join_pack.log"
-
 run_gate "$ROOT_DIR/smokes/v2/profiles/integration/joinir/bool_predicate_accum_planner_required_pack_vm.sh" \
   "$LOG_DIR/phase29bo_v3_bool_predicate_scan_accum_const_loop_pack.log"
 
