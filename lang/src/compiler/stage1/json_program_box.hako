@@ -43,7 +43,7 @@ static box JsonProgramBox {
     if json == null { return json }
     local trimmed = me.trim(json)
     if trimmed == null { return json }
-    if me.index_of(trimmed, 0, "\"body\"") < 0 { return json }
+    if StringHelpers.index_of(trimmed, 0, "\"body\"") < 0 { return json }
 
     local version = JsonUtilsBox.extract_value(trimmed, "version")
     if version == null { version = "0" }
@@ -54,7 +54,7 @@ static box JsonProgramBox {
     local static_data_raw = JsonUtilsBox.extract_value(trimmed, "static_data_plans")
     if static_data_raw == null { static_data_raw = "[]" }
 
-    return "{\"version\":" + version + ",\"kind\":" + me.quote(kind_name) + ",\"body\":" + body_norm + ",\"static_data_plans\":" + static_data_raw + "}"
+    return "{\"version\":" + version + ",\"kind\":" + StringHelpers.json_quote(kind_name) + ",\"body\":" + body_norm + ",\"static_data_plans\":" + static_data_raw + "}"
   }
 
   // fix_null_arrays: よくある null 配列を [] に正規化（string ベース、保守的）
@@ -185,7 +185,7 @@ static box JsonProgramBox {
       if expr_norm3 == null { expr_norm3 = me.default_int_expr() }
       local tag = "Local"
       if type_name == "Const" { tag = "Const" }
-      return "{\"type\":\"" + tag + "\",\"name\":" + me.quote(name) + ",\"expr\":" + expr_norm3 + me._stmt_attrs_fragment(trimmed) + "}"
+      return "{\"type\":\"" + tag + "\",\"name\":" + StringHelpers.json_quote(name) + ",\"expr\":" + expr_norm3 + me._stmt_attrs_fragment(trimmed) + "}"
     }
     if type_name == "Expr" {
       local expr_raw4 = JsonUtilsBox.extract_value(trimmed, "expr")
@@ -233,7 +233,7 @@ static box JsonProgramBox {
       local declared_type = JsonUtilsBox.extract_string_value(trimmed, "declared_type", null)
       local out = "{\"type\":\"Int\",\"value\":" + me.trim(value_raw)
       if declared_type != null {
-        out = out + ",\"declared_type\":" + me.quote(declared_type)
+        out = out + ",\"declared_type\":" + StringHelpers.json_quote(declared_type)
       }
       return out + "}"
     }
@@ -252,13 +252,13 @@ static box JsonProgramBox {
     }
     if type_name == "Var" {
       local name = JsonUtilsBox.extract_string_value(trimmed, "name", "")
-      return "{\"type\":\"Var\",\"name\":" + me.quote(name) + "}"
+      return "{\"type\":\"Var\",\"name\":" + StringHelpers.json_quote(name) + "}"
     }
     if type_name == "Call" {
       local name2 = JsonUtilsBox.extract_string_value(trimmed, "name", "")
       local args_raw = JsonUtilsBox.extract_value(trimmed, "args")
       local args_norm = me.normalize_expr_array(args_raw)
-      return "{\"type\":\"Call\",\"name\":" + me.quote(name2) + ",\"args\":" + args_norm + "}"
+      return "{\"type\":\"Call\",\"name\":" + StringHelpers.json_quote(name2) + ",\"args\":" + args_norm + "}"
     }
     if type_name == "Method" {
       local recv_raw = JsonUtilsBox.extract_value(trimmed, "recv")
@@ -267,7 +267,7 @@ static box JsonProgramBox {
       local method_name = JsonUtilsBox.extract_string_value(trimmed, "method", "")
       local args_raw2 = JsonUtilsBox.extract_value(trimmed, "args")
       local args_norm2 = me.normalize_expr_array(args_raw2)
-      return "{\"type\":\"Method\",\"recv\":" + recv_norm + ",\"method\":" + me.quote(method_name) + ",\"args\":" + args_norm2 + "}"
+      return "{\"type\":\"Method\",\"recv\":" + recv_norm + ",\"method\":" + StringHelpers.json_quote(method_name) + ",\"args\":" + args_norm2 + "}"
     }
     if type_name == "Binary" {
       local op = JsonUtilsBox.extract_string_value(trimmed, "op", "+")
@@ -277,7 +277,7 @@ static box JsonProgramBox {
       if lhs_norm == null { lhs_norm = me.default_int_expr() }
       local rhs_norm = me.normalize_expr(rhs_raw)
       if rhs_norm == null { rhs_norm = me.default_int_expr() }
-      return "{\"type\":\"Binary\",\"op\":" + me.quote(op) + ",\"lhs\":" + lhs_norm + ",\"rhs\":" + rhs_norm + "}"
+      return "{\"type\":\"Binary\",\"op\":" + StringHelpers.json_quote(op) + ",\"lhs\":" + lhs_norm + ",\"rhs\":" + rhs_norm + "}"
     }
     if type_name == "Compare" {
       local op2 = JsonUtilsBox.extract_string_value(trimmed, "op", "==")
@@ -287,7 +287,7 @@ static box JsonProgramBox {
       if lhs_norm2 == null { lhs_norm2 = me.default_int_expr() }
       local rhs_norm2 = me.normalize_expr(rhs_raw2)
       if rhs_norm2 == null { rhs_norm2 = me.default_int_expr() }
-      return "{\"type\":\"Compare\",\"op\":" + me.quote(op2) + ",\"lhs\":" + lhs_norm2 + ",\"rhs\":" + rhs_norm2 + "}"
+      return "{\"type\":\"Compare\",\"op\":" + StringHelpers.json_quote(op2) + ",\"lhs\":" + lhs_norm2 + ",\"rhs\":" + rhs_norm2 + "}"
     }
     if type_name == "Logical" {
       local op3 = JsonUtilsBox.extract_string_value(trimmed, "op", "&&")
@@ -297,15 +297,12 @@ static box JsonProgramBox {
       if lhs_norm3 == null { lhs_norm3 = me.default_bool_expr() }
       local rhs_norm3 = me.normalize_expr(rhs_raw3)
       if rhs_norm3 == null { rhs_norm3 = me.default_bool_expr() }
-      return "{\"type\":\"Logical\",\"op\":" + me.quote(op3) + ",\"lhs\":" + lhs_norm3 + ",\"rhs\":" + rhs_norm3 + "}"
+      return "{\"type\":\"Logical\",\"op\":" + StringHelpers.json_quote(op3) + ",\"lhs\":" + lhs_norm3 + ",\"rhs\":" + rhs_norm3 + "}"
     }
 
     return trimmed
   }
 
-  // String operations (delegated to StringHelpers)
-  index_of(s, start, pat) { return StringHelpers.index_of(s, start, pat) }
-  last_index_of(s, pat) { return StringHelpers.last_index_of(s, pat) }
   trim(s) {
     if s == null { return "" }
     return me._trim_all(s)
@@ -329,7 +326,6 @@ static box JsonProgramBox {
     if part == null { return "" }
     return part
   }
-  quote(s) { return StringHelpers.json_quote(s) }
 
   // Array joining (normalization-specific)
   join(parts) {
