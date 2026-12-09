@@ -48,27 +48,6 @@ pure_first_guard_hakorune_bin_for_mode() {
   printf '%s\n' "$bin"
 }
 
-pure_first_guard_run_vm() {
-  local tag="$1"
-  local root_dir="$2"
-  local app="$3"
-  local vm_log="$4"
-  local vm_bin_mode="${PURE_FIRST_VM_BIN:-release}"
-  local vm_bin=""
-
-  if ! vm_bin="$(pure_first_guard_hakorune_bin_for_mode "$root_dir" "$vm_bin_mode")"; then
-    echo "[$tag] ERROR: failed to build hakorune VM binary mode=$vm_bin_mode" >&2
-    return 1
-  fi
-
-  if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-    "$vm_bin" --backend vm "$app" >"$vm_log" 2>&1; then
-    echo "[$tag] ERROR: VM run failed" >&2
-    sed -n '1,180p' "$vm_log" >&2
-    return 1
-  fi
-}
-
 pure_first_guard_parse_level() {
   local tag="$1"
   shift
@@ -103,13 +82,6 @@ pure_first_guard_parse_level() {
       ;;
   esac
   printf '%s\n' "$level"
-}
-
-pure_first_guard_level_allows_vm() {
-  case "$1" in
-    L1|L2|L3|L4) return 0 ;;
-    *) return 1 ;;
-  esac
 }
 
 pure_first_guard_level_allows_mir() {

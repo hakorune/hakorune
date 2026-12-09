@@ -3138,7 +3138,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-candidate-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "candidate=1,0,1,140,14,3,70014005005,1,90014005005,91014005005,92014005005,93014005005,94014005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,94014005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      },
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-intent-diagnostics-proof/main.hako",

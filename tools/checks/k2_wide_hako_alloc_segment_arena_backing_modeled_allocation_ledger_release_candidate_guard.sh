@@ -61,7 +61,6 @@ guard_require_exec_files "$TAG" "$APP_TEST" "$SELF_SCRIPT"
 arena_backing_release_candidate_check_docs
 arena_backing_release_candidate_check_forbidden
 
-arena_backing_release_candidate_check_vm
 arena_backing_release_candidate_check_mir
 
 printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
