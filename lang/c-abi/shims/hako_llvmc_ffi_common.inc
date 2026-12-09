@@ -10,9 +10,10 @@ static const char* hako_llvmc_resolve_explicit_tool(
 
 typedef enum hako_llvmc_process_result {
   HAKO_PROCESS_RESULT_COMPAT,
+  /* These two values also encode Fault 116 detail 0. */
+  HAKO_PROCESS_RESULT_BOOL = 1,
+  HAKO_PROCESS_RESULT_FLOAT = 2,
   HAKO_PROCESS_RESULT_INTEGER,
-  HAKO_PROCESS_RESULT_BOOL,
-  HAKO_PROCESS_RESULT_FLOAT,
 } hako_llvmc_process_result;
 
 typedef struct hako_llvmc_entry_rune_selection {

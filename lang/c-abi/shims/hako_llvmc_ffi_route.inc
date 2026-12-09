@@ -390,8 +390,7 @@ static void hako_llvmc_emit_entry_alias_if_needed(
   } else {
     fprintf(f, "  br label %%fault\n");
     reason = NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1;
-    snprintf(detail, sizeof(detail), "%d", selection->process_result == HAKO_PROCESS_RESULT_BOOL
-        ? NYRT_PROCESS_RESULT_BOOL_V1 : NYRT_PROCESS_RESULT_FLOAT_V1);
+    snprintf(detail, sizeof(detail), "%d", (int)selection->process_result);
   }
   /* Entry has completed its existing evaluation and cleanup. This frame
    * belongs only to the process projection and uses the existing Fault ABI. */

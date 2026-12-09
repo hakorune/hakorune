@@ -7,10 +7,9 @@
 /* Selected I64 process projection, after normal Home cleanup.
  * details = { actual signed i64, 0 }; site is issued by the physical input. */
 #define NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 102u
-/* Non-owning process result projection. details = { result kind, 0 }. */
+/* Non-owning process result projection. details = { result kind, 0 };
+ * result kind 1 is Bool, 2 is Float. */
 #define NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 116u
-#define NYRT_PROCESS_RESULT_BOOL_V1 1
-#define NYRT_PROCESS_RESULT_FLOAT_V1 2
 /* Exact FieldSet type failure; details = { expected kind, actual kind }. */
 #define NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1 103u
 /* Exact FieldSet numeric range failure; details = { actual signed i64, 0 }. */
