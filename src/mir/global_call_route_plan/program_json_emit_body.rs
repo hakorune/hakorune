@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::mir::{
-    BasicBlockId, Callee, CompareOp, ConstValue, MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlockId, CompareOp, ConstValue, MirFunction, MirInstruction, MirType, ValueId,
 };
 
 pub(super) fn is_program_json_emit_body_function(function: &MirFunction) -> bool {
@@ -22,7 +22,7 @@ fn is_buildbox_program_json_emit_body_function(function: &MirFunction) -> bool {
         return false;
     }
 
-    let mut state = ProgramJsonEmitBodyState::new(function.params[0]);
+    let mut state = ProgramJsonEmitBodyState::new();
     let block_ids = function.block_ids();
     for block_id in block_ids {
         let Some(block) = function.blocks.get(&block_id) else {
@@ -44,7 +44,7 @@ fn is_stage1_raw_program_json_emit_body_function(function: &MirFunction) -> bool
     let Some(block) = function.blocks.get(&function.entry_block) else {
         return false;
     };
-    let mut state = Stage1RawProgramJsonEmitBodyState::new(function.params[0]);
+    let mut state = Stage1RawProgramJsonEmitBodyState::new();
     for instruction in block.instructions.iter().chain(block.terminator.iter()) {
         if !state.observe(instruction) {
             return false;
@@ -65,7 +65,6 @@ fn program_json_emit_return_type_is_handle_compatible(ty: &MirType) -> bool {
 
 #[derive(Debug)]
 struct ProgramJsonEmitBodyState {
-    source_param: ValueId,
     aliases: BTreeMap<ValueId, ValueId>,
     const_i64_values: BTreeMap<ValueId, i64>,
     parse_result: Option<ValueId>,
@@ -78,9 +77,8 @@ struct ProgramJsonEmitBodyState {
 }
 
 impl ProgramJsonEmitBodyState {
-    fn new(source_param: ValueId) -> Self {
+    fn new() -> Self {
         Self {
-            source_param,
             aliases: BTreeMap::new(),
             const_i64_values: BTreeMap::new(),
             parse_result: None,
@@ -173,52 +171,6 @@ impl ProgramJsonEmitBodyState {
         true
     }
 
-    fn observe_global_call(&mut self, name: &str, dst: Option<ValueId>, args: &[ValueId]) -> bool {
-        match name {
-            "BuildBox._parse_program_json_from_scan_src/1" => {
-                if self.parse_result.is_some()
-                    || args.len() != 1
-                    || self.resolve(args[0]) != self.source_param
-                {
-                    return false;
-                }
-                let Some(dst) = dst else {
-                    return false;
-                };
-                self.parse_result = Some(dst);
-                true
-            }
-            "BuildBox._is_freeze_tag/1" => {
-                if self.freeze_i64.is_some()
-                    || args.len() != 1
-                    || Some(self.resolve(args[0])) != self.parse_result
-                {
-                    return false;
-                }
-                let Some(dst) = dst else {
-                    return false;
-                };
-                self.freeze_i64 = Some(dst);
-                true
-            }
-            "BuildProgramFragmentBox.enrich/2" => {
-                if self.enrich_result.is_some()
-                    || args.len() != 2
-                    || Some(self.resolve(args[0])) != self.parse_result
-                    || self.resolve(args[1]) != self.source_param
-                {
-                    return false;
-                }
-                let Some(dst) = dst else {
-                    return false;
-                };
-                self.enrich_result = Some(dst);
-                true
-            }
-            _ => false,
-        }
-    }
-
     fn observe_return(&mut self, value: Option<ValueId>) -> bool {
         let Some(value) = value else {
             return false;
@@ -260,7 +212,6 @@ impl ProgramJsonEmitBodyState {
 
 #[derive(Debug)]
 struct Stage1RawProgramJsonEmitBodyState {
-    source_param: ValueId,
     aliases: BTreeMap<ValueId, ValueId>,
     null_sentinels: BTreeSet<ValueId>,
     emit_result: Option<ValueId>,
@@ -268,9 +219,8 @@ struct Stage1RawProgramJsonEmitBodyState {
 }
 
 impl Stage1RawProgramJsonEmitBodyState {
-    fn new(source_param: ValueId) -> Self {
+    fn new() -> Self {
         Self {
-            source_param,
             aliases: BTreeMap::new(),
             null_sentinels: BTreeSet::new(),
             emit_result: None,
