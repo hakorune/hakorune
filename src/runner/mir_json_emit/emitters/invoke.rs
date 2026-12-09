@@ -1,7 +1,7 @@
 //! Canonical fallible transport preserves the selected call, not a display name.
 use crate::mir::{
     definitions::Callee,
-    instruction::{InvokeCallResultKind, InvokeOperation, StringInvokeOperation},
+    instruction::{InvokeCallResultKind, InvokeOperation},
     MirInstruction,
 };
 use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleGlobalTargetV1};
@@ -69,25 +69,8 @@ pub(super) fn emit(
             normal_landing,
             fault_landing,
         } => {
-            let operation = match operation {
-                StringInvokeOperation::Add { left, right } => {
-                    json!({"kind":"string_add", "left":left, "right":right})
-                }
-                StringInvokeOperation::Print { value } => {
-                    json!({"kind":"string_print", "value":value})
-                }
-                StringInvokeOperation::Substring { value, start, end } => {
-                    json!({"kind":"string_substring", "value":value, "start":start, "end":end})
-                }
-                StringInvokeOperation::End { value } => {
-                    json!({"kind":"string_end", "value":value.as_u32()})
-                }
-                _ => {
-                    return Err(
-                        "[freeze:contract][mir-json/invoke-operation-outside-profile]".into(),
-                    )
-                }
-            };
+            let operation = crate::mir::portable_string::encode_string_invoke(operation)
+                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?;
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
                 "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
         }

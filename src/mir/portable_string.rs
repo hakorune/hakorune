@@ -68,6 +68,19 @@ pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Val
     })
 }
 
+pub(crate) fn encode_string_invoke(op: &StringInvokeOperation) -> Option<serde_json::Value> {
+    use serde_json::json;
+    use StringInvokeOperation as Op;
+    Some(match op {
+        Op::Add { left, right } => json!({"kind":"string_add", "left":left, "right":right}),
+        Op::Print { value } => json!({"kind":"string_print", "value":value}),
+        Op::Substring { value, start, end } =>
+            json!({"kind":"string_substring", "value":value, "start":start, "end":end}),
+        Op::End { value } => json!({"kind":"string_end", "value":value.as_u32()}),
+        _ => return None,
+    })
+}
+
 fn supported_row(row: &MirInstruction, extended: bool) -> bool {
     use MirInstruction as I;
     use StringInvokeOperand as Value;
