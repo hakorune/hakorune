@@ -334,7 +334,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     .chain(result_resolutions.iter().map(|row| row.site.clone()))
                     .collect();
                 collect_birth_site_index_v1(
-                    input.function(), owner, batch, instance_constructors,
+                    input, batch, instance_constructors,
                     &declared_claimed, &mut birth_site_index,
                 )?;
                 // The caller's canonical key drives the qualified static-call
