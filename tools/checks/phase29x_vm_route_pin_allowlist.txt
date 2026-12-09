@@ -22,10 +22,6 @@ tools/smokes/v2/profiles/integration/joinir/phase29bq_joinir_port04_phi_exit_inv
 tools/smokes/v2/profiles/integration/joinir/phase29bq_loop_conditional_update_release_route_vm.sh
 tools/smokes/v2/profiles/integration/joinir/phase29bq_phase5_joinir_integration_gate_vm.sh
 tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh
-tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh
-tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh
-tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh
-tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh
 tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh
 tools/smokes/v2/profiles/integration/phase29x/vm_hako/phase29x_vm_hako_s6_parity_gate_vm.sh
 tools/smokes/v2/profiles/integration/phase29y/hako/emit_mir/phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh

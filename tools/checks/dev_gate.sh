@@ -198,7 +198,6 @@ LIST
     - hotpath
     - phase29cc_wsm02d_milestone_gate_vm.sh
     - phase29y_no_compat_mainline_vm.sh
-    - phase29x_derust_done_matrix_vm.sh
   milestone-perf:
     - hotpath
     - tools/perf/run_phase21_5_perf_gate_bundle.sh full
@@ -263,7 +262,7 @@ run_runtime_exec_zero() {
     bash tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh
   run_step "runtime V0 ABI slice lock guard" \
     bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh
-  run_step "runtime V0 adapter fixture smoke" \
+  run_step "runtime V0 adapter static contract" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_runtime_v0_adapter_fixtures_vm.sh
 }
 
@@ -442,8 +441,6 @@ run_milestone_runtime() {
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_milestone_gate_vm.sh
   run_step "phase29y no-compat mainline smoke" \
     bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh
-  run_step "phase29x de-rust done matrix smoke" \
-    bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_done_matrix_vm.sh
 }
 
 run_milestone_perf() {

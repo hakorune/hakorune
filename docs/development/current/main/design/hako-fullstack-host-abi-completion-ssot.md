@@ -100,7 +100,12 @@ Related:
 
 ## Acceptance Gates
 
-1. `tools/checks/dev_gate.sh runtime-exec-zero`
+1. [Corpus manifest](../../../../../apps/tests/corpus/manifest.json) の Host ABI 振る舞いの期待。
+   - `apps/tests/corpus/host-abi/array-set-get.hako` (exit 42)
+   - `apps/tests/corpus/host-abi/array-set-negative-index.hako` (exit 0)
+   - `apps/tests/phase29cc_plg04_stringbox_pilot_min.hako` (exit 0、`string_len=` と `string_len2=` の出力行)
+   - `apps/tests/corpus/map-survey/probes/w02_lit_size.hako` (exit 1)
+   - 静的契約は `tools/checks/dev_gate.sh runtime-exec-zero` で確認する。
 2. `bash tools/checks/phase29cc_runtime_execution_path_zero_guard.sh`
 3. `bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh`
 4. `tools/checks/dev_gate.sh portability`
@@ -112,7 +117,7 @@ Step 2 -> Step 3 昇格は次をすべて満たした時のみ許可する。
 
 1. HostFacade contract が docs/code で同期されている。
 2. direct host call が runtime/plugin から排除されている（HostFacade 経由のみ）。
-3. `runtime-exec-zero` / `execution_path_zero_guard` / `v0_abi_slice_guard` が green。
+3. 上記の corpus 行が閉じた EXE で期待と一致し、`runtime-exec-zero` の静的契約・`execution_path_zero_guard`・`v0_abi_slice_guard` が green。
 4. `portability` gate が green。
 5. `identity full` が green。
 
