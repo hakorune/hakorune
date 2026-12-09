@@ -57,6 +57,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+case "$BACKEND" in
+  mir|llvm) ;;
+  *) echo "[dev] unsupported backend: $BACKEND" >&2; exit 2 ;;
+esac
+
 if [[ ! -f "$BIN" ]]; then
   echo "[dev] hakorune binary not found; building release (one-time)..."
   (cd "$ROOT_DIR" && cargo build --release --features llvm)
