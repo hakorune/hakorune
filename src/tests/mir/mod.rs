@@ -34,3 +34,7 @@ pub mod mir_unified_members_property_read;
 pub mod mir_user_box_method_determinism;
 #[path = "../mir_value_kind.rs"]
 pub mod mir_value_kind;
+#[path = "../mir_static_const_table_load.rs"]
+pub mod mir_static_const_table_load;
+#[path = "../record_construction_ergonomics.rs"]
+pub mod record_construction_ergonomics;

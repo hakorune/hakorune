@@ -4,6 +4,7 @@ pub mod box_tests;
 pub mod host_reverse_slot;
 pub mod macro_tests;
 pub mod mir;
+pub mod nyash_abi_basic;
 pub mod namingbox_static_method_id; // Phase 21.7++ Phase 1: StaticMethodId structure tests
 pub mod parser;
 pub mod plugin_hygiene;

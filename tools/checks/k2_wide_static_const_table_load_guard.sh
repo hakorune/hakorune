@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
 echo "[k2-wide-static-const-table-load] running M11b-load guard"
+cargo test -q -j 1 --lib static_const_table_load
 echo "[k2-wide-static-const-table-load] --- load acceptance ---"
 
 rg -F -q 'StaticDataLoad' src/mir/instruction.rs
