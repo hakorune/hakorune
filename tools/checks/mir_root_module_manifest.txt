@@ -98,7 +98,11 @@ passes	pub	none
 phi_core	pub	none
 phi_query	pub(crate)	none
 placement_effect	pub	none
+# PX-1b (512c334381): keep selected callable source proof in a private owner.
+plugin_source_calls	private	none
 policies	pub	none
+# PM-1 (7bb455e555): share checked String transport within the crate.
+portable_string	pub(crate)	none
 printer	pub	none
 printer_helpers	private	none
 query	pub	none
