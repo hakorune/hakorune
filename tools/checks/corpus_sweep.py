@@ -62,12 +62,12 @@ def git(*args):
     return subprocess.check_output(['git', '-C', ROOT, *args]).decode()
 
 
-def run_stage(args, directory, stage, env, timeout):
+def run_stage(args, directory, stage, env, timeout, *, cwd=ROOT):
     stdout, stderr = (directory / f'{stage}.{suffix}' for suffix in ('out', 'err'))
     start = monotonic()
     timed_out = Event()
     with stdout.open('wb') as out, stderr.open('wb') as err:
-        with subprocess.Popen(args, cwd=ROOT, env=env, stdout=out, stderr=err,
+        with subprocess.Popen(args, cwd=cwd, env=env, stdout=out, stderr=err,
                               start_new_session=True) as child:
             def expire():
                 if child.poll() is None:
@@ -232,8 +232,44 @@ def verify_expected(row, expected):
     if expected.get('expected'):
         run = execution(row)
         spec = expected['expected']
-        if run is None or run[0] != spec['exit'] or run[2] != spec['stdout'].encode():
-            yield 'run', 'new input differs from its registered execution'
+        if run is None or run[1]:
+            yield 'run', 'new input has no completed execution'
+            return
+        exit_code, _, stdout, _ = run
+        if 'exit' in spec and exit_code != spec['exit']:
+            yield 'run', 'new input differs from its registered exit'
+        if spec.get('expect_nonzero') and exit_code <= 0:
+            yield 'run', 'new input differs from its registered nonzero exit'
+        if 'stdout' in spec and stdout != spec['stdout'].encode():
+            yield 'run', 'new input differs from its registered stdout'
+        # Closed executables print their return marker after the program's output.
+        program_stdout = re.sub(rb'^Result: -?\d+\n\Z', b'', stdout, flags=re.MULTILINE)
+        if 'program_stdout' in spec and program_stdout.rstrip(b'\n') != spec['program_stdout'].encode():
+            yield 'run', 'new input differs from its registered program stdout'
+        lines = program_stdout.splitlines()
+        for line in spec.get('stdout_lines', ()):
+            if line.encode() not in lines:
+                yield 'run', f'new input is missing stdout line {line!r}'
+        for prefix in spec.get('stdout_line_prefixes', ()):
+            if not any(line.startswith(prefix.encode()) for line in lines):
+                yield 'run', f'new input is missing stdout line prefix {prefix!r}'
+
+
+def measure_additional_runs(exe, cases, directory, env, cwd):
+    return [
+        run_stage([exe, *case.get('args', [])], directory, f'execution-{index}',
+                  env | case.get('settings', {}), 60, cwd=cwd)
+        for index, case in enumerate(cases, start=1)
+    ]
+
+
+def verify_additional_runs(cases, observations):
+    for index, (case, observed) in enumerate(zip(cases, observations, strict=True), start=1):
+        code = observed['exit']
+        if (observed['timeout'] or code < 0
+                or ('exit' in case and code != case['exit'])
+                or (case.get('expect_nonzero') and code == 0)):
+            yield f'run:{index}', 'additional run differs from its registered exit'
 
 
 def comparable_runtime(settings):
@@ -355,6 +391,8 @@ def main():
         relative = Path(path).relative_to(ROOT).as_posix() if Path(path).is_relative_to(ROOT) else path
         differences = list(compare(old, result, args.base_root, approvals.get(relative, {}))) if old else []
         differences += list(verify_expected(result, row.get('new_expected', {})))
+        if 'additional_observations' in result:
+            differences += list(verify_additional_runs(row['additional_runs'], result['additional_observations']))
         if repeated:
             differences += [('repeat:' + stage, detail)
                             for stage, detail in compare(repeated[path], result, ROOT, {})]
@@ -364,16 +402,21 @@ def main():
         path = row['path']
         directory.mkdir(parents=True)
         row_env = env | row.get('settings', {})
+        cwd = (ROOT / row.get('fixture_cwd', '.')).resolve()
+        if not cwd.is_relative_to(ROOT) or not cwd.is_dir():
+            raise ValueError(f"invalid corpus fixture directory: {cwd}")
         prefix = [binary, '--backend', 'mir', '--verify']
-        dump = run_stage([*prefix, '--dump-mir', path], directory, 'dump', row_env, 1200)
+        dump = run_stage([*prefix, '--dump-mir', path], directory, 'dump', row_env, 1200, cwd=cwd)
         dump.update(parse_evidence(dump, 'dump'))
         output = directory / 'public.json'
-        public = run_stage([*prefix, '--emit-mir-json', output, path], directory, 'public_json', row_env, 1200)
+        public = run_stage([*prefix, '--emit-mir-json', output, path], directory, 'public_json', row_env, 1200, cwd=cwd)
         if output.is_file():
             public['artifact'] = str(output)
         result = row | dict(dump=dump, public_json=public)
         old = baseline.get(path)
         rebuild = 'bundle requires fresh EXEs' if reasons else exe_rebuild_reason(old, result, args.base_root)
+        if row.get('additional_runs'):
+            rebuild = 'registered additional runs need an executable'
         if rebuild is None:
             closed = closed_stage(old)
             observed_checkout = closed.get('observed_checkout', str(args.base_root))
@@ -384,15 +427,18 @@ def main():
             exe = directory / 'program'
             try:
                 closed = run_stage([*prefix, '--dump-mir', '--emit-exe', exe, '--emit-exe-nyrt', runtime, path],
-                                   directory, 'executable_mir', row_env, 1200)
+                                   directory, 'executable_mir', row_env, 1200, cwd=cwd)
                 closed.update(parse_evidence(closed, 'compile'), emitted=exe.is_file())
                 if closed['kind'] == 'success' and not closed['emitted']:
                     closed['kind'] = 'internal-verification-error'
                 result['executable_mir'] = closed
                 if closed['kind'] == 'success':
-                    run = run_stage([exe], directory, 'execution', row_env, 60)
+                    run = run_stage([exe], directory, 'execution', row_env, 60, cwd=cwd)
                     run['kind'] = 'timeout' if run['timeout'] else 'runtime-signal' if run['exit'] < 0 else 'executed'
                     result['run'] = run
+                    if row.get('additional_runs'):
+                        result['additional_observations'] = measure_additional_runs(
+                            exe, row['additional_runs'], directory, row_env, cwd)
             finally:
                 exe.unlink(missing_ok=True)
         write(directory / 'result.json', result)

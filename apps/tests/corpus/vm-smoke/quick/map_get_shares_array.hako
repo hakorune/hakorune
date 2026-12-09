@@ -1,0 +1,11 @@
+static box Main {
+  method main() {
+    local m = new MapBox()
+    m.set("a", new ArrayBox())
+    // get → push → size should reflect original map's array
+    local a = m.get("a")
+    a.push(1)
+    local s = m.get("a").size()
+    if s.toString() == "1" { return 0 } else { return 1 }
+  }
+}

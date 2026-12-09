@@ -1,0 +1,25 @@
+static box HakoCli {
+  method run(args){
+    @argc = 0
+    if args { argc = args.size() }
+    if argc == 0 { return 1 }
+    @cmd_raw = args.get(0)
+    @cmd = "" + cmd_raw
+    if cmd == "run"  { return me.cmd_run(args) }
+    if cmd == "build"{ return me.cmd_build(args) }
+    if cmd == "emit" { return me.cmd_emit(args) }
+    if cmd == "check"{ return me.cmd_check(args) }
+    return 2
+  }
+  method cmd_run(args){ return 10 }
+  method cmd_build(args){ return 11 }
+  method cmd_emit(args){ return 12 }
+  method cmd_check(args){ return 13 }
+}
+
+static box Main {
+  method main(args){
+    @cli = new HakoCli()
+    return cli.run(args)
+  }
+}

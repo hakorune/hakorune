@@ -120,7 +120,6 @@ de-rust done 宣言は次をすべて満たした時だけ許可する。
 1. `phase29y_vm_hako_caps_gate_vm.sh` -> lane C
 2. `phase29y_hako_emit_mir_continue_assignment_timeout_block_vm.sh` -> lane B
 3. `phase29bq_fast_gate_vm.sh --only bq` -> lane A
-4. `phase29x_derust_done_matrix_vm.sh` -> de-rust handshake lane（X32-X35）
 
 ## 6. Canonical Commands
 
@@ -130,8 +129,7 @@ Daily (light):
 
 Milestone (closeout evidence):
 1. `tools/checks/dev_gate.sh milestone-runtime`
-2. `bash tools/smokes/v2/profiles/integration/apps/phase29x_derust_done_matrix_vm.sh`
-3. `tools/selfhost/check_phase29x_x23_readiness.sh --strict`
+2. `tools/selfhost/check_phase29x_x23_readiness.sh --strict`
 
 ## 7. Entry Wiring Rule
 

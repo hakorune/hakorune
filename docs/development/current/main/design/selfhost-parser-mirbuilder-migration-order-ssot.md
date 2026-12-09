@@ -334,6 +334,7 @@ current truth では `Hint` / `Contract` / `IntrinsicCandidate` も canonical `@
 2. Rust parser 側で unified metadata grammar を受理し、declaration-local `attrs.runes` を保持する。
 3. `.hako` parser 側で同じ surface を受理し、selected-entry keep を含めて同形 metadata を保持する。
 4. AST / Program(JSON v0) / selected-entry parity gate を緑化する。
+   selfhost で閉じた Hako parser EXE を生成できたら、Language v1 FULL gate の Rust/Hako 観測比較をその EXE で再開する。
 5. parity 後に narrow backend consumer だけを有効化する。
 
 最小 gate:

@@ -1,5 +1,3 @@
 # Integration collection-core suite
 # Collection owner / runtime-data coverage.
-ring1_providers/ring1_array_provider_vm.sh
-ring1_providers/ring1_map_provider_vm.sh
 apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh

@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    // Create a future from a value and await it
+    nowait f = 42
+    local v = await f
+    print(v)
+    return 0
+  }
+}

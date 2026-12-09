@@ -1,0 +1,19 @@
+using JsonTokenizer as JsonTokenizer
+
+static box Main {
+  main() {
+    // Unterminated string literal should yield an ERROR token from tokenizer
+    local t = new JsonTokenizer("")
+    t.set_input("\"unterminated")
+    local tokens = t.tokenize()
+    if t.has_errors() {
+      // Print first error message payload
+      local e = t.get_errors().get(0)
+      print(e.get_value())
+    } else {
+      // Fallback: print first token type (unexpected)
+      print(tokens.get(0).get_type())
+    }
+    return 0
+  }
+}

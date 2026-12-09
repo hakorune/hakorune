@@ -137,30 +137,10 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
     match groups.backend.backend.as_str() {
         "mir" => {
             crate::cli_v!(
-                "🚀 Hakorune MIR Interpreter - Executing file: {} 🚀",
+                "🚀 Hakorune MIR Compiler - Processing file: {} 🚀",
                 filename
             );
             runner.execute_mir_mode(filename);
-        }
-        "vm" => {
-            crate::cli_v!(
-                "🚀 Hakorune Legacy VM Keep/Debug Override (explicit only) - Executing file: {} 🚀",
-                filename
-            );
-            if !super::route_orchestrator::execute_vm_family_route(runner, "vm", filename) {
-                eprintln!("❌ VM route orchestration error: backend=vm");
-                std::process::exit(2);
-            }
-        }
-        "vm-hako" => {
-            crate::cli_v!(
-                "🚀 Hakorune Explicit VM-Hako Reference Override (explicit only) - Executing file: {} 🚀",
-                filename
-            );
-            if !super::route_orchestrator::execute_vm_family_route(runner, "vm-hako", filename) {
-                eprintln!("❌ VM route orchestration error: backend=vm-hako");
-                std::process::exit(2);
-            }
         }
         "llvm" => {
             crate::cli_v!("⚡ Hakorune LLVM Backend - Executing file: {} ⚡", filename);
@@ -168,7 +148,7 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
         }
         other => {
             eprintln!(
-                "❌ Unknown backend: {}. Use mainline/default mir, or an explicit override family (product/native: llvm; legacy keep/debug: vm; reference/conformance: vm-hako).",
+                "❌ Unknown backend: {}. Use mir or llvm.",
                 other
             );
             std::process::exit(2);
@@ -182,178 +162,13 @@ impl NyashRunner {
     /// - Integer: value as i64, truncated to 0..=255 (two's complement wrap)
     /// - Bool:    true=1, false=0
     /// - Float:   floor toward zero (as i64), truncated to 0..=255
-    #[cfg(feature = "vm-reference")]
-    pub(crate) fn execute_mir_module_quiet_exit(&self, module: &crate::mir::MirModule) -> i32 {
-        use crate::backend::MirInterpreter;
-        use crate::box_trait::{BoolBox, IntegerBox, StringBox};
-        use crate::boxes::FloatBox;
-        use crate::mir::MirType;
-
-        fn to_rc(val: i64) -> i32 {
-            let m = ((val % 256) + 256) % 256; // normalize into 0..=255
-            m as i32
-        }
-
-        let mut interp = MirInterpreter::new();
-        match interp.execute_module(module) {
-            Ok(result) => {
-                if let Some(func) = module.functions.get("main") {
-                    match &func.signature.return_type {
-                        MirType::Integer => {
-                            if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                                return to_rc(ib.value);
-                            }
-                        }
-                        MirType::Bool => {
-                            if let Some(bb) = result.as_any().downcast_ref::<BoolBox>() {
-                                return if bb.value { 1 } else { 0 };
-                            }
-                        }
-                        MirType::Float => {
-                            if let Some(fb) = result.as_any().downcast_ref::<FloatBox>() {
-                                return to_rc(fb.value as i64);
-                            }
-                            if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                                return to_rc(ib.value);
-                            }
-                        }
-                        _ => {}
-                    }
-                    // Fallbacks by inspecting boxed value kinds (robust to imprecise return types)
-                    if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                        return to_rc(ib.value);
-                    }
-                    if let Some(bb) = result.as_any().downcast_ref::<BoolBox>() {
-                        return if bb.value { 1 } else { 0 };
-                    }
-                    if let Some(fb) = result.as_any().downcast_ref::<FloatBox>() {
-                        return to_rc(fb.value as i64);
-                    }
-                    if let Some(_sb) = result.as_any().downcast_ref::<StringBox>() {
-                        return 0; // strings do not define rc semantics yet
-                    }
-                }
-                // Global fallbacks when signature is missing or imprecise
-                if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                    return to_rc(ib.value);
-                }
-                if let Some(bb) = result.as_any().downcast_ref::<BoolBox>() {
-                    return if bb.value { 1 } else { 0 };
-                }
-                if let Some(fb) = result.as_any().downcast_ref::<FloatBox>() {
-                    return to_rc(fb.value as i64);
-                }
-                if let Some(_sb) = result.as_any().downcast_ref::<StringBox>() {
-                    return 0;
-                }
-                0
-            }
-            Err(e) => {
-                // Quiet-exit path still prints a single-line error to keep smoke logs actionable.
-                // (stdout is still reserved for program output; this goes to stderr.)
-                let msg = e.to_string().replace('\n', "\\n");
-                crate::runtime::get_global_ring0()
-                    .log
-                    .error(&format!("[vm/error] {msg}"));
-                1
-            }
-        }
-    }
-
-    #[cfg(not(feature = "vm-reference"))]
     pub(crate) fn execute_mir_module_quiet_exit(&self, _module: &crate::mir::MirModule) -> i32 {
         eprintln!(
-            "❌ MIR VM reference execution is not available in this build. Rebuild with --features vm-reference or use an explicit EXE/AOT emit route."
+            "❌ MIR VM reference execution is not available in this build. Use an explicit EXE/AOT emit route."
         );
         2
     }
 
-    #[cfg(feature = "vm-reference")]
-    pub(crate) fn execute_mir_module(&self, module: &crate::mir::MirModule) {
-        // If CLI requested MIR JSON emit, write to file and exit immediately.
-        let groups = self.config.as_groups();
-        if let Some(path) = groups.emit.emit_mir_json.as_ref() {
-            let p = std::path::Path::new(path);
-            if let Err(e) = crate::runner::mir_json_emit::emit_mir_json_for_harness_bin(module, p) {
-                eprintln!("❌ MIR JSON emit error: {}", e);
-                std::process::exit(1);
-            }
-            println!("MIR JSON written: {}", p.display());
-            std::process::exit(0);
-        }
-        // If CLI requested EXE emit, generate JSON then invoke ny-llvmc to link NyRT and exit.
-        if let Some(exe_out) = groups.emit.emit_exe.as_ref() {
-            if let Err(e) = crate::runner::modes::common_util::exec::ny_llvmc_emit_exe_bin(
-                module,
-                exe_out,
-                groups.emit.emit_exe_nyrt.as_deref(),
-                groups.emit.emit_exe_libs.as_deref(),
-            ) {
-                eprintln!("❌ {}", e);
-                std::process::exit(1);
-            }
-            println!("EXE written: {}", exe_out);
-            std::process::exit(0);
-        }
-        use crate::backend::MirInterpreter;
-        use crate::box_trait::{BoolBox, IntegerBox, StringBox};
-        use crate::boxes::FloatBox;
-        use crate::mir::MirType;
-
-        let mut interp = MirInterpreter::new();
-        match interp.execute_module(module) {
-            Ok(result) => {
-                println!("✅ MIR interpreter execution completed!");
-                if let Some(func) = module.functions.get("main") {
-                    let (ety, sval) = match &func.signature.return_type {
-                        MirType::Float => {
-                            if let Some(fb) = result.as_any().downcast_ref::<FloatBox>() {
-                                ("Float", format!("{}", fb.value))
-                            } else if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                                ("Float", format!("{}", ib.value as f64))
-                            } else {
-                                ("Float", result.to_string_box().value)
-                            }
-                        }
-                        MirType::Integer => {
-                            if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                                ("Integer", ib.value.to_string())
-                            } else {
-                                ("Integer", result.to_string_box().value)
-                            }
-                        }
-                        MirType::Bool => {
-                            if let Some(bb) = result.as_any().downcast_ref::<BoolBox>() {
-                                ("Bool", bb.value.to_string())
-                            } else if let Some(ib) = result.as_any().downcast_ref::<IntegerBox>() {
-                                ("Bool", (ib.value != 0).to_string())
-                            } else {
-                                ("Bool", result.to_string_box().value)
-                            }
-                        }
-                        MirType::String => {
-                            if let Some(sb) = result.as_any().downcast_ref::<StringBox>() {
-                                ("String", sb.value.clone())
-                            } else {
-                                ("String", result.to_string_box().value)
-                            }
-                        }
-                        _ => (result.type_name(), result.to_string_box().value),
-                    };
-                    println!("ResultType(MIR): {}", ety);
-                    println!("Result: {}", sval);
-                } else {
-                    println!("Result: {:?}", result);
-                }
-            }
-            Err(e) => {
-                eprintln!("❌ MIR interpreter error: {}", e);
-                std::process::exit(1);
-            }
-        }
-    }
-
-    #[cfg(not(feature = "vm-reference"))]
     pub(crate) fn execute_mir_module(&self, module: &crate::mir::MirModule) {
         // If CLI requested MIR JSON emit, write to file and exit immediately.
         let groups = self.config.as_groups();
@@ -382,7 +197,7 @@ impl NyashRunner {
         }
 
         eprintln!(
-            "❌ MIR VM reference execution is not available in this build. Rebuild with --features vm-reference or use --emit-exe / --emit-mir-json."
+            "❌ MIR VM reference execution is not available in this build. Use --emit-exe / --emit-mir-json."
         );
         std::process::exit(2);
     }

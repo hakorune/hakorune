@@ -1,0 +1,2 @@
+using json as JsonParserModule
+static box Main { main() { local p = JsonParserModule.create_parser()  local r = p.parse("{\"a\":{\"b\":[1,2]},\"c\":\"d\"}")  if (r == null) { print("null") } else { print(r.stringify()) } return 0 } }

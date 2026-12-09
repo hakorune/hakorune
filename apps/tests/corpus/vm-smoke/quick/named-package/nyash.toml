@@ -1,0 +1,9 @@
+[using.test_package]
+path = "lib/test_package/"
+main = "main.hako"
+
+[using.aliases]
+test = "test_package"
+
+[using]
+paths = ["lib"]

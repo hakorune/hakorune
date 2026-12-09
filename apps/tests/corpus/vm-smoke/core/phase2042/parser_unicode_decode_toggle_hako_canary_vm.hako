@@ -1,0 +1,11 @@
+using "selfhost.shared.json.utils.json_frag" as JsonFragBox
+static box Main { method main(args) {
+  // Read JSON snippet with escapes from env (avoid parser-level escape handling)
+  local t = env.get("HAKO_TEST_JSON")
+  if t == null { print("nojson"); return 1 }
+  local k = JsonFragBox.get_str(t, "k")
+  local e = JsonFragBox.get_str(t, "e")
+  print(k)
+  print(e)
+  return 0
+} }

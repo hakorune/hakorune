@@ -1,5 +1,7 @@
 # 🌐 Hakorune WASM ガイド
 
+> The Rust VM execution row below is historical.
+
 Hakorune WebAssembly（WASM）実行に関するガイドです。現在の operational entry は `projects/nyash-wasm/README.md` と `projects/nyash-wasm/build.sh` で、このディレクトリ配下には current quick start と historical/reference notes が混在します。
 
 ## ✅ 現行の運用入口（G2固定）

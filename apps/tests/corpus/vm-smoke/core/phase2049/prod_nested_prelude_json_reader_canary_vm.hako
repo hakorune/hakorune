@@ -1,0 +1,5 @@
+using selfhost.vm.hakorune-vm.json_v1_reader as JsonV1ReaderBox
+static box Main { method main(args) {
+  local s = JsonV1ReaderBox.get_block0_instructions("{\"schema_version\":\"1.0\",\"functions\":[{\"name\":\"main\",\"blocks\":[{\"id\":0,\"instructions\":[]}]}]}")
+  return 0
+} }

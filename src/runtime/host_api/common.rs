@@ -1,4 +1,4 @@
-use crate::backend::vm::VMValue;
+use crate::backend::VMValue;
 use crate::box_trait::NyashBox;
 
 pub(super) fn tlv_encode_one(val: &VMValue) -> Vec<u8> {

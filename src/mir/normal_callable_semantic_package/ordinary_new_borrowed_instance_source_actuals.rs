@@ -7,7 +7,8 @@ use super::*;
 pub(super) struct InstanceSourceActualIdentityV1 {
     pub(super) source: LexicalInstanceCallSourceTargetV1,
     pub(super) incoming_arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
-    pub(super) candidates: Box<[BorrowedCallActualCandidateV1]>,
+    pub(super) candidates: Rc<[BorrowedCallActualCandidateV1]>,
+    pub(super) original: model::OriginalSourceActualsV1,
     pub(super) argument_sources: BTreeMap<u32, ArgumentExpressionV1>,
     pub(super) receiver_read: Option<crate::mir::resolved_semantics::home_new_prefix::DeclaredReadReceiverV1>,
     pub(super) array_loans: Box<
@@ -76,6 +77,22 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         }
     }
     Ok(requested)
+}
+
+pub(super) fn validate_instance_forward_v1(
+    ingress: &PreparedBorrowedFormalIngressV1,
+    site: &OwnedExprSiteV1,
+    actual: &BorrowedCallActualCandidateV1,
+) -> Result<(), String> {
+    if let BorrowedCallActualValueV1::SelfRooted { binding, root } = actual.value {
+        let exact = ingress.source_definition_for(site.owner())
+            .and_then(|draft| draft.corroborates_forward_argument_v1(site, actual.ordinal, &actual.site, binding, root))
+            .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?;
+        if !exact {
+            return Err(freeze("borrowed-instance/forward-source-identity"));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn prepare_instance_source_actuals_v1(
@@ -203,7 +220,6 @@ pub(super) fn prepare_instance_source_actuals_v1(
         Some(target) => ingress.original_mixed_input_source_v1(target)?,
         None => None,
     };
-    let draft = ingress.source_definition_for(site.owner());
     let expression_request = ingress.original_signed_expression_argument_request_v1(site);
     if !finite_input
         && !core_argument
@@ -379,29 +395,8 @@ pub(super) fn prepare_instance_source_actuals_v1(
                     // requires the same ledger's exact local New/class, and
                     // the executable consumer still checks the current Home.
                 }
-                BorrowedCallActualValueV1::SelfRooted { binding, root } => {
-                    let draft =
-                        draft.ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?;
-                    let mut uses = draft
-                        .uses
-                        .iter()
-                        .filter(|row| row.site.site() == &actual.site);
-                    let row = uses
-                        .next()
-                        .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?;
-                    if uses.next().is_some()
-                        || binding.owner() != site.owner()
-                        || root.owner() != site.owner()
-                        || row.site.owner() != site.owner()
-                        || row.binding != binding
-                        || row.formal != root
-                        || draft.origins.get(&binding) != Some(&root)
-                        || !matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument { call, ordinal }
-                            if call == site && *ordinal == actual.ordinal)
-                    {
-                        return Err(freeze("borrowed-instance/forward-source-identity"));
-                    }
-                }
+                BorrowedCallActualValueV1::SelfRooted { .. } =>
+                    validate_instance_forward_v1(ingress, site, actual)?,
                 BorrowedCallActualValueV1::ReceivedNullable(binding)
                 | BorrowedCallActualValueV1::ReceivedMixed(binding)
                     if mixed_request.is_none() && binding.owner() == site.owner() => {
@@ -589,11 +584,14 @@ pub(super) fn prepare_instance_source_actuals_v1(
         };
         ordered.push(argument);
     }
+    let candidates = Rc::from(actuals);
+    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, contracts, &candidates, &ordered);
     Ok(Some(PreparedBorrowedCallActualsV1 {
         phase: BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
             source: target.clone(),
             incoming_arguments: original.arguments.clone(),
-            candidates: actuals.to_vec().into_boxed_slice(),
+            candidates,
+            original: source_actuals,
             argument_sources: BTreeMap::new(),
             receiver_read: None,
             array_loans: array_loans.into_boxed_slice(),

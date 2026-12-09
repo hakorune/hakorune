@@ -1,0 +1,16 @@
+static box Main {
+  main() {
+    local o = new MyBox(7)
+    local v = o.value()
+    if v == 7 { print("ok1") } else { print("ng1") }
+    if v == 7 { print("ok2") } else { print("ng2") }
+    return 0
+  }
+}
+
+box MyBox {
+  x
+  birth(v) { me.x = v  return 0 }
+  value() { return me.x }
+  stringify() { return "ok" }
+}

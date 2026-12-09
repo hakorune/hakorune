@@ -1,5 +1,7 @@
 # User Macros (MacroBoxSpec) — Phase 2
 
+> The Rust VM commands in this guide are historical. Macro expansion can still be inspected with `--dump-expanded-ast-json`.
+
 Status: PoC complete; legacy PyVM sandbox route available as opt-in. This guide explains how to author and run user macros in Nyash, with Rust VM kept only as an explicit compat/proof route.
 
 ## Quickstart

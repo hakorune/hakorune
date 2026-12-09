@@ -1,5 +1,7 @@
 # 環境変数リファレンス
 
+> The Rust VM execution examples on this page are historical. Use `--dump-mir` for current MIR diagnostics.
+
 Hakorune / Hako の主要な環境変数をカテゴリ別に整理するよ。`適用経路` はどのパスで効くかを示す。
 `HAKO_*` がある項目は新規利用の優先名で、対応する `NYASH_*` は互換 alias として残すよ。
 新しい product-name spelling として `HAKORUNE_*` を追加する場合は、

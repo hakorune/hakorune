@@ -1,5 +1,7 @@
 # LoopForm ガイド — ループ正規化（ユーザーマクロ）
 
+> The Rust VM execution example in this guide is a historical record.
+
 目的
 - while/for/foreach を Nyash のユーザーマクロで“キャリア（タプル）”に正規化し、MIR/LLVMにとって最適化しやすい形へ落とし込む。
 

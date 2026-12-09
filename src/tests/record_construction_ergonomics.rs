@@ -1,5 +1,3 @@
-use crate::backend::VM;
-use crate::box_trait::IntegerBox;
 use crate::mir::{MirCompiler, MirInstruction, MirModule};
 use crate::parser::NyashParser;
 
@@ -29,7 +27,7 @@ fn count_newbox(module: &MirModule, box_type: &str) -> usize {
 }
 
 #[test]
-fn record_construction_ergonomics_defaults_shorthand_and_with_run_without_newbox() {
+fn record_construction_ergonomics_defaults_shorthand_and_with_lower_without_newbox() {
     let module = compile_src(
         r#"
 record ReportFields {
@@ -54,13 +52,6 @@ static box Main {
         0,
         "record construction must remain builder-local"
     );
-
-    let mut vm = VM::new();
-    let out = vm.execute_module(&module).expect("vm exec");
-    let Some(value) = out.as_any().downcast_ref::<IntegerBox>() else {
-        panic!("expected IntegerBox result, got {out:?}");
-    };
-    assert_eq!(value.value, 7);
 }
 
 #[test]
@@ -83,67 +74,6 @@ static box Main {
     );
 
     assert_eq!(count_newbox(&module, "ReportFields"), 0);
-
-    let mut vm = VM::new();
-    let out = vm.execute_module(&module).expect("vm exec");
-    let Some(value) = out.as_any().downcast_ref::<IntegerBox>() else {
-        panic!("expected IntegerBox result, got {out:?}");
-    };
-    assert_eq!(value.value, 6);
-}
-
-#[test]
-fn record_exact_numeric_field_rejects_dynamic_wrong_value_before_publish() {
-    let module = compile_src(
-        r#"
-record ExactFields {
-  value: i64
-}
-
-static box Main {
-  main() {
-    local dynamic = "bad"
-    local fields = ExactFields { value: dynamic }
-    return fields.value
-  }
-}
-"#,
-    );
-
-    let mut vm = VM::new();
-    let error = vm.execute_module(&module).unwrap_err().to_string();
-    assert!(
-        error.contains("[type/record_contract_field_runtime_mismatch]"),
-        "{error}"
-    );
-}
-
-#[test]
-fn record_with_update_rechecks_unchanged_and_updated_fields() {
-    let module = compile_src(
-        r#"
-record Pair {
-  left: i64
-  right: i64
-}
-
-static box Main {
-  main() {
-    local dynamic = "bad"
-    local pair = Pair { left: 1, right: 2 }
-    local next = pair with { right: dynamic }
-    return next.left
-  }
-}
-"#,
-    );
-
-    let mut vm = VM::new();
-    let error = vm.execute_module(&module).unwrap_err().to_string();
-    assert!(
-        error.contains("[type/record_contract_field_runtime_mismatch]"),
-        "{error}"
-    );
 }
 
 #[test]

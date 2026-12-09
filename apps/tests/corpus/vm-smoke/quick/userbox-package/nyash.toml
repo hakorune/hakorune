@@ -1,0 +1,6 @@
+[using.lib_pkg]
+path = "."
+main = "lib.hako"
+
+[using.aliases]
+Lib = "lib_pkg"

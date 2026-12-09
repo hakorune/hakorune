@@ -1,0 +1,7 @@
+static box Main {
+  main() {
+    local left = true
+    local right = false
+    return left || right
+  }
+}

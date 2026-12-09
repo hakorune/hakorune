@@ -1,0 +1,45 @@
+static box Main {
+  method main(args) {
+    local x = 10
+    if x > 5 {
+      print("greater")
+    } else {
+      print("smaller")
+    }
+
+    local score = 75
+    if score >= 80 {
+      print("A")
+    } else if score >= 60 {
+      print("B")
+    } else {
+      print("C")
+    }
+
+    local a = 10
+    local b = 20
+    if a < b {
+      if a == 10 {
+        print("correct")
+      } else {
+        print("wrong")
+      }
+    } else {
+      print("error")
+    }
+
+    local px = 5
+    local py = 10
+    if px > 0 {
+      if py > 0 {
+        print("both positive")
+      } else {
+        print("not both positive")
+      }
+    } else {
+      print("not both positive")
+    }
+
+    return 0
+  }
+}

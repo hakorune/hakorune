@@ -6,7 +6,7 @@ Overview
 - Status: Dev‑only; opt‑in via env flag; backward compatible.
 
 Quick Run
-- JSON only (Roundtrip + Nested): `./tools/opbox-json.sh`
+- JSON roundtrip and nested inputs are in `apps/tests/corpus/manifest.json`.
 - Quick suite (dev, light preflight): `./tools/opbox-quick.sh`
 
 Flags

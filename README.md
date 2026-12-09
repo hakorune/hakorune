@@ -117,7 +117,7 @@ Program(JSON v0) compat note
 - Day-to-day users should prefer source → MIR routes such as `tools/hakorune_emit_mir.sh`, `--hako-emit-mir-json`, or `--emit-mir-json`.
 
 Dev shortcuts (Operator Boxes & JSON smokes)
-- One‑shot JSON verification (dev, Operator Boxes ON): `./tools/opbox-json.sh`
+- JSON roundtrip and nested cases are registered in `apps/tests/corpus/manifest.json`.
 - Run quick profile with Operator Boxes: `./tools/opbox-quick.sh`
 - Details: `docs/guides/operator-boxes.md`
 
@@ -128,7 +128,7 @@ Build shortcuts
 
 Dev mode and defaults
 - `hakorune --dev script.hako` turns on safe development defaults (AST using ON, Operator Boxes observe, diagnostics minimal) while `hakorune script.hako` stays production-like and quiet.
-- You can still use the dev shortcuts for a one‑command setup: `./tools/opbox-json.sh`, `./tools/opbox-quick.sh`.
+- The dev shortcut is `./tools/opbox-quick.sh`.
 - Using guard: duplicate `using` of the same file (or alias rebind to a different file) now errors with a line number hint to avoid ambiguous resolution.
   - Example error: `using: duplicate import of '<canon_path>' at file.hako:12 (previous alias 'X' first seen at line 5)`
   - Fix by removing the duplicate or consolidating aliases.
@@ -222,7 +222,7 @@ Specs & Constraints
   - `bash tools/selfhost/proof/selfhost_vm_smoke.sh`
 - These are explicit proof/debug gates, not the day-to-day runtime route.
 - Internal proof helpers remain under `tools/selfhost/proof/*` for bootstrap/acceptance engineering checks.
-- JSON (Operator Boxes, dev): `./tools/opbox-json.sh` / `./tools/opbox-quick.sh`
+- Operator Boxes dev shortcut: `./tools/opbox-quick.sh`
 - Makefile: `make run-minimal`, `make smoke-selfhost`
 
 Note: JIT runtime execution is currently disabled. Treat this section as compat/proof guidance; product-facing native output lives on the LLVM AOT line below.

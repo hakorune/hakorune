@@ -67,7 +67,6 @@ cards are added, so decisions should follow owner/gate/capsule evidence.
 | `tools/ny_parser_mvp.py` | compat-capsule | Python MVP parser used by bridge smokes | keep | keep while Stage-2 bridge smokes use it |
 | `tools/ny_roundtrip_smoke.sh` | protected/current-smoke | current Ny roundtrip smoke | keep | keep current |
 | `tools/ny_stage2_shortcircuit_smoke.sh` | protected/current-smoke | current Stage-2 parser smoke | keep | keep current |
-| `tools/opbox-json.sh` | manual-smoke | documented OperatorBox JSON smoke shortcut | keep | keep while README and operator-box guide advertise it |
 | `tools/opbox-quick.sh` | manual-smoke | documented OperatorBox quick smoke shortcut | keep | keep while README and operator-box guide advertise it |
 | `tools/run_llvm_harness.sh` | compat-capsule | explicit LLVM harness compat/probe lane | keep | keep with LLVM harness owner |
 | `tools/selfhost_exe_stageb.sh` | compat-capsule | Program(JSON)->MIR bridge capsule plus direct probe | keep | keep with selfhost README bridge capsule owner |

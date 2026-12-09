@@ -1,0 +1,14 @@
+
+src="abc"; i=0; result="["; first=1; cont=1
+loop(cont==1) {
+  loop(i<src.length()) {
+    ch1=src.substring(i,i+1)
+    if ch1==" " { i=i+1 } else { break }
+  }
+  if i>=src.length() { cont=0 } else {
+    ch2=src.substring(i,i+1)
+    if first==1 { result=result+ch2; first=0 } else { result=result+","+ch2 }
+    i=i+1
+  }
+}
+result=result+"]"; print(result)

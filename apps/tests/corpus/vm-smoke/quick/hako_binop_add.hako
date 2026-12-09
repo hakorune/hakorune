@@ -1,0 +1,1 @@
+box Main { static method main() { print(1+2); } }

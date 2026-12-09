@@ -1,0 +1,4 @@
+
+local name
+name = "Nyash"
+print(name)

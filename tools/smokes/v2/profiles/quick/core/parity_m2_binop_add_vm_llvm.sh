@@ -25,11 +25,9 @@ static box Main {
 }
 EOF
 
-out_vm=$(run_nyash_vm "$TMP_DIR/driver.hako" --dev | tail -n 1 | tr -d '\r' | xargs)
 out_llvm=$(run_nyash_llvm "$TMP_DIR/driver.hako" | tail -n 1 | tr -d '\r' | xargs)
 
 expected="7"
-compare_outputs "$expected" "$out_vm" "parity_m2_binop_add_vm_llvm(vm)" || { cd /; rm -rf "$TMP_DIR"; exit 1; }
 if [ -n "$out_llvm" ]; then
   compare_outputs "$expected" "$out_llvm" "parity_m2_binop_add_vm_llvm(llvm)" || { cd /; rm -rf "$TMP_DIR"; exit 1; }
 fi

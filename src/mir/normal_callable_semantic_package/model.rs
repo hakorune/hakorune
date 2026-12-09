@@ -203,7 +203,7 @@ impl OwnedCallableParameterContractV1 {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub(super) struct OwnedCallableParameterContractDeclarationV1 {
     pub(super) batch_slot: u32,
     pub(super) owner: FunctionOwnerIdV1,
@@ -213,7 +213,7 @@ pub(super) struct OwnedCallableParameterContractDeclarationV1 {
 /// The package's original parameter declarations, in batch traversal order.
 #[derive(Debug, Default)]
 pub(super) struct OwnedCallableParameterContractsV1 {
-    rows: Box<[OwnedCallableParameterContractDeclarationV1]>,
+    rows: Rc<[OwnedCallableParameterContractDeclarationV1]>,
     by_owner: BTreeMap<FunctionOwnerIdV1, Vec<usize>>,
     by_slot: BTreeMap<u32, Vec<usize>>,
 }
@@ -227,7 +227,7 @@ impl FromIterator<OwnedCallableParameterContractDeclarationV1> for OwnedCallable
             by_owner.entry(row.owner).or_default().push(index);
             by_slot.entry(row.batch_slot).or_default().push(index);
         }
-        Self { rows, by_owner, by_slot }
+        Self { rows: rows.into(), by_owner, by_slot }
     }
 }
 
@@ -249,6 +249,10 @@ impl<'a> IntoIterator for &'a OwnedCallableParameterContractsV1 {
 }
 
 impl OwnedCallableParameterContractsV1 {
+    pub(super) fn declarations(&self) -> &Rc<[OwnedCallableParameterContractDeclarationV1]> {
+        &self.rows
+    }
+
     pub(super) fn for_owner(
         &self,
         owner: FunctionOwnerIdV1,

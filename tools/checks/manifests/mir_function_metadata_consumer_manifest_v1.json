@@ -197,8 +197,6 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/backend/mir_interpreter/exec/function_loop.rs",
-     "src/backend/vm_types.rs",
      "src/mir/builder/builder_metadata.rs",
      "src/mir/builder/module_invocation_session.rs",
      "src/mir/builder/module_lifecycle.rs",
@@ -208,10 +206,9 @@
      "src/mir/printer.rs"
     ],
     "anchors": [
-     "src/backend/mir_interpreter/exec/function_loop.rs:116:source_file",
-     "src/backend/vm_types.rs:42:source_file"
+     "src/mir/builder/builder_metadata.rs:47:source_file"
     ],
-    "count": 9,
+    "count": 7,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -231,25 +228,17 @@
     "count": 8
    },
    "backend_consumer": {
-    "role": "selected_observed",
+    "role": "none",
     "evidence": {
-     "owners": [
-      "src/backend/vm_types.rs"
-     ],
-     "anchors": [
-      "src/backend/vm_types.rs:42:source_file"
-     ],
-     "count": 1
+     "owners": [],
+     "anchors": [],
+     "count": 0
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/function_loop.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/function_loop.rs:116:source_file"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -556,13 +545,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/diagnostics.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/diagnostics.rs:181:value_origin_callers"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4305,14 +4290,13 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs",
      "src/mir/builder/builder_metadata.rs",
      "src/mir/exact_numeric_value_facts.rs",
      "src/mir/parameter_entry_backend_capability.rs",
      "src/mir/typed_array_backend_capability.rs"
     ],
     "anchors": [],
-    "count": 5,
+    "count": 4,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -4340,11 +4324,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs"
-    ],
+    "owners": [],
     "anchors": [],
-    "count": 1
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4425,13 +4407,10 @@
    "class": "Contracts",
    "producer": {
     "owners": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs",
      "src/mir/type_contracts/parameter_entry.rs"
     ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs:21:parameter_entry_contracts"
-    ],
-    "count": 2,
+    "anchors": [],
+    "count": 1,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -4456,13 +4435,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs:21:parameter_entry_contracts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4546,7 +4521,6 @@
    "class": "SourceAttrs",
    "producer": {
     "owners": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs",
      "src/mir/builder/builder_metadata.rs",
      "src/mir/builder/calls/skeleton_builder.rs",
      "src/mir/exact_numeric_value_facts.rs",
@@ -4556,10 +4530,8 @@
      "src/mir/verification/return_outcome.rs",
      "src/mir/verification.rs"
     ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs:226:declared_return_type_name"
-    ],
-    "count": 9,
+    "anchors": [],
+    "count": 8,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -4590,13 +4562,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs:226:declared_return_type_name"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4621,13 +4589,10 @@
    "class": "Contracts",
    "producer": {
     "owners": [
-     "src/backend/mir_interpreter/exec/return_contracts.rs",
      "src/mir/type_contracts/return_exit.rs"
     ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/return_contracts.rs:19:return_exit_contract"
-    ],
-    "count": 2,
+    "anchors": [],
+    "count": 1,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -4652,13 +4617,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/return_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/return_contracts.rs:19:return_exit_contract"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4713,13 +4674,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/local_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/local_contracts.rs:71:local_slot_contracts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -4800,7 +4757,7 @@
      "src/mir/type_contracts/record_value.rs"
     ],
     "anchors": [
-     "src/mir/type_contracts/record_value.rs:46:record_value_contracts"
+     "src/mir/type_contracts/record_value.rs:44:record_value_contracts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4826,13 +4783,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/record_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/record_contracts.rs:16:record_value_contracts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5158,13 +5111,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs:172:typed_array_contract_sources"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5213,15 +5162,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs",
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/parameter_contracts.rs:25:typed_array_element_contracts",
-     "src/backend/mir_interpreter/exec/typed_array_contracts.rs:18:typed_array_element_contracts"
-    ],
-    "count": 2
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5272,13 +5215,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/handlers/weak.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/handlers/weak.rs:23:weak_field_write_contracts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5438,13 +5377,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/arithmetic.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/arithmetic.rs:70:exact_numeric_binary_op_route_facts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5497,13 +5432,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/compare.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/compare.rs:67:exact_numeric_compare_route_facts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5556,13 +5487,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/shift.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/exact_numeric_ops/shift.rs:77:exact_numeric_shift_route_facts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],
@@ -5615,13 +5542,9 @@
     }
    },
    "reference_consumer": {
-    "owners": [
-     "src/backend/mir_interpreter/exec/numeric_contracts.rs"
-    ],
-    "anchors": [
-     "src/backend/mir_interpreter/exec/numeric_contracts.rs:84:exact_numeric_runtime_check_contracts"
-    ],
-    "count": 1
+    "owners": [],
+    "anchors": [],
+    "count": 0
    },
    "non_selected_consumer": {
     "owners": [],

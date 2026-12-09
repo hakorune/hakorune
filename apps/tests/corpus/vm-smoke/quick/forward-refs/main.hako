@@ -1,0 +1,10 @@
+using util
+
+static box Main {
+  main() {
+    print(id())            // bare call to static method in prelude
+    local p = new Parser() // instance box declared in prelude
+    print(p.ok())
+    return 0
+  }
+}

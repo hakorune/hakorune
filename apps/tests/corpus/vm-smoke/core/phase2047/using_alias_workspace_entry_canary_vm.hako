@@ -1,0 +1,6 @@
+using hakorune.vm.entry as MiniVmEntryBox
+static box Main { method main(args) {
+  // workspace alias での解決確認（静的メソッド呼び出し）
+  local _s = MiniVmEntryBox.int_to_str(0)
+  return 0
+} }

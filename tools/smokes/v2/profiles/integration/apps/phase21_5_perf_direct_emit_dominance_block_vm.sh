@@ -3,7 +3,7 @@
 #
 # Contract pin:
 # - direct emit routes (`--emit-mir-json` / `--emit-exe`) must fail-fast on verifier errors.
-# - matrix: route=vm|mir × emit=mir|exe
+# - matrix: route=mir × emit=mir|exe
 # - hako-helper route (`emit_mir_route.sh --route hako-helper`) must still produce buildable MIR.
 
 set -euo pipefail
@@ -35,10 +35,6 @@ if [ ! -f "$MIR_BUILDER" ]; then
   exit 2
 fi
 
-TMP_DIRECT_VM_MIR="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.vm.mir.json")"
-TMP_DIRECT_VM_MIR_LOG="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.vm.mir.log")"
-TMP_DIRECT_VM_EXE="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.vm.exe")"
-TMP_DIRECT_VM_EXE_LOG="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.vm.exe.log")"
 TMP_DIRECT_MIR_ROUTE_MIR="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.mir_route.mir.json")"
 TMP_DIRECT_MIR_ROUTE_MIR_LOG="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.mir_route.mir.log")"
 TMP_DIRECT_MIR_ROUTE_EXE="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.direct.mir_route.exe")"
@@ -48,8 +44,6 @@ TMP_HELPER_LOG="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.helper.log")"
 TMP_EXE="$(mktemp "/tmp/${SMOKE_NAME}.XXXXXX.exe")"
 cleanup() {
   rm -f \
-    "$TMP_DIRECT_VM_MIR" "$TMP_DIRECT_VM_MIR_LOG" \
-    "$TMP_DIRECT_VM_EXE" "$TMP_DIRECT_VM_EXE_LOG" \
     "$TMP_DIRECT_MIR_ROUTE_MIR" "$TMP_DIRECT_MIR_ROUTE_MIR_LOG" \
     "$TMP_DIRECT_MIR_ROUTE_EXE" "$TMP_DIRECT_MIR_ROUTE_EXE_LOG" \
     "$TMP_HELPER_MIR" "$TMP_HELPER_LOG" "$TMP_EXE" >/dev/null 2>&1 || true
@@ -83,10 +77,6 @@ run_expect_failfast() {
 }
 
 # 1) direct emit matrix must fail-fast on verifier errors.
-run_expect_failfast "route=vm emit-mir" "vm" "emit-mir/direct-verify" "$TMP_DIRECT_VM_MIR_LOG" \
-  --backend vm --emit-mir-json "$TMP_DIRECT_VM_MIR" "$BENCH"
-run_expect_failfast "route=vm emit-exe" "vm" "emit-exe/direct-verify" "$TMP_DIRECT_VM_EXE_LOG" \
-  --backend vm --emit-exe "$TMP_DIRECT_VM_EXE" "$BENCH"
 run_expect_failfast "route=mir emit-mir" "mir" "emit-mir/direct-verify" "$TMP_DIRECT_MIR_ROUTE_MIR_LOG" \
   --backend mir --emit-mir-json "$TMP_DIRECT_MIR_ROUTE_MIR" "$BENCH"
 run_expect_failfast "route=mir emit-exe" "mir" "emit-exe/direct-verify" "$TMP_DIRECT_MIR_ROUTE_EXE_LOG" \

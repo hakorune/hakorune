@@ -1,22 +1,17 @@
 #!/usr/bin/env bash
 # phase29cc_runtime_v0_adapter_fixtures_vm.sh
-# Contract lock (Step-3 adapter fixtures):
-# - array_set_i64 / array_get_i64 semantics under adapter ON
+# Static contract lock for the Step-3 adapter sources:
 # - raw array probe path exists below ArrayCoreBox get/set/len/push/reserve/grow
 # - strict mode freeze contract exists in handler source
 # - string_len adapter route contract exists in source (registry + handler + core box)
 # - map_size_i64 adapter route contract exists in source (registry + handler + core box)
 # - runtime_data get/set/has/push route contract exists in source (handler + core box)
-# - string fixture remains green under adapter ON (behavior smoke)
-# - map size alias fixture remains green under adapter ON (behavior smoke)
 
 set -euo pipefail
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-require_env || exit 2
 
 SMOKE_NAME="phase29cc_runtime_v0_adapter_fixtures_vm"
-STRING_FIXTURE="$NYASH_ROOT/apps/tests/phase29cc_plg04_stringbox_pilot_min.hako"
 MANIFEST_FILE="$NYASH_ROOT/docs/development/current/main/design/abi-export-manifest-v0.toml"
 ABI_MANIFEST_CODEGEN="$NYASH_ROOT/tools/abi_manifest_codegen.py"
 GENERATED_DEFAULTS_FILE="$NYASH_ROOT/lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako"
@@ -37,41 +32,6 @@ BUF_CORE_FILE="$NYASH_ROOT/lang/src/runtime/substrate/buf/buf_core_box.hako"
 STRING_CORE_FILE="$NYASH_ROOT/lang/src/runtime/collections/string_core_box.hako"
 MAP_CORE_FILE="$NYASH_ROOT/lang/src/runtime/collections/map_core_box.hako"
 RUNTIME_DATA_CORE_FILE="$NYASH_ROOT/lang/src/runtime/collections/runtime_data_core_box.hako"
-
-JSON_ARRAY_OK='{"schema_version":"1.0","functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"mir_call","dst":1,"mir_call":{"callee":{"type":"Constructor","box_type":"ArrayBox"},"args":[],"effects":["alloc"],"flags":{}}},{"op":"const","dst":2,"value":{"type":"i64","value":0}},{"op":"const","dst":3,"value":{"type":"i64","value":42}},{"op":"mir_call","dst":4,"mir_call":{"callee":{"type":"Method","box_name":"ArrayBox","method":"set","receiver":1},"args":[2,3],"effects":[],"flags":{}}},{"op":"mir_call","dst":5,"mir_call":{"callee":{"type":"Method","box_name":"ArrayBox","method":"get","receiver":1},"args":[2],"effects":[],"flags":{}}},{"op":"ret","value":5}]}]}]}'
-JSON_ARRAY_SET_FAIL='{"schema_version":"1.0","functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"mir_call","dst":1,"mir_call":{"callee":{"type":"Constructor","box_type":"ArrayBox"},"args":[],"effects":["alloc"],"flags":{}}},{"op":"const","dst":2,"value":{"type":"i64","value":-1}},{"op":"const","dst":3,"value":{"type":"i64","value":7}},{"op":"mir_call","dst":4,"mir_call":{"callee":{"type":"Method","box_name":"ArrayBox","method":"set","receiver":1},"args":[2,3],"effects":[],"flags":{}}},{"op":"ret","value":4}]}]}]}'
-
-run_array_semantics_checks() {
-  set +e
-  local out_array_ok
-  out_array_ok=$(env \
-    HAKO_ABI_ADAPTER=1 \
-    HAKO_VERIFY_PRIMARY=hakovm \
-    NYASH_VERIFY_JSON="$JSON_ARRAY_OK" \
-    "$NYASH_BIN" --backend vm "$NYASH_ROOT/basic_test.hako" 2>&1)
-  local rc_array_ok=$?
-  set -e
-  if [ "$rc_array_ok" -ne 42 ]; then
-    echo "$out_array_ok" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: array set/get semantic rc mismatch (got=$rc_array_ok expect=42)"
-    exit 1
-  fi
-
-  set +e
-  local out_array_set_fail
-  out_array_set_fail=$(env \
-    HAKO_ABI_ADAPTER=1 \
-    HAKO_VERIFY_PRIMARY=hakovm \
-    NYASH_VERIFY_JSON="$JSON_ARRAY_SET_FAIL" \
-    "$NYASH_BIN" --backend vm "$NYASH_ROOT/basic_test.hako" 2>&1)
-  local rc_array_set_fail=$?
-  set -e
-  if [ "$rc_array_set_fail" -ne 0 ]; then
-    echo "$out_array_set_fail" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: array set fail-case rc mismatch (got=$rc_array_set_fail expect=0)"
-    exit 1
-  fi
-}
 
 check_collection_adapter_route_contract() {
   for f in "$ABI_MANIFEST_CODEGEN" "$MANIFEST_FILE" "$GENERATED_DEFAULTS_FILE" "$HANDLER_FILE" "$REGISTRY_FILE" "$ARRAY_CORE_FILE" "$ARRAY_STATE_CORE_FILE" "$RAW_ARRAY_CORE_FILE" "$RAW_MAP_CORE_FILE" "$ATOMIC_CORE_FILE" "$TLS_CORE_FILE" "$GC_CORE_FILE" "$INITIALIZED_RANGE_CORE_FILE" "$OWNERSHIP_CORE_FILE" "$PTR_CORE_FILE" "$MEM_CORE_FILE" "$BUF_CORE_FILE" "$STRING_CORE_FILE" "$MAP_CORE_FILE" "$RUNTIME_DATA_CORE_FILE"; do
@@ -374,10 +334,6 @@ check_collection_adapter_route_contract() {
     test_fail "$SMOKE_NAME: array core len trace tag contract missing"
     exit 1
   fi
-  if ! rg -F -q 'externcall "nyash.string.len_h"' "$STRING_CORE_FILE"; then
-    test_fail "$SMOKE_NAME: string core extern route contract missing"
-    exit 1
-  fi
   if ! rg -F -q 'try_handle(seg, regs, kinds, handle_regs, mname)' "$STRING_CORE_FILE"; then
     test_fail "$SMOKE_NAME: string core orchestration helper contract missing"
     exit 1
@@ -555,63 +511,6 @@ check_array_strict_contract() {
   fi
 }
 
-run_string_behavior_smoke() {
-  if [ ! -f "$STRING_FIXTURE" ]; then
-    test_fail "$SMOKE_NAME: string fixture missing ($STRING_FIXTURE)"
-    exit 1
-  fi
-
-  export HAKO_ABI_ADAPTER=1
-  set +e
-  local out_string
-  out_string=$(env \
-    HAKO_ABI_ADAPTER=1 \
-    NYASH_JOINIR_DEV=0 \
-    HAKO_JOINIR_STRICT=0 \
-    "$NYASH_BIN" --backend vm "$STRING_FIXTURE" 2>&1)
-  local rc_string=$?
-  set -e
-  unset HAKO_ABI_ADAPTER
-
-  if [ "$rc_string" -ne 0 ]; then
-    echo "$out_string" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: string_len fixture failed rc=$rc_string"
-    exit 1
-  fi
-  if ! echo "$out_string" | rg -q '^string_len='; then
-    echo "$out_string" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: expected string_len output line"
-    exit 1
-  fi
-  if ! echo "$out_string" | rg -q '^string_len2='; then
-    echo "$out_string" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: expected string_len2 output line"
-    exit 1
-  fi
-}
-
-run_map_behavior_smoke() {
-  set +e
-  local out_map
-  out_map=$(env \
-    HAKO_ABI_ADAPTER=1 \
-    HAKO_VM_MIRCALL_SIZESTATE=1 \
-    HAKO_VERIFY_PRIMARY=hakovm \
-    NYASH_VERIFY_JSON='{"schema_version":"1.0","functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"mir_call","dst":1,"mir_call":{"callee":{"type":"Constructor","box_type":"MapBox"},"args":[],"effects":["alloc"],"flags":{}}},{"op":"const","dst":2,"value":{"type":"i64","value":7}},{"op":"const","dst":3,"value":{"type":"i64","value":42}},{"op":"mir_call","dst":4,"mir_call":{"callee":{"type":"Method","box_name":"MapBox","method":"set","receiver":1},"args":[2,3],"effects":[],"flags":{}}},{"op":"mir_call","dst":5,"mir_call":{"callee":{"type":"Method","box_name":"MapBox","method":"size","receiver":1},"args":[],"effects":[],"flags":{}}},{"op":"ret","value":5}]}}]}' \
-    "$NYASH_BIN" --backend vm "$NYASH_ROOT/basic_test.hako" 2>&1)
-  local rc_map=$?
-  set -e
-  if [ "$rc_map" -ne 1 ]; then
-    echo "$out_map" | tail -n 120 >&2 || true
-    test_fail "$SMOKE_NAME: map size smoke rc mismatch (got=$rc_map expect=1)"
-    exit 1
-  fi
-}
-
-run_array_semantics_checks
 check_collection_adapter_route_contract
 check_array_strict_contract
-run_string_behavior_smoke
-run_map_behavior_smoke
-
-test_pass "$SMOKE_NAME: PASS (array_get/set/len/push/reserve/grow + string_len/map_entry_count_i64 adapter route locked)"
+test_pass "$SMOKE_NAME: PASS (static ABI adapter source contracts)"

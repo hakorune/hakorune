@@ -1,0 +1,8 @@
+static box Main {
+  method main() {
+    local s = "hello"
+    if s.length().toString() != "5" { return 1 }
+    if s.size().toString() != "5" { return 2 }
+    return 0
+  }
+}

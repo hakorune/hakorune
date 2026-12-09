@@ -1,0 +1,18 @@
+static box Main {
+    main() {
+        print("Hello" + " " + "World")
+
+        local greeting, name, message
+        greeting = "Hello"
+        name = "Nyash"
+        message = greeting + ", " + name + "!"
+        print(message)
+
+        local num, text
+        num = 42
+        text = "The answer is " + ("" + num)
+        print(text)
+
+        return 0
+    }
+}

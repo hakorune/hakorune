@@ -1,0 +1,7 @@
+[using.math_plugin]
+kind = "dylib"
+path = "$NYASH_ROOT/plugins/math/libmath.so"
+bid = "MathBox"
+
+[using]
+paths = ["lib"]

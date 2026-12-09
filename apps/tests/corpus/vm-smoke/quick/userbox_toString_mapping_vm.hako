@@ -1,0 +1,11 @@
+static box Main {
+  main() {
+    local q = new Q()
+    print(q.toString())
+    return 0
+  }
+}
+
+box Q {
+  stringify() { return "ok" }
+}

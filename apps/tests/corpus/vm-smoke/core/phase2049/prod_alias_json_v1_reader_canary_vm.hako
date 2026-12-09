@@ -1,0 +1,2 @@
+using selfhost.vm.hakorune-vm.json_v1_reader as JsonV1ReaderBox
+static box Main { method main(args) { return 0 } }

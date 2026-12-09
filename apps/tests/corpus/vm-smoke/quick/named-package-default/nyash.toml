@@ -1,0 +1,6 @@
+[using.math_utils]
+path = "lib/math_utils/"
+# mainは省略 → math_utils.hakoがデフォルト
+
+[using]
+paths = ["lib"]

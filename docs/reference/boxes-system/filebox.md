@@ -1,5 +1,7 @@
 # FileBox Quick Reference
 
+> The FileBox VM invocation and vm-hako route notes are historical.
+
 Status: current practical reference  
 Scope: `.hako` app file input/output surface for current VM/selfhost app work.
 

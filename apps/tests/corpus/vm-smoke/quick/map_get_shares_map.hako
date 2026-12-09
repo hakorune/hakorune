@@ -1,0 +1,10 @@
+static box Main {
+  method main() {
+    local m = new MapBox()
+    m.set("m", new MapBox())
+    local inner = m.get("m")
+    inner.set("k", 42)
+    // Reflect to original
+    if m.get("m").has("k").toString() == "true" { return 0 } else { return 1 }
+  }
+}

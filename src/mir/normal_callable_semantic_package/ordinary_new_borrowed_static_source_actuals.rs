@@ -327,8 +327,8 @@ pub(super) fn selects_static_expression_source_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     call: &OwnedExprSiteV1,
     actuals: &[BorrowedCallActualCandidateV1],
+    original: Option<&Rc<StaticIncomingSourceV1>>,
 ) -> Result<bool, String> {
-    let original = original_static_source_v1(prepared, call)?;
     let mut core_source = false;
     for actual in actuals {
         let BorrowedCallActualValueV1::MethodCall(method) = &actual.value else {
@@ -343,21 +343,13 @@ pub(super) fn selects_static_expression_source_v1(
                     .get(actual.ordinal as usize).is_some_and(|formal|
                         source.accepts_argument_formal_v1(&formal.kind))));
     }
-    let original_text_formal = |root| {
-        prepared.source_value_sum_v1(root).is_some_and(|sum| {
-            sum.alternatives().len() == 1
-                && sum
-                    .alternatives()
-                    .contains(&super::super::borrowed_formal_source::SourceValueAlternativeV1::Text)
-        })
-    };
     let tagged_forward = original.is_some_and(|source|
         prepared.has_tagged_static_input_v1(source.callee_owner(), source.parameters()));
     let source_expression = actuals.iter().any(|actual| match actual.value {
         BorrowedCallActualValueV1::Expression
         | BorrowedCallActualValueV1::String(_)
         | BorrowedCallActualValueV1::Binding(_) => true,
-        BorrowedCallActualValueV1::SelfRooted { root, .. } => original_text_formal(root),
+        BorrowedCallActualValueV1::SelfRooted { root, .. } => prepared.source_value_sum_v1(root).is_some_and(|sum| sum.text_only()),
         _ => false,
     });
     let finite_cohort = original.is_some_and(|source|
@@ -396,14 +388,25 @@ pub(super) fn prepare_static_source_actuals_v1(
     call: &OwnedExprSiteV1,
     actuals: &[BorrowedCallActualCandidateV1],
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
+    let original = original_static_source_v1(prepared, call)?;
+    let source_expression = selects_static_expression_source_v1(prepared, call, actuals, original)?;
+    prepare_selected_static_source_actuals_v1(prepared, contracts, call, actuals, original, source_expression)
+}
+
+pub(super) fn prepare_selected_static_source_actuals_v1(
+    prepared: &PreparedBorrowedFormalIngressV1,
+    contracts: &OwnedCallableParameterContractsV1,
+    call: &OwnedExprSiteV1,
+    actuals: &[BorrowedCallActualCandidateV1],
+    original: Option<&Rc<StaticIncomingSourceV1>>,
+    source_expression: bool,
+) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     // A zero-input CurrentOwner call retains the SAME original source without
     // inventing an opaque-argument fact. It is still SourceStatic, not Ready.
     let opaque_source = prepared
         .static_arguments
         .keys()
         .any(|(site, _)| site == call);
-    let source_expression = selects_static_expression_source_v1(prepared, call, actuals)?;
-    let original = original_static_source_v1(prepared, call)?;
     let original_source = original
         .is_some_and(|source| {
             source.is_zeroarg_i64_v1()
@@ -445,7 +448,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_completed_static
     {
         return Ok(None);
     }
-    let source_expression = selects_static_expression_source_v1(prepared, call, actuals)?;
+    let source_expression = selects_static_expression_source_v1(prepared, call, actuals, Some(original))?;
     prepare_original_static_source_actuals_v1(
         prepared,
         contracts,
@@ -464,14 +467,6 @@ fn prepare_original_static_source_actuals_v1(
     source: &Rc<StaticIncomingSourceV1>,
     source_expression: bool,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    let original_text_formal = |root| {
-        prepared.source_value_sum_v1(root).is_some_and(|sum| {
-            sum.alternatives().len() == 1
-                && sum
-                    .alternatives()
-                    .contains(&super::super::borrowed_formal_source::SourceValueAlternativeV1::Text)
-        })
-    };
     let mut matching = contracts.for_owner(source.callee_owner());
     let contract = matching
         .next()
@@ -617,7 +612,7 @@ fn prepare_original_static_source_actuals_v1(
                 } else if binding.owner() == call.owner()
                     && root.owner() == call.owner()
                     && formal.kind.is_ordinary_borrowed_handle()
-                    && original_text_formal(*root)
+                    && prepared.source_value_sum_v1(*root).is_some_and(|sum| sum.text_only())
                 {
                     // Text source stays passive and supplies no Integer proof.
                     Transport::Unproved

@@ -1,0 +1,8 @@
+static box Main { method main(args) {
+  let a = 2
+  let b = 3
+  // Two identical comparisons to give optimizer something to chew on
+  let x = (a * b) == 6
+  let y = (a * b) == 6
+  if x && y { return 10 } else { return 1 }
+} }

@@ -1,0 +1,11 @@
+
+using "lang/src/llvm_ir/instructions/phi.hako" as PhiInst
+static box Main {
+  method main() {
+    local incoming = new ArrayBox()
+    local item = new MapBox(); item.set("value", 1); item.set("block", 0); incoming.push(item)
+    local phi = new LLVMPhiInstructionBox().lower_phi(5, incoming)
+    # 判定: 生成文字列に op":"phi が含まれるか（最小）
+    if phi.contains("\"op\":\"phi\"") { print(1) } else { print(0) }
+  }
+}

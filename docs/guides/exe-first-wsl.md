@@ -1,5 +1,7 @@
 # EXE‑First Quickstart (WSL/Ubuntu)
 
+> The VM-based bootstrap example is historical. Use the EXE-first commands for current verification.
+
 This guide prioritizes building and running the Nyash parser as a native executable on WSL (Ubuntu). It uses the `ny-llvmc` mainline route and the NyRT static runtime.
 
 Prerequisites

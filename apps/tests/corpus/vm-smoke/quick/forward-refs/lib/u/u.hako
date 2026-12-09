@@ -1,0 +1,7 @@
+static box Util {
+  id() { return 13 }
+}
+
+box Parser {
+  ok() { return true }
+}

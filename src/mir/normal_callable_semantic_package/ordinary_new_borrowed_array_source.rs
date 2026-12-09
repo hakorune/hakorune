@@ -412,17 +412,25 @@ impl ArrayElementSourceLoanV1 {
             requirement: Rc::clone(requirement),
         }))
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn validate_original_read_v1(
+        &self,
+        ingress: &PreparedBorrowedFormalIngressV1,
+    ) -> Result<(), String> {
+        let requirement = ingress.array_element_source_v1(self.read())?
+            .ok_or_else(|| freeze("array-source/read-missing"))?;
+        if !Rc::ptr_eq(requirement, &self.requirement) {
+            return Err(freeze("array-source/loan-drift"));
+        }
+        Ok(())
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn recheck(
         &self,
         ingress: &PreparedBorrowedFormalIngressV1,
         classes: &OrdinaryNewResultClassClaimsV1,
         targets: &BTreeMap<OwnedExprSiteV1, &LexicalInstanceCallSourceTargetV1>,
     ) -> Result<(), String> {
-        let current = Self::issue(ingress, self.read())?
-            .ok_or_else(|| freeze("array-source/read-missing"))?;
-        if &current != self {
-            return Err(freeze("array-source/loan-drift"));
-        }
+        self.validate_original_read_v1(ingress)?;
         for (site, loan) in self.requirement.producers() {
             let source = targets
                 .get(site)

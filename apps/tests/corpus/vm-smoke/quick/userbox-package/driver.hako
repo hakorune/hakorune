@@ -1,0 +1,9 @@
+using Lib as Lib
+
+static box Main {
+  main() {
+    local o = new LibBox()
+    if o.value() == 5 { print("ok") } else { print("ng") }
+    return 0
+  }
+}

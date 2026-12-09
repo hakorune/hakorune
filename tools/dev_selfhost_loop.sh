@@ -4,7 +4,7 @@ set -euo pipefail
 # Hakorune self-hosting dev loop helper
 # Goals:
 # - Avoid repeated Rust builds; iterate on .hako scripts only
-# - One-time ensure binary exists; then run with VM (default) or MIR
+# - One-time ensure binary exists; then run with the native LLVM backend
 # - Optional watch mode that re-runs on file changes (uses entr/inotifywait if available)
 
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,7 +17,7 @@ else
 fi
 
 SCRIPT="apps/selfhost-minimal/main.hako"
-BACKEND="vm"
+BACKEND="llvm"
 WATCH=0
 LOAD_STD=0
 VERBOSE=0
@@ -29,13 +29,13 @@ Usage: tools/dev_selfhost_loop.sh [options] [script.hako] [-- ARGS]
 
 Options:
   --watch           Re-run on file changes (apps/**/*.hako)
-  --backend <mode>  interpreter|mir|vm (default: vm)
+  --backend <mode>  llvm|mir (default: llvm)
   --std             Load Hako std scripts from hako.toml (legacy nyash.toml compatible)
   -v, --verbose     Verbose CLI output
   -h, --help        Show this help
 
 Examples:
-  # One-off run (VM), minimal selfhost sample
+  # One-off run (LLVM), minimal selfhost sample
   tools/dev_selfhost_loop.sh apps/selfhost-minimal/main.hako
 
   # Watch mode with Hako std libs loaded

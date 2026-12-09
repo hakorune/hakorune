@@ -1,0 +1,9 @@
+static box Main { main() {
+  local a = new ArrayBox()
+  a.push(1)
+  a.push(2)
+  local idx = 0 - 1
+  local r = a.set(idx, 3)
+  if r == null { print("[oob/array/set] index out of bounds") } else { print(r) }
+  return 0
+} }

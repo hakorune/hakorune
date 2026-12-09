@@ -88,37 +88,32 @@
       "fate_rule": "A script body may be mechanically counted, but fate is accepted only from the named owner and reviewed source; unresolved dynamic paths remain CutoverBlockerOpen."
     },
     "current_observation": {
-      "lexical_leaves": 86,
-      "lexical_sites": 90,
+      "lexical_leaves": 80,
+      "lexical_sites": 81,
       "direct_force_sealed": {
         "leaves": 3,
         "lexical_sites": 3
       },
       "conditional_force_candidate": {
-        "leaves": 44,
-        "lexical_sites": 45
+        "leaves": 43,
+        "lexical_sites": 44
       },
       "explicit_core_residual": {
-        "leaves": 35,
-        "lexical_sites": 35
+        "leaves": 34,
+        "lexical_sites": 34
       },
       "unresolved_dynamic": {
-        "leaves": 4,
-        "lexical_sites": 7
+        "leaves": 0,
+        "lexical_sites": 0
       },
       "potential_force": {
-        "leaves": 51,
-        "lexical_sites": 55
+        "leaves": 46,
+        "lexical_sites": 47
       },
-      "unresolved_paths": [
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh",
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh",
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh",
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh"
-      ],
-      "status": "r0a_landed; PHI/provider exceptions and non-direct rows remain open"
+      "unresolved_paths": [],
+      "status": "r0a_landed; DZ-8b2 removes six legacy VM leaves"
     },
-    "acceptance": "The guard derives the active post-R0a body inventory as 86 lexical leaves and 90 lexical sites: 3/3 direct-force sealed, 44/45 conditional-force candidates, 35/35 explicit-core residual, and 4/7 unresolved dynamic. Thirty reviewed direct HistoricalDelete leaves are retained in retired_inventory; the PHI/provider exceptions remain active. Inherited force-core or ambient primary settings remain visible; fallback, runtime rc, and runtime repetition never enter the derivation."
+    "acceptance": "The guard derives 80 active leaves and 81 sites: 3/3 direct-force sealed, 43/44 conditional-force candidates and 34/34 explicit-core residual. DZ-8b2 retired the four dynamic leaves and two other VM leaves. The 30 R0a leaves retain their prior review in retired_inventory."
   },
   "cleanup_targets": [
     {
@@ -424,7 +419,7 @@
     },
     {
       "caller_family": "textual_helper",
-      "invocation_count": 1,
+      "invocation_count": 0,
       "reachability": "force_reacher",
       "residual_kind": "none",
       "fate": "HistoricalDelete",
@@ -457,7 +452,6 @@
         "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_codegen_emit_object_stub_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_error_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_warn_canary_vm.sh",
-        "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_hv1_inline_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_stub_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_env_get_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2041/hv1_inline_array_push_size_per_recv_first_rc_canary_vm.sh",
@@ -468,13 +462,12 @@
     },
     {
       "caller_family": "textual_helper",
-      "invocation_count": 2,
+      "invocation_count": 1,
       "reachability": "force_reacher",
       "residual_kind": "none",
       "fate": "HistoricalDelete",
       "fate_contract": "HistoricalDelete",
       "paths": [
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2037/v1_mircall_parity_hakovm_minivm_vm.sh"
       ]
     },
@@ -509,13 +502,12 @@
     },
     {
       "caller_family": "textual_helper",
-      "invocation_count": 1,
+      "invocation_count": 0,
       "reachability": "nonforce_residual",
       "residual_kind": "explicit_core",
       "fate": "ParkedSealedResidual",
       "fate_contract": "ParkedSealedResidual",
       "paths": [
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_core_exec_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_core_exec_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_count_param_core_exec_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_sum_bc_core_exec_canary_vm.sh",
@@ -550,29 +542,6 @@
         "tools/smokes/v2/profiles/integration/core/phase2039/mirbuilder_match_core_exec_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2039/mirbuilder_ternary_core_exec_canary_vm.sh",
         "tools/smokes/v2/profiles/integration/core/phase2211/json_frag_last_index_of_from_canary_vm.sh"
-      ]
-    },
-    {
-      "caller_family": "textual_helper",
-      "invocation_count": 2,
-      "reachability": "nonforce_residual",
-      "residual_kind": "schema_less_default",
-      "fate": "ParkedSealedResidual",
-      "fate_contract": "ParkedSealedResidual",
-      "paths": [
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh",
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh"
-      ]
-    },
-    {
-      "caller_family": "textual_helper",
-      "invocation_count": 1,
-      "reachability": "nonforce_residual",
-      "residual_kind": "schema_less_default",
-      "fate": "ParkedSealedResidual",
-      "fate_contract": "ParkedSealedResidual",
-      "paths": [
-        "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh"
       ]
     }
   ],
@@ -700,14 +669,9 @@
     "atomic_replacement": "v0 is not read; guard consumes this v1 manifest only"
   },
   "leaf_paths": [
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_core_exec_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_core_exec_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_count_param_core_exec_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_sum_bc_core_exec_canary_vm.sh",
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh",
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh",
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh",
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_get_set_update_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_oob_get_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_push_size_canary_vm.sh",
@@ -751,7 +715,6 @@
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_codegen_emit_object_stub_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_error_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_warn_canary_vm.sh",
-    "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_hv1_inline_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_stub_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_env_get_canary_vm.sh",
     "tools/smokes/v2/profiles/integration/core/phase2039/mirbuilder_loop_count_param_descend_core_exec_canary_vm.sh",
@@ -788,14 +751,9 @@
     "tools/smokes/v2/profiles/integration/core/phase2211/json_frag_last_index_of_from_canary_vm.sh"
   ],
   "observations": {
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_core_exec_canary_vm.sh","body_sha256":"250b6c9d0baf4d6a83354a4daea5781f11b834d6507511bc6286b682dcb4c8bb","caller_family":"textual_helper","sites":[{"line":39,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_writer","route_class":"ExplicitCoreResidualSealed"}},
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_core_exec_canary_vm.sh","body_sha256":"574cb22099c5b989f27b6093918def5c75a75feaa8356d545ebc18259bd1d322","caller_family":"textual_helper","sites":[{"line":30,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_count_param_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_count_param_core_exec_canary_vm.sh","body_sha256":"610f193b3d11d8311ba634cfc3f7e7a2447719558550f99981f7a432fa307cb9","caller_family":"textual_helper","sites":[{"line":26,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
     "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_sum_bc_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_loop_sum_bc_core_exec_canary_vm.sh","body_sha256":"82a94ce9a156967f58283a05cc9b218d5aa3d0f2de13a86d81fba7d97e30abf2","caller_family":"textual_helper","sites":[{"line":33,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh","body_sha256":"a5ce71f54a6ede6ec7c0f6f9cb3a73e0c53282c80ab487d2e6f4d5a7afef5bde","caller_family":"textual_helper","sites":[{"line":36,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"unresolved","artifact_proof":"dynamic_runtime","route_class":"DynamicArtifactOpen"}},
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh","body_sha256":"0cdb04215bfcf71439fa1aad0094b1c1ed14965c4caebc468101dcd4f39ab0f3","caller_family":"textual_helper","sites":[{"line":39,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1},{"line":40,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":2}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":2,"primary_mode":"ambient","environment_contract":"inherited_parent","ambient_preemption":"unresolved","artifact_proof":"dynamic_runtime","route_class":"DynamicArtifactOpen"}},
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh","body_sha256":"a661b7796f500cf8e0a594d26d0f0a1771c70cdff12640514f9759f53831e136","caller_family":"textual_helper","sites":[{"line":39,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1},{"line":40,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":2}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":2,"primary_mode":"ambient","environment_contract":"inherited_parent","ambient_preemption":"unresolved","artifact_proof":"dynamic_runtime","route_class":"DynamicArtifactOpen"}},
-    "tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2034/mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh","body_sha256":"f88a2da4f0a0fe680f07874ec83dd35930fed1e3e85f7daf5cda8b5639b039ec","caller_family":"textual_helper","sites":[{"line":40,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1},{"line":41,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":2}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":2,"primary_mode":"ambient","environment_contract":"inherited_parent","ambient_preemption":"unresolved","artifact_proof":"dynamic_runtime","route_class":"DynamicArtifactOpen"}},
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_get_set_update_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2035/v1_array_get_set_update_canary_vm.sh","body_sha256":"1140ddfc23cbd8bbf88d5cf8635c317ffdf055bea9a9b2d88b82d25cc5a7311d","caller_family":"textual_helper","sites":[{"line":29,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_oob_get_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2035/v1_array_oob_get_canary_vm.sh","body_sha256":"3b974089966c64a71a68cbd18b5c821765e6441f644d6be5a9870b84b0f8e6d0","caller_family":"textual_helper","sites":[{"line":35,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
     "tools/smokes/v2/profiles/integration/core/phase2035/v1_array_push_size_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2035/v1_array_push_size_canary_vm.sh","body_sha256":"2f49fc22d4d380d1d62ab2358ffc1e5f6f74fd2d7ace19b4f2097b575aec50b5","caller_family":"textual_helper","sites":[{"line":33,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
@@ -839,7 +797,6 @@
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_codegen_emit_object_stub_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_codegen_emit_object_stub_canary_vm.sh","body_sha256":"cf0a6723919c6a7fa36f1e48e2cf36055ec8cb40b8905cd24cb073f9411473fc","caller_family":"textual_helper","sites":[{"line":28,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"static_heredoc","route_class":"HelperForceConditional"}},
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_error_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_error_canary_vm.sh","body_sha256":"72ad2129c9c04ea312b17c310a20ececf1dd46031c2ad85c6875db47fc916a8b","caller_family":"textual_helper","sites":[{"line":26,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"static_heredoc","route_class":"HelperForceConditional"}},
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_warn_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_console_warn_canary_vm.sh","body_sha256":"2e20b67e0b3e562818a0dc5f09c55c577d0a6b3b8cd305b0e1f3876838412f0a","caller_family":"textual_helper","sites":[{"line":26,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"static_heredoc","route_class":"HelperForceConditional"}},
-    "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_hv1_inline_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_hv1_inline_canary_vm.sh","body_sha256":"03d6cfa7d33ed2d18716ab3c3a3de77ba69c1b94956b91b502e6133626176c19","caller_family":"textual_helper","sites":[{"line":48,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"dynamic_runtime","route_class":"HelperForceConditional"}},
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_stub_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_emit_stub_canary_vm.sh","body_sha256":"547008185751098299b45db7bc79c2e578d4eb16938410460b0bb2e3cac18e2d","caller_family":"textual_helper","sites":[{"line":28,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"static_heredoc","route_class":"HelperForceConditional"}},
     "tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_env_get_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2038/v1_extern_env_get_canary_vm.sh","body_sha256":"38c4f702f37d3681df6d64c494a25597fb85a19bbe68f8ad7255770b8ff48b0b","caller_family":"textual_helper","sites":[{"line":26,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"hakovm","environment_contract":"inherited_parent","ambient_preemption":"inherited_force_core_or_primary","artifact_proof":"static_heredoc","route_class":"HelperForceConditional"}},
     "tools/smokes/v2/profiles/integration/core/phase2039/mirbuilder_loop_count_param_descend_core_exec_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2039/mirbuilder_loop_count_param_descend_core_exec_canary_vm.sh","body_sha256":"7d328e655681eb67a9dfff7b16fc2183f8838777c2963700332eea48999772f8","caller_family":"textual_helper","sites":[{"line":27,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}},
@@ -876,20 +833,18 @@
     "tools/smokes/v2/profiles/integration/core/phase2211/json_frag_last_index_of_from_canary_vm.sh": {"path":"tools/smokes/v2/profiles/integration/core/phase2211/json_frag_last_index_of_from_canary_vm.sh","body_sha256":"0f977be0a11a713529592ce794b8b55fcb278a99e5be5d878d037c024ab67f24","caller_family":"textual_helper","sites":[{"line":37,"entry_symbol":"verify_mir_rc","entry_form":"helper","ordinal":1}],"derived":{"entry_symbols":["verify_mir_rc"],"lexical_entry_sites":1,"primary_mode":"core","environment_contract":"inherited_parent","ambient_preemption":"explicit_core","artifact_proof":"static_heredoc","route_class":"ExplicitCoreResidualSealed"}}
   },
   "observed_counts": {
-    "lexical_leaves": 86,
-    "lexical_sites": 90,
+    "lexical_leaves": 80,
+    "lexical_sites": 81,
     "route_class": {
-      "DirectForceSealed": 3,
-      "HelperForceConditional": 44,
-      "ExplicitCoreResidualSealed": 35,
-      "DynamicArtifactOpen": 4
+      "ExplicitCoreResidualSealed": 34,
+      "HelperForceConditional": 43,
+      "DirectForceSealed": 3
     },
     "route_sites": {
-      "DirectForceSealed": 3,
-      "HelperForceConditional": 45,
-      "ExplicitCoreResidualSealed": 35,
-      "DynamicArtifactOpen": 7
+      "ExplicitCoreResidualSealed": 34,
+      "HelperForceConditional": 44,
+      "DirectForceSealed": 3
     }
   },
-  "groups_note": "Groups describe the active body inventory after R0a; retired path/body evidence is retained in retired_inventory and fate_review, while body observation comes only from active leaf_paths/observations and checked-in bodies."
+  "groups_note": "Groups describe the active inventory after R0a and DZ-8b2. The R0a review is retained in retired_inventory and fate_review."
 }

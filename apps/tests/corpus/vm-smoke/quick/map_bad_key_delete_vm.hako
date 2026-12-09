@@ -1,0 +1,1 @@
+static box Main { main() { local m=new MapBox(); print(m.delete(123)); return 0 } }

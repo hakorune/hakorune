@@ -1,0 +1,5 @@
+static box TestPackage {
+    version() {
+        return "1.0.0"
+    }
+}

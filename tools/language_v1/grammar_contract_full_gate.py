@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run exhaustive Language v1 parser conformance and emit support evidence."""
+"""Run exhaustive Rust parser conformance and emit Language v1 support evidence."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ if __package__:
         all_registry_fixture_ids,
         registry_rows_by_key,
     )
-    from .hako_corpus_batch import run_hako_fixture_ids
     from .rust_parser_adapter import observe_rust_fixture
 else:
     from grammar_contract_differential import (
@@ -37,7 +36,6 @@ else:
         all_registry_fixture_ids,
         registry_rows_by_key,
     )
-    from hako_corpus_batch import run_hako_fixture_ids
     from rust_parser_adapter import observe_rust_fixture
 
 
@@ -147,7 +145,6 @@ def support_matrix(
 def build_report(
     binary: pathlib.Path,
     *,
-    hako_timeout_seconds: float,
     differential_seed: int = DEFAULT_SEED,
     differential_max_depth: int = DEFAULT_MAX_DEPTH,
     differential_case_count: int = DEFAULT_CASE_COUNT,
@@ -161,21 +158,14 @@ def build_report(
             "failures": [{"reason": "parser/fixture_index_drift"}],
         }
     rust = rust_report(binary, fixture_ids, fixtures)
-    hako = run_hako_fixture_ids(
-        binary,
-        fixture_ids,
-        timeout_seconds=hako_timeout_seconds,
-    )
     differential = differential_report(
         binary,
         seed=differential_seed,
         max_depth=differential_max_depth,
         case_count=differential_case_count,
-        hako_timeout_seconds=hako_timeout_seconds,
     )
     failures = [
         *({"parser": "Rust", **failure} for failure in rust["failures"]),
-        *({"parser": "Hako", **failure} for failure in hako["failures"]),
         *(
             {"parser": "Differential", **failure}
             for failure in differential["failures"]
@@ -186,9 +176,8 @@ def build_report(
         "status": "ok" if not failures else "error",
         "fixture_count": len(fixture_ids),
         "rust": rust,
-        "hako": hako,
         "differential": differential,
-        "support_matrix": support_matrix(rust["rows"], hako["rows"]),
+        "support_matrix": support_matrix(rust["rows"], []),
         "failures": failures,
     }
 
@@ -196,7 +185,6 @@ def build_report(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", type=pathlib.Path, default=ROOT / "target/debug/hakorune")
-    parser.add_argument("--hako-timeout-sec", type=float, default=180.0)
     parser.add_argument("--differential-seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--differential-max-depth", type=int, default=DEFAULT_MAX_DEPTH)
     parser.add_argument("--differential-case-count", type=int, default=DEFAULT_CASE_COUNT)
@@ -206,7 +194,6 @@ def main() -> int:
         parser.error(f"binary is missing: {args.bin}")
     report = build_report(
         args.bin,
-        hako_timeout_seconds=args.hako_timeout_sec,
         differential_seed=args.differential_seed,
         differential_max_depth=args.differential_max_depth,
         differential_case_count=args.differential_case_count,

@@ -1,0 +1,1 @@
+box Main { static method main() { local m={"a":1}; m["b"]=7; print(m["b"]); } }

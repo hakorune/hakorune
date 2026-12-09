@@ -1,0 +1,2 @@
+using selfhost.vm.entry as MiniVmEntryBox
+static box Main { method main(args) { return 0 } }

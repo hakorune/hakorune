@@ -88,19 +88,9 @@ pub(super) fn revalidate_passive_object_incoming_v1(
         return Ok(false);
     }
     let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &rows.phase else {
-        if original.callee != call.callee
-            || original.arguments != call.arguments
-            || original.source.require_instance()? != call.source.require_instance()?
-        {
-            return Err(freeze("borrowed-object/source-actual-identity"));
-        }
         return Ok(false);
     };
-    if original.call != call.call
-        || original.callee != call.callee
-        || original.arguments != call.arguments
-        || original.source.require_instance()? != call.source.require_instance()?
-        || identity.source != *call.source.require_instance()?
+    if identity.source != *call.source.require_instance()?
         || identity.incoming_arguments != call.arguments
         || !rows.opaque_actuals.is_empty()
     {
@@ -113,15 +103,8 @@ pub(super) fn revalidate_passive_object_incoming_v1(
     {
         return Err(freeze("borrowed-entry/object-view-drift"));
     }
-    let mut rechecked = object_source::prepare_object_source_actuals_v1(
-        ingress,
-        contracts,
-        &call.call,
-        &identity.candidates,
-    )?
-    .ok_or_else(|| freeze("borrowed-object/source-phase-drift"))?;
-    model::retain_object_argument_sources_v1(&mut rechecked, identity)?;
-    if rows != &rechecked {
+    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-object/source-phase-drift")?;
+    if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-object/source-snapshot-drift"));
     }
     Ok(true)
@@ -293,8 +276,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
     }
     // Select the original expression owner before either primitive issuer.
     // SourceStatic remains passive until whole-input completion.
-    if static_source::selects_static_expression_source_v1(prepared, call, actuals)? {
-        return static_source::prepare_static_source_actuals_v1(prepared, contracts, call, actuals);
+    let static_original = static_source::original_static_source_v1(prepared, call)?;
+    let static_expression = static_source::selects_static_expression_source_v1(
+        prepared, call, actuals, static_original,
+    )?;
+    let prepare_static = || static_source::prepare_selected_static_source_actuals_v1(
+        prepared, contracts, call, actuals, static_original, static_expression,
+    );
+    if static_expression {
+        return prepare_static();
     }
     let mut incoming = prepared.incoming.iter().filter(|row| &row.call == call);
     let Some(incoming_row) = incoming.next() else {
@@ -315,7 +305,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
             );
         }
         if let Some(actuals) =
-            static_source::prepare_static_source_actuals_v1(prepared, contracts, call, actuals)?
+            prepare_static()?
         {
             return Ok(Some(actuals));
         }
@@ -331,7 +321,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
         // Final-callee membership is a candidate only. Keep the original
         // CurrentOwner actual source-only until signature and Completion close
         // its whole selected incoming cohort.
-        return static_source::prepare_static_source_actuals_v1(prepared, contracts, call, actuals);
+        return prepare_static();
     }
     if needs_original_object_forward_source_v1(prepared, incoming_row, call, actuals)? {
         return object_source::prepare_object_source_actuals_v1(prepared, contracts, call, actuals);

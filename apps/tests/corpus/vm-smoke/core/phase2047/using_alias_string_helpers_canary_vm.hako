@@ -1,0 +1,6 @@
+using selfhost.shared.common.string_helpers as StringHelpers
+static box Main { method main(args) {
+  // alias 解決 + 静的メソッドの呼び出し（戻り値は捨てる）
+  local s = StringHelpers.int_to_str(7)
+  return 0
+} }

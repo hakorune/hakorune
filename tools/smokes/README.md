@@ -99,8 +99,7 @@ Dev Mode (defaults)
 Common commands
 - Quick suite (auto `NYASH_DEV=1`):
   - `tools/smokes/v2/run.sh --profile quick`
-- Focus JSON smokes:
-  - `tools/opbox-json.sh` (Roundtrip/Nested, plugins disabled, generous timeout)
+- JSON roundtrip and nested inputs and their expected outputs are in `apps/tests/corpus/manifest.json`.
 - One-off program (VM):
   - `$NYASH_BIN --backend vm --dev apps/APP/main.hako`
 

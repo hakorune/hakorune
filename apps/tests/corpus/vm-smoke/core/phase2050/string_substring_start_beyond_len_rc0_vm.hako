@@ -1,0 +1,5 @@
+static box Main { method main(args) {
+  local s = "hi"
+  local t = s.substring(100)
+  return t.length()
+} }

@@ -1,5 +1,7 @@
 # Dev Sugar: @name = expr as local declaration
 
+> The Rust VM invocation shown below is historical. Use the MIR and EXE routes for current CLI runs.
+
 Status: dev-only, pre-expand sugar (no spec change)
 
 Goal

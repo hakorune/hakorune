@@ -1,0 +1,8 @@
+
+using "lang/src/llvm_ir/instructions/binop.hako" as BinOpInst
+static box Main {
+  method main() {
+    local s = new LLVMBinOpInstructionBox().lower_binop("+", 1, 2, 3)
+    if s.contains("\"op\":\"binop\"") && s.contains("\"operation\":\"+\"") { print(1) } else { print(0) }
+  }
+}

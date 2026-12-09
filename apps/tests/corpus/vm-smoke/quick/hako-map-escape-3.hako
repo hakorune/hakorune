@@ -1,0 +1,1 @@
+box Main { static method main() { local m={}; print(0); } }

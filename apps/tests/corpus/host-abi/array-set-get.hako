@@ -1,0 +1,7 @@
+static box Main {
+  main() {
+    local items = new ArrayBox()
+    items.set(0, 42)
+    return items.get(0)
+  }
+}

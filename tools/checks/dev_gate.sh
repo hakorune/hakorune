@@ -5,7 +5,7 @@ set -euo pipefail
 # Purpose: single-entry developer gate with tiered profiles.
 #
 # Usage:
-#   tools/checks/dev_gate.sh [quick|hotpath|allocator-wide|plugin-module-core8-light|plugin-module-core8|runtime-exec-zero|wasm-boundary-lite|wasm-demo-g2|wasm-demo-g3-core|wasm-demo-g3-full|wasm-demo-g3|wasm-freeze-core|wasm-freeze-parity|portability|milestone|milestone-runtime|milestone-perf]
+#   tools/checks/dev_gate.sh [quick|hotpath|allocator-wide|plugin-module-core8-light|runtime-exec-zero|wasm-boundary-lite|wasm-demo-g2|wasm-demo-g3-core|wasm-demo-g3-full|wasm-demo-g3|wasm-freeze-core|wasm-freeze-parity|portability|milestone|milestone-runtime|milestone-perf]
 #   tools/checks/dev_gate.sh --list
 #   tools/checks/dev_gate.sh --list-steps
 #
@@ -58,7 +58,7 @@ DEV_GATE_QUICK_STEPS="${ROOT_DIR}/tools/checks/lib/dev_gate_quick_steps.sh"
 usage() {
   cat <<'USAGE'
 Usage:
-  tools/checks/dev_gate.sh [quick|hotpath|allocator-wide|plugin-module-core8-light|plugin-module-core8|runtime-exec-zero|wasm-boundary-lite|wasm-demo-g2|wasm-demo-g3-core|wasm-demo-g3-full|wasm-demo-g3|wasm-freeze-core|wasm-freeze-parity|portability|milestone|milestone-runtime|milestone-perf]
+  tools/checks/dev_gate.sh [quick|hotpath|allocator-wide|plugin-module-core8-light|runtime-exec-zero|wasm-boundary-lite|wasm-demo-g2|wasm-demo-g3-core|wasm-demo-g3-full|wasm-demo-g3|wasm-freeze-core|wasm-freeze-parity|portability|milestone|milestone-runtime|milestone-perf]
   tools/checks/dev_gate.sh --list
   tools/checks/dev_gate.sh --list-steps
 USAGE
@@ -107,12 +107,6 @@ LIST
   plugin-module-core8-light:
     - cargo check --bin hakorune
     - phase29cc_plg_hm1_contract_tests_vm.sh
-  plugin-module-core8:
-    - plugin-module-core8-light
-    - tools/checks/phase29cc_plg_hm2_min2_core6_wave2_ceiling_guard.sh (HM2 fixed order: min2 -> min3)
-    - tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh (HM2 fixed order: min2 -> min3)
-    - tools/checks/phase29cc_plg07_filebox_binary_retire_execution_guard.sh
-    - tools/vm_plugin_smoke.sh
   runtime-exec-zero:
     - plugin-module-core8-light
     - cargo test -p nyash_kernel plugin::wiring_tests::b3_public_wiring_contract_compiles -- --nocapture
@@ -123,7 +117,6 @@ LIST
     - tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh
     - tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh
     - phase29cc_runtime_v0_adapter_fixtures_vm.sh
-    - tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh
   wasm-boundary-lite:
     - quick
     - cargo check --features wasm-backend --bin hakorune
@@ -196,9 +189,7 @@ LIST
     - tools/checks/macos_portability_guard.sh
     - libhako_llvmc_ffi freshness guard (shim sources must not be newer than the loaded artifact)
     - tools/checks/phase29cc_plg_hm2_rust_recovery_line_guard.sh
-    - tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh
     - tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh
-    - tools/checks/phase29cc_plg07_filebox_binary_retire_execution_guard.sh
     - tools/checks/phase29cc_wsm_p7_default_hako_only_guard.sh
     - tools/checks/phase29cc_wsm_p8_bridge_retire_readiness_guard.sh
     - tools/checks/phase29cc_wsm_p9_non_native_inventory_guard.sh
@@ -207,7 +198,6 @@ LIST
     - hotpath
     - phase29cc_wsm02d_milestone_gate_vm.sh
     - phase29y_no_compat_mainline_vm.sh
-    - phase29x_derust_done_matrix_vm.sh
   milestone-perf:
     - hotpath
     - tools/perf/run_phase21_5_perf_gate_bundle.sh full
@@ -256,19 +246,6 @@ run_plugin_module_core8_light() {
     bash tools/smokes/v2/profiles/integration/phase29cc/plg_hm1/phase29cc_plg_hm1_contract_tests_vm.sh
 }
 
-run_plugin_module_core8() {
-  run_plugin_module_core8_light
-  # HM2 closeout order is fixed: min2 route ceiling first, then min3 policy matrix.
-  run_step "PLG-HM2 min2 core6/wave2 ceiling guard" \
-    bash tools/checks/phase29cc_plg_hm2_min2_core6_wave2_ceiling_guard.sh
-  run_step "PLG-HM2 min3 route policy matrix guard" \
-    bash tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh
-  run_step "PLG-07 retire execution guard" \
-    bash tools/checks/phase29cc_plg07_filebox_binary_retire_execution_guard.sh
-  run_step "vm plugin smoke manifest" \
-    bash tools/vm_plugin_smoke.sh
-}
-
 run_runtime_exec_zero() {
   run_plugin_module_core8_light
   run_step "kernel B3 public wiring contract lock" \
@@ -285,10 +262,8 @@ run_runtime_exec_zero() {
     bash tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh
   run_step "runtime V0 ABI slice lock guard" \
     bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh
-  run_step "runtime V0 adapter fixture smoke" \
+  run_step "runtime V0 adapter static contract" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_runtime_v0_adapter_fixtures_vm.sh
-  run_step "PLG-HM2 min3 route policy matrix guard" \
-    bash tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh
 }
 
 run_wasm_boundary_lite_p1_to_p3() {
@@ -444,16 +419,12 @@ run_portability() {
     ffi_contract_require_fresh "$ROOT_DIR"
   run_step "PLG-HM2 rust recovery line guard" \
     bash tools/checks/phase29cc_plg_hm2_rust_recovery_line_guard.sh
-  run_step "PLG-HM2 min3 route policy matrix guard" \
-    bash tools/checks/phase29cc_plg_hm2_min3_route_policy_matrix_guard.sh
   run_step "runtime execution-path-zero observability guard" \
     bash tools/checks/phase29cc_runtime_execution_path_zero_guard.sh
   run_step "runtime VM+AOT route lock guard (kilo contracts)" \
     bash tools/checks/phase29cc_runtime_vm_aot_route_lock_guard.sh
   run_step "runtime V0 ABI slice lock guard" \
     bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh
-  run_step "PLG-07 retire execution guard" \
-    bash tools/checks/phase29cc_plg07_filebox_binary_retire_execution_guard.sh
   run_step "WSM-P7 default hako-only guard" \
     bash tools/checks/phase29cc_wsm_p7_default_hako_only_guard.sh
   run_step "WSM-P8 bridge retire readiness guard" \
@@ -470,8 +441,6 @@ run_milestone_runtime() {
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_milestone_gate_vm.sh
   run_step "phase29y no-compat mainline smoke" \
     bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh
-  run_step "phase29x de-rust done matrix smoke" \
-    bash tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_done_matrix_vm.sh
 }
 
 run_milestone_perf() {
@@ -514,9 +483,6 @@ case "${PROFILE}" in
     ;;
   plugin-module-core8-light)
     run_plugin_module_core8_light
-    ;;
-  plugin-module-core8)
-    run_plugin_module_core8
     ;;
   runtime-exec-zero)
     run_runtime_exec_zero

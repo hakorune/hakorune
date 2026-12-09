@@ -28,11 +28,7 @@ The actual coverage lives in semantic homes; this file only points at them.
    - `phase29ck` root-first replacements:
      - `tools/smokes/v2/profiles/integration/apps/phase29ck_llvm_backend_ternary_collect_runtime_proof.sh`
      - `tools/smokes/v2/profiles/integration/apps/phase29ck_llvm_backend_map_set_size_runtime_proof.sh`
-3. VM adapter canaries
-   - `proof/vm-adapter-legacy/s3_vm_adapter_*.sh`
-   - Hako VM adapter / state alias の観測
-   - pure-lowering owner ではないが、phase2120 legacy cluster と同居している proof bucket
-4. native backend canaries
+3. native backend canaries
    - `proof/native-reference/native_backend_*.sh`
    - `NYASH_LLVM_BACKEND=native` の最小参考 canary
    - `run_all.sh` の owner pack には含めない
@@ -46,7 +42,6 @@ The actual coverage lives in semantic homes; this file only points at them.
   - orchestrates:
     - `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`
     - `tools/smokes/v2/profiles/archive/pure-historical/run_pure_historical.sh`
-    - `tools/smokes/v2/profiles/integration/proof/vm-adapter-legacy/run_vm_adapter_legacy_cluster.sh`
     - `tools/smokes/v2/profiles/integration/proof/native-reference/run_native_reference_bucket.sh`
 - compat pure-pack entry:
   - `tools/smokes/v2/profiles/integration/compat/pure-keep/run_pure_keep.sh`

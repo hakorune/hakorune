@@ -1,0 +1,12 @@
+using json_native as JsonParserModule
+
+static box Main {
+  main() {
+    // Long ASCII string with common escapes; repeated to increase size
+    local payload = "A long string with quote \" and backslash \\ and newline \\n and tab \\t. "
+    local s = "\"" + payload + payload + payload + payload + "\""  // JSON string literal
+    local out = JsonParserModule.roundtrip_test(s)
+    print(out)
+    return 0
+  }
+}
