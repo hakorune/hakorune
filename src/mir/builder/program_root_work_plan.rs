@@ -10,8 +10,6 @@ use super::normal_instance_constructor_admission::{
     NormalInstanceConstructorSourceBatchV1, VerifiedInstanceConstructorPhysicalSourceCohortV1,
 };
 #[cfg(test)]
-use super::normal_script_composite_partition::CanonicalScriptCompositeProgramPartitionV1;
-#[cfg(test)]
 use super::normal_script_instance_box_transfer::VerifiedScriptInstanceBoxTransferCohortV1;
 #[cfg(test)]
 use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
@@ -207,165 +205,34 @@ enum ProgramRootStatementDispositionV1 {
 }
 impl PreparedProgramRootWorkPlanV1 {
     #[cfg(test)]
-    pub(super) fn prepare(
-        statements: Vec<ASTNode>,
-        is_app_mode: bool,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-        selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
-    ) -> Self {
-        Self::prepare_with_instance_box_transfers(
-            statements,
-            is_app_mode,
-            work_plan_admission,
-            selected_callable_sources,
-            None,
-        )
-    }
-
-    #[cfg(test)]
-    pub(super) fn prepare_with_instance_box_transfers(
-        statements: Vec<ASTNode>,
-        is_app_mode: bool,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-        selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
-        instance_box_transfers: Option<&VerifiedScriptInstanceBoxTransferCohortV1>,
-    ) -> Self {
-        Self::prepare_with_instance_box_transfers_and_constructor_sources(
-            statements,
-            is_app_mode,
-            work_plan_admission,
-            selected_callable_sources,
-            instance_box_transfers,
-            None,
-        )
-        .expect("constructor source transfer must be supplied for production SelectedNormal")
-    }
-
-    #[cfg(test)]
     pub(super) fn prepare_with_instance_box_transfers_and_constructor_sources(
         statements: Vec<ASTNode>,
-        is_app_mode: bool,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-        selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
+        selected_callable_sources: &VerifiedSelectedNormalCallableSourceInventoryV1,
         instance_box_transfers: Option<&VerifiedScriptInstanceBoxTransferCohortV1>,
-        constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
+        constructor_source_cohort: &VerifiedInstanceConstructorPhysicalSourceCohortV1,
     ) -> Result<Self, String> {
-        Self::prepare_with_instance_box_transfers_and_constructor_sources_and_composite_partition(
+        let mut window =
+            ScriptRootDemandWindowBuilderV1::for_program_statement_count(statements.len());
+        for (index, statement) in statements.iter().enumerate() {
+            let kind = classify_normal_script_program_item_v1(statement);
+            let mut occurrence = SelectedScriptProgramOccurrenceV1::new(index, statement, kind);
+            if instance_box_transfers.is_some_and(|transfers| transfers.contains_statement_ordinal(index)) {
+                occurrence = occurrence.with_instance_box_transfer();
+            }
+            window
+                .record_selected_work_item(statement, occurrence)
+                .expect("selected Script demand-window source contract");
+        }
+        Self::prepare_with_script_root_admission_and_constructor_sources(
             statements,
-            is_app_mode,
-            work_plan_admission,
-            selected_callable_sources,
-            instance_box_transfers,
-            constructor_source_cohort,
-            None,
+            false,
+            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
+            Some(selected_callable_sources),
+            Some(constructor_source_cohort),
+            Some(window.seal().expect("selected Script demand window")),
         )
     }
 
-    #[cfg(test)]
-    pub(super) fn prepare_with_instance_box_transfers_and_constructor_sources_and_composite_partition(
-        statements: Vec<ASTNode>,
-        is_app_mode: bool,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-        selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
-        instance_box_transfers: Option<&VerifiedScriptInstanceBoxTransferCohortV1>,
-        constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
-        composite_partition: Option<&CanonicalScriptCompositeProgramPartitionV1>,
-    ) -> Result<Self, String> {
-        assert_eq!(
-            selected_callable_sources.is_some(),
-            work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-            "selected callable inventory must match work-plan admission",
-        );
-        if work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal {
-            let cohort = constructor_source_cohort.ok_or_else(|| {
-                "[freeze:contract][mir/instance-constructor-source/cohort-missing]".to_owned()
-            })?;
-            cohort.validate_program(&statements)?;
-        }
-        let mut immediate = Vec::new();
-        let mut deferred_static = Vec::new();
-        let mut runtime_statements = Vec::new();
-        let mut demand_manifest = InstanceConstructorDemandManifestBuilderV1::default();
-        let mut script_window = (!is_app_mode
-            && work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal)
-            .then(|| {
-                ScriptRootDemandWindowBuilderV1::for_program_statement_count(statements.len())
-            });
-        for (statement_index, statement) in statements.into_iter().enumerate() {
-            let normal_script_kind = (work_plan_admission
-                == ProgramRootWorkPlanAdmissionV1::SelectedNormal)
-                .then(|| classify_normal_script_program_item_v1(&statement));
-            if let Some(window) = &mut script_window {
-                let mut occurrence = SelectedScriptProgramOccurrenceV1::new(
-                    statement_index,
-                    &statement,
-                    normal_script_kind.expect("selected Script runtime classifier"),
-                );
-                if instance_box_transfers
-                    .is_some_and(|transfers| transfers.contains_statement_ordinal(statement_index))
-                {
-                    occurrence = occurrence.with_instance_box_transfer();
-                }
-                window
-                    .record_selected_work_item_with_composite_partition(
-                        &statement,
-                        occurrence,
-                        composite_partition,
-                    )
-                    .expect("selected Script demand-window source contract");
-            }
-            let disposition = classify_statement(
-                statement,
-                is_app_mode,
-                statement_index,
-                work_plan_admission,
-                normal_script_kind,
-                constructor_source_cohort,
-            );
-            if work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal {
-                issue_manifest_for_disposition(&mut demand_manifest, &disposition)?;
-            }
-            match disposition {
-                ProgramRootStatementDispositionV1::ImmediateAndRuntime { work, runtime } => {
-                    immediate.push(work);
-                    runtime_statements.push(runtime);
-                }
-                ProgramRootStatementDispositionV1::ImmediateOnly(work) => {
-                    immediate.push(work);
-                }
-                ProgramRootStatementDispositionV1::DeferredAndRuntime { work, runtime } => {
-                    runtime_statements.push(runtime);
-                    deferred_static.push(work);
-                }
-                ProgramRootStatementDispositionV1::RuntimeOnly(statement) => {
-                    runtime_statements.push(statement)
-                }
-            }
-        }
-        let terminal = ProgramRootTerminalScheduleV1::from_runtime(&runtime_statements, is_app_mode);
-        let runtime =
-            PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
-        let constructor_demand_manifest = match work_plan_admission {
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility => None,
-            ProgramRootWorkPlanAdmissionV1::SelectedNormal => Some(demand_manifest.finish()),
-        };
-        let actual_tickets = collect_constructor_demand_expectations(&immediate);
-        if let Some(manifest) = constructor_demand_manifest.as_ref() {
-            manifest
-                .validate_exact(&actual_tickets)
-                .map_err(|error| error.to_string())?;
-        }
-        Ok(Self {
-            immediate: immediate.into_boxed_slice(),
-            deferred_static: deferred_static.into_boxed_slice(),
-            runtime,
-            terminal,
-            script_root_admission: script_window
-                .map(|window| window.seal().expect("selected Script demand window")),
-            constructor_demand_manifest,
-            _seal: PreparedProgramRootWorkPlanSealV1,
-        })
-    }
     pub(super) fn into_parts(self) -> PreparedProgramRootWorkPlanPartsV1 {
         PreparedProgramRootWorkPlanPartsV1 {
             immediate: self.immediate,

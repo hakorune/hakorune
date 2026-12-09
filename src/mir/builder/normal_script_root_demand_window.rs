@@ -4,8 +4,6 @@
 //! canonical window seal. The legacy Builder is retained only for old unit
 //! fixtures while its production caller is removed.
 
-#[cfg(test)]
-use super::normal_script_composite_partition::CanonicalScriptCompositeProgramPartitionV1;
 use super::normal_script_deferred_residual_registry::PreparedScriptDeferredResidualRegistryV1;
 #[cfg(test)]
 use super::normal_script_deferred_residual_registry::ScriptDeferredResidualRegistryBuilderV1;
@@ -93,20 +91,11 @@ impl ScriptRootDemandWindowBuilderV1 {
         statement: &ASTNode,
         occurrence: SelectedScriptProgramOccurrenceV1,
     ) -> Result<(), ScriptRootDemandWindowBuildErrorV1> {
-        self.record_selected_work_item_with_composite_partition(statement, occurrence, None)
-    }
-
-    pub(super) fn record_selected_work_item_with_composite_partition(
-        &mut self,
-        statement: &ASTNode,
-        occurrence: SelectedScriptProgramOccurrenceV1,
-        composite_partition: Option<&CanonicalScriptCompositeProgramPartitionV1>,
-    ) -> Result<(), ScriptRootDemandWindowBuildErrorV1> {
         let decision = ScriptRootSemanticDecisionV1::decide_with_composite_partition(
             self.entries.len(),
             statement,
             occurrence,
-            composite_partition,
+            None,
         )?;
         self.deferred_residuals.record(
             occurrence.source_statement_index(),

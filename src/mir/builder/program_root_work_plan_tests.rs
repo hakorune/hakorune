@@ -71,12 +71,15 @@ fn instance_box_with_birth(name: &str) -> ASTNode {
 
 #[test]
 fn raw_runtime_keeps_the_neutral_statement_carrier() {
-    let plan = PreparedProgramRootWorkPlanV1::prepare(
+    let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         vec![box_declaration("Helpers", true), literal(7)],
         false,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None,
-    );
+        None,
+        None,
+    )
+    .expect("raw work plan");
     let parts = plan.into_parts();
     assert!(matches!(
         parts.runtime,
@@ -103,12 +106,15 @@ fn selected_top_level_functions_reject_duplicate_physical_projection() {
 
 #[test]
 fn raw_top_level_functions_do_not_issue_selected_receipts() {
-    let plan = PreparedProgramRootWorkPlanV1::prepare(
+    let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         vec![function("same")],
         false,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None,
-    );
+        None,
+        None,
+    )
+    .expect("raw work plan");
     let parts = plan.into_parts();
     assert!(matches!(
         &parts.immediate[0],
