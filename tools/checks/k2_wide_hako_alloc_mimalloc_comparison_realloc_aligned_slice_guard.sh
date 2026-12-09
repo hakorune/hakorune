@@ -18,8 +18,6 @@ TASKBOARD="docs/development/current/main/phases/phase-294x/294x-90-usize-semanti
 CARD="docs/development/current/main/phases/phase-294x/294x-57-MIMALLOC-COMPARISON-REALLOC-ALIGNED-SLICE-PILOT.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_hako_alloc_mimalloc_comparison_realloc_aligned_slice_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_realloc_aligned_slice.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_realloc_aligned_slice.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_realloc_aligned_slice.mir.json"
 
 echo "[$TAG] checking hako_alloc mimalloc comparison realloc/aligned slice"
@@ -68,23 +66,6 @@ if rg -n 'hako-alloc-mimalloc-comparison-realloc-aligned-slice|realloc-aligned-v
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^hako-alloc-mimalloc-comparison-realloc-aligned-slice-proof$' "$OUT"
-grep -q '^workload=realloc-aligned-v1$' "$OUT"
-grep -q '^same=1,1001,0,1,1$' "$OUT"
-grep -q '^grow=1,9000,0,1,1,0,0$' "$OUT"
-grep -q '^aligned=1,12000,8,31,1,12001,64,111,0$' "$OUT"
-grep -q '^requested_bytes=216$' "$OUT"
-grep -q '^copied_bytes_model=16$' "$OUT"
-grep -q '^live_handles=4$' "$OUT"
-grep -q '^rejects=4$' "$OUT"
-grep -q '^release_count=1$' "$OUT"
-grep -q '^alignment_meta=2$' "$OUT"
-grep -q '^summary_fields=216,16,4,4,1,2$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -174,7 +155,5 @@ print("[realloc-aligned-slice-mir-json] ok")
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

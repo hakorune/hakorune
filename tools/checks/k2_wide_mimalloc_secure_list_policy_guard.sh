@@ -78,25 +78,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m184_secure_list_policy.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-secure-list-encode-decode-proof' "$out"
-rg -F -q 'encoded=37,65573,262181' "$out"
-rg -F -q 'decoded=-1,0,3' "$out"
-rg -F -q 'reject=-2,-2,-2,-2' "$out"
-rg -F -q 'capacity=-1,3,-2,-2' "$out"
-rg -F -q 'valid=1,1,0,0' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

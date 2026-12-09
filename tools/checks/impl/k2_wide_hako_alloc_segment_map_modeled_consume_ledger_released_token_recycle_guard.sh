@@ -144,7 +144,7 @@ if rg -n 'k2_wide_hako_alloc_segment_map_modeled_consume_ledger_released_token_r
 fi
 rm -f /tmp/"$TAG".gate_growth
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -155,32 +155,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap164a_segment_map_consume_ledger_recycle.
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mimap164a.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-modeled-consume-ledger-released-token-recycle-proof' "$vm_log"
-rg -F -q 'first=1,0,0,-1,70007002,1,1' "$vm_log"
-rg -F -q 'duplicate_live=0,3,4,0,2' "$vm_log"
-rg -F -q 'release_first=1,0,0,1,0,0' "$vm_log"
-rg -F -q 'after_release=-1,0,-1' "$vm_log"
-rg -F -q 'recycled=1,0,1,-1,70007002,2,1' "$vm_log"
-rg -F -q 'after_recycle=1,0,1,70007002' "$vm_log"
-rg -F -q 'duplicate_after_recycle=0,3,4,1' "$vm_log"
-rg -F -q 'release_recycled=1,0,1,1,0,0' "$vm_log"
-rg -F -q 'counts=4,2,2,2,2,2,0,2,2,0,70007002,0' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

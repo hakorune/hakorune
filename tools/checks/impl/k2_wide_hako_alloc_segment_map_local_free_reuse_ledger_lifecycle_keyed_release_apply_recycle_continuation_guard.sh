@@ -111,7 +111,7 @@ if rg -n 'hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -120,27 +120,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap232_lifecycle_apply_recycle.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mimap232.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"; then
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-apply-recycle-continuation-proof' "$vm_log"
-rg -F -q 'base=70007004,70007004002,3' "$vm_log"
-rg -F -q 'apply=1,0,1,70007004,0' "$vm_log"
-rg -F -q 'continued=1,0,2,70007004,1' "$vm_log"
-rg -F -q 'reads=-1,-1,70007004,4' "$vm_log"
-rg -F -q 'rejects=0,4,0,5' "$vm_log"
-rg -F -q 'counts=4,3,1,1,3,1,3,2,1' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'check=1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

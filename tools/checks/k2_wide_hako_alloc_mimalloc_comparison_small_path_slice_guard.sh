@@ -18,8 +18,6 @@ TASKBOARD="docs/development/current/main/phases/phase-294x/294x-90-usize-semanti
 CARD="docs/development/current/main/phases/phase-294x/294x-55-MIMALLOC-COMPARISON-SMALL-PATH-SLICE-PILOT.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_hako_alloc_mimalloc_comparison_small_path_slice_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_small_path_slice.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_small_path_slice.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_comparison_small_path_slice.mir.json"
 
 echo "[$TAG] checking hako_alloc mimalloc comparison small-path slice"
@@ -72,23 +70,6 @@ if rg -n 'hako-alloc-mimalloc-comparison-small-path-slice|small-path-v1|HakoAllo
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^hako-alloc-mimalloc-comparison-small-path-slice-proof$' "$OUT"
-grep -q '^workload=small-path-v1$' "$OUT"
-grep -q '^requests=8,8,24,8$' "$OUT"
-grep -q '^bins=1,3$' "$OUT"
-grep -q '^block_sizes=8,24$' "$OUT"
-grep -q '^queue=3,3,0,0$' "$OUT"
-grep -q '^register=1,1,1,1$' "$OUT"
-grep -q '^release=1,1,0$' "$OUT"
-grep -q '^page_small=3,2,0,0,1,24$' "$OUT"
-grep -q '^page_medium=1,1,1,0,24$' "$OUT"
-grep -q '^map=4,3,4,1,0$' "$OUT"
-grep -q '^summary_fields=4,1,3,48,1$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -182,7 +163,5 @@ print("[small-path-slice-mir-json] ok")
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

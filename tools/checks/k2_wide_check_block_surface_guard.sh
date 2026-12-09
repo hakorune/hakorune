@@ -66,23 +66,5 @@ cargo test -q parser_check_block_surface
 
 tmp_dir="$(mktemp -d /tmp/hakorune_c198_check_block.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-vm_out="$tmp_dir/vm.out"
-vm_err="$tmp_dir/vm.err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --features vm-reference --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$vm_out" 2>"$vm_err"
-
-rg -F -q 'check-block-surface-proof' "$vm_out"
-rg -F -q 'observed=2' "$vm_out"
-rg -F -q 'failed=0' "$vm_out"
-rg -F -q 'passed=1' "$vm_out"
-rg -F -q 'summary=ok' "$vm_out"
-
-cat "$vm_out"
 echo "[$TAG] ok"

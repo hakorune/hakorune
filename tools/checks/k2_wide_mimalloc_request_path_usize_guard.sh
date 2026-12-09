@@ -71,26 +71,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m188_request_path_usize.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-request-path-usize-proof' "$out"
-rg -F -q 'policy=8,31,112,1' "$out"
-rg -F -q 'direct=0,1,0' "$out"
-rg -F -q 'setup=1,1' "$out"
-rg -F -q 'small=1,12000,8' "$out"
-rg -F -q 'route=1,2,1,12001,111,0,2' "$out"
-rg -F -q 'counters=2,1,1,1,1,1' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

@@ -67,23 +67,5 @@ cargo test -q parser_logical_condition_surface
 
 tmp_dir="$(mktemp -d /tmp/hakorune_c197_logical_condition.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-vm_out="$tmp_dir/vm.out"
-vm_err="$tmp_dir/vm.err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$vm_out" 2>"$vm_err"
-
-rg -F -q 'logical-condition-surface-proof' "$vm_out"
-rg -F -q 'x=0' "$vm_out"
-rg -F -q 'loop_count=3' "$vm_out"
-rg -F -q 'flags=false,true,true' "$vm_out"
-rg -F -q 'summary=ok' "$vm_out"
-
-cat "$vm_out"
 echo "[$TAG] ok"

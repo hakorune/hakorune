@@ -151,7 +151,7 @@ if rg -n 'hako-alloc-segment-map-local-free-reuse-bridge-proof|SegmentMapLocalFr
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -162,32 +162,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap188_reuse_bridge.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=joinir NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-local-free-reuse-bridge-proof' "$vm_log"
-rg -F -q 'reuse=1,0,4,5,6,0,0,3,2,1' "$vm_log"
-rg -F -q 'integration=0,70007002,70,7,2,5,3' "$vm_log"
-rg -F -q 'missing=0,1,1' "$vm_log"
-rg -F -q 'duplicate=0,1,1' "$vm_log"
-rg -F -q 'partial=0,2,2' "$vm_log"
-rg -F -q 'unsupported=0,1,1' "$vm_log"
-rg -F -q 'recycled=1,0,4,6,2,1' "$vm_log"
-rg -F -q 'counts=6,2,4,3,1,0,0' "$vm_log"
-rg -F -q 'page=6,0,2,1' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

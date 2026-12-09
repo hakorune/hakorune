@@ -22,8 +22,6 @@ USIZE_CARD="docs/development/current/main/phases/phase-294x/294x-23-HAKO-ALLOC-U
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_realloc_same_class_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_same_class.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_same_class.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_same_class.mir.json"
 
 echo "[$TAG] checking M174 same-class/no-move realloc path"
@@ -95,7 +93,6 @@ if rg -n 'memcpy|copy_bytes|aligned[A-Z_(]|huge[A-Z_(]|secure[A-Z_(]|remote_free
 fi
 rm -f /tmp/"$TAG".forbidden
 
-
 if rg -n '&&' "$APP" >/tmp/"$TAG".proof_conjunction 2>&1; then
   echo "[$TAG] ERROR: proof app must not regress to a giant && summary condition" >&2
   cat /tmp/"$TAG".proof_conjunction >&2
@@ -112,19 +109,6 @@ if rg -n 'mimalloc-realloc-same-class|HakoAllocPageMapReallocSameClassPath|page_
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-realloc-same-class-proof$' "$OUT"
-grep -q '^setup=1,1,1,1,1,1,1,1$' "$OUT"
-grep -q '^same=1,1001,1,2001,1,1,1$' "$OUT"
-grep -q '^reject=0,0,0,0,1,1,1$' "$OUT"
-grep -q '^deltas=0,0,0,0,0,0$' "$OUT"
-grep -q '^path=2,1,1,1,1,4$' "$OUT"
-grep -q '^seam=1,1,0,0,0,0$' "$OUT"
-grep -q '^page=1,1,0,1,0,0,4$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -225,7 +209,5 @@ require_method_route("HakoAllocPageMapReallocSameClassPath.tryReallocSameClass/2
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

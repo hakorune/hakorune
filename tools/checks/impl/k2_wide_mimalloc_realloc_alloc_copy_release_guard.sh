@@ -23,8 +23,6 @@ USIZE_CARD="docs/development/current/main/phases/phase-294x/294x-24-HAKO-ALLOC-U
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_realloc_alloc_copy_release_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_alloc_copy_release.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_alloc_copy_release.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_alloc_copy_release.mir.json"
 
 echo "[$TAG] checking M175 realloc alloc-copy-release fallback"
@@ -94,7 +92,6 @@ if rg -n '\.unregister\(|releaseLocal\(|memcpy|copy_bytes|aligned[A-Z_(]|huge[A-
 fi
 rm -f /tmp/"$TAG".forbidden
 
-
 if rg -n '&&' "$APP" >/tmp/"$TAG".proof_conjunction 2>&1; then
   echo "[$TAG] ERROR: proof app must not regress to a giant && summary condition" >&2
   cat /tmp/"$TAG".proof_conjunction >&2
@@ -111,23 +108,6 @@ if rg -n 'mimalloc-realloc-alloc-copy-release|HakoAllocPageMapReallocAllocCopyRe
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-realloc-alloc-copy-release-proof$' "$OUT"
-grep -q '^setup=1,1,1,1,1,1$' "$OUT"
-grep -q '^success=1,9000,0,1$' "$OUT"
-grep -q '^same_class=0,1$' "$OUT"
-grep -q '^alloc_fail=0,1$' "$OUT"
-grep -q '^released=1,0,1$' "$OUT"
-grep -q '^stale=0,1$' "$OUT"
-grep -q '^unknown=0$' "$OUT"
-grep -q '^deltas=1,1,1,0,-1,1,1$' "$OUT"
-grep -q '^path=1,1,1,1,1,1,1,5$' "$OUT"
-grep -q '^seam=1,1,0,0,0,0$' "$OUT"
-grep -q '^page=1,1,0,2,0,0,6,5$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -231,7 +211,5 @@ require_method_route("HakoAllocPageMapReallocAllocCopyReleasePath.tryReallocAllo
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

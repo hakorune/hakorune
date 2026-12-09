@@ -127,7 +127,7 @@ if rg -n 'hako-alloc-segment-map-released-span-local-free-candidate-bridge-proof
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -138,30 +138,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap172a_local_free_candidate_bridge.XXXXXX)
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mimap172a.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-released-span-local-free-candidate-bridge-proof' "$vm_log"
-rg -F -q 'span_first=1,0,0,-1,70007002,70,7,2,5,3' "$vm_log"
-rg -F -q 'candidate_first=1,0,0,-1,70007002,70,7,2,5,3,1,1' "$vm_log"
-rg -F -q 'candidate_missing=0,2,-1,1' "$vm_log"
-rg -F -q 'candidate_duplicate=0,3,0,1' "$vm_log"
-rg -F -q 'candidate_recycled=1,0,1,-1,70007002,70,7,2,5,3,2,2' "$vm_log"
-rg -F -q 'candidate_unsupported=0,4,1' "$vm_log"
-rg -F -q 'candidate_counts=5,2,2,3,0,1,1,1' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

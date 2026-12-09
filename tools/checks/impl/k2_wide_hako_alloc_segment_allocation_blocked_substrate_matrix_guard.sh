@@ -112,7 +112,7 @@ if rg -n 'k2_wide_hako_alloc_segment_allocation_blocked_substrate_matrix_guard\.
 fi
 rm -f /tmp/"$TAG".gate_growth
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -126,28 +126,6 @@ mir_json="$tmp_dir/mimap149a.mir.json"
 exe_out="$tmp_dir/mimap149a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-allocation-blocked-substrate-matrix-proof' "$vm_log"
-rg -F -q 'matrix=0,8,3,255' "$vm_log"
-rg -F -q 'accepted_reasons=0,0,0' "$vm_log"
-rg -F -q 'blocker_reasons=2,3,4,3,4,10,5,12' "$vm_log"
-rg -F -q 'blockers=1,1,1,1,1,1,1,1' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=1,0,255' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

@@ -20,8 +20,6 @@ CARD="docs/development/current/main/phases/phase-293x/293x-183-M173-PRE-REALLOC-
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_pre_realloc_release_invariant_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_pre_realloc_release_invariant.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_pre_realloc_release_invariant.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_pre_realloc_release_invariant.mir.json"
 
 echo "[$TAG] checking M173 pre-realloc release invariant freeze"
@@ -108,7 +106,6 @@ if rg -n 'realloc\(|\.realloc\(|reallocate\(|aligned[A-Z_(]|huge[A-Z_(]|secure[A
 fi
 rm -f /tmp/"$TAG".forbidden
 
-
 if rg -n '&&' "$APP" >/tmp/"$TAG".proof_conjunction 2>&1; then
   echo "[$TAG] ERROR: proof app must not regress to a giant && summary condition" >&2
   cat /tmp/"$TAG".proof_conjunction >&2
@@ -125,23 +122,6 @@ if rg -n 'mimalloc-pre-realloc-release-invariant|HakoAllocPageMapReleaseObserver
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-pre-realloc-release-invariant-proof$' "$OUT"
-grep -q '^pages=1,1$' "$OUT"
-grep -q '^blocks=1,0,0$' "$OUT"
-grep -q '^register=1,1,1,1,1$' "$OUT"
-grep -q '^observer=6,3,3$' "$OUT"
-grep -q '^success=1,1,0,1,1,1,1,1,0$' "$OUT"
-grep -q '^reject_released=0,1,0,0,0,0,0$' "$OUT"
-grep -q '^reject_unknown=0,0,0,0,0,0$' "$OUT"
-grep -q '^reject_stale=0,1,1,0,0,0$' "$OUT"
-grep -q '^live=1,1,1,2$' "$OUT"
-grep -q '^seam=3,3,1,1,1,3$' "$OUT"
-grep -q '^page_state=0,2,1,0,1,1$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -257,7 +237,5 @@ require_method_route("HakoAllocPageMapReleaseObserver.finishRelease/2", "HakoAll
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

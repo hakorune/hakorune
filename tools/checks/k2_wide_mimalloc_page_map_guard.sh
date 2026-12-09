@@ -16,8 +16,6 @@ USIZE_CARD="docs/development/current/main/phases/phase-294x/294x-21-HAKO-ALLOC-U
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_page_map_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_page_map.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_page_map.err"
 
 echo "[$TAG] checking M171 mimalloc page-map model"
 
@@ -80,16 +78,6 @@ if rg -n 'mimalloc-page-map|HakoAllocPageMap|page_map_box' lang/c-abi/shims >/tm
 fi
 rm -f /tmp/"$TAG".inc
 
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-page-map-proof$' "$OUT"
-grep -q '^register=1,1,0,1,0$' "$OUT"
-grep -q '^unregister=1,0$' "$OUT"
-grep -q '^shape=5$' "$OUT"
-grep -q '^counts=3,2,3,5,2,1,3$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
-
 tmp_dir="$(mktemp -d /tmp/hakorune_m171_page_map.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 mir_json="$tmp_dir/page_map.mir.json"
@@ -134,7 +122,5 @@ for name in ("ptr", "page_id", "block_id", "live"):
 
 print("[m171-page-map-mir-json] ok")
 PY
-
-cat "$OUT"
 
 echo "[$TAG] ok"

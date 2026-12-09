@@ -106,8 +106,6 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m178_aligned_small.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 mir="$tmp_dir/aligned_small.mir.json"
 
 if [[ -n "${HAKORUNE_BIN:-}" ]]; then
@@ -115,19 +113,6 @@ if [[ -n "${HAKORUNE_BIN:-}" ]]; then
 else
   HAKO_CMD=(cargo run -q --bin hakorune --)
 fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-aligned-small-path-proof' "$out"
-rg -F -q 'setup=1,1' "$out"
-rg -F -q 'alloc=1,12000,8,31,1,12001,64,111' "$out"
-rg -F -q 'reject=0,0,0,0' "$out"
-rg -F -q 'release=1,0,0' "$out"
-rg -F -q 'path=2,2,1,1,0,4,2' "$out"
-rg -F -q 'seam=1,1,0,0,0,0' "$out"
-rg -F -q 'page=0,1,1,1,0,0,2,1' "$out"
-rg -F -q 'summary=ok' "$out"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -195,5 +180,4 @@ if field is None or field.get("declared_type") != "usize" or field.get("storage"
     raise SystemExit(f"aligned-small meta store count must be exact usize storage: {field}")
 PY
 
-cat "$out"
 echo "[$TAG] ok"

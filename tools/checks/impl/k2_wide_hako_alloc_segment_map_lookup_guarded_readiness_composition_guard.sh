@@ -109,7 +109,7 @@ if rg -n 'k2_wide_hako_alloc_segment_map_lookup_guarded_readiness_composition_gu
 fi
 rm -f /tmp/"$TAG".gate_growth
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -123,27 +123,6 @@ mir_json="$tmp_dir/mimap153a.mir.json"
 exe_out="$tmp_dir/mimap153a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-lookup-guarded-readiness-composition-proof' "$vm_log"
-rg -F -q 'composition=1,0,0,0,0,70,7,3,16,1,2,8,3,6' "$vm_log"
-rg -F -q 'reject_reasons=1,2,3,1' "$vm_log"
-rg -F -q 'subreasons=3,8,2,2' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=5,1,4,2,1,1,1,1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

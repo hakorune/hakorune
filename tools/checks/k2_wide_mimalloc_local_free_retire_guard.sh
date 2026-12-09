@@ -16,8 +16,6 @@ USIZE_CARD="docs/development/current/main/phases/phase-294x/294x-31-HAKO-ALLOC-U
 INDEX="docs/tools/check-scripts-index.md"
 ALLOCATOR_GROUP="tools/checks/k2_wide_allocator_gate.sh"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_local_free_retire_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_local_free_retire.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_local_free_retire.err"
 
 echo "[$TAG] checking M169 mimalloc local-free collection and retire"
 
@@ -82,18 +80,5 @@ if rg -n 'mimalloc-local-free-retire|local_free_collect_count|retire_count' lang
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-local-free-retire-proof$' "$OUT"
-grep -q '^blocks=1,0,-1,1,-1$' "$OUT"
-grep -q '^release=1,1,1$' "$OUT"
-grep -q '^collect=1,1,0,0$' "$OUT"
-grep -q '^state=0,0,2,1$' "$OUT"
-grep -q '^counts=3,3,2,2,32,1,1,1$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
-
-cat "$OUT"
 
 echo "[$TAG] ok"

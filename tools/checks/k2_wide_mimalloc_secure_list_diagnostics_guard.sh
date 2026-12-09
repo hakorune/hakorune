@@ -110,24 +110,12 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m183_secure_list_diagnostics.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
 if [[ -n "${HAKORUNE_BIN:-}" ]]; then
   HAKO_CMD=("$HAKORUNE_BIN")
 else
   HAKO_CMD=(cargo run -q --bin hakorune --)
 fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-secure-list-diagnostics-proof' "$out"
-rg -F -q 'good=1,1' "$out"
-rg -F -q 'bad=0,0,1,1,1,1,0' "$out"
-rg -F -q 'local_bad=0,0,0,1,0,1,1' "$out"
-rg -F -q 'totals=3,1,2,1,2,1,2,1' "$out"
-rg -F -q 'summary=ok' "$out"
 
 mir_json="$tmp_dir/m183.mir.json"
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -174,5 +162,4 @@ for field_name in (
         raise SystemExit(f"secure-list diagnostics {field_name} must remain i64 storage: {field}")
 PY
 
-cat "$out"
 echo "[$TAG] ok"

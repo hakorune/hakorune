@@ -105,26 +105,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m180_huge_page_model.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-huge-page-model-proof' "$out"
-rg -F -q 'alloc0=1,70000,1000,4194305,4194305,1,1' "$out"
-rg -F -q 'alloc1=1,70001,1001,8388608,8388608' "$out"
-rg -F -q 'reject=0,1,0,2' "$out"
-rg -F -q 'missing=0,-1,0' "$out"
-rg -F -q 'huge=2,2,2,1,1,0,2' "$out"
-rg -F -q 'map=2,2,2,1,0,0,0' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

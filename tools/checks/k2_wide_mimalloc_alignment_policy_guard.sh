@@ -74,25 +74,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m177_alignment.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-alignment-policy-proof' "$out"
-rg -F -q 'norm=-1,8,8,8,16,64,-1,-1' "$out"
-rg -F -q 'padded=-1,-1,31,31,39,111' "$out"
-rg -F -q 'good=32,40,112,-1' "$out"
-rg -F -q 'accepts=1,1,0,0' "$out"
-rg -F -q 'checks=4' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

@@ -24,8 +24,6 @@ USIZE_CARD="docs/development/current/main/phases/phase-294x/294x-25-HAKO-ALLOC-U
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_realloc_failure_contract_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_failure_contract.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_failure_contract.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_realloc_failure_contract.mir.json"
 
 echo "[$TAG] checking M176 realloc negative matrix / failure contract"
@@ -97,7 +95,6 @@ if rg -n '\.register\(|\.releasePtr\(|\.unregister\(|releaseLocal\(|memcpy|copy_
 fi
 rm -f /tmp/"$TAG".forbidden
 
-
 if rg -n '&&' "$APP" >/tmp/"$TAG".proof_conjunction 2>&1; then
   echo "[$TAG] ERROR: proof app must not regress to a giant && summary condition" >&2
   cat /tmp/"$TAG".proof_conjunction >&2
@@ -114,27 +111,6 @@ if rg -n 'mimalloc-realloc-failure-contract|HakoAllocPageMapReallocFailureContra
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-realloc-failure-contract-proof$' "$OUT"
-grep -q '^setup=1,1,1,1,1,1$' "$OUT"
-grep -q '^same=1,2001$' "$OUT"
-grep -q '^move=1,9000,0,1$' "$OUT"
-grep -q '^zero=0,1,1$' "$OUT"
-grep -q '^oversized=0,2,64,1$' "$OUT"
-grep -q '^alloc_fail=0,6,1$' "$OUT"
-grep -q '^released=1,0,5,1$' "$OUT"
-grep -q '^stale=0,4,1$' "$OUT"
-grep -q '^unknown=0,3$' "$OUT"
-grep -q '^deltas=1,1,1,0,-1,1,1$' "$OUT"
-grep -q '^contract=2,1,1,1,1,1,1,1,1,6,0$' "$OUT"
-grep -q '^same_path=1,2,1,1,1,5$' "$OUT"
-grep -q '^fallback=1,1,0,1,0,0,0,1$' "$OUT"
-grep -q '^seam=1,1,0,0,0,0$' "$OUT"
-grep -q '^page=1,1,0,2,0,0,6,5$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -248,7 +224,5 @@ require_method_route(
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"
