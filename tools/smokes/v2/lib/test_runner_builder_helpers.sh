@@ -503,10 +503,6 @@ run_built_mir_json_via_builder_only_route() {
     return 1
 }
 
-verify_primary_requests_core_v0() {
-    [ "${HAKO_VERIFY_PRIMARY:-}" = "core" ]
-}
-
 # Built MIR(JSON) result routing after builder lanes are done.
 # - caller handles upstream builder fallback / no-fallback policy
 # - this helper only routes an already-built MIR payload to builder-only or explicit core-v0 verification
