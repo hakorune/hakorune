@@ -6,10 +6,6 @@ cd "$ROOT_DIR"
 source tools/checks/lib/cargo_test_filter_group.sh
 source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
-RUST_TESTS=(
-  clear_raw_alias_keeps_contract
-)
-
 PYTHON_TESTS=(
   src.llvm_py.tests.test_collection_method_call
   src.llvm_py.tests.test_boxcall_collection_policy
@@ -29,10 +25,8 @@ GENERATED_DEFAULTS_FILE="lang/src/vm/boxes/generated/abi_adapter_registry_defaul
 echo "[k2-wide-rawmap-clear] running narrow RawMap clear acceptance pack"
 echo "[k2-wide-rawmap-clear] --- Rust/kernel RawMap clear acceptance ---"
 
-for test_name in "${RUST_TESTS[@]}"; do
-  echo "[k2-wide-rawmap-clear] >>> ${test_name}"
-  cargo_guard_test_quick -p nyash_kernel "${test_name}" -- --nocapture
-done
+echo "[k2-wide-rawmap-clear] >>> clear_raw_alias_keeps_contract"
+cargo_guard_test_quick -p nyash_kernel 'clear_raw_alias_keeps_contract' -- --nocapture
 
 echo "[k2-wide-rawmap-clear] --- Python lowering lock ---"
 rc=0
