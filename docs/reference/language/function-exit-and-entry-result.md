@@ -191,6 +191,7 @@ optional final source expression
 
 Only a final node classified by the source grammar as an expression supplies a
 Script value. A final statement supplies Unit.
+Select the tail from the program items remaining after [build gate selection and pruning](build-conditional-gate.md).
 
 | Final source form | Script result |
 | --- | --- |
