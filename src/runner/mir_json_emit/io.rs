@@ -173,10 +173,29 @@ pub fn emit_mir_json_for_selected_dynamic_candidate(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    let root = super::root::build_mir_json_root_with_profile(
+    emit_selected_dynamic_candidate(module, path, false)
+}
+
+#[cfg(feature = "llvm-boundary")]
+pub(crate) fn emit_mir_json_for_selected_dynamic_exe(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    emit_selected_dynamic_candidate(module, path, true)
+}
+
+fn emit_selected_dynamic_candidate(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+    for_process: bool,
+) -> Result<(), String> {
+    let mut root = super::root::build_mir_json_root_with_profile(
         module,
         super::root::JsonEgressProfile::CanonicalV1,
     )?;
+    if for_process {
+        annotate_process_result_projection(module, &mut root)?;
+    }
     write_mir_json_root(path, &root)
 }
 
