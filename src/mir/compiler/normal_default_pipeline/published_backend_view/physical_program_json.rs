@@ -4,7 +4,7 @@
 //! function and PHI order, while this transport preserves issued physical order.
 
 use crate::mir::instruction::InvokeCallResultKind;
-use crate::mir::plugin_wire::PluginWireDeclarations;
+use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
 use std::collections::BTreeMap;
 
 use serde_json::{json, Value};

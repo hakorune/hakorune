@@ -15,6 +15,7 @@ mod construction_target;
 pub use construction_target::ConstructionTarget;
 
 mod invoke;
+pub(crate) mod plugin_wire;
 pub use invoke::{
     CountedBoxInvokeOperation,
     BirthArgumentV1, BirthInvokeV1, ArrayElementWriteValueV1, FieldSetModeV1, DynamicFieldSetContractV1,

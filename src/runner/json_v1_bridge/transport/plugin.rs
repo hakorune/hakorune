@@ -13,7 +13,8 @@ use crate::box_callable::providers::plugin_declarations::{
 };
 use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
 use crate::mir::instruction::PluginInvokeV1;
-use crate::mir::{plugin_wire, MirType, ValueId};
+use crate::mir::instruction::plugin_wire;
+use crate::mir::{MirType, ValueId};
 
 pub(super) fn value_type(value: &Value) -> Result<MirType, String> {
     if value["kind"] == "handle" {

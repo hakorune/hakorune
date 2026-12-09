@@ -145,7 +145,7 @@ fn build_root_contents(
     let use_v1_schema = profile.is_canonical_v1();
     let canonical_transport = use_v1_schema && super::canonical_transport::selected(module);
     let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
-    let mut plugin_declarations = crate::mir::plugin_wire::PluginWireDeclarations::default();
+    let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut funs = Vec::new();
     let mut export_functions = Vec::new();

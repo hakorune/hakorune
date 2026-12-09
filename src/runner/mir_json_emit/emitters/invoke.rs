@@ -6,7 +6,7 @@ use crate::mir::{
 };
 use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleGlobalTargetV1};
 use serde_json::{json, Value};
-use crate::mir::plugin_wire::PluginWireDeclarations;
+use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
 
 pub(super) fn call_payload(call: &crate::mir::definitions::MirCall) -> Result<Value, String> {
     let Callee::Global(CanonicalGlobalTargetV1::SameModule(

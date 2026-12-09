@@ -12,7 +12,7 @@ mod weak;
 
 use super::root::JsonEgressProfile;
 use crate::mir::function::ExactNumericRuntimeCheckContractKind;
-use crate::mir::plugin_wire::PluginWireDeclarations;
+use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
 use crate::mir::MirInstruction as I;
 
 pub(crate) fn emit_phi_instructions(
