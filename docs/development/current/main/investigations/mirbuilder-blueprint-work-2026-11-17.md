@@ -361,6 +361,7 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | LIB-2 | Stage1 の写しの helper を `lang/src/shared` へまとめる(text・数・JSON の読み書き)。新しい名前は作らない。呼び手を移したら写しを消す | 予定(LIB-1 の後) |
 | PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
 | PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後(PX-2 と並べる) |
+| PX-4 | plugin の ABI を 1 本にする(ユーザーの方向 2026-12-10): 型付きの C の入口だけにし、名前は `hako_<提供元>_<Box>_v<版>_<method>`(ユーザーが承認)。header と包みは型付きの宣言から作る。作る → 使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と古い呼び出し口を消す | 種の後(PX-3 の ③ の後) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
