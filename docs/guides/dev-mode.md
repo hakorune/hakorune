@@ -11,7 +11,7 @@ Current
   - `hakorune --dev script.hako`
   - Enables AST using + Operator Boxes (observe) by default. Output remains stable.
 - Dev shortcuts remain available:
-  - `./tools/opbox-json.sh` – JSON Roundtrip/Nested with Operator Boxes
+  - JSON roundtrip and nested inputs are in `apps/tests/corpus/manifest.json`.
   - `./tools/opbox-quick.sh` – Quick suite with Operator Boxes
 - Using guard:
   - Duplicate `using` (same file imported twice or alias rebound) is a hard error with file:line hints.
