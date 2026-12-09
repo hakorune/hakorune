@@ -282,7 +282,9 @@ static box PatternUtilBox {
     if tf<0||tf>=next { return null }
     local kv=StringOps.index_of_from(s, "\"value\":", tf)
     if kv<0||kv>=next { return null }
-    return JsonFragBox.read_float_after(s, kv+8)
+    local token = JsonFragBox.read_float_from(s, kv+8)
+    if token == "" { return null }
+    return token
   }
 
   // Find the last Local(Int) before a given position (name-agnostic).

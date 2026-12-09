@@ -189,7 +189,7 @@ static box JsonFragBox {
     return raw
   }
   read_float_from(text, pos) {
-    if text == null { return null }
+    if text == null { return "" }
     local s = "" + text
     local i = pos
     local n = s.length()
@@ -201,7 +201,7 @@ static box JsonFragBox {
       local ch = s.substring(j,j+1)
       if (ch >= "0" && ch <= "9") || ch == "." { had = true j = j + 1 } else { break }
     }
-    if !had { return null }
+    if !had { return "" }
     return s.substring(i, j)
   }
 
@@ -214,7 +214,6 @@ static box JsonFragBox {
   }
   read_bool_after(text, key_pos) { return me.read_bool_from(text, key_pos) }
   read_string_after(text, key_pos) { return me.read_string_from(text, key_pos) }
-  read_float_after(text, key_pos) { return me.read_float_from(text, key_pos) }
 
   // key に続く数値（最初の一致）を返す。見つからなければ null。
   get_int(seg, key) {

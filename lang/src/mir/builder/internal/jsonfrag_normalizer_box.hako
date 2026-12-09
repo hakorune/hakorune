@@ -155,7 +155,7 @@ static box JsonFragNormalizerBox {
         local keyv = me._dq()+"value"+me._dq()+":"
         local kv = inner.indexOf(keyv)
         if kv >= 0 {
-          local vs = me._text_or_empty(JsonFragBox.read_float_after(inner, kv + keyv.length()))
+          local vs = JsonFragBox.read_float_from(inner, kv + keyv.length())
           if vs != "" { return "f64:" + vs }
         }
         return "f64:?"
@@ -167,7 +167,7 @@ static box JsonFragNormalizerBox {
       return "raw:" + inner
     }
     // primitive value (number literal) — try float then int
-    local vs2 = me._text_or_empty(JsonFragBox.read_float_after(s, p))
+    local vs2 = JsonFragBox.read_float_from(s, p)
     if vs2 != "" { return "num:" + vs2 }
     local vi2 = me._text_or_empty(JsonFragBox.read_int_after(s, p))
     if vi2 != "" { return "int:" + vi2 }
@@ -191,7 +191,7 @@ static box JsonFragNormalizerBox {
         loop(p < s.length()) { if s.substring(p,p+1) == " " { p = p + 1 } else { break } }
         // prefer tolerant numeric token reader (supports exponent), fallback to float reader
         local vs = me._text_or_empty(JsonNumberCanonicalBox.read_num_token(s, p))
-        if vs == "" { vs = me._text_or_empty(JsonFragBox.read_float_after(s, p)) }
+        if vs == "" { vs = JsonFragBox.read_float_from(s, p) }
         if vs != "" {
           local canon = JsonNumberCanonicalBox.canonicalize_f64(vs)
           // replace substring from p of length vs.length with canon
