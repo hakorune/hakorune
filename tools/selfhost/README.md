@@ -166,27 +166,6 @@ Explicit compat boundary probe:
 bash tools/dev/phase29ch_program_json_compat_route_probe.sh
 ```
 
-Historical pure selfhost helper:
-```bash
-bash tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh <mir.json> [exe_out]
-bash tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh
-```
-
-- `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh` is the archived compat wrapper and preserves the historical shell contract while materializing the payload onto `vm-hako`.
-- the old `tools/selfhost/run_compat_pure_selfhost.sh` path is retired.
-- treat `tools/archive/legacy-selfhost/compat-codegen/hako_llvm_selfhost_driver.hako` as the archive-later payload and the wrapper as transport only.
-- `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh` is the historical compat pure-pack entry that shells into `phase2120/run_pure_capi_canaries.sh` and then the transport wrapper above.
-- read the stack in this order:
-  - payload: `tools/archive/legacy-selfhost/compat-codegen/hako_llvm_selfhost_driver.hako`
-  - transport wrapper: `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh`
-  - pack orchestrator: `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh`
-- the old `tools/selfhost/run_compat_pure_*` paths are retired; use the archive-codegen entrypoints above for historical runs.
-- `run_compat_pure_pack.sh` is pack orchestration only, not a separate proof surface.
-- old alias `run_all.sh` is retired; keep the compat pack entry singular.
-- The owner-lane replacement proof is `tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh`.
-- The compat wrapper now also runs on `--backend vm-hako`, but it still proves the provider stop-line rather than the pure owner lane.
-- `phase-29x` cleanup bands are mirrored in `docs/development/current/main/phases/phase-29x/29x-98-legacy-route-retirement-investigation-ssot.md`; the proof/example driver stays archive-later until the compat wrapper gains a root-first equivalent or is retired as a whole.
-
 Notes
 - `selfhost_build.sh` no longer owns mode-B compatibility Program(JSON v0) artifact production; the old explicit diagnostic probe is archived under `tools/archive/legacy-selfhost/engineering/`.
 - `tools/selfhost_exe_stageb.sh` is route-selectable:
