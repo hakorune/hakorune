@@ -17,37 +17,37 @@ static box ExternCallLowerBox {
     local s = "" + body_json
 
     // Expect Return(Method(...)) at top level
-    local ret_idx = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local ret_idx = s.indexOf("\"type\":\"Return\"", 0)
     if ret_idx < 0 { return null }
-    local m_idx = JsonFragBox.index_of_from(s, "\"type\":\"Method\"", ret_idx)
+    local m_idx = s.indexOf("\"type\":\"Method\"", ret_idx)
     if m_idx < 0 { return null }
 
     // method name should be extern_invoke
-    local name_idx = JsonFragBox.index_of_from(s, "\"method\":", m_idx)
+    local name_idx = s.indexOf("\"method\":", m_idx)
     if name_idx < 0 { return null }
     local mname = JsonFragBox.read_string_after(s, name_idx + 9)
     if mname == null || mname != "extern_invoke" { return null }
 
     // receiver must be Var("hostbridge")
-    local recv_idx = JsonFragBox.index_of_from(s, "\"recv\":{", m_idx)
+    local recv_idx = s.indexOf("\"recv\":{", m_idx)
     if recv_idx < 0 { return null }
-    local rvar_idx = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", recv_idx)
+    local rvar_idx = s.indexOf("\"type\":\"Var\"", recv_idx)
     if rvar_idx < 0 { return null }
-    local rname_idx = JsonFragBox.index_of_from(s, "\"name\":", rvar_idx)
+    local rname_idx = s.indexOf("\"name\":", rvar_idx)
     if rname_idx < 0 { return null }
     local recv_name = JsonFragBox.read_string_after(s, rname_idx + 7)
     if recv_name == null || recv_name != "hostbridge" { return null }
 
     // args[0]: "env.codegen", args[1]: "emit_object" | "link_object", args[2]: Var(arg)
-    local args_idx = JsonFragBox.index_of_from(s, "\"args\":[", m_idx)
+    local args_idx = s.indexOf("\"args\":[", m_idx)
     if args_idx < 0 { return null }
 
     // iface name (first Str.value)
     local iface = null
     {
-      local t0 = JsonFragBox.index_of_from(s, "\"type\":\"Str\"", args_idx)
+      local t0 = s.indexOf("\"type\":\"Str\"", args_idx)
       if t0 < 0 { return null }
-      local v0 = JsonFragBox.index_of_from(s, "\"value\":\"", t0)
+      local v0 = s.indexOf("\"value\":\"", t0)
       if v0 < 0 { return null }
       iface = JsonFragBox.read_string_after(s, v0 + 8)
       if iface == null { return null }
@@ -57,9 +57,9 @@ static box ExternCallLowerBox {
     // method name string (second Str.value)
     local method = null
     {
-      local t1 = JsonFragBox.index_of_from(s, "\"type\":\"Str\"", args_idx + 1)
+      local t1 = s.indexOf("\"type\":\"Str\"", args_idx + 1)
       if t1 < 0 { return null }
-      local v1 = JsonFragBox.index_of_from(s, "\"value\":\"", t1)
+      local v1 = s.indexOf("\"value\":\"", t1)
       if v1 < 0 { return null }
       method = JsonFragBox.read_string_after(s, v1 + 8)
       if method == null { return null }
@@ -69,13 +69,13 @@ static box ExternCallLowerBox {
     // arg Var name (third arg)
     local arg_name = null
     {
-      local t2 = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", args_idx)
+      local t2 = s.indexOf("\"type\":\"Var\"", args_idx)
       // skip any preceding Str nodes
       if t2 < 0 { return null }
       // Move to Var after the two Str nodes
-      local t2b = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", t2 + 1)
+      local t2b = s.indexOf("\"type\":\"Var\"", t2 + 1)
       if t2b >= 0 { t2 = t2b }
-      local n2 = JsonFragBox.index_of_from(s, "\"name\":", t2)
+      local n2 = s.indexOf("\"name\":", t2)
       if n2 < 0 { return null }
       arg_name = JsonFragBox.read_string_after(s, n2 + 7)
       if arg_name == null { return null }

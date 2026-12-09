@@ -1,19 +1,18 @@
 // lower_method_array_size_box.hako — Minimal: detect ArrayBox New and emit Method(size) call
 // Scope: Phase 20.43 structural generation (no VM semantics dependency)
-using selfhost.shared.json.utils.json_frag as JsonFragBox
 
 static box LowerMethodArraySizeBox {
   try_lower(program_json) {
     if program_json == null { return null }
     local s = me._coerce_text_compat(program_json)
-    if JsonFragBox.index_of_from(s, "\"type\":\"New\"", 0) < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"class\":\"ArrayBox\"", 0) < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Method\"", 0) < 0 { return null }
+    if s.indexOf("\"type\":\"New\"", 0) < 0 { return null }
+    if s.indexOf("\"class\":\"ArrayBox\"", 0) < 0 { return null }
+    if s.indexOf("\"type\":\"Method\"", 0) < 0 { return null }
     local has_size_method = 0
-    if JsonFragBox.index_of_from(s, "\"method\":\"size\"", 0) >= 0 { has_size_method = 1 }
-    if JsonFragBox.index_of_from(s, "\"method\":\"length\"", 0) >= 0 { has_size_method = 1 }
-    if JsonFragBox.index_of_from(s, "\"name\":\"size\"", 0) >= 0 { has_size_method = 1 }
-    if JsonFragBox.index_of_from(s, "\"name\":\"length\"", 0) >= 0 { has_size_method = 1 }
+    if s.indexOf("\"method\":\"size\"", 0) >= 0 { has_size_method = 1 }
+    if s.indexOf("\"method\":\"length\"", 0) >= 0 { has_size_method = 1 }
+    if s.indexOf("\"name\":\"size\"", 0) >= 0 { has_size_method = 1 }
+    if s.indexOf("\"name\":\"length\"", 0) >= 0 { has_size_method = 1 }
     if has_size_method != 1 { return null }
     // Emit MIR v1 JSON: new ArrayBox -> r1, size(r1) -> r2, const 0 -> r3, ret r3
     local json = "{\"kind\":\"MIR\",\"schema_version\":\"1.0\",\"functions\":[{\"name\":\"main\",\"blocks\":[{\"id\":0,\"instructions\":[" +

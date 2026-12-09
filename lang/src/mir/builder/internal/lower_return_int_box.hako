@@ -1,11 +1,11 @@
 // lower_return_int_box.hako — Return(Int) → const+ret
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box LowerReturnIntBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
     // Find expr object within the same Return object. Program(JSON) writers may
     // emit either type-before-expr or expr-before-type field order.
@@ -13,11 +13,11 @@ static box LowerReturnIntBox {
     if k_expr < 0 { return null }
     // Check that expr.type is directly Int (not Binary, Logical, Var, etc)
     // Tolerant: type must be near expr start
-    local kt = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_expr)
+    local kt = s.indexOf("\"type\":\"Int\"", k_expr)
     if kt < 0 || kt > k_expr + 64 { return null }
     // Now extract the value
     local k_int = kt
-    local kv = JsonFragBox.index_of_from(s, "\"value\":", k_int); if kv < 0 { return null }
+    local kv = s.indexOf("\"value\":", k_int); if kv < 0 { return null }
     local val_pos = me._skip_ws(s, kv + 8)
     local val_end = val_pos
     if val_end < s.length() {
@@ -63,15 +63,15 @@ static box LowerReturnIntBox {
   }
 
   _find_return_expr_start(s, k_ret) {
-    local k_forward = JsonFragBox.index_of_from(s, "\"expr\":{", k_ret)
+    local k_forward = StringOps.index_of_from(s, "\"expr\":{", k_ret)
     if k_forward >= 0 && k_forward < k_ret + 128 {
-      local boundary_forward = JsonFragBox.index_of_from(s, "},{", k_ret)
+      local boundary_forward = StringOps.index_of_from(s, "},{", k_ret)
       if boundary_forward < 0 || boundary_forward > k_forward { return k_forward }
     }
 
-    local k_before = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Int\"", 0)
+    local k_before = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Int\"", 0)
     if k_before >= 0 && k_ret - k_before < 128 {
-      local boundary_back = JsonFragBox.index_of_from(s, "},{", k_before)
+      local boundary_back = StringOps.index_of_from(s, "},{", k_before)
       if boundary_back < 0 || boundary_back > k_ret { return k_before }
     }
     return -1

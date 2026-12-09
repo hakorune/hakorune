@@ -9,6 +9,7 @@
 //   - Fall back to Rust provider for unsupported patterns
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.loop_scan" as LoopScanBox
 using "hako.mir.builder.internal.builder_config" as BuilderConfigBox
 using lang.mir.builder.func_lowering.param_list_box as ParamListBox
@@ -21,10 +22,10 @@ static box LowerLoopMultiCarrierBox {
     local s = me._coerce_text_compat(program_json)
 
     // 1) Find Loop with cond Compare
-    local k_loop = JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0)
+    local k_loop = s.indexOf("\"type\":\"Loop\"", 0)
     if k_loop < 0 { return null }
 
-    local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_loop)
+    local k_cmp = s.indexOf("\"type\":\"Compare\"", k_loop)
     if k_cmp < 0 { return null }
 
     // 2) Discover loop variable name from cond
@@ -78,9 +79,9 @@ static box LowerLoopMultiCarrierBox {
     local search = 0
     local n = body_json.length()
     loop(search < n) {
-      local k_local = JsonFragBox.index_of_from(body_json, "\"type\":\"Local\"", search)
+      local k_local = StringOps.index_of_from(body_json, "\"type\":\"Local\"", search)
       if k_local < 0 || (loop_idx >= 0 && k_local >= loop_idx) { break }
-      local name_idx = JsonFragBox.index_of_from(body_json, "\"name\":", k_local)
+      local name_idx = StringOps.index_of_from(body_json, "\"name\":", k_local)
       if name_idx < 0 { break }
       local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
       if name == null { break }
@@ -88,17 +89,17 @@ static box LowerLoopMultiCarrierBox {
         search = k_local + 1
         continue
       }
-      local expr_idx = JsonFragBox.index_of_from(body_json, "\"expr\":{", k_local)
+      local expr_idx = StringOps.index_of_from(body_json, "\"expr\":{", k_local)
       if expr_idx < 0 || (loop_idx >= 0 && expr_idx >= loop_idx) {
         search = k_local + 1
         continue
       }
-      local int_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
+      local int_idx = StringOps.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
       if int_idx < 0 || (loop_idx >= 0 && int_idx >= loop_idx) {
         search = k_local + 1
         continue
       }
-      local val_idx = JsonFragBox.index_of_from(body_json, "\"value\":", int_idx)
+      local val_idx = StringOps.index_of_from(body_json, "\"value\":", int_idx)
       if val_idx < 0 { search = k_local + 1  continue }
       local val = JsonFragBox.read_int_after(body_json, val_idx + 8)
       if val != null { count = count + 1 }
@@ -115,9 +116,9 @@ static box LowerLoopMultiCarrierBox {
     local search = 0
     local n = body_json.length()
     loop(search < n) {
-      local k_local = JsonFragBox.index_of_from(body_json, "\"type\":\"Local\"", search)
+      local k_local = StringOps.index_of_from(body_json, "\"type\":\"Local\"", search)
       if k_local < 0 || (loop_idx >= 0 && k_local >= loop_idx) { break }
-      local name_idx = JsonFragBox.index_of_from(body_json, "\"name\":", k_local)
+      local name_idx = StringOps.index_of_from(body_json, "\"name\":", k_local)
       if name_idx < 0 { break }
       local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
       if name == null { break }
@@ -125,17 +126,17 @@ static box LowerLoopMultiCarrierBox {
         search = k_local + 1
         continue
       }
-      local expr_idx = JsonFragBox.index_of_from(body_json, "\"expr\":{", k_local)
+      local expr_idx = StringOps.index_of_from(body_json, "\"expr\":{", k_local)
       if expr_idx < 0 || loop_idx >= 0 && expr_idx >= loop_idx {
         search = k_local + 1
         continue
       }
-      local int_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
+      local int_idx = StringOps.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
       if int_idx < 0 || loop_idx >= 0 && int_idx >= loop_idx {
         search = k_local + 1
         continue
       }
-      local val_idx = JsonFragBox.index_of_from(body_json, "\"value\":", int_idx)
+      local val_idx = StringOps.index_of_from(body_json, "\"value\":", int_idx)
       if val_idx < 0 { search = k_local + 1  continue }
       local val = JsonFragBox.read_int_after(body_json, val_idx + 8)
       if val != null {
@@ -255,8 +256,8 @@ static box LowerLoopMultiCarrierBox {
 
   method _extract_limit_kind(body_json, cmp_idx, loop_var, params_arr) {
     local s = me._coerce_text_compat(body_json)
-    local has_lhs = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
-    local has_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
+    local has_lhs = s.indexOf("\"lhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
+    local has_rhs = s.indexOf("\"rhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
     local trace_on = BuilderConfigBox.trace_enabled()
     if !has_lhs && !has_rhs {
       if trace_on == 1 {
@@ -266,9 +267,9 @@ static box LowerLoopMultiCarrierBox {
     }
     local target_idx = -1
     if has_lhs {
-      target_idx = JsonFragBox.index_of_from(s, "\"rhs\":{", cmp_idx)
+      target_idx = s.indexOf("\"rhs\":{", cmp_idx)
     } else {
-      target_idx = JsonFragBox.index_of_from(s, "\"lhs\":{", cmp_idx)
+      target_idx = s.indexOf("\"lhs\":{", cmp_idx)
     }
     if target_idx < 0 {
       if trace_on == 1 {
@@ -276,7 +277,7 @@ static box LowerLoopMultiCarrierBox {
       }
       return ""
     }
-    local type_idx = JsonFragBox.index_of_from(s, "\"type\":\"", target_idx)
+    local type_idx = s.indexOf("\"type\":\"", target_idx)
     if type_idx < 0 {
       if trace_on == 1 {
         print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=no-type")
@@ -289,7 +290,7 @@ static box LowerLoopMultiCarrierBox {
       return ""
     }
     if typ == "Int" {
-      local val_idx = JsonFragBox.index_of_from(s, "\"value\":", type_idx)
+      local val_idx = s.indexOf("\"value\":", type_idx)
       if val_idx < 0 {
         if trace_on == 1 { print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=no-int-value") }
         return ""
@@ -302,7 +303,7 @@ static box LowerLoopMultiCarrierBox {
       return "const"
     }
     if typ == "Var" {
-      local name_idx = JsonFragBox.index_of_from(s, "\"name\":\"", type_idx)
+      local name_idx = s.indexOf("\"name\":\"", type_idx)
       if name_idx < 0 {
         if trace_on == 1 { print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=no-var-name") }
         return ""
@@ -336,7 +337,7 @@ static box LowerLoopMultiCarrierBox {
     if type_idx < 0 { return "" }
     local typ = JsonFragBox.read_string_after(s, type_idx + 7)
     if typ != "Int" { return "" }
-    local val_idx = JsonFragBox.index_of_from(s, "\"value\":", type_idx)
+    local val_idx = s.indexOf("\"value\":", type_idx)
     if val_idx < 0 { return "" }
     local val = JsonFragBox.read_int_after(s, val_idx + 8)
     if val == null { return "" }
@@ -349,7 +350,7 @@ static box LowerLoopMultiCarrierBox {
     if type_idx < 0 { return "" }
     local typ = JsonFragBox.read_string_after(s, type_idx + 7)
     if typ != "Var" { return "" }
-    local name_idx = JsonFragBox.index_of_from(s, "\"name\":\"", type_idx)
+    local name_idx = s.indexOf("\"name\":\"", type_idx)
     if name_idx < 0 { return "" }
     local name = JsonFragBox.read_string_after(s, name_idx + 7)
     if name == null { return "" }
@@ -358,17 +359,17 @@ static box LowerLoopMultiCarrierBox {
 
   method _limit_target_type_idx(body_json, cmp_idx, loop_var) {
     local s = me._coerce_text_compat(body_json)
-    local has_lhs = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
-    local has_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
+    local has_lhs = s.indexOf("\"lhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
+    local has_rhs = s.indexOf("\"rhs\":{\"type\":\"Var\",\"name\":\"" + loop_var + "\"}", cmp_idx) >= 0
     if !has_lhs && !has_rhs { return -1 }
     local target_idx = -1
     if has_lhs {
-      target_idx = JsonFragBox.index_of_from(s, "\"rhs\":{", cmp_idx)
+      target_idx = s.indexOf("\"rhs\":{", cmp_idx)
     } else {
-      target_idx = JsonFragBox.index_of_from(s, "\"lhs\":{", cmp_idx)
+      target_idx = s.indexOf("\"lhs\":{", cmp_idx)
     }
     if target_idx < 0 { return -1 }
-    return JsonFragBox.index_of_from(s, "\"type\":\"", target_idx)
+    return s.indexOf("\"type\":\"", target_idx)
   }
 
   method _extract_limit_info(body_json, cmp_idx, loop_var, params_arr) {

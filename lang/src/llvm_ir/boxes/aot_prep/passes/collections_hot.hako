@@ -1,5 +1,6 @@
 // AotPrepCollectionsHotBox — rewrite Array/Map boxcall to externcall hot paths (AOT-only)
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.llvm.ir.aot_prep.helpers.common as AotPrepHelpers // for is_const_or_linear and _seek_object_end
 
@@ -306,9 +307,9 @@ static box AotPrepCollectionsHotBox {
   expr_key_in_block(text, block_lb, k, vid, copy_src) {
     if vid == "" { return "" }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(text, needle, block_lb)
+    local pos = StringOps.index_of_from(text, needle, block_lb)
     local last = -1
-    loop pos >= 0 && pos < k { last = pos; pos = JsonFragBox.index_of_from(text, needle, pos + 1) }
+    loop pos >= 0 && pos < k { last = pos; pos = StringOps.index_of_from(text, needle, pos + 1) }
     if last < 0 { return "" }
     local os = text.substring(0, last).lastIndexOf("{")
     if os < 0 { return "" }
@@ -349,9 +350,9 @@ static box AotPrepCollectionsHotBox {
   is_stringy_key_in_block(text, block_lb, k, vid, copy_src) {
     if vid == "" { return 0 }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(text, needle, block_lb)
+    local pos = StringOps.index_of_from(text, needle, block_lb)
     local last = -1
-    loop pos >= 0 && pos < k { last = pos; pos = JsonFragBox.index_of_from(text, needle, pos + 1) }
+    loop pos >= 0 && pos < k { last = pos; pos = StringOps.index_of_from(text, needle, pos + 1) }
     if last < 0 { return 0 }
     local os = text.substring(0, last).lastIndexOf("{")
     if os < 0 { return 0 }
@@ -435,22 +436,22 @@ static box AotPrepCollectionsHotBox {
     {
       local pos = 0
       loop(true){
-        local k = JsonFragBox.index_of_from(json, "\"op\":\"newbox\"", pos)
+        local k = StringOps.index_of_from(json, "\"op\":\"newbox\"", pos)
         if k < 0 { break }
-        local kdst = JsonFragBox.index_of_from(json, "\"dst\":", k)
+        local kdst = StringOps.index_of_from(json, "\"dst\":", k)
         local dsts = StringHelpers.read_digits(json, kdst+6)
         if dsts != "" {
-          if JsonFragBox.index_of_from(json, "\"type\":\"ArrayBox\"", k) >= 0 { arr_recv.set(dsts, 1) }
-          if JsonFragBox.index_of_from(json, "\"type\":\"MapBox\"", k) >= 0 { map_recv.set(dsts, 1) }
+          if StringOps.index_of_from(json, "\"type\":\"ArrayBox\"", k) >= 0 { arr_recv.set(dsts, 1) }
+          if StringOps.index_of_from(json, "\"type\":\"MapBox\"", k) >= 0 { map_recv.set(dsts, 1) }
         }
         pos = k + 1
       }
       pos = 0
       loop(true){
-        local k = JsonFragBox.index_of_from(json, "\"op\":\"copy\"", pos)
+        local k = StringOps.index_of_from(json, "\"op\":\"copy\"", pos)
         if k < 0 { break }
-        local kdst = JsonFragBox.index_of_from(json, "\"dst\":", k)
-        local ksrc = JsonFragBox.index_of_from(json, "\"src\":", k)
+        local kdst = StringOps.index_of_from(json, "\"dst\":", k)
+        local ksrc = StringOps.index_of_from(json, "\"src\":", k)
         if kdst >= 0 && ksrc >= 0 {
           local dsts = StringHelpers.read_digits(json, kdst+6)
           local srcs = StringHelpers.read_digits(json, ksrc+6)
@@ -468,10 +469,10 @@ static box AotPrepCollectionsHotBox {
     {
       local pos = 0
       loop(true){
-        local k = JsonFragBox.index_of_from(out, "\"op\":\"copy\"", pos)
+        local k = StringOps.index_of_from(out, "\"op\":\"copy\"", pos)
         if k < 0 { break }
-        local kdst = JsonFragBox.index_of_from(out, "\"dst\":", k)
-        local ksrc = JsonFragBox.index_of_from(out, "\"src\":", k)
+        local kdst = StringOps.index_of_from(out, "\"dst\":", k)
+        local ksrc = StringOps.index_of_from(out, "\"src\":", k)
         if kdst >= 0 && ksrc >= 0 {
           local dsts = StringHelpers.read_digits(out, kdst+6)
           local srcs = StringHelpers.read_digits(out, ksrc+6)
@@ -511,7 +512,7 @@ static box AotPrepCollectionsHotBox {
     local pos2 = 0
     local seen_key_vid = new MapBox()
     loop(true){
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"boxcall\"", pos2)
+      local k = StringOps.index_of_from(out, "\"op\":\"boxcall\"", pos2)
       if k < 0 { break }
       // Determine current object span and parse fields locally
       local obj_start = -1; local obj_end = -1

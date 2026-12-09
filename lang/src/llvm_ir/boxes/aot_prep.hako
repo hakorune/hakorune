@@ -7,6 +7,7 @@
 
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.llvm.ir.aot_prep.helpers.common as AotPrepHelpers
 // Modular normalizers（opt‑in, default OFF）
 // Note: To minimize parser surface, provide identity stubs here.
@@ -109,7 +110,7 @@ static box AotPrepBox {
   _is_const_vid(json, vid) {
     if vid == "" { return false }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -125,7 +126,7 @@ static box AotPrepBox {
           if svid != "" { return AotPrepBox._is_const_vid(json, svid) }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }
@@ -135,7 +136,7 @@ static box AotPrepBox {
     if depth > 10 { return false }
     if AotPrepBox._is_const_vid(json, vid) { return true }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -175,7 +176,7 @@ static box AotPrepBox {
           }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }

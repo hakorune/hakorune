@@ -4,6 +4,7 @@
 //         rebind the resulting MIR JSON to the target box/method name + params.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.mir.schema as MirSchemaBox
 using selfhost.shared.mir.json_emit as MirJsonEmitBox
 using "hako.mir.builder.internal.lower_return_int" as LowerReturnIntBox
@@ -69,16 +70,16 @@ static box FuncBodyBasicLowerBox {
     local target = me._build_func_name(box_name, func_name, params_arr)
     if target == null { return null }
 
-    local name_idx = JsonFragBox.index_of_from(s, "\"name\":\"", 0)
+    local name_idx = StringOps.index_of_from(s, "\"name\":\"", 0)
     if name_idx < 0 { return null }
-    local name_end = JsonFragBox.index_of_from(s, "\"", name_idx + 8)
+    local name_end = StringOps.index_of_from(s, "\"", name_idx + 8)
     if name_end < 0 { return null }
     s = s.substring(0, name_idx) + "\"name\":\"" + target + "\"" + s.substring(name_end + 1, s.length())
 
     local params_json = me._build_params_json(params_arr)
-    local params_idx = JsonFragBox.index_of_from(s, "\"params\":", 0)
+    local params_idx = StringOps.index_of_from(s, "\"params\":", 0)
     if params_idx >= 0 {
-      local bracket_start = JsonFragBox.index_of_from(s, "[", params_idx)
+      local bracket_start = StringOps.index_of_from(s, "[", params_idx)
       if bracket_start >= 0 {
         local bracket_end = me._find_matching_bracket(s, bracket_start)
         if bracket_end >= bracket_start {
@@ -96,11 +97,11 @@ static box FuncBodyBasicLowerBox {
   method _coerce_function_fragment(mir_json) {
     if mir_json == null { return null }
     local s = "" + mir_json
-    local funcs_idx = JsonFragBox.index_of_from(s, "\"functions\":[", 0)
+    local funcs_idx = s.indexOf("\"functions\":[", 0)
     if funcs_idx < 0 { return s }
-    local arr_start = JsonFragBox.index_of_from(s, "[", funcs_idx)
+    local arr_start = s.indexOf("[", funcs_idx)
     if arr_start < 0 { return s }
-    local first_obj_start = JsonFragBox.index_of_from(s, "{", arr_start)
+    local first_obj_start = s.indexOf("{", arr_start)
     if first_obj_start < 0 { return s }
     local first_obj_end = me._seek_object_end(s, first_obj_start)
     if first_obj_end < 0 { return null }
@@ -129,11 +130,11 @@ static box FuncBodyBasicLowerBox {
   method _extract_first_function_fragment(module_json) {
     if module_json == null { return null }
     local s = "" + module_json
-    local funcs_idx = JsonFragBox.index_of_from(s, "\"functions\":[", 0)
+    local funcs_idx = s.indexOf("\"functions\":[", 0)
     if funcs_idx < 0 { return null }
-    local arr_start = JsonFragBox.index_of_from(s, "[", funcs_idx)
+    local arr_start = s.indexOf("[", funcs_idx)
     if arr_start < 0 { return null }
-    local first_obj_start = JsonFragBox.index_of_from(s, "{", arr_start)
+    local first_obj_start = s.indexOf("{", arr_start)
     if first_obj_start < 0 { return null }
     local first_obj_end = me._seek_object_end(s, first_obj_start)
     if first_obj_end < 0 { return null }
@@ -205,20 +206,20 @@ static box FuncBodyBasicLowerBox {
     local search = 0
     local scan_done = 0
     loop(scan_done == 0) {
-      local loc_idx = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", search)
+      local loc_idx = s.indexOf("\"type\":\"Local\"", search)
       if loc_idx < 0 {
         scan_done = 1
       } else {
         local next_search = loc_idx + 1
-        local name_idx = JsonFragBox.index_of_from(s, "\"name\":", loc_idx)
+        local name_idx = s.indexOf("\"name\":", loc_idx)
         if name_idx >= 0 {
           local name = JsonFragBox.read_string_after(s, name_idx + 7)
           if name != null && name != "" {
-            local expr_idx = JsonFragBox.index_of_from(s, "\"expr\":{", loc_idx)
+            local expr_idx = s.indexOf("\"expr\":{", loc_idx)
             if expr_idx >= 0 {
-              local type_idx = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", expr_idx)
+              local type_idx = s.indexOf("\"type\":\"Int\"", expr_idx)
               if type_idx >= 0 {
-                local val_idx = JsonFragBox.index_of_from(s, "\"value\":", type_idx)
+                local val_idx = s.indexOf("\"value\":", type_idx)
                 if val_idx >= 0 {
                   local val = JsonFragBox.read_int_after(s, val_idx + 8)
                   if val != null {
@@ -240,11 +241,11 @@ static box FuncBodyBasicLowerBox {
       if pair_pos >= pairs.length() {
         pair_done = 1
       } else {
-        local eq = JsonFragBox.index_of_from(pairs, "=", pair_pos)
+        local eq = StringOps.index_of_from(pairs, "=", pair_pos)
         if eq < 0 {
           pair_done = 1
         } else {
-          local semi = JsonFragBox.index_of_from(pairs, ";", eq + 1)
+          local semi = StringOps.index_of_from(pairs, ";", eq + 1)
           if semi < 0 {
             pair_done = 1
           } else {
@@ -266,7 +267,7 @@ static box FuncBodyBasicLowerBox {
     local cursor = 0
     local done = 0
     loop(done == 0) {
-      local idx = JsonFragBox.index_of_from(s, pattern, cursor)
+      local idx = s.indexOf(pattern, cursor)
       if idx < 0 {
         done = 1
       } else {
@@ -284,10 +285,10 @@ static box FuncBodyBasicLowerBox {
     local local_val = me._text_or_empty(me._extract_first_local_value(body_json))
     if local_val == "" { return "" }
 
-    local if_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"If\"", 0)
+    local if_idx = StringOps.index_of_from(body_json, "\"type\":\"If\"", 0)
     if if_idx < 0 { return "" }
 
-    local cond_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Compare\"", if_idx)
+    local cond_idx = StringOps.index_of_from(body_json, "\"type\":\"Compare\"", if_idx)
     if cond_idx < 0 { return "" }
     local op = me._text_or_empty(me._extract_compare_op(body_json, cond_idx))
     if op == "" { return "" }
@@ -322,9 +323,9 @@ static box FuncBodyBasicLowerBox {
   }
 
   method _extract_first_local_name(body_json) {
-    local idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Local\"", 0)
+    local idx = StringOps.index_of_from(body_json, "\"type\":\"Local\"", 0)
     if idx < 0 { return null }
-    local name_idx = JsonFragBox.index_of_from(body_json, "\"name\":", idx)
+    local name_idx = StringOps.index_of_from(body_json, "\"name\":", idx)
     if name_idx < 0 { return null }
     local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
     if name == null || name == "" { return null }
@@ -332,13 +333,13 @@ static box FuncBodyBasicLowerBox {
   }
 
   method _extract_first_local_value(body_json) {
-    local idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Local\"", 0)
+    local idx = StringOps.index_of_from(body_json, "\"type\":\"Local\"", 0)
     if idx < 0 { return null }
-    local expr_idx = JsonFragBox.index_of_from(body_json, "\"expr\":{", idx)
+    local expr_idx = StringOps.index_of_from(body_json, "\"expr\":{", idx)
     if expr_idx < 0 { return null }
-    local type_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
+    local type_idx = StringOps.index_of_from(body_json, "\"type\":\"Int\"", expr_idx)
     if type_idx < 0 { return null }
-    local val_idx = JsonFragBox.index_of_from(body_json, "\"value\":", type_idx)
+    local val_idx = StringOps.index_of_from(body_json, "\"value\":", type_idx)
     if val_idx < 0 { return null }
     local val = JsonFragBox.read_int_after(body_json, val_idx + 8)
     if val == null { return null }
@@ -346,7 +347,7 @@ static box FuncBodyBasicLowerBox {
   }
 
   method _extract_compare_op(body_json, cond_idx) {
-    local op_idx = JsonFragBox.index_of_from(body_json, "\"op\":", cond_idx)
+    local op_idx = StringOps.index_of_from(body_json, "\"op\":", cond_idx)
     if op_idx < 0 { return null }
     local op = JsonFragBox.read_string_after(body_json, op_idx + 5)
     if op == null { return null }
@@ -355,31 +356,31 @@ static box FuncBodyBasicLowerBox {
   }
 
   method _extract_operand_kind(body_json, key, cond_idx) {
-    local idx = JsonFragBox.index_of_from(body_json, key, cond_idx)
+    local idx = StringOps.index_of_from(body_json, key, cond_idx)
     if idx < 0 { return null }
-    local type_var = JsonFragBox.index_of_from(body_json, "\"type\":\"Var\"", idx)
-    local type_int = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", idx)
+    local type_var = StringOps.index_of_from(body_json, "\"type\":\"Var\"", idx)
+    local type_int = StringOps.index_of_from(body_json, "\"type\":\"Int\"", idx)
     if type_var >= 0 && (type_int < 0 || type_var < type_int) { return "var" }
     if type_int >= 0 { return "int" }
     return null
   }
 
   method _extract_operand_name(body_json, key, cond_idx) {
-    local idx = JsonFragBox.index_of_from(body_json, key, cond_idx)
+    local idx = StringOps.index_of_from(body_json, key, cond_idx)
     if idx < 0 { return null }
-    local type_var = JsonFragBox.index_of_from(body_json, "\"type\":\"Var\"", idx)
+    local type_var = StringOps.index_of_from(body_json, "\"type\":\"Var\"", idx)
     if type_var < 0 { return null }
-    local name_idx = JsonFragBox.index_of_from(body_json, "\"name\":", type_var)
+    local name_idx = StringOps.index_of_from(body_json, "\"name\":", type_var)
     if name_idx < 0 { return null }
     return JsonFragBox.read_string_after(body_json, name_idx + 7)
   }
 
   method _extract_operand_value(body_json, key, cond_idx) {
-    local idx = JsonFragBox.index_of_from(body_json, key, cond_idx)
+    local idx = StringOps.index_of_from(body_json, key, cond_idx)
     if idx < 0 { return null }
-    local type_int = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", idx)
+    local type_int = StringOps.index_of_from(body_json, "\"type\":\"Int\"", idx)
     if type_int < 0 { return null }
-    local val_idx = JsonFragBox.index_of_from(body_json, "\"value\":", type_int)
+    local val_idx = StringOps.index_of_from(body_json, "\"value\":", type_int)
     if val_idx < 0 { return null }
     local value = JsonFragBox.read_int_after(body_json, val_idx + 8)
     if value == null { return null }
@@ -387,26 +388,26 @@ static box FuncBodyBasicLowerBox {
   }
 
   method _find_then_return_idx(body_json, if_idx) {
-    local then_idx = JsonFragBox.index_of_from(body_json, "\"then\":", if_idx)
+    local then_idx = StringOps.index_of_from(body_json, "\"then\":", if_idx)
     if then_idx < 0 { return -1 }
-    local ret_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Return\"", then_idx)
+    local ret_idx = StringOps.index_of_from(body_json, "\"type\":\"Return\"", then_idx)
     if ret_idx < 0 { return -1 }
     return ret_idx
   }
 
   method _find_tail_return_idx(body_json, if_idx) {
-    local ret_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Return\"", if_idx + 1)
+    local ret_idx = StringOps.index_of_from(body_json, "\"type\":\"Return\"", if_idx + 1)
     if ret_idx < 0 { return -1 }
-    local ret_next = JsonFragBox.index_of_from(body_json, "\"type\":\"Return\"", ret_idx + 1)
+    local ret_next = StringOps.index_of_from(body_json, "\"type\":\"Return\"", ret_idx + 1)
     if ret_next >= 0 { ret_idx = ret_next }
     return ret_idx
   }
 
   method _coerce_return_expr_value(body_json, ret_idx, local_name, local_val) {
-    local var_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Var\"", ret_idx)
-    local int_idx = JsonFragBox.index_of_from(body_json, "\"type\":\"Int\"", ret_idx)
+    local var_idx = StringOps.index_of_from(body_json, "\"type\":\"Var\"", ret_idx)
+    local int_idx = StringOps.index_of_from(body_json, "\"type\":\"Int\"", ret_idx)
     if var_idx >= 0 && (int_idx < 0 || var_idx < int_idx) {
-      local name_idx = JsonFragBox.index_of_from(body_json, "\"name\":", var_idx)
+      local name_idx = StringOps.index_of_from(body_json, "\"name\":", var_idx)
       if name_idx < 0 { return null }
       local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
       if name == null { return null }
@@ -414,7 +415,7 @@ static box FuncBodyBasicLowerBox {
       return null
     }
     if int_idx >= 0 {
-      local val_idx = JsonFragBox.index_of_from(body_json, "\"value\":", int_idx)
+      local val_idx = StringOps.index_of_from(body_json, "\"value\":", int_idx)
       if val_idx < 0 { return null }
       local val = JsonFragBox.read_int_after(body_json, val_idx + 8)
       if val == null { return null }
@@ -454,23 +455,23 @@ static box FuncBodyBasicLowerBox {
     local s = "" + body_json
 
     // Expect Return(Method(...)) at top level
-    local ret_idx = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local ret_idx = s.indexOf("\"type\":\"Return\"", 0)
     if ret_idx < 0 { return null }
-    local m_idx = JsonFragBox.index_of_from(s, "\"type\":\"Method\"", ret_idx)
+    local m_idx = s.indexOf("\"type\":\"Method\"", ret_idx)
     if m_idx < 0 { return null }
 
     // method name
-    local name_idx = JsonFragBox.index_of_from(s, "\"method\":", m_idx)
+    local name_idx = s.indexOf("\"method\":", m_idx)
     if name_idx < 0 { return null }
     local mname = JsonFragBox.read_string_after(s, name_idx + 9)
     if mname == null { return null }
 
     // receiver: Var only
-    local recv_idx = JsonFragBox.index_of_from(s, "\"recv\":{", m_idx)
+    local recv_idx = s.indexOf("\"recv\":{", m_idx)
     if recv_idx < 0 { return null }
-    local rvar_idx = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", recv_idx)
+    local rvar_idx = s.indexOf("\"type\":\"Var\"", recv_idx)
     if rvar_idx < 0 { return null }
-    local rname_idx = JsonFragBox.index_of_from(s, "\"name\":", rvar_idx)
+    local rname_idx = s.indexOf("\"name\":", rvar_idx)
     if rname_idx < 0 { return null }
     local recv_name = JsonFragBox.read_string_after(s, rname_idx + 7)
     if recv_name == null { return null }
@@ -483,14 +484,14 @@ static box FuncBodyBasicLowerBox {
     local insts = ""
     local arg_ids = ""
     local next_reg = ParamListBox.count(params_arr) + 1
-    local args_idx = JsonFragBox.index_of_from(s, "\"args\":[", m_idx)
+    local args_idx = s.indexOf("\"args\":[", m_idx)
     if args_idx >= 0 {
       // Supported methods here are 0/1-arg shapes, so avoid a generic list scan.
-      local t_idx = JsonFragBox.index_of_from(s, "\"type\":\"", args_idx + 8)
+      local t_idx = s.indexOf("\"type\":\"", args_idx + 8)
       if t_idx >= 0 && t_idx <= m_idx + 256 {
         local atype = JsonFragBox.read_string_after(s, t_idx + 7)
         if atype == "Int" {
-          local v_idx = JsonFragBox.index_of_from(s, "\"value\":", t_idx)
+          local v_idx = s.indexOf("\"value\":", t_idx)
           if v_idx < 0 { return null }
           local v = JsonFragBox.read_int_after(s, v_idx + 8)
           if v == null { return null }
@@ -498,7 +499,7 @@ static box FuncBodyBasicLowerBox {
           arg_ids = arg_ids + ("" + next_reg)
           next_reg = next_reg + 1
         } else if atype == "Var" {
-          local n_idx = JsonFragBox.index_of_from(s, "\"name\":", t_idx)
+          local n_idx = s.indexOf("\"name\":", t_idx)
           if n_idx < 0 { return null }
           local aname = JsonFragBox.read_string_after(s, n_idx + 7)
           if aname == null { return null }
@@ -555,7 +556,7 @@ static box FuncBodyBasicLowerBox {
     local body_str = "" + body_json
 
     // 1) LoopForm の Loop を持つ Program(JSON) であることを軽く確認
-    if JsonFragBox.index_of_from(body_str, "\"type\":\"Loop\"", 0) < 0 { return null }
+    if body_str.indexOf("\"type\":\"Loop\"", 0) < 0 { return null }
 
     // 2) まず sum_bc 用の lower を試す（break/continue付き）
     { local out = LowerLoopSumBcBox.try_lower(body_str)

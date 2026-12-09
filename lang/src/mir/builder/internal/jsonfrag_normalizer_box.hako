@@ -45,7 +45,7 @@ static box JsonFragNormalizerBox {
       loop_guard = loop_guard + 1
       if loop_guard > 4096 { break }
       // seek next object '{'
-      local ob = JsonFragBox.index_of_from(s, me._lb(), i)
+      local ob = s.indexOf(me._lb(), i)
       if ob < 0 { break }
       local ob_end = JsonCursorBox.seek_obj_end(s, ob)
       if ob_end < 0 { break }

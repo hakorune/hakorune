@@ -7,6 +7,7 @@
 // Emits a minimal SSA loop skeleton with header phi.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.loop_scan" as LoopScanBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
@@ -14,7 +15,7 @@ using "hako.mir.builder.internal.program_json_shape" as ProgramJsonShapeBox
 
 static box LowerLoopLocalReturnVarBox {
   _find_key_in_range(s, key_pat, from_pos, end_pos) {
-    local k = JsonFragBox.index_of_from(s, key_pat, from_pos)
+    local k = StringOps.index_of_from(s, key_pat, from_pos)
     if k < 0 || k >= end_pos { return -1 }
     return k
   }
@@ -22,7 +23,7 @@ static box LowerLoopLocalReturnVarBox {
   _read_string_field_in_range(s, key_pat, from_pos, end_pos) {
     local k = me._find_key_in_range(s, key_pat, from_pos, end_pos)
     if k < 0 { return null }
-    local k_colon = JsonFragBox.index_of_from(s, ":", k)
+    local k_colon = StringOps.index_of_from(s, ":", k)
     if k_colon < 0 || k_colon >= end_pos { return null }
     return ProgramJsonShapeBox.read_json_string_after(s, k_colon + 1, end_pos)
   }
@@ -30,7 +31,7 @@ static box LowerLoopLocalReturnVarBox {
   _read_int_field_in_range(s, key_pat, from_pos, end_pos) {
     local k = me._find_key_in_range(s, key_pat, from_pos, end_pos)
     if k < 0 { return null }
-    local k_colon = JsonFragBox.index_of_from(s, ":", k)
+    local k_colon = StringOps.index_of_from(s, ":", k)
     if k_colon < 0 || k_colon >= end_pos { return null }
     return JsonFragBox.read_int_after(s, k_colon + 1)
   }
@@ -38,7 +39,7 @@ static box LowerLoopLocalReturnVarBox {
   _find_object_after_key(s, key_pat, from_pos, end_pos) {
     local k = me._find_key_in_range(s, key_pat, from_pos, end_pos)
     if k < 0 { return -1 }
-    local k_obj = JsonFragBox.index_of_from(s, "{", k)
+    local k_obj = StringOps.index_of_from(s, "{", k)
     if k_obj < 0 || k_obj >= end_pos { return -1 }
     return k_obj
   }
@@ -70,7 +71,7 @@ static box LowerLoopLocalReturnVarBox {
   _read_step_int(s, k_loop, k_ret, varname) {
     local k_body_key = me._find_key_in_range(s, "\"body\"", k_loop, k_ret)
     if k_body_key < 0 { return null }
-    local k_body_lb = JsonFragBox.index_of_from(s, "[", k_body_key)
+    local k_body_lb = StringOps.index_of_from(s, "[", k_body_key)
     if k_body_lb < 0 || k_body_lb >= k_ret { return null }
     local k_body_rb = JsonFragBox._seek_array_end(s, k_body_lb)
     if k_body_rb < 0 || k_body_rb >= k_ret { return null }
@@ -78,9 +79,9 @@ static box LowerLoopLocalReturnVarBox {
     local assign_name = me._read_string_field_in_range(s, "\"name\"", k_body_lb, k_body_rb)
     if assign_name == null || assign_name != varname { return null }
 
-    local k_bin = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_body_lb)
+    local k_bin = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_body_lb)
     if k_bin < 0 || k_bin >= k_body_rb {
-      k_bin = JsonFragBox.index_of_from(s, "\"type\":\"BinaryOp\"", k_body_lb)
+      k_bin = StringOps.index_of_from(s, "\"type\":\"BinaryOp\"", k_body_lb)
       if k_bin < 0 || k_bin >= k_body_rb { return null }
     }
 
@@ -106,7 +107,7 @@ static box LowerLoopLocalReturnVarBox {
     if program_json == null { return null }
     local s = me._coerce_text_compat(program_json)
 
-    local k_loop_type = JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0)
+    local k_loop_type = s.indexOf("\"type\":\"Loop\"", 0)
     if k_loop_type < 0 { return null }
     local k_loop = ProgramJsonShapeBox.loop_object_start_before_type(s, k_loop_type)
     if k_loop < 0 { return null }
@@ -127,17 +128,17 @@ static box LowerLoopLocalReturnVarBox {
     local limit_v = me._read_compare_limit(s, k_cmp, k_loop, varname)
     if limit_v == null { return null }
 
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", k_loop)
+    local k_ret = s.indexOf("\"type\":\"Return\"", k_loop)
     if k_ret < 0 { return null }
     local k_ret_expr = ProgramJsonShapeBox.return_expr_start_before_type(s, k_ret)
     if k_ret_expr < 0 { return null }
-    local k_ret_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_ret_expr)
+    local k_ret_var = s.indexOf("\"type\":\"Var\"", k_ret_expr)
     if k_ret_var < 0 { return null }
     if k_ret_var > k_ret { return null }
-    local k_ret_name = JsonFragBox.index_of_from(s, "\"name\"", k_ret_expr)
+    local k_ret_name = s.indexOf("\"name\"", k_ret_expr)
     if k_ret_name < 0 { return null }
     if k_ret_name > k_ret { return null }
-    local k_ret_name_colon = JsonFragBox.index_of_from(s, ":", k_ret_name)
+    local k_ret_name_colon = s.indexOf(":", k_ret_name)
     if k_ret_name_colon < 0 { return null }
     local ret_name = ProgramJsonShapeBox.read_json_string_after(s, k_ret_name_colon + 1, s.length())
     if ret_name == null || ret_name != varname { return null }

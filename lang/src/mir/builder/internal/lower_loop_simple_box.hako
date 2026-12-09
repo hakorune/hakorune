@@ -25,10 +25,10 @@ static box LowerLoopSimpleBox {
 
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_loop = JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0)
+    local k_loop = s.indexOf("\"type\":\"Loop\"", 0)
     if k_loop < 0 { return null }
 
-    local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_loop)
+    local k_cmp = s.indexOf("\"type\":\"Compare\"", k_loop)
     if k_cmp < 0 { return null }
 
     local varname = LoopScanBox.find_loop_var_name(s, k_cmp)
@@ -37,22 +37,22 @@ static box LowerLoopSimpleBox {
     // Stable contract: only lhs=Var(varname), rhs=Int, op="<"
     local lhs_pat = "\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}"
     local rhs_pat = "\"rhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}"
-    local lhs_idx = JsonFragBox.index_of_from(s, lhs_pat, k_cmp)
+    local lhs_idx = s.indexOf(lhs_pat, k_cmp)
     if lhs_idx < 0 { return null }
-    local rhs_idx = JsonFragBox.index_of_from(s, rhs_pat, k_cmp)
+    local rhs_idx = s.indexOf(rhs_pat, k_cmp)
     if rhs_idx >= 0 { return null }
 
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_cmp)
+    local k_op = s.indexOf("\"op\":", k_cmp)
     if k_op < 0 { return null }
     local op = JsonFragBox.read_string_after(s, k_op + 5)
     if op == null { return null }
     if op != "<" { return null }
 
-    local k_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{", k_cmp)
+    local k_rhs = s.indexOf("\"rhs\":{", k_cmp)
     if k_rhs < 0 { return null }
-    local k_ti = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_rhs)
+    local k_ti = s.indexOf("\"type\":\"Int\"", k_rhs)
     if k_ti < 0 { return null }
-    local k_v = JsonFragBox.index_of_from(s, "\"value\":", k_ti)
+    local k_v = s.indexOf("\"value\":", k_ti)
     if k_v < 0 { return null }
     local limit = JsonFragBox.read_int_after(s, k_v + 8)
     if limit == null { return null }

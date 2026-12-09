@@ -5,11 +5,11 @@ using selfhost.shared.json.utils.json_frag as JsonFragBox
 static box LowerReturnFloatBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
-    local k_float = JsonFragBox.index_of_from(s, "\"type\":\"Float\"", k_ret)
+    local k_float = s.indexOf("\"type\":\"Float\"", k_ret)
     if k_float < 0 { return null }
-    local k_val = JsonFragBox.index_of_from(s, "\"value\":", k_float)
+    local k_val = s.indexOf("\"value\":", k_float)
     if k_val < 0 { return null }
     local fstr = JsonFragBox.read_float_after(s, k_val+8)
     if fstr == null { return null }

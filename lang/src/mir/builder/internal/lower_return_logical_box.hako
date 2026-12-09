@@ -11,12 +11,12 @@ static box LowerReturnLogicalBox {
 
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
-    local k_log = JsonFragBox.index_of_from(s, "\"type\":\"Logical\"", k_ret)
+    local k_log = s.indexOf("\"type\":\"Logical\"", k_ret)
     if k_log < 0 { return null }
     // op: && or ||
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_log)
+    local k_op = s.indexOf("\"op\":", k_log)
     if k_op < 0 { return null }
     local op = JsonFragBox.read_string_after(s, k_op + 5)
     if op == null { return null }
@@ -27,17 +27,17 @@ static box LowerReturnLogicalBox {
     local lhs_true = ""
     local lhs_name = ""
     {
-      local klhs_b = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Bool\"", k_log)
+      local klhs_b = s.indexOf("\"lhs\":{\"type\":\"Bool\"", k_log)
       if klhs_b >= 0 {
-        local kv1 = JsonFragBox.index_of_from(s, "\"value\":", klhs_b)
+        local kv1 = s.indexOf("\"value\":", klhs_b)
         if kv1 >= 0 {
           local lhs_bool = JsonFragBox.read_bool_after(s, kv1 + 8)
           if lhs_bool != null { lhs_true = "" + lhs_bool }
         }
       } else {
-        local klhs_v = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", k_log)
+        local klhs_v = s.indexOf("\"lhs\":{\"type\":\"Var\"", k_log)
         if klhs_v >= 0 {
-          local kn = JsonFragBox.index_of_from(s, "\"name\":", klhs_v)
+          local kn = s.indexOf("\"name\":", klhs_v)
           if kn < 0 { if debug_on { print("[logical/miss:lhs_name extraction]") } return null }
           local lhs_name_read = JsonFragBox.read_string_after(s, kn + 7)
           if lhs_name_read != null {
@@ -56,17 +56,17 @@ static box LowerReturnLogicalBox {
     local rhs_true = ""
     local rhs_name = ""
     {
-      local krhs_b = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Bool\"", k_log)
+      local krhs_b = s.indexOf("\"rhs\":{\"type\":\"Bool\"", k_log)
       if krhs_b >= 0 {
-        local kv2 = JsonFragBox.index_of_from(s, "\"value\":", krhs_b)
+        local kv2 = s.indexOf("\"value\":", krhs_b)
         if kv2 >= 0 {
           local rhs_bool = JsonFragBox.read_bool_after(s, kv2 + 8)
           if rhs_bool != null { rhs_true = "" + rhs_bool }
         }
       } else {
-        local krhs_v = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_log)
+        local krhs_v = s.indexOf("\"rhs\":{\"type\":\"Var\"", k_log)
         if krhs_v >= 0 {
-          local kn2 = JsonFragBox.index_of_from(s, "\"name\":", krhs_v)
+          local kn2 = s.indexOf("\"name\":", krhs_v)
           if kn2 < 0 { if debug_on { print("[logical/miss:rhs_name extraction]") } return null }
           local rhs_name_read = JsonFragBox.read_string_after(s, kn2 + 7)
           if rhs_name_read != null {

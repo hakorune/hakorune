@@ -10,25 +10,26 @@
 //   bb3: phi(then_v, else_v), ret phi
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 
 static box LowerIfMergeLocalReturnVarBox {
   _branch_update_int(s, lb, rb, local_name) {
-    local k_type = JsonFragBox.index_of_from(s, "\"type\":\"", lb)
+    local k_type = StringOps.index_of_from(s, "\"type\":\"", lb)
     if k_type < 0 || k_type >= rb { return null }
     local stmt_type = JsonFragBox.read_string_after(s, k_type + 7)
     if stmt_type == null { return null }
     if !(stmt_type == "Local" || stmt_type == "Assignment") { return null }
 
-    local k_name = JsonFragBox.index_of_from(s, "\"name\":", k_type)
+    local k_name = StringOps.index_of_from(s, "\"name\":", k_type)
     if k_name < 0 || k_name >= rb { return null }
     local name = JsonFragBox.read_string_after(s, k_name + 5)
     if name == null || name != local_name { return null }
 
-    local k_int = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_type)
+    local k_int = StringOps.index_of_from(s, "\"type\":\"Int\"", k_type)
     if k_int < 0 || k_int >= rb { return null }
-    local k_val = JsonFragBox.index_of_from(s, "\"value\":", k_int)
+    local k_val = StringOps.index_of_from(s, "\"value\":", k_int)
     if k_val < 0 || k_val >= rb { return null }
     return JsonFragBox.read_int_after(s, k_val + 8)
   }
@@ -36,43 +37,43 @@ static box LowerIfMergeLocalReturnVarBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
 
-    local k_local = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", 0)
+    local k_local = s.indexOf("\"type\":\"Local\"", 0)
     if k_local < 0 { return null }
-    local k_if = JsonFragBox.index_of_from(s, "\"type\":\"If\"", k_local + 1)
+    local k_if = s.indexOf("\"type\":\"If\"", k_local + 1)
     if k_if < 0 { return null }
 
-    local k_local_name = JsonFragBox.index_of_from(s, "\"name\":", k_local)
+    local k_local_name = s.indexOf("\"name\":", k_local)
     if k_local_name < 0 || k_local_name >= k_if { return null }
     local local_name = JsonFragBox.read_string_after(s, k_local_name + 5)
     if local_name == null || local_name == "" { return null }
 
-    local k_local_int = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_local)
+    local k_local_int = s.indexOf("\"type\":\"Int\"", k_local)
     if k_local_int < 0 || k_local_int >= k_if { return null }
-    local k_local_val = JsonFragBox.index_of_from(s, "\"value\":", k_local_int)
+    local k_local_val = s.indexOf("\"value\":", k_local_int)
     if k_local_val < 0 || k_local_val >= k_if { return null }
     local init_v = JsonFragBox.read_int_after(s, k_local_val + 8)
     if init_v == null { return null }
 
-    local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_if)
+    local k_cmp = s.indexOf("\"type\":\"Compare\"", k_if)
     if k_cmp < 0 { return null }
-    local k_then_key = JsonFragBox.index_of_from(s, "\"then\":", k_if)
+    local k_then_key = s.indexOf("\"then\":", k_if)
     if k_then_key < 0 { return null }
     if k_cmp >= k_then_key { return null }
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_cmp)
+    local k_op = s.indexOf("\"op\":", k_cmp)
     if k_op < 0 || k_op >= k_then_key { return null }
     local op = JsonFragBox.read_string_after(s, k_op + 5)
     if op == null || op != "==" { return null }
 
-    local k_lhs = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", k_cmp)
+    local k_lhs = s.indexOf("\"lhs\":{\"type\":\"Var\"", k_cmp)
     if k_lhs < 0 || k_lhs >= k_then_key { return null }
-    local k_lhs_name = JsonFragBox.index_of_from(s, "\"name\":", k_lhs)
+    local k_lhs_name = s.indexOf("\"name\":", k_lhs)
     if k_lhs_name < 0 || k_lhs_name >= k_then_key { return null }
     local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 5)
     if lhs_name == null || lhs_name != local_name { return null }
 
-    local k_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_cmp)
+    local k_rhs = s.indexOf("\"rhs\":{\"type\":\"Int\"", k_cmp)
     if k_rhs < 0 || k_rhs >= k_then_key { return null }
-    local k_rhs_val = JsonFragBox.index_of_from(s, "\"value\":", k_rhs)
+    local k_rhs_val = s.indexOf("\"value\":", k_rhs)
     if k_rhs_val < 0 || k_rhs_val >= k_then_key { return null }
     local cond_rhs = JsonFragBox.read_int_after(s, k_rhs_val + 8)
     if cond_rhs == null { return null }
@@ -106,15 +107,11 @@ static box LowerIfMergeLocalReturnVarBox {
     )
     if else_v == null { return null }
 
-    local k_ret = JsonFragBox.index_of_from(
-      s,
-      "\"type\":\"Return\"",
-      else_rb
-    )
+    local k_ret = s.indexOf("\"type\":\"Return\"", else_rb)
     if k_ret < 0 { return null }
-    local k_ret_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_ret)
+    local k_ret_var = s.indexOf("\"type\":\"Var\"", k_ret)
     if k_ret_var < 0 { return null }
-    local k_ret_name = JsonFragBox.index_of_from(s, "\"name\":", k_ret_var)
+    local k_ret_name = s.indexOf("\"name\":", k_ret_var)
     if k_ret_name < 0 { return null }
     local ret_name = JsonFragBox.read_string_after(s, k_ret_name + 5)
     if ret_name == null || ret_name != local_name { return null }

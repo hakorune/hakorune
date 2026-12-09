@@ -2,6 +2,7 @@
 
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 using "hako.mir.builder.internal.loop_scan" as LoopScanBox
 
@@ -16,9 +17,9 @@ static box LowerLoopCountParamBox {
     local s = me._coerce_text_compat(program_json)
     // Discover loop variable name from Compare first
     // We'll accept either lhs Var(name) or rhs Var(name)
-    local k_loop = JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0)
+    local k_loop = s.indexOf("\"type\":\"Loop\"", 0)
     if k_loop < 0 { return "" }
-    local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_loop)
+    local k_cmp = s.indexOf("\"type\":\"Compare\"", k_loop)
     if k_cmp < 0 { return "" }
     local varname = "" + me._loop_var_name_text(s, k_cmp)
     if varname == "" { return "" }
@@ -28,13 +29,13 @@ static box LowerLoopCountParamBox {
     if start_text == "" { return "" }
     // Loop Compare normalize: accept < / <= / > / >= with Var(varname) on either side
     // op: accept '<'/'<=' with i on lhs; '>'/'>=' with i on lhs (descending); swapped '>'/'>=' with i on rhs (ascending)
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_cmp); if k_op < 0 { return "" }
+    local k_op = s.indexOf("\"op\":", k_cmp); if k_op < 0 { return "" }
     local op = "" + me._read_string_after_text(s, k_op + 5)
     if op == "" { return "" }
     local has_lhs_i = 0
-    if JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0 { has_lhs_i = 1 }
+    if s.indexOf("\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0 { has_lhs_i = 1 }
     local has_rhs_i = 0
-    if JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0 { has_rhs_i = 1 }
+    if s.indexOf("\"rhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0 { has_rhs_i = 1 }
     if has_lhs_i != 1 {
       if has_rhs_i != 1 { return "" }
     }
@@ -62,19 +63,19 @@ static box LowerLoopCountParamBox {
 
   _cmp_limit_lhs_text(s, k_cmp, k_cmp_end, op) {
     // rhs Int/Var -> resolve limit.
-    local k_rhs_int = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_cmp)
+    local k_rhs_int = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_cmp)
     if k_rhs_int >= 0 {
       if k_rhs_int >= k_cmp_end { return "" }
-      local kv = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_int)
+      local kv = StringOps.index_of_from(s, "\"value\":", k_rhs_int)
       if kv < 0 { return "" }
       if kv >= k_cmp_end { return "" }
       local limit = "" + me._read_int_after_text(s, kv + 8)
       if limit == "" { return "" }
       return me._normalize_cmp_limit_text(op, 0, limit)
     }
-    local k_rhs_var = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_cmp); if k_rhs_var < 0 { return "" }
+    local k_rhs_var = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_cmp); if k_rhs_var < 0 { return "" }
     if k_rhs_var >= k_cmp_end { return "" }
-    local kn = JsonFragBox.index_of_from(s, "\"name\":\"", k_rhs_var); if kn < 0 { return "" }
+    local kn = StringOps.index_of_from(s, "\"name\":\"", k_rhs_var); if kn < 0 { return "" }
     if kn >= k_cmp_end { return "" }
     local lname = "" + me._read_string_after_text(s, kn + 7); if lname == "" { return "" }
     local limit2 = "" + me._local_int_text_before(s, lname, k_cmp)
@@ -90,19 +91,19 @@ static box LowerLoopCountParamBox {
     if op == "<=" { op_ok = 1 }
     if op == "!=" { op_ok = 1 }
     if op_ok != 1 { return "" }
-    local k_lhs_int = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", k_cmp)
+    local k_lhs_int = StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", k_cmp)
     if k_lhs_int >= 0 {
       if k_lhs_int >= k_cmp_end { return "" }
-      local kv = JsonFragBox.index_of_from(s, "\"value\":", k_lhs_int)
+      local kv = StringOps.index_of_from(s, "\"value\":", k_lhs_int)
       if kv < 0 { return "" }
       if kv >= k_cmp_end { return "" }
       local limit = "" + me._read_int_after_text(s, kv + 8)
       if limit == "" { return "" }
       return me._normalize_cmp_limit_text(op, 1, limit)
     }
-    local k_lhs_var = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", k_cmp); if k_lhs_var < 0 { return "" }
+    local k_lhs_var = StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", k_cmp); if k_lhs_var < 0 { return "" }
     if k_lhs_var >= k_cmp_end { return "" }
-    local kn = JsonFragBox.index_of_from(s, "\"name\":\"", k_lhs_var); if kn < 0 { return "" }
+    local kn = StringOps.index_of_from(s, "\"name\":\"", k_lhs_var); if kn < 0 { return "" }
     if kn >= k_cmp_end { return "" }
     local lname = "" + me._read_string_after_text(s, kn + 7); if lname == "" { return "" }
     local limit2 = "" + me._local_int_text_before(s, lname, k_cmp)
@@ -145,20 +146,20 @@ static box LowerLoopCountParamBox {
 
   _loop_increment_binary_pos(s, k_loop, varname) {
     // Body increment: Local i = Binary(op '+' or '-', Var i, (Int step | Var stepName))
-    local k_body_i = JsonFragBox.index_of_from(s, "\"name\":\"" + varname + "\"", k_loop)
+    local k_body_i = StringOps.index_of_from(s, "\"name\":\"" + varname + "\"", k_loop)
     if k_body_i < 0 { return -1 }
-    local k_bop = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_body_i)
+    local k_bop = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_body_i)
     if k_bop < 0 { return -1 }
-    if JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_bop) < 0 { return -1 }
+    if StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_bop) < 0 { return -1 }
     return k_bop
   }
 
   _body_increment_op_text(s, k_bop, k_bop_end) {
-    local plus_pos = JsonFragBox.index_of_from(s, "\"op\":\"+\"", k_bop)
+    local plus_pos = StringOps.index_of_from(s, "\"op\":\"+\"", k_bop)
     if plus_pos >= 0 {
       if plus_pos < k_bop_end { return "+" }
     }
-    local minus_pos = JsonFragBox.index_of_from(s, "\"op\":\"-\"", k_bop)
+    local minus_pos = StringOps.index_of_from(s, "\"op\":\"-\"", k_bop)
     if minus_pos >= 0 {
       if minus_pos < k_bop_end { return "-" }
     }
@@ -166,20 +167,20 @@ static box LowerLoopCountParamBox {
   }
 
   _step_text(s, k_bop, k_bop_end, bop_minus) {
-    local k_rhs_int_b = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_bop)
+    local k_rhs_int_b = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_bop)
     if k_rhs_int_b >= 0 {
       if k_rhs_int_b >= k_bop_end { return "" }
-      local kvs = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_int_b)
+      local kvs = StringOps.index_of_from(s, "\"value\":", k_rhs_int_b)
       if kvs < 0 { return "" }
       if kvs >= k_bop_end { return "" }
       local step = "" + me._read_int_after_text(s, kvs + 8)
       if step == "" { return "" }
       return me._normalize_step_text(step, bop_minus)
     }
-    local k_rhs_var_b = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_bop)
+    local k_rhs_var_b = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_bop)
     if k_rhs_var_b < 0 { return "" }
     if k_rhs_var_b >= k_bop_end { return "" }
-    local kns = JsonFragBox.index_of_from(s, "\"name\":\"", k_rhs_var_b); if kns < 0 { return "" }
+    local kns = StringOps.index_of_from(s, "\"name\":\"", k_rhs_var_b); if kns < 0 { return "" }
     if kns >= k_bop_end { return "" }
     local vname = "" + me._read_string_after_text(s, kns + 7); if vname == "" { return "" }
     local step2 = "" + me._local_int_text_before(s, vname, k_bop)

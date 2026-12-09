@@ -1,5 +1,6 @@
 // AotPrepStrlenBox — fold length/len for known StringBox receivers (JSON text)
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.llvm.ir.aot_prep.helpers.common as AotPrepHelpers
 
@@ -11,17 +12,17 @@ static box AotPrepStrlenBox {
     {
       local pos = 0
       loop(true){
-        local k = JsonFragBox.index_of_from(json, "\"op\":\"const\"", pos)
+        local k = StringOps.index_of_from(json, "\"op\":\"const\"", pos)
         if k < 0 { break }
-        local kdst = JsonFragBox.index_of_from(json, "\"dst\":", k)
+        local kdst = StringOps.index_of_from(json, "\"dst\":", k)
         local kid = StringHelpers.read_digits(json, kdst+6)
         if kid != "" {
-          local ktp = JsonFragBox.index_of_from(json, "\"type\":", k)
+          local ktp = StringOps.index_of_from(json, "\"type\":", k)
           if ktp >= 0 {
-            local is_str = (JsonFragBox.index_of_from(json, "\"type\":\"string\"", ktp) >= 0)
-            local is_h_str = (JsonFragBox.index_of_from(json, "\"box_type\":\"StringBox\"", ktp) >= 0)
+            local is_str = (StringOps.index_of_from(json, "\"type\":\"string\"", ktp) >= 0)
+            local is_h_str = (StringOps.index_of_from(json, "\"box_type\":\"StringBox\"", ktp) >= 0)
             if is_str || is_h_str {
-              local kv = JsonFragBox.index_of_from(json, "\"value\":\"", ktp)
+              local kv = StringOps.index_of_from(json, "\"value\":\"", ktp)
               if kv >= 0 {
                 local lit = JsonFragBox.read_string_after(json, kv+8)
                 if lit != null {
@@ -41,13 +42,13 @@ static box AotPrepStrlenBox {
     {
       local pos2 = 0
       loop(true){
-        local k = JsonFragBox.index_of_from(json, "\"op\":\"newbox\"", pos2)
+        local k = StringOps.index_of_from(json, "\"op\":\"newbox\"", pos2)
         if k < 0 { break }
-        local kty = JsonFragBox.index_of_from(json, "\"type\":\"StringBox\"", k)
+        local kty = StringOps.index_of_from(json, "\"type\":\"StringBox\"", k)
         if kty >= 0 {
-          local kdst = JsonFragBox.index_of_from(json, "\"dst\":", k)
+          local kdst = StringOps.index_of_from(json, "\"dst\":", k)
           local dsts = StringHelpers.read_digits(json, kdst+6)
-          local kargs = JsonFragBox.index_of_from(json, "\"args\":[", k)
+          local kargs = StringOps.index_of_from(json, "\"args\":[", k)
           if dsts != "" && kargs >= 0 {
             local avid = StringHelpers.read_digits(json, kargs+8)
             if avid != "" && map_len.has(avid) {
@@ -63,17 +64,17 @@ static box AotPrepStrlenBox {
     local out = json
     local pos3 = 0
     loop(true){
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"boxcall\"", pos3)
+      local k = StringOps.index_of_from(out, "\"op\":\"boxcall\"", pos3)
       if k < 0 { break }
-      local mend = JsonFragBox.index_of_from(out, "\"method\":\"", k)
+      local mend = StringOps.index_of_from(out, "\"method\":\"", k)
       if mend < 0 { pos3 = k + 1; continue }
       local mname = JsonFragBox.read_string_after(out, mend+10)
       if !(mname == "length" || mname == "len") { pos3 = k + 1; continue }
-      local kbox = JsonFragBox.index_of_from(out, "\"box\":", k)
+      local kbox = StringOps.index_of_from(out, "\"box\":", k)
       if kbox < 0 { pos3 = k + 1; continue }
       local bvid = StringHelpers.read_digits(out, kbox+6)
       if bvid == "" || !recv_len.has(bvid) { pos3 = k + 1; continue }
-      local kdst = JsonFragBox.index_of_from(out, "\"dst\":", k)
+      local kdst = StringOps.index_of_from(out, "\"dst\":", k)
       if kdst < 0 { pos3 = k + 1; continue }
       local dvid = StringHelpers.read_digits(out, kdst+6)
       if dvid == "" { pos3 = k + 1; continue }

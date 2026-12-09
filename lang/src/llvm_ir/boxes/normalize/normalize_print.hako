@@ -1,6 +1,6 @@
 // NormalizePrintBox — rewrite print → externcall(env.console.log)
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box NormalizePrintBox {
@@ -33,7 +33,7 @@ static box NormalizePrintBox {
     local out = json
     local pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"print\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"print\"", pos)
       if k < 0 { break }
       // Find enclosing object span
       local obj_start = out.substring(0, k).lastIndexOf("{")
@@ -41,7 +41,7 @@ static box NormalizePrintBox {
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
       // Extract value register
-      local kval = JsonFragBox.index_of_from(out, "\"value\":", obj_start)
+      local kval = StringOps.index_of_from(out, "\"value\":", obj_start)
       local vreg = (kval>=0 && kval<obj_end ? StringHelpers.read_digits(out, kval+8) : "")
       // Build externcall
       local dst_part = ""  // print has no dst

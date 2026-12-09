@@ -1,4 +1,5 @@
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.llvm.ir.aot_prep.helpers.common as AotPrepHelpers
 
@@ -8,7 +9,7 @@ static box AotPrepConstDedupBox {
     local pos = 0
     local out = json
     loop(true) {
-      local kinst = JsonFragBox.index_of_from(out, "\"instructions\"", pos)
+      local kinst = StringOps.index_of_from(out, "\"instructions\"", pos)
       if kinst < 0 { break }
       local lb = out.indexOf("[", kinst)
       if lb < 0 { pos = kinst + 1; continue }

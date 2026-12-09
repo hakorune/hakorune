@@ -1,13 +1,12 @@
 // lower_method_map_get_set_box.hako — Minimal structural MIR for MapBox set/get
-using selfhost.shared.json.utils.json_frag as JsonFragBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 
 static box LowerMethodMapGetSetBox {
   try_lower(program_json) {
     if program_json == null { return null }
     local s = me._coerce_text_compat(program_json)
-    if JsonFragBox.index_of_from(s, "\"type\":\"New\"", 0) < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"class\":\"MapBox\"", 0) < 0 { return null }
+    if s.indexOf("\"type\":\"New\"", 0) < 0 { return null }
+    if s.indexOf("\"class\":\"MapBox\"", 0) < 0 { return null }
     // Reverse-lookup (safe subset): prefer Local(String) for key, Local(Int) for value
     local n = s.length()
     local key = PatternUtilBox.find_any_local_string_before(s, n)

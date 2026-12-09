@@ -1,7 +1,7 @@
 // defs_scanner_box.hako — Defs JSON scanning utilities split from func_lowering.hako
 // Responsibility: scan defs array, extract name/box/params/body from def objects.
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using lang.mir.builder.func_lowering.param_list_box as ParamListBox
 
 static box DefsScannerBox {
@@ -9,7 +9,7 @@ static box DefsScannerBox {
   // Returns index just after '[' or -1 if not found.
   method find_defs_start(program_json) {
     local s = "" + program_json
-    local defs_idx = JsonFragBox.index_of_from(s, "\"defs\":", 0)
+    local defs_idx = s.indexOf("\"defs\":", 0)
     if defs_idx < 0 { return -1 }
 
     local j = defs_idx + 7  // skip "defs":
@@ -99,7 +99,7 @@ static box DefsScannerBox {
   // Returns: box_name string or "Main" as default
   method extract_box_name(defs_str, name_end) {
     local box_name = "Main"  // default
-    local box_idx = JsonFragBox.index_of_from(defs_str, "\"box\":\"", name_end)
+    local box_idx = StringOps.index_of_from(defs_str, "\"box\":\"", name_end)
     if box_idx >= 0 {
       local box_start = box_idx + 7
       local box_end = -1
@@ -118,7 +118,7 @@ static box DefsScannerBox {
   // Extract params array JSON from def object.
   // Returns "[]" when the params field is missing or malformed.
   method extract_params_json(defs_str, name_end) {
-    local params_idx = JsonFragBox.index_of_from(defs_str, "\"params\":[", name_end)
+    local params_idx = StringOps.index_of_from(defs_str, "\"params\":[", name_end)
     if params_idx < 0 { return "[]" }
 
     local params_array_start = params_idx + 9
@@ -171,7 +171,7 @@ static box DefsScannerBox {
   // Extract body JSON from def object
   // Returns: body JSON string or null
   method extract_body(defs_str, name_end) {
-    local body_idx = JsonFragBox.index_of_from(defs_str, "\"body\":", name_end)
+    local body_idx = StringOps.index_of_from(defs_str, "\"body\":", name_end)
     if body_idx < 0 { return null }
 
     local body_start = body_idx + 7

@@ -1,5 +1,6 @@
 // AotPrepHelpers — shared helpers for AotPrep passes (const/linear checks)
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box AotPrepHelpers {
@@ -38,7 +39,7 @@ static box AotPrepHelpers {
   is_const_vid(json, vid) {
     if vid == "" { return false }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -54,7 +55,7 @@ static box AotPrepHelpers {
           if svid != "" { return me.is_const_vid(json, svid) }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }
@@ -65,7 +66,7 @@ static box AotPrepHelpers {
     if depth > 10 { return false }
     if me.is_const_vid(json, vid) { return true }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -109,7 +110,7 @@ static box AotPrepHelpers {
           }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }

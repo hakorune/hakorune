@@ -9,28 +9,28 @@ using selfhost.shared.json.utils.json_frag as JsonFragBox
 static box LowerReturnBinOpVarIntBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
-    local k_bin = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_ret)
+    local k_bin = s.indexOf("\"type\":\"Binary\"", k_ret)
     if k_bin < 0 { return null }
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_bin)
+    local k_op = s.indexOf("\"op\":", k_bin)
     if k_op < 0 { return null }
     local op = JsonFragBox.read_string_after(s, k_op + 5)
     if op == null { return null }
     // Map op symbol to MIR op_kind via shared util
     local kind = PatternUtilBox.map_binop(op); if kind == null { return null }
     // Try Var + Int
-    local klhs_var = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", k_bin)
-    local krhs_int = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_bin)
+    local klhs_var = s.indexOf("\"lhs\":{\"type\":\"Var\"", k_bin)
+    local krhs_int = s.indexOf("\"rhs\":{\"type\":\"Int\"", k_bin)
     local var_name = ""
     local rhs_val = ""
     if klhs_var >= 0 && krhs_int >= 0 {
-      local k_name = JsonFragBox.index_of_from(s, "\"name\":", klhs_var); if k_name < 0 { return null }
+      local k_name = s.indexOf("\"name\":", klhs_var); if k_name < 0 { return null }
       local var_name_read = JsonFragBox.read_string_after(s, k_name + 7)
       if var_name_read != null { var_name = "" + var_name_read }
-      local kvi = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", krhs_int)
+      local kvi = s.indexOf("\"type\":\"Int\"", krhs_int)
       if kvi >= 0 {
-        local kv = JsonFragBox.index_of_from(s, "\"value\":", kvi); if kv < 0 { return null }
+        local kv = s.indexOf("\"value\":", kvi); if kv < 0 { return null }
         local rhs_read = JsonFragBox.read_int_after(s, kv + 8)
         if rhs_read != null { rhs_val = "" + rhs_read }
       }
@@ -48,18 +48,18 @@ static box LowerReturnBinOpVarIntBox {
       }
     }
     // Try Int + Var
-    local klhs_int = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", k_bin)
-    local krhs_var = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", k_bin)
+    local klhs_int = s.indexOf("\"lhs\":{\"type\":\"Int\"", k_bin)
+    local krhs_var = s.indexOf("\"rhs\":{\"type\":\"Var\"", k_bin)
     var_name = ""
     local lhs_val = ""
     if klhs_int >= 0 && krhs_var >= 0 {
-      local kvi2 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", klhs_int)
+      local kvi2 = s.indexOf("\"type\":\"Int\"", klhs_int)
       if kvi2 >= 0 {
-        local kv2 = JsonFragBox.index_of_from(s, "\"value\":", kvi2); if kv2 < 0 { return null }
+        local kv2 = s.indexOf("\"value\":", kvi2); if kv2 < 0 { return null }
         local lhs_read = JsonFragBox.read_int_after(s, kv2 + 8)
         if lhs_read != null { lhs_val = "" + lhs_read }
       }
-      local k_name2 = JsonFragBox.index_of_from(s, "\"name\":", krhs_var); if k_name2 < 0 { return null }
+      local k_name2 = s.indexOf("\"name\":", krhs_var); if k_name2 < 0 { return null }
       local var_name_read2 = JsonFragBox.read_string_after(s, k_name2 + 7)
       if var_name_read2 != null { var_name = "" + var_name_read2 }
       if lhs_val != "" && var_name != "" {

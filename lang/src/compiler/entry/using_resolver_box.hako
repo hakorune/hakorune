@@ -16,6 +16,7 @@
 using "lang.compiler.parser.using.using_collector_box" as UsingCollectorBox
 using lang.compiler.parser.scan.parser_common_utils_box as ParserCommonUtilsBox
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using hako.using.resolve.ssot as UsingResolveSSOTBox
 
 static box Stage1UsingResolverBox {
@@ -182,16 +183,16 @@ static box Stage1UsingResolverBox {
     loop(pos < n) {
       // Region+next_pos 形（break を next_pos=n で表現）
       local next_pos = n
-      local name_idx = JsonFragBox.index_of_from(json, "\"name\":\"", pos)
+      local name_idx = StringOps.index_of_from(json, "\"name\":\"", pos)
       if name_idx < 0 {
         next_pos = n
       } else {
         local name = JsonFragBox.read_string_after(json, name_idx + 7)
-        local obj_end = JsonFragBox.index_of_from(json, "}", name_idx)
+        local obj_end = StringOps.index_of_from(json, "}", name_idx)
         if obj_end < 0 { obj_end = n }
 
         local path = null
-        local path_idx = JsonFragBox.index_of_from(json, "\"path\":\"", name_idx)
+        local path_idx = StringOps.index_of_from(json, "\"path\":\"", name_idx)
         if path_idx >= 0 && path_idx < obj_end {
           path = JsonFragBox.read_string_after(json, path_idx + 7)
         }
