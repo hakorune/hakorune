@@ -6,7 +6,6 @@ use super::target_collection::{
 use super::{
     BoxOriginInference, FieldBoxOriginKey, FieldBoxOriginMap, ParamBoxOriginKey, ParamBoxOriginMap,
 };
-use crate::mir::definitions::call_unified::TypeCertainty;
 use crate::mir::value_origin::{build_value_def_map, ValueDefMap, ValueOriginQueryContext};
 use crate::mir::{
     BasicBlockId, Callee, ConstValue, MirFunction, MirInstruction, MirModule, MirType, ValueId,
@@ -347,59 +346,6 @@ fn collect_birth_field_param_bindings(module: &MirModule) -> BTreeMap<(String, S
         }
     }
     bindings
-}
-
-pub(crate) fn user_box_route_receiver_box_name(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    route_result_lookup: &HashMap<ValueId, String>,
-    user_box_names: &BTreeSet<String>,
-    callee_box_name: &str,
-    certainty: TypeCertainty,
-    receiver: ValueId,
-    param_box_origins: &ParamBoxOriginMap,
-    field_box_origins: &FieldBoxOriginMap,
-) -> Option<String> {
-    let mut value_origin_context = ValueOriginQueryContext::new(function, def_map);
-    user_box_route_receiver_box_name_with_origin_context(
-        function,
-        def_map,
-        route_result_lookup,
-        user_box_names,
-        callee_box_name,
-        certainty,
-        receiver,
-        param_box_origins,
-        field_box_origins,
-        &mut value_origin_context,
-    )
-}
-
-fn user_box_route_receiver_box_name_with_origin_context(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    route_result_lookup: &HashMap<ValueId, String>,
-    user_box_names: &BTreeSet<String>,
-    callee_box_name: &str,
-    certainty: TypeCertainty,
-    receiver: ValueId,
-    param_box_origins: &ParamBoxOriginMap,
-    field_box_origins: &FieldBoxOriginMap,
-    value_origin_context: &mut ValueOriginQueryContext<'_>,
-) -> Option<String> {
-    if certainty == TypeCertainty::Known && user_box_names.contains(callee_box_name) {
-        return Some(callee_box_name.to_string());
-    }
-    user_box_value_box_name_with_origin_context(
-        function,
-        def_map,
-        route_result_lookup,
-        receiver,
-        param_box_origins,
-        field_box_origins,
-        value_origin_context,
-    )
-    .filter(|box_name| user_box_names.contains(box_name))
 }
 
 pub(crate) fn user_box_value_box_name(
