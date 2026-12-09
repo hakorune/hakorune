@@ -41,7 +41,15 @@ marks count separately and supplementary-plane characters count once. Both
 receiver and needle are evaluated once in source order. The read borrows both
 backings without cloning or changing ownership; concatenation, calls and End
 retain their existing Fault and cleanup responsibilities. This transport change
-does not extend accepted source shapes or the two-argument compatibility API.
+leaves the byte-oriented compatibility API in place.
+
+The selected canonical `indexOf/2` and both `lastIndexOf` arities use the same
+CP indexing. An empty needle returns the clamped starting position.
+`lastIndexOf/2` finds the last match whose start is at or before the clamped
+position. `contains/1` returns Bool as `indexOf(needle) >= 0`. The selected
+`substring/1` uses the same checked slice as `substring/2`, with the end
+defaulting to the CP length. These operations also have an executable public
+MIR v2 representation for the portable String entry profile.
 
 ## Selected canonical String comparisons
 
@@ -93,20 +101,19 @@ exact-arity `CoreMethodManifestRowRefV2` is the only projection boundary.
 ```text
 StringLen/0          -> CodePointCount
 StringSubstring/2    -> CodePointHalfOpenClamped
-StringSubstring/1    -> Unprojected
+StringSubstring/1    -> CodePointHalfOpenClamped
 StringIndexOf/1      -> CodePointSearchFromZero
-StringIndexOf/2      -> Unprojected
+StringIndexOf/2      -> CodePointSearchFrom
+StringLastIndexOf/1  -> CodePointSearchBackward
+StringLastIndexOf/2  -> CodePointSearchBackward
+StringContains/1     -> CodePointContains
 ```
 
 `CodePointSearchFromZero` fixes the one-argument CP search: empty needle
 returns `0`, a match returns its CP index, and a miss returns normal `-1`.
-The two-argument form is not covered by this projection. This records the
-existing CP API contract above; it does not select the legacy byte runtime.
-
-This metadata does not emit Recipe, MIR, runtime-frame, or production behavior.
-It does not change the legacy runtime toggle or authorize VM/provider parity;
-the later scalar-scan corridor must consume the typed law before any physical
-cursor or leaf is admitted.
+The typed laws are consumed by the selected canonical compiler path before
+physical admission. The scalar-scan corridor uses the separate relation proof
+described below.
 
 ## Scalar-scan corridor boundary
 
