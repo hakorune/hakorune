@@ -198,7 +198,7 @@ LIST
     - tools/perf/run_phase21_5_perf_gate_bundle.sh full
   milestone:
     - milestone-runtime
-    - milestone-perf
+    - tools/perf/run_phase21_5_perf_gate_bundle.sh full
 LIST
 }
 
@@ -428,15 +428,9 @@ run_milestone_runtime() {
 }
 
 run_milestone_perf() {
-  run_hotpath
   run_step "phase21.5 perf gate bundle (full)" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
       tools/perf/run_phase21_5_perf_gate_bundle.sh full
-}
-
-run_milestone() {
-  run_milestone_runtime
-  run_milestone_perf
 }
 
 cd "${ROOT_DIR}"
@@ -496,10 +490,12 @@ case "${PROFILE}" in
     run_milestone_runtime
     ;;
   milestone-perf)
+    run_hotpath
     run_milestone_perf
     ;;
   milestone)
-    run_milestone
+    run_milestone_runtime
+    run_milestone_perf
     ;;
   *)
     usage >&2
