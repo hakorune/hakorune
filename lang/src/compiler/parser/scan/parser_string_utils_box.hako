@@ -75,21 +75,20 @@ static box ParserStringUtilsBox {
 
   trim(s) {
     if s == null { return "" }
-    local str = "" + s
-    local n = str.length()
+    local n = s.length()
 
     // Leading whitespace: use static method to avoid SSA undef (Phase 71-SSA Quick Win)
-    local b = StringHelpers.skip_ws(str, 0)
+    local b = StringHelpers.skip_ws(s, 0)
     if b >= n { return "" }
 
     // Trailing whitespace: walk backwards until a non-space is found.
     local e = n
     loop(e > b) {
-      local ch = str.substring(e - 1, e)
+      local ch = s.substring(e - 1, e)
       if ch == " " || ch == "\t" || ch == "\n" || ch == "\r" || ch == ";" { e = e - 1 } else { break }
     }
 
-    if e > b { return str.substring(b, e) }
+    if e > b { return s.substring(b, e) }
     return ""
   }
 
