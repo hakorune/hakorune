@@ -93,6 +93,8 @@ box_callable::providers::builtin_type_registry::tests::seeds_known_builtin_typeb
 box_callable::providers::builtin_type_registry::tests::seeds_primitive_string_separately_from_stringbox
 box_callable::providers::builtin_type_registry::tests::seeds_stringbox_method_entry_as_internal_slot
 box_callable::providers::builtin_type_registry::tests::unknown_typebox_does_not_seed
+box_callable::providers::plugin_declarations::tests::selected_duplicate_ids_fail_before_library_loading
+box_callable::providers::plugin_declarations::tests::typed_declarations_use_manifest_types_without_loading_library
 box_callable::providers::plugin_loader::tests::seeds_plugin_lifecycle_export_as_birth_and_fini_targets
 box_callable::providers::plugin_loader::tests::seeds_plugin_method_export_as_plugin_method_target
 box_callable::providers::surface_catalogs::tests::seeds_array_surface_catalog_rows
@@ -2667,7 +2669,7 @@ mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64
 mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_follows_locals_to_their_initializer_class
 mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_keeps_construction_callee_on_handle_lane
 mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_keeps_non_arithmetic_results_unclaimed
-mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_rejects_rebound_receiver
+mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_proves_receiver_from_latest_new
 mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_rejects_unproven_call_result_argument
 mir::normal_callable_semantic_package::lexical_i64_local_call_tests::lexical_i64_call_stays_fail_closed
 mir::normal_callable_semantic_package::local_field_read_claim_tests::local_field_read_alias_is_not_a_movable_argument
@@ -3368,6 +3370,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_h
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::print_expression_projection::tests::local_new_stored_print_calls_recheck_root_and_physical_receiver_in_final_consumer
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::print_expression_projection::tests::nested_print_paths_retain_original_fields_and_root_reads_in_final_consumer
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::print_expression_projection::tests::original_print_source_reaches_normal_compiler_and_finished_string_lifetimes
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::source_loop_projection::cleanup::lexical_cleanup::finalized_local_replacement_requires_the_displaced_end_after_placement
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_group_preflight_does_not_publish_before_commit
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_groups_reject_duplicate_foreign_and_swapped_sites
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_groups_reject_incomplete_sequence_before_transfer
@@ -4396,6 +4399,7 @@ mir::verification::invoke::owned_array::tests::owned_array_borrows_cannot_be_end
 mir::verification::invoke::owned_array::tests::owned_array_cataloged_call_shape_cannot_issue_original_borrow_permission
 mir::verification::invoke::owned_array::tests::owned_array_completed_call_candidate_cannot_use_unpublished_reclaim
 mir::verification::invoke::owned_array::tests::owned_array_normal_and_fault_paths_preserve_holder_and_candidate_lifetimes
+mir::verification::invoke::plugin::tests::rejects_changed_method_id_result_type_receiver_and_fault_cleanup
 mir::verification::invoke::string::source::tests::text_read_occurrences_follow_the_supplied_carrier_image_and_actual_end
 mir::verification::invoke::string::tests::checked_string_normal_fault_prefixes_are_affine_and_do_not_escape
 mir::verification::invoke::string::tests::ordinary_text_search_repeated_owned_operand_is_a_read
@@ -5449,6 +5453,7 @@ runtime::plugin_host::tests::test_with_core_from_registry_nofs_filebox_optional
 runtime::plugin_loader_v2::enabled::box_callable_registry::tests::empty_loader_snapshot_is_empty_registry
 runtime::plugin_loader_v2::enabled::box_callable_registry::tests::lifecycle_snapshot_filters_to_requested_library_and_box
 runtime::plugin_loader_v2::enabled::box_callable_registry::tests::plugin_loader_snapshot_seeds_registry_provider_rows
+runtime::plugin_loader_v2::enabled::checked::tests::checked_i32_requires_one_typed_value_and_preserves_zero_and_sign
 runtime::plugin_loader_v2::enabled::compat_codegen_receiver::tests::child_observation_probe_is_opt_in_only
 runtime::plugin_loader_v2::enabled::compat_codegen_receiver::tests::codegen_result_maps_failure_to_typed_plugin_error
 runtime::plugin_loader_v2::enabled::compat_codegen_receiver::tests::codegen_result_preserves_success_path
