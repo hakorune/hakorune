@@ -411,5 +411,5 @@ fn retained_named_array_requirement_requires_exact_array_consumer() {
         crate::mir::backend_capability::enforce_published_backend_supported(&view, "ny-llvmc-obj")
             .is_err()
     );
-    assert!(crate::runner::mir_json_emit::emit_published_view_body(&view).is_err());
+    assert!(crate::runner::mir_json_emit::emit_published_body(&view, false).is_err());
 }

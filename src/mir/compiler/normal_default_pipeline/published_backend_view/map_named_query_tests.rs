@@ -86,7 +86,7 @@ fn map_literal_actual_c_query_binds_before_same_invocation_compile_or_cancel() {
         let dir = tempfile::tempdir().unwrap();
         let input = dir.path().join("input.json");
         let object = dir.path().join("output.o");
-        let body = crate::runner::mir_json_emit::emit_published_view_body(&view).unwrap();
+        let body = crate::runner::mir_json_emit::emit_published_body(&view, false).unwrap();
         std::fs::write(&input, body).unwrap();
         let mut process = LiveQuery(
             Command::new(&driver)

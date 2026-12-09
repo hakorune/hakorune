@@ -1,19 +1,7 @@
 use super::*;
 
 /// Physical body projection of the same final view used for typed C rows.
-pub(crate) fn emit_published_view_body(
-    view: &crate::mir::function::PublishedMirBackendView<'_>,
-) -> Result<String, String> {
-    emit_published_body(view, false)
-}
-
-pub(crate) fn emit_published_exe_body(
-    view: &crate::mir::function::PublishedMirBackendView<'_>,
-) -> Result<String, String> {
-    emit_published_body(view, true)
-}
-
-fn emit_published_body(
+pub(crate) fn emit_published_body(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
     for_process: bool,
 ) -> Result<String, String> {
@@ -294,7 +282,7 @@ mod tests {
         let frame = crate::mir::function::PublishedStaticMethodCFrameV1::from_view(&view).unwrap();
         let row = &frame.as_slice()[0];
         let body: serde_json::Value =
-            serde_json::from_str(&super::emit_published_view_body(&view).unwrap()).unwrap();
+            serde_json::from_str(&super::emit_published_body(&view, false).unwrap()).unwrap();
         assert_eq!(row.block_id, 0);
         assert_eq!(row.instruction_index, 1);
         assert_eq!(
@@ -321,7 +309,7 @@ mod tests {
             });
         let view = crate::mir::function::PublishedMirBackendView::try_new(&module).unwrap();
         assert_eq!(
-            super::emit_published_view_body(&view).unwrap_err(),
+            super::emit_published_body(&view, false).unwrap_err(),
             "[freeze:contract][published-body/nonleading-phi]"
         );
     }
@@ -349,7 +337,7 @@ mod tests {
                 .unwrap(),
             );
         let view = crate::mir::function::PublishedMirBackendView::try_new(&module).unwrap();
-        let error = super::emit_published_view_body(&view).unwrap_err();
+        let error = super::emit_published_body(&view, false).unwrap_err();
         assert!(error.contains("family=array_write"), "{error}");
         assert!(module.functions["main"]
             .metadata

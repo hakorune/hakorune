@@ -37,7 +37,7 @@ fn run_static_map_sources() {
             let directory = tempfile::tempdir().unwrap();
             MirCompiler::with_options(true).compile_normal_with_published(request, |view, verified| {
                 assert!(verified.is_ok(), "{verified:?}");
-                let body = crate::runner::mir_json_emit::emit_published_view_body(view)?;
+                let body = crate::runner::mir_json_emit::emit_published_body(view, false)?;
                 assert!(body.contains("intrinsic_map"));
                 assert!(!body.contains("\"method\":\"set\""));
                 let executable = directory.path().join("direct");

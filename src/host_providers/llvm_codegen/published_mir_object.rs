@@ -166,11 +166,7 @@ fn compile_published_view_artifact<'session>(
         return Ok(Some(input.runtime_archive()));
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
-    let body = if for_process {
-        crate::runner::mir_json_emit::emit_published_exe_body(view)?
-    } else {
-        crate::runner::mir_json_emit::emit_published_view_body(view)?
-    };
+    let body = crate::runner::mir_json_emit::emit_published_body(view, for_process)?;
     let output = PathBuf::from(obj_out);
     transport_io::ensure_backend_output_parent(&output);
     let opts = boundary_default_object_opts(Some(output.clone()), None, None, None);

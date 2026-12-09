@@ -48,7 +48,7 @@ use decls::{
 pub(crate) use io::emit_mir_json_string_for_unpublished_candidate;
 #[cfg(feature = "llvm-boundary")]
 pub(crate) use io::emit_mir_json_for_selected_dynamic_exe;
-pub(crate) use io::{emit_mir_json_for_legacy_exe, emit_published_exe_body, emit_published_view_body};
+pub(crate) use io::{emit_mir_json_for_legacy_exe, emit_published_body};
 pub(crate) use io::emit_mir_json_string_with_profile;
 pub(crate) use root::JsonEgressProfile;
 pub(crate) use io::{emit_canonical_v1_value_for_reference, emit_mir_json_for_published_view};
