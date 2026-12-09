@@ -18,7 +18,6 @@ mod generic_i64_body;
 mod generic_string_abi;
 mod generic_string_body;
 mod generic_string_body_analysis;
-mod generic_string_corridor;
 mod generic_string_facts;
 mod generic_string_guards;
 mod generic_string_reject;

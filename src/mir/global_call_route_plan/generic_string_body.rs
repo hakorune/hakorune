@@ -7,7 +7,6 @@ use super::generic_string_abi::{
     generic_pure_string_return_allows_param_passthrough,
 };
 use super::generic_string_body_analysis::generic_pure_string_instruction_reject_reason;
-use super::generic_string_corridor::seed_generic_pure_string_corridor_method_values;
 use super::generic_string_facts::{
     generic_pure_string_iteration_limit, seed_generic_pure_string_return_param_values,
     seed_generic_pure_values, value_class, GenericPureValueClass,
@@ -84,7 +83,7 @@ pub(super) fn generic_pure_string_body_reject_reason(
     let mut has_void_sentinel_const = false;
     seed_generic_pure_values(function, &mut values);
     seed_generic_pure_string_return_param_values(function, &mut return_param_values);
-    seed_generic_pure_string_corridor_method_values(function, &mut values, &mut has_string_surface);
+
     let non_void_string_values = generic_pure_string_non_void_guard_phi_values(function);
     let block_ids = function.block_ids();
 
@@ -218,7 +217,7 @@ pub(super) fn generic_string_void_sentinel_body_reject_reason(
     let mut has_string_surface = false;
     let mut has_void_sentinel_const = false;
     seed_generic_pure_values(function, &mut values);
-    seed_generic_pure_string_corridor_method_values(function, &mut values, &mut has_string_surface);
+
     let non_void_string_values = generic_pure_string_non_void_guard_phi_values(function);
     let block_ids = function.block_ids();
 
