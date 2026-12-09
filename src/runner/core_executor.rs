@@ -178,19 +178,6 @@ mod tests {
         }"#
     }
 
-    #[cfg(feature = "vm-reference")]
-    #[test]
-    fn execute_mir_json_text_accepts_direct_mir_fixture() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = core_direct_env_off();
-        let runner = NyashRunner::new(crate::cli::CliConfig::default());
-
-        let rc = execute_mir_json_text(&runner, direct_mir_fixture(), "<inline-mir>")
-            .expect("direct MIR(JSON) should execute");
-
-        assert_eq!(rc, 42, "direct MIR handoff must preserve terminal rc");
-    }
-
     #[test]
     fn execute_mir_json_text_rejects_program_json_direct_input() {
         let _lock = env_lock().lock().expect("env lock poisoned");

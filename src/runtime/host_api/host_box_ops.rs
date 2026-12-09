@@ -1,4 +1,4 @@
-use crate::backend::vm::VMValue;
+use crate::backend::VMValue;
 use crate::box_trait::{NyashBox, VoidBox};
 use crate::value::NyashValue;
 use std::sync::Arc;

@@ -220,8 +220,6 @@ mod tests {
             },
             backend: BackendConfig {
                 backend: "vm".to_string(),
-                vm_stats: false,
-                vm_stats_json: false,
             },
             build: BuildConfig {
                 path: None,

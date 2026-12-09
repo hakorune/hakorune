@@ -52,8 +52,6 @@ pub struct CliConfig {
     pub output_file: Option<String>,
     pub benchmark: bool,
     pub iterations: u32,
-    pub vm_stats: bool,
-    pub vm_stats_json: bool,
     pub emit_cfg: Option<String>,
     pub emit_ast_json: Option<String>,
     pub emit_parser_evidence_ast_json: Option<String>,
@@ -117,7 +115,6 @@ pub struct CliConfig {
     pub provider_package_provider_call_allowed: bool,
     pub provider_package_force: bool,
     // Phase 288 P1: REPL mode
-    pub repl: bool,
 }
 
 pub use groups::{
@@ -147,8 +144,6 @@ impl CliConfig {
             },
             backend: BackendConfig {
                 backend: self.backend.clone(),
-                vm_stats: self.vm_stats,
-                vm_stats_json: self.vm_stats_json,
             },
             build: BuildConfig {
                 path: self.build_path.clone(),
@@ -209,8 +204,6 @@ impl Default for CliConfig {
             output_file: None,
             benchmark: false,
             iterations: 10,
-            vm_stats: false,
-            vm_stats_json: false,
             emit_cfg: None,
             emit_wat: None,
             emit_ast_json: None,
@@ -274,7 +267,6 @@ impl Default for CliConfig {
             provider_package_provider_call_allowed: false,
             provider_package_force: false,
             // Phase 288 P1: REPL mode
-            repl: false,
         }
     }
 }

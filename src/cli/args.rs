@@ -104,7 +104,6 @@ pub fn build_command() -> Command {
                     "mir-json-file",
                     "ny-parser-pipe",
                     "run-task",
-                    "repl",
                     "benchmark",
                     "emit-exe",
                     "compile-wasm",
@@ -240,7 +239,11 @@ pub fn build_command() -> Command {
             Arg::new("backend")
                 .long("backend")
                 .value_name("BACKEND")
-                .help("Backend selection. Default: mainline MIR route (mir). Explicit overrides: product/native (llvm), legacy keep/debug (vm), reference/conformance (vm-hako), or historical interpreter")
+                .help("Backend selection. Default: MIR (mir). Native executable route: llvm.")
+                .value_parser(|value: &str| match value {
+                    "vm" | "vm-hako" => Err("unknown backend; use mir or llvm".to_string()),
+                    _ => Ok(value.to_string()),
+                })
                 .default_value("mir"),
         )
         .arg(Arg::new("verbose").long("verbose").short('v').help("Verbose CLI output (sets NYASH_CLI_VERBOSE=1)").action(clap::ArgAction::SetTrue))
@@ -255,8 +258,6 @@ pub fn build_command() -> Command {
         .arg(Arg::new("output").long("output").short('o').value_name("FILE").help("Output file for compilation"))
         .arg(Arg::new("benchmark").long("benchmark").help("Run performance benchmarks").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("iterations").long("iterations").value_name("COUNT").help("Iterations for benchmarks").default_value("10"))
-        .arg(Arg::new("vm-stats").long("vm-stats").help("Enable VM instruction statistics").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("vm-stats-json").long("vm-stats-json").help("Output VM statistics in JSON").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("emit-cfg").long("emit-cfg").value_name("DOT_FILE").help("Emit JIT CFG as DOT"))
         .arg(Arg::new("run-task").long("run-task").value_name("NAME").help("Run a named task from hako.toml (compat: nyash.toml)"))
         .arg(Arg::new("load-ny-plugins").long("load-ny-plugins").help("Load scripts from hako.toml [ny_plugins] (compat: nyash.toml)").action(clap::ArgAction::SetTrue))
@@ -266,12 +267,7 @@ pub fn build_command() -> Command {
         .arg(Arg::new("build-aot").long("build-aot").value_name("BACKEND").help("AOT backend for --build (default: llvm)"))
         .arg(Arg::new("build-profile").long("profile").value_name("{release|debug}").help("Cargo profile for --build"))
         .arg(Arg::new("build-target").long("target").value_name("TRIPLE").help("Target triple for --build"))
-        // Phase 288 P1: REPL mode
-        .arg(Arg::new("repl")
-            .long("repl")
-            .short('i')
-            .help("Start interactive REPL (Read-Eval-Print Loop)")
-            .action(clap::ArgAction::SetTrue))
+
 }
 
 fn hex_encode_utf8(s: &str) -> String {
@@ -315,8 +311,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
             .unwrap()
             .parse()
             .unwrap_or(10),
-        vm_stats: matches.get_flag("vm-stats"),
-        vm_stats_json: matches.get_flag("vm-stats-json"),
         emit_cfg: matches.get_one::<String>("emit-cfg").cloned(),
         emit_wat: matches.get_one::<String>("emit-wat").cloned(),
         cli_verbose: matches.get_flag("verbose"),
@@ -420,15 +414,10 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
         provider_package_provider_call_allowed: matches
             .get_flag("provider-package-provider-call-allowed"),
         provider_package_force: matches.get_flag("provider-package-force"),
-        // Phase 288 P1: REPL mode
-        repl: matches.get_flag("repl"),
     };
 
     if cfg.cli_verbose {
         crate::config::env::set_cli_verbose(true);
-    }
-    if cfg.vm_stats {
-        std::env::set_var("NYASH_VM_STATS", "1");
     }
     // hako-prefixed Stage-1 stub routes
     if cfg.hako_emit_mir_json {

@@ -109,12 +109,6 @@ pub fn set_gc_mode(mode: &str) {
     }
 }
 
-pub fn set_vm_stats(enabled: bool) {
-    if enabled {
-        std::env::set_var("NYASH_VM_STATS", "1");
-    }
-}
-
 pub fn sched_trace_enabled() -> bool {
     env_bool("NYASH_SCHED_TRACE")
 }

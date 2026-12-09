@@ -111,26 +111,3 @@ static box Main {
         );
     });
 }
-
-#[cfg(feature = "vm-reference")]
-#[test]
-fn evaluated_local_place_executes_read_modify_write_once() {
-    let ast = NyashParser::parse_from_string(
-        r#"
-local x = 40
-x += 2
-return x
-"#,
-    )
-    .expect("parse local compound assignment");
-    let mut compiler = MirCompiler::with_options(false);
-    let module = compiler
-        .compile(ast)
-        .expect("compile local compound assignment")
-        .module;
-    let mut vm = crate::backend::VM::new();
-    let result = vm
-        .execute_module(&module)
-        .expect("execute local compound assignment");
-    assert_eq!(result.to_string_box().value, "42");
-}

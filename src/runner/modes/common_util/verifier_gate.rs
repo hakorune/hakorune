@@ -1,40 +1,7 @@
-/*!
- * VM verifier gate utilities
- *
- * Phase 29x X28:
- * - Centralize optional MIR verification for VM lanes
- * - Keep a single verification entrypoint for `vm` / `vm-fallback` / `vm-hako`
- */
-
-use nyash_rust::mir::MirModule;
 use nyash_rust::mir::VerificationError;
 
-pub(crate) const VM_VERIFY_GATE_FREEZE_TAG: &str = "vm-route/verifier-gate";
-pub(crate) const VM_VERIFY_GATE_DETAIL_TAG: &str = "vm-route/verifier-detail";
 pub(crate) const VM_DIRECT_EMIT_MIR_VERIFY_TAG: &str = "emit-mir/direct-verify";
 pub(crate) const VM_DIRECT_EMIT_EXE_VERIFY_TAG: &str = "emit-exe/direct-verify";
-
-pub(crate) fn vm_verify_gate_enabled() -> bool {
-    crate::config::env::env_bool("NYASH_VM_VERIFY_MIR")
-}
-
-pub(crate) fn format_vm_verify_gate_freeze(
-    route: &str,
-    function: &str,
-    error_count: usize,
-) -> String {
-    format!(
-        "[freeze:contract][{}] route={} function={} errors={}",
-        VM_VERIFY_GATE_FREEZE_TAG, route, function, error_count
-    )
-}
-
-pub(crate) fn format_vm_verify_gate_detail(route: &str, function: &str, detail: &str) -> String {
-    format!(
-        "[{}] route={} function={} detail={}",
-        VM_VERIFY_GATE_DETAIL_TAG, route, function, detail
-    )
-}
 
 pub(crate) fn format_vm_direct_emit_verify_freeze(
     contract_tag: &str,
@@ -76,39 +43,6 @@ pub(crate) fn build_direct_emit_verify_lines(
     lines
 }
 
-fn collect_first_verify_failure(module: &MirModule) -> Option<(String, Vec<String>)> {
-    let mut verifier = crate::mir::verification::MirVerifier::new();
-    for (name, func) in module.functions.iter() {
-        if let Err(errors) = verifier.verify_function(func) {
-            if !errors.is_empty() {
-                let rendered: Vec<String> = errors.into_iter().map(|e| e.to_string()).collect();
-                return Some((name.clone(), rendered));
-            }
-        }
-    }
-    None
-}
-
-pub(crate) fn enforce_vm_verify_gate_or_exit(module: &MirModule, route: &str) {
-    if !vm_verify_gate_enabled() {
-        return;
-    }
-    let Some((function, errors)) = collect_first_verify_failure(module) else {
-        return;
-    };
-    eprintln!(
-        "{}",
-        format_vm_verify_gate_freeze(route, &function, errors.len())
-    );
-    for detail in errors {
-        eprintln!(
-            "{}",
-            format_vm_verify_gate_detail(route, &function, detail.as_str())
-        );
-    }
-    std::process::exit(1);
-}
-
 pub(crate) fn enforce_direct_emit_verify_or_exit(
     verification_result: &Result<(), Vec<VerificationError>>,
     route: &str,
@@ -127,22 +61,6 @@ pub(crate) fn enforce_direct_emit_verify_or_exit(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn format_vm_verify_gate_freeze_is_stable() {
-        assert_eq!(
-            format_vm_verify_gate_freeze("vm", "main", 2),
-            "[freeze:contract][vm-route/verifier-gate] route=vm function=main errors=2"
-        );
-    }
-
-    #[test]
-    fn format_vm_verify_gate_detail_is_stable() {
-        assert_eq!(
-            format_vm_verify_gate_detail("vm-fallback", "main", "phi mismatch"),
-            "[vm-route/verifier-detail] route=vm-fallback function=main detail=phi mismatch"
-        );
-    }
 
     #[test]
     fn format_vm_direct_emit_verify_freeze_is_stable() {

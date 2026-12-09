@@ -21,7 +21,6 @@ builtin-filebox = []  # Enable built-in FileBox provider (SSOT)
 vm-legacy = []
 ## Optional VM reference execution support. Default-off; shared VM consumers
 ## remain separate from the retired explicit reference CLI frontdoors.
-vm-reference = []
 phi-legacy = []
 gui = ["dep:egui", "dep:eframe", "dep:egui_extras", "dep:image"]
 gui-examples = ["gui"]

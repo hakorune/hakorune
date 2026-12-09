@@ -18,8 +18,6 @@ pub struct DebugConfig {
 #[derive(Debug, Clone)]
 pub struct BackendConfig {
     pub backend: String,
-    pub vm_stats: bool,
-    pub vm_stats_json: bool,
 }
 
 #[derive(Debug, Clone)]

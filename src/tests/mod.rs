@@ -1,28 +1,14 @@
 pub mod helpers;
 
 pub mod box_tests;
-#[cfg(feature = "vm-reference")]
-pub mod core13_smoke_array;
 pub mod host_reverse_slot;
-#[cfg(feature = "vm-reference")]
-pub mod if_return_exec;
-#[cfg(feature = "vm-reference")]
-pub mod llvm_bitops_test;
 pub mod macro_tests;
 pub mod mir;
-#[cfg(feature = "vm-reference")]
-pub mod mir_numeric_shift_semantics;
 pub mod namingbox_static_method_id; // Phase 21.7++ Phase 1: StaticMethodId structure tests
-#[cfg(feature = "vm-reference")]
-pub mod nyash_abi_basic;
 pub mod parser;
 pub mod plugin_hygiene;
 pub mod sugar;
 pub mod typebox_tlv_diff;
-#[cfg(feature = "vm-reference")]
-pub mod vm;
-#[cfg(feature = "vm-reference")]
-pub mod vtable;
 
 // Phase 34-2: JoinIR Frontend (AST→JoinIR) and related components
 

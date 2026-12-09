@@ -6,7 +6,7 @@
  */
 
 use crate::backend::runtime_type_tag::{tag_from_vmvalue, tag_to_str};
-use crate::backend::vm::VMValue;
+use crate::backend::VMValue;
 use crate::box_trait::{BoolBox, IntegerBox, StringBox};
 use crate::boxes::null_box::NullBox;
 use std::sync::Arc;

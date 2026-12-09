@@ -99,11 +99,6 @@ pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
     )
 }
 
-/// (Deprecated) use dispatch-based VM route; currently disabled.
-pub fn vm_use_dispatch() -> bool {
-    false
-}
-
 /// Force the runner-side compat fallback interpreter lane.
 ///
 /// This is the route-orchestrator switch for `vm-compat-fallback`.
@@ -146,21 +141,9 @@ pub fn vm_compat_fallback_allowed() -> bool {
     }
 }
 
-/// Trace VM route selection decisions.
-#[inline(always)]
-pub fn vm_route_trace() -> bool {
-    env_bool("NYASH_VM_ROUTE_TRACE")
-}
-
 /// VM fast-path mode (hot-path oriented execution behavior).
 pub fn vm_fast_enabled() -> bool {
     env_bool("NYASH_VM_FAST")
-}
-
-/// VM fast register-file mode (bench/profile only).
-/// Uses a dense ValueId-indexed slot vector for register writes/reads on hot paths.
-pub fn vm_fast_regfile_enabled() -> bool {
-    env_bool("NYASH_VM_FAST_REGFILE")
 }
 
 pub(crate) fn vm_trace_requested() -> bool {
@@ -185,62 +168,12 @@ pub fn vm_trace_phi_enabled() -> bool {
     env_bool("NYASH_VM_TRACE_PHI")
 }
 
-/// Lightweight VM execution counters output (inst/branch/compare).
-pub fn vm_stats_enabled() -> bool {
-    env_bool("NYASH_VM_STATS")
-}
-
-/// Box-level trace output toggle.
-pub fn vm_box_trace_enabled() -> bool {
-    env_bool("NYASH_BOX_TRACE")
-}
-
 pub(crate) fn vm_tolerate_void_requested() -> bool {
     env_bool("NYASH_VM_TOLERATE_VOID")
 }
 
 pub(crate) fn phi_verify_enabled() -> bool {
     env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
-}
-
-/// Dev-time tolerance for undefined/void-like arithmetic and compare behavior.
-pub fn vm_tolerate_void_enabled() -> bool {
-    vm_tolerate_void_requested() || phi_verify_enabled()
-}
-
-/// PHI safety valve: allow undefined PHI input as Void.
-pub fn vm_phi_tolerate_undefined_enabled() -> bool {
-    env_bool("NYASH_VM_PHI_TOLERATE_UNDEFINED")
-}
-
-/// PHI strict mode (default ON). Respects HAKO alias first for compatibility.
-pub fn vm_phi_strict_enabled() -> bool {
-    if std::env::var("HAKO_VM_PHI_STRICT").is_ok() {
-        return env_bool("HAKO_VM_PHI_STRICT");
-    }
-    if std::env::var("NYASH_VM_PHI_STRICT").is_ok() {
-        return env_bool("NYASH_VM_PHI_STRICT");
-    }
-    true
-}
-
-/// Whether VM should capture last-instruction context for diagnostics.
-pub fn vm_capture_last_inst_enabled() -> bool {
-    crate::config::env::joinir_dev::debug_enabled()
-        || vm_trace_enabled()
-        || vm_trace_phi_enabled()
-        || !vm_fast_enabled()
-}
-
-/// Prefer the vm-hako reference/conformance lane when strict/dev gate is active.
-///
-/// Default: ON under strict/dev gate.
-/// Override: `NYASH_VM_HAKO_PREFER_STRICT_DEV=0|1`.
-pub fn vm_hako_prefer_strict_dev() -> bool {
-    if let Some(v) = env_flag("NYASH_VM_HAKO_PREFER_STRICT_DEV") {
-        return v;
-    }
-    crate::config::env::joinir_dev::strict_enabled() || crate::config::env::joinir_dev_enabled()
 }
 
 /// Policy: allow VM to fallback-dispatch user Instance BoxCall (dev only by default).

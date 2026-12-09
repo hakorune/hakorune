@@ -28,7 +28,6 @@ pub mod mir_json {
 pub mod core_executor;
 pub mod hv1_inline;
 pub(crate) mod json_artifact;
-pub mod keep;
 pub mod mir_json_emit;
 pub(crate) mod mir_json_export_model;
 mod mir_json_v0;
@@ -38,9 +37,6 @@ mod pipeline;
 pub mod plugin_init;
 mod plugins;
 pub mod product;
-pub mod reference;
-pub(crate) mod repl; // Phase 288.1: Made pub(crate) for ExternCall bridge access  // Phase 288: REPL module
-mod route_orchestrator;
 mod selfhost;
 mod stage1_bridge;
 mod tasks;
@@ -116,10 +112,6 @@ impl NyashRunner {
         if let Some(ref macro_file) = self.config.macro_expand_child {
             crate::runner::modes::macro_child::run_macro_child(macro_file);
             return;
-        }
-        // Phase 288 P1: REPL mode
-        if self.config.repl {
-            repl::run_repl(self.config.clone()); // never returns
         }
         let groups = self.config.as_groups();
 
@@ -219,7 +211,6 @@ impl NyashRunner {
         self.apply_common_env(&groups);
         self.init_runtime_and_plugins(&groups);
         // Backend config + policy
-        self.configure_backend(&groups);
         // Benchmark
         if self.maybe_run_benchmark(&groups) {
             return;
@@ -364,7 +355,7 @@ impl NyashRunner {
         }
     }
 
-    /// Apply early environment toggles that affect CLI behavior and VM stats.
+    /// Apply early environment toggles that affect CLI behavior.
     /// Side effects: sets `NYASH_CLI_VERBOSE`, `NYASH_GC_MODE` when specified by CLI groups.
     fn apply_common_env(&self, groups: &crate::cli::CliGroups) {
         if groups.debug.cli_verbose {
@@ -377,15 +368,6 @@ impl NyashRunner {
     }
 
     // init_runtime_and_plugins moved to runner/plugins.rs
-
-    /// Configure backend knobs (VM) from CLI flags and env.
-    /// JIT configuration removed with JIT/Cranelift archival.
-    fn configure_backend(&self, groups: &crate::cli::CliGroups) {
-        if groups.backend.vm_stats {
-            crate::config::env::set_vm_stats(true);
-        }
-        // JIT configuration removed - archived to archive/jit-cranelift/
-    }
 
     /// Optionally run the benchmark suite and exit, depending on CLI flags.
     /// Returns true when a benchmark run occurred.
@@ -407,11 +389,6 @@ impl NyashRunner {
     /// Final dispatch to selected execution mode (file or demos).
     fn dispatch_entry(&self, groups: &crate::cli::CliGroups) {
         if let Some(ref filename) = groups.input.file {
-            // Optional route trace before delegating to backend dispatcher
-            crate::runner::route_orchestrator::emit_vm_route_pre_dispatch(
-                &groups.backend.backend,
-                filename,
-            );
             self.run_file(filename);
         } else {
             demos::run_all_demos();

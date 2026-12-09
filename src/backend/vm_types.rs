@@ -5,123 +5,22 @@
  * Kept separate to thin vm.rs and allow reuse across helpers.
  */
 
-use crate::ast::Span;
 use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
 use crate::boxes::null_box::NullBox;
-use crate::mir::{BasicBlockId, ConstValue};
+use crate::mir::ConstValue;
 use crate::runtime::VMBoxRefCarrierMigrationPlan;
 use std::sync::{Arc, Weak};
 
-/// VM execution error
+/// Type mismatch while interpreting a shared runtime value.
 #[derive(Debug)]
 pub enum VMError {
-    InvalidValue(String),
-    InvalidInstruction(String),
-    InvalidBasicBlock(String),
-    DivisionByZero,
-    StackUnderflow,
     TypeError(String),
-    TaskFailed(String),
-    TaskCancelled(String),
-    FrameRestoreFailed {
-        detail: String,
-    },
-    DuringFrameRestore {
-        primary: Box<VMError>,
-        restore: String,
-    },
-    StepBudgetExceeded {
-        max_steps: u64,
-        steps: u64,
-        function: Option<String>,
-        current_block: BasicBlockId,
-        last_block: Option<BasicBlockId>,
-        last_inst: Option<String>,
-        last_inst_index: Option<usize>,
-        span: Option<Span>,
-        source_file: Option<String>,
-        mir_dump_path: Option<String>,
-        mir_dump_snip_path: Option<String>,
-        trace_tail: Option<String>,
-        loop_signature: Option<String>,
-    },
 }
 
 impl std::fmt::Display for VMError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            VMError::InvalidValue(msg) => write!(f, "Invalid value: {}", msg),
-            VMError::InvalidInstruction(msg) => write!(f, "Invalid instruction: {}", msg),
-            VMError::InvalidBasicBlock(msg) => write!(f, "Invalid basic block: {}", msg),
-            VMError::DivisionByZero => write!(f, "Division by zero"),
-            VMError::StackUnderflow => write!(f, "Stack underflow"),
-            VMError::TypeError(msg) => write!(f, "Type error: {}", msg),
-            VMError::TaskFailed(msg) => write!(f, "Task failed: {}", msg),
-            VMError::TaskCancelled(msg) => write!(f, "Task cancelled: {}", msg),
-            VMError::FrameRestoreFailed { detail } => write!(f, "{}", detail),
-            VMError::DuringFrameRestore { primary, restore } => write!(
-                f,
-                "[vm/frame_transaction/during_restore] primary={} restore={}",
-                primary, restore
-            ),
-            VMError::StepBudgetExceeded {
-                max_steps,
-                steps,
-                function,
-                current_block,
-                last_block,
-                last_inst,
-                last_inst_index,
-                span,
-                source_file,
-                mir_dump_path,
-                mir_dump_snip_path,
-                trace_tail,
-                loop_signature,
-            } => {
-                write!(
-                    f,
-                    "vm step budget exceeded (max_steps={}, steps={}) at bb={}",
-                    max_steps, steps, current_block
-                )?;
-                if let Some(fn_name) = function {
-                    write!(f, " fn={}", fn_name)?;
-                }
-                if let Some(idx) = last_inst_index {
-                    write!(f, " last_inst_idx={}", idx)?;
-                }
-                if let Some(bb) = last_block {
-                    write!(f, " last_inst_bb={}", bb)?;
-                }
-                if let Some(inst) = last_inst {
-                    write!(f, " last_inst={}", inst)?;
-                }
-                match (span, source_file) {
-                    (Some(span), Some(file)) => {
-                        write!(f, " ({}:{}:{})", file, span.line, span.column)?;
-                    }
-                    (Some(span), None) => {
-                        write!(f, " (line {}, col {})", span.line, span.column)?;
-                    }
-                    (None, Some(file)) => {
-                        write!(f, " ({})", file)?;
-                    }
-                    _ => {}
-                }
-                if let Some(path) = mir_dump_path {
-                    write!(f, " mir_dump={}", path)?;
-                }
-                if let Some(path) = mir_dump_snip_path {
-                    write!(f, " mir_dump_snip={}", path)?;
-                }
-                if let Some(trace) = trace_tail {
-                    write!(f, " trace_tail=[{}]", trace)?;
-                }
-                if let Some(sig) = loop_signature {
-                    write!(f, " loop_signature={}", sig)?;
-                }
-                Ok(())
-            }
+            Self::TypeError(message) => write!(f, "Type error: {}", message),
         }
     }
 }
@@ -306,21 +205,6 @@ impl VMValue {
             }
             VMValue::Void => Some(VMValue::Void),
             _ => None,
-        }
-    }
-
-    /// Attempt to convert to integer
-    pub fn as_integer(&self) -> Result<i64, VMError> {
-        match self {
-            VMValue::Integer(i) => Ok(*i),
-            VMValue::ExactNumeric(value) => Err(VMError::TypeError(format!(
-                "Expected dynamic integer, got exact numeric {}({})",
-                value.source_name, value.value
-            ))),
-            _ => Err(VMError::TypeError(format!(
-                "Expected integer, got {:?}",
-                self
-            ))),
         }
     }
 
