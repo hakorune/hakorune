@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
+source tools/checks/lib/cargo_test_filter_group.sh
 source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
 KERNEL_TESTS=(
@@ -42,9 +43,8 @@ echo "[k2-core-rawarray-acceptance] --- Rust/kernel RawArray acceptance ---"
 run_rust_tests() {
   local package=$1 inventory name matched summary
   shift
-  local command=(cargo test -q --profile quick --config profile.quick.package.nyash-rust.opt-level=0 --lib -p "$package")
   local exact=()
-  inventory=$("${command[@]}" -- --list)
+  inventory=$(cargo_guard_test_quick --lib -p "$package" -- --list)
   for name in "$@"; do
     matched=$(awk -v test="$name" '$2 == "test" {
       split($1, path, "::")
@@ -57,7 +57,7 @@ run_rust_tests() {
     echo "[k2-core-rawarray-acceptance] >>> $package:$matched"
     exact+=("$matched")
   done
-  summary=$("${command[@]}" -- --exact --test-threads=1 "${exact[@]}") || {
+  summary=$(cargo_guard_test_quick --lib -p "$package" -- --exact --test-threads=1 "${exact[@]}") || {
     printf '%s\n' "$summary" >&2
     return 1
   }
