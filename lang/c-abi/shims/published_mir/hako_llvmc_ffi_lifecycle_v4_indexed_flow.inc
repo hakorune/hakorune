@@ -128,6 +128,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
         int original_tagged_read = lv4_is(operand, "kind", "tagged_dynamic") &&
             (lv4_is(op, "kind", "string_compare") || (role == 1 && lv4_is(op, "kind", "string_add")));
         int integer_index = lv4_is(op, "kind", "string_substring") && role > 0;
+        if (integer_index && role == 2 && yyjson_is_null(operand)) continue;
         if (!(integer_index || original_tagged_read ? lv4_string_indexed_integer_operand(fn, operand) :
             lv4_string_indexed_operand(fn, operand, state))) return 0;
       }

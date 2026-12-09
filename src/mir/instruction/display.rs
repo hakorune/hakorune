@@ -146,6 +146,11 @@ impl fmt::Display for MirInstruction {
             }
             MirInstruction::StringLength { dst, value } => write!(f, "{} = string_length {:?}", dst, value),
             MirInstruction::StringIndexOf { dst, value, needle } => write!(f, "{} = string_index_of {:?}, {:?}", dst, value, needle),
+            MirInstruction::StringSearch { dst, value, needle, search } => {
+                write!(f, "{} = {} {:?}, {:?}", dst, search.wire_op(), value, needle)?;
+                if let Some(from) = search.from() { write!(f, ", {}", from)?; }
+                Ok(())
+            }
             MirInstruction::StringCompare { dst, op, left, right } => write!(f, "{} = string_compare {:?} {:?}, {:?}", dst, op, left, right),
             MirInstruction::StringResidenceInstall { value, replaces, returning } => {
                 write!(f, "string_residence_install {}", value)?;

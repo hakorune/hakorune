@@ -94,13 +94,9 @@ fn target_issuer_rejects_union_arity_one_and_duplicate_target() {
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringSubstring, 1)
         .expect("generated union row should still be observable");
     let mut issuer = issuer();
-    assert!(matches!(
-        issuer.issue(row),
-        Err(CoreMethodInstanceTargetRejectV1::UnsupportedOperation {
-            op: CoreMethodOp::StringSubstring,
-            arity: 1,
-        })
-    ));
+    let target = issuer.issue(row).expect("StringSubstring/1 target");
+    assert_eq!(target.parameters(), &[CoreMethodHomeParameterRelationV1::I64Parameter]);
+    assert_eq!(target.checked_code_point_law_v1(), Some(CoreMethodSemanticLawV2::CodePointHalfOpenClamped));
 
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringLen, 0)
         .expect("generated StringLen/0 row");

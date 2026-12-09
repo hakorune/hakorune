@@ -25,6 +25,8 @@ static void lv4_string_globals(FILE* f, const hako_lv4_input* in) {
       "declare i32 @\"nyash.string.checked_compare_v1\"(ptr, i64, i32, ptr, ptr, ptr)\n"
       "declare i32 @\"nyash.string.code_point_count_v1\"(ptr, ptr)\n"
       "declare i32 @\"nyash.string.code_point_index_of_v1\"(ptr, ptr, ptr)\n"
+      "declare i32 @\"nyash.string.code_point_index_of_from_v1\"(ptr, ptr, i64, ptr)\n"
+      "declare i32 @\"nyash.string.code_point_last_index_of_from_v1\"(ptr, ptr, i64, ptr)\n"
       "declare i32 @\"nyash.string.compare_text_v1\"(i32, ptr, ptr, ptr)\n"
       "declare i32 @\"nyash.string.checked_materialize_v1\"(ptr, i64, ptr, ptr)\n"
       "declare i32 @\"nyash.string.checked_substring_operands_v1\"(ptr, i64, ptr, ptr, ptr, ptr)\n");
@@ -227,20 +229,31 @@ static void lv4_string_read_emit(FILE* f, yyjson_val* ins, size_t fi, uint32_t b
     lv4_string_operand_storage_emit(f, hako_physical_text_read_operand(ins, role), name, literal);
   }
   const char* leaf = lv4_is(ins, "op", "string_length") ? "code_point_count" :
-      lv4_is(ins, "op", "string_index_of") ? "code_point_index_of" :
+      lv4_is(ins, "op", "string_index_of") || lv4_is(ins, "op", "string_contains") ? "code_point_index_of" :
+      lv4_is(ins, "op", "string_index_of_from") ? "code_point_index_of_from" :
+      lv4_is(ins, "op", "string_last_index_of") || lv4_is(ins, "op", "string_last_index_of_from") ? "code_point_last_index_of_from" :
       lv4_is(ins, "op", "string_compare") ? "compare_text" : NULL;
   if (!leaf) { fprintf(f, "  br label %%invalid\n"); return; }
   fprintf(f, "  %%strread_status%zu_%u_%zu = call i32 @\"nyash.string.%s_v1\"(", fi,b,row,leaf);
   if (lv4_is(ins, "op", "string_compare")) fprintf(f, "i32 %d, ", hako_physical_string_comparison(ins));
   for (size_t role = 0; role < arity; role++)
     fprintf(f, "ptr %%strargrow%zu_%u_%zu_%zu, ", fi,b,row,role);
+  if (hako_physical_text_read_has_from(ins)) fprintf(f, "i64 %%v%u, ", lv4_u(ins, "from"));
+  else if (lv4_is(ins, "op", "string_last_index_of")) fprintf(f, "i64 9223372036854775807, ");
   fprintf(f,
       "ptr %%strread_out%zu_%u_%zu)\n"
       "  %%strread_ok%zu_%u_%zu = icmp eq i32 %%strread_status%zu_%u_%zu, 0\n"
       "  br i1 %%strread_ok%zu_%u_%zu, label %%strread_ready%zu_%u_%zu, label %%invalid\n"
-      "strread_ready%zu_%u_%zu:\n"
-      "  %%v%u = load i64, ptr %%strread_out%zu_%u_%zu, align 8\n",
-      fi,b,row, fi,b,row,fi,b,row, fi,b,row,fi,b,row, fi,b,row, lv4_u(ins,"dst"),fi,b,row);
+      "strread_ready%zu_%u_%zu:\n",
+      fi,b,row, fi,b,row,fi,b,row, fi,b,row,fi,b,row, fi,b,row);
+  if (lv4_is(ins, "op", "string_contains")) {
+    fprintf(f, "  %%strread_index%zu_%u_%zu = load i64, ptr %%strread_out%zu_%u_%zu, align 8\n"
+        "  %%strread_found%zu_%u_%zu = icmp sge i64 %%strread_index%zu_%u_%zu, 0\n"
+        "  %%v%u = zext i1 %%strread_found%zu_%u_%zu to i64\n",
+        fi,b,row,fi,b,row, fi,b,row,fi,b,row, lv4_u(ins,"dst"),fi,b,row);
+  } else {
+    fprintf(f, "  %%v%u = load i64, ptr %%strread_out%zu_%u_%zu, align 8\n", lv4_u(ins,"dst"),fi,b,row);
+  }
 }
 static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, size_t fi, uint32_t b,
     const char* normal, const char* fault) {
@@ -276,8 +289,13 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
   } else {
     const char* kind = yyjson_get_str(yyjson_obj_get(op, "kind"));
     size_t count = hako_physical_string_operand_count(op);
-    for (unsigned role = 0; role < count; role++)
-      lv4_string_operand_emit(f, hako_physical_string_operand_at(op, role), fi,b,role);
+    for (unsigned role = 0; role < count; role++) {
+      yyjson_val* operand = hako_physical_string_operand_at(op, role);
+      if (role == 2 && lv4_is(op, "kind", "string_substring") && yyjson_is_null(operand)) {
+        /* The checked slice clamps this end position to Text length. */
+        fprintf(f, "  store %%nyrt.string.operand { i32 3, i32 0, ptr null, i64 0, i64 0, i64 0, i64 9223372036854775807 }, ptr %%strarg%u_2, align 8\n", b);
+      } else lv4_string_operand_emit(f, operand, fi,b,role);
+    }
     const char* symbol = lv4_is(op, "kind", "string_substring") ?
         "nyash.string.checked_substring_operands_v1" : NULL;
     if (symbol) fprintf(f, "  %%status%u = call i32 @\"%s\"(ptr %%frame, i64 %llu", b,symbol,site);

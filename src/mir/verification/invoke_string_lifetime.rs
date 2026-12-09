@@ -51,7 +51,7 @@ pub(super) fn check(
                 instruction,
                 MirInstruction::StringResidenceInstall { .. }
                     | MirInstruction::StringLength { .. }
-                    | MirInstruction::StringIndexOf { .. }
+                    | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
                     | MirInstruction::StringCompare { .. }
             ) || matches!(
             instruction, MirInstruction::Invoke { operation, .. }
@@ -135,7 +135,7 @@ pub(super) fn check(
                             ));
                         }
                         if let Op::Substring { start, end, .. } = operation {
-                            for operand in [start, end] {
+                            for operand in std::iter::once(start).chain(end) {
                                 let Some(value) = operand.value() else {
                                     return Err(domain_refusal(
                                         "string-integer-domain",

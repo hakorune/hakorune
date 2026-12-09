@@ -550,10 +550,11 @@ fn verify_target(
             if target.checked_array_count_law_v1() => {},
         (CoreMethodOp::MapHas, 1, CoreMethodHomeResultRelationV1::BoolToCaller)
         | (CoreMethodOp::StringLen, 0, CoreMethodHomeResultRelationV1::I64ToCaller)
-        | (CoreMethodOp::StringSubstring, 2, CoreMethodHomeResultRelationV1::TextToCaller)
+        | (CoreMethodOp::StringSubstring, 1 | 2, CoreMethodHomeResultRelationV1::TextToCaller)
         | (CoreMethodOp::ArrayPush, 1, CoreMethodHomeResultRelationV1::NoValue)
         | (CoreMethodOp::ArrayGet, 1, CoreMethodHomeResultRelationV1::DynamicToCaller)
-        | (CoreMethodOp::StringIndexOf, 1, CoreMethodHomeResultRelationV1::I64ToCaller) => {}
+        | (CoreMethodOp::StringIndexOf | CoreMethodOp::StringLastIndexOf, 1 | 2, CoreMethodHomeResultRelationV1::I64ToCaller)
+        | (CoreMethodOp::StringContains, 1, CoreMethodHomeResultRelationV1::BoolToCaller) => {}
         (op, arity, _) => {
             return Err(
                 ResolverCoreMethodCallableContractRejectV1::TargetOperationMismatch { op, arity },
@@ -561,15 +562,13 @@ fn verify_target(
         }
     }
     use super::CoreMethodHomeParameterRelationV1 as Parameter;
-    let expected_parameters: &[Parameter] = match row.op {
-        CoreMethodOp::StringLen
-        | CoreMethodOp::MapKeys
-        | CoreMethodOp::ArrayLen
-        | CoreMethodOp::MapLen => &[],
-        CoreMethodOp::MapGet | CoreMethodOp::MapDelete => &[Parameter::TextParameter],
-        CoreMethodOp::MapSet => &[Parameter::TextParameter, Parameter::ValueRetainedByReceiver],
-        CoreMethodOp::StringSubstring => &[Parameter::I64Parameter, Parameter::I64Parameter],
-        CoreMethodOp::ArrayPush => match target.schema() {
+    let expected_parameters: &[Parameter] = match (row.op, target.row().arity()) {
+        (CoreMethodOp::StringLen | CoreMethodOp::MapKeys | CoreMethodOp::ArrayLen | CoreMethodOp::MapLen, _) => &[],
+        (CoreMethodOp::MapGet | CoreMethodOp::MapDelete, _) => &[Parameter::TextParameter],
+        (CoreMethodOp::MapSet, _) => &[Parameter::TextParameter, Parameter::ValueRetainedByReceiver],
+        (CoreMethodOp::StringSubstring, 1) => &[Parameter::I64Parameter],
+        (CoreMethodOp::StringSubstring, 2) => &[Parameter::I64Parameter, Parameter::I64Parameter],
+        (CoreMethodOp::ArrayPush, _) => match target.schema() {
             CoreMethodHomeSchemaV1::ArrayTextAppend => &[Parameter::TextRetainedByReceiver],
             CoreMethodHomeSchemaV1::ArrayIntegerAppend => &[Parameter::I64Parameter],
             CoreMethodHomeSchemaV1::MapTextPresence
@@ -589,9 +588,11 @@ fn verify_target(
                 )
             }
         },
-        CoreMethodOp::ArrayGet => &[Parameter::I64Parameter],
-        CoreMethodOp::StringIndexOf | CoreMethodOp::MapHas => &[Parameter::TextParameter],
-        op => {
+        (CoreMethodOp::ArrayGet, _) => &[Parameter::I64Parameter],
+        (CoreMethodOp::StringIndexOf | CoreMethodOp::StringLastIndexOf, 2) => &[Parameter::TextParameter, Parameter::I64Parameter],
+        (CoreMethodOp::StringIndexOf | CoreMethodOp::StringLastIndexOf | CoreMethodOp::StringContains | CoreMethodOp::MapHas, _) =>
+            &[Parameter::TextParameter],
+        (op, _) => {
             return Err(
                 ResolverCoreMethodCallableContractRejectV1::TargetOperationMismatch {
                     op,

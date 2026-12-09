@@ -118,6 +118,19 @@ pub(super) fn check_text_read(
     for value in operands.iter().filter_map(|operand| operand.value()) {
         check_available(function, id, instruction, value)?;
     }
+    if let MirInstruction::StringSearch { search, .. } = instruction {
+        if let Some(from) = search.from() {
+            check_available(function, id, instruction, from)?;
+            let intrinsic = intrinsic_scalar_type(function, from, &mut Default::default());
+            if results.contains_key(&from) && intrinsic != Some(crate::mir::MirType::Integer)
+                || intrinsic.is_some_and(|ty| ty != crate::mir::MirType::Integer)
+                || function.metadata.value_types.get(&from).is_some_and(|ty| *ty != crate::mir::MirType::Integer)
+                || check_borrowed_operand(function, from).is_ok()
+            {
+                return Err("string-integer-domain");
+            }
+        }
+    }
     Ok(())
 }
 

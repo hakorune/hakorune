@@ -22,7 +22,7 @@ impl MirInstruction {
         let (dst, kind) = self.scalar_read_result_v1()?;
         let operands = match self {
             Self::StringLength { value, .. } => vec![value],
-            Self::StringIndexOf { value, needle, .. } => vec![value, needle],
+            Self::StringIndexOf { value, needle, .. } | Self::StringSearch { value, needle, .. } => vec![value, needle],
             Self::StringCompare { left, right, .. } => vec![left, right],
             _ => return None,
         };
@@ -35,6 +35,10 @@ impl MirInstruction {
             Self::StringLength { dst, .. } | Self::StringIndexOf { dst, .. } => {
                 Some((*dst, crate::mir::MirType::Integer))
             }
+            Self::StringSearch { dst, search, .. } => Some((*dst, match search {
+                super::StringSearch::Contains => crate::mir::MirType::Bool,
+                _ => crate::mir::MirType::Integer,
+            })),
             Self::StringCompare { dst, .. } | Self::NullCompare { dst, .. } => {
                 Some((*dst, crate::mir::MirType::Bool))
             }
@@ -107,7 +111,7 @@ impl MirInstruction {
             | MirInstruction::ObjectFieldGet { .. }
             | MirInstruction::ArrayRead { .. }
             | MirInstruction::StringLength { .. }
-            | MirInstruction::StringIndexOf { .. }
+            | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
             | MirInstruction::StringCompare { .. }
             | MirInstruction::NullCompare { .. } => EffectMask::READ,
             MirInstruction::Store { .. }
@@ -205,7 +209,7 @@ impl MirInstruction {
             | MirInstruction::Await { dst, .. }
             | MirInstruction::Select { dst, .. }
             | MirInstruction::StringLength { dst, .. }
-            | MirInstruction::StringIndexOf { dst, .. }
+            | MirInstruction::StringIndexOf { dst, .. } | MirInstruction::StringSearch { dst, .. }
             | MirInstruction::StringCompare { dst, .. } => Some(*dst),
             MirInstruction::NewClosure { dst, .. } => Some(*dst),
 
@@ -345,6 +349,9 @@ impl MirInstruction {
             MirInstruction::StringLength { value, .. } => value.value().into_iter().collect(),
             MirInstruction::StringIndexOf { value, needle, .. } => {
                 value.value().into_iter().chain(needle.value()).collect()
+            }
+            MirInstruction::StringSearch { value, needle, search, .. } => {
+                value.value().into_iter().chain(needle.value()).chain(search.from()).collect()
             }
             MirInstruction::StringCompare { left, right, .. } => {
                 left.value().into_iter().chain(right.value()).collect()
@@ -510,6 +517,13 @@ impl MirInstruction {
             MirInstruction::StringIndexOf { value, needle, .. } => {
                 value.rewrite_value(&mut rewrite);
                 needle.rewrite_value(&mut rewrite);
+            }
+            MirInstruction::StringSearch { value, needle, search, .. } => {
+                value.rewrite_value(&mut rewrite);
+                needle.rewrite_value(&mut rewrite);
+                if let super::StringSearch::ForwardFrom(from) | super::StringSearch::BackwardFrom(from) = search {
+                    rewrite(from);
+                }
             }
             MirInstruction::StringCompare { left, right, .. } => {
                 left.rewrite_value(&mut rewrite);

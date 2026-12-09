@@ -80,7 +80,7 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
     }
-    /// An exact Bool Local produced by a root comparison.
+    /// An exact Bool Local produced by a verified expression.
     pub(crate) fn is_bool(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::Bool)
     }
@@ -274,7 +274,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
             .is_some()
         });
     let copy_root = source.copy_operand_node_v1(0).is_some();
-    let bool_root = bool_comparison || (copy_root && classes[0] == Leaf::Value(Class::Bool));
+    let bool_read = evaluation.cores().get(&0).is_some_and(|core|
+        core.scalar_read_result_class_v1() == Some(Class::Bool));
+    let bool_root = bool_comparison
+        || (classes[0] == Leaf::Value(Class::Bool) && (copy_root || bool_read));
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root

@@ -253,7 +253,7 @@
       ],
       "arity": "1|2",
       "semantic_law": {
-        "1": "Unprojected",
+        "1": "CodePointHalfOpenClamped",
         "2": "CodePointHalfOpenClamped"
       },
       "effect": "pure_read",
@@ -275,7 +275,7 @@
       "arity": "1|2",
       "semantic_law": {
         "1": "CodePointSearchFromZero",
-        "2": "Unprojected"
+        "2": "CodePointSearchFrom"
       },
       "effect": "pure_read",
       "core_op": "StringIndexOf",
@@ -291,9 +291,10 @@
       "box": "StringBox",
       "canonical": "lastIndexOf",
       "aliases": [],
-      "arity": "1",
+      "arity": "1|2",
       "semantic_law": {
-        "1": "Unprojected"
+        "1": "CodePointSearchBackward",
+        "2": "CodePointSearchBackward"
       },
       "effect": "pure_read",
       "core_op": "StringLastIndexOf",
@@ -303,7 +304,7 @@
       "runtime_owner": ".hako StringBox contract / Rust string substrate",
       "status": "seed",
       "guards": [],
-      "id": "StringBox.lastIndexOf/1"
+      "id": "StringBox.lastIndexOf/1|2"
     },
     {
       "box": "StringBox",
@@ -311,7 +312,7 @@
       "aliases": [],
       "arity": "1",
       "semantic_law": {
-        "1": "Unprojected"
+        "1": "CodePointContains"
       },
       "effect": "pure_read",
       "core_op": "StringContains",

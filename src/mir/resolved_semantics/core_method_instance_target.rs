@@ -358,16 +358,13 @@ impl CoreMethodInstanceTargetIssuerV1 {
                     CoreMethodHomeResultRelationV1::I64ToCaller,
                 )
             }
-            (CoreMethodOp::StringSubstring, 2) => {
+            (CoreMethodOp::StringSubstring, arity @ (1 | 2)) => {
                 if generated.result_kind != CoreMethodResultKindV1::StringValue {
                     return Err(CoreMethodInstanceTargetRejectV1::ResultMismatch);
                 }
                 (
                     CoreMethodHomeReceiverRelationV1::StringBoxReceiver,
-                    vec![
-                        CoreMethodHomeParameterRelationV1::I64Parameter,
-                        CoreMethodHomeParameterRelationV1::I64Parameter,
-                    ]
+                    vec![CoreMethodHomeParameterRelationV1::I64Parameter; arity as usize]
                     .into_boxed_slice(),
                     CoreMethodHomeResultRelationV1::TextToCaller,
                 )
@@ -414,15 +411,19 @@ impl CoreMethodInstanceTargetIssuerV1 {
                     CoreMethodHomeResultRelationV1::DynamicToCaller,
                 )
             }
-            (CoreMethodOp::StringIndexOf, 1) => {
-                if generated.result_kind != CoreMethodResultKindV1::I64Value {
+            (op @ (CoreMethodOp::StringIndexOf | CoreMethodOp::StringLastIndexOf), arity @ (1 | 2))
+            | (op @ CoreMethodOp::StringContains, arity @ 1) => {
+                let (kind, result) = if op == CoreMethodOp::StringContains {
+                    (CoreMethodResultKindV1::BoolValue, CoreMethodHomeResultRelationV1::BoolToCaller)
+                } else {
+                    (CoreMethodResultKindV1::I64Value, CoreMethodHomeResultRelationV1::I64ToCaller)
+                };
+                if generated.result_kind != kind {
                     return Err(CoreMethodInstanceTargetRejectV1::ResultMismatch);
                 }
-                (
-                    CoreMethodHomeReceiverRelationV1::StringBoxReceiver,
-                    vec![CoreMethodHomeParameterRelationV1::TextParameter].into_boxed_slice(),
-                    CoreMethodHomeResultRelationV1::I64ToCaller,
-                )
+                let mut parameters = vec![CoreMethodHomeParameterRelationV1::TextParameter];
+                parameters.resize(arity as usize, CoreMethodHomeParameterRelationV1::I64Parameter);
+                (CoreMethodHomeReceiverRelationV1::StringBoxReceiver, parameters.into_boxed_slice(), result)
             }
             (op, arity) => {
                 return Err(CoreMethodInstanceTargetRejectV1::UnsupportedOperation { op, arity });
@@ -544,7 +545,7 @@ impl VerifiedCoreMethodInstanceTargetV1 {
     pub(crate) fn frame_free_read_law_v1(&self) -> Option<crate::mir::core_method_result_kind::CoreMethodSemanticLawV2> {
         use crate::mir::core_method_result_kind::CoreMethodSemanticLawV2 as Law;
         if self.checked_array_count_law_v1() { Some(Law::ArrayCount) }
-        else { self.checked_code_point_law_v1().filter(|law| matches!(law, Law::CodePointCount | Law::CodePointSearchFromZero)) }
+        else { self.checked_code_point_law_v1().filter(|law| matches!(law, Law::CodePointCount | Law::CodePointSearchFromZero | Law::CodePointSearchFrom | Law::CodePointSearchBackward | Law::CodePointContains)) }
     }
     /// A checked scalar read of one Text key: present i64 value, or Fault.
     pub(crate) fn checked_map_get_law_v1(&self) -> bool {
@@ -578,13 +579,17 @@ impl VerifiedCoreMethodInstanceTargetV1 {
             || self.execution_policy != CoreMethodHomeExecutionPolicyV1::NonSuspendingNonControl {
             return None;
         }
+        use CoreMethodHomeParameterRelationV1::{I64Parameter, TextParameter};
+        use CoreMethodHomeResultRelationV1::{I64ToCaller, BoolToCaller, TextToCaller};
         let expected = match (self.row.row().op, self.row.arity(), self.parameters(), self.result) {
-            (CoreMethodOp::StringLen, 0, [], CoreMethodHomeResultRelationV1::I64ToCaller) => Law::CodePointCount,
-            (CoreMethodOp::StringSubstring, 2,
-                [CoreMethodHomeParameterRelationV1::I64Parameter, CoreMethodHomeParameterRelationV1::I64Parameter],
-                CoreMethodHomeResultRelationV1::TextToCaller) => Law::CodePointHalfOpenClamped,
-            (CoreMethodOp::StringIndexOf, 1, [CoreMethodHomeParameterRelationV1::TextParameter],
-                CoreMethodHomeResultRelationV1::I64ToCaller) => Law::CodePointSearchFromZero,
+            (CoreMethodOp::StringLen, 0, [], I64ToCaller) => Law::CodePointCount,
+            (CoreMethodOp::StringSubstring, 1, [I64Parameter], TextToCaller)
+            | (CoreMethodOp::StringSubstring, 2, [I64Parameter, I64Parameter], TextToCaller) => Law::CodePointHalfOpenClamped,
+            (CoreMethodOp::StringIndexOf, 1, [TextParameter], I64ToCaller) => Law::CodePointSearchFromZero,
+            (CoreMethodOp::StringIndexOf, 2, [TextParameter, I64Parameter], I64ToCaller) => Law::CodePointSearchFrom,
+            (CoreMethodOp::StringLastIndexOf, 1, [TextParameter], I64ToCaller)
+            | (CoreMethodOp::StringLastIndexOf, 2, [TextParameter, I64Parameter], I64ToCaller) => Law::CodePointSearchBackward,
+            (CoreMethodOp::StringContains, 1, [TextParameter], BoolToCaller) => Law::CodePointContains,
             _ => return None,
         };
         (self.row.semantic_law_for_arity() == Some(expected)).then_some(expected)

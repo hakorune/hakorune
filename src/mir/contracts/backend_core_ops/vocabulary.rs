@@ -22,6 +22,7 @@ pub fn instruction_tag(inst: &MirInstruction) -> &'static str {
         MirInstruction::ArrayRead { .. } => "ArrayRead",
         MirInstruction::StringLength { .. } => "StringLength",
         MirInstruction::StringIndexOf { .. } => "StringIndexOf",
+        MirInstruction::StringSearch { .. } => "StringSearch",
         MirInstruction::StringCompare { .. } => "StringCompare",
         MirInstruction::ArrayStateContractClaim { .. } => "ArrayStateContractClaim",
         MirInstruction::VariantMake { .. } => "VariantMake",
@@ -84,6 +85,7 @@ pub const MIR_INSTRUCTION_KEPT_TAGS: &[&str] = &[
     "ArrayRead",
     "StringLength",
     "StringIndexOf",
+    "StringSearch",
     "StringCompare",
     "ArrayStateContractClaim",
     "Barrier",
@@ -171,7 +173,7 @@ pub fn instruction_diet_cohort(inst: &MirInstruction) -> InstructionDietCohort {
         | MirInstruction::MapLiteralEntryWrite { .. }
         | MirInstruction::ArrayElementWrite { .. }
         | MirInstruction::StringLength { .. }
-        | MirInstruction::StringIndexOf { .. }
+        | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
         | MirInstruction::StringCompare { .. }
         | MirInstruction::ArrayRead { .. }
         | MirInstruction::ArrayStateContractClaim { .. }

@@ -73,6 +73,8 @@ static int lv4_native_flow(yyjson_val* fn, size_t bi, const hako_lv4_state* inco
       /* Both operands borrow at this row; no state or ownership transfer. */
       if (faulted || lv4_string_pending(state, count) ||
           lv4_string_held(state, count) || lv4_string_call_pending(state, count)) return 0;
+      if (hako_physical_text_read_has_from(ins) &&
+          lv4_type(fn, lv4_u(ins, "from"), budget) != LV4_I64) return 0;
       for (size_t i = 0; i < hako_physical_text_read_arity(ins); i++)
         if (!lv4_string_native_operand(fn, hako_physical_text_read_operand(ins, i), state, budget)) return 0;
     } else if (lv4_is(ins, "op", "string_residence_install")) {
@@ -114,6 +116,7 @@ static int lv4_native_flow(yyjson_val* fn, size_t bi, const hako_lv4_state* inco
       for (size_t role = 0; role < hako_physical_string_operand_count(op); role++) {
         yyjson_val* operand = hako_physical_string_operand_at(op, role);
         if (lv4_is(op, "kind", "string_substring") && role > 0) {
+          if (role == 2 && yyjson_is_null(operand)) continue;
           if (!lv4_is(operand, "kind", "normal_integer") ||
               lv4_type(fn, lv4_u(operand, "value"), budget) != LV4_I64) return 0;
         } else if (!lv4_string_native_operand(fn, operand, state, budget)) return 0;
