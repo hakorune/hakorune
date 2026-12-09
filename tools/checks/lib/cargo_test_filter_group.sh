@@ -15,6 +15,13 @@
 
 CARGO_TEST_RED_BASELINE_FILE="tools/checks/manifests/cargo_lib_red_baseline.failures.txt"
 
+# Reuse the known-red baseline's root-library build and the RawArray
+# acceptance pack's kernel build. Keep their package opt-level override.
+cargo_guard_test_quick() {
+  CARGO_INCREMENTAL=0 cargo test -q --profile quick \
+    --config profile.quick.package.nyash-rust.opt-level=0 "$@"
+}
+
 run_cargo_test_filter_group() {
   local tag="$1"
   local label="$2"
@@ -34,7 +41,7 @@ run_cargo_test_filter_group() {
         fi
       done < "$CARGO_TEST_RED_BASELINE_FILE"
     fi
-    echo "[${tag}] >>> cargo test -q --lib ${filter}"
-    cargo test -q --lib "$filter" -- --nocapture ${skips[@]+"${skips[@]}"}
+    echo "[${tag}] >>> quick lib test filter: ${filter}"
+    cargo_guard_test_quick --lib "$filter" -- --nocapture ${skips[@]+"${skips[@]}"}
   done
 }
