@@ -4,6 +4,19 @@ use super::*;
 pub(crate) fn emit_published_view_body(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
 ) -> Result<String, String> {
+    emit_published_body(view, false)
+}
+
+pub(crate) fn emit_published_exe_body(
+    view: &crate::mir::function::PublishedMirBackendView<'_>,
+) -> Result<String, String> {
+    emit_published_body(view, true)
+}
+
+fn emit_published_body(
+    view: &crate::mir::function::PublishedMirBackendView<'_>,
+    for_process: bool,
+) -> Result<String, String> {
     if view.route() != crate::mir::function::PublishedStaticMethodRouteV1::CanonicalTyped {
         return Err("[freeze:contract][published-body/not-canonical-typed]".into());
     }
@@ -26,7 +39,10 @@ pub(crate) fn emit_published_view_body(
             }
         }
     }
-    let root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    if for_process {
+        annotate_process_result_projection(module, &mut root)?;
+    }
     serialize_mir_json_root(&root)
 }
 
@@ -50,11 +66,19 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    use crate::mir::MirType;
-
     let refreshed = refreshed_export_module(module)?;
     let module = refreshed.module();
     let mut root = build_mir_json_root(module)?;
+    annotate_process_result_projection(module, &mut root)?;
+    write_mir_json_root(path, &root)
+}
+
+fn annotate_process_result_projection(
+    module: &crate::mir::MirModule,
+    root: &mut serde_json::Value,
+) -> Result<(), String> {
+    use crate::mir::MirType;
+
     if let Some(entry) = module
         .functions
         .get("main")
@@ -78,7 +102,7 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
             function["metadata"]["process_result_projection"] = projection.into();
         }
     }
-    write_mir_json_root(path, &root)
+    Ok(())
 }
 
 pub fn emit_mir_json_string_for_harness_bin(

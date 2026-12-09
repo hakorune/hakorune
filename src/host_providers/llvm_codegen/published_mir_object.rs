@@ -120,6 +120,15 @@ fn compile_published_view_object<'session>(
     obj_out: &str,
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
 ) -> Result<Option<&'session Path>, String> {
+    compile_published_view_artifact(view, obj_out, lifecycle_session, false)
+}
+
+fn compile_published_view_artifact<'session>(
+    view: &PublishedMirBackendView<'_>,
+    obj_out: &str,
+    lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
+    for_process: bool,
+) -> Result<Option<&'session Path>, String> {
     if view.has_lifecycle_instructions() {
         if view.retained_script_array().is_none() {
             crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
@@ -155,7 +164,11 @@ fn compile_published_view_object<'session>(
         return Ok(Some(input.runtime_archive()));
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
-    let body = crate::runner::mir_json_emit::emit_published_view_body(view)?;
+    let body = if for_process {
+        crate::runner::mir_json_emit::emit_published_exe_body(view)?
+    } else {
+        crate::runner::mir_json_emit::emit_published_view_body(view)?
+    };
     let output = PathBuf::from(obj_out);
     transport_io::ensure_backend_output_parent(&output);
     let opts = boundary_default_object_opts(Some(output.clone()), None, None, None);
@@ -199,7 +212,7 @@ pub(crate) fn emit_published_view_exe(
         let lifecycle_session = select_lifecycle_session(view, Some(runtime_dir))?;
         let legacy_archive = PathBuf::from(runtime_dir).join("libnyash_kernel.a");
         let archive =
-            compile_published_view_object(view, &object_path, lifecycle_session.as_ref())?
+            compile_published_view_artifact(view, &object_path, lifecycle_session.as_ref(), true)?
                 .unwrap_or(&legacy_archive);
         super::link_object_capi_v2(
             Path::new(&object_path),
