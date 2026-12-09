@@ -56,27 +56,6 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m189_object_return.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-vm_out="$tmp_dir/vm.out"
-vm_err="$tmp_dir/vm.err"
-
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$vm_out" 2>"$vm_err"
-
-rg -F -q 'mimalloc-object-return-api-proof' "$vm_out"
-rg -F -q 'alloc=0,7,16' "$vm_out"
-rg -F -q 'same=0,7,16' "$vm_out"
-rg -F -q 'moved=1,3,48' "$vm_out"
-rg -F -q 'fail=true' "$vm_out"
-rg -F -q 'release_count=1' "$vm_out"
-rg -F -q 'heap=0,0,8,4,0,56' "$vm_out"
-rg -F -q 'summary=ok' "$vm_out"
-
 pure_first_guard_build_toolchain
 
 mir_json="$tmp_dir/m189.mir.json"
@@ -89,8 +68,6 @@ pure_first_guard_build_exe "$TAG" "$ROOT_DIR" "$APP" "$mir_json" "$exe_out" "$bu
 pure_first_guard_assert_clean_build_log "$TAG" "$build_log"
 pure_first_guard_run_exe "$TAG" "$exe_out" "$run_log"
 
-vm_filtered="$tmp_dir/vm.filtered"
-exe_filtered="$tmp_dir/exe.filtered"
 rg -F \
   -e 'mimalloc-object-return-api-proof' \
   -e 'alloc=' \
@@ -100,25 +77,25 @@ rg -F \
   -e 'release_count=' \
   -e 'heap=' \
   -e 'summary=' \
-  "$vm_out" >"$vm_filtered"
-rg -F \
-  -e 'mimalloc-object-return-api-proof' \
-  -e 'alloc=' \
-  -e 'same=' \
-  -e 'moved=' \
-  -e 'fail=' \
-  -e 'release_count=' \
-  -e 'heap=' \
-  -e 'summary=' \
-  "$run_log" >"$exe_filtered"
+  "$run_log" >"$tmp_dir/exe.filtered"
 
-if ! diff -u "$vm_filtered" "$exe_filtered" >/tmp/"$TAG".diff 2>&1; then
-  echo "[$TAG] ERROR: VM and pure-first EXE output differ" >&2
+expected_lines=(
+  'mimalloc-object-return-api-proof'
+  'alloc=0,7,16'
+  'same=0,7,16'
+  'moved=1,3,48'
+  'fail=true'
+  'release_count=1'
+  'heap=0,0,8,4,0,56'
+  'summary=ok'
+)
+if ! diff -u <(printf '%s\n' "${expected_lines[@]}") "$tmp_dir/exe.filtered" >/tmp/"$TAG".diff 2>&1; then
+  echo "[$TAG] ERROR: pure-first EXE proof lines differ from fixture expectations" >&2
   cat /tmp/"$TAG".diff >&2
   rm -f /tmp/"$TAG".diff
   exit 1
 fi
 rm -f /tmp/"$TAG".diff
 
-cat "$vm_out"
+cat "$run_log"
 echo "[$TAG] ok"

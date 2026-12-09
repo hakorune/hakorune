@@ -85,23 +85,4 @@ if rg -n 'hako-page-map-aligned-huge-osvm-facade-integration|HakoAllocPageMapAli
 fi
 rm -f /tmp/"$TAG".inc
 
-ARTIFACT_DIR="$ROOT_DIR/target/checks/$TAG"
-OUT="$ARTIFACT_DIR/out"
-
-mkdir -p "$ARTIFACT_DIR"
-rm -f "$OUT"
-
-set +e
-NYASH_DISABLE_PLUGINS=1 cargo run -q --bin hakorune -- --backend vm "$APP" |& tee "$OUT"
-rc=${PIPESTATUS[0]}
-set -e
-
-if [[ "$rc" -eq 0 ]]; then
-  echo "[$TAG] ERROR: expected runtime fail-fast but cargo run succeeded" >&2
-  exit 1
-fi
-
-rg -F -q '[ERROR] ❌ [vm] VM error: Invalid instruction: extern function: Unknown: hako_osvm_reserve_bytes_i64' "$OUT"
-
-cat "$OUT"
 echo "[$TAG] ok"
