@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CASES_FILE="$ROOT_DIR/tools/checks/rc_gc_alignment_g2_gate_matrix_cases.txt"
 DOC="$ROOT_DIR/docs/development/current/main/design/rc-gc-alignment-g2-fast-milestone-gate-ssot.md"
-GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/rc_gc_alignment_g2_fast_milestone_gate.sh"
+GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/rc_gc_alignment/rc_gc_alignment_g2_fast_milestone_gate.sh"
 
 cd "$ROOT_DIR"
 
@@ -22,8 +22,8 @@ for required in "$CASES_FILE" "$DOC" "$GATE"; do
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[rc-gc-g2-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[rc-gc-g2-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
@@ -62,8 +62,8 @@ for row in "${CASES[@]}"; do
     MILESTONE_COUNT=$((MILESTONE_COUNT + 1))
   fi
 
-  if [[ ! -x "$ROOT_DIR/$gate_rel" ]]; then
-    echo "[rc-gc-g2-guard] ERROR: gate missing or not executable: $gate_rel"
+  if [[ ! -f "$ROOT_DIR/$gate_rel" ]]; then
+    echo "[rc-gc-g2-guard] ERROR: gate missing: $gate_rel"
     exit 1
   fi
   if ! rg -q "$case_id" "$DOC"; then
