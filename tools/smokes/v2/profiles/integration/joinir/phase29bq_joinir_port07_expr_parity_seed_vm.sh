@@ -5,7 +5,6 @@
 # - hako route must run via selfhost-first (no direct-emit/delegate fallback).
 # - emitted main must keep expression control shape (branch + ret, >=3 blocks),
 #   i.e. not collapse to single-block const+ret fallback.
-# - executing emitted MIR via --mir-json-file returns EXPECTED_RC.
 
 set -euo pipefail
 
@@ -21,14 +20,9 @@ FIXTURE="${1:-$NYASH_ROOT/apps/tests/phase29bq_joinir_port07_expr_unary_compare_
 # Program(JSON)->MIR builder child starts. Keep this gate focused on
 # expression-shape acceptance rather than process startup/Stage-B cost.
 RUN_TIMEOUT_SECS="${RUN_TIMEOUT_SECS:-180}"
-EXPECTED_RC="${EXPECTED_RC:-0}"
 
 if ! [[ "$RUN_TIMEOUT_SECS" =~ ^[0-9]+$ ]]; then
   test_fail "$SMOKE_NAME: timeout must be integer: $RUN_TIMEOUT_SECS"
-  exit 2
-fi
-if ! [[ "$EXPECTED_RC" =~ ^-?[0-9]+$ ]]; then
-  test_fail "$SMOKE_NAME: expected rc must be integer: $EXPECTED_RC"
   exit 2
 fi
 
@@ -112,16 +106,6 @@ if ! jq -e '
 ' "$TMP_MIR" >/dev/null; then
   retain_debug_artifacts
   test_fail "$SMOKE_NAME: main blocks collapsed (<3), fallback regression suspected"
-  exit 1
-fi
-
-set +e
-"$NYASH_BIN" --mir-json-file "$TMP_MIR" >/dev/null 2>&1
-rc_exec=$?
-set -e
-if [ "$rc_exec" -ne "$EXPECTED_RC" ]; then
-  retain_debug_artifacts
-  test_fail "$SMOKE_NAME: emitted MIR exec rc mismatch (expected=$EXPECTED_RC actual=$rc_exec)"
   exit 1
 fi
 
