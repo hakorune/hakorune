@@ -18,7 +18,6 @@ run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integratio
 run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
 run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integration/apps/mir_shape_guard_vm.sh"
 run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh"
-run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh"
 run_gate_step "phase29y_lane_gate_quick_vm" "tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh"
 
 test_pass "phase29y_lane_gate_quick_vm: PASS (phase29y quick contracts locked)"

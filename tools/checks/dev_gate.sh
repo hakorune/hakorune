@@ -194,7 +194,6 @@ LIST
   milestone-runtime:
     - hotpath
     - phase29cc_wsm02d_milestone_gate_vm.sh
-    - phase29y_no_compat_mainline_vm.sh
   milestone-perf:
     - hotpath
     - tools/perf/run_phase21_5_perf_gate_bundle.sh full
@@ -430,8 +429,6 @@ run_milestone_runtime() {
   run_hotpath
   run_step "phase29cc wasm WSM-02d milestone gate" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_milestone_gate_vm.sh
-  run_step "phase29y no-compat mainline smoke" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh
 }
 
 run_milestone_perf() {

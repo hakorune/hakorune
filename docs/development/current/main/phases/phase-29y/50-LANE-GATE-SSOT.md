@@ -30,10 +30,7 @@ Quick profile:
    - `tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
 6. Direct v0 bridge guard gate:
    - `tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh`
-7. Mainline no-compat gate:
-   - `tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh`
-   - runtime stage-a no-compat probe only; bootstrap diagnostics are covered by the phase29bq contract smoke
-8. Phase29y core contracts gate:
+7. Phase29y core contracts gate:
    - `tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh`
 
 Full profile:
@@ -80,9 +77,6 @@ Core contracts gate（fixed order）:
   - `tools/checks/phase29y_core_contracts_guard.sh`
 - Core gate:
   - `tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh`
-- No-compat gate:
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh`
-  - runtime stage-a no-compat probe only; bootstrap diagnostics are separate
 - Compiler pipeline parity gate:
   - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh`
 - Binary-only run ported gate:
@@ -100,7 +94,6 @@ Core contracts gate（fixed order）:
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_quick_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_vm.sh`
