@@ -46550,7 +46550,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "OK: numeric mat_i64 mul_naive"
+        ]
+      }
     },
     {
       "path": "apps/tests/phase29x_backend_owner_daily_min.hako",
@@ -47454,7 +47460,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "OK: string ends_with"
+        ]
+      }
     },
     {
       "path": "apps/tests/string_kernel_search_min.hako",
@@ -47463,7 +47475,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "OK: string kernel"
+        ]
+      }
     },
     {
       "path": "apps/tests/string_kernel_split_once_index_min.hako",
@@ -47472,7 +47490,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "OK: string split_once_index"
+        ]
+      }
     },
     {
       "path": "apps/tests/string_kernel_starts_with_min.hako",
@@ -47481,7 +47505,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "OK: string starts_with"
+        ]
+      }
     },
     {
       "path": "apps/tests/string_method_chain.hako",
@@ -57787,6 +57817,19 @@
           "exit": 0
         }
       ]
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/map-len-set-get-inline.hako",
+      "sha256": "1a3551de897187eb889a623d771227f6a76dabd62fe219f37ec2aa95990eca39",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n1\n2\n1\n2"
+      }
     }
   ]
 }

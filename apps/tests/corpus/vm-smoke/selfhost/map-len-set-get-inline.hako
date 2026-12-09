@@ -1,0 +1,11 @@
+static box Main { main() {
+  local m = new MapBox()
+  print("" + m.size())
+  m.set("a", 1)
+  print("" + m.size())
+  m.set("b", 2)
+  print("" + m.size())
+  print("" + m.get("a"))
+  print("" + m.get("b"))
+  return 0
+} }
