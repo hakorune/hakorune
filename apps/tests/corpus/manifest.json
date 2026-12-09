@@ -42089,7 +42089,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[map/bad-key] key must be string\n[map/bad-key] key must be string\n[map/bad-key] key must be string\n[map/bad-key] key must be string\n[map/bad-key] key must be string"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_clear_min.hako",
@@ -42098,7 +42102,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\nfalse\n0"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_get_missing_min.hako",
@@ -42107,7 +42115,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[map/missing] Key not found: nope"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_keys_min.hako",
@@ -42116,7 +42128,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_keys_values_elements_min.hako",
@@ -42125,7 +42141,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2\na\nb\n2\n1\n2\na"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_remove_min.hako",
@@ -42134,7 +42154,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "false\n1"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_set_multiarg_min.hako",
@@ -42143,7 +42167,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_values_min.hako",
@@ -42152,7 +42179,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_write_return_min.hako",
@@ -42161,7 +42192,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "Set key: a\nDeleted key: a\nKey not found: z\nMap cleared"
+      }
     },
     {
       "path": "apps/tests/phase291x_stringbox_lastindexof_start_min.hako",
@@ -42170,7 +42205,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "4\n2\n-1\n3"
+      }
     },
     {
       "path": "apps/tests/phase291x_stringbox_startswith_min.hako",
@@ -42179,7 +42218,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "true\nfalse\ntrue"
+      }
     },
     {
       "path": "apps/tests/phase296x_binding_context_native_min.hako",
@@ -45844,7 +45887,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 42
+      }
     },
     {
       "path": "apps/tests/phase29z_vm_hako_s0_const_bool_branch_return_min.hako",
@@ -46667,7 +46713,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/vm_hako_caps/compare_ge_block_min.hako",
@@ -46694,7 +46743,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/vm_hako_caps/file_close_block_min.hako",
@@ -46703,7 +46755,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/vm_hako_caps/file_error_contract_block_min.hako",
@@ -46721,7 +46776,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/vm_hako_caps/filebox_newbox_block_min.hako",

@@ -41,23 +41,4 @@ if ! jq -e '.functions[]?.blocks[]?.instructions[]? | select(.op=="mir_call" and
   exit 1
 fi
 
-vm_hako_caps_run_vm_hako_or_fail_timeout "$SMOKE_NAME" "$RUN_TIMEOUT_SECS" "$INPUT" || exit 1
-
-OUTPUT_CLEAN=$(printf '%s\n' "$VM_HAKO_CAPS_OUTPUT" | filter_noise || true)
-if printf '%s\n' "$OUTPUT_CLEAN" | rg -q '^\[vm-hako/unimplemented'; then
-  echo "$OUTPUT_CLEAN" | tail -n 120 || true
-  test_fail "$SMOKE_NAME: unexpected vm-hako unimplemented tag"
-  exit 1
-fi
-if printf '%s\n' "$OUTPUT_CLEAN" | rg -q '^\[vm-hako/contract'; then
-  echo "$OUTPUT_CLEAN" | tail -n 120 || true
-  test_fail "$SMOKE_NAME: unexpected vm-hako contract tag"
-  exit 1
-fi
-if [ "$VM_HAKO_CAPS_EXIT_CODE" -ne 0 ]; then
-  echo "$OUTPUT_CLEAN" | tail -n 120 || true
-  test_fail "$SMOKE_NAME: expected RC=0 (got rc=$VM_HAKO_CAPS_EXIT_CODE)"
-  exit 1
-fi
-
-test_pass "$SMOKE_NAME: PASS (MapBox.set duplicate receiver stripped)"
+test_pass "$SMOKE_NAME: MIR contract"
