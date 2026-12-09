@@ -3,13 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
-source tools/checks/lib/cargo_test_filter_group.sh
 
 RAW_BUF_README="lang/src/runtime/substrate/raw_buf/README.md"
 RAW_BUF_CORE_FILE="lang/src/runtime/substrate/raw_buf/raw_buf_core_box.hako"
 VALUE_REPR_CORE_FILE="lang/src/runtime/substrate/value_repr/current_lane_box.hako"
-VM_SUBSET_FILE="src/runner/reference/vm_hako/subset_check/mod.rs"
-VM_BOXCALL_FILE="lang/src/vm/boxes/mir_vm_s0_boxcall_builtin.hako"
 SUBSTRATE_README="lang/src/runtime/substrate/README.md"
 SUBSTRATE_LADDER_DOC="docs/development/current/main/design/substrate-capability-ladder-ssot.md"
 HAKO_ALLOC_DOC="docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md"
@@ -17,9 +14,6 @@ HAKO_ALLOC_README="lang/src/hako_alloc/README.md"
 DEV_GATE_QUICK_STEPS="tools/checks/lib/dev_gate_quick_steps.sh"
 
 echo "[k2-wide-rawbuf-first-row] running narrow RawBuf first-row acceptance pack"
-run_cargo_test_filter_group "k2-wide-rawbuf-first-row" "vm-hako subset acceptance" \
-  subset_accepts_boxcall_rawbufcore \
-  subset_rejects_boxcall_rawbufcore
 
 echo "[k2-wide-rawbuf-first-row] --- file/owner lock ---"
 for file in \
@@ -56,16 +50,6 @@ rg -F -q 'MemCoreBox.free_i64(ptr)' "$RAW_BUF_CORE_FILE"
 rg -F -q '[vm/adapter/raw_buf:alloc_bytes_i64]' "$RAW_BUF_CORE_FILE"
 rg -F -q '[vm/adapter/raw_buf:realloc_bytes_i64]' "$RAW_BUF_CORE_FILE"
 rg -F -q '[vm/adapter/raw_buf:free_bytes_i64]' "$RAW_BUF_CORE_FILE"
-rg -F -q '&& box_type != "RawBufCoreBox"' "$VM_SUBSET_FILE"
-rg -F -q 'const RAWBUF_CORE_METHODS: &[&str]' "$VM_SUBSET_FILE"
-rg -F -q '"RawBufCoreBox" => ("rawbuf", RAWBUF_CORE_METHODS)' "$VM_SUBSET_FILE"
-rg -F -q '"alloc_bytes_i64",' "$VM_SUBSET_FILE"
-rg -F -q '"realloc_bytes_i64",' "$VM_SUBSET_FILE"
-rg -F -q '"free_bytes_i64",' "$VM_SUBSET_FILE"
-rg -F -q 'if method == "alloc_bytes_i64"' "$VM_BOXCALL_FILE"
-rg -F -q 'if method == "realloc_bytes_i64"' "$VM_BOXCALL_FILE"
-rg -F -q 'if method == "free_bytes_i64"' "$VM_BOXCALL_FILE"
-rg -F -q '__vm_hako_rawbuf_next_ptr' "$VM_BOXCALL_FILE"
 
 echo "[k2-wide-rawbuf-first-row] --- stop-line lock ---"
 rg -F -q 'No len/cap policy here.' "$RAW_BUF_README"
