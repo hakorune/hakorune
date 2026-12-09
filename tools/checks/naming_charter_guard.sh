@@ -92,11 +92,6 @@ PHI_TRACE_RUN="$ROOT_DIR/tools/debug/phi/phi_trace_run.sh"
 TEST_SHLIB="$ROOT_DIR/tools/test/lib/shlib.sh"
 EMIT_MIR_ROUTE="$ROOT_DIR/tools/smokes/v2/lib/emit_mir_route.sh"
 BRIDGE_CANON_DIR="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/bridge"
-HAKO_MIN_BINOP_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/hako_min_binop_vm.sh"
-HAKO_MIN_IF_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/hako_min_if_vm.sh"
-HAKO_MIN_INDEX_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/index_operator_hako.sh"
-HAKO_MIN_COMPILE_RETURN_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/hako_min_compile_return_vm.sh"
-HAKO_MAP_ESCAPE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/hako_map_escape_vm.sh"
 STAGEB_HELPERS="$ROOT_DIR/tools/smokes/v2/lib/stageb_helpers.sh"
 GATE_C_V1_FILE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/gate_c_v1_file_vm.sh"
 NYVM_WRAPPER_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/nyvm_wrapper_module_json_vm.sh"
@@ -104,7 +99,6 @@ FASTMEM_PARSER_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/pars
 PARSER_OPT_ANNOTATIONS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_opt_annotations_dual_route_noop.sh"
 PARSER_TRY_COMPAT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_try_compat_boundary.sh"
 PARSER_RUNE_DECL_TRACE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_rune_decl_local_attrs_selected_entry_trace.sh"
-GATE_C_OOB_STRICT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/gate_c_oob_strict_fail_vm.sh"
 NY_MIR_BUILDER="$ROOT_DIR/tools/ny_mir_builder.sh"
 PHASE29X_L1_CACHE="$ROOT_DIR/tools/cache/phase29x_l1_mir_cache.sh"
 PHASE29X_L2_CACHE="$ROOT_DIR/tools/cache/phase29x_l2_object_cache.sh"
@@ -130,9 +124,6 @@ APP_BINARY_ONLY_RUN_PORTED_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration
 APP_NO_COMPAT_MAINLINE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh"
 APP_PERF_COMPILE_RUN_SPLIT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_compile_run_split_contract_vm.sh"
 APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/README.md"
-COLLECTION_MAP_GET_SHARES_MAP_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/collections/map_get_shares_map.sh"
-COLLECTION_MAP_GET_SHARES_ARRAY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/collections/map_get_shares_array.sh"
-COLLECTION_STRING_SIZE_ALIAS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/collections/string_size_alias.sh"
 GOLDEN_MACRO_DIR="$ROOT_DIR/tools/test/golden/macro"
 GOLDEN_MACRO_RESOLVER="$ROOT_DIR/tools/test/golden/macro/lib/resolve_hakorune.sh"
 ENV_RS="$ROOT_DIR/src/config/env.rs"
@@ -355,11 +346,6 @@ REQUIRED_FILES=(
   "$PHI_TRACE_RUN"
   "$TEST_SHLIB"
   "$EMIT_MIR_ROUTE"
-  "$HAKO_MIN_BINOP_SMOKE"
-  "$HAKO_MIN_IF_SMOKE"
-  "$HAKO_MIN_INDEX_SMOKE"
-  "$HAKO_MIN_COMPILE_RETURN_SMOKE"
-  "$HAKO_MAP_ESCAPE_SMOKE"
   "$STAGEB_HELPERS"
   "$GATE_C_V1_FILE_SMOKE"
   "$NYVM_WRAPPER_SMOKE"
@@ -367,7 +353,6 @@ REQUIRED_FILES=(
   "$PARSER_OPT_ANNOTATIONS_SMOKE"
   "$PARSER_TRY_COMPAT_SMOKE"
   "$PARSER_RUNE_DECL_TRACE_SMOKE"
-  "$GATE_C_OOB_STRICT_SMOKE"
   "$NY_MIR_BUILDER"
   "$PHASE29X_L1_CACHE"
   "$PHASE29X_L2_CACHE"
@@ -393,9 +378,6 @@ REQUIRED_FILES=(
   "$APP_NO_COMPAT_MAINLINE_SMOKE"
   "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE"
   "$APP_SMOKE_LIB_README"
-  "$COLLECTION_MAP_GET_SHARES_MAP_SMOKE"
-  "$COLLECTION_MAP_GET_SHARES_ARRAY_SMOKE"
-  "$COLLECTION_STRING_SIZE_ALIAS_SMOKE"
   "$GOLDEN_MACRO_RESOLVER"
   "$ENV_RS"
   "$STAGE1_ENV_RS"
@@ -831,21 +813,6 @@ for bridge_script in "$BRIDGE_CANON_DIR/canonicalize_on_vm.sh" "$BRIDGE_CANON_DI
     guard_fail "$TAG" "bridge canonicalize smoke must use shared Hakorune-first NYASH_BIN resolver"
   fi
 done
-for hako_min_script in "$HAKO_MIN_BINOP_SMOKE" "$HAKO_MIN_IF_SMOKE" "$HAKO_MIN_INDEX_SMOKE" "$HAKO_MIN_COMPILE_RETURN_SMOKE"; do
-  require_fixed '"$HAKO_BIN" --json-file' "$hako_min_script"
-  if rg -n 'target/release/nyash" --(backend vm|json-file)' "$hako_min_script"; then
-    guard_fail "$TAG" "Hako minimum opt-in smokes must use HAKO_BIN instead of direct legacy nyash"
-  fi
-done
-require_fixed "mode-A" "$HAKO_MIN_COMPILE_RETURN_SMOKE"
-require_fixed '"$HAKO_BIN" --json-file "$json_path"' "$HAKO_MAP_ESCAPE_SMOKE"
-require_fixed "mode-A" "$HAKO_MAP_ESCAPE_SMOKE"
-if rg -n 'target/release/nyash" --(backend vm|json-file)' "$HAKO_MAP_ESCAPE_SMOKE"; then
-  guard_fail "$TAG" "Hako map escape opt-in smoke must use HAKO_BIN instead of direct legacy nyash"
-fi
-if rg -n 'Stage-A' "$HAKO_MIN_COMPILE_RETURN_SMOKE" "$HAKO_MAP_ESCAPE_SMOKE"; then
-  guard_fail "$TAG" "quick smoke diagnostics must say mode-A, not Stage-A"
-fi
 require_fixed "mode-B" "$STAGEB_HELPERS"
 if rg -n 'Stage-B' "$STAGEB_HELPERS"; then
   guard_fail "$TAG" "quick smoke helper diagnostics must say mode-B, not Stage-B"
@@ -874,11 +841,6 @@ require_fixed 'LEGACY_NYASH_BIN="$NYASH_ROOT/target/release/nyash"' "$PARSER_RUN
 require_fixed 'Hakorune binary not found' "$PARSER_RUNE_DECL_TRACE_SMOKE"
 if rg -n 'nyash/hakorune binary not found|^\s*BIN="\$NYASH_ROOT/target/release/nyash"' "$PARSER_RUNE_DECL_TRACE_SMOKE"; then
   guard_fail "$TAG" "parser rune-decl trace smoke must spell Hakorune-first resolver"
-fi
-require_fixed 'HAKO_BIN="${HAKO_BIN:-$HAKO_BIN_DEFAULT}"' "$GATE_C_OOB_STRICT_SMOKE"
-require_fixed '"$HAKO_BIN" --json-file "$json_path"' "$GATE_C_OOB_STRICT_SMOKE"
-if rg -n 'target/release/nyash" --(backend vm|json-file)' "$GATE_C_OOB_STRICT_SMOKE"; then
-  guard_fail "$TAG" "Gate-C OOB strict smoke must use HAKO_BIN instead of direct legacy nyash"
 fi
 require_fixed 'HAKORUNE_BIN="./target/release/hakorune"' "$NY_MIR_BUILDER"
 require_fixed 'LEGACY_NYASH_BIN="./target/release/nyash"' "$NY_MIR_BUILDER"
@@ -957,13 +919,6 @@ if rg -n 'stage1 run route|Mainline stage-a-compat runtime probe|Stage1 bootstra
   "$APP_SMOKE_LIB_README"; then
   guard_fail "$TAG" "app smoke comments must use phase-1 / mode-A compatibility wording"
 fi
-for collection_smoke in "$COLLECTION_MAP_GET_SHARES_MAP_SMOKE" "$COLLECTION_MAP_GET_SHARES_ARRAY_SMOKE" "$COLLECTION_STRING_SIZE_ALIAS_SMOKE"; do
-  require_fixed 'BIN="${NYASH_BIN:-./target/release/hakorune}"' "$collection_smoke"
-  require_fixed 'Hakorune binary not found' "$collection_smoke"
-  if rg -n 'nyash binary not found|^\s*BIN="\./target/release/nyash"' "$collection_smoke"; then
-    guard_fail "$TAG" "collection quick smokes must keep Hakorune default and Hakorune-first error wording"
-  fi
-done
 require_fixed 'resolve_hakorune_golden_bin()' "$GOLDEN_MACRO_RESOLVER"
 require_fixed 'local primary="${HAKORUNE_BIN:-$root/target/release/hakorune}"' "$GOLDEN_MACRO_RESOLVER"
 require_fixed 'local fallback="$root/target/release/nyash"' "$GOLDEN_MACRO_RESOLVER"
