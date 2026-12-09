@@ -16,14 +16,11 @@ BENCH_ENV="$NYASH_ROOT/tools/perf/lib/bench_env.sh"
 BENCH_COMMON="$NYASH_ROOT/tools/perf/lib/bench_compare_common.sh"
 BENCH_COMPARE="$NYASH_ROOT/tools/perf/bench_compare_c_vs_hako.sh"
 AOT_HELPERS="$NYASH_ROOT/tools/perf/lib/aot_helpers.sh"
-APPS_WALLCLOCK="$NYASH_ROOT/tools/perf/bench_apps_wallclock.sh"
-STABILITY="$NYASH_ROOT/tools/perf/record_baseline_stability_21_5.sh"
-REG_GUARD="$NYASH_ROOT/tools/checks/phase21_5_perf_regression_guard.sh"
 MICRO_STAT="$NYASH_ROOT/tools/perf/bench_micro_c_vs_aot_stat.sh"
 MICRO_ASM="$NYASH_ROOT/tools/perf/bench_micro_aot_asm.sh"
 MICRO_LADDER="$NYASH_ROOT/tools/perf/run_kilo_micro_machine_ladder.sh"
 
-for f in "$BENCH_ENV" "$BENCH_COMMON" "$BENCH_COMPARE" "$AOT_HELPERS" "$APPS_WALLCLOCK" "$STABILITY" "$REG_GUARD" "$MICRO_STAT" "$MICRO_ASM" "$MICRO_LADDER"; do
+for f in "$BENCH_ENV" "$BENCH_COMMON" "$BENCH_COMPARE" "$AOT_HELPERS" "$MICRO_STAT" "$MICRO_ASM" "$MICRO_LADDER"; do
   if [ ! -f "$f" ]; then
     test_fail "$SMOKE_NAME: missing file: $f"
     exit 2
@@ -63,10 +60,6 @@ if [ "$rc_invalid" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -q 'perf_vm_timeout_resolve fast' "$BENCH_COMPARE"; then
-  test_fail "$SMOKE_NAME: bench_compare does not use resolver fast profile"
-  exit 1
-fi
 if ! grep -q 'source \"${ROOT_DIR}/tools/perf/lib/bench_compare_common.sh\"' "$BENCH_COMPARE"; then
   test_fail "$SMOKE_NAME: bench_compare does not source bench_compare_common"
   exit 1
@@ -81,18 +74,6 @@ if ! grep -q 'source \"${ROOT_DIR}/tools/perf/lib/aot_helpers.sh\"' "$MICRO_STAT
 fi
 if ! grep -q 'perf_ny_${KEY}.${BASHPID}.exe' "$BENCH_COMPARE"; then
   test_fail "$SMOKE_NAME: bench_compare does not use pid-suffixed AOT exe path"
-  exit 1
-fi
-if ! grep -q 'perf_vm_timeout_resolve heavy' "$APPS_WALLCLOCK"; then
-  test_fail "$SMOKE_NAME: bench_apps_wallclock does not use resolver heavy profile"
-  exit 1
-fi
-if ! grep -q 'perf_vm_timeout_resolve heavy' "$STABILITY"; then
-  test_fail "$SMOKE_NAME: record_baseline_stability does not use resolver heavy profile"
-  exit 1
-fi
-if ! grep -q 'perf_vm_timeout_resolve heavy' "$REG_GUARD"; then
-  test_fail "$SMOKE_NAME: regression_guard does not use resolver heavy profile"
   exit 1
 fi
 

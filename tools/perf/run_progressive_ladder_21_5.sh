@@ -15,7 +15,6 @@ set -euo pipefail
 #   PERF_LADDER_REGRESSION_GUARD=0|1         # override profile default (quick=0, default=1)
 #   PERF_LADDER_MIR_HOTOPS=0|1               # optional MIR op profile report (default OFF)
 #   PERF_LADDER_MIR_HOTOPS_KEYS="..."        # keys for MIR profile report
-#   PERF_LADDER_APPS=1
 #   PERF_LADDER_STABILITY=1
 #   NYASH_LLVM_SKIP_BUILD=1
 #   PERF_LADDER_FULL_MIN_INTERVAL_MIN=720   # default profile minimum interval
@@ -98,7 +97,6 @@ case "$PROFILE" in
   quick)
     SMALL_WARMUP=1; SMALL_REPEAT=1
     MEDIUM_WARMUP=1; MEDIUM_REPEAT=1
-    APP_WARMUP=1; APP_REPEAT=1
     STAB_ROUNDS=2; STAB_WARMUP=1; STAB_REPEAT=1
     AOT_SENTINEL_DEFAULT=0
     REGRESSION_GUARD_DEFAULT=0
@@ -106,7 +104,6 @@ case "$PROFILE" in
   default)
     SMALL_WARMUP=1; SMALL_REPEAT=3
     MEDIUM_WARMUP=1; MEDIUM_REPEAT=2
-    APP_WARMUP=1; APP_REPEAT=3
     STAB_ROUNDS=3; STAB_WARMUP=1; STAB_REPEAT=3
     AOT_SENTINEL_DEFAULT=1
     REGRESSION_GUARD_DEFAULT=1
@@ -140,7 +137,6 @@ LADDER_AOT_SMALL="$(perf_resolve_bool_01_env PERF_LADDER_AOT_SMALL 1)" || exit $
 LADDER_AOT_MEDIUM="$(perf_resolve_bool_01_env PERF_LADDER_AOT_MEDIUM 0)" || exit $?
 LADDER_MIR_HOTOPS="$(perf_resolve_bool_01_env PERF_LADDER_MIR_HOTOPS 0)" || exit $?
 LADDER_AOT_SENTINEL="$(perf_resolve_bool_01_env PERF_LADDER_AOT_SENTINEL "${AOT_SENTINEL_DEFAULT}")" || exit $?
-LADDER_APPS="$(perf_resolve_bool_01_env PERF_LADDER_APPS 1)" || exit $?
 LADDER_STABILITY="$(perf_resolve_bool_01_env PERF_LADDER_STABILITY 1)" || exit $?
 LADDER_REGRESSION_GUARD="$(perf_resolve_bool_01_env PERF_LADDER_REGRESSION_GUARD "${REGRESSION_GUARD_DEFAULT}")" || exit $?
 
@@ -181,12 +177,6 @@ if [[ "${LADDER_AOT_SENTINEL}" == "1" ]]; then
         bash "${ROOT_DIR}/tools/perf/bench_compare_c_vs_hako.sh" numeric_mixed_medium 1 1
 fi
 
-if [[ "${LADDER_APPS}" == "1" ]]; then
-  run_step "apps wall-clock" \
-    env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
-        bash "${ROOT_DIR}/tools/perf/bench_apps_wallclock.sh" "${APP_WARMUP}" "${APP_REPEAT}" vm
-fi
-
 if [[ "${LADDER_STABILITY}" == "1" ]]; then
   run_step "small baseline stability" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" PERF_SUBTRACT_STARTUP=1 \
@@ -195,7 +185,7 @@ if [[ "${LADDER_STABILITY}" == "1" ]]; then
 fi
 
 if [[ "${LADDER_REGRESSION_GUARD}" == "1" ]]; then
-  run_step "regression guard (medium/app lock)" \
+  run_step "regression guard (closed EXE medium lock)" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
         bash "${ROOT_DIR}/tools/smokes/v2/profiles/integration/apps/phase21_5_perf_regression_guard_contract_vm.sh"
 fi
