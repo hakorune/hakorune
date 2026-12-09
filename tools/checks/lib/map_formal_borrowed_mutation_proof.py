@@ -65,7 +65,7 @@ def run(
     return completed
 
 def build_bins(root: Path) -> dict[str, Path]:
-    common = ["cargo", "build", "-q", "--features", "vm-reference", "--bin", "hakorune"]
+    common = ["cargo", "build", "-q", "--bin", "hakorune"]
     run(common, root)
     run(common[:2] + ["--release"] + common[2:], root)
     return {
@@ -106,7 +106,9 @@ def parse_runtime(text: str) -> dict[str, int]:
 
 def run_mode(root: Path, mode: str, binary: Path) -> tuple[dict[str, int], Path]:
     env = {"NYASH_FEATURES": "rune", "NYASH_DISABLE_PLUGINS": "1"}
-    runtime = run([str(binary), "--backend", "vm", str(APP)], root, env)
+    exe_path = root / ARTIFACT_DIR / f"{mode}.exe"
+    run([str(binary), "--backend", "mir", "--verify", "--emit-exe", str(exe_path), str(APP)], root, env)
+    runtime = run([str(exe_path)], root, env | {"NYASH_NYRT_SILENT_RESULT": "1"})
     runtime_path = root / ARTIFACT_DIR / f"{mode}.runtime.txt"
     runtime_path.write_text(runtime.stdout, encoding="utf-8")
     mir_path = root / ARTIFACT_DIR / f"{mode}.mir.json"
