@@ -232,8 +232,18 @@ def verify_expected(row, expected):
     if expected.get('expected'):
         run = execution(row)
         spec = expected['expected']
-        if run is None or run[0] != spec['exit'] or run[2] != spec['stdout'].encode():
-            yield 'run', 'new input differs from its registered execution'
+        if run is None or run[1]:
+            yield 'run', 'new input has no completed execution'
+            return
+        exit_code, _, stdout, _ = run
+        if 'exit' in spec and exit_code != spec['exit']:
+            yield 'run', 'new input differs from its registered exit'
+        if 'stdout' in spec and stdout != spec['stdout'].encode():
+            yield 'run', 'new input differs from its registered stdout'
+        lines = stdout.splitlines()
+        for prefix in spec.get('stdout_line_prefixes', ()):
+            if not any(line.startswith(prefix.encode()) for line in lines):
+                yield 'run', f'new input is missing stdout line prefix {prefix!r}'
 
 
 def comparable_runtime(settings):

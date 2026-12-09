@@ -15825,6 +15825,30 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/host-abi/array-set-get.hako",
+      "sha256": "4be7b47e08f1944a40ddd63858f7c81a4cf1bc27f3cb14d2cc455654f815d637",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 42
+      }
+    },
+    {
+      "path": "apps/tests/corpus/host-abi/array-set-negative-index.hako",
+      "sha256": "8d2eae314bcc8ff7aa8c2445197cb7368259692019220312c742106d8821fbc8",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
       "path": "apps/tests/corpus/lexical-block/a3-move-out.hako",
       "sha256": "02dbacab211276212445bc80766baf17eb70c0e8ee83c93958eb3de4327b662a",
       "groups": [
@@ -23778,7 +23802,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1
+      }
     },
     {
       "path": "apps/tests/corpus/map-survey/probes/w03_lit_set.hako",
@@ -41927,7 +41954,14 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_line_prefixes": [
+          "string_len=",
+          "string_len2="
+        ]
+      }
     },
     {
       "path": "apps/tests/phase29cc_plg05_encoding_pilot_min.hako",
