@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Record baseline timings for C and Python (and Hakorune VM/AOT) into benchmarks/baselines/.
+# Record baseline timings for C, Python and Hakorune AOT into benchmarks/baselines/.
 # Usage: record_baselines.sh <bench_key|all> [warmup=2] [repeat=7]
 # Env:
-#   PERF_SUBTRACT_STARTUP=1  subtract minimal startup baseline (ret0) for VM/AOT
+#   PERF_SUBTRACT_STARTUP=1  subtract minimal startup baseline (ret0) for AOT
 #   NYASH_LLVM_BACKEND=crate|native  select LLVM builder backend for AOT (default auto)
-#   PERF_VM_TIMEOUT=20s  per-run timeout for VM series
 #   PERF_AOT_TIMEOUT_SEC=20  timeout seconds for AOT series/probe
 #   bench_key: box_create_destroy_small | method_call_only_small | all
 
@@ -15,13 +14,11 @@ TARGET_DIR="${ROOT_DIR}/target"
 OUT_DIR="${PERF_BASELINE_OUT_DIR:-${ROOT_DIR}/benchmarks/baselines}"
 PY_DIR="${ROOT_DIR}/benchmarks/python"
 C_DIR="${ROOT_DIR}/benchmarks/c"
-source "${ROOT_DIR}/tools/perf/lib/bench_env.sh"
 source "${ROOT_DIR}/tools/perf/lib/aot_helpers.sh"
 
 KEY=${1:-all}
 WARMUP=${2:-2}
 REPEAT=${3:-7}
-VM_TIMEOUT=${PERF_VM_TIMEOUT:-20s}
 AOT_TIMEOUT_SEC=${PERF_AOT_TIMEOUT_SEC:-20}
 
 if ! [[ "${AOT_TIMEOUT_SEC}" =~ ^[0-9]+$ ]]; then
@@ -54,7 +51,7 @@ ensure_c_built() {
 
 record_one() {
   local key=$1
-  local ts host c_ms py_ms ny_vm_ms ny_aot_ms ny_aot_status ny_aot_reason
+  local ts host c_ms py_ms ny_aot_ms ny_aot_status ny_aot_reason ny_aot_stage
 
   # C
   ensure_c_built "${key}"
@@ -71,27 +68,8 @@ record_one() {
     py_ms=0
   fi
 
-  # Hakorune VM (optional)
   local hako_bin="${TARGET_DIR}/release/hakorune"
   local hako_prog="${ROOT_DIR}/benchmarks/bench_${key}.hako"
-  if [[ -x "${hako_bin}" && -f "${hako_prog}" ]]; then
-    local hako_series; hako_series=$(collect_series "${WARMUP}" "${REPEAT}" env "${NYASH_VM_BENCH_ENV[@]}" timeout "${VM_TIMEOUT}" "${hako_bin}" --backend vm "${hako_prog}")
-    ny_vm_ms=$(printf "%s\n" "${hako_series}" | median_ms)
-    # Optional subtract: measure minimal VM startup (ret0)
-    if [[ "${PERF_SUBTRACT_STARTUP:-0}" == "1" ]]; then
-      local tmp_ret0="$(mktemp --suffix .hako)"; cat >"${tmp_ret0}" <<'HAKO'
-static box Main { main() { return 0 } }
-HAKO
-      local base_series; base_series=$(collect_series 1 3 env "${NYASH_VM_BENCH_ENV[@]}" timeout "${VM_TIMEOUT}" "${hako_bin}" --backend vm "${tmp_ret0}")
-      local base_ms; base_ms=$(printf "%s\n" "${base_series}" | median_ms)
-      rm -f "${tmp_ret0}" || true
-      if [[ "${base_ms}" =~ ^[0-9]+$ ]]; then
-        ny_vm_ms=$(( ny_vm_ms>base_ms ? ny_vm_ms-base_ms : 0 ))
-      fi
-    fi
-  else
-    ny_vm_ms=0
-  fi
 
   # AOT (crate/native backend)
   ny_aot_ms=0
@@ -138,7 +116,6 @@ HAKO
   "repeat": ${REPEAT},
   "c_ms": ${c_ms},
   "py_ms": ${py_ms},
-  "ny_vm_ms": ${ny_vm_ms},
   "ny_aot_ms": ${ny_aot_ms},
   "ny_aot_status": "${ny_aot_status}",
   "ny_aot_reason": "${ny_aot_reason}",

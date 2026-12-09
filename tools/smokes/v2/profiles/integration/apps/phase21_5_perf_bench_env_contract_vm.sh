@@ -2,8 +2,7 @@
 # phase21_5_perf_bench_env_contract_vm.sh
 #
 # Contract pin:
-# - bench_env timeout resolver is SSOT for fast/heavy defaults.
-# - key perf/check scripts consume timeout via resolver path.
+# - perf and AOT scripts share environment and executable setup.
 
 set -euo pipefail
 
@@ -28,37 +27,6 @@ for f in "$BENCH_ENV" "$BENCH_COMMON" "$BENCH_COMPARE" "$AOT_HELPERS" "$MICRO_ST
 done
 
 source "$BENCH_ENV"
-
-if ! declare -F perf_vm_timeout_resolve >/dev/null 2>&1; then
-  test_fail "$SMOKE_NAME: perf_vm_timeout_resolve missing"
-  exit 1
-fi
-
-unset PERF_VM_TIMEOUT || true
-if [ "$(perf_vm_timeout_resolve fast)" != "20s" ]; then
-  test_fail "$SMOKE_NAME: fast default timeout mismatch"
-  exit 1
-fi
-if [ "$(perf_vm_timeout_resolve heavy)" != "60s" ]; then
-  test_fail "$SMOKE_NAME: heavy default timeout mismatch"
-  exit 1
-fi
-
-PERF_VM_TIMEOUT=77s
-if [ "$(perf_vm_timeout_resolve fast)" != "77s" ]; then
-  test_fail "$SMOKE_NAME: PERF_VM_TIMEOUT override mismatch"
-  exit 1
-fi
-unset PERF_VM_TIMEOUT || true
-
-set +e
-perf_vm_timeout_resolve unknown >/dev/null 2>&1
-rc_invalid=$?
-set -e
-if [ "$rc_invalid" -eq 0 ]; then
-  test_fail "$SMOKE_NAME: invalid profile should fail"
-  exit 1
-fi
 
 if ! grep -q 'source \"${ROOT_DIR}/tools/perf/lib/bench_compare_common.sh\"' "$BENCH_COMPARE"; then
   test_fail "$SMOKE_NAME: bench_compare does not source bench_compare_common"

@@ -84,7 +84,7 @@ def main() -> int:
         print("[stability] no data")
         return 0
 
-    metrics = ["c_ms", "py_ms", "ny_vm_ms", "ny_aot_ms"]
+    metrics = ["c_ms", "py_ms", "ny_aot_ms"]
     by_bench: dict[str, list[dict]] = {}
     for row in rows:
         by_bench.setdefault(str(row.get("bench", "unknown")), []).append(row)

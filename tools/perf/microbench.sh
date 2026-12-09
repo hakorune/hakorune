@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BIN="$ROOT/target/release/hakorune"
 
-usage() { echo "Usage: $0 --case {loop|strlen|box|branch|call|stringchain|arraymap|chip8|kilo|sieve|matmul|matmul_core|linidx|maplin} [--n N] [--runs R] [--backend {llvm|vm}] [--exe] [--budget-ms B]"; }
+usage() { echo "Usage: $0 --case {loop|strlen|box|branch|call|stringchain|arraymap|chip8|kilo|sieve|matmul|matmul_core|linidx|maplin} [--n N] [--runs R] [--backend llvm] [--exe] [--budget-ms B]"; }
 
 CASE="loop"; N=5000000; RUNS=5; BACKEND="llvm"; EXE_MODE=0; BUDGET_MS=0
 while [[ $# -gt 0 ]]; do
@@ -20,6 +20,11 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown arg: $1"; usage; exit 2;;
   esac
 done
+
+if [[ "$BACKEND" != "llvm" ]]; then
+  echo "[FAIL] only --backend llvm is supported" >&2
+  exit 2
+fi
 
 if [[ ! -x "$BIN" ]]; then echo "[FAIL] hakorune not built: $BIN" >&2; exit 2; fi
 
@@ -37,24 +42,17 @@ ensure_nyrt() {
 }
 
 bench_hako() {
-  local file="$1"; local backend="$2"; shift 2
+  local file="$1"
   local start end
   start=$(date +%s%N)
-  if [[ "$backend" = "llvm" ]]; then
-    # Ensure ny-llvmc exists; build if missing
-    if [[ ! -x "$ROOT/target/release/ny-llvmc" ]]; then
-      (cargo build -q --release -p nyash-llvm-compiler >/dev/null 2>&1) || true
-    fi
-    # Boundary is the default; explicit =1 keeps the frozen llvmlite oracle.
-    PYTHONPATH="${PYTHONPATH:-$ROOT}" \
-    NYASH_AOT_COLLECTIONS_HOT=1 NYASH_LLVM_FAST=1 NYASH_MIR_LOOP_HOIST=1 NYASH_AOT_MAP_KEY_MODE=auto \
-    NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 HAKO_USING_RESOLVER_FIRST=1 \
-    NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-    NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-    NYASH_LLVM_USE_HARNESS="${NYASH_LLVM_USE_HARNESS:-0}" "$BIN" --backend llvm "$file" >/dev/null 2>&1
-  else
-    "$BIN" --backend vm "$file" >/dev/null 2>&1
-  fi
+  ensure_llvmc
+  # Boundary is the default; explicit =1 keeps the frozen llvmlite oracle.
+  PYTHONPATH="${PYTHONPATH:-$ROOT}" \
+  NYASH_AOT_COLLECTIONS_HOT=1 NYASH_LLVM_FAST=1 NYASH_MIR_LOOP_HOIST=1 NYASH_AOT_MAP_KEY_MODE=auto \
+  NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 HAKO_USING_RESOLVER_FIRST=1 \
+  NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
+  NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
+  NYASH_LLVM_USE_HARNESS="${NYASH_LLVM_USE_HARNESS:-0}" "$BIN" --backend llvm "$file" >/dev/null 2>&1
   end=$(date +%s%N)
   echo $(( (end - start)/1000000 ))
 }
@@ -109,9 +107,6 @@ if [[ "$EXE_MODE" = "1" ]]; then
   C_EXE=$(mktemp --suffix .out)
   cc -O3 -march=native -o "$C_EXE" "$C_FILE"
   # Build Nyash exe once through the Boundary crate backend.
-  if [[ "$BACKEND" != "llvm" ]]; then
-    echo "[FAIL] --exe requires --backend llvm" >&2; exit 2
-  fi
   ensure_llvmc
   ensure_nyrt
   HAKO_EXE=$(mktemp --suffix .out)
@@ -194,7 +189,7 @@ PY
 else
   for i in $(seq 1 "$RUNS"); do
     t_c=$(bench_c "$C_FILE" "${C_FILE%.c}")
-    t_h=$(bench_hako "$HAKO_FILE" "$BACKEND")
+    t_h=$(bench_hako "$HAKO_FILE")
     sum_c=$((sum_c + t_c)); sum_h=$((sum_h + t_h))
     if command -v python3 >/dev/null 2>&1; then
       ratio=$(python3 -c "print(round(${t_h}/max(${t_c},1)*100,2))" 2>/dev/null || echo NA)
