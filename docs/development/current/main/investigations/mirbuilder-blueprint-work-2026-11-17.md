@@ -339,7 +339,8 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
 | C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
 | AS-1e・1f | close-14 で見つかった AS-1 の後退を直す(move で手放した束縛への再代入、再代入した受け手の test 2 本) | 済(`cdb941e1d3`、束 14 で統合)。`m10.hako` は dump・EXE とも成功(基点は手放した値を元の束縛からも終えていた。仕様に合う差)。test 2 本は区分 C。`phase286_pattern8` は (A) |
-| close-14 | 束 14 の締め | 1 回目は止まった(AS-1 の後退: `m10.hako` の dump の成功 → 拒否、lib test 2 本、`phase286_pattern8` の拒否の変化)。AS-1e・1f で直して、2 回目(close-14b)を実行中。dev gate quick の段ごとの時刻も取る |
+| CX-1 | `phase29y_handle_abi.hako` の壁: `Counter.inc/0` の値を返さない出口と、`Counter.get/0` の結果の型 | 実行中 |
+| close-14 | 束 14 の締め | 1 回目は AS-1 の後退で止まり、AS-1e・1f で直した。2 回目(close-14b)は `phase29y_handle_abi.hako` の dump の成功 → 拒否で止まった(再代入した受け手も宣言の形と同じ壁に届いた)。ユーザーの決定(2026-12-09): 戻さずに先に壁を直す(CX-1)。その後 3 回目(close-14c)。dev gate quick の段ごとの時刻もそこで取る |
 
 selfhost の後(順は、その時に決める):
 
