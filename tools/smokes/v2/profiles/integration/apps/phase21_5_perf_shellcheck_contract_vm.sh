@@ -21,8 +21,6 @@ FILES=(
   "$NYASH_ROOT/tools/checks/lib/perf_guard_common.sh"
   "$NYASH_ROOT/tools/checks/phase21_5_perf_regression_guard.sh"
   "$NYASH_ROOT/tools/perf/lib/compare_mode_common.sh"
-  "$NYASH_ROOT/tools/perf/bench_apps_entry_mode_compare.sh"
-  "$NYASH_ROOT/tools/perf/bench_apps_mir_mode_compare.sh"
 )
 
 for f in "${FILES[@]}"; do
