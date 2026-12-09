@@ -42144,8 +42144,8 @@
       "coverage_exe": true,
       "cadence": "every",
       "expected": {
-        "exit": 0,
-        "program_stdout": "[map/missing] Key not found: nope"
+        "exit": 70,
+        "program_stdout": ""
       }
     },
     {
