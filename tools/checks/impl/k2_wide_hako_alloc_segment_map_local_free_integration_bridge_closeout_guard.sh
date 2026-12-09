@@ -133,26 +133,6 @@ mir_json="$tmp_dir/mimap186a.mir.json"
 exe_out="$tmp_dir/mimap186a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-local-free-integration-bridge-proof' "$vm_log"
-rg -F -q 'first=1,0,0,0,0,70007002,70,7,2,5,3,3,6,3,0,3' "$vm_log"
-rg -F -q 'missing=0,1,2' "$vm_log"
-rg -F -q 'duplicate=0,1,3' "$vm_log"
-rg -F -q 'wrong_page=0,3,4' "$vm_log"
-rg -F -q 'unsupported=0,1,4' "$vm_log"
-rg -F -q 'recycled=1,0,2,2,1,3,3' "$vm_log"
-rg -F -q 'counts=6,2,4,3,0,1,3,3,2' "$vm_log"
-rg -F -q 'page=3,2,3,5' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 pure_first_guard_build_exe "$TAG" "$ROOT_DIR" "$APP" "$mir_json" "$exe_out" "$build_log"

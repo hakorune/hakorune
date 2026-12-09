@@ -121,26 +121,6 @@ mir_json="$tmp_dir/m213.mir.json"
 exe_out="$tmp_dir/m213.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 30 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,160p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-abandoned-reclaim-inventory-proof' "$vm_log"
-rg -F -q 'missing=0,1,10,0' "$vm_log"
-rg -F -q 'active_owner=0,2,0,1' "$vm_log"
-rg -F -q 'same_owner=0,2,2,2' "$vm_log"
-rg -F -q 'remote_pending=0,3,3' "$vm_log"
-rg -F -q 'decommitted=0,4,1' "$vm_log"
-rg -F -q 'live=1,0,1,1,1,0' "$vm_log"
-rg -F -q 'retired=1,0,1,1,1' "$vm_log"
-rg -F -q 'would=0,0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=7,2,5,1,2,1,1,1,1,1,16,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

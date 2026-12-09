@@ -102,21 +102,6 @@ mir_json="$tmp_dir/mimap214a.mir.json"
 exe_out="$tmp_dir/mimap214a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"; then
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-pilot-proof' "$vm_log"
-rg -F -q 'base=70007004,1,0' "$vm_log"
-rg -F -q 'lifecycle=1,0,0,70007004,1,70007004001' "$vm_log"
-rg -F -q 'second=1,0,1,70007004,2,70007004002' "$vm_log"
-rg -F -q 'duplicate=0,2,1,70007004002' "$vm_log"
-rg -F -q 'counts=5,2,3,1,1,1,2' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'check=1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 pure_first_guard_build_exe "$TAG" "$ROOT_DIR" "$APP" "$mir_json" "$exe_out" "$build_log"

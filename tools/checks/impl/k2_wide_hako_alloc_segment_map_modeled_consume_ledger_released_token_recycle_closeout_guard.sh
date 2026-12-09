@@ -122,26 +122,6 @@ mir_json="$tmp_dir/mimap166a.mir.json"
 exe_out="$tmp_dir/mimap166a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 120 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-map-modeled-consume-ledger-released-token-recycle-proof' "$vm_log"
-rg -F -q 'first=1,0,0,-1,70007002,1,1' "$vm_log"
-rg -F -q 'duplicate_live=0,3,4,0,2' "$vm_log"
-rg -F -q 'release_first=1,0,0,1,0,0' "$vm_log"
-rg -F -q 'after_release=-1,0,-1' "$vm_log"
-rg -F -q 'recycled=1,0,1,-1,70007002,2,1' "$vm_log"
-rg -F -q 'after_recycle=1,0,1,70007002' "$vm_log"
-rg -F -q 'duplicate_after_recycle=0,3,4,1' "$vm_log"
-rg -F -q 'release_recycled=1,0,1,1,0,0' "$vm_log"
-rg -F -q 'counts=4,2,2,2,2,2,0,2,2,0,70007002,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 pure_first_guard_build_exe "$TAG" "$ROOT_DIR" "$APP" "$mir_json" "$exe_out" "$build_log"

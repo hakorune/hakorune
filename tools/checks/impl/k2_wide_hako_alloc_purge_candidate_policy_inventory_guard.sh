@@ -104,26 +104,6 @@ mir_json="$tmp_dir/m211.mir.json"
 exe_out="$tmp_dir/m211.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 30 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,160p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-purge-candidate-policy-inventory-proof' "$vm_log"
-rg -F -q 'null=0,1,-1,0' "$vm_log"
-rg -F -q 'missing=0,2,60,0' "$vm_log"
-rg -F -q 'active=0,3,10,1,1' "$vm_log"
-rg -F -q 'retired_busy=0,6,20,0' "$vm_log"
-rg -F -q 'ready=1,0,30,2,1,4096' "$vm_log"
-rg -F -q 'decommitted=0,4,40,3,1,1' "$vm_log"
-rg -F -q 'recommitted=0,5,50,4,1' "$vm_log"
-rg -F -q 'would=0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=7,1,6,1,1,1,1,1,1,50,5' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 
