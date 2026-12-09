@@ -91,17 +91,6 @@ impl MirBuilder {
         self.function_state.canonical_control = Default::default();
     }
 
-    pub fn exit_function_for_test(&mut self) {
-        self.function_state.current_function = None;
-        self.function_state.current_block = None;
-    }
-
-    pub fn push_block_for_test(&mut self) -> Result<BasicBlockId, String> {
-        let block_id = self.core_ctx.next_block();
-        self.start_new_block(block_id)?;
-        Ok(block_id)
-    }
-
     pub fn current_block_for_test(&self) -> Result<BasicBlockId, String> {
         self.function_state
             .current_block
@@ -116,19 +105,4 @@ impl MirBuilder {
         self.emit_instruction(inst)
     }
 
-    pub fn bind_function_parameter_for_test(&mut self, name: &str, value: ValueId) {
-        self.function_state
-            .scope
-            .function_param_names
-            .insert(name.to_string());
-        self.function_state
-            .variable_ctx
-            .insert(name.to_string(), value);
-    }
-
-    pub fn bind_variable_for_test(&mut self, name: &str, value: ValueId) {
-        self.function_state
-            .variable_ctx
-            .insert(name.to_string(), value);
-    }
 }
