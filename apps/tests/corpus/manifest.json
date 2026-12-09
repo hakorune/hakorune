@@ -7932,7 +7932,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 42
+      }
     },
     {
       "path": "apps/tests/async-await-timeout-fixed/main.hako",
@@ -7968,7 +7971,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 42
+      }
     },
     {
       "path": "apps/tests/async-nowait-basic/main.hako",
@@ -47082,7 +47088,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase99_json_loader_escape_trailing_backslash_min.hako",
@@ -57711,6 +57720,73 @@
         "exit": 0,
         "program_stdout": "hello"
       }
+    },
+    {
+      "path": "examples/console_demo.hako",
+      "sha256": "2fc8e2b00075bf828623f893a7ae56e08b352370cfb09b4c287a7e80dff62598",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-filebox-minimal.hako",
+      "sha256": "1a3d2d4ecf0d4775d8918babd6443588ff10738eda7d7c5ff2f5df752e0eb20c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-math-minimal.hako",
+      "sha256": "fe1cc79735e0b4e7acba9f8a8a913d9ed43b602cc1fb69af968a2bae5df73755",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-time-minimal.hako",
+      "sha256": "cd837566f3d1c383ba7bb53ffd5bd28f19352f87cde0daff7841c0a1793a549e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/argv-multiline.hako",
+      "sha256": "5600d3770c680058eb9d2c2165b5d517123ae87d3ea582337588521a664ea7bf",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "additional_runs": [
+        {
+          "args": [
+            "--source-file",
+            "/dev/null",
+            "line1\\nline2\\nline3"
+          ],
+          "exit": 0
+        }
+      ]
     }
   ]
 }

@@ -69,7 +69,6 @@ cards are added, so decisions should follow owner/gate/capsule evidence.
 | `tools/run_llvm_harness.sh` | compat-capsule | explicit LLVM harness compat/probe lane | keep | keep with LLVM harness owner |
 | `tools/selfhost_exe_stageb.sh` | compat-capsule | Program(JSON)->MIR bridge capsule plus direct probe | keep | keep with selfhost README bridge capsule owner |
 | `tools/selfhost_identity_check.sh` | protected/current-smoke | bootstrap route SSOT G1 identity contract | keep | keep as Stage1/Stage2 identity gate |
-| `tools/smoke_plugins.sh` | protected/current-smoke | plugin smoke wrapper | keep | keep or route into smoke v2 index |
 | `tools/snapshot_mir.sh` | protected/ci | called by `tools/compare_mir.sh` | keep | keep with golden MIR chain |
 | `tools/using_e2e_smoke.sh` | protected/current-smoke | using E2E smoke | keep | keep while using gate is current |
 | `tools/using_resolve_smoke.sh` | protected/current-smoke | using resolve smoke | keep | keep while using gate is current |

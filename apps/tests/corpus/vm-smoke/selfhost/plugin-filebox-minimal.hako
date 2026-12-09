@@ -1,0 +1,13 @@
+static box Main {
+  main() {
+    local path
+    local f
+    local s
+    path = "tmp/plugin_smoke_filebox.txt"
+    f = new FileBox()
+    f.open(path, "r")
+    s = f.read()
+    f.close()
+    return 0
+  }
+}
