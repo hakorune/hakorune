@@ -141,6 +141,12 @@ pub fn vm_compat_fallback_allowed() -> bool {
     }
 }
 
+/// Trace runtime string dispatch through its existing diagnostic flag.
+#[inline(always)]
+pub fn vm_route_trace() -> bool {
+    env_bool("NYASH_VM_ROUTE_TRACE")
+}
+
 /// VM fast-path mode (hot-path oriented execution behavior).
 pub fn vm_fast_enabled() -> bool {
     env_bool("NYASH_VM_FAST")
