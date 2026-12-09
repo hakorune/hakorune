@@ -44,13 +44,18 @@ if (program->selected_dynamic) {
     goto GEN_ABORT;
   }
 
+  hako_llvmc_entry_rune_selection launch_selection;
+  hako_llvmc_select_entry_runes(launch_function.fn, &launch_selection);
+  launch_selection.symbol = NULL;
+
   same_module_function_save_function_context(launch_snapshot);
   same_module_function_activate_function_context(&launch_function);
   launch_rc = same_module_function_emit_function_pipeline(
       f,
       launch_function.fn,
       launch_function.index,
-      "ny_main");
+      hako_llvmc_entry_body_symbol(&launch_selection),
+      hako_llvmc_internal_process_entry_body(&launch_selection));
   same_module_function_restore_function_context(launch_snapshot);
   free(launch_snapshot);
   if (launch_rc != 1) {
@@ -63,4 +68,5 @@ if (program->selected_dynamic) {
     fclose(f);
     goto GEN_ABORT;
   }
+  hako_llvmc_emit_entry_alias_if_needed(f, &launch_selection);
 }

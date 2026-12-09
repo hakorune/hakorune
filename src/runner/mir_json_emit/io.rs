@@ -44,6 +44,43 @@ pub fn emit_mir_json_for_harness_bin(
     emit_mir_json(module, path)
 }
 
+/// The EXE compiler's private copy may carry a process projection.
+/// Public MIR and object-only callers continue using the ordinary writer.
+pub(crate) fn emit_mir_json_for_legacy_exe(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    use crate::mir::MirType;
+
+    let refreshed = refreshed_export_module(module)?;
+    let module = refreshed.module();
+    let mut root = build_mir_json_root(module)?;
+    if let Some(entry) = module
+        .functions
+        .get("main")
+        .or_else(|| module.functions.get("ny_main"))
+    {
+        let projection = match &entry.signature.return_type {
+            MirType::Integer => Some("integer"),
+            MirType::Bool => Some("bool"),
+            MirType::Float => Some("float"),
+            _ => None,
+        };
+        if let Some(projection) = projection {
+            let function = root["functions"]
+                .as_array_mut()
+                .and_then(|functions| {
+                    functions.iter_mut().find(|row| {
+                        row["name"].as_str() == Some(entry.signature.name.as_str())
+                    })
+                })
+                .ok_or_else(|| "legacy EXE process projection is missing its entry".to_owned())?;
+            function["metadata"]["process_result_projection"] = projection.into();
+        }
+    }
+    write_mir_json_root(path, &root)
+}
+
 pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {

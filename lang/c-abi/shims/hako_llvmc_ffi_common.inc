@@ -8,9 +8,17 @@ static const char* hako_llvmc_llc_flags_for(
 static const char* hako_llvmc_resolve_explicit_tool(
     const struct HakoLlvmcPhysicalOptions* options, int opt_tool);
 
+typedef enum hako_llvmc_process_result {
+  HAKO_PROCESS_RESULT_COMPAT,
+  HAKO_PROCESS_RESULT_INTEGER,
+  HAKO_PROCESS_RESULT_BOOL,
+  HAKO_PROCESS_RESULT_FLOAT,
+} hako_llvmc_process_result;
+
 typedef struct hako_llvmc_entry_rune_selection {
   const char* symbol;
   const char* callconv;
+  hako_llvmc_process_result process_result;
 } hako_llvmc_entry_rune_selection;
 
 /* Opt-in, invocation-local observation for the selected lifecycle ingress.

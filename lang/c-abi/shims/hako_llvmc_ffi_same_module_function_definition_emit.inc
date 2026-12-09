@@ -99,7 +99,8 @@
             f,
             fn,
             fn_index,
-            name);
+            name,
+            0);
 
         same_module_function_restore_function_context(saved_context);
         free(saved_context);
