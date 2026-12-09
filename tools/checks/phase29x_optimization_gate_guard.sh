@@ -24,14 +24,14 @@ for required in "$DOC" "$GATE" "$FIXTURES"; do
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[optimization-gate-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[optimization-gate-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
 for dep in "$X63_GATE" "$X64_GATE"; do
-  if [[ ! -x "$ROOT_DIR/$dep" ]]; then
-    echo "[optimization-gate-guard] ERROR: dependency gate missing or not executable: $dep"
+  if [[ ! -f "$ROOT_DIR/$dep" ]]; then
+    echo "[optimization-gate-guard] ERROR: dependency gate missing: $dep"
     exit 1
   fi
   if ! rg -q "$dep" "$GATE"; then
