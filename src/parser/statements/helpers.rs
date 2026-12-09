@@ -519,30 +519,4 @@ impl NyashParser {
                 | Some(TokenType::STATIC)
         )
     }
-
-    /// Map a starting token into a grammar keyword string used by GRAMMAR_DIFF tracing
-    pub(super) fn grammar_keyword_for(start: &TokenType) -> Option<&'static str> {
-        match start {
-            TokenType::BOX => Some("box"),
-            TokenType::BRAND => Some("brand"),
-            TokenType::TYPE => Some("type"),
-            TokenType::GLOBAL => Some("global"),
-            TokenType::FUNCTION => Some("function"),
-            TokenType::STATIC => Some("static"),
-            TokenType::IF => Some("if"),
-            TokenType::LOOP => Some("loop"),
-            TokenType::BREAK => Some("break"),
-            TokenType::RETURN => Some("return"),
-            TokenType::PRINT => Some("print"),
-            TokenType::NOWAIT => Some("nowait"),
-            TokenType::LOCAL => Some("local"),
-            TokenType::OUTBOX => Some("outbox"),
-            TokenType::TRY => Some("try"),
-            TokenType::FINI => Some("fini"),
-            TokenType::THROW => Some("throw"),
-            TokenType::USING => Some("using"),
-            TokenType::FROM => Some("from"),
-            _ => None,
-        }
-    }
 }
