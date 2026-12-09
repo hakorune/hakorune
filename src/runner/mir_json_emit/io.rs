@@ -41,7 +41,7 @@ fn emit_published_body(
     }
     let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
     if for_process {
-        annotate_process_result_projection(module, &mut root)?;
+        annotate_process_result_projection(module, &mut root);
     }
     serialize_mir_json_root(&root)
 }
@@ -69,40 +69,29 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
     let refreshed = refreshed_export_module(module)?;
     let module = refreshed.module();
     let mut root = build_mir_json_root(module)?;
-    annotate_process_result_projection(module, &mut root)?;
+    annotate_process_result_projection(module, &mut root);
     write_mir_json_root(path, &root)
 }
 
 fn annotate_process_result_projection(
     module: &crate::mir::MirModule,
     root: &mut serde_json::Value,
-) -> Result<(), String> {
+) {
     use crate::mir::MirType;
 
-    if let Some(entry) = module
+    let entry = module
         .functions
         .get("main")
-        .or_else(|| module.functions.get("ny_main"))
-    {
-        let projection = match &entry.signature.return_type {
-            MirType::Integer => Some("integer"),
-            MirType::Bool => Some("bool"),
-            MirType::Float => Some("float"),
-            _ => None,
-        };
-        if let Some(projection) = projection {
-            let function = root["functions"]
-                .as_array_mut()
-                .and_then(|functions| {
-                    functions.iter_mut().find(|row| {
-                        row["name"].as_str() == Some(entry.signature.name.as_str())
-                    })
-                })
-                .ok_or_else(|| "legacy EXE process projection is missing its entry".to_owned())?;
-            function["metadata"]["process_result_projection"] = projection.into();
-        }
-    }
-    Ok(())
+        .or_else(|| module.functions.get("ny_main"));
+    let Some(projection) = entry.and_then(|entry| match &entry.signature.return_type {
+        MirType::Integer => Some("integer"),
+        MirType::Bool => Some("bool"),
+        MirType::Float => Some("float"),
+        _ => None,
+    }) else {
+        return;
+    };
+    root["process_result_projection"] = projection.into();
 }
 
 pub fn emit_mir_json_string_for_harness_bin(
@@ -194,7 +183,7 @@ fn emit_selected_dynamic_candidate(
         super::root::JsonEgressProfile::CanonicalV1,
     )?;
     if for_process {
-        annotate_process_result_projection(module, &mut root)?;
+        annotate_process_result_projection(module, &mut root);
     }
     write_mir_json_root(path, &root)
 }

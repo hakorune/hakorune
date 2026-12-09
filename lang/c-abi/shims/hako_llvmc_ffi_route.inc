@@ -245,13 +245,6 @@ static void hako_llvmc_select_entry_runes(
   if (!(fn0 && yyjson_is_obj(fn0))) {
     return;
   }
-  yyjson_val* metadata = yyjson_obj_get(fn0, "metadata");
-  const char* projection = yyjson_get_str(yyjson_obj_get(metadata, "process_result_projection"));
-  if (projection) {
-    if (strcmp(projection, "integer") == 0) out->process_result = HAKO_PROCESS_RESULT_INTEGER;
-    else if (strcmp(projection, "bool") == 0) out->process_result = HAKO_PROCESS_RESULT_BOOL;
-    else if (strcmp(projection, "float") == 0) out->process_result = HAKO_PROCESS_RESULT_FLOAT;
-  }
   attrs = yyjson_obj_get(fn0, "attrs");
   if (!(attrs && yyjson_is_obj(attrs))) {
     return;
@@ -273,6 +266,17 @@ static void hako_llvmc_select_entry_runes(
       out->callconv = hako_llvmc_selected_rune_arg0(rune);
     }
   }
+}
+
+/* Only process-bound private emission sets this document-level field. */
+static hako_llvmc_process_result hako_llvmc_read_process_result(yyjson_val* root) {
+  const char* projection = yyjson_get_str(yyjson_obj_get(root, "process_result_projection"));
+  if (projection) {
+    if (strcmp(projection, "integer") == 0) return HAKO_PROCESS_RESULT_INTEGER;
+    if (strcmp(projection, "bool") == 0) return HAKO_PROCESS_RESULT_BOOL;
+    if (strcmp(projection, "float") == 0) return HAKO_PROCESS_RESULT_FLOAT;
+  }
+  return HAKO_PROCESS_RESULT_COMPAT;
 }
 
 static const char* hako_llvmc_entry_symbol_default(void) {

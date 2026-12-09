@@ -94,6 +94,9 @@ static int hako_llvmc_read_generic_pure_program_view(
           &out->entry)) {
     return 0;
   }
+  if (!out->selected_dynamic) {
+    out->entry.selection.process_result = hako_llvmc_read_process_result(root);
+  }
   out->metadata = out->entry.metadata;
   out->blocks = out->entry.blocks;
   out->block_count = out->entry.block_count;

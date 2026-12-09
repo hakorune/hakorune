@@ -47,6 +47,7 @@ if (program->selected_dynamic) {
   hako_llvmc_entry_rune_selection launch_selection;
   hako_llvmc_select_entry_runes(launch_function.fn, &launch_selection);
   launch_selection.symbol = NULL;
+  launch_selection.process_result = hako_llvmc_read_process_result(root);
 
   same_module_function_save_function_context(launch_snapshot);
   same_module_function_activate_function_context(&launch_function);

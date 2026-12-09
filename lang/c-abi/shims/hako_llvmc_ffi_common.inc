@@ -51,6 +51,7 @@ static uint64_t hako_llvmc_measure_now_ns(void) {
 static void hako_llvmc_select_entry_runes(
     yyjson_val* fn0,
     hako_llvmc_entry_rune_selection* out);
+static hako_llvmc_process_result hako_llvmc_read_process_result(yyjson_val* root);
 static const char* hako_llvmc_entry_symbol_default(void);
 static const char* hako_llvmc_effective_entry_symbol(
     const hako_llvmc_entry_rune_selection* selection);
