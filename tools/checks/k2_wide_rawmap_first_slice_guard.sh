@@ -16,10 +16,6 @@ RUST_TESTS=(
   capacity_raw_alias_keeps_observer_contract
 )
 
-PYTHON_TESTS=(
-  src.llvm_py.tests.test_rawmap_first_slice_lock
-)
-
 GENERATED_DEFAULTS_FILE="lang/src/vm/boxes/generated/abi_adapter_registry_defaults.hako"
 RAW_MAP_CORE_FILE="lang/src/runtime/substrate/raw_map/raw_map_core_box.hako"
 
@@ -35,7 +31,7 @@ cargo_guard_test_quick -p nyash_kernel "${RUST_TESTS[0]}" -- \
 
 echo "[k2-wide-rawmap-first-slice] --- Python lowering lock ---"
 rc=0
-PYTHONPATH=src/llvm_py:src llvmlite_python -m unittest "${PYTHON_TESTS[@]}" || rc=$?
+PYTHONPATH=src/llvm_py:src llvmlite_python -m unittest src.llvm_py.tests.test_rawmap_first_slice_lock || rc=$?
 case "$rc" in
   0) ;;
   127) echo "[k2-wide-rawmap-first-slice] SKIP: no interpreter provides llvmlite; python keep-lane pack deferred" ;;
