@@ -3,8 +3,6 @@ set -euo pipefail
 [[ "${NYASH_CLI_VERBOSE:-0}" == "1" ]] && set -x
 
 # Bootstrap Stage3 same-result sanity gate.
-# This is separate from the parser/bridge Stage3 acceptance smoke in
-# tools/selfhost/proof/selfhost_stage3_accept_smoke.sh.
 
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 source "$ROOT_DIR/tools/selfhost/lib/identity_routes.sh"
