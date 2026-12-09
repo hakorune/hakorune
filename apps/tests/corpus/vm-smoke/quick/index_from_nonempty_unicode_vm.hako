@@ -1,0 +1,14 @@
+static box Main {
+  main() {
+    local text = "aéxé"
+    local start = text.indexOf("é", -2)
+    local later = text.indexOf("é", 2)
+    local end = text.indexOf("é", 4)
+    local missed = text.indexOf("z", 1)
+    print(start)
+    print(later)
+    print(end)
+    print(missed)
+    return 0
+  }
+}

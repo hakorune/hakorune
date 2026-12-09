@@ -55177,6 +55177,19 @@
       }
     },
     {
+      "path": "apps/tests/corpus/vm-smoke/quick/index_from_nonempty_unicode_vm.hako",
+      "sha256": "65beadfd2074e6dea7e577cd8589662029654c8991f586f762305445a352f048",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1\n3\n-1\n-1"
+      }
+    },
+    {
       "path": "apps/tests/corpus/vm-smoke/quick/last_index_not_found_vm.hako",
       "sha256": "9a0dc1a5e2e87a6a5409fc2e06a491f8dfa1e7d825979ccc6250ce577ed3b7f8",
       "groups": [
