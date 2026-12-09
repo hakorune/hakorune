@@ -147,55 +147,8 @@ pub fn vm_route_trace() -> bool {
     env_bool("NYASH_VM_ROUTE_TRACE")
 }
 
-/// VM fast-path mode (hot-path oriented execution behavior).
-pub fn vm_fast_enabled() -> bool {
-    env_bool("NYASH_VM_FAST")
-}
-
-pub(crate) fn vm_trace_requested() -> bool {
-    super::env_bool("NYASH_VM_TRACE")
-}
-
-pub(crate) fn vm_trace_exec_requested() -> bool {
-    super::env_bool("NYASH_VM_TRACE_EXEC")
-}
-
-pub(crate) fn vm_trace_log_env() -> Result<String, std::env::VarError> {
-    std::env::var("NYASH_VM_TRACE_LOG")
-}
-
-/// VM trace for instruction-level diagnostics.
-pub fn vm_trace_enabled() -> bool {
-    vm_trace_requested() || vm_trace_exec_requested()
-}
-
-/// VM trace for PHI diagnostics.
-pub fn vm_trace_phi_enabled() -> bool {
-    env_bool("NYASH_VM_TRACE_PHI")
-}
-
-pub(crate) fn vm_tolerate_void_requested() -> bool {
-    env_bool("NYASH_VM_TOLERATE_VOID")
-}
-
 pub(crate) fn phi_verify_enabled() -> bool {
     env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
-}
-
-/// Policy: allow VM to fallback-dispatch user Instance BoxCall (dev only by default).
-/// - prod: default false (disallow)
-/// - dev/ci: default true (allow, with WARN)
-/// Override with NYASH_VM_USER_INSTANCE_BOXCALL={0|1}
-pub fn vm_allow_user_instance_boxcall() -> bool {
-    if let Some(v) = env_flag("NYASH_VM_USER_INSTANCE_BOXCALL") {
-        return v;
-    }
-    !using_is_prod()
-}
-
-// Import using profile functions needed for vm_allow_user_instance_boxcall
-fn using_is_prod() -> bool {
-    crate::config::env::using_profile().eq_ignore_ascii_case("prod")
 }
 
 pub fn nyvm_v1_downconvert() -> bool {
