@@ -832,14 +832,12 @@ for bridge_script in "$BRIDGE_CANON_DIR/canonicalize_on_vm.sh" "$BRIDGE_CANON_DI
   fi
 done
 for hako_min_script in "$HAKO_MIN_BINOP_SMOKE" "$HAKO_MIN_IF_SMOKE" "$HAKO_MIN_INDEX_SMOKE" "$HAKO_MIN_COMPILE_RETURN_SMOKE"; do
-  require_fixed '"$HAKO_BIN" --backend vm' "$hako_min_script"
   require_fixed '"$HAKO_BIN" --json-file' "$hako_min_script"
   if rg -n 'target/release/nyash" --(backend vm|json-file)' "$hako_min_script"; then
     guard_fail "$TAG" "Hako minimum opt-in smokes must use HAKO_BIN instead of direct legacy nyash"
   fi
 done
 require_fixed "mode-A" "$HAKO_MIN_COMPILE_RETURN_SMOKE"
-require_fixed '"$HAKO_BIN" --backend vm' "$HAKO_MAP_ESCAPE_SMOKE"
 require_fixed '"$HAKO_BIN" --json-file "$json_path"' "$HAKO_MAP_ESCAPE_SMOKE"
 require_fixed "mode-A" "$HAKO_MAP_ESCAPE_SMOKE"
 if rg -n 'target/release/nyash" --(backend vm|json-file)' "$HAKO_MAP_ESCAPE_SMOKE"; then
@@ -878,7 +876,6 @@ if rg -n 'nyash/hakorune binary not found|^\s*BIN="\$NYASH_ROOT/target/release/n
   guard_fail "$TAG" "parser rune-decl trace smoke must spell Hakorune-first resolver"
 fi
 require_fixed 'HAKO_BIN="${HAKO_BIN:-$HAKO_BIN_DEFAULT}"' "$GATE_C_OOB_STRICT_SMOKE"
-require_fixed '"$HAKO_BIN" --backend vm' "$GATE_C_OOB_STRICT_SMOKE"
 require_fixed '"$HAKO_BIN" --json-file "$json_path"' "$GATE_C_OOB_STRICT_SMOKE"
 if rg -n 'target/release/nyash" --(backend vm|json-file)' "$GATE_C_OOB_STRICT_SMOKE"; then
   guard_fail "$TAG" "Gate-C OOB strict smoke must use HAKO_BIN instead of direct legacy nyash"

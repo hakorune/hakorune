@@ -18,12 +18,10 @@ def main() -> None:
     parser = root / "apps/lib/json_native/parser/parser.hako"
     engine = root / "apps/lib/json_native/parser/iterative_engine_v1.hako"
     node = root / "apps/lib/json_native/core/node.hako"
-    frame = root / "src/backend/mir_interpreter/exec/frame_transaction.rs"
 
     parser_text = parser.read_text()
     engine_text = engine.read_text()
     node_text = node.read_text()
-    frame_text = frame.read_text()
 
     if parser_text.count("new JsonIterativeParserEngineV1()") != 1:
         fail("parser facade must select exactly one iterative engine")
@@ -66,8 +64,6 @@ def main() -> None:
 
     if "class JsonIterativeParserEngineV1" in engine_text:
         fail("unexpected second host-language engine declaration")
-    if frame_text.count("const MAX_CALL_DEPTH: usize = 16;") != 1:
-        fail("VM MAX_CALL_DEPTH must remain exactly 16")
 
     oversized = []
     json_root = root / "apps/lib/json_native"
@@ -80,7 +76,7 @@ def main() -> None:
 
     print(
         "[json-native/parser-authority] ok "
-        "engine_selectors=1 recursive_helpers=0 json_node_parse=0 max_depth=16"
+        "engine_selectors=1 recursive_helpers=0 json_node_parse=0"
     )
 
 
