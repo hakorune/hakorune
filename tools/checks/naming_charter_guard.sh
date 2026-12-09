@@ -21,7 +21,6 @@ HAKORUNE_COMPAT_BIN_RS="$ROOT_DIR/src/bin/hakorune_compat.rs"
 LANG_README="$ROOT_DIR/lang/README.md"
 BUILD_SHARED_RS="$ROOT_DIR/src/runner/build_shared.rs"
 BUILD_PRODUCT_RS="$ROOT_DIR/src/runner/build_product.rs"
-BUILD_ENGINEERING_RS="$ROOT_DIR/src/runner/build_engineering.rs"
 MIR_BUILDER_BUILD_RS="$ROOT_DIR/src/mir/builder/builder_build.rs"
 MIR_BUILDER_VARIABLE_READ_RS="$ROOT_DIR/src/mir/builder/variable_read.rs"
 WINDOWS_DIR="$ROOT_DIR/tools/windows"
@@ -266,7 +265,6 @@ REQUIRED_FILES=(
   "$LANG_README"
   "$BUILD_SHARED_RS"
   "$BUILD_PRODUCT_RS"
-  "$BUILD_ENGINEERING_RS"
   "$MIR_BUILDER_BUILD_RS"
   "$HAKO_CHECK_SH"
   "$BUILD_LLVM_PS"
@@ -662,8 +660,7 @@ require_fixed "hakorune_cli_bin_path" "$BUILD_SHARED_RS"
 require_fixed 'join(exe_name("hakorune"))' "$BUILD_SHARED_RS"
 require_fixed 'join(exe_name("nyash"))' "$BUILD_SHARED_RS"
 require_fixed "hakorune_cli_bin_path" "$BUILD_PRODUCT_RS"
-require_fixed "hakorune_cli_bin_path" "$BUILD_ENGINEERING_RS"
-if rg -n "nyash_bin_path|nyash\\.exe" "$BUILD_PRODUCT_RS" "$BUILD_ENGINEERING_RS"; then
+if rg -n "nyash_bin_path|nyash\\.exe" "$BUILD_PRODUCT_RS"; then
   guard_fail "$TAG" "runner build product/engineering helpers must use hakorune_cli_bin_path"
 fi
 if rg -n -F -e "--bin nyash" "$WINDOWS_DIR"; then
