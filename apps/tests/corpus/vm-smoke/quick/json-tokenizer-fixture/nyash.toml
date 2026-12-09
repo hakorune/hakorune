@@ -1,0 +1,6 @@
+[using.json_lexer]
+path = "../../../../../lib/json_native/lexer/"
+main = "tokenizer.hako"
+
+[using.aliases]
+JsonTokenizer = "json_lexer"

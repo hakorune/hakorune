@@ -50350,7 +50350,8 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "Unterminated string literal"
-      }
+      },
+      "fixture_cwd": "apps/tests/corpus/vm-smoke/quick/json-tokenizer-fixture"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/lang_quickref_truthiness_vm.hako",
@@ -51002,6 +51003,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51014,6 +51019,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51026,6 +51035,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51038,6 +51051,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51050,6 +51067,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51062,6 +51083,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51074,6 +51099,10 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "1"
+      },
+      "settings": {
+        "HAKO_ALLOW_USING_FILE": "1",
+        "NYASH_ALLOW_USING_FILE": "1"
       }
     },
     {
@@ -51799,7 +51828,8 @@
       "coverage_exe": true,
       "cadence": "every",
       "settings": {
-        "NYASH_USING_PROFILE": "dev"
+        "NYASH_USING_PROFILE": "dev",
+        "NYASH_ALLOW_USING_FILE": "1"
       },
       "expected": {
         "exit": 0
