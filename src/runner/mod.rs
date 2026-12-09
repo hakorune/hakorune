@@ -26,7 +26,6 @@ pub mod mir_json {
     pub(crate) mod ownership_witness;
 }
 pub mod core_executor;
-pub mod hv1_inline;
 pub(crate) mod json_artifact;
 pub mod mir_json_emit;
 pub(crate) mod mir_json_export_model;

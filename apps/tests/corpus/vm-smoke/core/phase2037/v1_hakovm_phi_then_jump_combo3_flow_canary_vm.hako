@@ -1,0 +1,13 @@
+static box Main {
+    main() {
+        local left = 2
+        local right = 9
+        local result
+        if right > left {
+            result = right
+        } else {
+            return left
+        }
+        return result
+    }
+}

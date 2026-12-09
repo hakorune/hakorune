@@ -55666,6 +55666,318 @@
         "exit": 0,
         "program_stdout": "6\n6\n6\nana\nana\n2\n4\n4\nbanana!\nbaNANA\nbanana\nBANANA\nbanana\nBANANA\nbanana\n4\n2\n-1\ntrue\ntrue\nfalse\nOK: string-surface"
       }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/using_ast_inline_v1_phi_canary_vm.hako",
+      "sha256": "7968e043b2b60e64bb62bcaaa245ed64775e5f6ab8b36be4d1bf2ddd6fbe25d2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_branch_multi_combo2_flow_canary_vm.hako",
+      "sha256": "176531b7caf881b7b8fc1a3c7deffc5872eff8ef832670328317733ac29b85d8",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_else_path_flow_canary_vm.hako",
+      "sha256": "d454caf746c48bce3a04f8543b955b7c692ad3829de6b7398b8611542e61dacc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_incoming3_flow_canary_vm.hako",
+      "sha256": "ddf53610f6c03bb8289d4f4a652e2ca9e985d26acb3cd4c046246834ef97c262",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_incoming_flow_canary_vm.hako",
+      "sha256": "7968e043b2b60e64bb62bcaaa245ed64775e5f6ab8b36be4d1bf2ddd6fbe25d2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_phi_flow_canary_vm.hako",
+      "sha256": "df189230511d29e30d00cb7bb1c28b2fbef35f550f6b5a8838a679a398433a26",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_phi_then_jump_flow_canary_vm.hako",
+      "sha256": "c21bb33bb240077105608a1122a0d5bbd9d4e7bcf0012036932ff5f85bf92ab9",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 5
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_nested_branch_sum_flow_canary_vm.hako",
+      "sha256": "f5ab525ebe8c265a0b2894777d754aa1deb688c2890f1c907de00d67e7b1689d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 12
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_simple_flow_canary_vm.hako",
+      "sha256": "7968e043b2b60e64bb62bcaaa245ed64775e5f6ab8b36be4d1bf2ddd6fbe25d2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_combo3_flow_canary_vm.hako",
+      "sha256": "1c787931a3adfd355b65ee08f4fc35d7f3281297c97b73f1d2d012532ccf7b35",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_combo4_flow_canary_vm.hako",
+      "sha256": "2fda15680bfc706effe060ef3ad70503c047a76f7c83b368ca956e6f4270839c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 5
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_flow_canary_vm.hako",
+      "sha256": "aa5ead88100211e6a8893aba2ed8149d1c09f5f329de27a5ffa8eeda7381e68e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 9
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2050/flow_phi2_select_by_pred_rc99_primary_canary_vm.hako",
+      "sha256": "5ace059fdc5a1f29d8f1075aff106c19ae4c56f937a6c02c205e0af87b66eb5c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 99
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_array_push_size_canary_vm.hako",
+      "sha256": "da28c3d55a51bec4ba3ed3caff89e266ff7b8067d21c3662becb436b0971ab5f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2041/hv1_inline_array_push_size_per_recv_first_rc_canary_vm.hako",
+      "sha256": "70aa55787ea6d81ff199768614213351f7990d9a6e1740e3a9ec321b6e05f0a4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 1
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2041/hv1_inline_array_push_size_per_recv_second_rc_canary_vm.hako",
+      "sha256": "a70cf17e06c2bb89985a248156fb70eed73dced60c1ad968831944b201940829",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/array_len_alias_vm.hako",
+      "sha256": "7612b04d8edd50380f0c009ed45854d77120c21fc11b8bd88fd70eba94b3c268",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/array_length_alias_vm.hako",
+      "sha256": "c95a1bef0883c34b234600412971647a176281ad1b76ebb758d9b2b94a3dc671",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/array_push_size_10_vm.hako",
+      "sha256": "7523fc6b7572be2eed54598ab2c45a511bc21d658a6f05796dcb2c726b1a31b2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 10
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/array_push_size_5_vm.hako",
+      "sha256": "6ecd6285f0f76be9fca928da36770080952f6a7276ed628ab415e1c039e6d8c1",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 5
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/flow_across_blocks_array_size_canary_vm.hako",
+      "sha256": "9bf3b37c47b1f8a5bdae32d7f9482699223aa235dfb1326211e5636052cd6a39",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/hv1_mircall_array_push_size_state_canary_vm.hako",
+      "sha256": "c9300bd1f490c5377bdc4604c18e96f514ad26fc7d5d1d701086a5c3090562b3",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/hv1_mircall_map_set_size_state_canary_vm.hako",
+      "sha256": "30c822a1160678bdc3ca8c2fd158ec0056cf25b41cab893bb17db4fb5ce77c52",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/map_set_dup_key_size_canary_vm.hako",
+      "sha256": "fc7deb797100faf574eada0f52c4909e2f03dd68d081187804bb0cd3bc07a995",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/map_value_state_get_has_canary_vm.hako",
+      "sha256": "a9ea0efedae5127418dc47f2592c0998c388f3f047a542c29e7139da22cba188",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 200
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase2170/per_recv_per_canary_vm.hako",
+      "sha256": "2267e431730e67a1685a4f147ff90ddf1cd0a97bc5b9711106e2bb88b9b10be7",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     }
   ]
 }

@@ -207,13 +207,6 @@ pub(crate) fn tlv_shim_disabled() -> bool {
     std::env::var("HAKO_TLV_SHIM").as_deref() != Ok("1")
 }
 
-pub(crate) fn extern_provider_enabled() -> bool {
-    extern_provider_env()
-        .ok()
-        .as_deref()
-        .is_some_and(super::env_value_is_enabled)
-}
-
 pub(crate) fn call_trace_filter_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_CALL_TRACE_FILTER")
 }

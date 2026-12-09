@@ -1,0 +1,9 @@
+static box Main {
+    main() {
+        local first = new MapBox()
+        first.set("k1", 100)
+        first.set("k2", 200)
+        local result = first.size()
+        return result
+    }
+}

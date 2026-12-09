@@ -19,118 +19,16 @@ run_compat_program_json_v0_route() {
 
 verify_mir_rc() {
     local json_path="$1"
-    # 20.36: hakovm を primary 既定へ（Core は診断 fallback）
-    local primary="${HAKO_VERIFY_PRIMARY:-hakovm}"
-    if [ "$primary" = "hakovm" ]; then
-        # For MIR JSON v1, try Hakovm v1 dispatcher first (default ON), fallback to Core on failure.
-        # Allow forcing Core with HAKO_VERIFY_V1_FORCE_CORE=1
-        if json_artifact_file_is_mir_module "$json_path" && grep -q '"schema_version"' "$json_path" 2>/dev/null; then
-          if [ "${HAKO_VERIFY_V1_FORCE_CORE:-0}" = "1" ]; then
-            if [ "${HAKO_TRACE_EXECUTION:-0}" = "1" ]; then echo "[trace] executor: core (rust)" >&2; fi
-            run_direct_mir_json_file_route "$json_path"; return $?
-          fi
-          # hv1 直行（main.rs 早期経路）。成功時は rc を採用、失敗時は Core にフォールバック。
-          # ただしフロー検証（dispatcher flow / phi 実験）が有効な場合は Core を優先（hv1-inline は最小実装のため）。
-          if [ "${HAKO_VERIFY_V1_FORCE_HAKOVM:-0}" != "1" ]; then
-            local hv1_rc; hv1_rc=$(verify_v1_inline_file "$json_path" || true)
-            if [[ "$hv1_rc" =~ ^-?[0-9]+$ ]]; then
-              if [ "${HAKO_TRACE_EXECUTION:-0}" = "1" ]; then echo "[trace] executor: hv1_inline (rust)" >&2; fi
-              local n=$hv1_rc; if [ $n -lt 0 ]; then n=$(( (n % 256 + 256) % 256 )); else n=$(( n % 256 )); fi; return $n
-            fi
-          fi
-          # 強制 hv1（-c ラッパ）: NyVmDispatcherV1Box.run を直接呼び出して rc を取得
-          if [ "${HAKO_VERIFY_V1_FORCE_HAKOVM:-0}" = "1" ]; then
-            local hv1_rc_force; hv1_rc_force=$(verify_v1_inline_file "$json_path" || true)
-            if [[ "$hv1_rc_force" =~ ^-?[0-9]+$ ]]; then
-              if [ "${HAKO_TRACE_EXECUTION:-0}" = "1" ]; then echo "[trace] executor: hv1_inline (rust)" >&2; fi
-              local n=$hv1_rc_force; if [ $n -lt 0 ]; then n=$(( (n % 256 + 256) % 256 )); else n=$(( n % 256 )); fi; return $n
-            fi
-            return 1
-          fi
-          # No include+preinclude fallback succeeded → Core にフォールバック
-          if [ "${HAKO_TRACE_EXECUTION:-0}" = "1" ]; then echo "[trace] executor: core (rust)" >&2; fi
-          run_direct_mir_json_file_route "$json_path"
-          return $?
-        fi
-        # Build a tiny driver to call MiniVmEntryBox.run_min with JSON literal embedded
-          if [ ! -f "$json_path" ]; then
-            echo "[FAIL] verify_mir_rc: json not found: $json_path" >&2
-            return 2
-          fi
-        # Escape JSON as a single string literal via jq -Rs (preserves newlines)
-        local json_literal
-        json_literal="$(jq -Rs . < "$json_path")"
-        build_and_run_driver_alias() {
-          local header="$1"
-          local code=$(cat <<HCODE
-$header
-static box Main { method main(args) {
-  local j = __MIR_JSON__;
-  local rc = MiniVmEntryBox.run_min(j)
-  print(MiniVmEntryBox.int_to_str(rc))
-  return rc
-} }
-HCODE
-)
-          code="${code/__MIR_JSON__/$json_literal}"
-          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_USING_AST=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
-        }
-        build_and_run_driver_include() {
-          local inc_path="$1"
-          local code=$(cat <<HCODE
-include "$inc_path"
-static box Main { method main(args) {
-  local j = __MIR_JSON__;
-  local rc = MiniVmEntryBox.run_min(j)
-  print(MiniVmEntryBox.int_to_str(rc))
-  return rc
-} }
-HCODE
-)
-          code="${code/__MIR_JSON__/$json_literal}"
-          HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_PREINCLUDE=1 run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
-        }
-        # Try alias header first; fallback to dev-file header; final fallback: include+preinclude
-        local out
-        out="$(build_and_run_driver_alias 'using selfhost.vm.entry as MiniVmEntryBox')"
-        if ! [[ "$out" =~ ^-?[0-9]+$ ]]; then
-          out="$(build_and_run_driver_alias 'using "lang/src/vm/boxes/mini_vm_entry.hako" as MiniVmEntryBox')"
-        fi
-        if ! [[ "$out" =~ ^-?[0-9]+$ ]]; then
-          out="$(build_and_run_driver_include 'lang/src/vm/boxes/mini_vm_entry.hako')"
-        fi
-        if [[ "$out" =~ ^-?[0-9]+$ ]]; then
-          local n=$out
-          # normalize into [0,255]
-          if [ $n -lt 0 ]; then n=$(( (n % 256 + 256) % 256 )); else n=$(( n % 256 )); fi
-          return $n
-        fi
-        # Fallback: core primary when MiniVM resolution is unavailable
-        if grep -q '"functions"' "$json_path" 2>/dev/null && grep -q '"blocks"' "$json_path" 2>/dev/null; then
-          local json_literal3; json_literal3="$(jq -Rs . < "$json_path")"
-          local code=$(cat <<HCODE
-include "lang/src/vm/core/dispatcher.hako"
-static box Main { method main(args) {
-  local j = __MIR_JSON__
-  local r = NyVmDispatcher.run(j)
-  print("" + r)
-  return r
-} }
-HCODE
-)
-          code="${code/__MIR_JSON__/$json_literal3}"
-          local tmpwrap="/tmp/hako_core_wrap_$$.hako"
-          echo "$code" > "$tmpwrap"
-          NYASH_PREINCLUDE=1 run_nyash_vm "$tmpwrap" >/dev/null 2>&1; local r=$?; rm -f "$tmpwrap"; return $r
-        fi
-        run_compat_program_json_v0_route "$json_path"; return $?
-    else
-        # Core primary: detect MIR(JSON) vs Program(JSON v0)
-        if json_artifact_file_is_mir_module "$json_path"; then
-          run_direct_mir_json_file_route "$json_path"; return $?
-        fi
-        run_compat_program_json_v0_route "$json_path"; return $?
+    if [ "${HAKO_VERIFY_V1_FORCE_HAKOVM:-0}" = "1" ] ||
+       { [ "${HAKO_VERIFY_PRIMARY:-}" = "hakovm" ] && [ "${HAKO_VERIFY_V1_FORCE_CORE:-0}" != "1" ]; }; then
+        echo "[force-hv1/retired]" >&2
+        return 1
     fi
+    if json_artifact_file_is_mir_module "$json_path"; then
+        run_direct_mir_json_file_route "$json_path"
+        return $?
+    fi
+    run_compat_program_json_v0_route "$json_path"
 }
 
 # Program(JSON v0) -> provider emit wrapper (MIR v1 extern -> MIR JSON)

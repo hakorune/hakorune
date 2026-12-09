@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import copy
 import sys
-import tomllib
 import unittest
 from pathlib import Path
 
@@ -24,24 +23,13 @@ BASE_ENTRY = {
         "--owner-profile",
         "integration",
         "--suite",
-        "phase2050-owner-pack",
+        "real-apps-exe-boundary",
         "--dry-run",
         "--skip-preflight",
     ],
 }
 
-ROOT = Path(__file__).resolve().parents[4]
-
-
 class ManifestRunnerOwnerPackTest(unittest.TestCase):
-    def test_checked_in_registry_row_matches_contract(self) -> None:
-        with (ROOT / "tools/checks/guard_rows.toml").open("rb") as handle:
-            rows = tomllib.load(handle)["rows"]
-        entry = next(row for row in rows if row.get("id") == "smoke-owner-pack-phase2050")
-        self.assertEqual(entry.get("row_kind"), BASE_ENTRY["row_kind"])
-        self.assertEqual(entry.get("cmd"), BASE_ENTRY["cmd"])
-        validate_row_kind_contract(entry, "test")
-
     def test_exact_runner_contract_is_accepted(self) -> None:
         validate_row_kind_contract(copy.deepcopy(BASE_ENTRY), "test")
 
@@ -60,7 +48,7 @@ class ManifestRunnerOwnerPackTest(unittest.TestCase):
 
     def test_non_runner_command_is_rejected(self) -> None:
         entry = copy.deepcopy(BASE_ENTRY)
-        entry["cmd"][1] = "tools/smokes/v2/profiles/integration/core/phase2050/run_all.sh"
+        entry["cmd"][1] = "tools/smokes/v2/run_other.sh"
         with self.assertRaises(SystemExit):
             validate_row_kind_contract(entry, "test")
 
