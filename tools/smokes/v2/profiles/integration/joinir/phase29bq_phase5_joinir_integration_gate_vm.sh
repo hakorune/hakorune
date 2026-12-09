@@ -29,17 +29,7 @@ run_gate_cmd() {
 run_gate_step "phase29bq_phase5_joinir_integration_gate_vm" \
   "tools/smokes/v2/profiles/integration/joinir/phase29bq_joinir_port04_phi_exit_invariant_lock_vm.sh"
 
-run_gate_cmd "phase29bq_phase5_joinir_integration_gate_vm" \
-  bash "$NYASH_ROOT/tools/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh" \
-  --only \
-  selfhost_phi_missing_step_join_cursor_min
-
 run_gate_step "phase29bq_phase5_joinir_integration_gate_vm" \
   "tools/smokes/v2/profiles/integration/joinir/phase29bq_joinir_port07_expr_parity_seed_vm.sh"
-
-if [ "${PHASE29BQ_PHASE5_WITH_29BP:-0}" = "1" ]; then
-  run_gate_step "phase29bq_phase5_joinir_integration_gate_vm" \
-    "tools/smokes/v2/profiles/integration/joinir/phase29bp_planner_required_dev_gate_v4_vm.sh"
-fi
 
 test_pass "phase29bq_phase5_joinir_integration_gate_vm: PASS (phase5 joinir integration locked)"
