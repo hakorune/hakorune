@@ -6,10 +6,6 @@ cd "$ROOT_DIR"
 source tools/checks/lib/cargo_test_filter_group.sh
 source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
-RUST_TESTS=(
-  delete_raw_alias_keeps_contract
-)
-
 PYTHON_TESTS=(
   src.llvm_py.tests.test_collection_method_call
   src.llvm_py.tests.test_boxcall_collection_policy
@@ -25,10 +21,8 @@ METHOD_CALL_FILE="src/llvm_py/instructions/mir_call/method_call.py"
 echo "[k2-wide-rawmap-delete] running narrow RawMap delete acceptance pack"
 echo "[k2-wide-rawmap-delete] --- Rust/kernel RawMap delete acceptance ---"
 
-for test_name in "${RUST_TESTS[@]}"; do
-  echo "[k2-wide-rawmap-delete] >>> ${test_name}"
-  cargo_guard_test_quick -p nyash_kernel "${test_name}" -- --nocapture
-done
+echo "[k2-wide-rawmap-delete] >>> delete_raw_alias_keeps_contract"
+cargo_guard_test_quick -p nyash_kernel 'delete_raw_alias_keeps_contract' -- --nocapture
 
 echo "[k2-wide-rawmap-delete] --- Python lowering lock ---"
 rc=0
