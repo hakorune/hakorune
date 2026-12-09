@@ -52,6 +52,22 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
             .all(|row| supported_row(row, extended))
 }
 
+pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Value> {
+    use MirInstruction as I;
+    Some(match row {
+        I::StringLength { dst, value } =>
+            serde_json::json!({"op":"string_length", "dst":dst.as_u32(), "value":value}),
+        I::StringIndexOf { dst, value, needle } =>
+            serde_json::json!({"op":"string_index_of", "dst":dst.as_u32(), "value":value, "needle":needle}),
+        I::StringSearch { dst, value, needle, search } => {
+            let mut row = serde_json::json!({"op":search.wire_op(), "dst":dst.as_u32(), "value":value, "needle":needle});
+            if let Some(from) = search.from() { row["from"] = serde_json::json!(from.as_u32()); }
+            row
+        }
+        _ => return None,
+    })
+}
+
 fn supported_row(row: &MirInstruction, extended: bool) -> bool {
     use MirInstruction as I;
     use StringInvokeOperand as Value;

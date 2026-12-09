@@ -104,17 +104,8 @@ pub(super) fn emit(
 pub(super) fn string_seed_read(row: &MirInstruction) -> Option<Value> {
     use MirInstruction as I;
     Some(match row {
-        I::StringLength { dst, value } =>
-            json!({"op":"string_length", "dst":dst.as_u32(), "value":value}),
-        I::StringIndexOf { dst, value, needle } =>
-            json!({"op":"string_index_of", "dst":dst.as_u32(), "value":value, "needle":needle}),
-        I::StringSearch { dst, value, needle, search } => {
-            let mut row = json!({"op":search.wire_op(), "dst":dst.as_u32(), "value":value, "needle":needle});
-            if let Some(from) = search.from() { row["from"] = json!(from.as_u32()); }
-            row
-        }
         I::StringResidenceInstall { value, replaces: None, returning: false } =>
             json!({"op":"string_residence_install", "value":value.as_u32()}),
-        _ => return None,
+        _ => return crate::mir::portable_string::encode_string_read(row),
     })
 }

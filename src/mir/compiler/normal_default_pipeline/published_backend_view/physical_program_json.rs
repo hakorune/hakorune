@@ -390,6 +390,9 @@ fn encode_instruction(
     call_context: Option<CallContext<'_>>,
     plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Value, String> {
+    if let Some(row) = crate::mir::portable_string::encode_string_read(instruction) {
+        return Ok(row);
+    }
     Ok(match instruction {
         MirInstruction::Const {
             dst,
@@ -551,24 +554,6 @@ fn encode_instruction(
             ..
         } => {
             json!({ "op": "array_length", "array": value(receiver), "dst": dst.map(|value| value.0) })
-        }
-        MirInstruction::StringLength {
-            dst,
-            value: operand,
-        } => {
-            json!({"op": "string_length", "dst": value(dst), "value": operand})
-        }
-        MirInstruction::StringIndexOf {
-            dst,
-            value: operand,
-            needle,
-        } => {
-            json!({"op": "string_index_of", "dst": value(dst), "value": operand, "needle": needle})
-        }
-        MirInstruction::StringSearch { dst, value: operand, needle, search } => {
-            let mut row = json!({"op": search.wire_op(), "dst": value(dst), "value": operand, "needle": needle});
-            if let Some(from) = search.from() { row["from"] = json!(value(&from)); }
-            row
         }
         MirInstruction::StringCompare {
             dst,
