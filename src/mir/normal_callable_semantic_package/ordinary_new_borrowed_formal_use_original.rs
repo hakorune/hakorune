@@ -76,29 +76,19 @@ impl OriginalFormalUseSourceV1 {
             Some(plans.into_boxed_slice())
         });
         let mut captures = Vec::new();
-        for (owner, descendant) in input.forest().semantic_owners() {
-            let mut retain_assignment =
-                |site: &SourceExprSiteV1, target: &ResolvedAssignmentTargetV1| {
-                    if let ResolvedAssignmentTargetV1::UpvarRebind(upvar) = target {
-                        if upvar.source().owner() == input.owner() {
-                            captures.push((
-                                OwnedExprSiteV1::new(owner, site.clone()),
-                                upvar.source(),
-                                true,
-                            ));
-                        }
+        for (owner, product) in input.forest().semantic_owners() {
+            for (site, target) in product.assignment_targets() {
+                if let ResolvedAssignmentTargetV1::UpvarRebind(upvar) = target {
+                    if upvar.source().owner() == input.owner() {
+                        captures.push((
+                            OwnedExprSiteV1::new(owner, site.clone()),
+                            upvar.source(),
+                            true,
+                        ));
                     }
-                };
-            if owner == input.owner() {
-                for (site, target) in assignments.iter() {
-                    retain_assignment(site, target);
-                }
-            } else {
-                for (site, target) in descendant.assignment_targets() {
-                    retain_assignment(site, target);
                 }
             }
-            let mut retain = |site: &SourceExprSiteV1, reference: &ResolvedLexicalRefV1| {
+            for (site, reference) in product.variable_refs() {
                 if let ResolvedLexicalRefV1::Upvar(upvar) = reference {
                     if upvar.source().owner() == input.owner() {
                         captures.push((
@@ -107,15 +97,6 @@ impl OriginalFormalUseSourceV1 {
                             false,
                         ));
                     }
-                }
-            };
-            if owner == input.owner() {
-                for (site, reference) in reads.iter() {
-                    retain(site, reference);
-                }
-            } else {
-                for (site, reference) in descendant.variable_refs() {
-                    retain(site, reference);
                 }
             }
         }
