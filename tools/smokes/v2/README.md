@@ -57,6 +57,5 @@ Notes
 Quick tips
 - EXE-heavy cases (e.g., `phase2100/*`) may take longer. When running quick with these tests, pass a larger timeout like `--timeout 120`.
 - Smokes v2 auto-cleans temporary crate EXE objects created under `/tmp` (pattern: `ny_crate_backend_exe_*.o`) after the run.
-- VM trace: `./tools/smokes/v2/run.sh --trace-vm` sets `NYASH_VM_TRACE=1` and `HAKO_SILENT_TAGS=0`.
 
 Developer Notes

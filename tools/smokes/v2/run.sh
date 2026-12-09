@@ -20,7 +20,6 @@ VERBOSE=false
 DRY_RUN=false
 FILTER=""
 FORCE_CONFIG=""
-TRACE_VM=false
 SKIP_PREFLIGHT=false
 
 # カラー定義
@@ -79,7 +78,6 @@ Options:
   --timeout SEC             Timeout per test in seconds
   --force-config CONFIG     Force configuration: rust_vm_dynamic|llvm_static
   --verbose                 Enable verbose output
-  --trace-vm                Enable VM trace (NYASH_VM_TRACE=1, HAKO_SILENT_TAGS=0)
   --dry-run                 Show test list without execution
   --skip-preflight          Skip preflight checks (useful for repeated gate runs)
   --help                    Show this help
@@ -151,10 +149,6 @@ parse_arguments() {
                 ;;
             --verbose)
                 VERBOSE=true
-                shift
-                ;;
-            --trace-vm)
-                TRACE_VM=true
                 shift
                 ;;
             --dry-run)
@@ -339,11 +333,6 @@ setup_environment() {
         export NYASH_CLI_VERBOSE=1
     fi
 
-    if [ "$TRACE_VM" = true ]; then
-        export NYASH_VM_TRACE=1
-        export HAKO_SILENT_TAGS=0
-    fi
-
     # 作業ディレクトリ移動（Nyashプロジェクトルートへ）
     cd "$SCRIPT_DIR/../../.."
     log_info "Working directory: $(pwd)"
@@ -367,7 +356,7 @@ dump_fail_env() {
     if [ -z "$force_cfg" ]; then
         force_cfg="<auto>"
     fi
-    echo -e "${YELLOW}[WARN]${NC} env: profile=${SMOKES_CURRENT_PROFILE:-$PROFILE} config=${force_cfg} plugin_mode=${SMOKES_PLUGIN_MODE:-<unset>} backend=${NYASH_BACKEND:-default} compare_adopt=${NYASH_OPERATOR_BOX_COMPARE_ADOPT:-<unset>} add_adopt=${NYASH_OPERATOR_BOX_ADD_ADOPT:-<unset>} tolerate_void=${NYASH_VM_TOLERATE_VOID:-<unset>} vm_trace=${NYASH_VM_TRACE:-<unset>} silent_tags=${HAKO_SILENT_TAGS:-<unset>}"
+    echo -e "${YELLOW}[WARN]${NC} env: profile=${SMOKES_CURRENT_PROFILE:-$PROFILE} config=${force_cfg} plugin_mode=${SMOKES_PLUGIN_MODE:-<unset>} backend=${NYASH_BACKEND:-default} compare_adopt=${NYASH_OPERATOR_BOX_COMPARE_ADOPT:-<unset>} add_adopt=${NYASH_OPERATOR_BOX_ADD_ADOPT:-<unset>} silent_tags=${HAKO_SILENT_TAGS:-<unset>}"
 }
 
 # テストファイル検索

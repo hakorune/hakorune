@@ -138,7 +138,6 @@ def emit_mir_json(source_file: Path, timeout_secs: int) -> tuple[Path, str]:
     env = os.environ.copy()
     env["NYASH_DISABLE_PLUGINS"] = "1"
     env.setdefault("NYASH_VM_USE_FALLBACK", "0")
-    env.setdefault("NYASH_VM_HAKO_PREFER_STRICT_DEV", "0")
     result = subprocess.run(cmd, env=env, check=False, capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(

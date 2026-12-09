@@ -52,7 +52,6 @@ activate_opbox() {
   export NYASH_OPERATOR_BOX_ALL=1
   export NYASH_OPERATOR_BOX_COMPARE_ADOPT=1
   export NYASH_OPERATOR_BOX_ADD_ADOPT=1
-  export NYASH_VM_TOLERATE_VOID=1
   # Unified call
   export NYASH_MIR_UNIFIED_CALL=${NYASH_MIR_UNIFIED_CALL:-1}
   echo "[dev-env] Operator Boxes (stringify/compare/add) enabled (adopt+builder-call)" >&2

@@ -57830,6 +57830,30 @@
         "exit": 0,
         "program_stdout": "0\n1\n2\n1\n2"
       }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/phi-strict-simple-loop.hako",
+      "sha256": "8899f2a6301a3271be1d20dd014a9a200d90dcde48cdaebb0c31d4747c4fb335",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/phi-strict-method.hako",
+      "sha256": "b2f004287053baf6db4ae240021bfb1af569fcdf965a72f2388c4a191fd34c57",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0
+      }
     }
   ]
 }
