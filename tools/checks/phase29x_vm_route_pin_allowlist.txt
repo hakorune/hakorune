@@ -4,10 +4,8 @@
 tools/smokes/v2/profiles/integration/apps/phase29x_optimization_gate_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29x_optimization_parity_fixtures_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29x_vm_hako_s6_nop_promotion_vm.sh
-tools/smokes/v2/profiles/integration/apps/phase29y_continue_assignment_in_continue_stale_guard_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29y_joinir_reject_detail_vm.sh
-tools/smokes/v2/profiles/integration/apps/phase29y_loop_if_assignment_carry_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_await_non_future_reject_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase29z_vm_hako_s5_newclosure_probe_vm.sh
 tools/smokes/v2/profiles/integration/apps/phase96x_filebox_missing_open_vm.sh

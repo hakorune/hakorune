@@ -1,0 +1,28 @@
+static box Main {
+  main() {
+    local s = "banana"
+    print(s.length())
+    print(s.len())
+    print(s.size())
+    print(s.substring(1, 4))
+    print(s.substr(1, 4))
+    print(s.indexOf("na"))
+    print(s.indexOf("na", 3))
+    print(s.find("na", 3))
+    print(s.concat("!"))
+    print(s.replace("na", "NA"))
+    print(s.trim())
+    print(s.toUpper())
+    print("BANANA".toLower())
+    print(s.toUpperCase())
+    print("BANANA".toLowerCase())
+    print(s.lastIndexOf("na"))
+    print(s.lastIndexOf("na", 3))
+    print(s.lastIndexOf("na", 1))
+    print(s.contains("nan"))
+    print(s.startsWith("ban"))
+    print(s.startsWith("nan"))
+    print("OK: string-surface")
+    return 0
+  }
+}

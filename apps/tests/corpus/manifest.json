@@ -41340,7 +41340,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2\n2\n2\n25\n3\n15\ntrue\n1\n10:15:25\nok\n25\nok\n10\n15\n2\n25\n1\n0\nOK: array-surface"
+      }
     },
     {
       "path": "apps/tests/phase291x_mapbox_hako_bad_key_min.hako",
@@ -44735,7 +44739,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "FINAL=7"
+        ]
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_clear_exec_min.hako",
@@ -44879,7 +44889,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "FINAL=c"
+        ]
+      }
     },
     {
       "path": "apps/tests/phase29y_rc_insertion_entry_noop_min.hako",
@@ -54907,6 +54923,32 @@
           "exit": 2
         }
       ]
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase291x-mapbox-surface-catalog.hako",
+      "sha256": "47edd6da55abc7ee862c7d42c78d5e2afb2c303bbe5f4a0ac9fc043827ff30ba",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n0\n0\ntrue\n1\n2\n2\ntrue\nOK: map-surface"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/core/phase291x-stringbox-surface-catalog.hako",
+      "sha256": "a05fda9c847ba06a35e5b8088cd8c49202b8f5d72944fe7d2f4b3eaf28ce3528",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "6\n6\n6\nana\nana\n2\n4\n4\nbanana!\nbaNANA\nbanana\nBANANA\nbanana\nBANANA\nbanana\n4\n2\n-1\ntrue\ntrue\nfalse\nOK: string-surface"
+      }
     }
   ]
 }
