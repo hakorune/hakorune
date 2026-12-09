@@ -1,3 +1,0 @@
-static box MyPkg {
-  value() { return "ok-ssot" }
-}

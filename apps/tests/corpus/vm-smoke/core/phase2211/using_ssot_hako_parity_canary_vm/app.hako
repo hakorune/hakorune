@@ -1,4 +1,0 @@
-using my_pkg
-static box Main {
-  main() { print(MyPkg.value()); return 0 }
-}

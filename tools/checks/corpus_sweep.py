@@ -238,6 +238,8 @@ def verify_expected(row, expected):
         exit_code, _, stdout, _ = run
         if 'exit' in spec and exit_code != spec['exit']:
             yield 'run', 'new input differs from its registered exit'
+        if spec.get('expect_nonzero') and exit_code <= 0:
+            yield 'run', 'new input differs from its registered nonzero exit'
         if 'stdout' in spec and stdout != spec['stdout'].encode():
             yield 'run', 'new input differs from its registered stdout'
         # Closed executables print their return marker after the program's output.

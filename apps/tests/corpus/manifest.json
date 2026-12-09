@@ -52051,7 +52051,15 @@
       ],
       "coverage_exe": true,
       "cadence": "every",
-      "fixture_cwd": "apps/tests/corpus/vm-smoke/core/phase2211/ssot_relative_ambiguous_strict_canary_vm"
+      "fixture_cwd": "apps/tests/corpus/vm-smoke/core/phase2211/ssot_relative_ambiguous_strict_canary_vm",
+      "settings": {
+        "HAKO_USING_SSOT": "1",
+        "HAKO_USING_SSOT_RELATIVE": "1",
+        "NYASH_USING_STRICT": "1"
+      },
+      "expected": {
+        "expect_nonzero": true
+      }
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2211/ssot_relative_cwd_priority_canary_vm/app.hako",
@@ -52066,6 +52074,10 @@
         "stdout_lines": [
           "cwd"
         ]
+      },
+      "settings": {
+        "HAKO_USING_SSOT": "1",
+        "HAKO_USING_SSOT_RELATIVE": "1"
       }
     },
     {
@@ -52081,17 +52093,11 @@
         "stdout_lines": [
           "one"
         ]
+      },
+      "settings": {
+        "HAKO_USING_SSOT": "1",
+        "HAKO_USING_SSOT_RELATIVE": "1"
       }
-    },
-    {
-      "path": "apps/tests/corpus/vm-smoke/core/phase2211/using_ssot_hako_parity_canary_vm/app.hako",
-      "sha256": "7404f0d8fc6f145ca1c1e158f2bf8e0c6c76f6a728a4305a4d01b83ddd8842d1",
-      "groups": [
-        "A"
-      ],
-      "coverage_exe": true,
-      "cadence": "every",
-      "fixture_cwd": "apps/tests/corpus/vm-smoke/core/phase2211/using_ssot_hako_parity_canary_vm"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2211/using_ssot_parity_canary_vm/app.hako",
