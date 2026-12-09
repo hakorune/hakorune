@@ -403,7 +403,7 @@ pub unsafe extern "C" fn code_point_count(value: *const Operand, out: *mut i64) 
 pub unsafe extern "C" fn code_point_index_of(
     value: *const Operand, needle: *const Operand, out: *mut i64,
 ) -> u32 {
-    unsafe { code_point_search(value, needle, out, |value, needle|
+    unsafe { read_text_pair_i64(value, needle, out, |value, needle|
         string_ops::index_of(value, needle, None, StringIndexMode::CodePoint)) }
 }
 
@@ -412,7 +412,7 @@ pub unsafe extern "C" fn code_point_index_of(
 pub unsafe extern "C" fn code_point_index_of_from(
     value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
 ) -> u32 {
-    unsafe { code_point_search(value, needle, out, |value, needle| {
+    unsafe { read_text_pair_i64(value, needle, out, |value, needle| {
         if needle.is_empty() {
             from.clamp(0, value.chars().count() as i64)
         } else {
@@ -426,17 +426,17 @@ pub unsafe extern "C" fn code_point_index_of_from(
 pub unsafe extern "C" fn code_point_last_index_of_from(
     value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
 ) -> u32 {
-    unsafe { code_point_search(value, needle, out, |value, needle|
+    unsafe { read_text_pair_i64(value, needle, out, |value, needle|
         string_ops::last_index_of_from(value, needle, Some(from), StringIndexMode::CodePoint)) }
 }
 
-unsafe fn code_point_search(
+unsafe fn read_text_pair_i64(
     value: *const Operand, needle: *const Operand, out: *mut i64,
-    search: impl FnOnce(&str, &str) -> i64,
+    read: impl FnOnce(&str, &str) -> i64,
 ) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let index = unsafe { with_text_operands([Some(value), Some(needle)], |[value, needle]|
-        value.zip(needle).map(|(value, needle)| search(value, needle))) };
+        value.zip(needle).map(|(value, needle)| read(value, needle))) };
     let Ok(Some(index)) = index else { return Status::InvalidContract as u32; };
     unsafe { out.write(index) }; // No identity guard is held here.
     Status::Normal as u32
@@ -456,12 +456,8 @@ fn compare_text_value(op: u32, left: &str, right: &str) -> i64 {
 #[export_name = "nyash.string.compare_text_v1"]
 pub unsafe extern "C" fn compare_text(op: u32, left: *const Operand,
     right: *const Operand, out: *mut i64) -> u32 {
-    if out.is_null() || !out.is_aligned() || op > 5 { return Status::InvalidContract as u32; }
-    let result = unsafe { with_text_operands([Some(left), Some(right)], |[left, right]|
-        left.zip(right).map(|(left, right)| compare_text_value(op, left, right))) };
-    let Ok(Some(result)) = result else { return Status::InvalidContract as u32; };
-    unsafe { out.write(result) };
-    Status::Normal as u32
+    if op > 5 { return Status::InvalidContract as u32; }
+    unsafe { read_text_pair_i64(left, right, out, |left, right| compare_text_value(op, left, right)) }
 }
 
 /// Copy a borrowed Text descriptor into one independent End-authorized pair.
