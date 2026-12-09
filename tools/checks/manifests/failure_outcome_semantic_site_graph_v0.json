@@ -2946,9 +2946,9 @@
     },
     {
       "evidence": "MirInstruction::Const { dst, value: ConstValue::Void } if *dst == initial_value",
-      "evidence_id": "src/tests/mir_outbox_contract.rs:43:ConstValue::Void",
+      "evidence_id": "src/tests/mir_outbox_contract.rs:44:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 43,
+      "line": 44,
       "source_path": "src/tests/mir_outbox_contract.rs",
       "token": "ConstValue::Void"
     },
@@ -4193,7 +4193,7 @@
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
         "src/runner/mir_json_emit/tests/weak_field_contracts.rs:42:ConstValue::Void",
         "src/tests/mir_locals_ssa.rs:136:ConstValue::Null",
-        "src/tests/mir_outbox_contract.rs:43:ConstValue::Void"
+        "src/tests/mir_outbox_contract.rs:44:ConstValue::Void"
       ],
       "layer": "test",
       "migration_action": "",
@@ -4253,7 +4253,7 @@
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:199:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
         "src/runner/mir_json_emit/tests/weak_field_contracts.rs:42:ConstValue::Void",
-        "src/tests/mir_outbox_contract.rs:43:ConstValue::Void"
+        "src/tests/mir_outbox_contract.rs:44:ConstValue::Void"
       ],
       "layer": "test",
       "migration_action": "",
