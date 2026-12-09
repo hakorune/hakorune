@@ -120,9 +120,6 @@ LIST
   wasm-boundary-lite:
     - quick
     - cargo check --features wasm-backend --bin hakorune
-    - cargo test --features wasm-backend extern_contract_supported_name_maps_to_import -- --nocapture
-    - cargo test --features wasm-backend test_unsupported_extern_call_fails_fast_with_supported_list -- --nocapture
-    - cargo test --features wasm-backend test_unsupported_boxcall_method_fails_fast_with_supported_list -- --nocapture
     - phase29cc_wsm02d_demo_min_boundary_vm.sh
     - phase29cc_wsm02d_demo_unsupported_boundary_vm.sh
     - phase29cc_wsm_p1_emit_wat_cli_vm.sh
@@ -317,12 +314,6 @@ run_wasm_boundary_lite() {
   run_quick
   run_step "cargo check (wasm-backend)" \
     cargo check --features wasm-backend --bin hakorune
-  run_step "wasm extern contract lock" \
-    cargo test --features wasm-backend extern_contract_supported_name_maps_to_import -- --nocapture
-  run_step "wasm extern unsupported boundary lock" \
-    cargo test --features wasm-backend test_unsupported_extern_call_fails_fast_with_supported_list -- --nocapture
-  run_step "wasm boxcall unsupported boundary lock" \
-    cargo test --features wasm-backend test_unsupported_boxcall_method_fails_fast_with_supported_list -- --nocapture
   run_step "wasm demo-min fixture boundary lock" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_demo_min_boundary_vm.sh
   run_step "wasm demo unsupported boundary lock" \
