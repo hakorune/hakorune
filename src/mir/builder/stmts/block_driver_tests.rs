@@ -1,10 +1,15 @@
+use super::block_driver::{
+    drive_legacy_block_with_result_v1, legacy_block_value_v1, LegacyBlockDescentPortV1,
+};
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::ast::{ASTNode, LiteralValue, Span};
-use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
+use crate::mir::builder::recursive_child_lowering::{
+    drive_legacy_statement_v1, RecursiveChildLoweringPortV1,
+};
 use crate::mir::{ConstValue, MirBuilder, MirInstruction, ValueId};
 
-#[derive(Default)]
 struct RecordingAstChildPortV1 {
+    statements: Vec<ASTNode>,
     statement_nodes: Vec<&'static str>,
 }
 
@@ -39,6 +44,21 @@ impl RecursiveChildLoweringPortV1 for RecordingAstChildPortV1 {
         _input: Self::ExpressionInput,
     ) -> Result<ValueId, String> {
         Err("expression should remain owned by child port".to_string())
+    }
+}
+
+impl LegacyBlockDescentPortV1 for RecordingAstChildPortV1 {
+    fn len(&self) -> usize {
+        self.statements.len()
+    }
+
+    fn lower_statement(
+        &mut self,
+        builder: &mut MirBuilder,
+        index: usize,
+    ) -> Result<ValueId, String> {
+        let statement = self.statements[index].clone();
+        drive_legacy_statement_v1(builder, self, statement)
     }
 }
 
@@ -139,14 +159,14 @@ fn statements_lower_once_in_source_order_and_return_the_last_value() {
 fn port_aware_block_reuses_the_supplied_statement_descent() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("block_driver_port/0".to_string());
-    let mut child = RecordingAstChildPortV1::default();
+    let mut child = RecordingAstChildPortV1 {
+        statements: vec![integer(11), integer(22)],
+        statement_nodes: Vec::new(),
+    };
 
-    let output = super::block_stmt::build_block_with_port_v1(
-        &mut builder,
-        &mut child,
-        vec![integer(11), integer(22)],
-    )
-    .unwrap();
+    let output =
+        drive_legacy_block_with_result_v1(&mut builder, &mut child, None, legacy_block_value_v1)
+            .unwrap();
 
     assert_eq!(child.statement_nodes, vec!["Literal", "Literal"]);
     assert_eq!(

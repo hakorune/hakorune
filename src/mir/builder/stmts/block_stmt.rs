@@ -16,68 +16,12 @@
 //! - Called by: control_flow::cf_block, expression building code
 //! - Calls: build_statement and build_expression
 
-use super::block_driver::{drive_legacy_block_with_result_v1, legacy_block_value_v1, LegacyBlockDescentPortV1};
 use crate::ast::ASTNode;
 use crate::mir::builder::recursive_child_lowering::{
-    drive_legacy_expression_v1, drive_legacy_statement_v1,
-    RecursiveChildLoweringPortV1,
+    drive_legacy_expression_v1, RecursiveChildLoweringPortV1,
 };
 use crate::mir::builder::MirBuilder;
 use crate::mir::builder::ValueId;
-
-/// Run the existing sequential block driver while retaining one child port.
-///
-/// The driver still owns scope lifetime, suffix routing, termination, and
-/// last-value selection. This thin adapter owns only the raw statement list
-/// and reuses the caller's child descent for each element.  RAWPORT0 later
-/// supplies `RawInvocationChildPortV1` here; the legacy facade above remains
-/// the production route through M0.
-pub(in crate::mir::builder) fn build_block_with_port_v1<Port>(
-    builder: &mut MirBuilder,
-    child: &mut Port,
-    statements: Vec<ASTNode>,
-) -> Result<ValueId, String>
-where
-    Port: RecursiveChildLoweringPortV1<StatementInput = ASTNode>,
-{
-    build_block_with_result_v1(builder, child, statements, legacy_block_value_v1)
-}
-
-pub(in crate::mir::builder) fn build_block_with_result_v1<Port, T>(
-    builder: &mut MirBuilder,
-    child: &mut Port,
-    statements: Vec<ASTNode>,
-    result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
-) -> Result<T, String>
-where
-    Port: RecursiveChildLoweringPortV1<StatementInput = ASTNode>,
-    T: std::fmt::Debug,
-{
-    let mut port = OwnedLegacyBlockPortV1 { statements, child };
-    drive_legacy_block_with_result_v1(builder, &mut port, None, result)
-}
-
-struct OwnedLegacyBlockPortV1<'port, Port> {
-    statements: Vec<ASTNode>,
-    child: &'port mut Port,
-}
-
-impl<Port> LegacyBlockDescentPortV1 for OwnedLegacyBlockPortV1<'_, Port>
-where
-    Port: RecursiveChildLoweringPortV1<StatementInput = ASTNode>,
-{
-    fn len(&self) -> usize {
-        self.statements.len()
-    }
-
-    fn lower_statement(
-        &mut self,
-        builder: &mut MirBuilder,
-        index: usize,
-    ) -> Result<ValueId, String> {
-        drive_legacy_statement_v1(builder, self.child, self.statements[index].clone())
-    }
-}
 
 /// Run the existing statement dispatcher while retaining one raw child port.
 ///
