@@ -67,6 +67,36 @@ impl OrdinaryNewClaimLedgerV1 {
         SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)
     }
 
+    pub(crate) fn complete_binding_replacement_v1(
+        &self, site: &OwnedExprSiteV1, binding: BindingRefV1, initializer: ValueId,
+        local: ValueId, placement: Option<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        let mut rows = self.local_commits.borrow_mut();
+        let Some(row) = rows.get_mut(site) else {
+            return self.external_write_result_v1(site, binding, initializer)
+                .then_some(()).ok_or_else(|| freeze("replacement-commit-missing"));
+        };
+        let Some(placement) = placement else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        let MirInstruction::Copy { dst, src } = placement.1 else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        if src != initializer || dst != local {
+            return Err(freeze("replacement-commit-placement"));
+        }
+        if row.ordinary().and_then(|row| row.home_prefix.as_ref().ok())
+            .and_then(CallerNewHomePrefixV1::replacement).is_none()
+            || row.binding() != Some(binding) || row.local().is_some()
+            || row.initializer() != Some(initializer) || initializer == local
+        {
+            return Err(freeze("local-initializer-mismatch"));
+        }
+        row.install(local);
+        row.ordinary_mut().expect("checked ordinary replacement").replacement_placement = Some(placement);
+        Ok(())
+    }
+
     pub(in crate::mir) fn prepare_local_replacement_cleanup_v1(
         &self, site: &OwnedExprSiteV1,
     ) -> Result<Option<SourceCleanupPlanV2<SourceNodeSiteV1>>, String> {
