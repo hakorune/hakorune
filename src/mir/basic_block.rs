@@ -272,17 +272,6 @@ impl BasicBlock {
             .take_while(|inst| matches!(inst, MirInstruction::Phi { .. }))
     }
 
-
-
-    /// Get instruction with span by index.
-    pub fn instruction_with_span(&self, idx: usize) -> Option<SpannedInstRef<'_>> {
-        self.instructions
-            .get(idx)
-            .zip(self.instruction_spans.get(idx))
-            .map(|(inst, span)| SpannedInstRef { inst, span: *span })
-    }
-
-
     /// Get terminator together with its span.
     pub fn terminator_spanned(&self) -> Option<SpannedInstRef<'_>> {
         self.terminator.as_ref().map(|inst| SpannedInstRef {
@@ -297,11 +286,6 @@ impl BasicBlock {
             .iter()
             .zip(self.instruction_spans.iter())
             .map(|(inst, span)| SpannedInstRef { inst, span: *span })
-    }
-
-    /// Iterate instructions with index and span.
-    pub fn iter_spanned_enumerated(&self) -> impl Iterator<Item = (usize, SpannedInstRef<'_>)> {
-        self.iter_spanned().enumerate().map(|(idx, sp)| (idx, sp))
     }
 
     /// Iterate all instructions (including terminator) with spans.
