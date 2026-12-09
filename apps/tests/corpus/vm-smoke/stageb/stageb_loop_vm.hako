@@ -1,0 +1,1 @@
+static box Main { method main(args) { local i=1; local s=0; loop(i<=3){ s=s+i; i=i+1; } return s; } }

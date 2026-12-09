@@ -1,0 +1,7 @@
+using "apps/lib/json_native/core/node.hako" as JsonNode
+static box Main { main() {
+  local o = JsonNode.create_object()
+  // Missing key access
+  print(o.object_get("nope"))
+  return 0
+} }

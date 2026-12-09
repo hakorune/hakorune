@@ -1,0 +1,1 @@
+static box Main { method main(args) { local s="ab"; return s.length(); } }
