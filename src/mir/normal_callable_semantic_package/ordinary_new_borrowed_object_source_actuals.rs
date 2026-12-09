@@ -8,7 +8,8 @@ pub(super) use super::argument_source::ObjectActualHomeSourceV1;
 pub(super) struct ObjectSourceActualIdentityV1 {
     pub(super) source: LexicalInstanceCallSourceTargetV1,
     pub(super) incoming_arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
-    pub(super) candidates: Box<[BorrowedCallActualCandidateV1]>,
+    pub(super) candidates: Rc<[BorrowedCallActualCandidateV1]>,
+    pub(super) original: model::OriginalSourceActualsV1,
     pub(super) argument_sources: BTreeMap<u32, ArgumentExpressionV1>,
 }
 impl ObjectSourceActualIdentityV1 {
@@ -16,6 +17,30 @@ impl ObjectSourceActualIdentityV1 {
         self.source == other.source
             && self.incoming_arguments == other.incoming_arguments
             && self.candidates == other.candidates
+    }
+
+    pub(super) fn validate_original_arguments_v1(
+        &self,
+        ingress: &PreparedBorrowedFormalIngressV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        unavailable: &str,
+    ) -> Result<(), String> {
+        if !self.original.matches_input(ingress, contracts) {
+            contracts.unique_for_owner(
+                self.source.callee_owner(),
+                || freeze("borrowed-object/source-contract"),
+                || freeze("borrowed-object/source-actual-identity"),
+            )?;
+            return Err(freeze(unavailable));
+        }
+        if !self.original.matches_candidates(&self.candidates) {
+            return Err(freeze("borrowed-object/forward-source-identity"));
+        }
+        for actual in self.candidates.iter() {
+            validate_object_field_actual_v1(ingress, self.source.call_site(), actual)?;
+            validate_original_sibling_argument_v1(ingress, &self.source, actual)?;
+        }
+        self.original.validate_plans(&self.source, &self.argument_sources)
     }
 }
 
@@ -141,21 +166,7 @@ pub(super) fn prepare_object_source_actuals_v1(
         {
             return Err(freeze("borrowed-object/source-actual-identity"));
         }
-        if let BorrowedCallActualValueV1::ReceivedField {
-            parent,
-            acquisition,
-        } = &actual.value
-        {
-            let source = prepared
-                .original_returned_field_actual_source_v1(call, actual.ordinal)?
-                .ok_or_else(|| freeze("borrowed-object/field-original-source-missing"))?;
-            if source.read().site() != &actual.site
-                || source.parent() != *parent
-                || source.acquisition() != acquisition
-            {
-                return Err(freeze("borrowed-object/field-original-source-drift"));
-            }
-        }
+        validate_object_field_actual_v1(prepared, call, actual)?;
         let scalar_forward = scalar_forward_v1(prepared, call, actual);
         if target
             .object_source_forwards()
@@ -165,16 +176,7 @@ pub(super) fn prepare_object_source_actuals_v1(
         {
             return Err(freeze("borrowed-object/forward-source-identity"));
         }
-        if target.object_source_forwards().is_none()
-            && prepared.source_only_definitions.get(&call.owner()).is_some_and(|draft| {
-                draft.uses.iter().any(|row| matches!(&row.kind,
-                    super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::UnresolvedArgument {
-                        call: original, ordinal
-                    } if original == call && *ordinal == actual.ordinal))
-            })
-        {
-            validate_source_only_sibling_forward_v1(prepared, target, actual)?;
-        }
+        validate_original_sibling_argument_v1(prepared, target, actual)?;
         let forwarded = match actual.value {
             BorrowedCallActualValueV1::SelfRooted { binding, root } => Some((binding, root)),
             _ => scalar_forward,
@@ -200,8 +202,6 @@ pub(super) fn prepare_object_source_actuals_v1(
             } else if scalar_forward.is_some() {
                 // The sibling proof covers a self-rooted forward only.
                 return Err(freeze("borrowed-object/forward-source-identity"));
-            } else {
-                validate_source_only_sibling_forward_v1(prepared, target, actual)?;
             }
         }
         arguments.push(match &formal.kind {
@@ -225,11 +225,14 @@ pub(super) fn prepare_object_source_actuals_v1(
             _ => return Err(freeze("borrowed-object/input-contract-unsupported")),
         });
     }
+    let candidates = Rc::from(actuals);
+    let source_actuals = model::OriginalSourceActualsV1::issue(prepared, contracts, &candidates, &arguments);
     Ok(Some(PreparedBorrowedCallActualsV1 {
         phase: BorrowedCallActualEvidencePhaseV1::SourceObject(ObjectSourceActualIdentityV1 {
             source: target.clone(),
             incoming_arguments: original.arguments.clone(),
-            candidates: actuals.to_vec().into_boxed_slice(),
+            candidates,
+            original: source_actuals,
             argument_sources: BTreeMap::new(),
         }),
         opaque_actuals: Box::new([]),
@@ -259,6 +262,47 @@ fn scalar_forward_v1(
         .then_some((binding, binding))
 }
 
+fn validate_object_field_actual_v1(
+    prepared: &PreparedBorrowedFormalIngressV1, call: &OwnedExprSiteV1,
+    actual: &BorrowedCallActualCandidateV1,
+) -> Result<(), String> {
+    if let BorrowedCallActualValueV1::ReceivedField {
+        parent,
+        acquisition,
+    } = &actual.value
+    {
+        let source = prepared
+            .original_returned_field_actual_source_v1(call, actual.ordinal)?
+            .ok_or_else(|| freeze("borrowed-object/field-original-source-missing"))?;
+        if source.read().site() != &actual.site
+            || source.parent() != *parent
+            || source.acquisition() != acquisition
+        {
+            return Err(freeze("borrowed-object/field-original-source-drift"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_original_sibling_argument_v1(
+    prepared: &PreparedBorrowedFormalIngressV1, target: &LexicalInstanceCallSourceTargetV1,
+    actual: &BorrowedCallActualCandidateV1,
+) -> Result<(), String> {
+    let call = target.call_site();
+    if target.object_source_forwards().is_none()
+        && (matches!(actual.value, BorrowedCallActualValueV1::SelfRooted { .. })
+            || prepared.source_only_definitions.get(&call.owner()).is_some_and(|draft| {
+            draft.uses.iter().any(|row| matches!(&row.kind,
+                super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::UnresolvedArgument {
+                    call: original, ordinal
+                } if original == call && *ordinal == actual.ordinal))
+        }))
+    {
+        validate_source_only_sibling_forward_v1(prepared, target, actual)?;
+    }
+    Ok(())
+}
+
 /// An unqualified sibling lends only its original input use. It cannot borrow
 /// another caller's return qualification or the executable forwarding protocol.
 pub(super) fn validate_source_only_sibling_forward_v1(
@@ -266,7 +310,6 @@ pub(super) fn validate_source_only_sibling_forward_v1(
     target: &LexicalInstanceCallSourceTargetV1,
     actual: &BorrowedCallActualCandidateV1,
 ) -> Result<(), String> {
-    use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1;
     let call = target.call_site();
     let draft = prepared
         .source_only_definitions
@@ -276,23 +319,9 @@ pub(super) fn validate_source_only_sibling_forward_v1(
     let BorrowedCallActualValueV1::SelfRooted { binding, root } = actual.value else {
         return Err(freeze("borrowed-object/sibling-source-actual"));
     };
-    let mut uses = draft
-        .uses
-        .iter()
-        .filter(|row| row.site.site() == &actual.site);
-    let row = uses
-        .next()
+    let exact = draft.corroborates_forward_argument_v1(call, actual.ordinal, &actual.site, binding, root)
         .ok_or_else(|| freeze("borrowed-object/sibling-source-use"))?;
-    if uses.next().is_some()
-        || binding.owner() != call.owner()
-        || root.owner() != call.owner()
-        || target.argument_sites().get(actual.ordinal as usize) != Some(&actual.site)
-        || row.site.owner() != call.owner()
-        || row.binding != binding
-        || row.formal != root
-        || draft.origins.get(&binding) != Some(&root)
-        || !matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument { call: original, ordinal }
-            if original == call && *ordinal == actual.ordinal)
+    if !exact || target.argument_sites().get(actual.ordinal as usize) != Some(&actual.site)
     {
         return Err(freeze("borrowed-object/sibling-source-identity"));
     }
@@ -336,13 +365,7 @@ pub(super) fn reconstruct_object_source_actuals_v1(
     {
         return Err(freeze("borrowed-guarded/original-input"));
     }
-    let mut original =
-        prepare_object_source_actuals_v1(prepared, contracts, &call.call, &identity.candidates)?
-            .ok_or_else(|| freeze("borrowed-guarded/source-unavailable"))?;
-    model::retain_object_argument_sources_v1(&mut original, identity)?;
-    if original.phase != BorrowedCallActualEvidencePhaseV1::SourceObject(identity.clone()) {
-        return Err(freeze("borrowed-guarded/source-identity"));
-    }
+    identity.validate_original_arguments_v1(prepared, contracts, "borrowed-guarded/source-unavailable")?;
     let Some(mut regenerated) = reconstruct_original_argument_protocol_v1(
         prepared,
         contracts,
@@ -353,7 +376,7 @@ pub(super) fn reconstruct_object_source_actuals_v1(
     else {
         return Ok(None);
     };
-    if regenerated.ordered_arguments != original.ordered_arguments {
+    if regenerated.ordered_arguments.as_ref() != identity.original.ordered.as_ref() {
         return Err(freeze("borrowed-guarded/ordered-input"));
     }
     regenerated.phase = BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity.clone());

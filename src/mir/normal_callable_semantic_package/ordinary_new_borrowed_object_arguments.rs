@@ -130,15 +130,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
             {
                 return Err(freeze("borrowed-object/source-actual-identity"));
             }
-            let mut rechecked = super::object_source::prepare_object_source_actuals_v1(
-                ingress,
-                contracts,
-                site,
-                &identity.candidates,
-            )?
-            .ok_or_else(|| freeze("borrowed-object/source-phase-drift"))?;
-            super::model::retain_object_argument_sources_v1(&mut rechecked, identity)?;
-            if rows != &rechecked {
+            identity.validate_original_arguments_v1(ingress, contracts, "borrowed-object/source-phase-drift")?;
+            if !identity.original.matches_passive_row(rows) {
                 return Err(freeze("borrowed-object/source-snapshot-drift"));
             }
             return Ok(ObjectCallSourceSupportV1::SourceOnly(

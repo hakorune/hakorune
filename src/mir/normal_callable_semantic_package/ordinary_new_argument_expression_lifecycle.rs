@@ -279,100 +279,40 @@ pub(in crate::mir::normal_callable_semantic_package) fn stage_observed_call_actu
     site: &OwnedExprSiteV1,
     result: Result<Option<PreparedBorrowedCallActualsV1>, String>,
 ) {
-    let retain_static_qualification = match (staged.get(site), &result) {
-        (Some(Ok(previous)), Ok(Some(current))) => match (&previous.phase, &current.phase) {
-            (
-                BorrowedCallActualEvidencePhaseV1::SourceStatic(old),
-                BorrowedCallActualEvidencePhaseV1::SourceStatic(new),
-            ) if old.same_original_source_v1(new)
-                && previous.opaque_actuals == current.opaque_actuals
-                && previous.ordered_arguments == current.ordered_arguments
-                && old.argument_sources.len() == new.argument_sources.len()
-                && new
-                    .argument_sources
-                    .values()
-                    .all(|slot| matches!(slot, ArgumentExpressionV1::Source(_))) =>
-            {
-                old.argument_sources.iter().all(|(ordinal, old_slot)| {
-                    match (old_slot, new.argument_sources.get(ordinal)) {
-                        (
-                            ArgumentExpressionV1::Source(old),
-                            Some(ArgumentExpressionV1::Source(new)),
-                        ) => Rc::ptr_eq(old, new),
-                        (
-                            ArgumentExpressionV1::Qualified(frame),
-                            Some(ArgumentExpressionV1::Source(plan)),
-                        ) => {
-                            Rc::ptr_eq(frame.source(), plan)
-                                && Rc::ptr_eq(frame.source_loan().plan(), plan)
-                                && frame.evaluation().reference_coverage_is_exact()
-                        }
-                        _ => false,
-                    }
-                }) && old
-                    .argument_sources
-                    .values()
-                    .any(|slot| matches!(slot, ArgumentExpressionV1::Qualified(_)))
-            }
-            _ => false,
-        },
-        _ => false,
+    use BorrowedCallActualEvidencePhaseV1::{SourceInstance, SourceObject, SourceStatic};
+    let same_plans = |old: &BTreeMap<u32, ArgumentExpressionV1>, new: &BTreeMap<u32, ArgumentExpressionV1>| {
+        old.is_empty() || old.len() == new.len() && old.iter().all(|(ordinal, plan)| {
+            new.get(ordinal).is_some_and(|other| Rc::ptr_eq(plan, other))
+        })
     };
-    let reset = match (staged.get(site), &result) {
-        (Some(Ok(previous)), Ok(Some(current))) => match (&previous.phase, &current.phase) {
-            (
-                BorrowedCallActualEvidencePhaseV1::SourceStatic(old),
-                BorrowedCallActualEvidencePhaseV1::SourceStatic(new),
-            ) => {
-                old.same_original_source_v1(new)
-                    && previous.opaque_actuals == current.opaque_actuals
-                    && previous.ordered_arguments == current.ordered_arguments
-                    && new
-                        .argument_sources
-                        .values()
-                        .all(|row| matches!(row, ArgumentExpressionV1::Source(_)))
-            }
-            (
-                BorrowedCallActualEvidencePhaseV1::SourceInstance(old),
-                BorrowedCallActualEvidencePhaseV1::SourceInstance(new),
-            ) => {
-                old.same_original_source_v1(new)
-                    && (old.argument_sources.is_empty()
-                        || old.argument_sources.len() == new.argument_sources.len()
-                            && old.argument_sources.iter().all(|(ordinal, plan)| {
-                                new.argument_sources
-                                    .get(ordinal)
-                                    .is_some_and(|other| Rc::ptr_eq(plan, other))
-                            }))
-                    && previous.opaque_actuals == current.opaque_actuals
-                    && previous.ordered_arguments == current.ordered_arguments
-                    && new
-                        .argument_sources
-                        .values()
-                        .all(|row| matches!(row, ArgumentExpressionV1::Source(_)))
-            }
-            (
-                BorrowedCallActualEvidencePhaseV1::SourceObject(old),
-                BorrowedCallActualEvidencePhaseV1::SourceObject(new),
-            ) => {
-                old.same_original_source_v1(new)
-                    && (old.argument_sources.is_empty()
-                        || old.argument_sources.len() == new.argument_sources.len()
-                            && old.argument_sources.iter().all(|(ordinal, plan)| {
-                                new.argument_sources
-                                    .get(ordinal)
-                                    .is_some_and(|other| Rc::ptr_eq(plan, other))
-                            }))
-                    && previous.opaque_actuals == current.opaque_actuals
-                    && previous.ordered_arguments == current.ordered_arguments
-                    && new
-                        .argument_sources
-                        .values()
-                        .all(|row| matches!(row, ArgumentExpressionV1::Source(_)))
-            }
-            _ => false,
-        },
-        _ => false,
+    let (reset, retained_static) = match (staged.get(site), &result) {
+        (Some(Ok(previous)), Ok(Some(current))) if previous.opaque_actuals == current.opaque_actuals
+            && previous.ordered_arguments == current.ordered_arguments =>
+        {
+            let (old_static, sources) = match (&previous.phase, &current.phase) {
+                (SourceStatic(old), SourceStatic(new)) if old.same_original_source_v1(new) =>
+                    (Some(old), Some(&new.argument_sources)),
+                (SourceInstance(old), SourceInstance(new)) if old.same_original_source_v1(new)
+                    && same_plans(&old.argument_sources, &new.argument_sources) => (None, Some(&new.argument_sources)),
+                (SourceObject(old), SourceObject(new)) if old.same_original_source_v1(new)
+                    && same_plans(&old.argument_sources, &new.argument_sources) => (None, Some(&new.argument_sources)),
+                _ => (None, None),
+            };
+            let reset = sources.is_some_and(|plans| plans.values().all(|plan| matches!(plan, ArgumentExpressionV1::Source(_))));
+            let retained_static = old_static.filter(|old| reset && sources.is_some_and(|plans| {
+                old.argument_sources.len() == plans.len() && old.argument_sources.iter().all(|(ordinal, old_slot)| {
+                    let Some(ArgumentExpressionV1::Source(plan)) = plans.get(ordinal) else { return false; };
+                    match old_slot {
+                        ArgumentExpressionV1::Source(previous) => Rc::ptr_eq(previous, plan),
+                        ArgumentExpressionV1::Qualified(frame) => Rc::ptr_eq(frame.source(), plan)
+                            && Rc::ptr_eq(frame.source_loan().plan(), plan)
+                            && frame.evaluation().reference_coverage_is_exact(),
+                    }
+                })
+            }));
+            (reset, retained_static)
+        }
+        _ => (false, None),
     };
     if crate::config::env::builder_debug_enabled() && reset {
         eprintln!("[argument-expression] source re-observe reset site={site:?}");
@@ -381,13 +321,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn stage_observed_call_actu
         let mut current = result
             .expect("checked observation")
             .expect("checked source tuple");
-        if retain_static_qualification {
-            let Some(Ok(previous)) = staged.get(site) else {
-                unreachable!("retained source row")
-            };
-            let BorrowedCallActualEvidencePhaseV1::SourceStatic(old) = &previous.phase else {
-                unreachable!("retained Static source row")
-            };
+        if let Some(old) = retained_static {
             let BorrowedCallActualEvidencePhaseV1::SourceStatic(new) = &mut current.phase else {
                 unreachable!("retained Static source row")
             };

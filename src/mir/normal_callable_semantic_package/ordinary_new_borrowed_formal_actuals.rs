@@ -88,19 +88,9 @@ pub(super) fn revalidate_passive_object_incoming_v1(
         return Ok(false);
     }
     let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &rows.phase else {
-        if original.callee != call.callee
-            || original.arguments != call.arguments
-            || original.source.require_instance()? != call.source.require_instance()?
-        {
-            return Err(freeze("borrowed-object/source-actual-identity"));
-        }
         return Ok(false);
     };
-    if original.call != call.call
-        || original.callee != call.callee
-        || original.arguments != call.arguments
-        || original.source.require_instance()? != call.source.require_instance()?
-        || identity.source != *call.source.require_instance()?
+    if identity.source != *call.source.require_instance()?
         || identity.incoming_arguments != call.arguments
         || !rows.opaque_actuals.is_empty()
     {
@@ -113,15 +103,8 @@ pub(super) fn revalidate_passive_object_incoming_v1(
     {
         return Err(freeze("borrowed-entry/object-view-drift"));
     }
-    let mut rechecked = object_source::prepare_object_source_actuals_v1(
-        ingress,
-        contracts,
-        &call.call,
-        &identity.candidates,
-    )?
-    .ok_or_else(|| freeze("borrowed-object/source-phase-drift"))?;
-    model::retain_object_argument_sources_v1(&mut rechecked, identity)?;
-    if rows != &rechecked {
+    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-object/source-phase-drift")?;
+    if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-object/source-snapshot-drift"));
     }
     Ok(true)

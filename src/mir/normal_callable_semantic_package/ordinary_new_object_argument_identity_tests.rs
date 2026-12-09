@@ -411,7 +411,7 @@ fn object_forward_source_keeps_final_callee_without_fabricating_caller_definitio
         let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &mut rows.phase else {
             unreachable!()
         };
-        identity.candidates[0].value = replacement;
+        Rc::make_mut(&mut identity.candidates)[0].value = replacement;
         assert!(project_pending_object_arguments_v1(
             source,
             &package.parameter_contracts,
@@ -572,11 +572,11 @@ fn unqualified_object_sibling_forward_retains_only_original_source_input() {
             unreachable!()
         };
         match mutation {
-            0 => identity.candidates[0].ordinal = 1,
-            1 => identity.candidates[0].site = original.call.site().clone(),
+            0 => Rc::make_mut(&mut identity.candidates)[0].ordinal = 1,
+            1 => Rc::make_mut(&mut identity.candidates)[0].site = original.call.site().clone(),
             2 | 3 => {
                 let BorrowedCallActualValueV1::SelfRooted { binding, root } =
-                    &mut identity.candidates[0].value
+                    &mut Rc::make_mut(&mut identity.candidates)[0].value
                 else {
                     panic!("original forwarded binding")
                 };
@@ -587,7 +587,7 @@ fn unqualified_object_sibling_forward_retains_only_original_source_input() {
                     *binding = foreign;
                 }
             }
-            4 => identity.candidates[0].value = BorrowedCallActualValueV1::Integer(7),
+            4 => Rc::make_mut(&mut identity.candidates)[0].value = BorrowedCallActualValueV1::Integer(7),
             5 => row.ordered_arguments[0] = LocalCallArgumentV1::Integer(7),
             _ => row.phase = BorrowedCallActualEvidencePhaseV1::Executable,
         }

@@ -700,29 +700,6 @@ impl instance_source::InstanceSourceActualIdentityV1 {
 
 }
 
-pub(super) fn retain_object_argument_sources_v1(
-    prepared: &mut PreparedBorrowedCallActualsV1,
-    original: &object_source::ObjectSourceActualIdentityV1,
-) -> Result<(), String> {
-    let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &mut prepared.phase else {
-        return Err(freeze("borrowed-object/source-actual-identity"));
-    };
-    if !identity.same_original_source_v1(original) || !identity.argument_sources.is_empty() {
-        return Err(freeze("borrowed-object/source-actual-identity"));
-    }
-    if !original.argument_sources.is_empty() {
-        validate_original_argument_plans_v1(
-            super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(
-                &original.source,
-            ),
-            &original.candidates,
-            &original.argument_sources,
-        )?;
-    }
-    identity.argument_sources = original.argument_sources.clone();
-    Ok(())
-}
-
 /// The shared actual constructor consumes real Read or Expression evidence.
 /// These remain distinct source kinds with their own final membership checks.
 pub(super) fn validate_computed_actual_source_v1(
