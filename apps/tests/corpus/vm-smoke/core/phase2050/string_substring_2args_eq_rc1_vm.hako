@@ -1,0 +1,5 @@
+static box Main { method main(args) {
+  local s = "hello world"
+  local t = s.substring(0, 5)
+  return t == "hello" ? 1 : 0
+} }

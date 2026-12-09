@@ -1,0 +1,1 @@
+static box Pkg { value() { return "B" } }

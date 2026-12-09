@@ -1,0 +1,6 @@
+using selfhost.vm.entry as MiniVmEntryBox
+static box Main { method main(args) {
+  // Exercise alias resolution with a cross-box static call
+  local _s = MiniVmEntryBox.int_to_str(0)
+  return 0
+} }

@@ -1,0 +1,13 @@
+
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    a.push("x")
+    print(a.size())
+    a.push("y")
+    print(a.size())
+    print(a.get(0))
+    print(a.get(1))
+    return 0
+  }
+}

@@ -1,0 +1,6 @@
+[using.my_pkg]
+path = "lib/my_pkg/"
+main = "entry.hako"
+
+[using]
+paths = ["lib"]

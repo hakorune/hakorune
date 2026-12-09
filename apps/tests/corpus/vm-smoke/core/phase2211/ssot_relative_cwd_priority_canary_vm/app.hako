@@ -1,0 +1,2 @@
+using mypkg
+static box Main { main() { print(Pkg.value()); return 0 } }

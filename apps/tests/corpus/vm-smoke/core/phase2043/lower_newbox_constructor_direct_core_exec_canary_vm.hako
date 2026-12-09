@@ -1,0 +1,6 @@
+static box Main {
+  main() {
+    local items = new ArrayBox()
+    return 0
+  }
+}

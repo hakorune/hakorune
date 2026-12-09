@@ -1,0 +1,5 @@
+static box Main { method main(args) {
+  local s = "abc"
+  local r = s.indexOf("z")  // -1
+  return r
+} }

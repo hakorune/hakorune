@@ -1,0 +1,1 @@
+static box Main { method main(args) { local x = 0 { if (1==1) { x = 42 } } return x } }

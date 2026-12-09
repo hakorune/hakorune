@@ -1,0 +1,7 @@
+static box Main {
+  method main(args) {
+    print("\u0041")    // 'A' when decoded
+    print("\uD83D\uDE00") // 😀 when decoded
+    return 0
+  }
+}

@@ -1,0 +1,6 @@
+static box Main { method main(args) {
+  local s = "hello world hello"
+  local r = s.indexOf("hello", 1)
+  print("" + r)
+  return r
+} }

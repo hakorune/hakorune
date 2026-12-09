@@ -253,6 +253,23 @@ def verify_expected(row, expected):
                 yield 'run', f'new input is missing stdout line prefix {prefix!r}'
 
 
+def measure_additional_runs(exe, cases, directory, env, cwd):
+    return [
+        run_stage([exe, *case.get('args', [])], directory, f'execution-{index}',
+                  env | case.get('settings', {}), 60, cwd=cwd)
+        for index, case in enumerate(cases, start=1)
+    ]
+
+
+def verify_additional_runs(cases, observations):
+    for index, (case, observed) in enumerate(zip(cases, observations, strict=True), start=1):
+        code = observed['exit']
+        if (observed['timeout'] or code < 0
+                or ('exit' in case and code != case['exit'])
+                or (case.get('expect_nonzero') and code == 0)):
+            yield f'run:{index}', 'additional run differs from its registered exit'
+
+
 def comparable_runtime(settings):
     return {key: val for key, val in settings.items() if key not in ARTIFACT_VARS}
 
@@ -372,6 +389,8 @@ def main():
         relative = Path(path).relative_to(ROOT).as_posix() if Path(path).is_relative_to(ROOT) else path
         differences = list(compare(old, result, args.base_root, approvals.get(relative, {}))) if old else []
         differences += list(verify_expected(result, row.get('new_expected', {})))
+        if 'additional_observations' in result:
+            differences += list(verify_additional_runs(row['additional_runs'], result['additional_observations']))
         if repeated:
             differences += [('repeat:' + stage, detail)
                             for stage, detail in compare(repeated[path], result, ROOT, {})]
@@ -394,6 +413,8 @@ def main():
         result = row | dict(dump=dump, public_json=public)
         old = baseline.get(path)
         rebuild = 'bundle requires fresh EXEs' if reasons else exe_rebuild_reason(old, result, args.base_root)
+        if row.get('additional_runs'):
+            rebuild = 'registered additional runs need an executable'
         if rebuild is None:
             closed = closed_stage(old)
             observed_checkout = closed.get('observed_checkout', str(args.base_root))
@@ -413,6 +434,9 @@ def main():
                     run = run_stage([exe], directory, 'execution', row_env, 60, cwd=cwd)
                     run['kind'] = 'timeout' if run['timeout'] else 'runtime-signal' if run['exit'] < 0 else 'executed'
                     result['run'] = run
+                    if row.get('additional_runs'):
+                        result['additional_observations'] = measure_additional_runs(
+                            exe, row['additional_runs'], directory, row_env, cwd)
             finally:
                 exe.unlink(missing_ok=True)
         write(directory / 'result.json', result)

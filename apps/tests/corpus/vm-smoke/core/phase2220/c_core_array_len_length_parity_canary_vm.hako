@@ -1,0 +1,10 @@
+
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    a.push("x")
+    print(a.len())
+    print(a.length())
+    return 0
+  }
+}

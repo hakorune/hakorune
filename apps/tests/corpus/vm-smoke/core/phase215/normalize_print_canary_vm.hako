@@ -1,0 +1,13 @@
+using selfhost.llvm.ir.normalize.print as NormalizePrintBox
+static box Main { method main(args) {
+  local s = env.get("CANARY_JSON_SRC")
+  if s == null { return 0 }
+  local out = NormalizePrintBox.run("" + s)
+  if out == null { return 0 }
+  // Success: has externcall env.console.log, and no print
+  local ok = 1
+  if ("" + out).indexOf("\"op\":\"externcall\"") < 0 { ok = 0 }
+  if ("" + out).indexOf("env.console.log") < 0 { ok = 0 }
+  if ("" + out).indexOf("\"op\":\"print\"") >= 0 { ok = 0 }
+  if ok == 1 { return 1 } else { return 0 }
+} }

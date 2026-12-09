@@ -1,0 +1,15 @@
+using selfhost.llvm.ir.normalize.ref as NormalizeRefBox
+static box Main { method main(args) {
+  local s = env.get("CANARY_JSON_SRC")
+  if s == null { return 0 }
+  local out = NormalizeRefBox.run("" + s)
+  if out == null { return 0 }
+  // Success: has getField/setField boxcalls and no legacy ops
+  local ok = 1
+  if ("" + out).indexOf("\"op\":\"boxcall\"") < 0 { ok = 0 }
+  if ("" + out).indexOf("\"method\":\"getField\"") < 0 { ok = 0 }
+  if ("" + out).indexOf("\"method\":\"setField\"") < 0 { ok = 0 }
+  if ("" + out).indexOf("\"op\":\"ref_get\"") >= 0 { ok = 0 }
+  if ("" + out).indexOf("\"op\":\"ref_set\"") >= 0 { ok = 0 }
+  if ok == 1 { return 1 } else { return 0 }
+} }
