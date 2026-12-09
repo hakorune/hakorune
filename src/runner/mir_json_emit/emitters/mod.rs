@@ -12,6 +12,7 @@ mod weak;
 
 use super::root::JsonEgressProfile;
 use crate::mir::function::ExactNumericRuntimeCheckContractKind;
+use crate::mir::plugin_wire::PluginWireDeclarations;
 use crate::mir::MirInstruction as I;
 
 pub(crate) fn emit_phi_instructions(
@@ -80,9 +81,10 @@ pub(crate) fn emit_non_phi_instructions(
 pub(crate) fn emit_terminator(
     terminator: &Option<crate::mir::MirInstruction>,
     canonical_transport: bool,
+    plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Option<serde_json::Value>, String> {
     match terminator.as_ref() {
-        Some(term) => control_flow::emit_terminator(term, canonical_transport).map(Some),
+        Some(term) => control_flow::emit_terminator(term, canonical_transport, plugin_declarations).map(Some),
         None => Ok(None),
     }
 }
@@ -182,7 +184,7 @@ fn emit_instruction(
             serde_json::json!({"op": "const", "dst": dst.as_u32(), "value": {"type": "i1", "value": value}}),
         ),
         I::Const { dst, value } => Ok(basic::emit_const(dst, value)),
-        I::InvokeNormalResult { .. } => invoke::emit(inst, canonical_transport),
+        I::InvokeNormalResult { .. } => invoke::emit(inst, canonical_transport, None),
         I::StaticDataLoad {
             dst,
             source_name,

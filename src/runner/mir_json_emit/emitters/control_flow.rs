@@ -60,6 +60,7 @@ pub(crate) fn emit_checked_callout_end(
 pub(crate) fn emit_terminator(
     term: &MirInstruction,
     canonical_transport: bool,
+    plugin_declarations: &mut crate::mir::plugin_wire::PluginWireDeclarations,
 ) -> Result<serde_json::Value, String> {
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
         return Err(format!(
@@ -70,7 +71,7 @@ pub(crate) fn emit_terminator(
 
     match term {
         MirInstruction::Invoke { .. } | MirInstruction::ReturnFault { .. } => {
-            super::invoke::emit(term, canonical_transport)
+            super::invoke::emit(term, canonical_transport, Some(plugin_declarations))
         }
         MirInstruction::Return { value } => Ok(emit_return(value.as_ref())),
         MirInstruction::Jump { target, edge_args } => {

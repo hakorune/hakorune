@@ -15,6 +15,8 @@ commit beeb34e635 のソースを読んで作成した。掃除 1 と CU-1 で�
 
 callable batch の発行は `m/callable_semantic_batch/issuer.rs::issue_resolved_callable_semantic_batch_with_policy_and_main_v1` で全宣言と元の形式引数を照合し、各 source 投影を封印する。Lower は `m/callable_semantic_batch/model.rs::lowering_input_for_row` で対象行の宣言を借りる。完成 MIR の独立検証は `m/verification::MirVerifier` が行う。単一・一括の lowering 入力を読むたびに全 callable の構文 loan を再構築する経路を外した。
 
+plugin の `new` と method は `m/plugin_source_calls.rs::issue_local_new_targets_v1` が callable batch で一度選び、`b/raw_invocation_source_transport/plugin_call.rs::lower_selected_plugin_call_v1` が `PluginInvoke` を書く。`m/verification/invoke_plugin.rs::check` が宣言・受け手・Normal/Fault の解放を照合する。閉じた EXE だけが解決対象を渡していた条件を削除した。公開 MIR v2 は同じ宣言を論理識別子で保持し、保存 JSON からの復元は `src/runner/json_v1_bridge/transport/plugin.rs::PluginTable::bind` が選択された提供元と照合する。
+
 完成 MIR の Invoke 診断は `m/verification/invoke.rs::check_module_with_source` が関数内を block 番号・命令順に照合して並べる。scalar source coverage の不一致箇所も `m/compiler/normal_default_pipeline/published_backend_view/physical_program_scalar.rs::validate_selected_scalar_operations` が最小の block 番号から選ぶ。
 
 local prefix の原本は `m/normal_callable_semantic_package/ordinary_new_local_commit/root_validation.rs::validate_owner_body` が完成した関数で照合し、exit 側は source 順と実際の座標を確かめる。Lowering は既存の prefix に発行し、独立の Finalized は実際の経路を検証する。

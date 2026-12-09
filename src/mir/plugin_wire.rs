@@ -59,6 +59,17 @@ impl PluginWireDeclarations {
         }))
     }
 
+    pub(crate) fn public_rows(&self) -> Result<&[Value], String> {
+        if self.calls.iter().any(|call| !is_portable_provider(&call.declaration.provider)) {
+            return Err("plugin/public-provider-identifier".into());
+        }
+        Ok(&self.rows)
+    }
+
+    pub(crate) fn selected_source(&self) -> Option<&PluginInvokeV1> {
+        self.calls.first()
+    }
+
     pub(in crate::mir) fn into_physical_rows(self) -> Result<Vec<Value>, String> {
         let mut hashes = BTreeMap::new();
         self.rows
@@ -82,6 +93,15 @@ impl PluginWireDeclarations {
             })
             .collect()
     }
+}
+
+pub(crate) fn is_portable_provider(name: &str) -> bool {
+    let lowercase = name.to_ascii_lowercase();
+    !name.is_empty()
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+        && !matches!(name, "." | "..")
+        && ![".so", ".dll", ".dylib"].iter().any(|suffix| lowercase.ends_with(suffix))
+        && !lowercase.contains(".so.")
 }
 
 fn path<'a>(path: &'a Path, reason: &str) -> Result<&'a str, String> {

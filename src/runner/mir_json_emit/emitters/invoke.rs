@@ -6,6 +6,7 @@ use crate::mir::{
 };
 use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleGlobalTargetV1};
 use serde_json::{json, Value};
+use crate::mir::plugin_wire::PluginWireDeclarations;
 
 pub(super) fn call_payload(call: &crate::mir::definitions::MirCall) -> Result<Value, String> {
     let Callee::Global(CanonicalGlobalTargetV1::SameModule(
@@ -25,7 +26,11 @@ pub(super) fn call_payload(call: &crate::mir::definitions::MirCall) -> Result<Va
         "effects_bits":call.effects.bits()}))
 }
 
-pub(super) fn emit(inst: &MirInstruction, selected: bool) -> Result<Value, String> {
+pub(super) fn emit(
+    inst: &MirInstruction,
+    selected: bool,
+    plugin_declarations: Option<&mut PluginWireDeclarations>,
+) -> Result<Value, String> {
     if !selected {
         return Err("[freeze:contract][mir-json/invoke-requires-canonical-transport]".into());
     }
@@ -45,6 +50,18 @@ pub(super) fn emit(inst: &MirInstruction, selected: bool) -> Result<Value, Strin
             }
             json!({"op":"invoke", "operation":{"kind":"call","result":"i64","call":call_payload(call)?},
                 "fault_frame":fault_frame.as_u32(), "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
+        }
+        MirInstruction::Invoke {
+            operation: InvokeOperation::PluginInvoke(call),
+            fault_frame,
+            normal_landing,
+            fault_landing,
+        } => {
+            let operation = plugin_declarations
+                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?
+                .operation(call)?;
+            json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
+                "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
         }
         MirInstruction::Invoke {
             operation: InvokeOperation::String(operation),

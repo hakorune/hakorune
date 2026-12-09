@@ -320,7 +320,7 @@ fn canonical_document_transport_preserves_original_size_class_published_image() 
                             let rows = array(encoded, "instructions")?;
                             assert_eq!(rows.len(), original.len());
                             for (row, original) in rows.iter().zip(original) {
-                                assert_eq!(&instruction::parse(row, &definitions, false)?, original);
+                                assert_eq!(&instruction::parse(row, &definitions, false, None)?, original);
                                 if matches!(original, I::Invoke { .. }) { invokes += 1; }
                             }
                         }
@@ -593,7 +593,7 @@ fn canonical_document_transport_retains_unknown_calls_edges_and_return_environme
                 .iter()
                 .zip(block.instructions.iter().chain(block.terminator.iter()))
             {
-                assert_eq!(&instruction::parse(row, &definitions, false).unwrap(), original);
+                assert_eq!(&instruction::parse(row, &definitions, false, None).unwrap(), original);
             }
         }
     }
