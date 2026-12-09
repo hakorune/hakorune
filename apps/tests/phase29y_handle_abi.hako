@@ -3,7 +3,7 @@
 // SSOT: docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md
 
 box Counter {
-    value: IntegerBox
+    value: i64
 
     birth() {
         me.value = 0
