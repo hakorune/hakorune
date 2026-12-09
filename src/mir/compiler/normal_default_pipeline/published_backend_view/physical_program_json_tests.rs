@@ -475,6 +475,7 @@ fn serializer_preserves_signed_compare_predicates() {
             None,
             &BTreeMap::new(),
             None,
+            &mut PluginWireDeclarations::default(),
         )
         .expect("physical signed comparison");
         assert_eq!(
@@ -492,7 +493,7 @@ fn serializer_rejects_nonissued_instruction_vocabulary() {
     for values in [vec![], vec![ValueId::new(3), ValueId::new(3), ValueId::new(8)]] {
         let row = MirInstruction::KeepAlive { values: values.clone() };
         assert_eq!(encode_instruction(None, &row, &BTreeMap::new(), 0, None,
-            None, &BTreeMap::new(), None).unwrap(),
+            None, &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(),
             json!({ "op": "keep_alive", "values": values.iter().map(|value| value.0).collect::<Vec<_>>() }));
     }
     let instruction = MirInstruction::Const {
@@ -509,6 +510,7 @@ fn serializer_rejects_nonissued_instruction_vocabulary() {
             None,
             &BTreeMap::new(),
             None,
+            &mut PluginWireDeclarations::default(),
         ),
         Err(error) if error.contains("instruction-unsupported"),
     ));
@@ -883,6 +885,7 @@ fn native_float_wire_preserves_signed_zero_and_nan_payload_bits() {
                             Some(&input),
                             &BTreeMap::new(),
                             None,
+                            &mut PluginWireDeclarations::default(),
                         )?;
                         let decoded: Value =
                             serde_json::from_str(&serde_json::to_string(&encoded).unwrap())

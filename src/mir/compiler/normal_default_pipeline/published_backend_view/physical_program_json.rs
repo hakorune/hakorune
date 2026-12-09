@@ -4,6 +4,7 @@
 //! function and PHI order, while this transport preserves issued physical order.
 
 use crate::mir::instruction::InvokeCallResultKind;
+use crate::mir::plugin_wire::PluginWireDeclarations;
 use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
@@ -54,7 +55,8 @@ fn encode_program(
     diagnostic_sites: Option<&[PublishedLifecycleOperationDiagnosticSiteV1]>,
 ) -> Result<Value, String> {
     let (births, ordinary) = function_ordinals(physical_functions)?;
-    let mut functions = physical_functions
+    let mut plugin_declarations = PluginWireDeclarations::default();
+    let functions = physical_functions
         .iter()
         .enumerate()
         .map(|(function_ordinal, function)| {
@@ -82,6 +84,7 @@ fn encode_program(
                                     abi_input,
                                     &ordinary,
                                     Some((physical_functions, function, (block.id(), row.index()))),
+                                    &mut plugin_declarations,
                                 )?,
                             }))
                         })
@@ -101,6 +104,7 @@ fn encode_program(
                                 abi_input,
                                 &ordinary,
                                 Some((physical_functions, function, (block.id(), block.terminator().index()))),
+                                &mut plugin_declarations,
                             )?,
                         },
                         "edges": block.edges().iter().map(encode_edge).collect::<Vec<_>>(),
@@ -125,7 +129,7 @@ fn encode_program(
             Ok(wire)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    let declarations = intern_plugin_declarations(&mut functions)?;
+    let declarations = plugin_declarations.into_physical_rows().map_err(|issue| fault(&issue))?;
     let mut wire = json!({ "schema": SCHEMA, "functions": functions });
     if !declarations.is_empty() {
         wire["plugin_declarations"] = Value::Array(declarations);
@@ -133,43 +137,8 @@ fn encode_program(
     Ok(wire)
 }
 
-/// Intern physical declarations after the normal instruction writer has sealed
-/// their rows. The digest pins the artifact for this target only.
-fn intern_plugin_declarations(functions: &mut [Value]) -> Result<Vec<Value>, String> {
-    use sha2::{Digest, Sha256};
-
-    let mut paths = BTreeMap::<String, String>::new();
-    let mut declarations = Vec::new();
-    for function in functions {
-        for block in function["blocks"].as_array_mut().ok_or_else(|| fault("plugin/blocks"))? {
-            let term = &mut block["terminator"]["instruction"];
-            if term.get("op").and_then(Value::as_str) != Some("invoke")
-                || term["operation"]["kind"] != "plugin_invoke"
-            {
-                continue;
-            }
-            let operation = &mut term["operation"];
-            let mut row = operation["declaration"].take();
-            let library = row["library"].as_str().ok_or_else(|| fault("plugin/artifact-path"))?;
-            let digest = match paths.entry(library.to_owned()) {
-                std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    let bytes = std::fs::read(library).map_err(|error|
-                        fault(&format!("plugin/artifact {}: {error}", row["provider"])))?;
-                    entry.insert(format!("{:x}", Sha256::digest(bytes)))
-                }
-            };
-            row["artifact_sha256"] = json!(digest);
-            let index = declarations.iter().position(|existing| existing == &row)
-                .unwrap_or_else(|| { declarations.push(row); declarations.len() - 1 });
-            operation["declaration"] = json!(index);
-        }
-    }
-    Ok(declarations)
-}
-
-/// The closed String profile has no source-derived layouts, parameter
-/// carriers or external declarations. Only checked CFG rows reach this input.
+/// The executable seed profile has no source-derived layouts or parameter
+/// carriers. External calls carry declarations bound to the selected target.
 pub(crate) struct PortableStringPhysicalInput(String);
 
 impl PortableStringPhysicalInput {
@@ -419,6 +388,7 @@ fn encode_instruction(
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
     ordinary: &BTreeMap<hakorune_mir_defs::CanonicalSameModuleCallableKeyV1, u32>,
     call_context: Option<CallContext<'_>>,
+    plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Value, String> {
     Ok(match instruction {
         MirInstruction::Const {
@@ -546,7 +516,7 @@ fn encode_instruction(
         } => json!({
             "op": "invoke", "operation": encode_invoke(
                 operation, births, ordinary, caller_function_index, diagnostic_site, abi_input,
-                call_context,
+                call_context, plugin_declarations,
             )?,
             "fault_frame": value(fault_frame), "normal": normal_landing.0, "fault": fault_landing.0,
         }),
