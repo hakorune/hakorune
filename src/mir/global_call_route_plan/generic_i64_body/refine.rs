@@ -1,32 +1,14 @@
 use super::super::generic_string_surface::generic_pure_compare_proves_i64;
-use super::super::model::GlobalCallReturnContract;
-use super::super::{lookup_global_call_target, GlobalCallTargetFacts, GlobalCallTargetShape};
-use super::route::{
-    generic_i64_accepts_backend_global_call, generic_i64_global_call_result_class,
-    generic_i64_route_value_class,
-};
-use super::string_methods::{
-    generic_i64_accepts_length_method, generic_i64_contains_args_ready,
-    generic_i64_indexof_args_ready, generic_i64_substring_args_ready,
-};
 use super::value_class::{
     generic_i64_select_value_class, generic_i64_value_class, generic_i64_value_class_from_type,
     set_generic_i64_string_handle_value_class, set_generic_i64_value_class, GenericI64ValueClass,
 };
-use crate::mir::extern_call_route_plan::{classify_extern_call_route, ExternCallRouteKind};
-use crate::mir::same_module_body_shape::supported_backend_global;
-use crate::mir::{
-    BasicBlockId, BinaryOp, Callee, ConstValue, MirFunction, MirInstruction, TypeOpKind, UnaryOp,
-    ValueId,
-};
+use crate::mir::{BinaryOp, ConstValue, MirFunction, MirInstruction, TypeOpKind, UnaryOp, ValueId};
 use std::collections::BTreeMap;
 
 pub(super) fn generic_i64_body_refine_instruction(
     function: &MirFunction,
-    block: BasicBlockId,
-    instruction_index: usize,
     instruction: &MirInstruction,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
     values: &mut BTreeMap<ValueId, GenericI64ValueClass>,
     changed: &mut bool,
 ) -> bool {

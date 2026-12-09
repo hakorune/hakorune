@@ -2955,7 +2955,6 @@
      "src/mir/direct_array_extent_fact.rs",
      "src/mir/generated/generic_method_route_descriptors.rs",
      "src/mir/generic_method_route_plan.rs",
-     "src/mir/global_call_route_plan/generic_i64_body/route.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/hotcore_method_summary.rs",
@@ -2970,7 +2969,7 @@
      "src/mir/array_element_write.rs:103:generic_method_routes",
      "src/mir/direct_array_access_plan.rs:7:generic_method_routes"
     ],
-    "count": 15
+    "count": 14
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3302,7 +3301,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:530:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3313,8 +3312,8 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan/value_type_publish.rs:65:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:530:builtin_global_call_routes"
+     "src/mir/global_call_route_plan/value_type_publish.rs:20:builtin_global_call_routes",
+     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
     ],
     "count": 2
    },

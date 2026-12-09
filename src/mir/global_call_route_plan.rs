@@ -207,7 +207,7 @@ fn classify_global_call_target_shape(
     {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::NumericI64Leaf);
     }
-    if is_generic_i64_body_function(function, targets) {
+    if is_generic_i64_body_function(function) {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::GenericI64Body);
     }
     if is_pattern_util_local_value_probe_body_function(function, targets) {
