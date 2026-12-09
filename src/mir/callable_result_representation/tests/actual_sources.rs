@@ -17,14 +17,8 @@ fn actual_string_helpers_and_parser_wrapper_share_one_complete_result_catalog() 
     assert_checked_integer_normal_exits();
     let source = format!(
         "{}\n{}",
-        include_str!(concat!(
-            "../../../../lang/src/shared/common/",
-            "string_helpers.hako"
-        )),
-        include_str!(concat!(
-            "../../../../lang/src/compiler/parser/scan/",
-            "parser_string_utils_box.hako"
-        )),
+        crate::mir::test_support::SKIP_WS_STRING_HELPERS,
+        crate::mir::test_support::SKIP_WS_PARSER_STRING_UTILS,
     );
     let declarations = declarations(&source);
     let wrapper = key(&declarations, "ParserStringUtilsBox", "skip_ws", 2);

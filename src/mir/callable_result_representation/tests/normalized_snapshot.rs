@@ -369,14 +369,8 @@ fn unavailable_results_are_normalized_without_publication_or_recovery() {
 fn actual_string_helper_chain_normalizes_static_and_core_evidence() {
     let source = format!(
         "{}\n{}",
-        include_str!(concat!(
-            "../../../../lang/src/shared/common/",
-            "string_helpers.hako"
-        )),
-        include_str!(concat!(
-            "../../../../lang/src/compiler/parser/scan/",
-            "parser_string_utils_box.hako"
-        )),
+        crate::mir::test_support::SKIP_WS_STRING_HELPERS,
+        crate::mir::test_support::SKIP_WS_PARSER_STRING_UTILS,
     );
     let declarations = declarations(&source);
     let wrapper_site = site(vec![

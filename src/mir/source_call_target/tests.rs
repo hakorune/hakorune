@@ -205,8 +205,8 @@ fn import_view_rejects_duplicate_and_foreign_owners() {
 fn actual_parser_wrapper_projects_import_alias_to_string_helpers() {
     let source = format!(
         "{}\n{}",
-        include_str!("../../../lang/src/shared/common/string_helpers.hako"),
-        include_str!("../../../lang/src/compiler/parser/scan/parser_string_utils_box.hako"),
+        crate::mir::test_support::SKIP_WS_STRING_HELPERS,
+        crate::mir::test_support::SKIP_WS_PARSER_STRING_UTILS,
     );
     let declarations = catalog(&source);
     let imports = VerifiedStaticImportAliasViewV1::seal(
