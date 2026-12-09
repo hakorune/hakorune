@@ -111,8 +111,7 @@ Related:
 ## De-Rust Done Handshake (X32-X35)
 
 - lane gate quick/full の緑は日常運用の健康診断であり、de-rust transfer lane の done 宣言とは別契約。
-- de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` の
-  `Done Criteria × Gate Coverage Matrix`（X32/X33/X34/X35）を正本とする。
+- 当時の de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` に記録している。
 - X32–X35 の旧 VM replay と `PHASE29Y_DERUST_DONE_MATRIX_CHECK` は DZ-8b2 で退役した。
 
 ## `.hako`-only Focus Criteria (switch gate)

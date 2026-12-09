@@ -12,17 +12,8 @@ Scope: phase29y の ABI / RC insertion / observability / optional GC entry を q
 ## 0.1 De-rust done handshake boundary
 
 - この文書の quick/full gate は lane 運用の replay SSOT であり、de-rust transfer lane の done 判定そのものではない。
-- de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` の
-  `Done Criteria × Gate Coverage Matrix`（X32/X33/X34/X35）を正本とする。
-- done 宣言時は次の 4 本を lane gate と別に replay する。
-  1. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_route_dualrun_vm.sh`
-  2. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_verifier_vm.sh`
-  3. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_safety_vm.sh`
-  4. `tools/smokes/v2/profiles/integration/phase29x/derust/phase29x_derust_strict_default_route_vm.sh`
-- 補助導線として `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1` を指定した quick gate は
-  `phase29x_derust_done_matrix_vm.sh` を末尾で replay する（既定は OFF）。
-- 上記 toggle は診断/節目確認の補助であり、quick gate の日常契約を変更しない。
-- quick の既定運用は軽量維持を優先し、de-rust done matrix は既定では実行しない。
+- de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` に当時の X32–X35 の証跡がある。
+- X32–X35 の旧 VM replay と quick の診断 toggle は DZ-8b2 で退役した。
 
 ## 1. Fixed replay order
 
@@ -70,9 +61,7 @@ Core contracts gate（fixed order）:
 12. direct-v0 guard gate は `--parser ny` 削除（CLI reject）と `NYASH_USE_NY_PARSER=1` no-op 化を固定する。
 13. no-compat gate は stage-a runtime probe で compat lane 漏れを先に検知する。stage1 bootstrap diagnostics は phase29bq contract smoke に分離する。
 14. optional GC lane は full profile でのみ実行し、quick profile の日常運用から分離する。
-15. `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1` のときだけ quick profile 末尾で
-    `phase29x_derust_done_matrix_vm.sh` を追加実行する（既定は OFF）。
-16. failure は先頭の失敗stepで fail-fast し、後段を実行しない。
+15. failure は先頭の失敗stepで fail-fast し、後段を実行しない。
 
 ## 3. Integration gate
 
@@ -114,7 +103,6 @@ Core contracts gate（fixed order）:
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_quick_vm.sh`
-- `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1 bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_quick_vm.sh`（診断補助、既定OFF）
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_vm.sh`
 - `bash tools/checks/phase29y_core_contracts_guard.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh`

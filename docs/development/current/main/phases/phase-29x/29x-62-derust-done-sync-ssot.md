@@ -1,5 +1,5 @@
 ---
-Status: Active
+Status: Historical
 Decision: accepted
 Date: 2026-02-25
 Scope: Phase 29x X36 de-rust done 同期（完了判定 / rollback 条件 / 証跡リンク固定）。
@@ -14,6 +14,8 @@ Related:
   - docs/development/current/main/design/joinir-planner-required-gates-ssot.md
   - docs/development/current/main/phases/phase-29bq/README.md
 ---
+
+DZ-8b2 で X32–X35 の VM replay を退役した。以下のコマンドと gate は当時の証跡を示す。
 
 # Phase 29x X36: De-Rust Done Sync SSOT
 

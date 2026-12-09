@@ -1,5 +1,5 @@
 ---
-Status: Accepted (monitor-only)
+Status: Historical
 Decision: accepted
 Date: 2026-02-25
 Scope: phase-29cc（non-plugin residue lane）の de-rust done 宣言を docs/evidence で固定する。
@@ -14,6 +14,8 @@ Related:
   - docs/development/current/main/phases/phase-29x/29x-45-rust-optional-done-sync-ssot.md
   - CURRENT_TASK.md
 ---
+
+DZ-8b2 で X32–X35 の VM replay を退役した。以下のコマンドと gate は当時の証跡を示す。
 
 # Phase 29cc-94: De-Rust Non-Plugin Done Sync SSOT
 
