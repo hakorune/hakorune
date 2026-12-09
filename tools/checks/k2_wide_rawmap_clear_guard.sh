@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
+source tools/checks/lib/cargo_test_filter_group.sh
 source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
 RUST_TESTS=(
@@ -30,7 +31,7 @@ echo "[k2-wide-rawmap-clear] --- Rust/kernel RawMap clear acceptance ---"
 
 for test_name in "${RUST_TESTS[@]}"; do
   echo "[k2-wide-rawmap-clear] >>> ${test_name}"
-  cargo test -q -p nyash_kernel "${test_name}" -- --nocapture
+  cargo_guard_test_quick -p nyash_kernel "${test_name}" -- --nocapture
 done
 
 echo "[k2-wide-rawmap-clear] --- Python lowering lock ---"

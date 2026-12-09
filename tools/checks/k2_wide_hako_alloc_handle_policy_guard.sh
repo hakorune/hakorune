@@ -17,9 +17,9 @@ run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "parser/policy/re
   host_reverse_call_map_slots
 
 echo "[k2-wide-hako-alloc-handle-policy] --- kernel/cache acceptance ---"
-cargo test -q -p nyash_kernel cache_invalidates_on_drop_epoch_when_handle_is_reused --lib -- --nocapture
-cargo test -q -p nyash_kernel invalid_handle_short_circuits_all_routes --lib -- --nocapture
-cargo test -q -p nyash_kernel string_indexof_hh_cached_pair_route_roundtrip --lib -- --nocapture
+cargo_guard_test_quick --lib -p nyash_kernel cache_invalidates_on_drop_epoch_when_handle_is_reused -- --nocapture
+cargo_guard_test_quick --lib -p nyash_kernel invalid_handle_short_circuits_all_routes -- --nocapture
+cargo_guard_test_quick --lib -p nyash_kernel string_indexof_hh_cached_pair_route_roundtrip -- --nocapture
 
 echo "[k2-wide-hako-alloc-handle-policy] --- policy/body route lock ---"
 rg -F -q 'host_handles_policy::take_reusable_handle(policy_mode, &mut table.free)' "$HOST_HANDLES_FILE"

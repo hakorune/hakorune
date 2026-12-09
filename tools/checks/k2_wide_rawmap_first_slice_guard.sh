@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
+source tools/checks/lib/cargo_test_filter_group.sh
 source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
 RUST_TESTS=(
@@ -27,8 +28,10 @@ echo "[k2-wide-rawmap-first-slice] --- Rust/kernel RawMap acceptance ---"
 
 for test_name in "${RUST_TESTS[@]}"; do
   echo "[k2-wide-rawmap-first-slice] >>> ${test_name}"
-  cargo test -q -p nyash_kernel "${test_name}" -- --nocapture
 done
+# Cargo takes the first filter and forwards the remaining filters to libtest.
+cargo_guard_test_quick -p nyash_kernel "${RUST_TESTS[0]}" -- \
+  --nocapture --test-threads=1 "${RUST_TESTS[@]:1}"
 
 echo "[k2-wide-rawmap-first-slice] --- Python lowering lock ---"
 rc=0
