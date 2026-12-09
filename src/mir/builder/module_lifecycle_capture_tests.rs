@@ -243,7 +243,9 @@ fn lower_compatibility_root(
 ) -> Result<ValueId, String> {
     use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
     use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
-    use crate::mir::builder::program_root_work_plan::{PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1};
+    use crate::mir::builder::program_root_work_plan::{
+        PreparedProgramRootWorkPlanV1, ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
+    };
     use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
 
     let policy = if builder.comp_ctx.callable_main_compatibility_policy.is_required() {
@@ -254,9 +256,10 @@ fn lower_compatibility_root(
     let materialization = NormalEntryMaterializationSourceReceiptV1::seal(expansion, policy);
     let declaration_facts =
         PreparedNormalProgramDeclarationFactsV1::collect(root).map_err(|err| err.to_string())?;
+    let terminal = ProgramRootTerminalScheduleV1::from_source(&statements, expansion.is_app_mode());
     let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         statements,
-        expansion.is_app_mode(),
+        terminal,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None, None, None,
     )?;

@@ -42,8 +42,22 @@ pub(super) struct PreparedProgramRootWorkPlanV1 {
 struct PreparedProgramRootWorkPlanSealV1;
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ProgramRootTerminalScheduleV1 {
-    ScriptRuntime,
+    ScriptRuntime { tail_is_expression: bool },
     VerifiedAppMain,
+}
+
+impl ProgramRootTerminalScheduleV1 {
+    /// Select the result from the effective source, before partitioning the
+    /// Program into declaration work and runtime statements.
+    pub(super) fn from_source(statements: &[ASTNode], is_app_mode: bool) -> Self {
+        if is_app_mode {
+            Self::VerifiedAppMain
+        } else {
+            Self::ScriptRuntime {
+                tail_is_expression: statements.last().is_some_and(ASTNode::is_expression),
+            }
+        }
+    }
 }
 #[derive(Debug)]
 pub(super) struct PreparedProgramRootWorkPlanPartsV1 {
@@ -244,6 +258,7 @@ impl PreparedProgramRootWorkPlanV1 {
             })?;
             cohort.validate_program(&statements)?;
         }
+        let terminal = ProgramRootTerminalScheduleV1::from_source(&statements, is_app_mode);
         let mut immediate = Vec::new();
         let mut deferred_static = Vec::new();
         let mut runtime_statements = Vec::new();
@@ -320,11 +335,7 @@ impl PreparedProgramRootWorkPlanV1 {
             immediate: immediate.into_boxed_slice(),
             deferred_static: deferred_static.into_boxed_slice(),
             runtime,
-            terminal: if is_app_mode {
-                ProgramRootTerminalScheduleV1::VerifiedAppMain
-            } else {
-                ProgramRootTerminalScheduleV1::ScriptRuntime
-            },
+            terminal,
             script_root_admission: script_window
                 .map(|window| window.seal().expect("selected Script demand window")),
             constructor_demand_manifest,

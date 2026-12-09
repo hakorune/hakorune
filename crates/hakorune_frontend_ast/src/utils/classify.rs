@@ -11,6 +11,7 @@ impl ASTNode {
                 | ASTNode::CheckExpr { .. }
                 | ASTNode::UnaryOp { .. }
                 | ASTNode::FunctionCall { .. }
+                | ASTNode::ExplicitExternCall { .. }
                 | ASTNode::Call { .. }
                 | ASTNode::MethodCall { .. }
                 | ASTNode::FieldAccess { .. }

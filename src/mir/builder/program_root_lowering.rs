@@ -408,11 +408,12 @@ impl MirBuilder {
 
         match (terminal, expansion, runtime) {
             (
-                ProgramRootTerminalScheduleV1::ScriptRuntime,
+                ProgramRootTerminalScheduleV1::ScriptRuntime { tail_is_expression },
                 VerifiedRawRootExpansionV1::Script,
                 PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
             ) => port.with_phase2160_raw_compat_runtime_box_fate_v1(|scoped| {
-                scoped.lower_body(self, statements.into_vec())
+                let value = scoped.lower_body(self, statements.into_vec())?;
+                self.finish_script_result(tail_is_expression, value)
             }),
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
@@ -501,25 +502,26 @@ impl MirBuilder {
         }
 
         match (work.terminal, expansion) {
-            (ProgramRootTerminalScheduleV1::ScriptRuntime, VerifiedRawRootExpansionV1::Script) => {
-                match (work_plan_admission, work.runtime) {
+            (
+                ProgramRootTerminalScheduleV1::ScriptRuntime { tail_is_expression },
+                VerifiedRawRootExpansionV1::Script,
+            ) => {
+                let value = match (work_plan_admission, work.runtime) {
                     (
                         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
                         PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
-                    ) => callables
-                        .lower_body(self, statements.into_vec())
-                        .map(ProgramRootCompletionV1::WrapperBody),
+                    ) => callables.lower_body(self, statements.into_vec()),
                     (
                         ProgramRootWorkPlanAdmissionV1::SelectedNormal,
                         PreparedProgramRootRuntimeWorkV1::SelectedNormal(work),
-                    ) => work
-                        .lower_with_port_v1(self, callables)
-                        .map(ProgramRootCompletionV1::WrapperBody),
+                    ) => work.lower_with_port_v1(self, callables),
                     _ => Err(
                         "[freeze:contract][mir/program-root-work-plan/runtime-admission-drift]"
                             .to_owned(),
                     ),
-                }
+                }?;
+                self.finish_script_result(tail_is_expression, value)
+                    .map(ProgramRootCompletionV1::WrapperBody)
             }
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
@@ -534,6 +536,18 @@ impl MirBuilder {
                 .map(ProgramRootCompletionV1::WrapperBody)
                 .map_err(|error| error.to_string()),
             _ => Err("[freeze:contract][mir/program-root-work-plan/terminal-drift]".to_owned()),
+        }
+    }
+
+    fn finish_script_result(
+        &mut self,
+        tail_is_expression: bool,
+        lowered_value: ValueId,
+    ) -> Result<ValueId, String> {
+        if tail_is_expression || self.is_current_block_terminated() {
+            Ok(lowered_value)
+        } else {
+            super::emission::constant::emit_void(self)
         }
     }
 }
