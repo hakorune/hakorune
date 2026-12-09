@@ -1,5 +1,7 @@
 # PyVM Usage Guidelines (Historical)
 
+> References to running the Rust VM are historical. The Python tooling is independent of that CLI backend.
+
 Status: Historical / direct-only
 
 ## Summary

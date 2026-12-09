@@ -1,5 +1,7 @@
 # Hakorune VM Execution Guide
 
+> Status: Historical. Rust VM execution and VM statistics have been retired from the CLI.
+
 - プラグインBox引数の最小対応を追加（TLV: BoxRef）
 - TLVタグ: 1=Bool, 2=I32, 3=I64, 4=F32, 5=F64, 6=String, 7=Bytes, 8=Handle(BoxRef)
   - BoxRefはプラグインBox参照（type_id:u32, instance_id:u32）を8バイトでエンコード

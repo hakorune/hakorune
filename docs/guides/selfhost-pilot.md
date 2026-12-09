@@ -1,5 +1,7 @@
 Self‑Hosting Pilot — Quick Guide (Phase‑15)
 
+> Historical bootstrap record. The `rust-vm` and `vm-hako` CLI routes have been retired.
+
 Overview
 - Goal: keep backend roles explicit while the selfhost mainline uses direct/core routes:
   - `llvm/exe` = product main

@@ -1,6 +1,6 @@
 # REPL Mode (Read–Eval–Print Loop) — Specification (SSOT)
 
-**Status**: Phase 288.1 complete (2025-12-25, Session Persistence + Auto-Display)
+**Status**: Historical (CLI retired 2026-12-09). The original Phase 288.1 session behavior is preserved below.
 
 ## Philosophy: Two Execution Contexts, One Language
 

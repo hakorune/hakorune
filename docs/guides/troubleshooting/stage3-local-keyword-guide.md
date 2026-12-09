@@ -1,5 +1,7 @@
 # Stage-3 Local Keyword Troubleshooting Guide
 
+> Historical Stage 3 debugging notes. The Rust VM commands have been retired.
+
 ## Problem Description
 
 When using Stage-B (self-hosted) code that contains `local` keyword, you may encounter:

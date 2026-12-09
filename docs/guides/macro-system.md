@@ -1,5 +1,7 @@
 # Macro System (Phase 16) — Quickstart
 
+> The Rust VM execution example is historical. Use `--dump-expanded-ast-json` to inspect macro expansion.
+
 Status: MVP available behind environment gates (default OFF). This page describes how to enable and use the initial features (derive, test runner, expansion dump) and the developer‑facing Pattern/Quote API preview.
 
 ## Enabling/disabling macros
