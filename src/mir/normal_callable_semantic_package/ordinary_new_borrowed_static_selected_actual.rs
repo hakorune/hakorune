@@ -17,16 +17,9 @@ pub(super) fn original_tagged_forward_source_v1(
 ) -> Option<BorrowedFormalActualSourceV1> {
     let (binding, formal) =
         original_tagged_forward_at_v1(prepared, original, candidate.ordinal, &candidate.site)?;
-    let matches_read = match candidate.value {
-        BorrowedCallActualValueV1::SelfRooted { binding: observed, root } => {
-            observed == binding && root == formal
-        }
-        BorrowedCallActualValueV1::Scalar(observed, _) | BorrowedCallActualValueV1::Binding(observed) => {
-            observed == binding
-        }
-        _ => false,
-    };
-    matches_read.then_some(BorrowedFormalActualSourceV1::Forwarded { binding, formal })
+    candidate
+        .corroborates_entry_read(binding, formal)
+        .then_some(BorrowedFormalActualSourceV1::Forwarded { binding, formal })
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn original_tagged_forward_at_v1(
@@ -58,10 +51,11 @@ fn original_tagged_argument_read_v1(
         return None;
     }
     let caller = original.call_site().owner();
+    let (binding, entry) = original.method_source().arguments().get(ordinal as usize)?.entry_read()?;
     let (binding, formal) = prepared
         .original_formal_uses_v1(caller)
         .ok()?
-        .tagged_argument_read_v1(site)?;
+        .opaque_formal_read(binding, entry)?;
     (binding.owner() == caller && formal.is_none_or(|formal| formal.owner() == caller))
         .then_some((binding, formal))
 }

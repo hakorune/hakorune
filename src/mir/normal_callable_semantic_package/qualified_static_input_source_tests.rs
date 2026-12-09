@@ -427,7 +427,10 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                 .unwrap();
             assert!(original.corroborates_retained(&source));
             assert!(std::sync::Arc::ptr_eq(source.method_source(), input.function().method_call_source_v1(call.site()).unwrap()));
-            let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(input.body_shape().unwrap()).unwrap();
+            let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(
+                input.body_shape().unwrap(),
+                input.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+            ).unwrap();
             let reissued = issued.remove(call.site()).unwrap();
             assert_eq!(&reissued, call);
             let reissued_loan = index.incoming_source(source.caller(), source.call_site(), &reissued,

@@ -372,7 +372,10 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 let again = crate::mir::resolved_semantics::home_new_prefix::borrowed_actual_source_atom_v1(input, &candidates[0].site).unwrap();
                 let BorrowedCallActualValueV1::MethodCall(again) = again else { panic!("same observation") };
                 assert!(Arc::ptr_eq(method, &again));
-                let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(input.body_shape().unwrap()).unwrap();
+                let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(
+                    input.body_shape().unwrap(),
+                    input.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+                ).unwrap();
                 let reissued = Arc::new(issued.remove(&candidates[0].site).unwrap());
                 assert_eq!(method.as_ref(), reissued.as_ref());
                 assert!(!Arc::ptr_eq(method, &reissued));

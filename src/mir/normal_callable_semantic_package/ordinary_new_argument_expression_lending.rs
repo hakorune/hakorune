@@ -462,16 +462,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
             _ => return Ok(None),
         }
     }
-    if let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) =
-        input.function().variable_ref(arg.site())
-    {
-        if let Some(flow) = input.function().expression_source().value_flow() {
-            if let Some(root) = flow.read(arg.site(), binding).and_then(|value| {
-                flow.alias_entry_origin(value, |site| input.function().variable_ref(site))
-            }) {
-                if !prepared.source_value_sum_v1(root).is_some_and(|sum| sum.alternatives().len() == 1
-                    && sum.alternatives().contains(&super::super::super::super::borrowed_formal_source::SourceValueAlternativeV1::Text)) { return Ok(None); }
-            }
+    if let Some((_, Some(root))) = arg.entry_read() {
+        if !prepared.source_value_sum_v1(root).is_some_and(|sum| sum.text_only()) {
+            return Ok(None);
         }
     }
     if !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) {

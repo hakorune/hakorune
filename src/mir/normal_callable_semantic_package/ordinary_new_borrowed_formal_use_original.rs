@@ -426,10 +426,18 @@ impl OriginalFormalUseSourceV1 {
         };
         let flow = self.flow.as_ref()?;
         let point = flow.read(site, binding)?;
+        self.opaque_formal_read(binding, flow.alias_entry_origin(point, reference))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn opaque_formal_read(
+        &self,
+        binding: BindingRefV1,
+        entry: Option<BindingRefV1>,
+    ) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
         let unannotated = |formal| self.parameters.iter().any(|(_, original, kind)| {
             *original == formal && *kind == CallableParameterContractKindV1::OpaqueHandle
         });
-        let entry = flow.alias_entry_origin(point, reference).filter(|formal| unannotated(*formal));
+        let entry = entry.filter(|formal| unannotated(*formal));
         (entry.is_some() || unannotated(binding)).then_some((binding, entry))
     }
 

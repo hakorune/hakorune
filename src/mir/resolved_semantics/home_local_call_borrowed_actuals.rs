@@ -58,6 +58,21 @@ pub(crate) struct BorrowedCallActualCandidateV1 {
     pub(crate) value: BorrowedCallActualValueV1,
 }
 
+impl BorrowedCallActualCandidateV1 {
+    /// Corroborate a sealed lexical read without granting a storage class.
+    pub(crate) fn corroborates_entry_read(&self, binding: BindingRefV1, formal: BindingRefV1) -> bool {
+        match self.value {
+            BorrowedCallActualValueV1::SelfRooted { binding: actual, root } => {
+                actual == binding && root == formal
+            }
+            BorrowedCallActualValueV1::Scalar(actual, _) | BorrowedCallActualValueV1::Binding(actual) => {
+                actual == binding
+            }
+            _ => false,
+        }
+    }
+}
+
 /// Original source spelling only. A Binding has no flow, Home or entry grant.
 /// The same observer below supplies those proofs from the prefix-local state.
 pub(crate) fn borrowed_actual_source_atom_v1(

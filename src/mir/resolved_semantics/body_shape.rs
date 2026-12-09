@@ -249,6 +249,7 @@ pub(crate) struct VerifiedResolvedBodyShapeInventoryV1 {
 pub(crate) struct ResolvedMethodCallArgumentSourceV1 {
     ordinal: u32,
     site: SourceExprSiteV1,
+    entry_read: Option<(BindingRefV1, Option<BindingRefV1>)>,
 }
 
 impl ResolvedMethodCallArgumentSourceV1 {
@@ -258,6 +259,11 @@ impl ResolvedMethodCallArgumentSourceV1 {
 
     pub(crate) const fn site(&self) -> &SourceExprSiteV1 {
         &self.site
+    }
+
+    /// The exact lexical read and its reaching entry, if it has one.
+    pub(crate) const fn entry_read(&self) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
+        self.entry_read
     }
 }
 
@@ -463,6 +469,7 @@ impl VerifiedResolvedBodyShapeInventoryV1 {
 
 pub(crate) fn issue_resolved_method_call_sources_v1(
     shape: &VerifiedResolvedBodyShapeInventoryV1,
+    flow: Option<&super::source_value_flow::VerifiedSourceValueFlowV1>,
 ) -> Result<
     BTreeMap<SourceExprSiteV1, VerifiedResolvedMethodCallSourceV1>,
     ResolvedMethodCallSourceIssueV1,
@@ -471,6 +478,7 @@ pub(crate) fn issue_resolved_method_call_sources_v1(
         shape.owner(),
         shape.expressions(),
         shape.relations(),
+        flow,
     )
 }
 
@@ -478,6 +486,7 @@ fn issue_resolved_method_call_sources_from_rows_v1(
     owner: FunctionOwnerIdV1,
     expressions: &[BodyExpressionShapeV1],
     relations: &[BodyShapeRelationV1],
+    flow: Option<&super::source_value_flow::VerifiedSourceValueFlowV1>,
 ) -> Result<
     BTreeMap<SourceExprSiteV1, VerifiedResolvedMethodCallSourceV1>,
     ResolvedMethodCallSourceIssueV1,
@@ -633,6 +642,7 @@ fn issue_resolved_method_call_sources_from_rows_v1(
             }
             arguments.push(ResolvedMethodCallArgumentSourceV1 {
                 ordinal,
+                entry_read: flow.and_then(|flow| flow.read_entry_origin(&argument_site)),
                 site: argument_site,
             });
         }
@@ -666,7 +676,7 @@ pub(crate) fn issue_resolved_method_call_sources_with_relations_for_test(
     BTreeMap<SourceExprSiteV1, VerifiedResolvedMethodCallSourceV1>,
     ResolvedMethodCallSourceIssueV1,
 > {
-    issue_resolved_method_call_sources_from_rows_v1(shape.owner(), shape.expressions(), relations)
+    issue_resolved_method_call_sources_from_rows_v1(shape.owner(), shape.expressions(), relations, None)
 }
 
 fn expression_shape_site(expression: &BodyExpressionShapeV1) -> SourceExprSiteV1 {

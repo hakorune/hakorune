@@ -227,9 +227,6 @@ pub(super) fn canonicalize_draft(
         &draft.expression_sites,
     )
     .map_err(ResolveFunctionErrorV1::DraftInvariant)?;
-    let method_calls = issue_resolved_method_call_sources_v1(&body_shape)
-        .map_err(ResolveFunctionErrorV1::MethodCallSource)?
-        .into_iter().map(|(site, source)| (site, std::sync::Arc::new(source))).collect();
     let assignment_targets = draft
         .assignment_targets
         .iter()
@@ -267,6 +264,9 @@ pub(super) fn canonicalize_draft(
     let value_flow = std::mem::take(&mut draft.expression_source.value_flow)
         .seal(owner, binding_ref, &draft.expression_sites, &draft.statement_sites, &variable_uses)
         .map_err(ResolveFunctionErrorV1::DraftInvariant)?;
+    let method_calls = issue_resolved_method_call_sources_v1(&body_shape, Some(&value_flow))
+        .map_err(ResolveFunctionErrorV1::MethodCallSource)?
+        .into_iter().map(|(site, source)| (site, std::sync::Arc::new(source))).collect();
     let mut expression_source =
         seal_shadow_expression_source_v1(std::mem::take(&mut draft.expression_source), binding_ref)
             .map_err(ResolveFunctionErrorV1::DraftInvariant)?;
