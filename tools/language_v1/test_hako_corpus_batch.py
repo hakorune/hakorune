@@ -2,12 +2,14 @@
 
 import unittest
 
-from tools.language_v1.grammar_contract_corpus import fixtures_by_id
+from tools.language_v1.grammar_contract_corpus import (
+    fixtures_by_id,
+    parser_inventory_json_by_id,
+    parser_inventory_source_by_id,
+)
 from tools.language_v1.hako_corpus_batch import (
     BATCH_SCHEMA,
-    batch_environment,
     compare_batch,
-    report_without_adapter,
     select_hako_semantic_fixtures,
 )
 from tools.language_v1.grammar_contract_registry import (
@@ -21,26 +23,27 @@ from tools.language_v1.grammar_contract_registry import (
 
 
 class HakoCorpusBatchTests(unittest.TestCase):
+    def test_corpus_inventory_context_is_shared_by_both_parser_adapters(self) -> None:
+        fixtures = fixtures_by_id()
+        option_inventory = parser_inventory_json_by_id("option")
+        self.assertIn('"name":"Option"', option_inventory)
+        self.assertEqual(
+            fixtures["match_canonical"]["parser_inventory_json"], option_inventory
+        )
+        self.assertIn(
+            '"name":"ProbeState"',
+            fixtures["match_user_enum_canonical"]["parser_inventory_json"],
+        )
+        self.assertIn("enum Option<T>", parser_inventory_source_by_id("option"))
+        self.assertEqual(
+            fixtures["match_user_enum_non_exhaustive"]["stable_reject_tag"],
+            "parser/enum_match_non_exhaustive",
+        )
+
     def test_all_registry_fixture_ids_are_unique_and_complete(self) -> None:
         fixture_ids = all_registry_fixture_ids()
         self.assertEqual(len(fixture_ids), len(set(fixture_ids)))
         self.assertEqual(set(fixture_ids), set(fixtures_by_id()))
-
-    def test_batch_environment_projects_corpus_rows_by_index(self) -> None:
-        corpus = fixtures_by_id()
-        rows = [
-            corpus["match_user_enum_canonical"],
-            corpus["match_user_enum_non_exhaustive"],
-        ]
-        environment = batch_environment(rows, base={})
-        self.assertEqual(environment["HAKO_GRAMMAR_CONTRACT_BATCH_COUNT"], "2")
-        self.assertEqual(
-            environment["HAKO_GRAMMAR_CONTRACT_BATCH_PROFILE_0"], "canonical"
-        )
-        self.assertIn(
-            '"name":"ProbeState"',
-            environment["HAKO_GRAMMAR_CONTRACT_BATCH_INVENTORY_JSON_1"],
-        )
 
     def test_compare_batch_requires_exact_status_and_tag(self) -> None:
         corpus = fixtures_by_id()
@@ -118,41 +121,6 @@ class HakoCorpusBatchTests(unittest.TestCase):
                 for row in selection["excluded_rows"]
             )
         )
-
-    def test_transport_rows_never_enter_batch_environment(self) -> None:
-        corpus = fixtures_by_id()
-        fixture_ids = [
-            "match_canonical",
-            *hako_transport_fixture_ids(),
-        ]
-        fixtures = [corpus[fixture_id] for fixture_id in fixture_ids]
-        selection = select_hako_semantic_fixtures(fixture_ids, fixtures)
-
-        environment = batch_environment(selection["included_fixtures"], base={})
-
-        self.assertEqual(selection["included_ids"], ["match_canonical"])
-        self.assertEqual(environment["HAKO_GRAMMAR_CONTRACT_BATCH_COUNT"], "1")
-        self.assertNotIn("box Child from Parent", environment.values())
-        self.assertNotIn("from Parent.method()", environment.values())
-
-    def test_exclusion_only_report_is_explicit_and_process_free(self) -> None:
-        corpus = fixtures_by_id()
-        transport_ids = list(hako_transport_fixture_ids())
-        selection = select_hako_semantic_fixtures(
-            transport_ids,
-            [corpus[fixture_id] for fixture_id in transport_ids],
-        )
-
-        report = report_without_adapter(
-            selection["excluded_rows"],
-            selection["failures"],
-            fixture_count=len(transport_ids),
-        )
-
-        self.assertEqual(report["status"], "ok")
-        self.assertEqual(report["adapter_process_count"], 0)
-        self.assertEqual(report["adapter_fixture_count"], 0)
-        self.assertEqual(report["excluded_fixture_count"], len(transport_ids))
 
     def test_selection_distinguishes_missing_row_from_profile_drift(self) -> None:
         corpus = fixtures_by_id()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run bounded grammar-aware Rust/Hako recursive witness composition."""
+"""Check bounded recursive expression composition against Rust parser witnesses."""
 
 from __future__ import annotations
 
@@ -11,11 +11,9 @@ from typing import Any
 
 if __package__:
     from .grammar_contract_corpus import fixtures_by_id
-    from .hako_corpus_batch import run_hako_fixtures
     from .rust_parser_adapter import observe_rust_fixture
 else:
     from grammar_contract_corpus import fixtures_by_id
-    from hako_corpus_batch import run_hako_fixtures
     from rust_parser_adapter import observe_rust_fixture
 
 
@@ -121,28 +119,14 @@ def build_report(
     seed: int,
     max_depth: int,
     case_count: int,
-    hako_timeout_seconds: float,
 ) -> dict[str, Any]:
     cases = generate_cases(seed=seed, max_depth=max_depth, case_count=case_count)
-    fixture_ids = [case["fixture_id"] for case in cases]
-    hako = run_hako_fixtures(
-        binary,
-        fixture_ids,
-        cases,
-        timeout_seconds=hako_timeout_seconds,
-    )
-    hako_by_id = {row["fixture_id"]: row for row in hako["rows"]}
     rows = []
-    failures = list(hako["failures"])
+    failures = []
     for case in cases:
         rust = observe_rust_fixture(binary, case)
-        hako_row = hako_by_id.get(case["fixture_id"], {})
         expected = case["normalized_form"]
-        rust_ok = rust.get("accepted") is True and rust.get("normalized_form") == expected
-        hako_form = hako_row.get("actual_normalized_form")
-        hako_ok = hako_row.get("ok") is True and hako_form == expected
-        parity_ok = rust.get("normalized_form") == hako_form
-        ok = rust_ok and hako_ok and parity_ok
+        ok = rust.get("accepted") is True and rust.get("normalized_form") == expected
         if not ok:
             failures.append(
                 {
@@ -161,7 +145,6 @@ def build_report(
                 "seed_fixture_ids": case["seed_fixture_ids"],
                 "expected_normalized_form": expected,
                 "rust_normalized_form": rust.get("normalized_form"),
-                "hako_normalized_form": hako_form,
                 "ok": ok,
             }
         )
@@ -171,7 +154,6 @@ def build_report(
         "seed": seed,
         "max_depth": max_depth,
         "case_count": case_count,
-        "hako_adapter_process_count": hako["adapter_process_count"],
         "rows": rows,
         "failures": failures,
     }
@@ -183,7 +165,6 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-depth", type=int, default=DEFAULT_MAX_DEPTH)
     parser.add_argument("--case-count", type=int, default=DEFAULT_CASE_COUNT)
-    parser.add_argument("--hako-timeout-sec", type=float, default=180.0)
     parser.add_argument("--output", type=pathlib.Path)
     args = parser.parse_args()
     if not args.bin.is_file():
@@ -193,7 +174,6 @@ def main() -> int:
         seed=args.seed,
         max_depth=args.max_depth,
         case_count=args.case_count,
-        hako_timeout_seconds=args.hako_timeout_sec,
     )
     payload = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output:

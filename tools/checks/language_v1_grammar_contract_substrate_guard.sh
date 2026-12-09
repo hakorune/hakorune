@@ -119,48 +119,23 @@ python3 tools/language_v1/generate_hako_grammar_contract.py --check \
 python3 -m unittest \
   tools.language_v1.test_full_gate \
   tools.language_v1.test_grammar_contract_differential \
-  tools.language_v1.test_hako_adapter_health \
   tools.language_v1.test_hako_corpus_batch \
   tools.language_v1.test_source_migration_report \
   tools.language_v1.test_witness_projection
 
-cargo build -q --features vm-reference --bin hakorune
-health_a="$(mktemp)"
-health_b="$(mktemp)"
-observation="$(mktemp)"
-trap 'rm -f "$health_a" "$health_b" "$observation"' EXIT
-
-python3 tools/language_v1/hako_adapter_health.py \
-  --bin target/debug/hakorune --probe health --timeout-sec 2 >"$health_a"
-NYASH_FEATURES=no-try-compat python3 tools/language_v1/hako_adapter_health.py \
-  --bin target/debug/hakorune --probe health --timeout-sec 2 >"$health_b"
-cmp -s "$health_a" "$health_b" \
-  || guard_fail "NYASH_FEATURES changed Hako adapter health envelope"
-rg -q '"schema":"language-v1-hako-adapter-health-v0"' "$health_a" \
-  || guard_fail "Hako adapter health schema missing"
-rg -q '"status":"ok"' "$health_a" \
-  || guard_fail "Hako adapter health ping is not green"
-
-if python3 tools/language_v1/hako_adapter_health.py \
-  --bin target/debug/hakorune --probe observation --timeout-sec 0.1 >"$observation"; then
-  guard_fail "unavailable Hako parser observation unexpectedly reported health success"
-fi
-rg -q 'parser/hako_adapter_timeout' "$observation" \
-  || guard_fail "Hako adapter observation timeout tag missing"
-
 if [ "${LANGV1_GRAMMAR_FULL:-0}" = "1" ] \
   || [ "${LANGV1_HAKO_PROFILE_FULL:-0}" = "1" ]; then
+  cargo build -q -j 4 --bin hakorune
   full_report="$(mktemp)"
   migration_report="$(mktemp)"
-  trap 'rm -f "$health_a" "$health_b" "$observation" "$full_report" "$migration_report"' EXIT
+  trap 'rm -f "$full_report" "$migration_report"' EXIT
   python3 tools/language_v1/source_migration_report.py \
     --output "$migration_report" \
     || guard_fail "Canonical-owned Hako source still contains rejected grammar"
   python3 tools/language_v1/grammar_contract_full_gate.py \
     --bin target/debug/hakorune \
-    --hako-timeout-sec 180 \
     --output "$full_report" \
-    || guard_fail "full Rust/Hako grammar conformance failed"
+    || guard_fail "full Rust grammar conformance failed"
   if ! python3 - "$full_report" <<'PY'
 import json
 import pathlib
@@ -171,22 +146,18 @@ from tools.language_v1.grammar_contract_registry import all_registry_fixture_ids
 report = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 assert report["status"] == "ok"
 assert report["fixture_count"] == len(all_registry_fixture_ids())
-assert report["hako"]["adapter_process_count"] == 1
 assert report["differential"]["status"] == "ok"
 assert report["differential"]["seed"] == 3478
 assert report["differential"]["max_depth"] == 2
 assert report["differential"]["case_count"] == 12
-assert report["differential"]["hako_adapter_process_count"] == 1
 assert report["rust"]["status"] == "ok"
-assert report["hako"]["status"] == "ok"
 assert all(row["status"] != "drift" for row in report["support_matrix"])
-assert sum(row["status"] == "explicitly_excluded" for row in report["support_matrix"]) == 2
 assert sum(row["status"] == "migration_transport_owned" for row in report["support_matrix"]) == 2
 PY
   then
     guard_fail "generated grammar support matrix drifted"
   fi
 fi
-cargo test -q -p hakorune-frontend-grammar
+cargo test -q -j 4 -p hakorune-frontend-grammar
 
 echo "[language-v1-grammar-contract-substrate] OK"

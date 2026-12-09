@@ -18,8 +18,10 @@ the boundary between the edit loop and merge-readiness validation.
   pull-request-only steps (guard registry ratchet, FULL gate) stay PR-only, and
   `fast-smoke` stays manual.
 
-The FULL gate remains a merge-readiness check. Draft skipping is a feedback
-tier, not a weakening of the language contract.
+The FULL gate checks the grammar registry, fixtures, Python unit tests, and
+Rust parser conformance. It also checks Canonical-owned Hako sources through
+the source migration report. Runtime observations of the Hako parser will
+resume through a selfhost EXE.
 
 ## Authority boundary
 

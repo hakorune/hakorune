@@ -1,30 +1,17 @@
 #!/usr/bin/env python3
-"""Emit deterministic current parser evidence for the Language v1 contract.
-
-This observes two independent implementations. It does not activate either
-grammar profile and never treats observed acceptance as language authority.
-"""
+"""Emit Rust parser observations alongside the Language v1 contract fixtures."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import pathlib
-from typing import Any
 
-from hako_adapter_health import (
-    DEFAULT_HAKO_ADAPTER_TIMEOUT_SECONDS,
-    run_adapter_json_process,
-    run_health_probe,
-)
 from grammar_contract_corpus import fixtures_by_id
-from hako_witness_projection import HakoProjectionError, project_hako_normalized_form
 from rust_parser_adapter import observe_rust_fixture
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-HAKO_ADAPTER = ROOT / "tools/language_v1/grammar_contract_hako_adapter.hako"
 PROBE_FIXTURE_IDS = (
     "guard_expr_else_canonical",
     "try_statement_canonical_reject",
@@ -33,72 +20,9 @@ PROBE_FIXTURE_IDS = (
 )
 
 
-def hako_observation(
-    binary: pathlib.Path, fixture: dict[str, Any], timeout_seconds: float
-) -> dict[str, Any]:
-    environment = os.environ | {"HAKO_GRAMMAR_CONTRACT_SOURCE": fixture["source"]}
-    environment["HAKO_GRAMMAR_CONTRACT_INVENTORY_JSON"] = fixture.get(
-        "parser_inventory_json", "[]"
-    )
-    profile = {
-        "Canonical": "canonical",
-        "Compat2025": "compat2025",
-    }[fixture["profile"]]
-    result = run_adapter_json_process(
-        [
-            str(binary),
-            "--backend",
-            "vm",
-            str(HAKO_ADAPTER),
-            "--",
-            "--grammar-profile",
-            profile,
-        ],
-        timeout_seconds=timeout_seconds,
-        environment=environment,
-    )
-    if result.payload is None:
-        return {
-            "accepted": False,
-            "normalized_form": None,
-            "stable_reject_tag": result.stable_reject_tag,
-        }
-    payload = result.payload
-    if payload.get("status") == "ok":
-        try:
-            normalized_form = project_hako_normalized_form(
-                fixture["row_id"], payload.get("program")
-            )
-            projection_error = ""
-        except HakoProjectionError as error:
-            return {
-                "accepted": False,
-                "normalized_form": None,
-                "stable_reject_tag": error.stable_reject_tag,
-            }
-        return {
-            "accepted": True,
-            "normalized_form": normalized_form,
-            "stable_reject_tag": "",
-            "projection_error": projection_error,
-        }
-    return {
-        "accepted": False,
-        "normalized_form": None,
-        "stable_reject_tag": payload.get(
-            "stable_reject_tag", "parser/hako_adapter_malformed_output"
-        ),
-    }
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", type=pathlib.Path, default=ROOT / "target/debug/hakorune")
-    parser.add_argument(
-        "--hako-timeout-sec",
-        type=float,
-        default=DEFAULT_HAKO_ADAPTER_TIMEOUT_SECONDS,
-    )
     parser.add_argument("--output", type=pathlib.Path)
     args = parser.parse_args()
     if not args.bin.is_file():
@@ -119,20 +43,11 @@ def main() -> int:
                     "stable_reject_tag": fixture["stable_reject_tag"],
                 },
                 "rust": observe_rust_fixture(args.bin, fixture),
-                "hako": hako_observation(args.bin, fixture, args.hako_timeout_sec),
             }
         )
-    adapter_health = run_health_probe(
-        binary=args.bin,
-        probe_kind="health",
-        source="",
-        profile="canonical",
-        timeout_seconds=args.hako_timeout_sec,
-    )
     payload = json.dumps(
         {
             "schema": "language-v1-grammar-drift-v0",
-            "hako_adapter_health": adapter_health,
             "probes": report,
         },
         indent=2,
