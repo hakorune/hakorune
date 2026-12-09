@@ -120,7 +120,6 @@ SELFHOST_STAGEB_ROUTE_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integrati
 SELFHOST_STEADY_STATE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
 SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29cc_selfhost_stageb_funcscanner_typed_params_implements_min_vm.sh"
 APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
-APP_BINARY_ONLY_RUN_PORTED_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
 APP_PERF_COMPILE_RUN_SPLIT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_compile_run_split_contract_vm.sh"
 APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/README.md"
 GOLDEN_MACRO_DIR="$ROOT_DIR/tools/test/golden/macro"
@@ -373,7 +372,6 @@ REQUIRED_FILES=(
   "$SELFHOST_STEADY_STATE_SMOKE"
   "$SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE"
   "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
-  "$APP_BINARY_ONLY_RUN_PORTED_SMOKE"
   "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE"
   "$APP_SMOKE_LIB_README"
   "$GOLDEN_MACRO_RESOLVER"
@@ -905,11 +903,9 @@ require_fixed 'pass2 emit (phase-2 proxy)' "$APP_BINARY_ONLY_SELFHOST_READINESS_
 if rg -n 'without stage1 repo dependencies|pass1 emit \(Stage1 proxy\)|pass2 emit \(Stage2 proxy\)' "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"; then
   guard_fail "$TAG" "binary-only selfhost readiness smoke comments must use phase-1/phase-2 proxy wording"
 fi
-require_fixed 'phase-1 run route must not depend on repo checkout files' "$APP_BINARY_ONLY_RUN_PORTED_SMOKE"
 require_fixed 'binary-only phase-1 route' "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE"
 require_fixed 'binary-only phase-1 probes' "$APP_SMOKE_LIB_README"
-if rg -n 'stage1 run route|binary-only stage1 (route|probes)' \
-  "$APP_BINARY_ONLY_RUN_PORTED_SMOKE" \
+if rg -n 'binary-only stage1 (route|probes)' \
   "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE" \
   "$APP_SMOKE_LIB_README"; then
   guard_fail "$TAG" "app smoke comments must use phase-1 / mode-A compatibility wording"
@@ -1196,7 +1192,7 @@ if rg -n 'Stage-B currently emits|Stage-B legacy encoding|Stage-B JSON often use
   "$JSON_V0_BRIDGE_BLOCK_EXPR_RS"; then
   guard_fail "$TAG" "JSON v0 bridge comments/diagnostics must say mode-B compatibility or bootstrap"
 fi
-require_fixed "mode-B compatibility user_box_decls scanner probe failed" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
+require_fixed "StageBUserBoxDeclScannerBox" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
 require_fixed "mode-B compatibility parser route failed" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
 if rg -n 'Stage-B user_box_decls scanner probe failed|Stage-B parser route failed' "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"; then
   guard_fail "$TAG" "K2-wide stageb guard diagnostics must say mode-B compatibility"
@@ -1352,7 +1348,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase29cc_selfhost_stageb_funcscanner_typed_params_implements_min_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
-  "tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_compile_run_split_contract_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/lib/README.md"
   "tests/phase29ci_stageb_body_extract.rs"

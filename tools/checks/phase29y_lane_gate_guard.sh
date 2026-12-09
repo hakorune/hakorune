@@ -9,8 +9,6 @@ source "$(dirname "$0")/lib/guard_common.sh"
 
 CORE_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh"
 OPT_GC_ENTRY_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_optional_gc_lane_entry_vm.sh"
-PIPELINE_PARITY_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh"
-RUN_BINARY_ONLY_PORTED_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
 MIR_SHAPE_GUARD_GATE="tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh"
 RING1_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_ring1_gate_vm.sh"
 DIRECT_V0_GUARD_GATE="tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh"
@@ -30,12 +28,12 @@ guard_expect_in_file "$TAG" 'phase29y_lane_gate_guard.sh' "$DOC" "doc missing gu
 guard_expect_in_file "$TAG" 'phase29y_lane_gate_vm.sh' "$DOC" "doc missing full gate reference"
 guard_expect_in_file "$TAG" 'phase29y_lane_gate_quick_vm.sh' "$DOC" "doc missing quick gate reference"
 
-for dep in "$RING1_GATE" "$PIPELINE_PARITY_GATE" "$RUN_BINARY_ONLY_PORTED_GATE" "$MIR_SHAPE_GUARD_GATE" "$DIRECT_V0_GUARD_GATE" "$DIRECT_V0_RETIREMENT_GUARD" "$CORE_GATE" "$OPT_GC_ENTRY_GATE"; do
+for dep in "$RING1_GATE" "$MIR_SHAPE_GUARD_GATE" "$DIRECT_V0_GUARD_GATE" "$DIRECT_V0_RETIREMENT_GUARD" "$CORE_GATE" "$OPT_GC_ENTRY_GATE"; do
   guard_require_files "$TAG" "$ROOT_DIR/$dep"
   guard_expect_in_file "$TAG" "$dep" "$DOC" "doc missing dependency gate reference: $dep"
 done
 
-for dep in "$RING1_GATE" "$PIPELINE_PARITY_GATE" "$RUN_BINARY_ONLY_PORTED_GATE" "$MIR_SHAPE_GUARD_GATE" "$DIRECT_V0_GUARD_GATE" "$DIRECT_V0_RETIREMENT_GUARD" "$CORE_GATE"; do
+for dep in "$RING1_GATE" "$MIR_SHAPE_GUARD_GATE" "$DIRECT_V0_GUARD_GATE" "$DIRECT_V0_RETIREMENT_GUARD" "$CORE_GATE"; do
   guard_expect_in_file "$TAG" "$dep" "$QUICK_GATE" "quick gate missing dependency step: $dep"
 done
 

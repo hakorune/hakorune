@@ -45471,7 +45471,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "program_stdout": "0\nfalse\n0",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_delete_exec_min.hako",
@@ -45480,7 +45484,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "program_stdout": "false\n1",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_get_exec_min.hako",
@@ -45489,7 +45497,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "42",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_has_exec_min.hako",
@@ -45498,7 +45510,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "true\nfalse",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_keys_exec_min.hako",
@@ -45507,7 +45523,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "program_stdout": "2",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_set_exec_min.hako",
@@ -45516,7 +45536,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_mapbox_size_exec_min.hako",
@@ -45525,7 +45549,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "2",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_emit_mir_nested_ternary_probe_min.hako",
@@ -45561,7 +45589,12 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "READ_OK",
+        "exit": 0
+      },
+      "fixture_cwd": "apps/tests/gate_log_summarizer"
     },
     {
       "path": "apps/tests/phase29y_hako_run_binary_only_min.hako",
@@ -45570,7 +45603,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_hako_using_resolver_parity_min.hako",
@@ -45579,7 +45615,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK:phase29y_hako_using_resolver_parity"
+      }
     },
     {
       "path": "apps/tests/phase29y_handle_abi.hako",
@@ -46699,7 +46739,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/vm_hako_caps/tls_last_error_ported_min.hako",

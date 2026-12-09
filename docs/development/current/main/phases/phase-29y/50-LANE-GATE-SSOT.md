@@ -22,15 +22,11 @@ Quick profile:
    - `tools/checks/phase29y_direct_v0_retirement_guard.sh`
 2. ring1 pre-gate:
    - `tools/smokes/v2/profiles/integration/apps/phase29y_ring1_gate_vm.sh`
-3. Compiler pipeline parity gate:
-   - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh`
-4. Binary-only run ported gate:
-   - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
-5. MIR shape guard gate:
+3. MIR shape guard gate:
    - `tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
-6. Direct v0 bridge guard gate:
+4. Direct v0 bridge guard gate:
    - `tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh`
-7. Phase29y core contracts gate:
+5. Phase29y core contracts gate:
    - `tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh`
 
 Full profile:
@@ -48,9 +44,9 @@ Core contracts gate（fixed order）:
 2. phase29y lane gate full は `quick gate -> optional GC entry gate` の2段で実行する。
 3. ring1 pre-gate は `scope guard -> array guard -> array smoke -> map guard -> map smoke -> path guard -> path smoke -> console guard -> console smoke` を固定順で実行する。
 4. ring1 scope guard は accepted/provisional 境界（`file,array,map,path,console=accepted`）を fail-fast で検証する。
-5. ring1 array guard + smoke は `RING1-CORE-06` の min2/min3 契約（fixture出力と配線存在）を固定する。
-6. ring1 map guard + smoke は `RING1-CORE-07` の min2/min3 契約（fixture出力と配線存在）を固定する。
-7. ring1 path guard + smoke は `RING1-CORE-08` の min2/min3 契約（fixture出力と配線存在）を固定する。
+3. ring1 array guard + smoke は `RING1-CORE-06` の min2/min3 契約（fixture出力と配線存在）を固定する。
+4. ring1 map guard + smoke は `RING1-CORE-07` の min2/min3 契約（fixture出力と配線存在）を固定する。
+5. ring1 path guard + smoke は `RING1-CORE-08` の min2/min3 契約（fixture出力と配線存在）を固定する。
 8. ring1 console guard + smoke は `RING1-CORE-09` の min2/min3 契約（fixture出力と配線存在）を固定する。
 9. compiler pipeline parity gate は stage1 using resolver の SSOT 委譲（`resolve_ssot_box`）契約を先頭で検証する。
 10. binary-only run ported gate は repo外 `--hako-run` 成功契約（`lang/src/**` 読み依存不在）を no-compat gate より前に固定する。
@@ -77,10 +73,6 @@ Core contracts gate（fixed order）:
   - `tools/checks/phase29y_core_contracts_guard.sh`
 - Core gate:
   - `tools/smokes/v2/profiles/integration/apps/phase29y_core_contracts_vm.sh`
-- Compiler pipeline parity gate:
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh`
-- Binary-only run ported gate:
-  - `tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
 - MIR shape guard gate:
   - `tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
 - Direct v0 guard gate:
@@ -91,8 +83,6 @@ Core contracts gate（fixed order）:
 - `bash tools/checks/phase29y_lane_gate_guard.sh`
 - `bash tools/checks/phase29y_direct_v0_retirement_guard.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_ring1_gate_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_using_resolver_parity_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/mir_shape/mir_shape_guard_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_direct_v0_bridge_guard_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29y_lane_gate_quick_vm.sh`
