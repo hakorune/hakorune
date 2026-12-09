@@ -116,8 +116,8 @@ pub(crate) fn issue_resolved_callable_semantic_batch_with_freestatic_targets_v1(
     .map(|(batch, ())| batch)
 }
 
-/// Select package declarations before issuing New targets. Only the selected
-/// closed-EXE slots supplied by the caller may consult external providers.
+/// Select package declarations before issuing New targets. The selected
+/// callable slots may consult external providers independently of output mode.
 pub(crate) fn issue_resolved_callable_semantic_batch_for_package_v1<R>(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,

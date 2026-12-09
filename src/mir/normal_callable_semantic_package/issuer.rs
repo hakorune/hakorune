@@ -288,13 +288,11 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
                     let selected = issue_selected_callable_batch_map_v1(&catalog, declarations)
                         .map_err(ResolvedCallableSemanticBatchIssueV1::SelectedMapping)?;
                     let mut eligible_slots = std::collections::BTreeSet::new();
-                    if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
-                        eligible_slots.extend(selected.keys().filter_map(|key| selected.batch_slot(key)));
-                        if let Some(identity) = &app_main_identity {
-                            eligible_slots.extend(declarations.iter()
-                                .filter(|row| row.same_declaration_identity(identity))
-                                .map(|row| row.batch_slot()));
-                        }
+                    eligible_slots.extend(selected.keys().filter_map(|key| selected.batch_slot(key)));
+                    if let Some(identity) = &app_main_identity {
+                        eligible_slots.extend(declarations.iter()
+                            .filter(|row| row.same_declaration_identity(identity))
+                            .map(|row| row.batch_slot()));
                     }
                     Ok((selected, eligible_slots))
                 },
