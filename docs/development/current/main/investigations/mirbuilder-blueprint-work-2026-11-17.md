@@ -342,7 +342,7 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | PX-1c | plugin の呼び出しを公開 MIR(transport の版 2)に写し、保存した JSON だけから EXE を作る。`.so` の場所は target ごとの manifest で照合する。今は閉じた EXE の時だけ解決しているので、dump と公開 JSON でも同じ解決を 1 回で使う | 予定(名前の確定の後) |
 | ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める。1 つにした持ち主は、逆向きの依存が切れるなら同じ回で設計図 27 節の `resolve` の側へ寄せる(crate 化の続き) | 済(`0ea1ee4cef`、束 14 で統合)。呼び先の結果の再判定 7 → 1、Map の受け手の再判定 6 → 2。差 0。本体 +35。`resolve` crate への移動は、依存が残るので見送り |
 | ON-4 | 実引数の元を caller・site・引数の番号ごとに 1 回決める。ON-3 と同じく、持ち主を 27 節の crate の行き先へ寄せられるか測る | 済(`e2ee7d5516`、ON-4・4b、束 15 で統合予定)。同じ入力の再 prepare 7 → 0。独立した宣言の確かめは残した。差 0。本体 +102 |
-| DZ-8 | VM の退役: Rust の VM、CLI の `--backend vm`・`vm-hako`・`--repl`、VM の smoke と `plugin-module-core8`。smoke の入力は期待する出力を付けて corpus へ移す | DZ-8a(Rust の VM・CLI の入口・plugin の VM pilot)実行中。言語の smoke の corpus への移動は DZ-8b |
+| DZ-8 | VM の退役: Rust の VM、CLI の `--backend vm`・`vm-hako`・`--repl`、VM の smoke と `plugin-module-core8`。smoke の入力は期待する出力を付けて corpus へ移す | DZ-8a2 実行中。CI の Language v1 FULL gate の .hako の parser の観測(VM)は外す(ユーザーの OK 2026-12-09)。言語の smoke の corpus への移動は DZ-8b |
 | GT-1 | dev gate quick を短くする: 上位の待ちは、別の feature・profile の test 実体の build(RawBuf 188 秒・static const 159 秒・RawArray 117 秒・RawMap 75 秒)。同じ lib の test 実体を filter で使い回す。`vm-reference` の build は DZ-8 で消える | 予定(DZ-8 の後) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
@@ -359,6 +359,7 @@ selfhost の後(順は、その時に決める):
 - plugin を広げる: Text → FileBox → Map・Array の plugin → python の parser。
 - バイナリの形(deterministic CBOR)は、本物の種で大きさ・読む時間・メモリが問題になった時だけ。
 - `tools/hako_check` を .hako で作り直す。.hako を読む Python の道具も .hako へ。
+- .hako の parser が EXE で動いたら、Rust と .hako の parser の文法の比べ(Language v1 FULL gate の .hako の側)を、EXE で比べる形に戻す(DZ-8a2 で VM の段を外した)。
 - Mac・Windows は、使いたくなった時に、その OS で「公開 MIR → EXE」の道を通す。
 
 その他の残り:
