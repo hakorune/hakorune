@@ -17,6 +17,6 @@ for rel in "${ARCHIVED_ACTIVE_PATHS[@]}"; do
 done
 
 guard_require_files "$TAG" \
-  "$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh"
+  "$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29ck_llvm_backend_box_capi_link_min.sh"
 
 echo "[$TAG] ok"
