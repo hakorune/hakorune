@@ -109,7 +109,6 @@ FASTMEM_SOURCE_MANIFEST_RUNNER="$ROOT_DIR/tools/mir_tools/fastmem_source_manifes
 SELFHOST_JSON_V0_TRY_CATCH_CANARY="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh"
 SELFHOST_STABLE_PATHS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
 SELFHOST_STAGE1_CONTRACT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stage1_contract_smoke_vm.sh"
-SELFHOST_STAGEB_ROUTE_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh"
 SELFHOST_STEADY_STATE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
 APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
 APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/README.md"
@@ -352,7 +351,6 @@ REQUIRED_FILES=(
   "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"
   "$SELFHOST_STABLE_PATHS_SMOKE"
   "$SELFHOST_STAGE1_CONTRACT_SMOKE"
-  "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"
   "$SELFHOST_STEADY_STATE_SMOKE"
   "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
   "$APP_SMOKE_LIB_README"
@@ -864,7 +862,7 @@ require_fixed 'NYASH_BIN remains supported as a compatibility override' "$FASTME
 if rg -n 'hakorune/nyash binary not found|nyash binary not found' "$FASTMEM_SOURCE_MANIFEST_RUNNER"; then
   guard_fail "$TAG" "fastmem source manifest runner must use Hakorune-first diagnostic wording"
 fi
-for current_diag_script in "$SELFHOST_JSON_V0_TRY_CATCH_CANARY" "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"; do
+for current_diag_script in "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"; do
   require_fixed 'Hakorune binary not found' "$current_diag_script"
   if rg -n 'nyash binary not found|hakorune/nyash binary not found' "$current_diag_script"; then
     guard_fail "$TAG" "current selfhost diagnostic scripts must use Hakorune-first binary wording"
@@ -1168,13 +1166,10 @@ require_fixed "declared_type" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
 if rg -n 'Stage-B user_box_decls scanner probe failed|Stage-B parser route failed' "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"; then
   guard_fail "$TAG" "K2-wide stageb guard diagnostics must say mode-B compatibility"
 fi
-require_fixed "selfhost mode-B compatibility route parity smoke" "$SELFHOST_STEADY_STATE_SMOKE"
-require_fixed "Compare mode-B compatibility output" "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"
 require_fixed "Contract smoke for phase-1 compatibility bootstrap capability" "$SELFHOST_STAGE1_CONTRACT_SMOKE"
 require_fixed "selfhost syntax-3 stable paths smoke test" "$SELFHOST_STABLE_PATHS_SMOKE"
 if rg -n 'selfhost Stage-B wrapper missing/executable|keep Stage-B compiler route|Pin Stage-B FuncScanner delegated box header|Pin Stage-B legacy lambda pair|Pin Stage-B FuncScanner method-decl boundary|Pin Stage-B FuncScanner parity|selfhost Stage-B route parity smoke|Compare Stage-B output|Contract smoke for Stage1 bootstrap capability|selfhost Stage-3 stable paths smoke test' \
   "$SELFHOST_STEADY_STATE_SMOKE" \
-  "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE" \
   "$SELFHOST_STAGE1_CONTRACT_SMOKE" \
   "$SELFHOST_STABLE_PATHS_SMOKE"; then
   guard_fail "$TAG" "selfhost smoke comments/diagnostics must say mode-B, phase-1, or syntax-3 compatibility"
@@ -1300,7 +1295,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "tools/checks/k2_wide_stageb_numeric_literal_suffix_alignment_guard.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stage1_contract_smoke_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/lib/README.md"

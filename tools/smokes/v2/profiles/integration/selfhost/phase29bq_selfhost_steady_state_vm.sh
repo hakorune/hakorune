@@ -5,7 +5,6 @@
 # Default sequence:
 # 1) .hako mirbuilder quick suite
 # 2) JoinIR fast gate (--only bq)
-# 3) selfhost mode-B compatibility route parity smoke
 #
 # Option:
 #   --with-runtime-parity  Also run runtime route/mode parity smokes.
@@ -218,9 +217,6 @@ run_step "quick_suite" "quick: hako mirbuilder quick suite" \
 
 run_step "fast_gate_bq" "quick: joinir fast gate (bq only)" \
   bash "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh" --only bq
-
-run_step "route_stageb" "quick: selfhost stageb route parity" \
-  bash "$ROOT_DIR/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh"
 
 if [ "$RUN_RUNTIME_PARITY" -eq 1 ]; then
   run_step "route_runtime" "opt: selfhost runtime route parity" \

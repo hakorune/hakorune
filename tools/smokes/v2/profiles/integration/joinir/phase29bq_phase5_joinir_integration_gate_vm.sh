@@ -13,9 +13,7 @@ set -euo pipefail
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
 source "$(dirname "$0")/../../../lib/gate_steps.sh"
-source "$(dirname "$0")/../../../lib/vm_route_pin.sh"
 require_env || exit 2
-export_vm_route_pin
 
 run_gate_cmd() {
   local gate_name="$1"

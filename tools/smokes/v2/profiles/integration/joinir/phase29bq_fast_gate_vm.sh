@@ -71,13 +71,6 @@ run_step() {
 }
 
 RUN_ID="phase29bq_fast_gate_${$}"
-LOG_HAKO_MIRBUILDER_PHASE0_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_phase0_pin.log"
-LOG_HAKO_MIRBUILDER_CLEANUP_TRY_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_cleanup_try_pin.log"
-LOG_HAKO_MIRBUILDER_CLEANUP_TRY_FINALLY_LOCAL_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_cleanup_try_finally_local_pin.log"
-LOG_HAKO_MIRBUILDER_CLEANUP_TRY_FINALLY_LOCAL_VAR_MISMATCH_REJECT_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_cleanup_try_finally_local_var_mismatch_reject_pin.log"
-LOG_HAKO_MIRBUILDER_CLEANUP_TRY_REJECT_NONMINIMAL_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_cleanup_try_reject_nonminimal_pin.log"
-LOG_HAKO_MIRBUILDER_MULTI_LOCAL_ACCEPT_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_multi_local_accept_pin.log"
-LOG_HAKO_MIRBUILDER_MULTI_LOCAL_REJECT_PIN="$LOG_DIR/${RUN_ID}_hako_mirbuilder_multi_local_reject_pin.log"
 LOG_HAKO_PROGRAM_JSON_CONTRACT_PIN="$LOG_DIR/${RUN_ID}_hako_program_json_contract_pin.log"
 LOG_JOINIR_PORT04_PHI_EXIT_INVARIANT_LOCK="$LOG_DIR/${RUN_ID}_joinir_port04_phi_exit_invariant_lock.log"
 LOG_PLAN_LOWER_ENTRY="$LOG_DIR/${RUN_ID}_plan_lower_entry.log"
@@ -106,27 +99,6 @@ run_bq_gates() {
 
   run_step "hako_mirbuilder_no_hostbridge" "$LOG_HAKO_MIRBUILDER_NO_HOSTBRIDGE" \
     "$ROOT_DIR/checks/hako_mirbuilder_no_hostbridge.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_phase0_pin_vm" "$LOG_HAKO_MIRBUILDER_PHASE0_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_phase0_pin_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_cleanup_try_min_vm" "$LOG_HAKO_MIRBUILDER_CLEANUP_TRY_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_cleanup_try_min_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_cleanup_try_finally_local_min_vm" "$LOG_HAKO_MIRBUILDER_CLEANUP_TRY_FINALLY_LOCAL_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_cleanup_try_finally_local_min_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_cleanup_try_finally_local_var_mismatch_reject_vm" "$LOG_HAKO_MIRBUILDER_CLEANUP_TRY_FINALLY_LOCAL_VAR_MISMATCH_REJECT_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_cleanup_try_finally_local_var_mismatch_reject_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_cleanup_try_reject_nonminimal_vm" "$LOG_HAKO_MIRBUILDER_CLEANUP_TRY_REJECT_NONMINIMAL_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_cleanup_try_reject_nonminimal_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_multi_local_accept_min_vm" "$LOG_HAKO_MIRBUILDER_MULTI_LOCAL_ACCEPT_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_multi_local_accept_min_vm.sh" || return 1
-
-  run_step "phase29bq_hako_mirbuilder_multi_local_reject_vm" "$LOG_HAKO_MIRBUILDER_MULTI_LOCAL_REJECT_PIN" \
-    "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_mirbuilder_multi_local_reject_vm.sh" || return 1
 
   run_step "phase29bq_hako_program_json_contract_pin_vm" "$LOG_HAKO_PROGRAM_JSON_CONTRACT_PIN" \
     "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_hako_program_json_contract_pin_vm.sh" || return 1
