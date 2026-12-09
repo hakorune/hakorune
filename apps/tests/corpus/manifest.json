@@ -40255,7 +40255,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/loop_continue_else_pattern.hako",
@@ -40303,7 +40307,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "31"
+      }
     },
     {
       "path": "apps/tests/loop_continue_pattern4.hako",
@@ -40402,7 +40410,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "6"
+      }
     },
     {
       "path": "apps/tests/loop_simple_while_strict_shadow_min.hako",
@@ -42548,7 +42560,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "program_stdout": "[ERROR] ❌ MIR compilation error: [freeze:contract][blockexpr] exit stmt is forbidden in BlockExpr prelude"
+      }
     },
     {
       "path": "apps/tests/phase29bq_blockexpr_legacy_map_error_min.hako",
@@ -42566,7 +42582,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_cond_prelude_planner_required_min.hako",
@@ -42575,7 +42595,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_cond_truthiness_null_min.hako",
@@ -42584,7 +42608,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "program_stdout": "[ERROR] ❌ [vm] VM error: Type error: Void in boolean context"
+      }
     },
     {
       "path": "apps/tests/phase29bq_cond_truthiness_value_min.hako",
@@ -42593,7 +42621,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "12345"
+      }
     },
     {
       "path": "apps/tests/phase29bq_conditional_update_join_min.hako",
@@ -42602,7 +42634,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_continue_if_group_prelude_min.hako",
@@ -42611,7 +42647,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_continue_target_header_min.hako",
@@ -42620,7 +42660,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "33"
+      }
     },
     {
       "path": "apps/tests/phase29bq_div_countdown_by10_min.hako",
@@ -42629,7 +42673,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "123"
+      }
     },
     {
       "path": "apps/tests/phase29bq_else_guard_break_min.hako",
@@ -42647,7 +42695,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_funcscanner_append_defs_min.hako",
@@ -42656,7 +42708,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_funcscanner_extract_ident_min.hako",
@@ -42665,7 +42721,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "abc"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_general_if_min.hako",
@@ -42674,7 +42734,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "4"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_if_cond_prelude_loop_min.hako",
@@ -42683,7 +42747,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_local_def_continue_min.hako",
@@ -42692,7 +42760,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_nested_if_min.hako",
@@ -42701,7 +42773,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_loop_if_loop_callguard_min.hako",
@@ -42710,7 +42786,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_loop_if_loop_pure_min.hako",
@@ -42719,7 +42799,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_nested_if_loop_else_min.hako",
@@ -42728,7 +42812,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "20"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_nested_if_loop_min.hako",
@@ -42737,7 +42825,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_nested_if_min.hako",
@@ -42746,7 +42838,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_generic_loop_v1_recipe_then_only_empty_join_min.hako",
@@ -42755,7 +42851,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_hako_mirbuilder_phase10_local_if_return_min.hako",
@@ -43049,7 +43149,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_joinir_scan_loop_range_lte_minus1_min.hako",
@@ -43058,7 +43162,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_json_frag_read_string_contract_min.hako",
@@ -43080,7 +43188,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_break_continue_nested_if_break_min.hako",
@@ -43089,7 +43201,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_break_continue_nested_loop_depth1_min.hako",
@@ -43098,7 +43214,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_break_continue_scopebox_min.hako",
@@ -43107,7 +43227,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "5"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_break_else_break_min.hako",
@@ -43116,7 +43240,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_continue_if_else_fallthrough_min.hako",
@@ -43125,7 +43253,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "a"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_continue_only_no_else_min.hako",
@@ -43134,7 +43266,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_continue_with_return_min.hako",
@@ -43143,7 +43279,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_else_only_return_print_min.hako",
@@ -43152,7 +43292,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_multi_exit_min.hako",
@@ -43161,7 +43305,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "13"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_cond_then_only_break_assign_min.hako",
@@ -43170,7 +43318,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "5"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_conditional_update_release_route_min.hako",
@@ -43192,7 +43344,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_true_multi_break_parserish_min.hako",
@@ -43201,7 +43357,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_loop_true_receiver_field_nested_exit_min.hako",
@@ -43210,7 +43370,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_map_literal_percent_min.hako",
@@ -43232,7 +43396,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_parserish_loop_handled_min.hako",
@@ -43241,7 +43409,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "30"
+      }
     },
     {
       "path": "apps/tests/phase29bq_pattern1_inline_explicit_step_min.hako",
@@ -44421,7 +44593,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "123"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_read_number_continue_staged_min.hako",
@@ -44430,7 +44606,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_read_number_decimal_exponent_min.hako",
@@ -44439,7 +44619,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "9"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_read_number_sign_break_fullish_min.hako",
@@ -44448,7 +44632,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "-123"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_return_continue_hetero_min.hako",
@@ -44821,7 +45009,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "-4"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_seek_array_end_return_if_min.hako",
@@ -45850,7 +46042,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_shortcircuit_loop_cond_break_continue_min.hako",
@@ -45859,7 +46055,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_shortcircuit_loop_cond_continue_only_min.hako",
@@ -45868,7 +46068,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_shortcircuit_loop_cond_continue_with_return_min.hako",
@@ -45877,7 +46081,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_stageb_blockexpr_return_min.hako",
@@ -45886,7 +46094,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_step_then_tail_break_min.hako",
@@ -45895,7 +46107,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_using_module_roots_min.hako",
@@ -57427,6 +57643,45 @@
       "cadence": "future",
       "expected": {
         "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/phase29bq_generic_loop_v1_nested_min.hako",
+      "sha256": "f8eeddd8db56bb8f252685bcd32dd9bbba06e06cdc4c3315450298566013d18d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
+    },
+    {
+      "path": "apps/tests/phase29bq_strict_nested_loop_guard_accept_min.hako",
+      "sha256": "8e7e7fd6ba98750a792fd6b8b850fa20b17274dcaf6ba02b393d2d0df847b743",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
+    },
+    {
+      "path": "apps/tests/phase29bq_strict_nested_loop_guard_min.hako",
+      "sha256": "b68d58fb0238e72fbb04fc34d5683bb5c93d6de690a6c83a4e1c4544d4423dca",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 1,
+        "program_stdout": "[ERROR] ❌ MIR compilation error: [plan/freeze:unstructured] nested loop requires plan/composer support: Some(loop_continue_only(loop_var=\"i\", carrier_vars=[\"sum\"], condition=BinaryOp { operator: Less, left: Variable { name: \"i\", span: Span { start: 0, end: 0, line: 1, column: 1 } }, right: Literal { value: Integer(3), span: Span { start: 0, end: 0, line: 1, column: 1 } }, span: Span { start: 0, end: 0, line: 1, column: 1 } }, continue_condition=BinaryOp { operator: GreaterEqual, left: Variable { name: \"i\", span: Span { start: 0, end: 0, line: 1, column: 1 } }, right: Literal { value: Integer(1), span: Span { start: 0, end: 0, line: 1, column: 1 } }, span: Span { start: 0, end: 0, line: 1, column: 1 } }, carrier_updates={\"sum\": BinaryOp { operator: Add, left: Variable { name: \"sum\", span: Span { start: 0, end: 0, line: 1, column: 1 } }, right: Literal { value: Integer(1), span: Span { start: 0, end: 0, line: 1, column: 1 } }, span: Span { start: 0, end: 0, line: 1, column: 1 } }}, loop_increment=BinaryOp { operator: Add, left: Variable { name: \"i\", span: Span { start: 0, end: 0, line: 1, column: 1 } }, right: Literal { value: Integer(1), span: Span { start: 0, end: 0, line: 1, column: 1 } }, span: Span { start: 0, end: 0, line: 1, column: 1 } })) not in strict_nested_loop_guard allowlist"
       }
     }
   ]
