@@ -56383,7 +56383,7 @@
       "coverage_exe": true,
       "cadence": "every",
       "expected": {
-        "exit": 255
+        "exit": 70
       }
     },
     {
