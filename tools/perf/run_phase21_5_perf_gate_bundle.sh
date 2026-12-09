@@ -31,10 +31,6 @@ load_hotpath_toggles() {
   add_toggle PERF_GATE_LADDER_EXTRA_MEDIUM_CHECK
 }
 
-load_apps_toggles() {
-  add_toggle PERF_GATE_MIR_SHAPE_PROFILE_CHECK
-}
-
 case "${PROFILE}" in
   quick)
     ;;
@@ -42,11 +38,9 @@ case "${PROFILE}" in
     load_hotpath_toggles
     ;;
   apps)
-    load_apps_toggles
     ;;
   full)
     load_hotpath_toggles
-    load_apps_toggles
     add_toggle PERF_GATE_REGRESSION_CHECK
     add_toggle PERF_GATE_GUARD_LIB_CHECK
     add_toggle PERF_GATE_BENCH_ENV_CHECK

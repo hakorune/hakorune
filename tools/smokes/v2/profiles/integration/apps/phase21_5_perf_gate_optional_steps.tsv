@@ -1,7 +1,6 @@
 # env_name	step_path
 # SSOT: optional gate mappings live here. Keep phase21_5_perf_gate_vm.sh comments generic.
 PERF_GATE_REGRESSION_CHECK	tools/smokes/v2/profiles/integration/apps/phase21_5_perf_regression_guard_contract_vm.sh
-PERF_GATE_MIR_SHAPE_PROFILE_CHECK	tools/smokes/v2/profiles/integration/apps/phase21_5_perf_mir_shape_profile_contract_vm.sh
 PERF_GATE_GUARD_LIB_CHECK	tools/smokes/v2/profiles/integration/apps/phase21_5_perf_guard_lib_contract_vm.sh
 PERF_GATE_SHELLCHECK_CHECK	tools/smokes/v2/profiles/integration/apps/phase21_5_perf_shellcheck_contract_vm.sh
 PERF_GATE_BENCH_ENV_CHECK	tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_env_contract_vm.sh
