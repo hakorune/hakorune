@@ -266,7 +266,7 @@ rg -Uq '\.value_source_at\(needle\.site\(\), [&][|]site[|] \{[^}]+\},\s*Default:
 rg -q 'TextParameter' "$CORE_METHOD_TARGET"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$SOURCE_ISSUER"
 rg -q '\(CoreMethodOp::StringIndexOf, 1\) => &\[ResolvedLoopPlacementV1::Body\]' "$CONTRACT_ISSUER"
-rg -q 'CoreMethodOp::StringIndexOf \| CoreMethodOp::MapHas => &\[Parameter::TextParameter\]' "$CONTRACT_ISSUER"
+rg -Uq '\(CoreMethodOp::StringIndexOf \| CoreMethodOp::StringLastIndexOf \| CoreMethodOp::StringContains \| CoreMethodOp::MapHas, _\) =>\s*&\[Parameter::TextParameter\]' "$CONTRACT_ISSUER"
 rg -q 'literal_receiver_index_of_arms_body_with_text_parameter' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'substring_contract_supplies_index_of_needle_text' "$CORE_METHOD_PACKAGE_TESTS"
 rg -q 'find_alias_follows_the_same_text_evidence_gate' "$CORE_METHOD_PACKAGE_TESTS"
