@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EXE-first smoke: proof-only / compat gate that builds the selfhost parser EXE and runs a tiny program end-to-end.
+# EXE-first smoke: build the selfhost parser EXE and verify its Program(JSON) artifact.
 set -euo pipefail
 
 if [[ "${NYASH_CLI_VERBOSE:-0}" == "1" ]]; then set -x; fi
@@ -17,7 +17,7 @@ echo 'return 1+2*3' > dist/nyash_compiler/tmp/sample_exe_smoke.hako
 echo "[3/4] Running parser EXE → JSON ..."
 (cd dist/nyash_compiler && timeout -s KILL 60s ./nyash_compiler tmp/sample_exe_smoke.hako > sample.json)
 
-echo "[3.5/4] Validating JSON schema ..."
+echo "[4/4] Validating JSON schema ..."
 python3 tools/validate_mir_json.py dist/nyash_compiler/sample.json
 
 if ! head -n1 dist/nyash_compiler/sample.json | grep -q '"kind":"Program"'; then
@@ -25,18 +25,4 @@ if ! head -n1 dist/nyash_compiler/sample.json | grep -q '"kind":"Program"'; then
   exit 2
 fi
 
-echo "[4/4] Executing via bridge (pipe) to verify semantics (compat bridge) ..."
-# Keep core minimal and deterministic
-export NYASH_DISABLE_PLUGINS=1
-BIN=${NYASH_BIN:-./target/release/hakorune}
-set +e
-timeout -s KILL 60s bash -c "cat dist/nyash_compiler/sample.json | ${BIN} --ny-parser-pipe --backend vm >/dev/null"
-RC=$?
-set -e
-if [[ "$RC" -ne 7 ]]; then
-  echo "error: expected exit code 7, got $RC" >&2
-  exit 3
-fi
-
-echo "✅ EXE-first smoke passed (parser EXE + bridge run)"
-exit 0
+echo "EXE-first parser artifact check passed"

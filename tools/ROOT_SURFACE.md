@@ -55,7 +55,6 @@ cards are added, so decisions should follow owner/gate/capsule evidence.
 | `tools/crate_exe_smoke.sh` | protected/current-smoke | crate/ny-llvmc EXE proof | keep | keep while EXE route is current |
 | `tools/dev_env.sh` | manual-tool | developer profile source helper | keep | document owner if expanded |
 | `tools/dev_selfhost_loop.sh` | manual-tool | selfhost iteration helper | hold | archive only after selfhost loop owner retires it |
-| `tools/exe_first_runner_smoke.sh` | protected/current-smoke | EXE-first runner smoke | keep | keep with EXE-first proof lane |
 | `tools/exe_first_smoke.sh` | protected/current-smoke | EXE-first parser bundle smoke | keep | keep with EXE-first proof lane |
 | `tools/mir_tools.sh` | protected/current-smoke | MIR diagnostics and inventory entrypoint | keep | keep with MIR tools |
 | `tools/hakorune_emit_mir.sh` | compat-capsule | internal Hako-first MIR emit helper; direct callers are guarded by `tools/checks/hakorune_emit_mir_direct_caller_guard.sh` | keep | keep while route preset wrappers and selfhost runtime handoff call it |
@@ -65,13 +64,11 @@ cards are added, so decisions should follow owner/gate/capsule evidence.
 | `tools/ny_mir_builder.sh` | protected/build | MIR JSON to obj/exe wrapper | keep | keep as ny-llvmc route facade |
 | `tools/ny_parser_bridge_smoke.sh` | protected/current-smoke | current parser bridge smoke | keep | keep current |
 | `tools/ny_parser_mvp.py` | compat-capsule | Python MVP parser used by bridge smokes | keep | keep while Stage-2 bridge smokes use it |
-| `tools/ny_roundtrip_smoke.sh` | protected/current-smoke | current Ny roundtrip smoke | keep | keep current |
 | `tools/ny_stage2_shortcircuit_smoke.sh` | protected/current-smoke | current Stage-2 parser smoke | keep | keep current |
 | `tools/opbox-quick.sh` | manual-smoke | documented OperatorBox quick smoke shortcut | keep | keep while README and operator-box guide advertise it |
 | `tools/run_llvm_harness.sh` | compat-capsule | explicit LLVM harness compat/probe lane | keep | keep with LLVM harness owner |
 | `tools/selfhost_exe_stageb.sh` | compat-capsule | Program(JSON)->MIR bridge capsule plus direct probe | keep | keep with selfhost README bridge capsule owner |
 | `tools/selfhost_identity_check.sh` | protected/current-smoke | bootstrap route SSOT G1 identity contract | keep | keep as Stage1/Stage2 identity gate |
-| `tools/selfhost_stage2_bridge_smoke.sh` | protected/current-smoke | Stage-2 bridge smoke | keep | keep while bridge proof is current |
 | `tools/smoke_plugins.sh` | protected/current-smoke | plugin smoke wrapper | keep | keep or route into smoke v2 index |
 | `tools/snapshot_mir.sh` | protected/ci | called by `tools/compare_mir.sh` | keep | keep with golden MIR chain |
 | `tools/using_e2e_smoke.sh` | protected/current-smoke | using E2E smoke | keep | keep while using gate is current |

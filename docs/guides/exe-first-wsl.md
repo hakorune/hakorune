@@ -37,7 +37,7 @@ MIR Builder (optional, EXE)
 
 Runner with EXE‑First Parser
 - `NYASH_USE_NY_COMPILER=1 NYASH_USE_NY_COMPILER_EXE=1 ./target/release/hakorune --backend vm tmp/sample.hako`（compat/proof keep）
-- Smoke: `./tools/exe_first_runner_smoke.sh`
+- Smoke: `bash tools/exe_first_smoke.sh`
 
 Troubleshooting
 - `llvm-config-18: not found`

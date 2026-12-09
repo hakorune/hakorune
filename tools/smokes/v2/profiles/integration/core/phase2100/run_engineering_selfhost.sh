@@ -12,7 +12,6 @@ if [[ "${SMOKES_ENABLE_SELFHOST:-0}" == "1" ]]; then
   if command -v llvm-config-18 >/dev/null 2>&1; then
     echo "[phase2100/selfhost] EXE-first selfhost smokes (opt-in)..."
     timeout 300 bash "$ROOT/tools/exe_first_smoke.sh"
-    timeout 300 bash "$ROOT/tools/exe_first_runner_smoke.sh"
   else
     echo "[phase2100/selfhost] SKIP EXE-first selfhost (LLVM18 not available)" >&2
   fi

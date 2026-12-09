@@ -9,7 +9,7 @@ Quickstart
 - Core smokes (plugins disabled):
   - `NYASH_CLI_VERBOSE=1 ./tools/jit_smoke.sh`
 - Roundtrip (parser pipe + json):
-  - `./tools/ny_roundtrip_smoke.sh`
+  - Parser-bridge program expectations live in `apps/tests/corpus/manifest.json`.
 - Plugins smoke (optional gate):
   - `NYASH_SKIP_TOML_ENV=1 ./tools/smoke_plugins.sh`
 - Using/Resolver E2E sample (optional):

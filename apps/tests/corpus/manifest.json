@@ -57332,6 +57332,102 @@
       "expected": {
         "expect_nonzero": true
       }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-arithmetic.hako",
+      "sha256": "3eb53a067662a566084c9e16a16496bde02d86d64b06545fe7c2bb17c6d4afb6",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 7
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-unary.hako",
+      "sha256": "4551444e94c88e494ac0e2526e9e589fd3ab9f94d75b7d01c45a88132d3a45df",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-logical-and.hako",
+      "sha256": "0ee6276892b913bd70ddbe8230e610c5a2b8d49e8b7f34c61ee7f2b1dd728b31",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 1
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-array-push-size.hako",
+      "sha256": "0e2bfb93cf063aac627bb768725fa575e1c51f4357e5a11f04502e803113462c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 2
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-string-length.hako",
+      "sha256": "0b358ffea41a6958b971dd2e60011f004de55fb224613165a5200c45e1f16d96",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 3
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-assignment.hako",
+      "sha256": "74bdec0729e2f0dd0cee02554b8c35cf1ed7bc0ba3321a30995bdba7870119fb",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 3
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-array-literal.hako",
+      "sha256": "548f0a682a9d21536d6c3d4d19efa243c750732d0af463123443b21dfb7599e3",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 3
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-map-literal.hako",
+      "sha256": "006bcde93d3a723a694e657807d7921179b54a3e15604cb3d1523cb7dcd1af14",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 2
+      }
     }
   ]
 }
