@@ -258,7 +258,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-baseline-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "blocked=1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-baseline-inventory-proof/main.hako",
@@ -267,7 +285,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-baseline-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "baseline=1,0,1,1,1,1,1,1,1,3",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-benchmark-execution-preflight-diagnostics-proof/main.hako",
@@ -276,7 +311,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-benchmark-execution-preflight-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0",
+          "owner=12,1,11,1,1,1,1,1,1,1,1,1,1,1,11",
+          "blocked=1,1,1,1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9,10,11",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-benchmark-execution-preflight-inventory-proof/main.hako",
@@ -285,7 +338,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-benchmark-execution-preflight-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "preflight=1,0,1,1,1,1,1,1,1,1,1,1,1,1",
+          "owner=11,1,10,1,1,1,1,1,1,1,1,1,1,10",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9,10",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-execution-diagnostics-proof/main.hako",
@@ -294,7 +364,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-execution-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,3,0",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "blocked=1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-execution-inventory-proof/main.hako",
@@ -303,7 +391,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-execution-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "inventory=1,0,1,1,1,1,1,1,1,1,1,3,0",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-explicit-runner-evidence-diagnostics-proof/main.hako",
@@ -312,7 +417,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-explicit-runner-evidence-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "blocked=1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-explicit-runner-execution-pilot-proof/main.hako",
@@ -321,7 +444,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-explicit-runner-execution-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "execution=1,0,1,1,1,1,1,1,0,1,64,64,33254,4096",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-explicit-runner-planning-pilot-proof/main.hako",
@@ -330,7 +470,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-explicit-runner-planning-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "explicitrunner=1,0,1,1,1,0,1,1,1,1,1",
+          "contract=1,1,1,64,64,33254,4096,4096,0,1",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-first-conclusion-pilot-proof/main.hako",
@@ -339,7 +497,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-first-conclusion-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "pilot=1,0,1,1,1,0,1,0,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-first-conclusion-preflight-proof/main.hako",
@@ -348,7 +525,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-first-conclusion-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "preflight=1,0,1,1,1,0,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=6,1,5,1,1,1,1,1,8",
+          "blocked=0,0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-ledger-diagnostics-proof/main.hako",
@@ -357,7 +553,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-ledger-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,1,1",
+          "metrics=3,64,64,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-ledger-proof/main.hako",
@@ -366,7 +581,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-ledger-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "ledger=1,0,1,1,1,1,1,1",
+          "hako=3,1,2,72,2,7,3",
+          "c=64,64,33254,4096,1,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof/main.hako",
@@ -375,7 +609,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "comparisonready=1,0,1,1,1,1,1,1,1,1",
+          "contract=1,1,1,64,64,33254,4096,4096,0,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof/main.hako",
@@ -384,7 +637,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowonextensionfollowonextension=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof/main.hako",
@@ -393,7 +665,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowonextensionfollowon=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof/main.hako",
@@ -402,7 +693,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowonextensionfollowonextension=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof/main.hako",
@@ -411,7 +721,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowonextensionfollowon=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof/main.hako",
@@ -420,7 +749,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowonextension=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof/main.hako",
@@ -429,7 +777,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextensionfollowon=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-pilot-proof/main.hako",
@@ -438,7 +805,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepfollowonextension=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-pilot-proof/main.hako",
@@ -447,7 +833,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "deepextfollowon=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-pilot-proof/main.hako",
@@ -456,7 +861,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "followonextension=1,0,1,1,1,0,1,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-pilot-proof/main.hako",
@@ -465,7 +889,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "followon=1,0,1,1,1,0,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-pilot-proof/main.hako",
@@ -474,7 +917,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "extension=1,0,1,1,1,0,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-follow-on-pilot-proof/main.hako",
@@ -483,7 +945,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-follow-on-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "followon=1,0,1,1,1,0,1,1,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-only-conclusion-pilot-proof/main.hako",
@@ -492,7 +973,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-only-conclusion-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "presentation=1,0,1,1,1,1,0,1,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "blocked=0,0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-presentation-only-extension-pilot-proof/main.hako",
@@ -501,7 +1001,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-presentation-only-extension-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "presentationext=1,0,1,1,1,1,0,1,1,1,1,1",
+          "contract=1,1,1,64,64,33254,4096,4096,0,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=5,1,4,1,1,1,1,4",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-reporting-diagnostics-proof/main.hako",
@@ -510,7 +1029,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-reporting-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=3,1,2,1,1,2",
+          "blocked=0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-reporting-inventory-proof/main.hako",
@@ -519,7 +1057,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-reporting-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "report=1,0,1,1,1,0,1,1",
+          "metrics=3,72,64,33254,4096,61,33182",
+          "owner=3,1,2,1,1,2",
+          "blocked=0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-summary-diagnostics-proof/main.hako",
@@ -528,7 +1085,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-summary-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,1,1",
+          "metrics=3,64,64,4096,61,33182",
+          "owner=3,1,2,1,1,2",
+          "blocked=0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-c-mimalloc-result-summary-inventory-proof/main.hako",
@@ -537,7 +1113,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-c-mimalloc-result-summary-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "summary=1,0,1,1,1,1,1,1",
+          "metrics=3,64,64,4096,61,33182",
+          "owner=4,1,3,1,1,1,3",
+          "blocked=0,0,0",
+          "closed=0,0,0,0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-controlled-benchmark-execution-diagnostics-proof/main.hako",
@@ -546,7 +1141,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-controlled-benchmark-execution-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0,1",
+          "owner=13,1,12,1,1,1,1,1,1,1,1,1,1,1,1,12",
+          "blocked=1,1,1,1,1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9,10,11,12",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-controlled-benchmark-execution-inventory-proof/main.hako",
@@ -555,7 +1168,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-controlled-benchmark-execution-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "controlled=1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "owner=12,1,11,1,1,1,1,1,1,1,1,1,1,1,11",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9,10,11",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-measurement-plan-diagnostics-proof/main.hako",
@@ -564,7 +1194,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-measurement-plan-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "blocked=1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-measurement-plan-inventory-proof/main.hako",
@@ -573,7 +1221,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-measurement-plan-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "plan=1,0,1,1,1,1,1,1,1,5,1",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-representative-benchmark-execution-diagnostics-proof/main.hako",
@@ -582,7 +1247,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-representative-benchmark-execution-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,1,1,0",
+          "metrics=3,1,2,72,2,7,3",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "blocked=1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-representative-benchmark-execution-pilot-proof/main.hako",
@@ -591,7 +1275,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-representative-benchmark-execution-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "exec=1,0,1,1,1,1,1,1,1",
+          "metrics=3,1,2,72,2,7,3",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-workload-matrix-diagnostics-proof/main.hako",
@@ -600,7 +1302,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-workload-matrix-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "blocked=1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-allocator-comparison-workload-matrix-inventory-proof/main.hako",
@@ -609,7 +1329,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-allocator-comparison-workload-matrix-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "matrix=1,0,1,1,1,1,1,1,1,1,6",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "closed=0,0,0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-atomic-bitmap-pilot-proof/main.hako",
@@ -618,7 +1355,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-atomic-bitmap-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "bitmap=1,0,1,1,1,99019005066,1,99019005055,99019005044,99019005033,99019005022",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=1,2,3,4,5,6",
+          "closed=0,0,0,1,1,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-bounded-decommit-policy-proof/main.hako",
@@ -681,7 +1437,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-host-replacement-blocked-state-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,1,1,0",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "blocked=1,1,1,1,1,1,1,1",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-host-replacement-explicit-preflight-inventory-proof/main.hako",
@@ -690,7 +1464,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-host-replacement-explicit-preflight-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "hostpreflight=1,0,1,1,0",
+          "realcall=1,1,1,1,1",
+          "inputs=1,1,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=0,0,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-lifecycle-stats-observer-surface-proof/main.hako",
@@ -897,7 +1690,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-osvm-page-source-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "page=1,0,1,1,1,99019005077,1,99019005066,99019005055,99019005044",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=1,2,3,4,5,6",
+          "closed=0,0,0,1,1,1,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-page-lifecycle-invariant-proof/main.hako",
@@ -978,7 +1790,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-activation-dry-run-unsupported-behavior-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "dryrun=1,0,1,1",
+          "bundle=1,1,0,99019005301,1,1",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "inactive=1,1,1,1,1,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-activation-input-bundle-inventory-proof/main.hako",
@@ -987,7 +1817,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-activation-input-bundle-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "bundle=1,0,1,1,99019005301,1,1",
+          "outcome=1,1,0,99019005201,1,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "inactive=1,1,1,1,1,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-activation-modeled-open-pilot-proof/main.hako",
@@ -996,7 +1844,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-activation-modeled-open-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "opened=1,0,1,1,1,0",
+          "dryrun=1,1,0,99019005301,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=1,1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-activation-unsupported-outcome-ledger-proof/main.hako",
@@ -1005,7 +1871,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-activation-unsupported-outcome-ledger-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "outcome=1,0,1,1",
+          "selection=1,1,0,99019005201,1,1,1",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "inactive=1,1,1,1,0,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-boundary-diagnostic-vocabulary-proof/main.hako",
@@ -1014,7 +1898,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-boundary-diagnostic-vocabulary-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "vocab=1,0,1,8,99019005099",
+          "codes=0,1,2,3,4,5,6,7",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "inactive=1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-capability-gate-inventory-proof/main.hako",
@@ -1023,7 +1925,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-capability-gate-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "gate=1,0,1,1,1,1,1",
+          "modeled=1,1,1,1,0",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "closed=1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-dry-run-unsupported-behavior-proof/main.hako",
@@ -1032,7 +1952,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-dry-run-unsupported-behavior-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "dryrun=1,0,1,1,1,1,1",
+          "gate=1,1,0,1,1",
+          "owner=4,1,3,1,1,1,3",
+          "closed=1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-execution-capability-preflight-proof/main.hako",
@@ -1041,7 +1979,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-execution-capability-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "preflight=1,0,1,1,1,1",
+          "modeled=1,1,1,1,0,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-external-api-adapter-inventory-proof/main.hako",
@@ -1050,7 +2006,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-external-api-adapter-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "adapter=1,0,1,1,1,1,0",
+          "stub=1,1,0,1,1,0",
+          "owner=10,1,9,1,1,1,1,1,1,1,1,1,9",
+          "closed=1,1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-external-api-adapter-preflight-proof/main.hako",
@@ -1059,7 +2033,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-external-api-adapter-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "preflight=1,0,1,1,1,1,1,0",
+          "inventory=1,1,0",
+          "owner=10,1,9,1,1,1,1,1,1,1,1,1,9",
+          "closed=1,1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-external-api-call-stub-execution-pilot-proof/main.hako",
@@ -1068,7 +2060,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-external-api-call-stub-execution-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "stub=1,0,1,1,1,0,0",
+          "preflight=1,1,0,1,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=1,1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-modeled-open-pilot-proof/main.hako",
@@ -1077,7 +2087,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-modeled-open-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "opened=1,0,1,1,1,0",
+          "dryrun=1,1,0,1,1,1,1",
+          "owner=10,1,9,1,1,1,1,1,1,1,1,1,9",
+          "closed=1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-noop-execution-seam-pilot-proof/main.hako",
@@ -1086,7 +2114,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-noop-execution-seam-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "noop=1,0,1,1,1,0",
+          "preflight=1,1,0,1,1,1,1",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "closed=1,1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-real-api-execution-preflight-proof/main.hako",
@@ -1095,7 +2141,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-real-api-execution-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "realapi=1,0,1,1,1,1,0",
+          "noop=1,1,0,1,1,1",
+          "owner=10,1,9,1,1,1,1,1,1,1,1,1,9",
+          "closed=1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8,9",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-call-real-api-stub-execution-pilot-proof/main.hako",
@@ -1104,7 +2168,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-call-real-api-stub-execution-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "stub=1,0,1,1,1,1,0,0",
+          "preflight=1,1,0,1,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=1,1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-inactive-boundary-inventory-proof/main.hako",
@@ -1113,7 +2195,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-inactive-boundary-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "provider=1,0,1,99019005099,1,0,1,1,1,1",
+          "worker=1,1,0,7,99019005077,99019005066,99019005055,99019005044",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "closed=0,0,0,1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-readiness-preflight-proof/main.hako",
@@ -1122,7 +2222,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-readiness-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "ready=1,0,1,99019005101,1",
+          "vocab=1,1,0,8",
+          "owner=8,1,7,1,1,1,1,1,1,1,7",
+          "inactive=1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-provider-selection-inventory-proof/main.hako",
@@ -1131,7 +2249,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-provider-selection-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "selection=1,0,1,99019005111,1,1,1",
+          "ready=1,1,0,99019005101,1",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "inactive=1,1,1,1,1,0,0,0,0,0",
+          "rejected=1,2,3,4,5,6",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-purge-candidate-policy-inventory-proof/main.hako",
@@ -1203,7 +2339,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-real-external-provider-api-adapter-execution-preflight-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "preflight=1,0,1,1,0",
+          "stub=1,1,0,1,1",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,8",
+          "closed=1,1,1,1,1,1,1,1,0,0,0,0",
+          "rejected=1,2,3,4,5,6,7,8",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-real-external-provider-api-call-first-pattern-pilot-proof/main.hako",
@@ -1536,7 +2690,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-handle-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "handle=1,0,1,1,1,99019005033,1,99019005022,1",
+          "owner=6,1,5,1,1,1,1,1,5",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3,0,4,0,5",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-apply-diagnostics-proof/main.hako",
@@ -1545,7 +2718,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-apply-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,5,6,1,5,1,5,110,11,1",
+          "seen=1,1,1,1,1",
+          "apply=91011005005,0,0,0,0",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-apply-proof/main.hako",
@@ -1554,7 +2747,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-apply-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "apply=1,0,1,100,10,3,70010005005,1,90010005005,91010005005,92010005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-diagnostics-proof/main.hako",
@@ -1563,7 +2773,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,5,6,1,5,1,5,130,13,1",
+          "seen=1,1,1,1,1",
+          "ledger=92013005005,0,4096,4096,8192",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-proof/main.hako",
@@ -1572,7 +2802,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "ledger=1,0,1,120,12,3,70012005005,1,90012005005,91012005005,92012005005,93012005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,93012005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-diagnostics-proof/main.hako",
@@ -1581,7 +2828,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,6,1,5,194,19,97019005005",
+          "seen=1,1,1,1,1",
+          "recycle=93019005005,94019005005,95019005005,96019005005,97019005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-proof/main.hako",
@@ -1590,7 +2857,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "recycle=1,0,1,190,19,3,70019005005,1,90019005005,91019005005,92019005005,93019005005,94019005005,95019005005,96019005005,97019005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,97019005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-second-release-diagnostic-proof/main.hako",
@@ -1599,7 +2883,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-applied-recycle-second-release-diagnostic-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,4,1,1,1,0,190,19,97019005005",
+          "recycle=1,0,1,96019005005,97019005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=3,1,2,1,1,0,2",
+          "empty=0,1,0",
+          "missing=0,2,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-apply-diagnostics-proof/main.hako",
@@ -1608,7 +2912,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-apply-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,6,1,5,184,18,96018005005",
+          "seen=1,1,1,1,1",
+          "apply=93018005005,94018005005,95018005005,96018005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-apply-proof/main.hako",
@@ -1617,7 +2941,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-apply-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "apply=1,0,1,170,17,3,70017005005,1,90017005005,91017005005,92017005005,93017005005,94017005005,95017005005,96017005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,96017005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-candidate-diagnostics-proof/main.hako",
@@ -1626,7 +2967,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-candidate-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,6,1,5,150,15,94015005005",
+          "seen=1,1,1,1,1",
+          "candidate=93015005005,94015005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-candidate-proof/main.hako",
@@ -1644,7 +3005,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-intent-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,6,1,5,164,16,95016005005",
+          "seen=1,1,1,1,1",
+          "intent=93016005005,94016005005,95016005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-intent-proof/main.hako",
@@ -1653,7 +3034,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-intent-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "intent=1,0,1,140,14,3,70014005005,1,90014005005,91014005005,92014005005,93014005005,94014005005,95014005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,95014005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-applied-state-summary-diagnostics-proof/main.hako",
@@ -1662,7 +3060,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-applied-state-summary-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "summary-counts=1,1,0,0,0,0,0",
+          "owner=5,1,4,1,1,1,1,4",
+          "rejected=0,1,0,2,1,3,2,0,4",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-applied-state-summary-proof/main.hako",
@@ -1671,7 +3088,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-applied-state-summary-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "summary=1,0,1,190,19,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejects=1,2,3,4",
+          "owner=5,1,4,1,1,1,1,4,99019005009",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-continuation-application-bridge-diagnostics-proof/main.hako",
@@ -1680,7 +3115,29 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-continuation-application-bridge-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,1,1,0,190,19,99019005005",
+          "application=1,0,1,98019005005,99019005005,4096,4096,8192",
+          "present=1,1,1,1",
+          "owner=7,1,6,1,1,3,1,3",
+          "rejected=1,3,3,1,3,4,1,3,5",
+          "empty=0,1,0",
+          "missing=0,2,0",
+          "unknown=0,4,99019005006",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-continuation-application-bridge-proof/main.hako",
@@ -1689,7 +3146,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-continuation-application-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "application=1,0,1,190,19,3,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,99019005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-intent-marker-diagnostics-proof/main.hako",
@@ -1698,7 +3173,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-intent-marker-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=0,1,0,2,0,3,4",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-intent-marker-proof/main.hako",
@@ -1707,7 +3201,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-intent-marker-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "intent=1,0,1,1,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=5,1,4,1,1,1,1,1,4",
+          "rejected=1,2,3,4,8",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-readiness-matrix-diagnostics-proof/main.hako",
@@ -1716,7 +3229,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-readiness-matrix-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,97019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=0,1,0,2,1,3,8",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-readiness-matrix-proof/main.hako",
@@ -1725,7 +3256,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-readiness-matrix-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "matrix=1,0,1,1,1,0",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=9,1,8,1,1,1,1,1,1,1,1,15",
+          "blocked=1,1,1,1",
+          "rejected=1,2,3,4,5,8,9,15",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-gate-diagnostics-proof/main.hako",
@@ -1734,7 +3285,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-gate-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,1,3",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-gate-proof/main.hako",
@@ -1743,7 +3313,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-gate-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "gate=1,0,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=1,2,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-requirement-matrix-diagnostics-proof/main.hako",
@@ -1752,7 +3341,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-requirement-matrix-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,0,11",
+          "requirements=1,1,1,1,1,1,1,1,1,1,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-requirement-matrix-proof/main.hako",
@@ -1761,7 +3370,28 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-support-requirement-matrix-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "matrix=1,0,1,0,11",
+          "gate=1,1,0,1",
+          "requirements=1,1,1,1,1,1,1,1,1,1,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=1,2,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-unsupported-outcome-ledger-diagnostics-proof/main.hako",
@@ -1770,7 +3400,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-unsupported-outcome-ledger-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,3",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-unsupported-outcome-ledger-proof/main.hako",
@@ -1779,7 +3428,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-execution-unsupported-outcome-ledger-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "outcome=1,0,1,1,0,1",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "owner=4,1,3,1,1,1,1,3",
+          "rejected=1,2,4,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-continuation-bridge-diagnostics-proof/main.hako",
@@ -1788,7 +3456,28 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-continuation-bridge-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,1,1,0,190,19,98019005005",
+          "bridge=1,0,1,97019005005,98019005005,4096,4096,8192",
+          "present=1,1,1",
+          "owner=5,1,4,1,1,2,0,3",
+          "rejected=1,3,4,1,3,5",
+          "empty=0,1,0",
+          "missing=0,2,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-continuation-bridge-proof/main.hako",
@@ -1797,7 +3486,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-continuation-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "bridge=1,0,1,190,19,3,97019005005,98019005005",
+          "bytes=4096,4096,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,98019005005",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-generation-prerequisite-diagnostics-proof/main.hako",
@@ -1806,7 +3513,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-generation-prerequisite-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,1,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-generation-prerequisite-proof/main.hako",
@@ -1815,7 +3541,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-lifecycle-generation-prerequisite-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "prereq=1,0,1,1,0,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-derived-lookup-prerequisite-diagnostics-proof/main.hako",
@@ -1824,7 +3569,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-derived-lookup-prerequisite-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,1,0",
+          "residence=1,1,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-derived-lookup-prerequisite-proof/main.hako",
@@ -1833,7 +3598,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-derived-lookup-prerequisite-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "prereq=1,0,1,1,0,0",
+          "residence=1,1,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-residence-prerequisite-diagnostics-proof/main.hako",
@@ -1842,7 +3627,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-residence-prerequisite-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,0,1,0,1,1,0",
+          "lifecycle=1,1,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-residence-prerequisite-proof/main.hako",
@@ -1851,7 +3656,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-pointer-residence-prerequisite-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "prereq=1,0,1,1,0,0",
+          "lifecycle=1,1,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-remaining-execution-prerequisite-ledger-proof/main.hako",
@@ -1860,7 +3685,28 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-remaining-execution-prerequisite-ledger-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "ledger=1,0,1,8,0,8",
+          "requirements=1,1,1,1,1,1,1,1",
+          "supported=0,0,0,0,0,0,0,0",
+          "owner=4,1,3,1,1,1,3",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-plan-diagnostics-proof/main.hako",
@@ -1869,7 +3715,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-plan-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,5,6,1,5,1,5,90,9,1",
+          "seen=1,1,1,1,1",
+          "plan=0,0,0,0,12288",
+          "present=1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-allocation-plan-proof/main.hako",
@@ -1878,7 +3744,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-allocation-plan-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "plan=1,0,1,80,8,3,70008005005,1,90008005005,91008005005,4096,4096,12288,8192",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-arena-slot-diagnostics-proof/main.hako",
@@ -1887,7 +3770,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-arena-slot-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,7,8,1,7,1,7,70,7,1",
+          "seen=1,1,1,1,1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-arena-slot-proof/main.hako",
@@ -1896,7 +3797,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-arena-slot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "slot=1,0,1,70,7,3,70007004002,70007004002,70007004005,2,2048,4096,8192,16",
+          "geometry=16,8,4,16,4096,1",
+          "rejects=1,2,3,4,5,6,7",
+          "counts=8,1,7,1,1,1,1,1,1,1,7,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-no-escape-address-residence-diagnostics-proof/main.hako",
@@ -1905,7 +3824,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-no-escape-address-residence-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,14,14,1,13,9,14,70,7,1",
+          "seen=1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-no-escape-address-residence-proof/main.hako",
@@ -1914,7 +3851,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-no-escape-address-residence-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "residence=1,0,1,70,7,3,70007004002,70007004002,1",
+          "rejects=1,2,4,5,6,7,8,9,10,11,12,13,14",
+          "counts=14,1,13,1,1,1,1,9,14,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-residence-arena-binding-diagnostics-proof/main.hako",
@@ -1923,7 +3877,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-residence-arena-binding-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,9,10,1,9,1,9,70,7,1",
+          "seen=1,1,1,1,1,1,1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-residence-arena-binding-proof/main.hako",
@@ -1932,7 +3904,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-residence-arena-binding-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "binding=1,0,1,70,7,3,70007004002,70007004002,16,8,4,16,4096,1",
+          "rejects=1,2,3,4,5,6,7,8,9",
+          "counts=10,1,9,1,1,1,1,1,1,1,1,1,9,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-source-accounting-diagnostics-proof/main.hako",
@@ -1941,7 +3930,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-source-accounting-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,5,6,1,5,1,5,70,7,1",
+          "seen=1,1,1,1,1",
+          "account=0,16384,4096,0,0,0",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-source-accounting-proof/main.hako",
@@ -1950,7 +3958,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-source-accounting-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "account=1,0,1,70,7,3,70007004005,1,90007004005,16384,4096,12288,4096,8192,4096",
+          "rejects=1,2,3,4,5",
+          "counts=6,1,5,1,1,1,1,1,5,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-source-bridge-diagnostics-proof/main.hako",
@@ -1959,7 +3984,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-source-bridge-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,6,7,1,6,1,6,70,7,1",
+          "seen=1,1,1,1,1,1",
+          "source=70007004005,1,0,16384,4096,16",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-modeled-source-bridge-proof/main.hako",
@@ -1968,7 +4012,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-modeled-source-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "source=1,0,1,70,7,3,70007004005,1,90007004005,16384,4096,16",
+          "slot=2,2048,4096,8192,16,1",
+          "rejects=1,2,3,4,5,6",
+          "counts=7,1,6,1,1,1,1,1,1,6,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-no-escape-address-capability-diagnostics-proof/main.hako",
@@ -1977,7 +4039,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-no-escape-address-capability-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,15,16,1,15,3,9,15,70,7,1",
+          "seen=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-no-escape-address-capability-proof/main.hako",
@@ -1986,7 +4066,24 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-no-escape-address-capability-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "capability=1,0,70,7,3,70007004002,1,0",
+          "rejects=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+          "counts=16,1,15,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-no-escape-pointer-residence-pilot-proof/main.hako",
@@ -1995,7 +4092,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-no-escape-pointer-residence-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "residence=1,0,1,1,1,99019005022,1,190,1,1",
+          "owner=5,1,4,1,1,1,1,0,4",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=0,1,0,2,0,3,0,4",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-pointer-derived-lookup-execution-pilot-proof/main.hako",
@@ -2004,7 +4120,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-pointer-derived-lookup-execution-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "lookup=1,0,1,1,1,99019005044,1,99019005033,99019005022",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=1,2,3,4,5,6",
+          "closed=0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-readiness-diagnostics-proof/main.hako",
@@ -2013,7 +4148,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-readiness-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,1",
+          "diag=1,8,9,1,8,6,1",
+          "rejects=1,1,1,1,1,1,1,1",
+          "last=8,70,7,0,8",
+          "observer=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-readiness-inventory-proof/main.hako",
@@ -2022,7 +4177,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-readiness-inventory-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,1",
+          "readiness=1,0,70,7,16,8,8,8,4096,1",
+          "rejects=1,2,3,4,5,6,7,8",
+          "counts=9,1,8,1,1,1,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-requirement-matrix-diagnostics-proof/main.hako",
@@ -2031,7 +4204,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-requirement-matrix-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "diag=1,11,12,1,11,8,11,70,7,1",
+          "seen=1,1,1,1,1,1,1,1,1,1,1",
+          "owner=2,1,1,1,1",
+          "empty=0,1,0",
+          "inactive=0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-backing-requirement-matrix-proof/main.hako",
@@ -2040,7 +4231,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-arena-backing-requirement-matrix-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,1",
+          "matrix=1,0,70,7,16,8,8,8,4096,1,0",
+          "rejects=1,2,3,4,5,6,7,8,9,10,11",
+          "flags=1,1,1,1,1,1,1,1",
+          "counts=12,1,11,1,1,1,1,1,1,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-arena-bitmap-inventory-proof/main.hako",
@@ -2121,7 +4331,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "reuse=1,0,4,70007002",
+          "first=1,0,0,-1,70007004,70007002,70,7,4,5,6,1,1",
+          "duplicate=0,4,0",
+          "missing=0,1",
+          "unsupported=0,5",
+          "reads=70007004,4",
+          "counts=4,1,3,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-apply-recycle-continuation-diagnostics-proof/main.hako",
@@ -2130,7 +4360,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-apply-recycle-continuation-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,4,5",
+          "diag=1,0,4,2,2,1,1,1,1,3,1,5,70007004",
+          "rejects=0,1,0,2",
+          "counts=3,1,2,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-apply-recycle-continuation-proof/main.hako",
@@ -2148,7 +4396,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-ledger-diagnostics-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,6",
+          "summary=1,0,6,1,1,5,1,1,1,1,1,5,70007004002",
+          "rejects=0,1,0,2",
+          "counts=3,1,2,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-ledger-proof/main.hako",
@@ -2166,7 +4432,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-keyed-release-shadow-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,70007004002,0",
+          "shadow=1,0,0,70007004,2,70007004002,1,0",
+          "rejects=0,1,0,2,0,3,0,4,0,5",
+          "counts=6,1,5,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-observer-diagnostic-proof/main.hako",
@@ -2175,7 +4459,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-observer-diagnostic-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,2,3",
+          "observer=1,0,70007004,2,2,3,1,1,0",
+          "rejects=0,1,0,2",
+          "counts=3,1,2,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-pilot-proof/main.hako",
@@ -2184,7 +4486,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,1,0",
+          "lifecycle=1,0,0,70007004,1,70007004001",
+          "second=1,0,1,70007004,2,70007004002",
+          "duplicate=0,2,1,70007004002",
+          "rejects=0,1,0,3",
+          "counts=5,2,3,1,1,1,2",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-release-key-precondition-proof/main.hako",
@@ -2193,7 +4515,25 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-lifecycle-token-release-key-precondition-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "base=70007004,2,3",
+          "ready=1,0,70007004,2,1,1,1,0",
+          "blocked=0,1,0,2,0,3,0,4",
+          "counts=5,1,4,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-release-applied-recycle-bridge-proof/main.hako",
@@ -2202,7 +4542,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-release-applied-recycle-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "first=1,0,0,70007004,1",
+          "apply=1,0,0,70007004,0",
+          "recycle=1,0,1,70007004,1",
+          "live_duplicate=0,4,1",
+          "reads=-1,70007004,4",
+          "counts=3,2,1,1,2,1,1,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-release-applied-recycle-second-release-diagnostic-proof/main.hako",
@@ -2211,7 +4571,28 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-release-applied-recycle-second-release-diagnostic-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "first=1,0,0,70007004,1",
+          "apply=1,0,0,70007004,0",
+          "recycle=1,0,1,70007004,1",
+          "second_release=0,3,0,70007004",
+          "reads=-1,70007004,4",
+          "reuse_counts=2,2,0,2,1,1,1,0",
+          "release_counts=2,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-release-apply-bridge-proof/main.hako",
@@ -2220,7 +4601,27 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-release-apply-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "apply=1,0,0,-1,70007004,70007002,70,7,4,1,0,0",
+          "duplicate=0,3,0",
+          "missing=0,1,-1",
+          "unsupported=0,5",
+          "reads=-1,-1",
+          "counts=4,1,3,1,1,1,1,0",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-local-free-reuse-ledger-release-bridge-proof/main.hako",
@@ -2229,7 +4630,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-local-free-reuse-ledger-release-bridge-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "release=1,0,0,-1,70007004,70007002,70,7,4,1,0",
+          "duplicate=0,3,0",
+          "missing=0,1,-1",
+          "unsupported=0,4",
+          "reads=70007004,4",
+          "counts=4,1,3,1,1,1,1,1",
+          "inactive=0,0,0,0,0,0,0,0,0,0,0"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-lookup-guarded-readiness-composition-proof/main.hako",
@@ -2274,7 +4694,26 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "settings": {
+        "NYASH_FEATURES": "rune"
+      },
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "hako-alloc-segment-map-mutation-pilot-proof",
+          "summary=ok"
+        ],
+        "stdout_line_prefixes": [
+          "mutation=1,0,1,1,1,99019005055,1,99019005044,99019005033,99019005022",
+          "owner=7,1,6,1,1,1,1,1,1,6",
+          "tokens=97019005005,98019005005,99019005005",
+          "bytes=4096,4096,8192",
+          "rejected=1,2,3,4,5,6",
+          "closed=0,0,0,1,0,0,0,0,0",
+          "check=1"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-segment-map-released-span-local-free-candidate-bridge-proof/main.hako",

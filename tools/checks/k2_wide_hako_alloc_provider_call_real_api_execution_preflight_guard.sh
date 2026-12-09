@@ -83,7 +83,7 @@ if rg -n 'provider-call-real-api-execution-preflight-proof|ProviderCallRealApiEx
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -91,22 +91,6 @@ fi
 tmp_dir="$(mktemp -d /tmp/hakorune_mimap392_provider_call_realapi.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 mir_json="$tmp_dir/mimap392.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"
-rg -F -q 'hako-alloc-provider-call-real-api-execution-preflight-proof' "$vm_log"
-rg -F -q 'realapi=1,0,1,1,1,1,0' "$vm_log"
-rg -F -q 'noop=1,1,0,1,1,1' "$vm_log"
-rg -F -q 'owner=10,1,9,1,1,1,1,1,1,1,1,1,9' "$vm_log"
-rg -F -q 'closed=1,1,1,1,1,1,0,0,0,0' "$vm_log"
-rg -F -q 'rejected=1,2,3,4,5,6,7,8,9' "$vm_log"
-rg -F -q 'check=1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 python3 tools/checks/pure_first_route_preflight.py "$mir_json"
