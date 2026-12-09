@@ -36,8 +36,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ ! -x "${RECORDER}" ]]; then
-  echo "[error] recorder not executable: ${RECORDER}" >&2
+if [[ ! -f "${RECORDER}" ]]; then
+  echo "[error] recorder missing: ${RECORDER}" >&2
   exit 2
 fi
 if [[ ! -f "${REPORTER}" ]]; then
