@@ -10,33 +10,33 @@ static box LowerIfThenElseFollowingReturnBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
     // If with Compare(Int,Int)
-    local k_if = JsonFragBox.index_of_from(s, "\"type\":\"If\"", 0)
+    local k_if = s.indexOf("\"type\":\"If\"", 0)
     if k_if < 0 { return null }
-    local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_if)
+    local k_cmp = s.indexOf("\"type\":\"Compare\"", k_if)
     if k_cmp < 0 { return null }
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_cmp); if k_op < 0 { return null }
-    local sym = JsonFragBox.read_string_after(s, k_op + 5); if sym == null { return null }
+    local k_op = s.indexOf("\"op\":", k_cmp); if k_op < 0 { return null }
+    local sym = JsonFragBox.read_string_from(s, k_op + 5); if sym == null { return null }
     local op = PatternUtilBox.map_cmp(sym); if op == null { return null }
     // LHS/RHS ints
     local lhs_val = null
     local rhs_val = null
     local then_val = null
     local else_val = null
-    local klhs = JsonFragBox.index_of_from(s, "\"lhs\":{", k_cmp); if klhs < 0 { return null }
-    local ti1 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", klhs); if ti1 < 0 { return null }
-    { local kv = JsonFragBox.index_of_from(s, "\"value\":", ti1); if kv < 0 { return null }; lhs_val = JsonFragBox.read_int_after(s, kv + 8); if lhs_val == null { return null } }
-    local krhs = JsonFragBox.index_of_from(s, "\"rhs\":{", k_cmp); if krhs < 0 { return null }
-    local ti2 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", krhs); if ti2 < 0 { return null }
-    { local kv2 = JsonFragBox.index_of_from(s, "\"value\":", ti2); if kv2 < 0 { return null }; rhs_val = JsonFragBox.read_int_after(s, kv2 + 8); if rhs_val == null { return null } }
+    local klhs = s.indexOf("\"lhs\":{", k_cmp); if klhs < 0 { return null }
+    local ti1 = s.indexOf("\"type\":\"Int\"", klhs); if ti1 < 0 { return null }
+    { local kv = s.indexOf("\"value\":", ti1); if kv < 0 { return null }; lhs_val = JsonFragBox.read_int_after(s, kv + 8); if lhs_val == null { return null } }
+    local krhs = s.indexOf("\"rhs\":{", k_cmp); if krhs < 0 { return null }
+    local ti2 = s.indexOf("\"type\":\"Int\"", krhs); if ti2 < 0 { return null }
+    { local kv2 = s.indexOf("\"value\":", ti2); if kv2 < 0 { return null }; rhs_val = JsonFragBox.read_int_after(s, kv2 + 8); if rhs_val == null { return null } }
     // then: Return(Int)
-    local kth = JsonFragBox.index_of_from(s, "\"then\":", k_if); if kth < 0 { return null }
-    local rt = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", kth); if rt < 0 { return null }
-    local ti3 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", rt); if ti3 < 0 { return null }
-    { local kv3 = JsonFragBox.index_of_from(s, "\"value\":", ti3); if kv3 < 0 { return null }; then_val = JsonFragBox.read_int_after(s, kv3 + 8); if then_val == null { return null } }
+    local kth = s.indexOf("\"then\":", k_if); if kth < 0 { return null }
+    local rt = s.indexOf("\"type\":\"Return\"", kth); if rt < 0 { return null }
+    local ti3 = s.indexOf("\"type\":\"Int\"", rt); if ti3 < 0 { return null }
+    { local kv3 = s.indexOf("\"value\":", ti3); if kv3 < 0 { return null }; then_val = JsonFragBox.read_int_after(s, kv3 + 8); if then_val == null { return null } }
     // else is omitted → following Return(Int) in Program body
-    local k_after = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", k_if + 1); if k_after < 0 { return null }
-    local ti4 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_after); if ti4 < 0 { return null }
-    { local kv4 = JsonFragBox.index_of_from(s, "\"value\":", ti4); if kv4 < 0 { return null }; else_val = JsonFragBox.read_int_after(s, kv4 + 8); if else_val == null { return null } }
+    local k_after = s.indexOf("\"type\":\"Return\"", k_if + 1); if k_after < 0 { return null }
+    local ti4 = s.indexOf("\"type\":\"Int\"", k_after); if ti4 < 0 { return null }
+    { local kv4 = s.indexOf("\"value\":", ti4); if kv4 < 0 { return null }; else_val = JsonFragBox.read_int_after(s, kv4 + 8); if else_val == null { return null } }
 
     return IfMirEmitBox.emit_compare_ret2(lhs_val, rhs_val, op, then_val, else_val)
   }

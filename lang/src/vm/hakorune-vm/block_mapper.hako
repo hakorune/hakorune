@@ -1,9 +1,8 @@
 // block_mapper.hako — Phase 1 Day 3: MIR Block Map Builder
 // Strategy: 箱化モジュール化 - ブロック解析を分離（FunctionLocatorBox + BlocksLocatorBox 優先、手書きはフォールバック）
 
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
-using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.helpers.result as Result
 using selfhost.vm.hakorune-vm.function_locator as FunctionLocatorBox
 using selfhost.vm.hakorune-vm.blocks_locator as BlocksLocatorBox
@@ -69,12 +68,12 @@ static box BlockMapperBox {
     // 関数オブジェクト検出
     local obj_start = mir_json.indexOf("{")
     if obj_start < 0 { return Result.Err("function object not found") }
-    local obj_end = JsonCursorBox.seek_obj_end(mir_json, obj_start)
+    local obj_end = JsonScanBox.seek_obj_end(mir_json, obj_start)
     if obj_end < 0 { return Result.Err("function object end not found") }
     local func_json = mir_json.substring(obj_start, obj_end + 1)
 
     // blocks 配列位置へ
-    local key_pos = JsonCursorBox.find_key_dual(func_json, "\"blocks\"", "\\\"blocks\\\"", 0)
+    local key_pos = JsonScanBox.find_key_dual(func_json, "\"blocks\"", "\\\"blocks\\\"", 0)
     if key_pos < 0 { return Result.Err("blocks key not found") }
     local i = key_pos + "\"blocks\"".length()
     loop(i < func_json.length()) {
@@ -90,7 +89,7 @@ static box BlockMapperBox {
       return Result.Err("blocks array missing after key")
     }
     local lbr = i
-    local blocks_end = JsonCursorBox.seek_array_end(func_json, lbr)
+    local blocks_end = JsonScanBox.seek_array_end(func_json, lbr)
     if blocks_end < 0 { return Result.Err("blocks array end not found") }
     local blocks_json = func_json.substring(lbr, blocks_end)
 
@@ -108,7 +107,7 @@ static box BlockMapperBox {
 
       // ブロックオブジェクトを抽出
       if ch == "{" {
-        local block_end = JsonCursorBox.seek_obj_end(blocks_json, pos)
+        local block_end = JsonScanBox.seek_obj_end(blocks_json, pos)
         if block_end < 0 {
           return Result.Err("block object end not found")
         }

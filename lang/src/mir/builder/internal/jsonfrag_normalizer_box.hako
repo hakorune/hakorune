@@ -3,7 +3,7 @@
 // Policy: behind dev toggle; starts as pass-through and will be refined in small steps.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.json.utils.json_number_canonical as JsonNumberCanonicalBox
 
@@ -45,9 +45,9 @@ static box JsonFragNormalizerBox {
       loop_guard = loop_guard + 1
       if loop_guard > 4096 { break }
       // seek next object '{'
-      local ob = JsonFragBox.index_of_from(s, me._lb(), i)
+      local ob = s.indexOf(me._lb(), i)
       if ob < 0 { break }
-      local ob_end = JsonCursorBox.seek_obj_end(s, ob)
+      local ob_end = JsonScanBox.seek_obj_end(s, ob)
       if ob_end < 0 { break }
       local obj = s.substring(ob, ob_end + 1)
       local next_i = ob_end + 1
@@ -137,7 +137,7 @@ static box JsonFragNormalizerBox {
     if ch == me._lb() {
       // object form
       local obj_start = p
-      local obj_end = JsonCursorBox.seek_obj_end(s, obj_start)
+      local obj_end = JsonScanBox.seek_obj_end(s, obj_start)
       if obj_end < 0 { return "raw:?" }
       local inner = s.substring(obj_start, obj_end+1)
       // typed numeric
@@ -155,7 +155,7 @@ static box JsonFragNormalizerBox {
         local keyv = me._dq()+"value"+me._dq()+":"
         local kv = inner.indexOf(keyv)
         if kv >= 0 {
-          local vs = me._text_or_empty(JsonFragBox.read_float_after(inner, kv + keyv.length()))
+          local vs = JsonFragBox.read_float_from(inner, kv + keyv.length())
           if vs != "" { return "f64:" + vs }
         }
         return "f64:?"
@@ -167,7 +167,7 @@ static box JsonFragNormalizerBox {
       return "raw:" + inner
     }
     // primitive value (number literal) — try float then int
-    local vs2 = me._text_or_empty(JsonFragBox.read_float_after(s, p))
+    local vs2 = JsonFragBox.read_float_from(s, p)
     if vs2 != "" { return "num:" + vs2 }
     local vi2 = me._text_or_empty(JsonFragBox.read_int_after(s, p))
     if vi2 != "" { return "int:" + vi2 }
@@ -191,7 +191,7 @@ static box JsonFragNormalizerBox {
         loop(p < s.length()) { if s.substring(p,p+1) == " " { p = p + 1 } else { break } }
         // prefer tolerant numeric token reader (supports exponent), fallback to float reader
         local vs = me._text_or_empty(JsonNumberCanonicalBox.read_num_token(s, p))
-        if vs == "" { vs = me._text_or_empty(JsonFragBox.read_float_after(s, p)) }
+        if vs == "" { vs = JsonFragBox.read_float_from(s, p) }
         if vs != "" {
           local canon = JsonNumberCanonicalBox.canonicalize_f64(vs)
           // replace substring from p of length vs.length with canon
@@ -368,7 +368,7 @@ static box JsonFragNormalizerBox {
       // append prefix and the '[' itself
       out = out + src.substring(pos, arr_br + 1)
       // locate end of array and extract
-      local arr_end = JsonCursorBox.seek_array_end(src, arr_br)
+      local arr_end = JsonScanBox.seek_array_end(src, arr_br)
       if arr_end < 0 {
         // malformed array; append rest and break
         out = out + src.substring(arr_br + 1, n)

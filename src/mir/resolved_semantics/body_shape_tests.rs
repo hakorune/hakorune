@@ -269,7 +269,10 @@ fn resolved_shape_issues_declared_instance_method_receiver_source() {
     );
     let product = resolve_shape(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let calls = super::body_shape::issue_resolved_method_call_sources_v1(product.body_shape())
+    let calls = super::body_shape::issue_resolved_method_call_sources_v1(
+        product.body_shape(),
+        product.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+    )
         .expect("declared-instance method source");
     let call = calls.values().next().expect("one method call");
 
@@ -316,7 +319,10 @@ fn resolved_shape_preserves_qualified_receiver_identity_in_the_same_source_row()
         .expect("qualified receiver shape");
     assert_eq!(receiver.1, "ParserAlias");
 
-    let calls = super::body_shape::issue_resolved_method_call_sources_v1(product.body_shape())
+    let calls = super::body_shape::issue_resolved_method_call_sources_v1(
+        product.body_shape(),
+        product.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+    )
         .expect("qualified method source");
     let call = calls
         .values()
@@ -381,7 +387,10 @@ fn resolved_shape_does_not_attach_identity_to_a_lexical_receiver() {
             ReceiverPolicyV1::Absent,
         ))
         .unwrap();
-    let calls = super::body_shape::issue_resolved_method_call_sources_v1(product.body_shape())
+    let calls = super::body_shape::issue_resolved_method_call_sources_v1(
+        product.body_shape(),
+        product.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+    )
         .expect("lexical method source");
     let call = calls.values().next().expect("lexical call row");
     let source = product.function().method_call_source_v1(call.site()).unwrap();

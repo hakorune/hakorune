@@ -76,29 +76,19 @@ impl OriginalFormalUseSourceV1 {
             Some(plans.into_boxed_slice())
         });
         let mut captures = Vec::new();
-        for (owner, descendant) in input.forest().semantic_owners() {
-            let mut retain_assignment =
-                |site: &SourceExprSiteV1, target: &ResolvedAssignmentTargetV1| {
-                    if let ResolvedAssignmentTargetV1::UpvarRebind(upvar) = target {
-                        if upvar.source().owner() == input.owner() {
-                            captures.push((
-                                OwnedExprSiteV1::new(owner, site.clone()),
-                                upvar.source(),
-                                true,
-                            ));
-                        }
+        for (owner, product) in input.forest().semantic_owners() {
+            for (site, target) in product.assignment_targets() {
+                if let ResolvedAssignmentTargetV1::UpvarRebind(upvar) = target {
+                    if upvar.source().owner() == input.owner() {
+                        captures.push((
+                            OwnedExprSiteV1::new(owner, site.clone()),
+                            upvar.source(),
+                            true,
+                        ));
                     }
-                };
-            if owner == input.owner() {
-                for (site, target) in assignments.iter() {
-                    retain_assignment(site, target);
-                }
-            } else {
-                for (site, target) in descendant.assignment_targets() {
-                    retain_assignment(site, target);
                 }
             }
-            let mut retain = |site: &SourceExprSiteV1, reference: &ResolvedLexicalRefV1| {
+            for (site, reference) in product.variable_refs() {
                 if let ResolvedLexicalRefV1::Upvar(upvar) = reference {
                     if upvar.source().owner() == input.owner() {
                         captures.push((
@@ -107,15 +97,6 @@ impl OriginalFormalUseSourceV1 {
                             false,
                         ));
                     }
-                }
-            };
-            if owner == input.owner() {
-                for (site, reference) in reads.iter() {
-                    retain(site, reference);
-                }
-            } else {
-                for (site, reference) in descendant.variable_refs() {
-                    retain(site, reference);
                 }
             }
         }
@@ -408,28 +389,20 @@ impl OriginalFormalUseSourceV1 {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(BindingRefV1, BindingRefV1)> {
-        let (binding, formal) = self.tagged_argument_read_v1(site)?;
-        Some((binding, formal?))
+        let (binding, entry) = self.flow.as_ref()?.read_entry_origin(site)?;
+        let (_, entry) = self.opaque_formal_read(binding, entry)?;
+        Some((binding, entry?))
     }
 
-    /// A direct read of a reassigned formal still uses the ordinary input
-    /// path, but owes its current producer rather than an entry pair.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn tagged_argument_read_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn opaque_formal_read(
         &self,
-        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        entry: Option<BindingRefV1>,
     ) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
-        let reference = |site: &SourceExprSiteV1| {
-            self.reads.get(site).copied()
-        };
-        let ResolvedLexicalRefV1::Local(binding) = reference(site)? else {
-            return None;
-        };
-        let flow = self.flow.as_ref()?;
-        let point = flow.read(site, binding)?;
         let unannotated = |formal| self.parameters.iter().any(|(_, original, kind)| {
             *original == formal && *kind == CallableParameterContractKindV1::OpaqueHandle
         });
-        let entry = flow.alias_entry_origin(point, reference).filter(|formal| unannotated(*formal));
+        let entry = entry.filter(|formal| unannotated(*formal));
         (entry.is_some() || unannotated(binding)).then_some((binding, entry))
     }
 

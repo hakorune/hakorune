@@ -8,6 +8,12 @@ use super::a_prime_i64_physical_receipt::{
 use super::checked_callout::CheckedCallOutSiteIdV1;
 use super::{BasicBlockId, ValueId};
 
+// Pin both sides of the qualified skip_ws forwarding call to the same source revision (079b2de6cb).
+pub(crate) const SKIP_WS_STRING_HELPERS: &str =
+    include_str!("test_fixtures/parser_skip_ws/string_helpers.hako");
+pub(crate) const SKIP_WS_PARSER_STRING_UTILS: &str =
+    include_str!("test_fixtures/parser_skip_ws/parser_string_utils_box.hako");
+
 pub(crate) fn a_prime_receipt() -> APrimeI64PhysicalReceiptV1 {
     APrimeI64PhysicalReceiptV1::seal_for_test(
         APrimeI64BackendFamilyV1::Llvm,

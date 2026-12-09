@@ -10,9 +10,4 @@ static box CommonImportsBox {
   static helpers() { return StringHelpers }
   static ops() { return StringOps }
   
-  // Commonly used string operations
-  static read_digits(text, pos) { return StringHelpers.read_digits(text, pos) }
-  static to_i64(digits) { return StringHelpers.to_i64(digits) }
-  static index_of_from(text, pattern, start) { return StringOps.index_of_from(text, pattern, start) }
-  static substring(text, start, end) { return StringOps.substring(text, start, end) }
 }

@@ -6,6 +6,7 @@
 // Output: Additional MIR functions for supported shapes
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using lang.mir.builder.func_body.basic_lower_box as FuncBodyBasicLowerBox
 using lang.mir.builder.func_body.extern_call_box as ExternCallLowerBox
 using lang.mir.builder.func_body.cli_entry_box as CliEntryLowerBox
@@ -41,7 +42,7 @@ static box FuncLoweringBox {
     // Scan for {"name": pattern
     local pos = 0
     loop(pos < defs_str.length()) {
-      local name_idx = JsonFragBox.index_of_from(defs_str, "\"name\":\"", pos)
+      local name_idx = StringOps.index_of_from(defs_str, "\"name\":\"", pos)
       if name_idx < 0 { break }
 
       // Extract name bounds as scalars; the active Stage0 path does not need
@@ -94,13 +95,13 @@ static box FuncLoweringBox {
 
   method _has_return_call(body_json) {
     local body_str = "" + body_json
-    local ret_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Return\"", 0)
+    local ret_idx = body_str.indexOf("\"type\":\"Return\"", 0)
     if ret_idx < 0 { return 0 }
-    local call_after = JsonFragBox.index_of_from(body_str, "\"type\":\"Call\"", ret_idx)
+    local call_after = body_str.indexOf("\"type\":\"Call\"", ret_idx)
     if call_after >= 0 { return 1 }
     // Program(JSON v0) places the Return expression before the Return type,
     // so the legacy Call marker normally occurs immediately before ret_idx.
-    local call_before = JsonFragBox.index_of_from(body_str, "\"type\":\"Call\"", 0)
+    local call_before = body_str.indexOf("\"type\":\"Call\"", 0)
     if call_before >= 0 && call_before < ret_idx { return 1 }
     return 0
   }
@@ -151,16 +152,16 @@ static box FuncLoweringBox {
     }
 
     // Check for Return statement
-    local ret_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Return\"", 0)
+    local ret_idx = body_str.indexOf("\"type\":\"Return\"", 0)
     if ret_idx < 0 { return null }
 
     // Check for Call in Return
-    local call_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Call\"", ret_idx)
+    local call_idx = body_str.indexOf("\"type\":\"Call\"", ret_idx)
     if call_idx < 0 {
       local scan_call_pos = 0
       local last_call_idx = -1
       loop(scan_call_pos < ret_idx) {
-        local next_call_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Call\"", scan_call_pos)
+        local next_call_idx = body_str.indexOf("\"type\":\"Call\"", scan_call_pos)
         if next_call_idx < 0 || next_call_idx >= ret_idx { break }
         last_call_idx = next_call_idx
         scan_call_pos = next_call_idx + 1
@@ -170,16 +171,16 @@ static box FuncLoweringBox {
     if call_idx >= 0 { return null }
 
     // Check for Binary in Return
-    local bin_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Binary\"", ret_idx)
+    local bin_idx = body_str.indexOf("\"type\":\"Binary\"", ret_idx)
     if bin_idx >= 0 {
       // Return(Binary(op, lhs, rhs))
       return me._lower_return_binary(func_name, box_name, params_arr, body_str, bin_idx)
     }
 
     // Check for Return(Int) directly
-    local int_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"Int\"", ret_idx)
+    local int_idx = body_str.indexOf("\"type\":\"Int\"", ret_idx)
     if int_idx >= 0 {
-      local val_idx = JsonFragBox.index_of_from(body_str, "\"value\":", int_idx)
+      local val_idx = body_str.indexOf("\"value\":", int_idx)
       if val_idx >= 0 {
         local val = JsonFragBox.read_int_after(body_str, val_idx + 8)
         if val != null {
@@ -198,27 +199,27 @@ static box FuncLoweringBox {
   // Lower Return(Binary(op, lhs, rhs))
   method _lower_return_binary(func_name, box_name, params_arr, body_str, bin_idx) {
     // Extract op
-    local op_idx = JsonFragBox.index_of_from(body_str, "\"op\":\"", bin_idx)
+    local op_idx = StringOps.index_of_from(body_str, "\"op\":\"", bin_idx)
     if op_idx < 0 { return null }
     local op = me._read_string_after_text(body_str, op_idx + 5)
     if op == "" { return null }
     if !(op == "+" || op == "-" || op == "*" || op == "/") { return null }
 
     // Extract lhs (Var or Int)
-    local lhs_idx = JsonFragBox.index_of_from(body_str, "\"lhs\":{", bin_idx)
+    local lhs_idx = StringOps.index_of_from(body_str, "\"lhs\":{", bin_idx)
     local lhs_type = ""
     local lhs_val = ""
     if lhs_idx >= 0 {
-      local lhs_type_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"", lhs_idx)
+      local lhs_type_idx = StringOps.index_of_from(body_str, "\"type\":\"", lhs_idx)
       if lhs_type_idx >= 0 {
         lhs_type = me._read_string_after_text(body_str, lhs_type_idx + 7)
         if lhs_type == "Var" {
-          local var_idx = JsonFragBox.index_of_from(body_str, "\"name\":\"", lhs_type_idx)
+          local var_idx = StringOps.index_of_from(body_str, "\"name\":\"", lhs_type_idx)
           if var_idx >= 0 {
             lhs_val = me._read_string_after_text(body_str, var_idx + 8)
           }
         } else if lhs_type == "Int" {
-          local val_idx = JsonFragBox.index_of_from(body_str, "\"value\":", lhs_type_idx)
+          local val_idx = StringOps.index_of_from(body_str, "\"value\":", lhs_type_idx)
           if val_idx >= 0 {
             lhs_val = me._read_int_after_text(body_str, val_idx + 8)
           }
@@ -227,20 +228,20 @@ static box FuncLoweringBox {
     }
 
     // Extract rhs (Var or Int)
-    local rhs_idx = JsonFragBox.index_of_from(body_str, "\"rhs\":{", bin_idx)
+    local rhs_idx = StringOps.index_of_from(body_str, "\"rhs\":{", bin_idx)
     local rhs_type = ""
     local rhs_val = ""
     if rhs_idx >= 0 {
-      local rhs_type_idx = JsonFragBox.index_of_from(body_str, "\"type\":\"", rhs_idx)
+      local rhs_type_idx = StringOps.index_of_from(body_str, "\"type\":\"", rhs_idx)
       if rhs_type_idx >= 0 {
         rhs_type = me._read_string_after_text(body_str, rhs_type_idx + 7)
         if rhs_type == "Var" {
-          local var_idx = JsonFragBox.index_of_from(body_str, "\"name\":\"", rhs_type_idx)
+          local var_idx = StringOps.index_of_from(body_str, "\"name\":\"", rhs_type_idx)
           if var_idx >= 0 {
             rhs_val = me._read_string_after_text(body_str, var_idx + 8)
           }
         } else if rhs_type == "Int" {
-          local val_idx = JsonFragBox.index_of_from(body_str, "\"value\":", rhs_type_idx)
+          local val_idx = StringOps.index_of_from(body_str, "\"value\":", rhs_type_idx)
           if val_idx >= 0 {
             rhs_val = me._read_int_after_text(body_str, val_idx + 8)
           }
@@ -308,7 +309,7 @@ static box FuncLoweringBox {
   }
 
   method _read_string_after_text(text, pos) {
-    local value = JsonFragBox.read_string_after(text, pos)
+    local value = JsonFragBox.read_string_from(text, pos)
     if value == null { return "" }
     return "" + value
   }
@@ -330,7 +331,7 @@ static box FuncLoweringBox {
 
     // Find "functions":[{ in mir_json and inject after first function
     local mir_str = "" + mir_json
-    local funcs_idx = JsonFragBox.index_of_from(mir_str, "\"functions\":[", 0)
+    local funcs_idx = mir_str.indexOf("\"functions\":[", 0)
     if funcs_idx < 0 { return mir_json }
 
     // Optional: require presence of a main function (guarded by env)
@@ -338,7 +339,7 @@ static box FuncLoweringBox {
       local req = env.get("HAKO_MIR_BUILDER_REQUIRE_MAIN")
       if req != null && ("" + req) == "1" {
         // Minimal check: look for a function with name "main"
-        local main_idx = JsonFragBox.index_of_from(mir_str, "\"name\":\"main\"", funcs_idx)
+        local main_idx = mir_str.indexOf("\"name\":\"main\"", funcs_idx)
         if main_idx < 0 {
           if env.get("HAKO_SELFHOST_TRACE") == "1" {
             print("[builder/funcs:fail:no-main]")

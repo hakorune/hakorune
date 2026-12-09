@@ -1,4 +1,5 @@
 using lang.compiler.parser.scan.parser_string_utils_box
+using selfhost.shared.common.string_helpers as StringHelpers
 using lang.compiler.parser.rune.rune_contract_box as RuneContractBox
 using lang.compiler.parser.decl.parser_declaration_box as ParserDeclarationBox
 
@@ -52,7 +53,7 @@ static box ParserProgramBox {
     if trace == 1 {
       print("[parser/trace:program2] start len=" + ("" + n) + " stage3=" + ("" + ctx.stage3_enabled()))
     }
-    if i < n { i = ParserStringUtilsBox.skip_ws(src, i) }
+    if i < n { i = StringHelpers.skip_ws(src, i) }
 
     {
       local marker_enabled = env.get("HAKO_STAGEB_TRACE")
@@ -69,7 +70,7 @@ static box ParserProgramBox {
     local declaration_first = 1
     local cont_prog = 1
     loop(cont_prog == 1) {
-      i = ParserStringUtilsBox.skip_ws(src, i)
+      i = StringHelpers.skip_ws(src, i)
       if i >= n {
         cont_prog = 0
         break
@@ -108,7 +109,7 @@ static box ParserProgramBox {
         i = ctx.gpos_get()
         local static_semis = 1
         loop(static_semis == 1) {
-          i = ParserStringUtilsBox.skip_ws(src, i)
+          i = StringHelpers.skip_ws(src, i)
           if i < n && src.substring(i, i+1) == ";" {
             i = i + 1
           } else {
@@ -159,7 +160,7 @@ static box ParserProgramBox {
         }
 
         loop(true) {
-          i = ParserStringUtilsBox.skip_ws(src, i)
+          i = StringHelpers.skip_ws(src, i)
           if i < n && src.substring(i, i+1) == ";" {
             i = i + 1
             continue

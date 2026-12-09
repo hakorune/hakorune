@@ -166,7 +166,7 @@ static box PipelineV2 {
   }
 
   lower_stage1_to_mir_trace(ast_json, prefer_cfg, trace) {
-    local prefer = PipelineHelpersBox.to_i64(prefer_cfg)
+    local prefer = StringHelpers.to_i64(prefer_cfg)
     if ast_json == null { return EmitReturnBox.emit_return_int2(0, trace) }
     if trace == 1 { print("[pipe] prefer_cfg=" + prefer_cfg + " prefer=" + prefer) }
     local r = UsingResolverBox.state_new()

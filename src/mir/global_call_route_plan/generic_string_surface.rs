@@ -31,11 +31,3 @@ pub(super) fn generic_pure_string_compare_can_infer_string(op: CompareOp) -> boo
             | CompareOp::Ge
     )
 }
-
-pub(super) fn generic_pure_string_global_name_is_self(
-    name: &str,
-    current_function_name: &str,
-) -> bool {
-    name == current_function_name
-        || crate::mir::naming::normalize_static_global_name(name) == current_function_name
-}

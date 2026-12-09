@@ -3,7 +3,7 @@
 // - ArrayBox metadata (size) + basic methods (size/push/pop/get/set)
 // - MapBox metadata (len) + methods len()/iterator()
 // - Stable diagnostics for unsupported module functions / methods / closures
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.core.state as NyVmState
 using selfhost.vm.helpers.mir_call_json_scan as MirCallJsonScanBox
@@ -426,11 +426,11 @@ static box NyVmOpMirCall {
   handle(inst_json, state) {
     local m = me._extract_mir_call_obj(inst_json)
     if m == "" { return me._fail(state, "[core/mir_call] missing mir_call object") }
-    local ck = JsonCursorBox.find_key_dual(m, "\"callee\":{", r#"\"callee\":\{"#, 0)
+    local ck = JsonScanBox.find_key_dual(m, "\"callee\":{", r#"\"callee\":\{"#, 0)
     if ck < 0 { return me._fail(state, "[core/mir_call] missing callee") }
     local brace = m.indexOf("{", ck)
     if brace < 0 { return me._fail(state, "[core/mir_call] bad callee") }
-    local cb = JsonCursorBox.seek_obj_end(m, brace)
+    local cb = JsonScanBox.seek_obj_end(m, brace)
     if cb < 0 { return me._fail(state, "[core/mir_call] bad callee") }
     local callee = m.substring(brace, cb+1)
     local typ = me._read_str(callee, "type")

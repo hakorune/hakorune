@@ -1,6 +1,7 @@
 // NormalizeRefBox — rewrite ref_get/ref_set → boxcall getField/setField
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box NormalizeRefBox {
@@ -33,19 +34,19 @@ static box NormalizeRefBox {
     local pos = 0
     loop(true) {
       // ref_get
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"ref_get\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"ref_get\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local kdst = JsonFragBox.index_of_from(out, "\"dst\":", obj_start)
+      local kdst = StringOps.index_of_from(out, "\"dst\":", obj_start)
       local dsts = (kdst>=0 && kdst<obj_end ? StringHelpers.read_digits(out, kdst+6) : "")
-      local kref = JsonFragBox.index_of_from(out, "\"reference\":", obj_start)
+      local kref = StringOps.index_of_from(out, "\"reference\":", obj_start)
       local refv = (kref>=0 && kref<obj_end ? StringHelpers.read_digits(out, kref+12) : "")
       // field is JSON string; read raw token between quotes after "field":"
-      local kf = JsonFragBox.index_of_from(out, "\"field\":\"", obj_start)
-      local field = (kf>=0 && kf<obj_end ? JsonFragBox.read_string_after(out, kf+9) : "")
+      local kf = StringOps.index_of_from(out, "\"field\":\"", obj_start)
+      local field = (kf>=0 && kf<obj_end ? JsonFragBox.read_string_from(out, kf+9) : "")
       if dsts != "" && refv != "" && field != "" {
         // emit: const field + boxcall getField(field)
         local c = "{\"op\":\"const\",\"dst\":__FID__,\"value\":{\"type\":\"string\",\"value\":\"__FLD__\"}}"
@@ -63,18 +64,18 @@ static box NormalizeRefBox {
     // ref_set
     pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"ref_set\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"ref_set\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local kref = JsonFragBox.index_of_from(out, "\"reference\":", obj_start)
+      local kref = StringOps.index_of_from(out, "\"reference\":", obj_start)
       local refv = (kref>=0 && kref<obj_end ? StringHelpers.read_digits(out, kref+12) : "")
-      local kval = JsonFragBox.index_of_from(out, "\"value\":", obj_start)
+      local kval = StringOps.index_of_from(out, "\"value\":", obj_start)
       local valv = (kval>=0 && kval<obj_end ? StringHelpers.read_digits(out, kval+8) : "")
-      local kf = JsonFragBox.index_of_from(out, "\"field\":\"", obj_start)
-      local field = (kf>=0 && kf<obj_end ? JsonFragBox.read_string_after(out, kf+9) : "")
+      local kf = StringOps.index_of_from(out, "\"field\":\"", obj_start)
+      local field = (kf>=0 && kf<obj_end ? JsonFragBox.read_string_from(out, kf+9) : "")
       if refv != "" && valv != "" && field != "" {
         local c = "{\"op\":\"const\",\"dst\":__FID__,\"value\":{\"type\":\"string\",\"value\":\"__FLD__\"}}"
         local fid = refv + "000000"

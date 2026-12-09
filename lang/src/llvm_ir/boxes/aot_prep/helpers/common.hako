@@ -1,5 +1,6 @@
 // AotPrepHelpers — shared helpers for AotPrep passes (const/linear checks)
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box AotPrepHelpers {
@@ -38,7 +39,7 @@ static box AotPrepHelpers {
   is_const_vid(json, vid) {
     if vid == "" { return false }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -54,7 +55,7 @@ static box AotPrepHelpers {
           if svid != "" { return me.is_const_vid(json, svid) }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }
@@ -65,7 +66,7 @@ static box AotPrepHelpers {
     if depth > 10 { return false }
     if me.is_const_vid(json, vid) { return true }
     local needle = "\"dst\":" + vid
-    local pos = JsonFragBox.index_of_from(json, needle, 0)
+    local pos = StringOps.index_of_from(json, needle, 0)
     loop pos >= 0 {
       local start = json.substring(0, pos).lastIndexOf("{")
       if start < 0 { break }
@@ -87,7 +88,7 @@ static box AotPrepHelpers {
         if lhs_pos >= 0 && rhs_pos >= 0 && op_key >= 0 {
           local lhs = StringHelpers.read_digits(inst, lhs_pos + 6)
           local rhs = StringHelpers.read_digits(inst, rhs_pos + 6)
-          local op = JsonFragBox.read_string_after(inst, op_key + 13)
+          local op = JsonFragBox.read_string_from(inst, op_key + 13)
           // + / - : sum/difference of linear terms remains linear
           if lhs != "" && rhs != "" && (op == "+" || op == "-" || op == "add" || op == "sub") {
             if me._linear_expr(json, lhs, depth + 1) && me._linear_expr(json, rhs, depth + 1) { return true }
@@ -109,7 +110,7 @@ static box AotPrepHelpers {
           }
         }
       }
-      pos = JsonFragBox.index_of_from(json, needle, pos + 1)
+      pos = StringOps.index_of_from(json, needle, pos + 1)
     }
     return false
   }

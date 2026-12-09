@@ -3,6 +3,7 @@
 // 非責務: 実行・評価（構造検査やVM実行は他箱に委譲）。
 
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box JsonFragBox {
@@ -109,21 +110,6 @@ static box JsonFragBox {
     return out
   }
   // 基本ヘルパ - VM fallback implementations for cross-box static calls
-  index_of_from(hay, needle, pos) {
-    // VM fallback: implement using substring + indexOf
-    if hay == null || needle == null { return -1 }
-    local s = "" + hay
-    local n = s.length()
-    local p2 = pos
-    if p2 < 0 { p2 = 0 }
-    if p2 >= n { return -1 }
-    // Extract substring from pos onwards
-    local substr = s.substring(p2, n)
-    // Find needle in substring
-    local idx = substr.indexOf(needle)
-    if idx < 0 { return -1 }
-    return p2 + idx
-  }
   last_index_of_from(hay, needle, pos) {
     // VM fallback: reverse search from pos backwards to start
     if hay == null || needle == null { return -1 }
@@ -138,13 +124,10 @@ static box JsonFragBox {
     local idx = substr.lastIndexOf(needle)
     return idx
   }
-  read_digits(text, pos) { return StringHelpers.read_digits(text, pos) }
-  _str_to_int(s) { return StringHelpers.to_i64(s) }
-  _to_bool10(ch) { if ch == "t" { return 1 } if ch == "f" { return 0 } return null }
 
   // Read helpers (pos-based)
   read_int_from(text, pos) {
-    if text == null { return null }
+    if text == null { return "" }
     local s = "" + text
     local i = StringHelpers.skip_ws(s, pos)
     local sign = ""
@@ -156,7 +139,7 @@ static box JsonFragBox {
       }
     }
     local digits = JsonCursorBox.digits_from(s, i)
-    if digits == null || digits == "" { return null }
+    if digits == "" { return "" }
     return sign + digits
   }
   read_bool_from(text, pos) {
@@ -203,7 +186,7 @@ static box JsonFragBox {
     return raw
   }
   read_float_from(text, pos) {
-    if text == null { return null }
+    if text == null { return "" }
     local s = "" + text
     local i = pos
     local n = s.length()
@@ -215,24 +198,26 @@ static box JsonFragBox {
       local ch = s.substring(j,j+1)
       if (ch >= "0" && ch <= "9") || ch == "." { had = true j = j + 1 } else { break }
     }
-    if !had { return null }
+    if !had { return "" }
     return s.substring(i, j)
   }
 
   // Read helpers (key-based, start at keyPos)
-  read_int_after(text, key_pos) { return me.read_int_from(text, key_pos) }
-  read_bool_after(text, key_pos) { return me.read_bool_from(text, key_pos) }
-  read_string_after(text, key_pos) { return me.read_string_from(text, key_pos) }
-  read_float_after(text, key_pos) { return me.read_float_from(text, key_pos) }
+  // Keep nullable results at the existing JSON assembly boundary.
+  read_int_after(text, key_pos) {
+    local digits = me.read_int_from(text, key_pos)
+    if digits == "" { return null }
+    return digits
+  }
 
   // key に続く数値（最初の一致）を返す。見つからなければ null。
   get_int(seg, key) {
     local pat1 = "\"" + key + "\":"
-    local p = me.index_of_from(seg, pat1, 0)
+    local p = StringOps.index_of_from(seg, pat1, 0)
     if p >= 0 {
       // tolerant: skip whitespace and optional sign
-      local v = me.read_int_after(seg, p + pat1.length())
-      if v != null { return me._str_to_int(v) }
+      local v = me.read_int_from(seg, p + pat1.length())
+      if v != "" { return StringHelpers.to_i64(v) }
     }
     return null
   }
@@ -288,7 +273,7 @@ static box JsonFragBox {
   // key に続く "..." の文字列（最初の一致）を返す。見つからなければ空文字。
   get_str(seg, key) {
     local pat = "\"" + key + "\":\""
-    local p = me.index_of_from(seg, pat, 0)
+    local p = StringOps.index_of_from(seg, pat, 0)
     if p >= 0 {
       local vstart = p + pat.length()              // start of value (right after opening quote)
       local vend = me._scan_string_end(seg, vstart - 1)

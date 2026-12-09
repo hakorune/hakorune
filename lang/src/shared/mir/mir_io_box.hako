@@ -8,15 +8,15 @@
 //   - validate_function(): terminator required + jump/branch target existence (scan path ensured; provider path WIP)
 
 using selfhost.vm.boxes.result_box as Result
+using selfhost.shared.common.string_helpers as StringHelpers
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.boxes.result_helpers as ResultHelpers
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
 using selfhost.shared.json.core.json_canonical as JsonCanonicalBox
 using selfhost.vm.hakorune-vm.function_locator as FunctionLocatorBox
 using selfhost.vm.hakorune-vm.blocks_locator as BlocksLocatorBox
 using selfhost.vm.hakorune-vm.instrs_locator as InstrsLocatorBox
 using selfhost.vm.hakorune-vm.backward_object_scanner as BackwardObjectScannerBox
 using selfhost.vm.hakorune-vm.block_iterator as BlockIteratorBox
-using selfhost.shared.common.common_imports as CommonImports
 using selfhost.shared.common.box_helpers as BoxHelpers
 using selfhost.shared.host_bridge.host_bridge as HostBridgeBox
 
@@ -142,7 +142,7 @@ static box MirIoBox {
       p = p + key_id.length()
       // skip ws
       loop(p < obj.length()) { local ch = obj.substring(p,p+1) if ch == " " || ch == "\n" || ch == "\r" || ch == "\t" { p = p + 1 continue } break }
-      local digs = CommonImports.read_digits(obj, p)
+      local digs = StringHelpers.read_digits(obj, p)
       if digs == "" { return Result.Err("invalid block id") }
       ids.set(StringHelpers.int_to_str(StringHelpers.to_i64(digs)), 1)
       // require terminator
@@ -172,7 +172,7 @@ static box MirIoBox {
       loop(p2 < tj.length()) { local ch2 = tj.substring(p2,p2+1) if ch2 == ":" { p2 = p2 + 1 break } if ch2 == " " || ch2 == "\n" || ch2 == "\r" || ch2 == "\t" { p2 = p2 + 1 continue } return Result.Err("terminator op colon not found") }
       loop(p2 < tj.length()) { local ch3 = tj.substring(p2,p2+1) if ch3 == " " || ch3 == "\n" || ch3 == "\r" || ch3 == "\t" { p2 = p2 + 1 continue } break }
       if tj.substring(p2,p2+1) != "\"" { return Result.Err("terminator op quote not found") }
-      local e2 = JsonCursorBox.index_of_from(tj, "\"", p2+1)
+      local e2 = StringOps.index_of_from(tj, "\"", p2+1)
       if e2 < 0 { return Result.Err("terminator op end not found") }
       local op = tj.substring(p2+1, e2)
       if op == "jump" {

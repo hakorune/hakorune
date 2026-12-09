@@ -76,6 +76,18 @@ impl VerifiedSourceValueFlowV1 {
     pub(crate) fn is_complete(&self) -> bool {
         self.complete
     }
+    pub(crate) fn read_entry_origin(
+        &self,
+        site: &SourceExprSiteV1,
+    ) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
+        let (binding, value) = self.read_at(site)?;
+        let origin = self.alias_entry_origin(value, |site| {
+            self.read_at(site)
+                .map(|(binding, _)| ResolvedLexicalRefV1::Local(binding))
+        });
+        Some((binding, origin))
+    }
+
     /// The exact original read, without a guessed binding or value class.
     pub(crate) fn read_at(
         &self,

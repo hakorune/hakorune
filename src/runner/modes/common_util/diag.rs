@@ -107,9 +107,6 @@ fn extract_line_col(err: &ParseError) -> (Option<usize>, Option<usize>) {
 }
 
 fn print_source_snippet(filename: &str, src: &str, line: usize, col: Option<usize>) {
-    if src.is_empty() {
-        return;
-    }
     let lines: Vec<&str> = src.lines().collect();
     if line == 0 || line > lines.len() {
         return;
@@ -125,18 +122,16 @@ fn print_source_snippet(filename: &str, src: &str, line: usize, col: Option<usiz
     }
 
     if let Some(col) = col {
-        if line <= lines.len() {
-            let text = lines[line - 1];
-            let mut underline = String::new();
-            for (i, ch) in text.chars().enumerate() {
-                if i + 1 >= col {
-                    break;
-                }
-                // Preserve tabs visually; spaces elsewhere
-                underline.push(if ch == '\t' { '\t' } else { ' ' });
+        let text = lines[line - 1];
+        let mut underline = String::new();
+        for (i, ch) in text.chars().enumerate() {
+            if i + 1 >= col {
+                break;
             }
-            let pad = "        "; // align under "  LNNNNN |"
-            eprintln!("          {}{}^", pad, underline);
+            // Preserve tabs visually; spaces elsewhere
+            underline.push(if ch == '\t' { '\t' } else { ' ' });
         }
+        let pad = "        "; // align under "  LNNNNN |"
+        eprintln!("          {}{}^", pad, underline);
     }
 }

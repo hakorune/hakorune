@@ -1,17 +1,18 @@
 // Mini-VM scanning and numeric helpers
 // Delegation Policy: all scanning primitives route to JsonCursorBox to avoid divergence.
 using selfhost.shared.common.string_helpers as StringHelpers
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box MiniVmScan {
   // helper: find needle from position pos (escape-aware where needed)
-  index_of_from(hay, needle, pos) { return JsonCursorBox.index_of_from(hay, needle, pos) }
+  index_of_from(hay, needle, pos) { return StringOps.index_of_from(hay, needle, pos) }
 
   // helper: find balanced bracket range [ ... ] starting at idx (points to '[')
-  find_balanced_array_end(json, idx) { return JsonCursorBox.seek_array_end(json, idx) }
+  find_balanced_array_end(json, idx) { return JsonScanBox.seek_array_end(json, idx) }
 
   // helper: find balanced object range { ... } starting at idx (points to '{')
-  find_balanced_object_end(json, idx) { return JsonCursorBox.seek_obj_end(json, idx) }
+  find_balanced_object_end(json, idx) { return JsonScanBox.seek_obj_end(json, idx) }
 
   _str_to_int(s) { return StringHelpers.to_i64(s) }
   _int_to_str(n) { return StringHelpers.int_to_str(n) }

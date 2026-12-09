@@ -3,7 +3,6 @@
 // Extracted from PipelineV2 flow (556行 → 506行、-50行削減)
 
 using lang.compiler.pipeline_v2.regex_flow as RegexFlow
-using selfhost.shared.common.string_helpers as StringHelpers
 
 static box PipelineHelpersBox {
   // Parse integer at specific position (whitespace-aware, sign-aware)
@@ -60,6 +59,4 @@ static box PipelineHelpersBox {
     return [lhs_val, rhs_val, cmp]
   }
 
-  // Delegate to StringHelpers for type conversion
-  to_i64(v) { return StringHelpers.to_i64(v) }
 }

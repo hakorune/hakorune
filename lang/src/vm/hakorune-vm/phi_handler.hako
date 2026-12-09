@@ -1,9 +1,8 @@
 // phi_handler.hako — Phase 1 Day 3: Phi命令処理
 // Strategy: 箱化モジュール化 - PHI merge を分離
 
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
-using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.boxes.result_box as Result
 using selfhost.vm.hakorune-vm.core_bridge_ops as CoreBridgeOps
 
@@ -22,7 +21,7 @@ static box PhiHandlerBox {
     insts_start = insts_start + key_insts.length()
 
     // Find instructions array end
-    local insts_end = JsonCursorBox.seek_array_end(block_json, insts_start - 1)
+    local insts_end = JsonScanBox.seek_array_end(block_json, insts_start - 1)
     if insts_end < 0 {
       return Result.Err("phi: instructions array end not found")
     }
@@ -43,7 +42,7 @@ static box PhiHandlerBox {
 
       // Find instruction object
       if ch == "{" {
-        local inst_end = JsonCursorBox.seek_obj_end(insts_json, pos)
+        local inst_end = JsonScanBox.seek_obj_end(insts_json, pos)
         if inst_end < 0 {
           return Result.Err("phi: instruction object end not found")
         }

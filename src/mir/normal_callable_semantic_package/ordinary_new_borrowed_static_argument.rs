@@ -87,21 +87,14 @@ pub(super) fn collect_static_argument_sources_v1(
                 if input.owner() != *owner {
                     return Err(freeze("borrowed-static/caller-owner"));
                 }
-                let mut source_calls = BTreeMap::new();
-                for (site, source) in input.function().method_calls() {
-                    if source_calls.insert(site.clone(), source).is_some() {
-                        return Err(freeze("borrowed-static/duplicate-call-source"));
-                    }
-                }
                 for row in &draft.uses {
                     let BorrowedFormalUseDraftKindV1::UnresolvedArgument { call, ordinal } =
                         &row.kind
                     else {
                         continue;
                     };
-                    let source = source_calls
-                        .get(call.site())
-                        .copied()
+                    let source = input.function()
+                        .method_call(call.site())
                         .ok_or_else(|| freeze("borrowed-static/call-source"))?;
                     let shared_source = if let Some(shared) = call_sources.get(call) {
                         std::rc::Rc::clone(shared)

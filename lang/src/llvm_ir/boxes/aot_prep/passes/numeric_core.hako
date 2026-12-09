@@ -408,7 +408,7 @@ static box AotPrepNumericCoreBox {
     local needle = "\"" + key + "\":\""
     local idx = text.indexOf(needle)
     if idx < 0 { return "" }
-    return JsonFragBox.read_string_after(text, idx + needle.length())
+    return JsonFragBox.read_string_from(text, idx + needle.length())
   }
 
   // Helper: read numeric field from JSON

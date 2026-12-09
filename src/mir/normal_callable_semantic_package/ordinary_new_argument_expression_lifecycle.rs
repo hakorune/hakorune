@@ -179,21 +179,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
             return Err(reject());
         }
         if let BorrowedCallActualValueV1::SelfRooted { binding, root } = candidate.value {
-            if !prepared
-                .static_arguments
-                .contains_key(&(site.clone(), ordinal))
+            if identity.source.method_source().arguments()[ordinal as usize].entry_read()
+                != Some((binding, Some(root)))
             {
-                let flow = input
-                    .function()
-                    .expression_source()
-                    .value_flow()
-                    .ok_or_else(reject)?;
-                if flow.read(&candidate.site, binding).and_then(|value| {
-                    flow.alias_entry_origin(value, |site| input.function().variable_ref(site))
-                }) != Some(root)
-                {
-                    return Err(reject());
-                }
+                return Err(reject());
             }
         }
         if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {

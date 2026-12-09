@@ -33,7 +33,7 @@ static box ParserStmtCoreBox {
       }
     }
 
-    local j = ParserStringUtilsBox.skip_ws(src, i)
+    local j = StringHelpers.skip_ws(src, i)
     // VM 差分で skip_ws が前進しないパスがあったため、手動で最小限の空白スキップをフォローする。
     {
       local n = src.length()
@@ -109,7 +109,7 @@ static box ParserStmtCoreBox {
         }
       }
       j = j + 6
-      j = ParserStringUtilsBox.skip_ws(src, j)
+      j = StringHelpers.skip_ws(src, j)
       local default_ret = "{\"type\":\"Int\",\"value\":0}"
       local expr_json_ret = default_ret
       local end_pos_ret = j
@@ -139,9 +139,9 @@ static box ParserStmtCoreBox {
         }
       }
       j = j + 5
-      j = ParserStringUtilsBox.skip_ws(src, j)
+      j = StringHelpers.skip_ws(src, j)
       if j < src.length() && src.substring(j, j+1) == "(" { j = j + 1 }
-      j = ParserStringUtilsBox.skip_ws(src, j)
+      j = StringHelpers.skip_ws(src, j)
       local expr_json = "{\"type\":\"Int\",\"value\":0}"
       local end_pos = j
       if j < src.length() {
@@ -152,7 +152,7 @@ static box ParserStmtCoreBox {
         }
       }
       j = end_pos
-      j = ParserStringUtilsBox.skip_ws(src, j)
+      j = StringHelpers.skip_ws(src, j)
       if j < src.length() && src.substring(j, j+1) == ")" { j = j + 1 }
       if j <= stmt_start {
         if j < src.length() { j = j + 1 } else { j = src.length() }
@@ -321,7 +321,7 @@ static box ParserStmtCoreBox {
 
     if ctx.starts_with_kw(src, j, "unsafe") == 1 {
       local k_unsafe = j + 6
-      k_unsafe = ParserStringUtilsBox.skip_ws(src, k_unsafe)
+      k_unsafe = StringHelpers.skip_ws(src, k_unsafe)
       if k_unsafe < src.length() && src.substring(k_unsafe, k_unsafe+1) == "{" {
         ctx.gpos_set(k_unsafe)
         env.set("HAKO_STAGEB_STMT_DEPTH", "0")
@@ -331,7 +331,7 @@ static box ParserStmtCoreBox {
 
     if ctx.starts_with_kw(src, j, "fastmem") == 1 {
       local k_fastmem = j + 7
-      k_fastmem = ParserStringUtilsBox.skip_ws(src, k_fastmem)
+      k_fastmem = StringHelpers.skip_ws(src, k_fastmem)
       local contract_pair = ctx.read_ident2(src, k_fastmem)
       local contract_at = contract_pair.lastIndexOf("@")
       if contract_at <= 0 {
@@ -341,7 +341,7 @@ static box ParserStmtCoreBox {
       }
       local contract_name = contract_pair.substring(0, contract_at)
       k_fastmem = ctx.to_int(contract_pair.substring(contract_at+1, contract_pair.length()))
-      k_fastmem = ParserStringUtilsBox.skip_ws(src, k_fastmem)
+      k_fastmem = StringHelpers.skip_ws(src, k_fastmem)
       local fastmem_body_pair = ctx.parse_block2(src, k_fastmem)
       local fastmem_at = fastmem_body_pair.lastIndexOf("@")
       if ParserStringUtilsBox.starts_with("" + fastmem_body_pair, 0, "[freeze:contract]") == 1 {
@@ -375,13 +375,13 @@ static box ParserStmtCoreBox {
       if at0 > 0 {
         local name0 = idp0.substring(0, at0)
         local k0 = ctx.to_int(idp0.substring(at0+1, idp0.length()))
-        k0 = ParserStringUtilsBox.skip_ws(src, k0)
+        k0 = StringHelpers.skip_ws(src, k0)
         if k0 < src.length() && src.substring(k0, k0+1) == "=" {
           local eq_two = "="
           if k0 + 1 < src.length() { eq_two = src.substring(k0, k0+2) }
           if eq_two != "==" {
             k0 = k0 + 1
-            k0 = ParserStringUtilsBox.skip_ws(src, k0)
+            k0 = StringHelpers.skip_ws(src, k0)
             local default_local = "{\"type\":\"Int\",\"value\":0}"
             local expr_json0 = default_local
             local end_pos0 = k0

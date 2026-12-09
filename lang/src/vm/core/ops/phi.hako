@@ -1,12 +1,13 @@
 // ops/phi.hako — NyVmOpPhi (skeleton)
 // Minimal implementation: select input matching predecessor; if none, pick first.
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.core.state as NyVmState
 
 static box NyVmOpPhi {
   _read_dst(inst_json) {
-    local p = JsonCursorBox.find_key_dual(inst_json, "\"dst\":", r#"\"dst\":"#, 0)
+    local p = JsonScanBox.find_key_dual(inst_json, "\"dst\":", r#"\"dst\":"#, 0)
     if p < 0 { return null }
     p = inst_json.indexOf(":", p) + 1
     loop(true) { local ch = inst_json.substring(p,p+1) if ch == " " || ch == "\n" || ch == "\r" || ch == "\t" { p = p + 1 continue } break }
@@ -17,11 +18,11 @@ static box NyVmOpPhi {
   // Parse inputs=[[bbid,vid], ...], return pair (bbid, vid) list as MapArray
   _read_inputs(inst_json) {
     local out = new ArrayBox()
-    local p = JsonCursorBox.find_key_dual(inst_json, "\"inputs\":[", r#"\"inputs\":\["#, 0)
+    local p = JsonScanBox.find_key_dual(inst_json, "\"inputs\":[", r#"\"inputs\":\["#, 0)
     if p < 0 { return out }
     local lb = inst_json.indexOf("[", p)
     if lb < 0 { return out }
-    local rb = JsonCursorBox.seek_array_end(inst_json, lb)
+    local rb = JsonScanBox.seek_array_end(inst_json, lb)
     if rb < 0 { return out }
     local arr = inst_json.substring(lb+1, rb)
     local pos = 0
@@ -31,7 +32,7 @@ static box NyVmOpPhi {
       loop(pos < n) { local ch = arr.substring(pos,pos+1) if ch == " " || ch == "\n" || ch == "\r" || ch == "\t" || ch == "," { pos = pos + 1 continue } break }
       if pos >= n { break }
       if arr.substring(pos,pos+1) != "[" { break }
-      local rb2 = JsonCursorBox.seek_array_end(arr, pos)
+      local rb2 = JsonScanBox.seek_array_end(arr, pos)
       if rb2 < 0 { break }
       local pair = arr.substring(pos+1, rb2)
       // read two ints

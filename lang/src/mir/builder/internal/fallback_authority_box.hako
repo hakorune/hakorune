@@ -5,6 +5,8 @@
 // decision, delegate/provider compat tail.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_helpers as StringHelpers
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.builder_config" as BuilderConfigBox
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
@@ -125,53 +127,53 @@ static box BuilderFallbackAuthorityBox {
   }
 
   method _has_loop_try_mix(s) {
-    if JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0) < 0 { return 0 }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Try\"", 0) < 0 { return 0 }
+    if StringOps.index_of_from(s, "\"type\":\"Loop\"", 0) < 0 { return 0 }
+    if StringOps.index_of_from(s, "\"type\":\"Try\"", 0) < 0 { return 0 }
     return 1
   }
 
   method _has_try_or_loop(s) {
-    if JsonFragBox.index_of_from(s, "\"type\":\"Try\"", 0) >= 0 { return 1 }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Loop\"", 0) >= 0 { return 1 }
+    if StringOps.index_of_from(s, "\"type\":\"Try\"", 0) >= 0 { return 1 }
+    if StringOps.index_of_from(s, "\"type\":\"Loop\"", 0) >= 0 { return 1 }
     return 0
   }
 
   method _has_multiple_locals(s) {
-    local k_loc1 = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", 0)
+    local k_loc1 = StringOps.index_of_from(s, "\"type\":\"Local\"", 0)
     if k_loc1 < 0 { return 0 }
-    local k_loc2 = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", k_loc1 + 1)
+    local k_loc2 = StringOps.index_of_from(s, "\"type\":\"Local\"", k_loc1 + 1)
     if k_loc2 >= 0 { return 1 }
     return 0
   }
 
   method _has_id_def(s) {
-    local k_defs = JsonFragBox.index_of_from(s, "\"defs\":[", 0)
+    local k_defs = StringOps.index_of_from(s, "\"defs\":[", 0)
     if k_defs < 0 { return 0 }
-    local k_id = JsonFragBox.index_of_from(s, "\"name\":\"id\"", k_defs)
+    local k_id = StringOps.index_of_from(s, "\"name\":\"id\"", k_defs)
     if k_id >= 0 { return 1 }
     return 0
   }
 
   method _read_id0_return_int(root_s) {
-    local k_defs = JsonFragBox.index_of_from(root_s, "\"defs\":[", 0)
+    local k_defs = StringOps.index_of_from(root_s, "\"defs\":[", 0)
     if k_defs < 0 { return null }
-    local k_body = JsonFragBox.index_of_from(root_s, "\"body\":{\"body\":[{\"expr\":{\"type\":\"Int\"", k_defs)
+    local k_body = StringOps.index_of_from(root_s, "\"body\":{\"body\":[{\"expr\":{\"type\":\"Int\"", k_defs)
     if k_body < 0 { return null }
-    local k_id = JsonFragBox.index_of_from(root_s, "\"name\":\"id\"", k_body)
+    local k_id = StringOps.index_of_from(root_s, "\"name\":\"id\"", k_body)
     if k_id < 0 { return null }
-    local k_value = JsonFragBox.index_of_from(root_s, "\"value\":", k_body)
+    local k_value = StringOps.index_of_from(root_s, "\"value\":", k_body)
     if k_value < 0 || k_value > k_id { return null }
     return JsonFragBox.read_int_after(root_s, k_value + 8)
   }
 
   method _id_def_returns_var(root_s) {
-    local k_defs = JsonFragBox.index_of_from(root_s, "\"defs\":[", 0)
+    local k_defs = StringOps.index_of_from(root_s, "\"defs\":[", 0)
     if k_defs < 0 { return 0 }
-    local k_body = JsonFragBox.index_of_from(root_s, "\"body\":{\"body\":[{\"expr\":{\"name\":\"", k_defs)
+    local k_body = StringOps.index_of_from(root_s, "\"body\":{\"body\":[{\"expr\":{\"name\":\"", k_defs)
     if k_body < 0 { return 0 }
-    local k_var_type = JsonFragBox.index_of_from(root_s, "\"type\":\"Var\"", k_body)
+    local k_var_type = StringOps.index_of_from(root_s, "\"type\":\"Var\"", k_body)
     if k_var_type < 0 { return 0 }
-    local k_id = JsonFragBox.index_of_from(root_s, "\"name\":\"id\"", k_var_type)
+    local k_id = StringOps.index_of_from(root_s, "\"name\":\"id\"", k_var_type)
     if k_id >= 0 { return 1 }
     return 0
   }
@@ -179,13 +181,13 @@ static box BuilderFallbackAuthorityBox {
   method _try_inline_jsonfrag_cases(s, root_s) {
     // Case (If with Compare + Return(Int)/Return(Int) in branches)
     {
-      local k_if = JsonFragBox.index_of_from(s, "\"type\":\"If\"", 0)
+      local k_if = StringOps.index_of_from(s, "\"type\":\"If\"", 0)
       if k_if >= 0 {
-        local k_cmp = JsonFragBox.index_of_from(s, "\"type\":\"Compare\"", k_if)
+        local k_cmp = StringOps.index_of_from(s, "\"type\":\"Compare\"", k_if)
         if k_cmp >= 0 {
-          local k_op2 = JsonFragBox.index_of_from(s, "\"op\":", k_cmp)
+          local k_op2 = StringOps.index_of_from(s, "\"op\":", k_cmp)
           if k_op2 >= 0 {
-            local op2 = JsonFragBox.read_string_after(s, k_op2 + 5)
+            local op2 = JsonFragBox.read_string_from(s, k_op2 + 5)
             local op2_supported = 0
             if op2 == "<" { op2_supported = 1 }
             if op2 == ">" { op2_supported = 1 }
@@ -199,11 +201,11 @@ static box BuilderFallbackAuthorityBox {
             }
             local lhs_val2 = null
             {
-              local klhs2 = JsonFragBox.index_of_from(s, "\"lhs\":{", k_cmp)
+              local klhs2 = StringOps.index_of_from(s, "\"lhs\":{", k_cmp)
               if klhs2 >= 0 {
-                local ti = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", klhs2)
+                local ti = StringOps.index_of_from(s, "\"type\":\"Int\"", klhs2)
                 if ti >= 0 {
-                  local kv = JsonFragBox.index_of_from(s, "\"value\":", ti)
+                  local kv = StringOps.index_of_from(s, "\"value\":", ti)
                   if kv >= 0 {
                     lhs_val2 = JsonFragBox.read_int_after(s, kv + 8)
                   }
@@ -212,11 +214,11 @@ static box BuilderFallbackAuthorityBox {
             }
             local rhs_val2 = null
             {
-              local krhs2 = JsonFragBox.index_of_from(s, "\"rhs\":{", k_cmp)
+              local krhs2 = StringOps.index_of_from(s, "\"rhs\":{", k_cmp)
               if krhs2 >= 0 {
-                local ti = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", krhs2)
+                local ti = StringOps.index_of_from(s, "\"type\":\"Int\"", krhs2)
                 if ti >= 0 {
-                  local kv = JsonFragBox.index_of_from(s, "\"value\":", ti)
+                  local kv = StringOps.index_of_from(s, "\"value\":", ti)
                   if kv >= 0 {
                     rhs_val2 = JsonFragBox.read_int_after(s, kv + 8)
                   }
@@ -228,13 +230,13 @@ static box BuilderFallbackAuthorityBox {
             if tb != null {
               local cp = tb.indexOf(":")
               if cp >= 0 {
-                local lb_then = JsonFragBox._str_to_int(tb.substring(0, cp))
-                local rb_then = JsonFragBox._str_to_int(tb.substring(cp + 1, tb.length()))
-                local rt = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", lb_then)
+                local lb_then = StringHelpers.to_i64(tb.substring(0, cp))
+                local rb_then = StringHelpers.to_i64(tb.substring(cp + 1, tb.length()))
+                local rt = StringOps.index_of_from(s, "\"type\":\"Return\"", lb_then)
                 if rt >= 0 && rt < rb_then {
-                  local ti = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", rt)
+                  local ti = StringOps.index_of_from(s, "\"type\":\"Int\"", rt)
                   if ti >= 0 && ti < rb_then {
-                    local kv = JsonFragBox.index_of_from(s, "\"value\":", ti)
+                    local kv = StringOps.index_of_from(s, "\"value\":", ti)
                     if kv >= 0 && kv < rb_then { then_val = JsonFragBox.read_int_after(s, kv + 8) }
                   }
                 }
@@ -245,13 +247,13 @@ static box BuilderFallbackAuthorityBox {
             if eb != null {
               local cp2 = eb.indexOf(":")
               if cp2 >= 0 {
-                local lb_else = JsonFragBox._str_to_int(eb.substring(0, cp2))
-                local rb_else = JsonFragBox._str_to_int(eb.substring(cp2 + 1, eb.length()))
-                local rt2 = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", lb_else)
+                local lb_else = StringHelpers.to_i64(eb.substring(0, cp2))
+                local rb_else = StringHelpers.to_i64(eb.substring(cp2 + 1, eb.length()))
+                local rt2 = StringOps.index_of_from(s, "\"type\":\"Return\"", lb_else)
                 if rt2 >= 0 && rt2 < rb_else {
-                  local ti2 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", rt2)
+                  local ti2 = StringOps.index_of_from(s, "\"type\":\"Int\"", rt2)
                   if ti2 >= 0 && ti2 < rb_else {
-                    local kv2 = JsonFragBox.index_of_from(s, "\"value\":", ti2)
+                    local kv2 = StringOps.index_of_from(s, "\"value\":", ti2)
                     if kv2 >= 0 && kv2 < rb_else { else_val = JsonFragBox.read_int_after(s, kv2 + 8) }
                   }
                 }
@@ -266,13 +268,13 @@ static box BuilderFallbackAuthorityBox {
     }
 
     // Fallback cases below: Return(Binary) and Return(Int)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = StringOps.index_of_from(s, "\"type\":\"Return\"", 0)
     if k_ret >= 0 {
-      local k_bin = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_ret)
+      local k_bin = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_ret)
       if k_bin >= 0 {
-        local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_bin)
+        local k_op = StringOps.index_of_from(s, "\"op\":", k_bin)
         if k_op >= 0 {
-          local op = JsonFragBox.read_string_after(s, k_op + 5)
+          local op = JsonFragBox.read_string_from(s, k_op + 5)
           local op_supported = 0
           if op == "+" { op_supported = 1 }
           if op == "-" { op_supported = 1 }
@@ -282,21 +284,21 @@ static box BuilderFallbackAuthorityBox {
             print("[mirbuilder/internal/unsupported] binary op: " + op)
             return null
           }
-          local klhs = JsonFragBox.index_of_from(s, "\"lhs\":{", k_bin)
+          local klhs = StringOps.index_of_from(s, "\"lhs\":{", k_bin)
           local lhs_val = null
           if klhs >= 0 {
-            local ti = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", klhs)
+            local ti = StringOps.index_of_from(s, "\"type\":\"Int\"", klhs)
             if ti >= 0 {
-              local kv = JsonFragBox.index_of_from(s, "\"value\":", ti)
+              local kv = StringOps.index_of_from(s, "\"value\":", ti)
               if kv >= 0 { lhs_val = JsonFragBox.read_int_after(s, kv + 8) }
             }
           }
-          local krhs = JsonFragBox.index_of_from(s, "\"rhs\":{", k_bin)
+          local krhs = StringOps.index_of_from(s, "\"rhs\":{", k_bin)
           local rhs_val = null
           if krhs >= 0 {
-            local ti2 = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", krhs)
+            local ti2 = StringOps.index_of_from(s, "\"type\":\"Int\"", krhs)
             if ti2 >= 0 {
-              local kv2 = JsonFragBox.index_of_from(s, "\"value\":", ti2)
+              local kv2 = StringOps.index_of_from(s, "\"value\":", ti2)
               if kv2 >= 0 { rhs_val = JsonFragBox.read_int_after(s, kv2 + 8) }
             }
           }
@@ -306,11 +308,11 @@ static box BuilderFallbackAuthorityBox {
         }
       }
 
-      local k_expr = JsonFragBox.index_of_from(s, "\"expr\":{", k_ret)
+      local k_expr = StringOps.index_of_from(s, "\"expr\":{", k_ret)
       if k_expr >= 0 {
-        local kt = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_expr)
+        local kt = StringOps.index_of_from(s, "\"type\":\"Int\"", k_expr)
         if kt >= 0 && kt < k_expr + 64 {
-          local kv = JsonFragBox.index_of_from(s, "\"value\":", kt)
+          local kv = StringOps.index_of_from(s, "\"value\":", kt)
           if kv >= 0 {
             local num = JsonFragBox.read_int_after(s, kv + 8)
             if num != null {
@@ -330,29 +332,29 @@ static box BuilderFallbackAuthorityBox {
 
     // Case (Expr(Call env.console.log Int) + Return(Int))
     {
-      local k_expr_stmt = JsonFragBox.index_of_from(s, "\"type\":\"Expr\"", 0)
+      local k_expr_stmt = StringOps.index_of_from(s, "\"type\":\"Expr\"", 0)
       if k_expr_stmt >= 0 {
-        local k_call_stmt = JsonFragBox.index_of_from(s, "\"type\":\"Call\"", k_expr_stmt)
+        local k_call_stmt = StringOps.index_of_from(s, "\"type\":\"Call\"", k_expr_stmt)
         if k_call_stmt >= 0 {
-          local k_name_stmt = JsonFragBox.index_of_from(s, "\"name\":\"", k_call_stmt)
+          local k_name_stmt = StringOps.index_of_from(s, "\"name\":\"", k_call_stmt)
           if k_name_stmt >= 0 {
-            local call_name_stmt = JsonFragBox.read_string_after(s, k_name_stmt + 8)
+            local call_name_stmt = JsonFragBox.read_string_from(s, k_name_stmt + 8)
             if call_name_stmt == "env.console.log" {
               local call_int = null
-              local k_call_int_type = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_call_stmt)
+              local k_call_int_type = StringOps.index_of_from(s, "\"type\":\"Int\"", k_call_stmt)
               if k_call_int_type >= 0 {
-                local k_call_int_val = JsonFragBox.index_of_from(s, "\"value\":", k_call_int_type)
+                local k_call_int_val = StringOps.index_of_from(s, "\"value\":", k_call_int_type)
                 if k_call_int_val >= 0 {
                   call_int = JsonFragBox.read_int_after(s, k_call_int_val + 8)
                 }
               }
 
               local ret_int = null
-              local k_ret_stmt = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", k_call_stmt)
+              local k_ret_stmt = StringOps.index_of_from(s, "\"type\":\"Return\"", k_call_stmt)
               if k_ret_stmt >= 0 {
-                local k_ret_int_type = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_ret_stmt)
+                local k_ret_int_type = StringOps.index_of_from(s, "\"type\":\"Int\"", k_ret_stmt)
                 if k_ret_int_type >= 0 {
-                  local k_ret_int_val = JsonFragBox.index_of_from(s, "\"value\":", k_ret_int_type)
+                  local k_ret_int_val = StringOps.index_of_from(s, "\"value\":", k_ret_int_type)
                   if k_ret_int_val >= 0 {
                     ret_int = JsonFragBox.read_int_after(s, k_ret_int_val + 8)
                   }
@@ -370,29 +372,29 @@ static box BuilderFallbackAuthorityBox {
 
     // Case (Return(Method recv Var ...)) — treat static box method calls like Box.method(...)
     {
-      local k_ret_method = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+      local k_ret_method = StringOps.index_of_from(s, "\"type\":\"Return\"", 0)
       if k_ret_method >= 0 {
-        local k_method_expr = JsonFragBox.index_of_from(s, "\"type\":\"Method\"", k_ret_method)
+        local k_method_expr = StringOps.index_of_from(s, "\"type\":\"Method\"", k_ret_method)
         if k_method_expr >= 0 {
-          local k_method_name = JsonFragBox.index_of_from(s, "\"method\":\"", k_method_expr)
-          local k_recv = JsonFragBox.index_of_from(s, "\"recv\":{", k_method_expr)
+          local k_method_name = StringOps.index_of_from(s, "\"method\":\"", k_method_expr)
+          local k_recv = StringOps.index_of_from(s, "\"recv\":{", k_method_expr)
           if k_method_name >= 0 && k_recv >= 0 {
-            local method_name = JsonFragBox.read_string_after(s, k_method_name + 10)
-            local k_recv_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_recv)
+            local method_name = JsonFragBox.read_string_from(s, k_method_name + 10)
+            local k_recv_var = StringOps.index_of_from(s, "\"type\":\"Var\"", k_recv)
             if k_recv_var >= 0 {
-              local k_recv_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_recv_var)
+              local k_recv_name = StringOps.index_of_from(s, "\"name\":\"", k_recv_var)
               if k_recv_name >= 0 {
-                local recv_name = JsonFragBox.read_string_after(s, k_recv_name + 8)
+                local recv_name = JsonFragBox.read_string_from(s, k_recv_name + 8)
                 if recv_name != null && recv_name != "" && method_name != null && method_name != "" {
                   local call_name_method = recv_name + "." + method_name
-                  local k_args_method = JsonFragBox.index_of_from(s, "\"args\":[", k_method_expr)
+                  local k_args_method = StringOps.index_of_from(s, "\"args\":[", k_method_expr)
                   if k_args_method < 0 {
                     return CompatMirEmitBox.emit_return_call0(call_name_method)
                   }
-                  local k_int_arg_method = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_args_method)
-                  local k_var_arg_method = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_args_method)
+                  local k_int_arg_method = StringOps.index_of_from(s, "\"type\":\"Int\"", k_args_method)
+                  local k_var_arg_method = StringOps.index_of_from(s, "\"type\":\"Var\"", k_args_method)
                   if k_int_arg_method >= 0 && (k_var_arg_method < 0 || k_int_arg_method < k_var_arg_method) {
-                    local k_int_val_method = JsonFragBox.index_of_from(s, "\"value\":", k_int_arg_method)
+                    local k_int_val_method = StringOps.index_of_from(s, "\"value\":", k_int_arg_method)
                     if k_int_val_method >= 0 {
                       local int_arg_method = JsonFragBox.read_int_after(s, k_int_val_method + 8)
                       if int_arg_method != null {
@@ -400,9 +402,9 @@ static box BuilderFallbackAuthorityBox {
                       }
                     }
                   } else if k_var_arg_method >= 0 {
-                    local k_var_name_method = JsonFragBox.index_of_from(s, "\"name\":\"", k_var_arg_method)
+                    local k_var_name_method = StringOps.index_of_from(s, "\"name\":\"", k_var_arg_method)
                     if k_var_name_method >= 0 {
-                      local var_arg_method = JsonFragBox.read_string_after(s, k_var_name_method + 8)
+                      local var_arg_method = JsonFragBox.read_string_from(s, k_var_name_method + 8)
                       if var_arg_method != null && var_arg_method != "" {
                         return CompatMirEmitBox.emit_return_call_var_arg(call_name_method, var_arg_method)
                       }
@@ -419,32 +421,32 @@ static box BuilderFallbackAuthorityBox {
 
     // Case (Return(Call ...)) — minimal call lowering (0/1 arg: Int or Var)
     {
-      local k_ret_call = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+      local k_ret_call = StringOps.index_of_from(s, "\"type\":\"Return\"", 0)
       if k_ret_call >= 0 {
-        local k_call_expr = JsonFragBox.index_of_from(s, "\"type\":\"Call\"", k_ret_call)
+        local k_call_expr = StringOps.index_of_from(s, "\"type\":\"Call\"", k_ret_call)
         if k_call_expr < 0 {
           local scan_expr_pos = 0
           local last_expr = -1
           loop(scan_expr_pos < k_ret_call) {
-            local next_expr = JsonFragBox.index_of_from(s, "\"expr\":{", scan_expr_pos)
+            local next_expr = StringOps.index_of_from(s, "\"expr\":{", scan_expr_pos)
             if next_expr < 0 || next_expr >= k_ret_call { break }
             last_expr = next_expr
             scan_expr_pos = next_expr + 1
           }
           if last_expr >= 0 {
-            local call_in_ret_expr = JsonFragBox.index_of_from(s, "\"type\":\"Call\"", last_expr)
+            local call_in_ret_expr = StringOps.index_of_from(s, "\"type\":\"Call\"", last_expr)
             if call_in_ret_expr >= 0 && call_in_ret_expr < k_ret_call {
               k_call_expr = call_in_ret_expr
             }
           }
         }
         if k_call_expr >= 0 {
-          local k_name_call = JsonFragBox.index_of_from(s, "\"name\":\"", k_call_expr)
+          local k_name_call = StringOps.index_of_from(s, "\"name\":\"", k_call_expr)
           if k_name_call < 0 {
             local scan_pos = 0
             local last_name_call = -1
             loop(scan_pos < k_call_expr) {
-              local next_name_call = JsonFragBox.index_of_from(s, "\"name\":\"", scan_pos)
+              local next_name_call = StringOps.index_of_from(s, "\"name\":\"", scan_pos)
               if next_name_call < 0 || next_name_call >= k_call_expr { break }
               last_name_call = next_name_call
               scan_pos = next_name_call + 1
@@ -452,7 +454,7 @@ static box BuilderFallbackAuthorityBox {
             k_name_call = last_name_call
           }
           if k_name_call >= 0 {
-            local call_name = JsonFragBox.read_string_after(s, k_name_call + 8)
+            local call_name = JsonFragBox.read_string_from(s, k_name_call + 8)
             if call_name != null && call_name != "" {
               local has_id_def = 0
               local id_ret_int = null
@@ -462,17 +464,17 @@ static box BuilderFallbackAuthorityBox {
                 id_ret_int = me._read_id0_return_int(root_s)
                 id_returns_var = me._id_def_returns_var(root_s)
               }
-              local k_args = JsonFragBox.index_of_from(s, "\"args\":[", 0)
+              local k_args = StringOps.index_of_from(s, "\"args\":[", 0)
               if k_args < 0 {
                 if has_id_def == 1 && id_ret_int != null {
                   return CompatMirEmitBox.emit_return_id_call0_const(id_ret_int)
                 }
                 return CompatMirEmitBox.emit_return_call0(call_name)
               }
-              local k_int_arg = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_args)
-              local k_var_arg = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_args)
+              local k_int_arg = StringOps.index_of_from(s, "\"type\":\"Int\"", k_args)
+              local k_var_arg = StringOps.index_of_from(s, "\"type\":\"Var\"", k_args)
               if k_int_arg >= 0 && (k_var_arg < 0 || k_int_arg < k_var_arg) {
-                local k_int_val = JsonFragBox.index_of_from(s, "\"value\":", k_int_arg)
+                local k_int_val = StringOps.index_of_from(s, "\"value\":", k_int_arg)
                 if k_int_val >= 0 {
                   local int_arg = JsonFragBox.read_int_after(s, k_int_val + 8)
                   if int_arg != null {
@@ -483,9 +485,9 @@ static box BuilderFallbackAuthorityBox {
                   }
                 }
               } else if k_var_arg >= 0 {
-                local k_var_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_var_arg)
+                local k_var_name = StringOps.index_of_from(s, "\"name\":\"", k_var_arg)
                 if k_var_name >= 0 {
-                  local var_arg = JsonFragBox.read_string_after(s, k_var_name + 8)
+                  local var_arg = JsonFragBox.read_string_from(s, k_var_name + 8)
                   if var_arg != null && var_arg != "" {
                     if has_id_def == 1 && id_returns_var == 1 {
                       return CompatMirEmitBox.emit_return_id_call_var_arg(var_arg)

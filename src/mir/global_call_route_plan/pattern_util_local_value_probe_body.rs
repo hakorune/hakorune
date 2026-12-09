@@ -1,11 +1,8 @@
-use crate::mir::{BinaryOp, Callee, ConstValue, MirFunction, MirInstruction, MirType};
-use std::collections::BTreeMap;
+use crate::mir::{BinaryOp, ConstValue, MirFunction, MirInstruction, MirType};
 
 use super::generic_string_abi::generic_pure_string_abi_type_is_handle_compatible;
-use super::generic_string_surface::generic_pure_string_global_name_is_self;
 use super::{
-    lookup_global_call_target, GlobalCallProof, GlobalCallReturnContract,
-    GlobalCallTargetClassification, GlobalCallTargetFacts, GlobalCallTargetShape,
+    GlobalCallProof, GlobalCallReturnContract, GlobalCallTargetClassification,
 };
 
 const PATTERN_UTIL_LOCAL_VALUE_PROBE_PROOF: GlobalCallProof =
@@ -22,7 +19,6 @@ pub(super) fn pattern_util_probe_body_classification() -> GlobalCallTargetClassi
 
 pub(super) fn is_pattern_util_local_value_probe_body_function(
     function: &MirFunction,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
 ) -> bool {
     if function.params.len() != function.signature.params.len() {
         return false;
@@ -47,7 +43,7 @@ pub(super) fn is_pattern_util_local_value_probe_body_function(
     let mut facts = PatternUtilLocalValueProbeFacts::default();
     for block in function.blocks.values() {
         for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            facts.observe(&function.signature.name, instruction, targets);
+            facts.observe(instruction);
         }
     }
     facts.is_local_value_probe_shape()
@@ -83,12 +79,7 @@ struct PatternUtilLocalValueProbeFacts {
 }
 
 impl PatternUtilLocalValueProbeFacts {
-    fn observe(
-        &mut self,
-        current_function_name: &str,
-        instruction: &MirInstruction,
-        targets: &BTreeMap<String, GlobalCallTargetFacts>,
-    ) {
+    fn observe(&mut self, instruction: &MirInstruction) {
         match instruction {
             MirInstruction::Const { value, .. } => self.observe_const(value),
             MirInstruction::BinOp { op, .. } => {
@@ -126,37 +117,6 @@ impl PatternUtilLocalValueProbeFacts {
         }
     }
 
-    fn observe_global_call(
-        &mut self,
-        current_function_name: &str,
-        name: &str,
-        arity: usize,
-        targets: &BTreeMap<String, GlobalCallTargetFacts>,
-    ) {
-        let normalized_name = crate::mir::naming::normalize_static_global_name(name);
-        match normalized_name.as_str() {
-            "JsonFragBox.index_of_from/3" => self.index_of_from_calls += 1,
-            "JsonFragBox.read_string_after/2" => self.read_string_after_calls += 1,
-            "JsonFragBox.read_int_after/2" => self.read_int_after_calls += 1,
-            "JsonFragBox.read_bool_after/2" => self.read_bool_after_calls += 1,
-            _ => {}
-        }
-
-        if arity == 3 && generic_pure_string_global_name_is_self(name, current_function_name) {
-            self.self_probe_calls += 1;
-            return;
-        }
-
-        let Some(target) = lookup_global_call_target(name, targets) else {
-            return;
-        };
-        if arity == 3 && target_is_pattern_util_local_value_probe(target) {
-            self.child_probe_calls += 1;
-        } else if arity == 1 && target.shape() == GlobalCallTargetShape::GenericI64Body {
-            self.scalar_coerce_calls += 1;
-        }
-    }
-
     fn is_local_value_probe_shape(&self) -> bool {
         self.returns_value
             && self.void_sentinel_const
@@ -185,9 +145,4 @@ impl PatternUtilLocalValueProbeFacts {
             && self.scalar_coerce_calls >= 1
             && self.compare_ops >= 1
     }
-}
-
-fn target_is_pattern_util_local_value_probe(target: &GlobalCallTargetFacts) -> bool {
-    target.proof() == PATTERN_UTIL_LOCAL_VALUE_PROBE_PROOF
-        && target.return_contract() == Some(PATTERN_UTIL_LOCAL_VALUE_PROBE_RETURN_CONTRACT)
 }

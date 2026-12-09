@@ -43185,7 +43185,7 @@
     },
     {
       "path": "apps/tests/phase29bq_json_frag_read_string_contract_min.hako",
-      "sha256": "02675447aaa4b04ebc52579206a2a2c86df0fe5511fdfb6ccbd356a2528f802a",
+      "sha256": "66c23d492b2c8b4f388be6329a78f9646ddd87373639310226f45a91f4bfc4de",
       "groups": [
         "A"
       ],
@@ -55174,6 +55174,19 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "true\nfalse"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/index_from_nonempty_unicode_vm.hako",
+      "sha256": "65beadfd2074e6dea7e577cd8589662029654c8991f586f762305445a352f048",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1\n3\n-1\n-1"
       }
     },
     {

@@ -3,7 +3,9 @@
 // when the callee is a string-qualified static function name.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_helpers as StringHelpers
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box CallMethodizeBox {
   // Dev-only: rewrite legacy Call into unified mir_call(ModuleFunction) when possible.
@@ -15,19 +17,19 @@ static box CallMethodizeBox {
     if dm != null && ("" + dm) == "0" { return mir_json }
     if mir_json == null { return mir_json }
     local s = "" + mir_json
-    if JsonFragBox.index_of_from(s, "\"op\":\"call\"", 0) < 0 { return s }
-    if JsonFragBox.index_of_from(s, "\"func\":", 0) < 0 { return s }
+    if s.indexOf("\"op\":\"call\"", 0) < 0 { return s }
+    if s.indexOf("\"func\":", 0) < 0 { return s }
     local out = ""
     local pos = 0
     loop(pos < s.length()) {
-      local k_call = JsonFragBox.index_of_from(s, "\"op\":\"call\"", pos)
+      local k_call = s.indexOf("\"op\":\"call\"", pos)
       if k_call < 0 {
         out = out + s.substring(pos, s.length())
         break
       }
       local obj_start = JsonFragBox.last_index_of_from(s, "{", k_call)
       if obj_start < pos { obj_start = pos }
-      local obj_end = JsonCursorBox.seek_obj_end(s, obj_start)
+      local obj_end = JsonScanBox.seek_obj_end(s, obj_start)
       if obj_end < 0 {
         out = out + s.substring(pos, s.length())
         break
@@ -35,8 +37,8 @@ static box CallMethodizeBox {
       // copy up to the call instruction object
       out = out + s.substring(pos, obj_start)
       // parse func register
-      local k_func = JsonFragBox.index_of_from(s, "\"func\":", k_call)
-      local k_dst_call = JsonFragBox.index_of_from(s, "\"dst\":", k_call)
+      local k_func = s.indexOf("\"func\":", k_call)
+      local k_dst_call = s.indexOf("\"dst\":", k_call)
       if k_func < 0 || k_dst_call < 0 {
         out = out + s.substring(obj_start, obj_end + 1)
         pos = obj_end + 1
@@ -50,7 +52,7 @@ static box CallMethodizeBox {
         continue
       }
       // find args list for splice
-      local k_args = JsonFragBox.index_of_from(s, "\"args\":[", k_call)
+      local k_args = s.indexOf("\"args\":[", k_call)
       if k_args < 0 {
         out = out + s.substring(obj_start, obj_end + 1)
         pos = obj_end + 1
@@ -102,26 +104,26 @@ static box CallMethodizeBox {
     local scan = 0
     local last_val = null
     loop(scan < k_call) {
-      local k_dst = JsonFragBox.index_of_from(s, "\"dst\":", scan)
+      local k_dst = StringOps.index_of_from(s, "\"dst\":", scan)
       if k_dst < 0 || k_dst >= k_call { break }
       local dst_id = JsonFragBox.read_int_after(s, k_dst + 6)
-      if dst_id != null && JsonFragBox._str_to_int("" + dst_id) == JsonFragBox._str_to_int("" + func_reg) {
+      if dst_id != null && StringHelpers.to_i64("" + dst_id) == StringHelpers.to_i64("" + func_reg) {
         // try to read value string after this position — prefer '"value":"' literal (skip nested type.value)
-        local k_val = JsonFragBox.index_of_from(s, "\"value\\\":\\\"", k_dst)
+        local k_val = StringOps.index_of_from(s, "\"value\\\":\\\"", k_dst)
         if k_val > 0 && k_val < k_call {
           // Read string directly after '"value":"'
-          local name = JsonFragBox.read_string_after(s, k_val + 9)
+          local name = JsonFragBox.read_string_from(s, k_val + 9)
           if name != null {
             if name != null && name.contains(".") {
               last_val = name
             }
           } else {
             // fallback: try generic '"value":' then read next quoted string
-            local k_val2 = JsonFragBox.index_of_from(s, "\"value\":", k_dst)
+            local k_val2 = StringOps.index_of_from(s, "\"value\":", k_dst)
             if k_val2 > 0 && k_val2 < k_call {
-              local k_q2 = JsonFragBox.index_of_from(s, "\"", k_val2 + 7)
+              local k_q2 = StringOps.index_of_from(s, "\"", k_val2 + 7)
               if k_q2 > 0 && k_q2 < k_call {
-                local name2 = JsonFragBox.read_string_after(s, k_q2)
+                local name2 = JsonFragBox.read_string_from(s, k_q2)
                 if name2 != null && name2.contains(".") { last_val = name2 }
               }
             }

@@ -1,5 +1,4 @@
 // lower_method_array_push_box.hako — Minimal structural MIR for ArrayBox.push
-using selfhost.shared.json.utils.json_frag as JsonFragBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
 
@@ -7,12 +6,12 @@ static box LowerMethodArrayPushBox {
   try_lower(program_json) {
     if program_json == null { return null }
     local s = me._coerce_text_compat(program_json)
-    if JsonFragBox.index_of_from(s, "\"type\":\"New\"", 0) < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"class\":\"ArrayBox\"", 0) < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Method\"", 0) < 0 { return null }
+    if s.indexOf("\"type\":\"New\"", 0) < 0 { return null }
+    if s.indexOf("\"class\":\"ArrayBox\"", 0) < 0 { return null }
+    if s.indexOf("\"type\":\"Method\"", 0) < 0 { return null }
     local has_push_method = 0
-    if JsonFragBox.index_of_from(s, "\"method\":\"push\"", 0) >= 0 { has_push_method = 1 }
-    if JsonFragBox.index_of_from(s, "\"name\":\"push\"", 0) >= 0 { has_push_method = 1 }
+    if s.indexOf("\"method\":\"push\"", 0) >= 0 { has_push_method = 1 }
+    if s.indexOf("\"name\":\"push\"", 0) >= 0 { has_push_method = 1 }
     if has_push_method != 1 { return null }
     // Reverse-lookup (safe subset): prefer Local(Int) for push values when present
     local n = s.length()

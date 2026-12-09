@@ -6,7 +6,8 @@
 // - name/args basic extraction
 // Non‑Responsibility: MIR emit, namespace resolution, IO
 
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.box_helpers as BoxHelpers
 
 static box Stage1JsonScannerBox {
@@ -14,7 +15,7 @@ static box Stage1JsonScannerBox {
   find_body_start(ast_json) {
     if ast_json == null { return -1 }
     local s = "" + ast_json
-    local pos = JsonCursorBox.find_key_dual(s, "\"body\":[", "\\\"body\\\":[", 0)
+    local pos = JsonScanBox.find_key_dual(s, "\"body\":[", "\\\"body\\\":[", 0)
     return pos
   }
   // Tolerant key finder: exact/escaped/colon+space
@@ -23,20 +24,20 @@ static box Stage1JsonScannerBox {
     local s = "" + ast_json
     local plain = "\"" + key + "\":\""
     local escaped = "\\\"" + key + "\\\":\\\""
-    local p1 = JsonCursorBox.find_key_dual(s, plain, escaped, start_pos)
+    local p1 = JsonScanBox.find_key_dual(s, plain, escaped, start_pos)
     if p1 >= 0 { return p1 }
     if plain.length() >= 2 {
       local head = plain.substring(0, plain.length() - 1)
       local last = plain.substring(plain.length() - 1, plain.length())
       local spaced = head + " " + last
-      local p2 = JsonCursorBox.find_from(s, spaced, start_pos)
+      local p2 = StringOps.index_of_from(s, spaced, start_pos)
       if p2 >= 0 { return p2 }
       // Escaped + spaced: tolerate JSON embedded as string with colon-space
       if escaped.length() >= 2 {
         local ehead = escaped.substring(0, escaped.length() - 1)
         local elast = escaped.substring(escaped.length() - 1, escaped.length())
         local espaced = ehead + " " + elast
-        local p3 = JsonCursorBox.find_from(s, espaced, start_pos)
+        local p3 = StringOps.index_of_from(s, espaced, start_pos)
         if p3 >= 0 { return p3 }
       }
     }
@@ -73,14 +74,14 @@ static box Stage1JsonScannerBox {
     if npos < 0 || apos < 0 { return null }
     local vstart = me.value_start_after_key_pos(s, npos)
     if vstart < 0 { return null }
-    local nend = JsonCursorBox.find_from(s, "\"", vstart)
+    local nend = StringOps.index_of_from(s, "\"", vstart)
     if nend <= vstart { return null }
     local label = s.substring(vstart, nend)
-    local lb = JsonCursorBox.find_from(s, "[", apos)
+    local lb = StringOps.index_of_from(s, "[", apos)
     local rb = s.length()
     if lb >= 0 {
       // Use JsonCursorBox for escape-aware array end seeking
-      local rb_result = JsonCursorBox.seek_array_end(s, lb)
+      local rb_result = JsonScanBox.seek_array_end(s, lb)
       if rb_result >= lb { rb = rb_result }
     }
     local args_text = s.substring(apos, rb)

@@ -21,7 +21,7 @@ pub(super) mod value_helpers;
 use self::merge::{merge_field_box_origin, merge_param_box_origin};
 use self::origin_route_flow::phi_input_box_name;
 pub(crate) use self::value_helpers::{
-    box_name_from_type, box_origin_known, build_route_result_box_lookup, field_box_origin,
+    box_name_from_type, build_route_result_box_lookup, field_box_origin,
     generic_method_route_result_box_name, method_receiver_box_name, param_box_origin,
     route_result_box_name, route_result_box_name_cached, sorted_block_ids, value_box_name,
     value_param_index,

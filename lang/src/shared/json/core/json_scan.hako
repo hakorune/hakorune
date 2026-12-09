@@ -2,11 +2,10 @@
 // Escape-aware JSON structure scanning helpers.
 
 using selfhost.shared.json.core.string_scan as StringScanBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box JsonScanBox {
-  // minimal string→int (delegate to shared helper)
-  _str_to_int(s) { return StringHelpers.to_i64(s) }
   // Seek the end index (inclusive) of an object starting at `start` (must be '{').
   seek_obj_end(text, start) {
     if text == null { return -1 }
@@ -53,7 +52,7 @@ static box JsonScanBox {
     if text == null { return -1 }
     // Normalize start to integer (defensive against stringified input)
     local start_s = "" + start
-    local start_i = me._str_to_int(start_s)
+    local start_i = StringHelpers.to_i64(start_s)
     local n = text.length()
     if start_i < 0 || start_i >= n { return -1 }
     local first_ch = text.substring(start_i, start_i+1)
@@ -98,8 +97,8 @@ static box JsonScanBox {
   find_key_dual(text, plain, escaped, pos) {
     if text == null { return -1 }
     if pos < 0 { pos = 0 }
-    local p = StringScanBox.index_of_from(text, plain, pos)
+    local p = StringOps.index_of_from(text, plain, pos)
     if p >= 0 { return p }
-    return StringScanBox.index_of_from(text, escaped, pos)
+    return StringOps.index_of_from(text, escaped, pos)
   }
 }

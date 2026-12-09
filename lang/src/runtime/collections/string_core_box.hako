@@ -43,14 +43,14 @@ static box StringCoreBox {
     if vid == null || vid < 0 { return null }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if me._is_i64_text(raw) != 1 { return null }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_int_or_zero(regs, vid) {
     if vid == null || vid < 0 { return 0 }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if me._is_i64_text(raw) != 1 { return 0 }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_text_or_null(regs, handle_regs, vid) {

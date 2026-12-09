@@ -449,14 +449,8 @@ fn actual_string_helpers_keeps_skip_ws_exact_and_records_to_i64_design_boundary(
 
 #[test]
 fn actual_parser_wrapper_waits_for_canonical_call_target_projection() {
-    let helper = include_str!(concat!(
-        "../../../../lang/src/shared/common/",
-        "string_helpers.hako"
-    ));
-    let wrapper = include_str!(concat!(
-        "../../../../lang/src/compiler/parser/scan/",
-        "parser_string_utils_box.hako"
-    ));
+    let helper = crate::mir::test_support::SKIP_WS_STRING_HELPERS;
+    let wrapper = crate::mir::test_support::SKIP_WS_PARSER_STRING_UTILS;
     let provider_first = format!("{helper}\n{wrapper}");
     let wrapper_first = format!("{wrapper}\n{helper}");
 

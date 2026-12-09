@@ -140,13 +140,6 @@ pub(crate) fn route_result_box_name_cached(
     route_result_lookup.get(&value).map(String::as_str)
 }
 
-pub(crate) fn box_origin_known(origin: &BoxOriginInference) -> Option<&str> {
-    match origin {
-        BoxOriginInference::Known(box_name) => Some(box_name.as_str()),
-        BoxOriginInference::Conflict => None,
-    }
-}
-
 pub(crate) fn method_receiver_box_name(symbol: &str) -> Option<String> {
     let (owner_and_method, _arity) = symbol.rsplit_once('/')?;
     let (box_name, _method) = owner_and_method.rsplit_once('.')?;

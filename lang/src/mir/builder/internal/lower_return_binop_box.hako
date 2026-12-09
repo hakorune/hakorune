@@ -1,27 +1,28 @@
 // lower_return_binop_box.hako — Return(Binary(Int,Int) op {+,-,*,/}) → const+const+binop+ret
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box LowerReturnBinOpBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
     local k_bin = me._find_return_binary_start(s, k_ret)
     if k_bin < 0 { return null }
     // op
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_bin)
+    local k_op = s.indexOf("\"op\":", k_bin)
     if k_op < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, k_op + 5)
+    local op = JsonFragBox.read_string_from(s, k_op + 5)
     if op == null { return null }
     if !(op == "+" || op == "-" || op == "*" || op == "/") { return null }
     // Require direct Binary(Int, Int) shape.
     // This avoids accidentally matching nested rhs Binary like 1 + (2 * 3) as (1 + 2).
-    local klhs = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", k_bin)
-    local krhs = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", k_bin)
+    local klhs = s.indexOf("\"lhs\":{\"type\":\"Int\"", k_bin)
+    local krhs = s.indexOf("\"rhs\":{\"type\":\"Int\"", k_bin)
     if klhs < 0 || krhs < 0 { return null }
     if klhs >= krhs { return null }
-    local kv_lhs = JsonFragBox.index_of_from(s, "\"value\":", klhs)
+    local kv_lhs = s.indexOf("\"value\":", klhs)
     if kv_lhs < 0 || kv_lhs >= krhs { return null }
     local lhs_pos = me._skip_ws(s, kv_lhs + 8)
     local lhs_end = lhs_pos
@@ -40,7 +41,7 @@ static box LowerReturnBinOpBox {
     local lhs_text = s.substring(lhs_pos, lhs_end)
     if lhs_text == "" { return null }
     // rhs int (direct child only)
-    local kv_rhs = JsonFragBox.index_of_from(s, "\"value\":", krhs)
+    local kv_rhs = s.indexOf("\"value\":", krhs)
     if kv_rhs < 0 { return null }
     local rhs_pos = me._skip_ws(s, kv_rhs + 8)
     local rhs_end = rhs_pos
@@ -84,24 +85,24 @@ static box LowerReturnBinOpBox {
   }
 
   _find_return_binary_start(s, k_ret) {
-    local k_forward = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_ret)
+    local k_forward = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_ret)
     if k_forward >= 0 && k_forward < k_ret + 192 {
-      local boundary_forward = JsonFragBox.index_of_from(s, "},{", k_ret)
+      local boundary_forward = StringOps.index_of_from(s, "},{", k_ret)
       if boundary_forward < 0 || boundary_forward > k_forward { return k_forward }
     }
 
     local scan_pos = 0
     local last_expr = -1
     loop(scan_pos < k_ret) {
-      local next_expr = JsonFragBox.index_of_from(s, "\"expr\":{", scan_pos)
+      local next_expr = StringOps.index_of_from(s, "\"expr\":{", scan_pos)
       if next_expr < 0 || next_expr >= k_ret { break }
       last_expr = next_expr
       scan_pos = next_expr + 1
     }
     if last_expr >= 0 && k_ret - last_expr < 192 {
-      local boundary_back = JsonFragBox.index_of_from(s, "},{", last_expr)
+      local boundary_back = StringOps.index_of_from(s, "},{", last_expr)
       if boundary_back < 0 || boundary_back > k_ret {
-        local k_before = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", last_expr)
+        local k_before = StringOps.index_of_from(s, "\"type\":\"Binary\"", last_expr)
         if k_before >= 0 && k_before < k_ret { return last_expr }
       }
     }

@@ -2,9 +2,8 @@
 // Strategy: @match 最大限活用、Result @enum でエラーハンドリング
 // Reference: INSTRUCTION_SET.md, LLVM Python, Rust VM
 // Phase 1 Day 3: 制御フロー実装（Branch/Jump/Phi）- 箱化モジュール化
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
-using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.hakorune-vm.json_scan_guard as JsonScanGuardBox
 using selfhost.vm.boxes.result_box as Result
 // Phase 1 Day 3: 箱化モジュール化
@@ -211,7 +210,7 @@ static box HakoruneVmCore {
       }
       // Find instruction object
       if ch == "{" {
-        local inst_end = JsonCursorBox.seek_obj_end(insts_json, pos)
+        local inst_end = JsonScanBox.seek_obj_end(insts_json, pos)
         if inst_end < 0 {
           return Result.Err("instruction object end not found")
         }

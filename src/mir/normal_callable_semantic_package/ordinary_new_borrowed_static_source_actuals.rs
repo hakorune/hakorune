@@ -504,19 +504,14 @@ fn prepare_original_static_source_actuals_v1(
             .static_arguments
             .get(&(call.clone(), actual.ordinal))
         {
-            let same_binding = match &actual.value {
-                BorrowedCallActualValueV1::SelfRooted { binding, root } => {
-                    *binding == fact.binding() && *root == fact.formal()
-                }
-                BorrowedCallActualValueV1::Scalar(binding, _) => *binding == fact.binding(),
-                _ => false,
-            };
             if !Rc::ptr_eq(fact.retained_call_source(), source)
                 || fact.call() != call
                 || fact.ordinal() != actual.ordinal
                 || fact.use_site().site() != &actual.site
                 || fact.target_formal() != formal.binding
-                || !same_binding
+                || source.method_source().arguments()[index].entry_read()
+                    != Some((fact.binding(), Some(fact.formal())))
+                || !actual.corroborates_entry_read(fact.binding(), fact.formal())
             {
                 return Err(freeze("borrowed-static/forward-source-identity"));
             }

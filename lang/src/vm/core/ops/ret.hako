@@ -1,12 +1,13 @@
 // ops/ret.hako — NyVmOpRet (skeleton)
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.core.state as NyVmState
 
 static box NyVmOpRet {
   _read_int_field(inst_json, key) {
     local pat = "\"" + key + "\":"
-    local p = JsonCursorBox.find_key_dual(inst_json, pat, pat, 0)
+    local p = JsonScanBox.find_key_dual(inst_json, pat, pat, 0)
     if p < 0 { return null }
     p = inst_json.indexOf(":", p)
     if p < 0 { return null }

@@ -2,7 +2,7 @@
 // ParserCommonUtilsBox — shared utility functions for parser boxes
 // Responsibility: Provide common string/character operations used across parser components
 // Notes: Pure utility functions; no state, no dependencies
-using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
+using selfhost.shared.common.string_helpers as StringHelpers
 
 static box ParserCommonUtilsBox {
   // ===== 数値・文字列変換 =====
@@ -60,21 +60,20 @@ static box ParserCommonUtilsBox {
   trim(s) {
     // Phase 71-SSA: Direct implementation to avoid ValueId mapping issue in static box delegation
     if s == null { return "" }
-    local str = "" + s
-    local n = str.length()
+    local n = s.length()
 
     // Leading whitespace: use static method to avoid SSA undef
-    local b = ParserStringUtilsBox.skip_ws(str, 0)
+    local b = StringHelpers.skip_ws(s, 0)
     if b >= n { return "" }
 
     // Trailing whitespace: walk backwards until a non-space is found.
     local e = n
     loop(e > b) {
-      local ch = str.substring(e - 1, e)
+      local ch = s.substring(e - 1, e)
       if ch == " " || ch == "\t" || ch == "\n" || ch == "\r" || ch == ";" { e = e - 1 } else { break }
     }
 
-    if e > b { return str.substring(b, e) }
+    if e > b { return s.substring(b, e) }
     return ""
   }
 

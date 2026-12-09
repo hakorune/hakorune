@@ -5,17 +5,18 @@
 // pin so generic Print/Return lowers do not silently erase Try(cleanup).
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
 
 static box LowerTryCleanupPrintVarReturnIntBox {
   try_lower(program_json) {
     local s = "" + program_json
 
-    local k_try = JsonFragBox.index_of_from(s, "\"type\":\"Try\"", 0)
+    local k_try = s.indexOf("\"type\":\"Try\"", 0)
     if k_try < 0 { return null }
-    if JsonFragBox.index_of_from(s, "\"catches\":[]", 0) < 0 { return null }
+    if s.indexOf("\"catches\":[]", 0) < 0 { return null }
 
-    local k_finally = JsonFragBox.index_of_from(s, "\"finally\":[", 0)
+    local k_finally = s.indexOf("\"finally\":[", 0)
     if k_finally < 0 || k_finally > k_try { return null }
     local k_try_arr = JsonFragBox.last_index_of_from(s, "\"try\":[", k_try)
     if k_try_arr < 0 { return null }
@@ -27,7 +28,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     local local_init = me._local_int_value_before_type(s, k_outer_local)
     if local_init == "" { return null }
 
-    local k_try_local = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", k_try_arr)
+    local k_try_local = s.indexOf("\"type\":\"Local\"", k_try_arr)
     if k_try_local < 0 { return null }
     local assign_name = me._local_name_before_type(s, k_try_local)
     if assign_name == "" || assign_name != local_name { return null }
@@ -36,7 +37,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if rhs == "" { return null }
     if me._try_has_more_than_one_stmt(s, k_try_local, k_try) == 1 { return null }
 
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", k_try_local)
+    local k_ret = s.indexOf("\"type\":\"Return\"", k_try_local)
     if k_ret < 0 { return null }
     local ret_value = me._return_int_value(s, k_ret)
     if ret_value == "" { return null }
@@ -60,7 +61,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_name < 0 { return "" }
     local boundary = JsonFragBox.last_index_of_from(s, "},{", k_local_type)
     if boundary >= 0 && k_name < boundary { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }
@@ -70,7 +71,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     local k_int = JsonFragBox.last_index_of_from(s, "\"type\":\"Int\"", k_local_type)
     if k_int < 0 { return "" }
     if boundary >= 0 && k_int < boundary { return "" }
-    local k_val = JsonFragBox.index_of_from(s, "\"value\":", k_int)
+    local k_val = StringOps.index_of_from(s, "\"value\":", k_int)
     if k_val < 0 || k_val > k_local_type { return "" }
     local out = JsonFragBox.read_int_after(s, k_val + 8)
     if out == null { return "" }
@@ -78,39 +79,39 @@ static box LowerTryCleanupPrintVarReturnIntBox {
   }
 
   _finally_print_var_name(s, k_finally, k_try_arr) {
-    local k_call = JsonFragBox.index_of_from(s, "\"name\":\"env.console.log\"", k_finally)
+    local k_call = StringOps.index_of_from(s, "\"name\":\"env.console.log\"", k_finally)
     if k_call < 0 || k_call > k_try_arr { return "" }
-    local k_args = JsonFragBox.index_of_from(s, "\"args\":[", k_finally)
+    local k_args = StringOps.index_of_from(s, "\"args\":[", k_finally)
     if k_args < 0 || k_args > k_call { return "" }
-    local k_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_args)
+    local k_var = StringOps.index_of_from(s, "\"type\":\"Var\"", k_args)
     if k_var < 0 || k_var > k_call { return "" }
-    local k_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_args)
+    local k_name = StringOps.index_of_from(s, "\"name\":\"", k_args)
     if k_name < 0 || k_name > k_var { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }
 
   _try_add_var_int_rhs(s, k_try_arr, k_try_local, local_name) {
-    local k_bin = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_try_arr)
+    local k_bin = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_try_arr)
     if k_bin < 0 || k_bin > k_try_local { return "" }
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":\"+\"", k_try_arr)
+    local k_op = StringOps.index_of_from(s, "\"op\":\"+\"", k_try_arr)
     if k_op < 0 || k_op > k_try_local { return "" }
 
-    local k_lhs = JsonFragBox.index_of_from(s, "\"lhs\":{", k_try_arr)
+    local k_lhs = StringOps.index_of_from(s, "\"lhs\":{", k_try_arr)
     if k_lhs < 0 || k_lhs > k_try_local { return "" }
-    local k_lhs_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_lhs)
+    local k_lhs_var = StringOps.index_of_from(s, "\"type\":\"Var\"", k_lhs)
     if k_lhs_var < 0 || k_lhs_var > k_try_local { return "" }
-    local k_lhs_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_lhs)
+    local k_lhs_name = StringOps.index_of_from(s, "\"name\":\"", k_lhs)
     if k_lhs_name < 0 || k_lhs_name > k_lhs_var { return "" }
-    local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 7)
+    local lhs_name = JsonFragBox.read_string_from(s, k_lhs_name + 7)
     if lhs_name == null || ("" + lhs_name) != local_name { return "" }
 
-    local k_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{", k_try_arr)
+    local k_rhs = StringOps.index_of_from(s, "\"rhs\":{", k_try_arr)
     if k_rhs < 0 || k_rhs > k_try_local { return "" }
-    local k_rhs_int = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_rhs)
+    local k_rhs_int = StringOps.index_of_from(s, "\"type\":\"Int\"", k_rhs)
     if k_rhs_int < 0 || k_rhs_int > k_try_local { return "" }
-    local k_rhs_val = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_int)
+    local k_rhs_val = StringOps.index_of_from(s, "\"value\":", k_rhs_int)
     if k_rhs_val < 0 || k_rhs_val > k_try_local { return "" }
     local out = JsonFragBox.read_int_after(s, k_rhs_val + 8)
     if out == null { return "" }
@@ -118,34 +119,34 @@ static box LowerTryCleanupPrintVarReturnIntBox {
   }
 
   _finally_add_var_int_rhs(s, k_finally, k_try_arr, local_name) {
-    local k_fin_local = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", k_finally)
+    local k_fin_local = StringOps.index_of_from(s, "\"type\":\"Local\"", k_finally)
     if k_fin_local < 0 || k_fin_local > k_try_arr { return "" }
     local assign_name = me._local_name_before_type(s, k_fin_local)
     if assign_name == "" { return "" }
 
-    local k_bin = JsonFragBox.index_of_from(s, "\"type\":\"Binary\"", k_finally)
+    local k_bin = StringOps.index_of_from(s, "\"type\":\"Binary\"", k_finally)
     if k_bin < 0 || k_bin > k_fin_local { return "" }
-    local k_op = JsonFragBox.index_of_from(s, "\"op\":\"+\"", k_finally)
+    local k_op = StringOps.index_of_from(s, "\"op\":\"+\"", k_finally)
     if k_op < 0 || k_op > k_fin_local { return "" }
 
-    local k_lhs = JsonFragBox.index_of_from(s, "\"lhs\":{", k_finally)
+    local k_lhs = StringOps.index_of_from(s, "\"lhs\":{", k_finally)
     if k_lhs < 0 || k_lhs > k_fin_local { return "" }
-    local k_lhs_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_lhs)
+    local k_lhs_var = StringOps.index_of_from(s, "\"type\":\"Var\"", k_lhs)
     if k_lhs_var < 0 || k_lhs_var > k_fin_local { return "" }
-    local k_lhs_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_lhs)
+    local k_lhs_name = StringOps.index_of_from(s, "\"name\":\"", k_lhs)
     if k_lhs_name < 0 || k_lhs_name > k_lhs_var { return "" }
-    local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 7)
+    local lhs_name = JsonFragBox.read_string_from(s, k_lhs_name + 7)
     if lhs_name == null { return "" }
     if assign_name != local_name || ("" + lhs_name) != local_name {
       print("[cap_missing/stmt:Try] Try finally Local must update the same var as Try body")
       return "__reject_var_mismatch__"
     }
 
-    local k_rhs = JsonFragBox.index_of_from(s, "\"rhs\":{", k_finally)
+    local k_rhs = StringOps.index_of_from(s, "\"rhs\":{", k_finally)
     if k_rhs < 0 || k_rhs > k_fin_local { return "" }
-    local k_rhs_int = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_rhs)
+    local k_rhs_int = StringOps.index_of_from(s, "\"type\":\"Int\"", k_rhs)
     if k_rhs_int < 0 || k_rhs_int > k_fin_local { return "" }
-    local k_rhs_val = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_int)
+    local k_rhs_val = StringOps.index_of_from(s, "\"value\":", k_rhs_int)
     if k_rhs_val < 0 || k_rhs_val > k_fin_local { return "" }
     local out = JsonFragBox.read_int_after(s, k_rhs_val + 8)
     if out == null { return "" }
@@ -153,34 +154,34 @@ static box LowerTryCleanupPrintVarReturnIntBox {
   }
 
   _body_print_var_name_after_try(s, k_try, k_ret) {
-    local k_call = JsonFragBox.index_of_from(s, "\"name\":\"env.console.log\"", k_try)
+    local k_call = StringOps.index_of_from(s, "\"name\":\"env.console.log\"", k_try)
     if k_call < 0 || k_call > k_ret { return "" }
-    local k_args = JsonFragBox.index_of_from(s, "\"args\":[", k_try)
+    local k_args = StringOps.index_of_from(s, "\"args\":[", k_try)
     if k_args < 0 || k_args > k_call { return "" }
-    local k_var = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_args)
+    local k_var = StringOps.index_of_from(s, "\"type\":\"Var\"", k_args)
     if k_var < 0 || k_var > k_call { return "" }
-    local k_name = JsonFragBox.index_of_from(s, "\"name\":\"", k_args)
+    local k_name = StringOps.index_of_from(s, "\"name\":\"", k_args)
     if k_name < 0 || k_name > k_var { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }
 
   _try_has_more_than_one_stmt(s, k_try_local, k_try_type) {
-    local k_next_stmt_type = JsonFragBox.index_of_from(s, "\"type\":\"", k_try_local + 1)
+    local k_next_stmt_type = StringOps.index_of_from(s, "\"type\":\"", k_try_local + 1)
     if k_next_stmt_type >= 0 && k_next_stmt_type < k_try_type { return 1 }
     return 0
   }
 
   _return_int_value(s, k_ret) {
-    local k_expr = JsonFragBox.index_of_from(s, "\"expr\":{", k_ret)
+    local k_expr = StringOps.index_of_from(s, "\"expr\":{", k_ret)
     if k_expr < 0 || k_expr > k_ret + 96 {
       k_expr = JsonFragBox.last_index_of_from(s, "\"expr\":{", k_ret)
       if k_expr < 0 || k_ret - k_expr > 96 { return "" }
     }
-    local k_int = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_expr)
+    local k_int = StringOps.index_of_from(s, "\"type\":\"Int\"", k_expr)
     if k_int < 0 || k_int > k_ret + 128 { return "" }
-    local k_val = JsonFragBox.index_of_from(s, "\"value\":", k_int)
+    local k_val = StringOps.index_of_from(s, "\"value\":", k_int)
     if k_val < 0 || k_val > k_ret + 160 { return "" }
     local out = JsonFragBox.read_int_after(s, k_val + 8)
     if out == null { return "" }

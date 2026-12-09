@@ -1,6 +1,7 @@
 // lower_load_store_local_box.hako — Minimal Local(Int/Assign) -> store/load lowering
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box LowerLoadStoreLocalBox {
   _find_from(s, pat, start_pos) {
@@ -8,7 +9,7 @@ static box LowerLoadStoreLocalBox {
   }
 
   _json_string_or_empty(s, pos) {
-    local value = JsonFragBox.read_string_after(s, pos)
+    local value = JsonFragBox.read_string_from(s, pos)
     if value == null { return "" }
     return value
   }
@@ -24,13 +25,13 @@ static box LowerLoadStoreLocalBox {
     if k_sep >= 0 { return k_sep + 2 }
     local k_arr = JsonFragBox.last_index_of_from(s, "[{", k_type)
     if k_arr >= 0 { return k_arr + 1 }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Local\"", k_type) == k_type {
+    if StringOps.index_of_from(s, "\"type\":\"Local\"", k_type) == k_type {
       local k_decl = JsonFragBox.last_index_of_from(s, "{\"declared_type\"", k_type)
       if k_decl >= 0 { return k_decl }
       local k_expr_local = JsonFragBox.last_index_of_from(s, "{\"expr\":", k_type)
       if k_expr_local >= 0 { return k_expr_local }
     }
-    if JsonFragBox.index_of_from(s, "\"type\":\"Return\"", k_type) == k_type {
+    if StringOps.index_of_from(s, "\"type\":\"Return\"", k_type) == k_type {
       local k_expr_ret = JsonFragBox.last_index_of_from(s, "{\"expr\":", k_type)
       if k_expr_ret >= 0 { return k_expr_ret }
     }
@@ -48,16 +49,16 @@ static box LowerLoadStoreLocalBox {
   _stmt_segment_around_type(s, k_type) {
     local st = me._stmt_start_before_type(s, k_type)
     if st < 0 { return "" }
-    local en = JsonCursorBox.seek_obj_end(s, st)
+    local en = JsonScanBox.seek_obj_end(s, st)
     if en < 0 { return "" }
     if en < k_type { return "" }
     return s.substring(st, en + 1)
   }
 
   _local_decl_name(seg) {
-    local k_type = JsonFragBox.index_of_from(seg, "\"type\":\"Local\"", 0)
+    local k_type = StringOps.index_of_from(seg, "\"type\":\"Local\"", 0)
     if k_type < 0 { return "" }
-    local k_name = JsonFragBox.index_of_from(seg, "\"name\":\"", k_type)
+    local k_name = StringOps.index_of_from(seg, "\"name\":\"", k_type)
     if k_name < 0 {
       k_name = JsonFragBox.last_index_of_from(seg, "\"name\":\"", k_type)
     }
@@ -66,23 +67,23 @@ static box LowerLoadStoreLocalBox {
   }
 
   _local_expr_int_text(seg) {
-    local k_expr = JsonFragBox.index_of_from(seg, "\"expr\":{\"type\":\"Int\"", 0)
+    local k_expr = StringOps.index_of_from(seg, "\"expr\":{\"type\":\"Int\"", 0)
     if k_expr < 0 { return "" }
-    local k_value = JsonFragBox.index_of_from(seg, "\"value\":", k_expr)
+    local k_value = StringOps.index_of_from(seg, "\"value\":", k_expr)
     if k_value < 0 { return "" }
     return me._json_int_text_or_empty(seg, k_value + 8)
   }
 
   _local_expr_var_name(seg) {
-    local k_expr = JsonFragBox.index_of_from(seg, "\"expr\":{", 0)
+    local k_expr = StringOps.index_of_from(seg, "\"expr\":{", 0)
     if k_expr < 0 { return "" }
-    local k_var_type = JsonFragBox.index_of_from(seg, "\"type\":\"Var\"", k_expr)
+    local k_var_type = StringOps.index_of_from(seg, "\"type\":\"Var\"", k_expr)
     if k_var_type < 0 { return "" }
-    local k_local_type = JsonFragBox.index_of_from(seg, "\"type\":\"Local\"", k_expr)
+    local k_local_type = StringOps.index_of_from(seg, "\"type\":\"Local\"", k_expr)
     if k_local_type >= 0 {
       if k_var_type >= k_local_type { return "" }
     }
-    local k_name = JsonFragBox.index_of_from(seg, "\"name\":\"", k_expr)
+    local k_name = StringOps.index_of_from(seg, "\"name\":\"", k_expr)
     if k_name < 0 { return "" }
     if k_local_type >= 0 {
       if k_name >= k_local_type { return "" }
@@ -91,13 +92,13 @@ static box LowerLoadStoreLocalBox {
   }
 
   _return_expr_var_name(seg) {
-    local k_ret = JsonFragBox.index_of_from(seg, "\"type\":\"Return\"", 0)
+    local k_ret = StringOps.index_of_from(seg, "\"type\":\"Return\"", 0)
     if k_ret < 0 { return "" }
-    local k_expr = JsonFragBox.index_of_from(seg, "\"expr\":{", 0)
+    local k_expr = StringOps.index_of_from(seg, "\"expr\":{", 0)
     if k_expr < 0 { return "" }
-    local k_var_type = JsonFragBox.index_of_from(seg, "\"type\":\"Var\"", k_expr)
+    local k_var_type = StringOps.index_of_from(seg, "\"type\":\"Var\"", k_expr)
     if k_var_type < 0 { return "" }
-    local k_name = JsonFragBox.index_of_from(seg, "\"name\":\"", k_expr)
+    local k_name = StringOps.index_of_from(seg, "\"name\":\"", k_expr)
     if k_name < 0 { return "" }
     return me._json_string_or_empty(seg, k_name + 7)
   }
@@ -162,10 +163,10 @@ static box LowerLoadStoreLocalBox {
     local k_asn = JsonFragBox.last_index_of_from(s, pat_asn, k_ret)
     if k_asn >= 0 {
       if k_asn < k_ret {
-        local k_asn_int = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Int\"", k_asn)
+        local k_asn_int = s.indexOf("\"expr\":{\"type\":\"Int\"", k_asn)
         if k_asn_int >= 0 {
           if k_asn_int < k_ret {
-            local k_asn_value = JsonFragBox.index_of_from(s, "\"value\":", k_asn_int)
+            local k_asn_value = s.indexOf("\"value\":", k_asn_int)
             if k_asn_value >= 0 {
               if k_asn_value < k_ret {
                 assigned_val = me._json_int_text_or_empty(s, k_asn_value + 8)

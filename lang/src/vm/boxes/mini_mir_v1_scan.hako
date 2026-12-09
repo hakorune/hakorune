@@ -72,7 +72,7 @@ static box MiniMirV1Scan {
     }
     local digits = StringHelpers.read_digits(seg, i)
     if digits == "" { return null }
-    local out = JsonFragBox._str_to_int(digits)
+    local out = StringHelpers.to_i64(digits)
     if neg == 1 { out = 0 - out }
     return out
   }
@@ -99,8 +99,8 @@ static box MiniMirV1Scan {
     if n == 1 {
       local rhs1 = inner.substring(c1 + 1, inner.length())
       local parsed1 = JsonFragBox.read_int_from(rhs1, 0)
-      if parsed1 == null { return null }
-      return JsonFragBox._str_to_int(parsed1)
+      if parsed1 == "" { return null }
+      return StringHelpers.to_i64(parsed1)
     }
     local tail1 = inner.substring(c1 + 1, inner.length())
     local c2 = tail1.indexOf(",")
@@ -108,8 +108,8 @@ static box MiniMirV1Scan {
     if n == 2 {
       local rhs2 = tail1.substring(c2 + 1, tail1.length())
       local parsed2 = JsonFragBox.read_int_from(rhs2, 0)
-      if parsed2 == null { return null }
-      return JsonFragBox._str_to_int(parsed2)
+      if parsed2 == "" { return null }
+      return StringHelpers.to_i64(parsed2)
     }
     return null
   }

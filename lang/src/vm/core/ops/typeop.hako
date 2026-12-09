@@ -1,13 +1,15 @@
 // ops/typeop.hako — NyVmOpTypeOp
 // v1 shape: {"op":"typeop","operation":"check|cast","src":VID,"dst":VID,"target_type":STRING}
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.json.core.string_scan as StringScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.core.state as NyVmState
 
 static box NyVmOpTypeOp {
   _read_int(inst_json, key) {
     local pat = "\"" + key + "\":"
-    local p = JsonCursorBox.find_key_dual(inst_json, pat, pat, 0)
+    local p = JsonScanBox.find_key_dual(inst_json, pat, pat, 0)
     if p < 0 { return null }
     p = inst_json.indexOf(":", p)
     if p < 0 { return null }
@@ -19,14 +21,14 @@ static box NyVmOpTypeOp {
   }
   _read_str(inst_json, key) {
     local pat = "\"" + key + "\":"
-    local p = JsonCursorBox.find_key_dual(inst_json, pat, pat, 0)
+    local p = JsonScanBox.find_key_dual(inst_json, pat, pat, 0)
     if p < 0 { return "" }
     p = inst_json.indexOf(":", p)
     if p < 0 { return "" }
     p = p + 1
     loop(true) { local ch = inst_json.substring(p,p+1) if ch == " " || ch == "\n" || ch == "\r" || ch == "\t" { p = p + 1 continue } break }
     if inst_json.substring(p,p+1) != "\"" { return "" }
-    local end = JsonCursorBox.scan_string_end(inst_json, p)
+    local end = StringScanBox.scan_string_end(inst_json, p)
     if end < 0 { return "" }
     return inst_json.substring(p+1, end)
   }

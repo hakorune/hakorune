@@ -1,10 +1,10 @@
 // op_handlers.hako — OpHandlersBox
 // Minimal handlers for const/compare/ret etc. with loose JSON key parsing.
 using selfhost.vm.helpers.arithmetic as ArithmeticBox
+using selfhost.shared.json.core.string_scan as StringScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.helpers.compare_ops as CompareOpsBox
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
 using selfhost.vm.helpers.mir_s0_json_scan as MirVmS0JsonScanBox
 // Prefer logical module names to avoid file-path using in strict profiles
 static box OpHandlersBox {
@@ -14,7 +14,7 @@ static box OpHandlersBox {
   }
   _is_numeric_str(s) { return StringHelpers.is_numeric_str(s) }
 
-  _str_to_int(s) { return JsonFragBox._str_to_int(s) }
+  _str_to_int(s) { return StringHelpers.to_i64(s) }
 
   // --- Safe decimal arithmetic on strings (non-negative integers only) ---
 
@@ -109,7 +109,7 @@ static box OpHandlersBox {
       if ps >= 0 {
         local start = ps + pat_str.length()
         // Use escape-aware scanner to find the string end at the matching quote
-        local vend = JsonCursorBox.scan_string_end(seg, start - 1)
+        local vend = StringScanBox.scan_string_end(seg, start - 1)
         if vend > start {
           local s = seg.substring(start, vend)
           regs.setField(StringHelpers.int_to_str(dst), s)
@@ -124,7 +124,7 @@ static box OpHandlersBox {
       local pv = seg.indexOf(pat_v)
       if pv >= 0 {
         local start = pv + pat_v.length()
-        local vend = JsonCursorBox.scan_string_end(seg, start - 1)
+        local vend = StringScanBox.scan_string_end(seg, start - 1)
         if vend > start {
           local s2 = seg.substring(start, vend)
           regs.setField(StringHelpers.int_to_str(dst), s2)

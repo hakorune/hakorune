@@ -3,7 +3,8 @@
 // Non‑Responsibility: MIR emit or namespace.
 
 using lang.compiler.pipeline_v2.regex_flow as RegexFlow
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box Stage1ArgsParserBox {
   // Count Int occurrences in phase-1 args JSON text.
@@ -43,9 +44,9 @@ static box Stage1ArgsParserBox {
 
   _only_int_nodes(s) {
     if s == null { return 1 }
-    local lb = JsonCursorBox.find_from(s, "[", 0)
+    local lb = StringOps.index_of_from(s, "[", 0)
     if lb < 0 { return 1 }
-    local rb = JsonCursorBox.seek_array_end(s, lb)
+    local rb = JsonScanBox.seek_array_end(s, lb)
     if rb < 0 { rb = s.length() }
     local chk = RegexFlow.find_from(s, "\"type\":\"", lb)
     if chk < 0 || chk >= rb { return 1 }

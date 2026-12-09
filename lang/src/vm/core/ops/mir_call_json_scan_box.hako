@@ -2,6 +2,8 @@
 // Responsibility: extract and parse MIR call JSON structures.
 
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.json.core.string_scan as StringScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box MirCallJsonScanBox {
@@ -11,14 +13,14 @@ static box MirCallJsonScanBox {
     local p = inst_json.indexOf(key)
     if p < 0 { return "" }
     p = p + key.length()
-    local end = JsonCursorBox.seek_obj_end(inst_json, p)
+    local end = JsonScanBox.seek_obj_end(inst_json, p)
     if end < 0 { return "" }
     return inst_json.substring(p, end+1)
   }
 
   // Read a string value for a given key
   _read_str(s, key) {
-    local p = JsonCursorBox.find_key_dual(s, "\""+key+"\":", r#"\""+key+"\":"#, 0)
+    local p = JsonScanBox.find_key_dual(s, "\""+key+"\":", r#"\""+key+"\":"#, 0)
     if p < 0 { return "" }
     p = s.indexOf(":", p)
     if p < 0 { return "" }
@@ -35,14 +37,14 @@ static box MirCallJsonScanBox {
       break
     }
     if s.substring(p,p+1) != "\"" { return "" }
-    local end = JsonCursorBox.scan_string_end(s, p)
+    local end = StringScanBox.scan_string_end(s, p)
     if end < 0 { return "" }
     return s.substring(p+1, end)
   }
 
   // Read a ValueId field with error reporting
   _read_vid_field(json, key, missing_tag, bad_tag) {
-    local pos = JsonCursorBox.find_key_dual(json, "\""+key+"\":", r#"\""+key+"\":"#, 0)
+    local pos = JsonScanBox.find_key_dual(json, "\""+key+"\":", r#"\""+key+"\":"#, 0)
     if pos < 0 { print(missing_tag) return null }
     local colon = json.indexOf(":", pos)
     if colon < 0 { print(bad_tag) return null }
@@ -53,7 +55,7 @@ static box MirCallJsonScanBox {
 
   // Read an optional ValueId field (no error reporting)
   _read_optional_vid_field(json, key) {
-    local pos = JsonCursorBox.find_key_dual(json, "\""+key+"\":", r#"\""+key+"\":"#, 0)
+    local pos = JsonScanBox.find_key_dual(json, "\""+key+"\":", r#"\""+key+"\":"#, 0)
     if pos < 0 { return null }
     local colon = json.indexOf(":", pos)
     if colon < 0 { return null }
@@ -64,7 +66,7 @@ static box MirCallJsonScanBox {
 
   // Read mir_call.flags.optionality: "default" | "optional" | "bang"
   _read_optionality(mir_call_json) {
-    local fk = JsonCursorBox.find_key_dual(mir_call_json, "\"flags\":", r#"\"flags\":"#, 0)
+    local fk = JsonScanBox.find_key_dual(mir_call_json, "\"flags\":", r#"\"flags\":"#, 0)
     if fk < 0 { return "default" }
     local colon = mir_call_json.indexOf(":", fk)
     if colon < 0 { return "default" }
@@ -82,7 +84,7 @@ static box MirCallJsonScanBox {
     }
     if idx >= mir_call_json.length() { return "default" }
     if mir_call_json.substring(idx, idx+1) != "{" { return "default" }
-    local rb = JsonCursorBox.seek_obj_end(mir_call_json, idx)
+    local rb = JsonScanBox.seek_obj_end(mir_call_json, idx)
     if rb < 0 { return "default" }
     local flags = mir_call_json.substring(idx, rb+1)
     local opt = me._read_str(flags, "optionality")
@@ -146,7 +148,7 @@ static box MirCallJsonScanBox {
 
   // Read arg ValueId at given index with error reporting
   _read_arg_vid(m, index, missing_tag, bad_tag) {
-    local args_pos = JsonCursorBox.find_key_dual(m, "\"args\":[", r#"\"args\":\["#, 0)
+    local args_pos = JsonScanBox.find_key_dual(m, "\"args\":[", r#"\"args\":\["#, 0)
     if args_pos < 0 { print(missing_tag) return null }
     local start = m.indexOf("[", args_pos)
     if start < 0 { print(bad_tag) return null }
@@ -183,7 +185,7 @@ static box MirCallJsonScanBox {
 
   // Read arg ValueId at given index without error reporting
   _read_arg_vid_optional(m, index) {
-    local args_pos = JsonCursorBox.find_key_dual(m, "\"args\":[", r#"\"args\":\["#, 0)
+    local args_pos = JsonScanBox.find_key_dual(m, "\"args\":[", r#"\"args\":\["#, 0)
     if args_pos < 0 { return null }
     local start = m.indexOf("[", args_pos)
     if start < 0 { return null }
@@ -204,7 +206,7 @@ static box MirCallJsonScanBox {
 
   // Read first arg from mcall JSON
   _read_first_arg(mcall_json) {
-    local k = JsonCursorBox.find_key_dual(mcall_json, "\"args\":[", r#"\"args\":\["#, 0)
+    local k = JsonScanBox.find_key_dual(mcall_json, "\"args\":[", r#"\"args\":\["#, 0)
     if k < 0 { return null }
     local lb = mcall_json.indexOf("[", k)
     if lb < 0 { return null }

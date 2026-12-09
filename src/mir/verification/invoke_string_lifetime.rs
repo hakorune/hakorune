@@ -208,16 +208,17 @@ pub(super) fn check(
                         return Err("string-residence-install-terminator");
                     }
                 }
-                if let Some((dst, kind, operands)) = instruction.text_read_operands_v1() {
+                let text_read = instruction.text_read_operands_v1();
+                if let Some((dst, kind, operands)) = &text_read {
                     read::check_text_read(
                         function,
                         source,
                         &results,
                         block.id,
                         instruction,
-                        dst,
-                        &kind,
-                        &operands,
+                        *dst,
+                        kind,
+                        operands,
                     )?;
                 }
                 // A pair cannot be copied, boxed, PHI-merged, returned, stored,
@@ -242,10 +243,6 @@ pub(super) fn check(
                                 {
                                     1
                                 }
-                                row if row.text_read_operands_v1().is_some() =>
-                                    row.text_read_operands_v1().expect("matched Text read").2.iter().filter(|operand|
-                                        matches!(operand, Operand::TextOperand(used) if *used == value)
-                                            && matches!(source.origin(value), Some(Origin::Slot(_)))).count(),
                                 MirInstruction::Invoke { operation, .. } => {
                                     let text = text_operands(operation).iter().filter(|operand|
                                         matches!(operand, Operand::TextOperand(used) if *used == value)
@@ -260,7 +257,11 @@ pub(super) fn check(
                                     );
                                     text + end
                                 }
-                                _ => 0,
+                                _ => text_read.as_ref().map_or(0, |(_, _, operands)| {
+                                    operands.iter().filter(|operand|
+                                        matches!(operand, Operand::TextOperand(used) if *used == value)
+                                            && matches!(source.origin(value), Some(Origin::Slot(_)))).count()
+                                }),
                             }
                         } else {
                             0
@@ -277,11 +278,9 @@ pub(super) fn check(
                     }
                     let allowed = matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::String(operation), .. }
-                    if matches!(operation, Op::End { value: end } if *end == value)
-                        || operation.operands().iter().any(|operand|
-                            matches!(operand, Operand::OwnedString(owned) if *owned == value)));
+                    if matches!(operation, Op::End { value: end } if *end == value));
                     let allowed = allowed
-                        || instruction.text_read_operands_v1().is_some_and(|(_, _, operands)| operands.iter()
+                        || text_read.as_ref().is_some_and(|(_, _, operands)| operands.iter()
                             .any(|operand| matches!(operand, Operand::OwnedString(used) if *used == value)));
                     let allowed = allowed
                         || matches!(instruction, MirInstruction::Invoke { operation, .. }

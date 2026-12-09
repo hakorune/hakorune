@@ -3,6 +3,8 @@
 // by existing PhiDecodeBox/PhiApplyBox if needed. Currently acts as a
 // pass-through for pairs [value, bb]. Kept as a place-holder for future needs.
 
+using selfhost.shared.common.string_helpers as StringHelpers
+
 static box V1PhiAdapterBox {
   // Pick value register id from a phi object segment for a given predecessor bb id.
   // seg: JSON object text for one phi instruction
@@ -33,11 +35,11 @@ static box V1PhiAdapterBox {
       local pair = arr.substring(lb2 + 1, rb2)
       // read value id (first integer)
       local vstr = JsonFragBox.read_int_from(pair, 0)
-      if vstr != null {
-        local vint = JsonFragBox._str_to_int(vstr)
+      if vstr != "" {
+        local vint = StringHelpers.to_i64(vstr)
         // find comma separating bb
         local comma = pair.indexOf(",")
-        local bstr = null
+        local bstr = ""
         if comma >= 0 {
           bstr = JsonFragBox.read_int_from(pair, comma + 1)
         } else {
@@ -56,8 +58,8 @@ static box V1PhiAdapterBox {
           }
           bstr = pair.substring(k, j + 1)
         }
-        if bstr != null {
-          local bint = JsonFragBox._str_to_int(bstr)
+        if comma < 0 || bstr != "" {
+          local bint = StringHelpers.to_i64(bstr)
           if bint == prev_bb { return vint }
         }
       }

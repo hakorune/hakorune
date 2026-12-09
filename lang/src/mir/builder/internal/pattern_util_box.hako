@@ -1,6 +1,7 @@
 // pattern_util_box.hako — Shared utilities for MirBuilder lowers
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 using "hako.mir.builder.internal.program_json_shape" as ProgramJsonShapeBox
 
@@ -14,14 +15,14 @@ static box PatternUtilBox {
     local ls = me._coerce_text_compat(limit_str)
     if swapped == 0 {
       if op1 == "<" { return "Lt:" + ls }
-      if op1 == "<=" { return "Lt:" + StringHelpers.int_to_str(JsonFragBox._str_to_int(ls) + 1) }
+      if op1 == "<=" { return "Lt:" + StringHelpers.int_to_str(StringHelpers.to_i64(ls) + 1) }
       if op1 == ">" { return "Gt:" + ls }
       if op1 == ">=" { return "Ge:" + ls }
       if op1 == "!=" { return "Lt:" + ls } // count(init=0,step=1) 前提の近似
       return null
     } else {
       if op1 == ">" { return "Lt:" + ls }
-      if op1 == ">=" { return "Lt:" + StringHelpers.int_to_str(JsonFragBox._str_to_int(ls) + 1) }
+      if op1 == ">=" { return "Lt:" + StringHelpers.int_to_str(StringHelpers.to_i64(ls) + 1) }
       if op1 == "<" { return "Gt:" + ls }
       if op1 == "<=" { return "Ge:" + ls }
       if op1 == "!=" { return "Lt:" + ls } // 安全近似（入替側）
@@ -36,21 +37,21 @@ static box PatternUtilBox {
     local ls = me._coerce_text_compat(limit_str)
     if swapped == 0 {
       if op1 == "<" { return ls }
-      if op1 == "<=" { return StringHelpers.int_to_str(JsonFragBox._str_to_int(ls) + 1) }
+      if op1 == "<=" { return StringHelpers.int_to_str(StringHelpers.to_i64(ls) + 1) }
       if op1 == "!=" { return ls } // safe for count(init=0,step=1)
       return null
     } else {
       if op1 == ">" { return ls }
-      if op1 == ">=" { return StringHelpers.int_to_str(JsonFragBox._str_to_int(ls) + 1) }
+      if op1 == ">=" { return StringHelpers.int_to_str(StringHelpers.to_i64(ls) + 1) }
       return null
     }
   }
   find_local_int_before(s, name, before_pos) {
     local pos=0; local last=-1
     loop(true){
-      local k=JsonFragBox.index_of_from(s, "\"type\":\"Local\"",pos); if k<0||k>=before_pos{break}
+      local k=StringOps.index_of_from(s, "\"type\":\"Local\"",pos); if k<0||k>=before_pos{break}
       local stmt_start = ProgramJsonShapeBox.local_stmt_start_before_type(s, k)
-      local kn=JsonFragBox.index_of_from(s, "\"name\":\"",stmt_start)
+      local kn=StringOps.index_of_from(s, "\"name\":\"",stmt_start)
       if kn>=0{
         local nm = ProgramJsonShapeBox.read_string_after_quote(s, kn + 8)
         if nm == name { last=stmt_start }
@@ -59,41 +60,41 @@ static box PatternUtilBox {
     }
     if last<0 { return null }
     // Bound the search between this Local and the next Local/before_pos
-    local next = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last + 1)
+    local next = StringOps.index_of_from(s, "\"type\":\"Local\"", last + 1)
     if next < 0 || next > before_pos { next = before_pos }
     // Preferred: direct Local(Int)
-    local k_direct = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Int\"", last)
+    local k_direct = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Int\"", last)
     if k_direct >= 0 && k_direct < next {
-      local kv_direct = JsonFragBox.index_of_from(s, "\"value\":", k_direct)
+      local kv_direct = StringOps.index_of_from(s, "\"value\":", k_direct)
       if kv_direct >= 0 && kv_direct < next {
         return JsonFragBox.read_int_after(s, kv_direct + 8)
       }
     }
     // Unary-minus canonicalized form: Local(Binary op Int/Var, Int/Var)
-    local k_bin = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Binary\"", last)
+    local k_bin = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Binary\"", last)
     if k_bin >= 0 && k_bin < next {
-      local k_op = JsonFragBox.index_of_from(s, "\"op\":", k_bin)
+      local k_op = StringOps.index_of_from(s, "\"op\":", k_bin)
       if k_op >= 0 && k_op < next {
-        local op = JsonFragBox.read_string_after(s, k_op + 5)
+        local op = JsonFragBox.read_string_from(s, k_op + 5)
         if op == "+" || op == "-" || op == "*" || op == "/" {
           local lhs_v = ""
           local rhs_v = ""
-          local k_lhs = JsonFragBox.index_of_from(s, "\"lhs\":", k_bin)
-          local k_rhs = JsonFragBox.index_of_from(s, "\"rhs\":", k_bin)
+          local k_lhs = StringOps.index_of_from(s, "\"lhs\":", k_bin)
+          local k_rhs = StringOps.index_of_from(s, "\"rhs\":", k_bin)
           if k_lhs >= 0 && k_lhs < next {
-            local k_lhs_i = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_lhs)
+            local k_lhs_i = StringOps.index_of_from(s, "\"type\":\"Int\"", k_lhs)
             if k_lhs_i >= 0 && k_lhs_i < next {
-              local kv_lhs = JsonFragBox.index_of_from(s, "\"value\":", k_lhs_i)
+              local kv_lhs = StringOps.index_of_from(s, "\"value\":", k_lhs_i)
               if kv_lhs >= 0 && kv_lhs < next {
                 local lhs_read = JsonFragBox.read_int_after(s, kv_lhs + 8)
                 if lhs_read != null { lhs_v = "" + lhs_read }
               }
             } else {
-              local k_lhs_v = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_lhs)
+              local k_lhs_v = StringOps.index_of_from(s, "\"type\":\"Var\"", k_lhs)
               if k_lhs_v >= 0 && k_lhs_v < next {
-                local kn_lhs = JsonFragBox.index_of_from(s, "\"name\":", k_lhs_v)
+                local kn_lhs = StringOps.index_of_from(s, "\"name\":", k_lhs_v)
                 if kn_lhs >= 0 && kn_lhs < next {
-                  local lhs_name = JsonFragBox.read_string_after(s, kn_lhs + 7)
+                  local lhs_name = JsonFragBox.read_string_from(s, kn_lhs + 7)
                   if lhs_name != null {
                     local lhs_found = me.find_local_int_before(s, lhs_name, last)
                     if lhs_found != null { lhs_v = "" + lhs_found }
@@ -103,19 +104,19 @@ static box PatternUtilBox {
             }
           }
           if k_rhs >= 0 && k_rhs < next {
-            local k_rhs_i = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", k_rhs)
+            local k_rhs_i = StringOps.index_of_from(s, "\"type\":\"Int\"", k_rhs)
             if k_rhs_i >= 0 && k_rhs_i < next {
-              local kv_rhs = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_i)
+              local kv_rhs = StringOps.index_of_from(s, "\"value\":", k_rhs_i)
               if kv_rhs >= 0 && kv_rhs < next {
                 local rhs_read = JsonFragBox.read_int_after(s, kv_rhs + 8)
                 if rhs_read != null { rhs_v = "" + rhs_read }
               }
             } else {
-              local k_rhs_v = JsonFragBox.index_of_from(s, "\"type\":\"Var\"", k_rhs)
+              local k_rhs_v = StringOps.index_of_from(s, "\"type\":\"Var\"", k_rhs)
               if k_rhs_v >= 0 && k_rhs_v < next {
-                local kn_rhs = JsonFragBox.index_of_from(s, "\"name\":", k_rhs_v)
+                local kn_rhs = StringOps.index_of_from(s, "\"name\":", k_rhs_v)
                 if kn_rhs >= 0 && kn_rhs < next {
-                  local rhs_name = JsonFragBox.read_string_after(s, kn_rhs + 7)
+                  local rhs_name = JsonFragBox.read_string_from(s, kn_rhs + 7)
                   if rhs_name != null {
                     local rhs_found = me.find_local_int_before(s, rhs_name, last)
                     if rhs_found != null { rhs_v = "" + rhs_found }
@@ -139,32 +140,32 @@ static box PatternUtilBox {
       }
     }
     // Tolerant fallback (legacy behavior)
-    local ki = JsonFragBox.index_of_from(s, "\"type\":\"Int\"", last)
+    local ki = StringOps.index_of_from(s, "\"type\":\"Int\"", last)
     if ki < 0 || ki >= next { return null }
-    local kv = JsonFragBox.index_of_from(s, "\"value\":", ki)
+    local kv = StringOps.index_of_from(s, "\"value\":", ki)
     if kv < 0 || kv >= next { return null }
     return JsonFragBox.read_int_after(s, kv + 8)
   }
   find_local_bool_before(s, name, before_pos) {
     local pos=0; local last=-1
     loop(true){
-      local k=JsonFragBox.index_of_from(s, "\"type\":\"Local\"",pos); if k<0||k>=before_pos{break}
-      local kn=JsonFragBox.index_of_from(s, "\"name\":\"",k)
+      local k=StringOps.index_of_from(s, "\"type\":\"Local\"",pos); if k<0||k>=before_pos{break}
+      local kn=StringOps.index_of_from(s, "\"name\":\"",k)
       if kn>=0{
-        local nm = JsonFragBox.read_string_after(s, kn + 7)
+        local nm = JsonFragBox.read_string_from(s, kn + 7)
         if nm == name { last=k }
       }
       pos=k+1
     }
     if last<0 { return null }
-    local next = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last + 1)
+    local next = StringOps.index_of_from(s, "\"type\":\"Local\"", last + 1)
     if next < 0 || next > before_pos { next = before_pos }
     // Preferred: direct Local(Bool)
-    local kb = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Bool\"", last)
+    local kb = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Bool\"", last)
     if kb >= 0 && kb < next {
-      local kv = JsonFragBox.index_of_from(s, "\"value\":", kb)
+      local kv = StringOps.index_of_from(s, "\"value\":", kb)
       if kv >= 0 && kv < next {
-        local b = JsonFragBox.read_bool_after(s, kv + 8)
+        local b = JsonFragBox.read_bool_from(s, kv + 8)
         if b != null { return b }
         // Legacy tolerant form: numeric bool (0/1)
         local bi = JsonFragBox.read_int_after(s, kv + 8)
@@ -172,28 +173,28 @@ static box PatternUtilBox {
       }
     }
     // Local(Compare ...): evaluate to 0/1 when both sides resolve to int
-    local kc = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Compare\"", last)
+    local kc = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Compare\"", last)
     if kc >= 0 && kc < next {
-      local kop = JsonFragBox.index_of_from(s, "\"op\":", kc)
+      local kop = StringOps.index_of_from(s, "\"op\":", kc)
       if kop >= 0 && kop < next {
-        local op = JsonFragBox.read_string_after(s, kop + 5)
+        local op = JsonFragBox.read_string_from(s, kop + 5)
         local lhs_v = ""
         local rhs_v = ""
         // LHS: prefer side-anchored shape to avoid picking RHS Int accidentally.
-        local k_lhs_var = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", kc)
+        local k_lhs_var = StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Var\"", kc)
         if k_lhs_var >= 0 && k_lhs_var < next {
-          local kn_lhs = JsonFragBox.index_of_from(s, "\"name\":", k_lhs_var)
+          local kn_lhs = StringOps.index_of_from(s, "\"name\":", k_lhs_var)
           if kn_lhs >= 0 && kn_lhs < next {
-            local lhs_name = JsonFragBox.read_string_after(s, kn_lhs + 7)
+            local lhs_name = JsonFragBox.read_string_from(s, kn_lhs + 7)
             if lhs_name != null {
               local lhs_found = me.find_local_int_before(s, lhs_name, last)
               if lhs_found != null { lhs_v = "" + lhs_found }
             }
           }
         } else {
-          local k_lhs_int = JsonFragBox.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", kc)
+          local k_lhs_int = StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Int\"", kc)
           if k_lhs_int >= 0 && k_lhs_int < next {
-            local kv_lhs = JsonFragBox.index_of_from(s, "\"value\":", k_lhs_int)
+            local kv_lhs = StringOps.index_of_from(s, "\"value\":", k_lhs_int)
             if kv_lhs >= 0 && kv_lhs < next {
               local lhs_read = JsonFragBox.read_int_after(s, kv_lhs + 8)
               if lhs_read != null { lhs_v = "" + lhs_read }
@@ -201,20 +202,20 @@ static box PatternUtilBox {
           }
         }
         // RHS: same side-anchored lookup.
-        local k_rhs_var = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", kc)
+        local k_rhs_var = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Var\"", kc)
         if k_rhs_var >= 0 && k_rhs_var < next {
-          local kn_rhs = JsonFragBox.index_of_from(s, "\"name\":", k_rhs_var)
+          local kn_rhs = StringOps.index_of_from(s, "\"name\":", k_rhs_var)
           if kn_rhs >= 0 && kn_rhs < next {
-            local rhs_name = JsonFragBox.read_string_after(s, kn_rhs + 7)
+            local rhs_name = JsonFragBox.read_string_from(s, kn_rhs + 7)
             if rhs_name != null {
               local rhs_found = me.find_local_int_before(s, rhs_name, last)
               if rhs_found != null { rhs_v = "" + rhs_found }
             }
           }
         } else {
-          local k_rhs_int = JsonFragBox.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", kc)
+          local k_rhs_int = StringOps.index_of_from(s, "\"rhs\":{\"type\":\"Int\"", kc)
           if k_rhs_int >= 0 && k_rhs_int < next {
-            local kv_rhs = JsonFragBox.index_of_from(s, "\"value\":", k_rhs_int)
+            local kv_rhs = StringOps.index_of_from(s, "\"value\":", k_rhs_int)
             if kv_rhs >= 0 && kv_rhs < next {
               local rhs_read = JsonFragBox.read_int_after(s, kv_rhs + 8)
               if rhs_read != null { rhs_v = "" + rhs_read }
@@ -241,23 +242,23 @@ static box PatternUtilBox {
   find_local_string_before(s, name, before_pos) {
     local pos=0; local last=-1
     loop(true){
-      local k=JsonFragBox.index_of_from(s, "\"type\":\"Local\"",pos)
+      local k=StringOps.index_of_from(s, "\"type\":\"Local\"",pos)
       if k<0||k>=before_pos{break}
-      local kn=JsonFragBox.index_of_from(s, "\"name\":\"",k)
+      local kn=StringOps.index_of_from(s, "\"name\":\"",k)
       if kn>=0{
-        local nm = JsonFragBox.read_string_after(s, kn + 7)
+        local nm = JsonFragBox.read_string_from(s, kn + 7)
         if nm == name { last=k }
       }
       pos=k+1
     }
     if last<0 { return null }
-    local next=JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last+1)
+    local next=StringOps.index_of_from(s, "\"type\":\"Local\"", last+1)
     if next<0||next>before_pos{ next=before_pos }
-    local ts=JsonFragBox.index_of_from(s, "\"type\":\"String\"", last)
+    local ts=StringOps.index_of_from(s, "\"type\":\"String\"", last)
     if ts<0||ts>=next { return null }
-    local kv=JsonFragBox.index_of_from(s, "\"value\":\"", ts)
+    local kv=StringOps.index_of_from(s, "\"value\":\"", ts)
     if kv<0||kv>=next { return null }
-    return JsonFragBox.read_string_after(s, kv+8)
+    return JsonFragBox.read_string_from(s, kv+8)
   }
 
   // Find the last Local(Float) with given name before a given position.
@@ -265,23 +266,25 @@ static box PatternUtilBox {
   find_local_float_before(s, name, before_pos) {
     local pos=0; local last=-1
     loop(true){
-      local k=JsonFragBox.index_of_from(s, "\"type\":\"Local\"",pos)
+      local k=StringOps.index_of_from(s, "\"type\":\"Local\"",pos)
       if k<0||k>=before_pos{break}
-      local kn=JsonFragBox.index_of_from(s, "\"name\":\"",k)
+      local kn=StringOps.index_of_from(s, "\"name\":\"",k)
       if kn>=0{
-        local nm = JsonFragBox.read_string_after(s, kn + 7)
+        local nm = JsonFragBox.read_string_from(s, kn + 7)
         if nm == name { last=k }
       }
       pos=k+1
     }
     if last<0 { return null }
-    local next=JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last+1)
+    local next=StringOps.index_of_from(s, "\"type\":\"Local\"", last+1)
     if next<0||next>before_pos{ next=before_pos }
-    local tf=JsonFragBox.index_of_from(s, "\"type\":\"Float\"", last)
+    local tf=StringOps.index_of_from(s, "\"type\":\"Float\"", last)
     if tf<0||tf>=next { return null }
-    local kv=JsonFragBox.index_of_from(s, "\"value\":", tf)
+    local kv=StringOps.index_of_from(s, "\"value\":", tf)
     if kv<0||kv>=next { return null }
-    return JsonFragBox.read_float_after(s, kv+8)
+    local token = JsonFragBox.read_float_from(s, kv+8)
+    if token == "" { return null }
+    return token
   }
 
   // Find the last Local(Int) before a given position (name-agnostic).
@@ -289,19 +292,19 @@ static box PatternUtilBox {
   find_any_local_int_before(s, before_pos) {
     local pos = 0; local last_k = -1; local n = me._coerce_text_compat(s).length()
     loop(true) {
-      local k = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", pos)
+      local k = StringOps.index_of_from(s, "\"type\":\"Local\"", pos)
       if k < 0 || k >= before_pos { break }
       last_k = k
       pos = k + 1
     }
     if last_k < 0 { return null }
     // Limit search to the next Local or before_pos
-    local next = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last_k + 1)
+    local next = StringOps.index_of_from(s, "\"type\":\"Local\"", last_k + 1)
     if next < 0 || next > before_pos { next = before_pos }
     // Constrain to Local.expr → Int
-    local ti = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Int\"", last_k)
+    local ti = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Int\"", last_k)
     if ti < 0 || ti >= next { return null }
-    local kv = JsonFragBox.index_of_from(s, "\"value\":", ti)
+    local kv = StringOps.index_of_from(s, "\"value\":", ti)
     if kv < 0 || kv >= next { return null }
     return JsonFragBox.read_int_after(s, kv + 8)
   }
@@ -311,29 +314,29 @@ static box PatternUtilBox {
   find_any_local_string_before(s, before_pos) {
     local pos = 0; local last_k = -1
     loop(true) {
-      local k = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", pos)
+      local k = StringOps.index_of_from(s, "\"type\":\"Local\"", pos)
       if k < 0 || k >= before_pos { break }
       last_k = k
       pos = k + 1
     }
     if last_k < 0 { return null }
-    local next = JsonFragBox.index_of_from(s, "\"type\":\"Local\"", last_k + 1)
+    local next = StringOps.index_of_from(s, "\"type\":\"Local\"", last_k + 1)
     if next < 0 || next > before_pos { next = before_pos }
     // Constrain to Local.expr → String
-    local ts = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"String\"", last_k)
+    local ts = StringOps.index_of_from(s, "\"expr\":{\"type\":\"String\"", last_k)
     if ts < 0 || ts >= next { return null }
-    local kv = JsonFragBox.index_of_from(s, "\"value\":", ts)
+    local kv = StringOps.index_of_from(s, "\"value\":", ts)
     if kv < 0 || kv >= next { return null }
-    return JsonFragBox.read_string_after(s, kv + 8)
+    return JsonFragBox.read_string_from(s, kv + 8)
   }
 
   // Find [start,end] bounds for the then array of an If node starting at k_if.
   // Returns a pair encoded as "lb:rb" (caller compares with < and >), or null on failure.
   then_array_bounds(s, k_if) {
     if s == null { return null }
-    local kth = JsonFragBox.index_of_from(s, "\"then\":", k_if)
+    local kth = StringOps.index_of_from(s, "\"then\":", k_if)
     if kth < 0 { return null }
-    local lb = JsonFragBox.index_of_from(s, "[", kth)
+    local lb = StringOps.index_of_from(s, "[", kth)
     if lb < 0 { return null }
     local rb = JsonFragBox._seek_array_end(s, lb)
     if rb < 0 { return null }
@@ -344,15 +347,15 @@ static box PatternUtilBox {
   else_array_bounds_after_then(s, k_if) {
     if s == null { return null }
     // locate then first to avoid matching outer/previous else
-    local kth = JsonFragBox.index_of_from(s, "\"then\":", k_if)
+    local kth = StringOps.index_of_from(s, "\"then\":", k_if)
     if kth < 0 { return null }
-    local lb_then = JsonFragBox.index_of_from(s, "[", kth)
+    local lb_then = StringOps.index_of_from(s, "[", kth)
     if lb_then < 0 { return null }
     local rb_then = JsonFragBox._seek_array_end(s, lb_then)
     if rb_then < 0 { return null }
-    local kel = JsonFragBox.index_of_from(s, "\"else\":", rb_then)
+    local kel = StringOps.index_of_from(s, "\"else\":", rb_then)
     if kel < 0 { return null }
-    local lb = JsonFragBox.index_of_from(s, "[", kel)
+    local lb = StringOps.index_of_from(s, "[", kel)
     if lb < 0 { return null }
     local rb = JsonFragBox._seek_array_end(s, lb)
     if rb < 0 { return null }
@@ -362,7 +365,7 @@ static box PatternUtilBox {
     return "" + value
   }
   _coerce_i64_compat(value) {
-    return JsonFragBox._str_to_int(me._coerce_text_compat(value))
+    return StringHelpers.to_i64(me._coerce_text_compat(value))
   }
   _encode_bounds(lb, rb) {
     return me._coerce_text_compat(lb) + ":" + me._coerce_text_compat(rb)

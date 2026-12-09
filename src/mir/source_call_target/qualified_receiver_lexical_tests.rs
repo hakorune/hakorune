@@ -246,14 +246,8 @@ fn rejects_current_owner_me_from_the_qualified_receiver_product() {
 fn actual_parser_string_utils_receiver_is_positive_proven_unbound() {
     let source = format!(
         "{}\n{}",
-        include_str!(concat!(
-            "../../../lang/src/shared/common/",
-            "string_helpers.hako"
-        )),
-        include_str!(concat!(
-            "../../../lang/src/compiler/parser/scan/",
-            "parser_string_utils_box.hako"
-        )),
+        crate::mir::test_support::SKIP_WS_STRING_HELPERS,
+        crate::mir::test_support::SKIP_WS_PARSER_STRING_UTILS,
     );
     let root = parse(&source);
     let declarations = catalog(&root);

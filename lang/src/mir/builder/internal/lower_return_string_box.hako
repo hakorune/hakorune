@@ -1,15 +1,15 @@
 // lower_return_string_box.hako — Return(String) → const(string) + ret
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box LowerReturnStringBox {
   try_lower(program_json) {
     local s = me._coerce_text_compat(program_json)
-    local k_ret = JsonFragBox.index_of_from(s, "\"type\":\"Return\"", 0)
+    local k_ret = s.indexOf("\"type\":\"Return\"", 0)
     if k_ret < 0 { return null }
     local k_str = me._find_return_string_start(s, k_ret)
     if k_str < 0 { return null }
-    local k_val = JsonFragBox.index_of_from(s, "\"value\":", k_str)
+    local k_val = s.indexOf("\"value\":", k_str)
     if k_val < 0 { return null }
     local raw = me._read_string_literal_json_text_after(s, k_val + 8)
     if raw == "" { return null }
@@ -23,21 +23,21 @@ static box LowerReturnStringBox {
   }
 
   _find_return_string_start(s, k_ret) {
-    local k_forward = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"Str\"", k_ret)
+    local k_forward = StringOps.index_of_from(s, "\"expr\":{\"type\":\"Str\"", k_ret)
     if k_forward >= 0 && k_forward < k_ret + 128 { return k_forward }
-    local k_forward_string = JsonFragBox.index_of_from(s, "\"expr\":{\"type\":\"String\"", k_ret)
+    local k_forward_string = StringOps.index_of_from(s, "\"expr\":{\"type\":\"String\"", k_ret)
     if k_forward_string >= 0 && k_forward_string < k_ret + 128 { return k_forward_string }
 
     local scan = 0
     local last_expr = -1
     loop(scan < k_ret) {
-      local next_expr = JsonFragBox.index_of_from(s, "\"expr\":{", scan)
+      local next_expr = StringOps.index_of_from(s, "\"expr\":{", scan)
       if next_expr < 0 || next_expr >= k_ret { break }
       last_expr = next_expr
       scan = next_expr + 1
     }
     if last_expr >= 0 && k_ret - last_expr < 128 {
-      local boundary_back = JsonFragBox.index_of_from(s, "},{", last_expr)
+      local boundary_back = StringOps.index_of_from(s, "},{", last_expr)
       if boundary_back < 0 || boundary_back > k_ret {
         if last_expr + 20 <= s.length() && s.substring(last_expr, last_expr + 20) == "\"expr\":{\"type\":\"Str\"" { return last_expr }
         if last_expr + 23 <= s.length() && s.substring(last_expr, last_expr + 23) == "\"expr\":{\"type\":\"String\"" { return last_expr }

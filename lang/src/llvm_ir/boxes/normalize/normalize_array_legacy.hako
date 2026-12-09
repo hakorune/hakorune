@@ -1,6 +1,6 @@
 // NormalizeArrayLegacyBox — rewrite array_get/array_set → boxcall get/set
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.common.string_helpers as StringHelpers
 
 static box NormalizeArrayLegacyBox {
@@ -34,17 +34,17 @@ static box NormalizeArrayLegacyBox {
     // array_get → boxcall(get)
     local pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"array_get\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"array_get\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local kdst = JsonFragBox.index_of_from(out, "\"dst\":", obj_start)
+      local kdst = StringOps.index_of_from(out, "\"dst\":", obj_start)
       local dsts = (kdst>=0 && kdst<obj_end ? StringHelpers.read_digits(out, kdst+6) : "")
-      local ka = JsonFragBox.index_of_from(out, "\"array\":", obj_start)
+      local ka = StringOps.index_of_from(out, "\"array\":", obj_start)
       local arr = (ka>=0 && ka<obj_end ? StringHelpers.read_digits(out, ka+8) : "")
-      local ki = JsonFragBox.index_of_from(out, "\"index\":", obj_start)
+      local ki = StringOps.index_of_from(out, "\"index\":", obj_start)
       local idx = (ki>=0 && ki<obj_end ? StringHelpers.read_digits(out, ki+8) : "")
       if dsts != "" && arr != "" && idx != "" {
         local dst_part = "\"dst\":" + dsts + ","
@@ -59,17 +59,17 @@ static box NormalizeArrayLegacyBox {
     // array_set → boxcall(set)
     pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"array_set\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"array_set\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local ka = JsonFragBox.index_of_from(out, "\"array\":", obj_start)
+      local ka = StringOps.index_of_from(out, "\"array\":", obj_start)
       local arr = (ka>=0 && ka<obj_end ? StringHelpers.read_digits(out, ka+8) : "")
-      local ki = JsonFragBox.index_of_from(out, "\"index\":", obj_start)
+      local ki = StringOps.index_of_from(out, "\"index\":", obj_start)
       local idx = (ki>=0 && ki<obj_end ? StringHelpers.read_digits(out, ki+8) : "")
-      local kv = JsonFragBox.index_of_from(out, "\"value\":", obj_start)
+      local kv = StringOps.index_of_from(out, "\"value\":", obj_start)
       local val = (kv>=0 && kv<obj_end ? StringHelpers.read_digits(out, kv+8) : "")
       if arr != "" && idx != "" && val != "" {
         local repl = "{\"op\":\"boxcall\",\"box\":" + arr + ",\"method\":\"set\",\"args\":[" + idx + "," + val + "]}"
@@ -83,17 +83,17 @@ static box NormalizeArrayLegacyBox {
     // Optional: map_get/map_set → boxcall(get/set) if present in legacy JSON
     pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"map_get\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"map_get\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local km = JsonFragBox.index_of_from(out, "\"map\":", obj_start)
+      local km = StringOps.index_of_from(out, "\"map\":", obj_start)
       local mv = (km>=0 && km<obj_end ? StringHelpers.read_digits(out, km+6) : "")
-      local kk = JsonFragBox.index_of_from(out, "\"key\":", obj_start)
+      local kk = StringOps.index_of_from(out, "\"key\":", obj_start)
       local kv = (kk>=0 && kk<obj_end ? StringHelpers.read_digits(out, kk+6) : "")
-      local kdst = JsonFragBox.index_of_from(out, "\"dst\":", obj_start)
+      local kdst = StringOps.index_of_from(out, "\"dst\":", obj_start)
       local dsts = (kdst>=0 && kdst<obj_end ? StringHelpers.read_digits(out, kdst+6) : "")
       if mv != "" && kv != "" && dsts != "" {
         local dst_part = "\"dst\":" + dsts + ","
@@ -105,17 +105,17 @@ static box NormalizeArrayLegacyBox {
 
     pos = 0
     loop(true) {
-      local k = JsonFragBox.index_of_from(out, "\"op\":\"map_set\"", pos)
+      local k = StringOps.index_of_from(out, "\"op\":\"map_set\"", pos)
       if k < 0 { break }
       local obj_start = out.substring(0, k).lastIndexOf("{")
       if obj_start < 0 { pos = k + 1; continue }
       local obj_end = me._seek_object_end(out, obj_start)
       if obj_end < 0 { pos = k + 1; continue }
-      local km = JsonFragBox.index_of_from(out, "\"map\":", obj_start)
+      local km = StringOps.index_of_from(out, "\"map\":", obj_start)
       local mv = (km>=0 && km<obj_end ? StringHelpers.read_digits(out, km+6) : "")
-      local kk = JsonFragBox.index_of_from(out, "\"key\":", obj_start)
+      local kk = StringOps.index_of_from(out, "\"key\":", obj_start)
       local kv = (kk>=0 && kk<obj_end ? StringHelpers.read_digits(out, kk+6) : "")
-      local kval = JsonFragBox.index_of_from(out, "\"value\":", obj_start)
+      local kval = StringOps.index_of_from(out, "\"value\":", obj_start)
       local vv = (kval>=0 && kval<obj_end ? StringHelpers.read_digits(out, kval+8) : "")
       if mv != "" && kv != "" && vv != "" {
         local repl = "{\"op\":\"boxcall\",\"box\":" + mv + ",\"method\":\"set\",\"args\":[" + kv + "," + vv + "]}"

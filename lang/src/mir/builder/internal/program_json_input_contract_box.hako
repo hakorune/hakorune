@@ -3,6 +3,7 @@
 // Non-goals: route sequencing, defs lowering, or source-entry compat.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box BuilderProgramJsonInputContractBox {
   method coerce_program_json_checked(program_json) {
@@ -40,9 +41,9 @@ static box BuilderProgramJsonInputContractBox {
 
   method has_defs(program_json_text) {
     local s = me._coerce_program_json_text(program_json_text)
-    local k_defs = JsonFragBox.index_of_from(s, "\"defs\":", 0)
+    local k_defs = StringOps.index_of_from(s, "\"defs\":", 0)
     if k_defs < 0 { return 0 }
-    local lb = JsonFragBox.index_of_from(s, "[", k_defs)
+    local lb = StringOps.index_of_from(s, "[", k_defs)
     if lb < 0 { return 0 }
     local rb = JsonFragBox._seek_array_end(s, lb)
     if rb < 0 { return 0 }
@@ -54,12 +55,12 @@ static box BuilderProgramJsonInputContractBox {
 
   method extract_root_body_checked(program_json_text) {
     local s = me._coerce_program_json_text(program_json_text)
-    local k_body = JsonFragBox.index_of_from(s, "\"body\":", 0)
+    local k_body = StringOps.index_of_from(s, "\"body\":", 0)
     if k_body < 0 {
       print("[mirbuilder/input/invalid] missing program body")
       return null
     }
-    local lb = JsonFragBox.index_of_from(s, "[", k_body)
+    local lb = StringOps.index_of_from(s, "[", k_body)
     if lb < 0 {
       print("[mirbuilder/input/invalid] malformed program body")
       return null

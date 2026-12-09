@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::mir::generic_method_route_facts::{const_string_value, receiver_origin_box_name};
+use crate::mir::generic_method_route_facts::receiver_origin_box_name;
 use crate::mir::value_origin::ValueDefMap;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, MirType, ValueId};
 
