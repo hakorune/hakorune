@@ -93,8 +93,8 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
             unreachable!()
         };
         match mutation {
-            0 => identity.candidates[0].ordinal = 1,
-            1 => identity.candidates[0].site = site.site().clone(),
+            0 => Rc::make_mut(&mut identity.candidates)[0].ordinal = 1,
+            1 => Rc::make_mut(&mut identity.candidates)[0].site = site.site().clone(),
             2 => identity.incoming_arguments = Box::new([]),
             3 => row.ordered_arguments = Box::new([]),
             _ => row.phase = BorrowedCallActualEvidencePhaseV1::Executable,
@@ -392,7 +392,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                     &ingress, parameters, target.call_site(), &changed).unwrap_err().contains("method-original-source-drift"));
                 let mut forged = rows.clone();
                 let super::super::super::borrowed_formal_actuals::model::BorrowedCallActualEvidencePhaseV1::SourceInstance(forged_identity) = &mut forged.phase else { panic!("source phase") };
-                forged_identity.candidates = changed.into_boxed_slice();
+                forged_identity.candidates = changed.into();
                 let forged_identity = forged_identity.clone();
                 assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &forged, &classes, None)
                     .unwrap_err().contains("method-original-source-drift"));
@@ -456,7 +456,8 @@ fn owning_object_local_input_keeps_qualified_sibling_and_refuses_phase_and_censu
             pending.get_mut(target.call_site()).unwrap().as_mut().unwrap().phase =
                 BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
                     source: target.clone(), incoming_arguments: Box::new([]),
-                    candidates: Box::new([]), argument_sources: BTreeMap::new(),
+                    candidates: Rc::from([]), argument_sources: BTreeMap::new(),
+                    original: model::OriginalSourceActualsV1::issue(ingress, &package.parameter_contracts, &Rc::from([]), &[]),
                     receiver_read: None, array_loans: Box::new([]), field_loans: Box::new([]),
                 });
             assert!(project_pending_instance_source_arguments_v1(source, &pending,
@@ -514,7 +515,8 @@ fn returned_field_input_keeps_qualified_object_phase_and_refuses_instance_drift(
     let mut forged = pending.clone();
     forged.get_mut(&call.call).unwrap().as_mut().unwrap().phase =
         BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
-            source: target.clone(), incoming_arguments: call.arguments.clone(), candidates: Box::new([]), argument_sources: BTreeMap::new(),
+            source: target.clone(), incoming_arguments: call.arguments.clone(), candidates: Rc::from([]), argument_sources: BTreeMap::new(),
+                    original: model::OriginalSourceActualsV1::issue(ingress, &package.parameter_contracts, &Rc::from([]), &[]),
                     receiver_read: None,
             array_loans: Box::new([]), field_loans: Box::new([]),
         });

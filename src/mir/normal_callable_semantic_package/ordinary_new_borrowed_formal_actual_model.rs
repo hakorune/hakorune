@@ -189,6 +189,67 @@ pub(super) enum BorrowedCallActualEvidencePhaseV1 {
     SourceInstance(instance_source::InstanceSourceActualIdentityV1),
 }
 
+/// The original caller/site arguments retain their input proof through later
+/// qualification. Whole-entry, current Home and completed MIR checks are separate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct OriginalSourceActualsV1 {
+    inventory_revision: u64,
+    declarations: Rc<[crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1]>,
+    candidates: Rc<[BorrowedCallActualCandidateV1]>,
+    pub(super) ordered: Rc<[LocalCallArgumentV1]>,
+}
+
+impl OriginalSourceActualsV1 {
+    pub(super) fn issue(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        candidates: &Rc<[BorrowedCallActualCandidateV1]>,
+        ordered: &[LocalCallArgumentV1],
+    ) -> Self {
+        Self {
+            inventory_revision: ingress.source_incoming.revision_v1(),
+            declarations: Rc::clone(contracts.declarations()),
+            candidates: Rc::clone(candidates),
+            ordered: Rc::from(ordered),
+        }
+    }
+
+    pub(super) fn matches_input(
+        &self,
+        ingress: &PreparedBorrowedFormalIngressV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    ) -> bool {
+        self.inventory_revision == ingress.source_incoming.revision_v1()
+            && Rc::ptr_eq(&self.declarations, contracts.declarations())
+    }
+
+    pub(super) fn matches_candidates(&self, candidates: &Rc<[BorrowedCallActualCandidateV1]>) -> bool {
+        Rc::ptr_eq(&self.candidates, candidates)
+    }
+
+    pub(super) fn validate_plans(
+        &self,
+        source: &super::super::LexicalInstanceCallSourceTargetV1,
+        plans: &BTreeMap<u32, ArgumentExpressionV1>,
+    ) -> Result<(), String> {
+        if plans.is_empty() {
+            return Ok(());
+        }
+        validate_original_argument_plans_v1(
+            super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(source),
+            &self.candidates,
+            plans,
+        )
+    }
+
+    pub(super) fn matches_passive_row(&self, row: &PreparedBorrowedCallActualsV1) -> bool {
+        row.ordered_arguments.as_ref() == self.ordered.as_ref()
+            && row.opaque_actuals.is_empty()
+            && row.static_executable_arguments.is_empty()
+            && row.dynamic_invocation_arguments.is_none()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedCallActualsV1 {
     pub(super) phase: BorrowedCallActualEvidencePhaseV1,
@@ -636,38 +697,7 @@ impl instance_source::InstanceSourceActualIdentityV1 {
             && self.array_loans == other.array_loans
             && self.field_loans == other.field_loans
     }
-}
 
-/// Re-preparation checks the original semantic tuple; retain its already bound
-/// refinement only after source membership checks. Empty is the existing direct
-/// source-only prepare state and cannot grant an expression qualification.
-pub(super) fn retain_instance_argument_sources_v1(
-    prepared: &mut PreparedBorrowedCallActualsV1,
-    original: &instance_source::InstanceSourceActualIdentityV1,
-) -> Result<(), String> {
-    let BorrowedCallActualEvidencePhaseV1::SourceInstance(identity) = &mut prepared.phase else {
-        return Err(freeze("borrowed-instance/source-identity"));
-    };
-    if !identity.same_original_source_v1(original) || !identity.argument_sources.is_empty() || identity.receiver_read.is_some() {
-        return Err(freeze("borrowed-instance/source-identity"));
-    }
-    if !original.argument_sources.is_empty() {
-        validate_original_argument_plans_v1(
-            super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(
-                &original.source,
-            ),
-            &original.candidates,
-            &original.argument_sources,
-        )?;
-    }
-    if let Some(read) = &original.receiver_read {
-        if identity.source.declared_read_receiver_v1().is_none_or(|source| !source.matches_value_v1(read.read())) {
-            return Err(freeze("borrowed-instance/receiver-source-identity"));
-        }
-    }
-    identity.receiver_read = original.receiver_read.clone();
-    identity.argument_sources = original.argument_sources.clone();
-    Ok(())
 }
 
 pub(super) fn retain_object_argument_sources_v1(

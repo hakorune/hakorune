@@ -1,9 +1,49 @@
-//! Independent reconstruction and current-source validation of the SAME Instance actual row.
+//! Check the original Instance argument row and its current execution obligations.
 use super::instance_source::{
-    prepare_instance_source_actuals_v1, selected_original_instance_forward_v1,
+    selected_original_instance_forward_v1, validate_instance_forward_v1,
     InstanceSourceActualIdentityV1,
 };
 use super::*;
+
+impl InstanceSourceActualIdentityV1 {
+    pub(super) fn validate_original_arguments_v1(
+        &self,
+        ingress: &PreparedBorrowedFormalIngressV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        unavailable: &str,
+    ) -> Result<(), String> {
+        if !self.original.matches_input(ingress, contracts) {
+            if contracts.for_owner(self.source.callee_owner()).next().is_none() {
+                return Err(freeze("borrowed-instance/source-contract"));
+            }
+            return Err(freeze(unavailable));
+        }
+        if !self.original.matches_candidates(&self.candidates) {
+            return Err(freeze("borrowed-instance/method-original-source-drift"));
+        }
+        let site = self.source.call_site();
+        for actual in self.candidates.iter() {
+            validate_instance_forward_v1(ingress, site, actual)?;
+        }
+        for (ordinal, original) in &self.field_loans {
+            let current = ingress.original_returned_field_actual_source_v1(site, *ordinal)?
+                .ok_or_else(|| freeze("borrowed-instance/field-loan-missing"))?;
+            if current != original {
+                return Err(freeze("borrowed-instance/field-original-source-drift"));
+            }
+        }
+        for (_, original) in &self.array_loans {
+            original.validate_original_read_v1(ingress)?;
+        }
+        self.original.validate_plans(&self.source, &self.argument_sources)?;
+        if self.receiver_read.as_ref().is_some_and(|read| {
+            self.source.declared_read_receiver_v1().is_none_or(|source| !source.matches_value_v1(read.read()))
+        }) {
+            return Err(freeze("borrowed-instance/receiver-source-identity"));
+        }
+        Ok(())
+    }
+}
 
 pub(super) fn reconstruct_instance_source_actuals_v1(
     ingress: &PreparedBorrowedFormalIngressV1,
@@ -17,13 +57,7 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    let mut original =
-        prepare_instance_source_actuals_v1(ingress, contracts, &call.call, &identity.candidates)?
-            .ok_or_else(|| freeze("borrowed-instance/source-unavailable"))?;
-    model::retain_instance_argument_sources_v1(&mut original, identity)?;
-    if original.phase != BorrowedCallActualEvidencePhaseV1::SourceInstance(identity.clone()) {
-        return Err(freeze("borrowed-instance/source-identity"));
-    }
+    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
     if !identity.field_loans.is_empty() && array_ledger.is_none() {
         return Err(freeze("borrowed-instance/field-execution-unconnected"));
     }
@@ -44,7 +78,7 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     // the existing pending phase when the real Prefix cannot yet qualify it;
     // missing/foreign source and direct execution demands still refuse.
     let mut pending_expression = false;
-    for candidate in &identity.candidates {
+    for candidate in identity.candidates.iter() {
         if !matches!(
             candidate.value,
             BorrowedCallActualValueV1::Expression
@@ -221,7 +255,7 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     let Some(mut result) = reconstructed else {
         return Ok(None);
     };
-    if result.ordered_arguments != original.ordered_arguments {
+    if result.ordered_arguments.as_ref() != identity.original.ordered.as_ref() {
         return Err(freeze("borrowed-instance/ordered-input"));
     }
     result.phase = BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity.clone());
@@ -448,11 +482,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_insta
     {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    let mut rebuilt =
-        prepare_instance_source_actuals_v1(ingress, contracts, &call.call, &identity.candidates)?
-            .ok_or_else(|| freeze("borrowed-instance/source-unavailable"))?;
-    model::retain_instance_argument_sources_v1(&mut rebuilt, identity)?;
-    if &rebuilt != rows || !rows.opaque_actuals.is_empty() {
+    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
+    if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/reconstructed-snapshot"));
     }
     let mut targets = BTreeMap::new();
@@ -696,11 +727,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_instance
         return Ok(None);
     };
     let ingress = source.as_ref().map_err(Clone::clone)?;
-    let mut rechecked =
-        prepare_instance_source_actuals_v1(ingress, contracts, site, &identity.candidates)?
-            .ok_or_else(|| freeze("borrowed-instance/source-phase-drift"))?;
-    model::retain_instance_argument_sources_v1(&mut rechecked, identity)?;
-    if rows != &rechecked || !rows.opaque_actuals.is_empty() {
+    let original = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(ingress, contracts, site)?
+        .ok_or_else(|| freeze("borrowed-instance/source-phase-drift"))?;
+    if identity.source != *original.source.require_instance()?
+        || identity.incoming_arguments != original.arguments
+    {
+        return Err(freeze("borrowed-instance/source-snapshot-drift"));
+    }
+    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-phase-drift")?;
+    if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/source-snapshot-drift"));
     }
     Ok(Some(rows.ordered_arguments.clone()))
@@ -739,7 +774,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_instance_scalar_r
         return Ok(Vec::new());
     };
     let mut reads = Vec::new();
-    for candidate in &identity.candidates {
+    for candidate in identity.candidates.iter() {
         let BorrowedCallActualValueV1::Scalar(binding, kind) = candidate.value else {
             continue;
         };

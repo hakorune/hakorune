@@ -240,6 +240,21 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedFormalUsesDr
 }
 
 impl BorrowedFormalUsesDraftV1 {
+    pub(super) fn corroborates_forward_argument_v1(
+        &self, call: &OwnedExprSiteV1, ordinal: u32, site: &SourceExprSiteV1,
+        binding: BindingRefV1, root: BindingRefV1,
+    ) -> Option<bool> {
+        let mut uses = self.uses.iter().filter(|row| row.site.site() == site);
+        let row = uses.next()?;
+        Some(uses.next().is_none()
+            && [binding.owner(), root.owner(), row.site.owner()].iter().all(|owner| *owner == call.owner())
+            && row.binding == binding && row.formal == root
+            && self.origins.get(&binding) == Some(&root)
+            && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument {
+                call: original, ordinal: index,
+            } if original == call && *index == ordinal))
+    }
+
     /// Read the original source row and replay its SAME guard/exit/value
     /// correspondence. This is source proof, never entry or ABI permission.
     pub(super) fn integer_return_at(
