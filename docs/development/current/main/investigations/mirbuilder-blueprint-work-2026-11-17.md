@@ -246,7 +246,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DB-1 | Dynamic の結果を call の間だけ借りる(束 7 の 2 回目、決定 A) | 済(`97517ad758`〜`e3d7b4d2af`、統合 `ddc5edaa25`): 呼び手が生きた token から tag/payload を同期で借りる。null・I64・Bool・Text(コピーなし)、Box は実行時に InvalidContract。公開は export `nyash.dynamic.checked_borrow_tagged_v1` と JSON actual `borrowed_carrier`。C build に書式検査。拒否の前進 9 本。本体 +662 |
 | TJ-1 | Text の if 合流(束 7 の 3 回目) | 済(`25da2287ab`〜`89a83ea900`、統合 `ddc5edaa25`): 片腕で入れ直した Text を if の外で読み、既存の Phi と EndIfOwned で片付ける。合流規則と目録の持ち主 2→1。新規成功 1 本(`plain/in/p10.hako`)。45 本は `json_frag.hako:235` のまま。全件 6,446×2 で成功→拒否 0。束 7 で本体 +1,865 |
 | DL-3 | 重なった持ち主を詰める(束 8 の 1 回目) | 済(`e05224fb74` まで 5 commit、統合 `0705bed073`): 持ち主の数え道具の誤検出を直し、基準を下げた(binop 15・compare 11・unary 3・opaque 0)。挙動の差 0。本体 −12 |
-| W-2 | 入口 4 本の元の site(`NamedArray(TextSourceMissing)` の push、EXE の最初の未確定の文)を trace で確かめ、`local s = "" + x` の initializer を既存の `Add(String, Dynamic)` で 1 回閉じる(結果は新しい Text、Home を 1 回置く)。Astra 2026-12-10 | ① 実測済。入口の拒否は下の 4 行。② は加算の式と所有を検証中 |
+| W-2 | 入口 4 本の元の site(`NamedArray(TextSourceMissing)` の push、EXE の最初の未確定の文)を trace で確かめ、`local s = "" + x` の initializer を既存の `Add(String, Dynamic)` で 1 回閉じる(結果は新しい Text、Home を 1 回置く)。Astra 2026-12-10 | ① 実測済。② は Float の元タグを既存の呼び出しと加算で渡せず停止 |
 | W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 予定 |
 | W-4 | 計算済み Dynamic の実引数(例 `i2s(pos + 1)`): 呼び手が演算の結果の carrier を持ち、決定 A の借用で貸し、呼び出しの後に 1 回 End。種類の選択は Resolve の実引数の枠 1 か所。先に checked Sub の結果で閉じ、次に Dynamic Add。新しい ABI は作らない(要る時はユーザーへ) | 予定 |
 | TC-1 | 計算した式を Dynamic の借用で運ぶ(束 8 の 2 回目) | 済(`5b0e255a70`・`88556f1aee`、統合 `0705bed073`): 借用の出所を局所と `ComputedRoot` に分け、計算した根は段 2 で根と全部の子がそろった時だけ資格を取る。欠けたら基点と同じ拒否(N7)。片付けは EXE で各 1 回を確認。`call_emit_box.hako` の拒否が後ろへ進んだ。本体 +553 |
@@ -350,6 +350,8 @@ W-2 ① の基点は `80124e0cbf`。直接 EXE で `StringHelpers.skip_ws` に�
 | `stage1_cli.hako` | 同じ `compat_mir_emit_box.hako:315` の命令 Map。 | `lang/src/compiler/entry/using_resolver_box.hako:200–203` の `out.push(entry)`。要素は using 記録の Map。 |
 
 4 本とも 3 段は終了値 1。① の配列要素と引数の証明は、② の gate 10 の原因とは別。次は Text 要素の get→push の証拠、Map 要素の格納・所有、および `substring` の実引数の証拠を個別に追う。
+
+W-2 ② の縮約 B・C は、元の initializer に足りない読み取りがあり gate 10 で停止。既存 checked String Add は I64・Bool・借用 Text descriptor（tag 4 の kind 5）を読み、独立した結果を一度だけ End できる。null は加算 site に TypeError を記録し結果を書かない。未注釈 formal へ Float を渡す入力は元の実引数の段で拒否。既存のタグ対と checked Add の公開 operand に Float の運搬形式が無いため、元のタグを保つ契約が決まるまで製品変更を止めた。
 
 - 道案内: `design/mirbuilder-route-guide.md`。
 - 確かめ方: 編集中は、変えた所を通る入力だけ。main に入れる前に 1 度、全入力の比較・全 lib・固定 suite。**到達の地図の取り直しは、毎回はしない**(道をまとめて消した回か、数回に 1 度)。
