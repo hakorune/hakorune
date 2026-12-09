@@ -246,7 +246,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DB-1 | Dynamic の結果を call の間だけ借りる(束 7 の 2 回目、決定 A) | 済(`97517ad758`〜`e3d7b4d2af`、統合 `ddc5edaa25`): 呼び手が生きた token から tag/payload を同期で借りる。null・I64・Bool・Text(コピーなし)、Box は実行時に InvalidContract。公開は export `nyash.dynamic.checked_borrow_tagged_v1` と JSON actual `borrowed_carrier`。C build に書式検査。拒否の前進 9 本。本体 +662 |
 | TJ-1 | Text の if 合流(束 7 の 3 回目) | 済(`25da2287ab`〜`89a83ea900`、統合 `ddc5edaa25`): 片腕で入れ直した Text を if の外で読み、既存の Phi と EndIfOwned で片付ける。合流規則と目録の持ち主 2→1。新規成功 1 本(`plain/in/p10.hako`)。45 本は `json_frag.hako:235` のまま。全件 6,446×2 で成功→拒否 0。束 7 で本体 +1,865 |
 | DL-3 | 重なった持ち主を詰める(束 8 の 1 回目) | 済(`e05224fb74` まで 5 commit、統合 `0705bed073`): 持ち主の数え道具の誤検出を直し、基準を下げた(binop 15・compare 11・unary 3・opaque 0)。挙動の差 0。本体 −12 |
-| W-2 | 入口 4 本の元の site(`NamedArray(TextSourceMissing)` の push、EXE の最初の未確定の文)を trace で確かめ、`local s = "" + x` の initializer を既存の `Add(String, Dynamic)` で 1 回閉じる(結果は新しい Text、Home を 1 回置く)。Astra 2026-12-10 | 実行中(main の上) |
+| W-2 | 入口 4 本の元の site(`NamedArray(TextSourceMissing)` の push、EXE の最初の未確定の文)を trace で確かめ、`local s = "" + x` の initializer を既存の `Add(String, Dynamic)` で 1 回閉じる(結果は新しい Text、Home を 1 回置く)。Astra 2026-12-10 | ① 実測済。入口の拒否は下の 4 行。② は加算の式と所有を検証中 |
 | W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 予定 |
 | W-4 | 計算済み Dynamic の実引数(例 `i2s(pos + 1)`): 呼び手が演算の結果の carrier を持ち、決定 A の借用で貸し、呼び出しの後に 1 回 End。種類の選択は Resolve の実引数の枠 1 か所。先に checked Sub の結果で閉じ、次に Dynamic Add。新しい ABI は作らない(要る時はユーザーへ) | 予定 |
 | TC-1 | 計算した式を Dynamic の借用で運ぶ(束 8 の 2 回目) | 済(`5b0e255a70`・`88556f1aee`、統合 `0705bed073`): 借用の出所を局所と `ComputedRoot` に分け、計算した根は段 2 で根と全部の子がそろった時だけ資格を取る。欠けたら基点と同じ拒否(N7)。片付けは EXE で各 1 回を確認。`call_emit_box.hako` の拒否が後ろへ進んだ。本体 +553 |
@@ -339,6 +339,17 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | LR-9 | 測る: loop の道 b(code の変更なし) | 済: b の成功は `parse_or_null/4` の 2 本だけで、どちらの `main` もその関数を呼ばない。その関数は loop の外も、型の無い値を確かめずに比べていた(13 か所)。名簿で型の無い値に直に届く `icmp` は 234 入力・1,741 命令。ChatGPT Pro に相談して、b を消すと決めた |
 | LR-10 | 消す: loop の道 b(LoopBreak composite)と旧 CorePlan | 済(`5d6655c3ae`、統合 `17ca266829`): 158 file を削除(Rust 132)。旧 `PlanVerifier`・normalizer・lowerer も消えた。`release_source.hako` と `loop_short_circuit_blockexpr_if.hako` の dump と EXE は名前つきの拒否に変わった(メンテナ OK。本物の selfhost の source を単体で compile できなくなった)。拒否の名前だけが変わった 21 本と、消した test 137 本もメンテナ OK。rustfmt 後 本体 −21,713・test −8,630、`src/mir` 571,174 行。loop の古い道は 0 本 |
 | UBD-2 以降 | `release_source` まで(決定 26 の順): 裸のブロックの scope の閉じ → 受け手の後始末 → `!= 1`。普通の呼び出しを通した Text の引数は、`finite-domain-unclosed` で止まる(`ordinary_new_borrowed_formal_entry_finite.rs:112`) | 次: 元の引数 plan と位置の照合の共有(`call_argument_source.rs:55`・`ordinary_new_argument_expression_lifecycle.rs:5`)、`id(id(v))`、`pick` |
+
+W-2 ① の基点は `80124e0cbf`。直接 EXE で `StringHelpers.skip_ws` に進む 3 本は、197 行目の Text initializer と 198 行目の長さの読み取りを確定済み。202 行目の `s.substring(j, j+1)` を `is_space` の元の実引数として渡す証明で止まる。trace の `prior_issue=None` と `prefix_known=true` を確認した。
+
+| 入口 | dump・公開 JSON の最初の push | 閉じた EXE の最初の site |
+| --- | --- | --- |
+| `compiler_stageb.hako` | `lang/src/compiler/entry/func_scanner.hako:626` の `merged.push(params.get(pi2))`。仮引数名 Text を配列から読み直した値の証明。 | `lang/src/shared/common/string_helpers.hako:202` の実引数。 |
+| `program_json_v0_entry.hako` | `lang/src/mir/builder/internal/compat_mir_emit_box.hako:315` の `insts.push(MirEmitBox.make_const(next_reg, arg_value))`。要素は命令の Map。 | `lang/src/shared/common/string_helpers.hako:202` の実引数。 |
+| `stage1_cli_env.hako` | 同じ `compat_mir_emit_box.hako:315` の命令 Map。 | `lang/src/shared/common/string_helpers.hako:202` の実引数。 |
+| `stage1_cli.hako` | 同じ `compat_mir_emit_box.hako:315` の命令 Map。 | `lang/src/compiler/entry/using_resolver_box.hako:200–203` の `out.push(entry)`。要素は using 記録の Map。 |
+
+4 本とも 3 段は終了値 1。① の配列要素と引数の証明は、② の gate 10 の原因とは別。次は Text 要素の get→push の証拠、Map 要素の格納・所有、および `substring` の実引数の証拠を個別に追う。
 
 - 道案内: `design/mirbuilder-route-guide.md`。
 - 確かめ方: 編集中は、変えた所を通る入力だけ。main に入れる前に 1 度、全入力の比較・全 lib・固定 suite。**到達の地図の取り直しは、毎回はしない**(道をまとめて消した回か、数回に 1 度)。
