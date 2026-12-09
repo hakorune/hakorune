@@ -373,22 +373,6 @@ fn refine_generic_string_return_value_class(
     }
 }
 
-fn generic_string_return_accepts_substring_method(
-    box_name: &str,
-    method: &str,
-    args: &[ValueId],
-    receiver_class: GenericStringReturnValueClass,
-    values: &BTreeMap<ValueId, GenericStringReturnValueClass>,
-) -> bool {
-    matches!(box_name, "RuntimeDataBox" | "StringBox")
-        && method == "substring"
-        && matches!(args.len(), 1 | 2)
-        && receiver_class == GenericStringReturnValueClass::String
-        && args.iter().all(|arg| {
-            generic_string_return_value_class(values, *arg) == GenericStringReturnValueClass::Other
-        })
-}
-
 fn generic_string_return_compare_proves_scalar(op: crate::mir::CompareOp) -> bool {
     !matches!(op, crate::mir::CompareOp::Eq | crate::mir::CompareOp::Ne)
 }

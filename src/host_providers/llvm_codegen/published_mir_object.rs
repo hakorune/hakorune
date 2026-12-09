@@ -120,6 +120,15 @@ fn compile_published_view_object<'session>(
     obj_out: &str,
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
 ) -> Result<Option<&'session Path>, String> {
+    compile_published_view_artifact(view, obj_out, lifecycle_session, false)
+}
+
+fn compile_published_view_artifact<'session>(
+    view: &PublishedMirBackendView<'_>,
+    obj_out: &str,
+    lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
+    for_process: bool,
+) -> Result<Option<&'session Path>, String> {
     if view.has_lifecycle_instructions() {
         if view.retained_script_array().is_none() {
             crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
@@ -132,7 +141,9 @@ fn compile_published_view_object<'session>(
         // The portable root has no layout obligations. Other source cohorts
         // still use the finalized physical ABI input and its source checks.
         if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
-            if let Some(root) = crate::mir::portable_string::root(view.module()) {
+            if let Some(root) = crate::mir::portable_string::root(view.module())
+                .filter(|root| !crate::mir::portable_string::uses_extended_text(root))
+            {
                 if !view
                     .retained_root()
                     .is_some_and(|retained| std::ptr::eq(retained, root))
@@ -155,7 +166,7 @@ fn compile_published_view_object<'session>(
         return Ok(Some(input.runtime_archive()));
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
-    let body = crate::runner::mir_json_emit::emit_published_view_body(view)?;
+    let body = crate::runner::mir_json_emit::emit_published_body(view, for_process)?;
     let output = PathBuf::from(obj_out);
     transport_io::ensure_backend_output_parent(&output);
     let opts = boundary_default_object_opts(Some(output.clone()), None, None, None);
@@ -199,7 +210,7 @@ pub(crate) fn emit_published_view_exe(
         let lifecycle_session = select_lifecycle_session(view, Some(runtime_dir))?;
         let legacy_archive = PathBuf::from(runtime_dir).join("libnyash_kernel.a");
         let archive =
-            compile_published_view_object(view, &object_path, lifecycle_session.as_ref())?
+            compile_published_view_artifact(view, &object_path, lifecycle_session.as_ref(), true)?
                 .unwrap_or(&legacy_archive);
         super::link_object_capi_v2(
             Path::new(&object_path),

@@ -418,9 +418,9 @@ impl FunctionUses {
     ) -> Result<(), String> {
         let scalar_values = match operation {
             crate::mir::instruction::StringInvokeOperation::Substring { start, end, .. } => {
-                let Some(start) = start.value() else { return Err(fault("string-index-operand")); };
-                let Some(end) = end.value() else { return Err(fault("string-index-operand")); };
-                vec![start, end]
+                std::iter::once(start).chain(end)
+                    .map(|operand| operand.value().ok_or_else(|| fault("string-index-operand")))
+                    .collect::<Result<Vec<_>, _>>()?
             }
             crate::mir::instruction::StringInvokeOperation::End { value }
                 | crate::mir::instruction::StringInvokeOperation::EndIfOwned { value } => vec![*value],

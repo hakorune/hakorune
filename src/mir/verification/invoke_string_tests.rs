@@ -590,7 +590,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
         *operation = InvokeOperation::String(Op::Substring {
             value: Operand::OwnedString(ValueId(2)),
             start: Operand::NormalInteger(ValueId(1)),
-            end: Operand::NormalInteger(ValueId(1)),
+            end: Some(Operand::NormalInteger(ValueId(1))),
         });
     }
     assert!(check_function_with_geometry(&FunctionVerificationGeometry::new(&slice)).is_ok());

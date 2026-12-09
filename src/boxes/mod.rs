@@ -60,13 +60,11 @@ pub mod basic;
 pub mod arithmetic;
 pub mod operators;
 
-pub mod bool_box;
 pub mod debug_box;
 pub mod integer_box;
 pub mod math_box;
 pub mod path_box;
 pub mod random_box;
-pub mod string_box;
 pub mod string_ops;
 pub mod time_box;
 // These boxes use web APIs that require special handling in WASM
@@ -102,9 +100,7 @@ pub mod web;
 pub mod egui_box;
 
 // 共通で使う型とトレイトを再エクスポート
-// pub use string_box::StringBox; // レガシー実装、box_trait::StringBoxを使用すること
 // pub use integer_box::IntegerBox; // レガシー実装、box_trait::IntegerBoxを使用すること
-// pub use bool_box::BoolBox; // レガシー実装、box_trait::BoolBoxを使用すること
 #[cfg(not(target_arch = "wasm32"))]
 pub use audio_box::AudioBox;
 #[cfg(not(target_arch = "wasm32"))]

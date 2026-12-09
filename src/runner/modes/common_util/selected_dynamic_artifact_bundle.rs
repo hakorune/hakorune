@@ -35,7 +35,7 @@ pub(crate) fn emit_selected_dynamic(
     )?;
     exec::emit_json_and_run_ny_llvmc_emit_exe_with_bundle(
         |json_path| {
-            crate::runner::mir_json_emit::emit_mir_json_for_selected_dynamic_candidate(
+            crate::runner::mir_json_emit::emit_mir_json_for_selected_dynamic_exe(
                 module, json_path,
             )
             .map_err(|e| format!("MIR JSON emit error: {}", e))

@@ -8,9 +8,18 @@ static const char* hako_llvmc_llc_flags_for(
 static const char* hako_llvmc_resolve_explicit_tool(
     const struct HakoLlvmcPhysicalOptions* options, int opt_tool);
 
+typedef enum hako_llvmc_process_result {
+  HAKO_PROCESS_RESULT_COMPAT,
+  /* These two values also encode Fault 116 detail 0. */
+  HAKO_PROCESS_RESULT_BOOL = 1,
+  HAKO_PROCESS_RESULT_FLOAT = 2,
+  HAKO_PROCESS_RESULT_INTEGER,
+} hako_llvmc_process_result;
+
 typedef struct hako_llvmc_entry_rune_selection {
   const char* symbol;
   const char* callconv;
+  hako_llvmc_process_result process_result;
 } hako_llvmc_entry_rune_selection;
 
 /* Opt-in, invocation-local observation for the selected lifecycle ingress.
@@ -42,6 +51,7 @@ static uint64_t hako_llvmc_measure_now_ns(void) {
 static void hako_llvmc_select_entry_runes(
     yyjson_val* fn0,
     hako_llvmc_entry_rune_selection* out);
+static hako_llvmc_process_result hako_llvmc_read_process_result(yyjson_val* root);
 static const char* hako_llvmc_entry_symbol_default(void);
 static const char* hako_llvmc_effective_entry_symbol(
     const hako_llvmc_entry_rune_selection* selection);

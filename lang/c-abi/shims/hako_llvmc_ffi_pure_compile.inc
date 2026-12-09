@@ -94,6 +94,9 @@ static int hako_llvmc_read_generic_pure_program_view(
           &out->entry)) {
     return 0;
   }
+  if (!out->selected_dynamic) {
+    out->entry.selection.process_result = hako_llvmc_read_process_result(root);
+  }
   out->metadata = out->entry.metadata;
   out->blocks = out->entry.blocks;
   out->block_count = out->entry.block_count;
@@ -306,8 +309,9 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       hako_llvmc_entry_rune_selection selection = active_function->selection;
       struct HakoLlvmcC1PredecessorProjectionV1 c1_predecessor_projection;
       if (program->selected_dynamic) {
-        /* The selected helper's function name is canonical; never emit a launch alias. */
+        /* Only the dedicated launch emitter may apply a process projection. */
         selection.symbol = NULL;
+        selection.process_result = HAKO_PROCESS_RESULT_COMPAT;
       }
       if (!hako_llvmc_c1_prepare_predecessor_projection_v1(
               fn0, fn_metadata, program->selected_dynamic,

@@ -7,6 +7,9 @@
 /* Selected I64 process projection, after normal Home cleanup.
  * details = { actual signed i64, 0 }; site is issued by the physical input. */
 #define NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 102u
+/* Non-owning process result projection. details = { result kind, 0 };
+ * result kind 1 is Bool, 2 is Float. */
+#define NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 116u
 /* Exact FieldSet type failure; details = { expected kind, actual kind }. */
 #define NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1 103u
 /* Exact FieldSet numeric range failure; details = { actual signed i64, 0 }. */
@@ -158,6 +161,12 @@ uint32_t nyrt_string_code_point_count_v1(const NyrtStringOperandV1 *, int64_t *)
     __asm__("nyash.string.code_point_count_v1");
 uint32_t nyrt_string_code_point_index_of_v1(const NyrtStringOperandV1* value,
     const NyrtStringOperandV1* needle, int64_t* out) __asm__("nyash.string.code_point_index_of_v1");
+uint32_t nyrt_string_code_point_index_of_from_v1(const NyrtStringOperandV1* value,
+    const NyrtStringOperandV1* needle, int64_t from, int64_t* out)
+    __asm__("nyash.string.code_point_index_of_from_v1");
+uint32_t nyrt_string_code_point_last_index_of_from_v1(const NyrtStringOperandV1* value,
+    const NyrtStringOperandV1* needle, int64_t from, int64_t* out)
+    __asm__("nyash.string.code_point_last_index_of_from_v1");
 /* Text-only borrowed input; Normal publishes an independent pair, never Ends input. */
 uint32_t nyrt_string_checked_materialize_v1(void *, uint64_t, const NyrtStringOperandV1 *, NyrtOwnedStringV1 *)
     __asm__("nyash.string.checked_materialize_v1");

@@ -390,6 +390,9 @@ fn encode_instruction(
     call_context: Option<CallContext<'_>>,
     plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Value, String> {
+    if let Some(row) = crate::mir::portable_string::encode_string_read(instruction) {
+        return Ok(row);
+    }
     Ok(match instruction {
         MirInstruction::Const {
             dst,
@@ -552,19 +555,6 @@ fn encode_instruction(
         } => {
             json!({ "op": "array_length", "array": value(receiver), "dst": dst.map(|value| value.0) })
         }
-        MirInstruction::StringLength {
-            dst,
-            value: operand,
-        } => {
-            json!({"op": "string_length", "dst": value(dst), "value": operand})
-        }
-        MirInstruction::StringIndexOf {
-            dst,
-            value: operand,
-            needle,
-        } => {
-            json!({"op": "string_index_of", "dst": value(dst), "value": operand, "needle": needle})
-        }
         MirInstruction::StringCompare {
             dst,
             op,
@@ -579,10 +569,14 @@ fn encode_instruction(
             replaces,
             returning,
         } => {
-            let input = abi_input.ok_or_else(|| fault("string-residence-input-missing"))?;
             let (_, caller, _) =
                 call_context.ok_or_else(|| fault("string-residence-caller-missing"))?;
-            call_transport::corroborate_function(caller, caller_function_index, input)?;
+            if let Some(input) = abi_input {
+                call_transport::corroborate_function(caller, caller_function_index, input)?;
+            } else if replaces.is_some() || *returning
+                || !crate::mir::portable_string::supports(caller.function()) {
+                return Err(fault("string-residence-input-missing"));
+            }
             let mut event = json!({ "op": "string_residence_install", "value": value(installed) });
             if let Some(previous) = replaces {
                 event["replaces"] = json!(value(previous));

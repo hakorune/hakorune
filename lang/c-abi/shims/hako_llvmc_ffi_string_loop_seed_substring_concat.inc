@@ -41,6 +41,7 @@ static int hako_llvmc_consume_substring_concat_loop_ascii_route(
     return -1;
   }
   hako_llvmc_select_entry_runes(fn, &selection);
+  selection.process_result = hako_llvmc_read_process_result(root);
 
   plan_corridor_root = selected_value;
   if (!hako_llvmc_string_kernel_plan_read_concat_triplet_loop_fn(

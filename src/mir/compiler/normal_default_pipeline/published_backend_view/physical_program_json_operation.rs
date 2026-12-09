@@ -93,16 +93,14 @@ pub(super) fn encode_invoke(
             use crate::mir::instruction::StringInvokeOperation as Op;
             let operand = encode_string_operand_v1;
             let encoded = match operation {
-                Op::Add { left, right } => json!({"kind":"string_add", "left":operand(left), "right":operand(right)}),
                 Op::Compare { op, left, right } => json!({"kind":"string_compare", "comparison":encode_text_comparison_v1(*op)?, "left":operand(left), "right":operand(right)}),
                 Op::Materialize { value } => json!({"kind":"string_materialize", "value":operand(value)}),
                 Op::FieldMaterialize { field, base } => json!({"kind":"string_field_materialize",
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),
-                Op::Substring { value:v, start, end } => json!({"kind":"string_substring", "value":operand(v), "start":operand(start), "end":operand(end)}),
-                Op::Print { value } => json!({"kind":"string_print", "value":operand(value)}),
-                Op::End { value:v } => json!({"kind":"string_end", "value":value(v)}),
                 Op::EndIfOwned { value:v } => json!({"kind":"string_end_if_owned", "value":value(v)}),
+                _ => crate::mir::portable_string::encode_string_invoke(operation)
+                    .ok_or_else(|| fault("unsupported-instruction"))?,
             };
             with_site(encoded, required_site(diagnostic_site, abi_input.is_some())?)?
         }

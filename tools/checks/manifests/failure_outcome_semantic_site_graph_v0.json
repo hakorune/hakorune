@@ -538,9 +538,9 @@
     },
     {
       "evidence": "`ConstValue::Null` definition. Source operand order is preserved. Zero, false",
-      "evidence_id": "docs/reference/mir/INSTRUCTION_SET.md:89:ConstValue::Null",
+      "evidence_id": "docs/reference/mir/INSTRUCTION_SET.md:96:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 89,
+      "line": 96,
       "source_path": "docs/reference/mir/INSTRUCTION_SET.md",
       "token": "ConstValue::Null"
     },
@@ -641,82 +641,74 @@
       "token": "VMValue::Void"
     },
     {
-      "evidence": "VMValue::Void => display_string_add_value(Value::Void),",
-      "evidence_id": "src/backend/vm_types.rs:127:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 127,
-      "source_path": "src/backend/vm_types.rs",
-      "token": "VMValue::Void"
-    },
-    {
       "evidence": "VMValue::Void => Box::new(VoidBox::new()),",
-      "evidence_id": "src/backend/vm_types.rs:156:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:136:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 156,
+      "line": 136,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => \"void\".to_string(),",
-      "evidence_id": "src/backend/vm_types.rs:177:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:157:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 177,
+      "line": 157,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => Some(VMValue::Void),",
-      "evidence_id": "src/backend/vm_types.rs:206:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:186:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 206,
+      "line": 186,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => Ok(false),",
-      "evidence_id": "src/backend/vm_types.rs:239:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:219:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 239,
+      "line": 219,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void",
-      "evidence_id": "src/backend/vm_types.rs:258:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:238:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 258,
+      "line": 238,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "ConstValue::Null => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:283:ConstValue::Null",
+      "evidence_id": "src/backend/vm_types.rs:263:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 283,
+      "line": 263,
       "source_path": "src/backend/vm_types.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "ConstValue::Null => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:283:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:263:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 283,
+      "line": 263,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "ConstValue::Void => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:284:ConstValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:264:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 284,
+      "line": 264,
       "source_path": "src/backend/vm_types.rs",
       "token": "ConstValue::Void"
     },
     {
       "evidence": "ConstValue::Void => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:284:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:264:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 284,
+      "line": 264,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
@@ -834,9 +826,9 @@
     },
     {
       "evidence": "pub use missing_box::MissingBox;",
-      "evidence_id": "src/boxes/mod.rs:162:MissingBox",
+      "evidence_id": "src/boxes/mod.rs:158:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 162,
+      "line": 158,
       "source_path": "src/boxes/mod.rs",
       "token": "MissingBox"
     },
@@ -1458,41 +1450,41 @@
     },
     {
       "evidence": "| ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:627:ConstValue::Void",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:630:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 627,
+      "line": 630,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
       "token": "ConstValue::Void"
     },
     {
       "evidence": "| ConstValue::Null",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:661:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:664:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 661,
+      "line": 664,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "| ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:662:ConstValue::Void",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:665:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 662,
+      "line": 665,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
       "token": "ConstValue::Void"
     },
     {
       "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:414:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 414,
+      "line": 417,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Void",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 418,
+      "line": 421,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
       "token": "ConstValue::Void"
     },
@@ -1570,17 +1562,17 @@
     },
     {
       "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan.rs:539:ConstValue::Null",
+      "evidence_id": "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 539,
+      "line": 534,
       "source_path": "src/mir/global_call_route_plan.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan.rs:539:ConstValue::Void",
+      "evidence_id": "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 539,
+      "line": 534,
       "source_path": "src/mir/global_call_route_plan.rs",
       "token": "ConstValue::Void"
     },
@@ -1602,17 +1594,17 @@
     },
     {
       "evidence": "ConstValue::Null | ConstValue::Void => GenericI64ValueClass::VoidSentinel,",
-      "evidence_id": "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Null",
+      "evidence_id": "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 39,
+      "line": 21,
       "source_path": "src/mir/global_call_route_plan/generic_i64_body/refine.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "ConstValue::Null | ConstValue::Void => GenericI64ValueClass::VoidSentinel,",
-      "evidence_id": "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Void",
+      "evidence_id": "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 39,
+      "line": 21,
       "source_path": "src/mir/global_call_route_plan/generic_i64_body/refine.rs",
       "token": "ConstValue::Void"
     },
@@ -2570,9 +2562,9 @@
     },
     {
       "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:44:ConstValue::Void",
+      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 44,
+      "line": 47,
       "source_path": "src/runner/json_v1_bridge/transport/correspondence.rs",
       "token": "ConstValue::Void"
     },
@@ -2618,25 +2610,25 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:295:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:352:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 295,
+      "line": 352,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:350:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:407:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 350,
+      "line": 407,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null",
+      "evidence_id": "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 188,
+      "line": 189,
       "source_path": "src/runner/mir_json_emit/tests.rs",
       "token": "ConstValue::Null"
     },
@@ -3029,7 +3021,7 @@
         "src/boxes/missing_box.rs:50:MissingBox",
         "src/boxes/missing_box.rs:63:MissingBox",
         "src/boxes/missing_box.rs:67:MissingBox",
-        "src/boxes/mod.rs:162:MissingBox",
+        "src/boxes/mod.rs:158:MissingBox",
         "src/config/env/mir_flags.rs:74:MissingBox",
         "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
         "src/runtime/core_box_ids/box_id.rs:85:MissingBox"
@@ -3073,7 +3065,7 @@
         "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
-        "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
+        "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -3097,13 +3089,13 @@
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
-        "src/runner/json_v1_bridge/transport/correspondence.rs:44:ConstValue::Void",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:31:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
         "src/runner/mir_json_emit/canonical_transport.rs:70:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Void",
-        "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
+        "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -3124,7 +3116,7 @@
       "evidence_refs": [
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
         "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
-        "src/runner/json_v1_bridge/transport/correspondence.rs:44:ConstValue::Void",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:31:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
         "src/runner/mir_json_emit/canonical_transport.rs:70:ConstValue::Void",
@@ -3157,8 +3149,8 @@
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:295:env.get",
-        "src/runner/mir_json_emit/io.rs:350:env.get",
+        "src/runner/mir_json_emit/io.rs:352:env.get",
+        "src/runner/mir_json_emit/io.rs:407:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",
@@ -3246,11 +3238,11 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:2:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:9:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:661:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:414:ConstValue::Null",
-        "src/mir/global_call_route_plan.rs:539:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:664:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
+        "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
-        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Null",
+        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Null",
         "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Null",
@@ -3335,17 +3327,17 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:9:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:627:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:661:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:662:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:414:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Void",
-        "src/mir/global_call_route_plan.rs:539:ConstValue::Null",
-        "src/mir/global_call_route_plan.rs:539:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:630:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:664:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:665:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
+        "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
+        "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
-        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Null",
-        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Void",
+        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
+        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Null",
@@ -3430,12 +3422,12 @@
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
         "src/mir/builder/port_aware_function_draft_impl/implicit_end.rs:55:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:627:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:662:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Void",
-        "src/mir/global_call_route_plan.rs:539:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:630:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:665:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
+        "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
-        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:39:ConstValue::Void",
+        "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Void",
         "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Void",
@@ -3686,7 +3678,7 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "docs/reference/mir/INSTRUCTION_SET.md:89:ConstValue::Null"
+        "docs/reference/mir/INSTRUCTION_SET.md:96:ConstValue::Null"
       ],
       "layer": "reference",
       "migration_action": "",
@@ -3706,7 +3698,7 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "docs/reference/mir/INSTRUCTION_SET.md:89:ConstValue::Null"
+        "docs/reference/mir/INSTRUCTION_SET.md:96:ConstValue::Null"
       ],
       "layer": "reference",
       "migration_action": "",
@@ -3881,7 +3873,7 @@
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
         "src/backend/runtime_type_spec.rs:118:VMValue::Void",
-        "src/backend/vm_types.rs:283:VMValue::Void"
+        "src/backend/vm_types.rs:263:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -3902,7 +3894,7 @@
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
         "src/backend/runtime_type_spec.rs:118:VMValue::Void",
-        "src/backend/vm_types.rs:283:VMValue::Void"
+        "src/backend/vm_types.rs:263:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -3926,12 +3918,11 @@
         "src/backend/runtime_type_spec.rs:31:VMValue::Void",
         "src/backend/runtime_type_tag.rs:28:VMValue::Void",
         "src/backend/vm_types.rs:103:VMValue::Void",
-        "src/backend/vm_types.rs:127:VMValue::Void",
-        "src/backend/vm_types.rs:177:VMValue::Void",
-        "src/backend/vm_types.rs:206:VMValue::Void",
-        "src/backend/vm_types.rs:239:VMValue::Void",
-        "src/backend/vm_types.rs:258:VMValue::Void",
-        "src/backend/vm_types.rs:284:VMValue::Void",
+        "src/backend/vm_types.rs:157:VMValue::Void",
+        "src/backend/vm_types.rs:186:VMValue::Void",
+        "src/backend/vm_types.rs:219:VMValue::Void",
+        "src/backend/vm_types.rs:238:VMValue::Void",
+        "src/backend/vm_types.rs:264:VMValue::Void",
         "src/backend/vm_types.rs:81:VMValue::Void"
       ],
       "layer": "runtime_backend",
@@ -3991,7 +3982,7 @@
       "backend_policy": "",
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
-        "src/backend/vm_types.rs:156:VMValue::Void"
+        "src/backend/vm_types.rs:136:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -4010,7 +4001,7 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "src/backend/vm_types.rs:283:ConstValue::Null",
+        "src/backend/vm_types.rs:263:ConstValue::Null",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Null",
         "src/backend/wasm/codegen/tests.rs:49:ConstValue::Null"
       ],
@@ -4032,8 +4023,8 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/backend/vm_types.rs:283:ConstValue::Null",
-        "src/backend/vm_types.rs:284:ConstValue::Void",
+        "src/backend/vm_types.rs:263:ConstValue::Null",
+        "src/backend/vm_types.rs:264:ConstValue::Void",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Null",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Void",
         "src/backend/wasm/codegen/tests.rs:49:ConstValue::Null"
@@ -4055,7 +4046,7 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
-        "src/backend/vm_types.rs:284:ConstValue::Void",
+        "src/backend/vm_types.rs:264:ConstValue::Void",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Void"
       ],
       "layer": "runtime_backend",

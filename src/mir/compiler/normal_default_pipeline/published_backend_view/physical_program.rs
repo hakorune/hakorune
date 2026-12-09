@@ -301,7 +301,7 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                         | MirInstruction::NewBox { .. }
                         | MirInstruction::CheckedCallOut { .. } => return None,
                         // No call target. Listed in full so a new instruction must be classified.
-                        MirInstruction::Const { .. } | MirInstruction::BinOp { .. } | MirInstruction::UnaryOp { .. } | MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. } | MirInstruction::Load { .. } | MirInstruction::StaticDataLoad { .. } | MirInstruction::Store { .. } | MirInstruction::MapLiteralEntryWrite { .. } | MirInstruction::ArrayElementWrite { .. } | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. } | MirInstruction::ArrayRead { .. } | MirInstruction::ArrayStateContractClaim { .. } | MirInstruction::MemOp { .. } | MirInstruction::ObjectFieldGet { .. } | MirInstruction::FieldGet { .. } | MirInstruction::FieldSet { .. } | MirInstruction::WeakFieldWrite { .. } | MirInstruction::VariantMake { .. } | MirInstruction::VariantTag { .. } | MirInstruction::VariantProject { .. } | MirInstruction::Branch { .. } | MirInstruction::Jump { .. } | MirInstruction::Return { .. } | MirInstruction::InvokeNormalResult { .. } | MirInstruction::ReturnFault { .. } | MirInstruction::FaultFrameEnter { .. } | MirInstruction::CheckedCallOutNormalResult { .. } | MirInstruction::CheckedCallOutEnd { .. } | MirInstruction::CheckedCallOutFault { .. } | MirInstruction::Phi { .. } | MirInstruction::TypeOp { .. } | MirInstruction::Copy { .. } | MirInstruction::CopyOwned { .. } | MirInstruction::DestroyOwned { .. } | MirInstruction::ArrayResidenceRelease { .. } | MirInstruction::StringResidenceInstall { .. } | MirInstruction::LocalContractWrite { .. } | MirInstruction::RecordFieldContractCheck { .. } | MirInstruction::RecordValuePublish { .. }
+                        MirInstruction::Const { .. } | MirInstruction::BinOp { .. } | MirInstruction::UnaryOp { .. } | MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. } | MirInstruction::Load { .. } | MirInstruction::StaticDataLoad { .. } | MirInstruction::Store { .. } | MirInstruction::MapLiteralEntryWrite { .. } | MirInstruction::ArrayElementWrite { .. } | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. } | MirInstruction::StringCompare { .. } | MirInstruction::ArrayRead { .. } | MirInstruction::ArrayStateContractClaim { .. } | MirInstruction::MemOp { .. } | MirInstruction::ObjectFieldGet { .. } | MirInstruction::FieldGet { .. } | MirInstruction::FieldSet { .. } | MirInstruction::WeakFieldWrite { .. } | MirInstruction::VariantMake { .. } | MirInstruction::VariantTag { .. } | MirInstruction::VariantProject { .. } | MirInstruction::Branch { .. } | MirInstruction::Jump { .. } | MirInstruction::Return { .. } | MirInstruction::InvokeNormalResult { .. } | MirInstruction::ReturnFault { .. } | MirInstruction::FaultFrameEnter { .. } | MirInstruction::CheckedCallOutNormalResult { .. } | MirInstruction::CheckedCallOutEnd { .. } | MirInstruction::CheckedCallOutFault { .. } | MirInstruction::Phi { .. } | MirInstruction::TypeOp { .. } | MirInstruction::Copy { .. } | MirInstruction::CopyOwned { .. } | MirInstruction::DestroyOwned { .. } | MirInstruction::ArrayResidenceRelease { .. } | MirInstruction::StringResidenceInstall { .. } | MirInstruction::LocalContractWrite { .. } | MirInstruction::RecordFieldContractCheck { .. } | MirInstruction::RecordValuePublish { .. }
                         | MirInstruction::Debug { .. } | MirInstruction::KeepAlive { .. } | MirInstruction::ReleaseStrong { .. } | MirInstruction::Throw { .. } | MirInstruction::Catch { .. } | MirInstruction::Safepoint { .. } | MirInstruction::RefNew { .. } | MirInstruction::WeakRef { .. } | MirInstruction::Barrier { .. } | MirInstruction::FutureNew { .. } | MirInstruction::FutureSet { .. } | MirInstruction::Await { .. } | MirInstruction::Select { .. } => continue,
                     };
                     let target = module.canonical_callable_definition_symbol(&key)?;
@@ -389,6 +389,7 @@ pub(super) fn issue_function_with_module<'module>(
 ) -> Result<PublishedLifecyclePhysicalFunctionV1<'module>, String> {
     crate::mir::verification::reject_canonical_legacy_null_comparisons(function).map_err(fault)?;
     validate_object_return_census(function, &role)?;
+    let portable_root = module.is_none() && crate::mir::portable_string::supports(function);
     let source_field_reads = field_ref::source_array_reads(module, function, selected_view, &role)?;
     let received_field_reads = field_ref::source_received_reads(module, function, selected_view, &role)?;
     let received_field_binding = |block: BasicBlockId, instruction: &MirInstruction|
@@ -513,7 +514,9 @@ pub(super) fn issue_function_with_module<'module>(
             let local_slot_copy = selected_view
                 .and_then(|view| view.local_slot_writes())
                 .and_then(|proofs| proofs.copy_operands(function, id, index, instruction));
-            if local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
+            let portable_install = portable_root && matches!(instruction,
+                MirInstruction::StringResidenceInstall { replaces: None, returning: false, .. });
+            if !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
                 .iter()
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
@@ -666,7 +669,7 @@ fn validate_instruction_with_context(
                 ..
             } | MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. }
                 | MirInstruction::Copy { .. }
-                | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. }
+                | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. } | MirInstruction::StringCompare { .. }
                 | MirInstruction::Phi { .. }
                 | MirInstruction::KeepAlive { .. }
                 | MirInstruction::ObjectFieldGet { .. }

@@ -141,9 +141,7 @@ pub use thread_registry::{
     global_thread_registry, ThreadRegistration, ThreadRegistry, ThreadRegistryRole,
     ThreadRegistrySnapshot, WorkerId,
 };
-pub use unified_registry::{
-    get_global_unified_registry, init_global_unified_registry, register_user_defined_factory,
-};
+pub use unified_registry::init_global_unified_registry;
 
 // Phase 95: CoreServices 用 global accessor
 use std::sync::{Arc, OnceLock};

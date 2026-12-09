@@ -31,6 +31,11 @@ mod runtime_abi_target {
 
 const ABI_VERSION: u32 = 1;
 const SUPPRESSED_CAPACITY: usize = 8;
+#[cfg(feature = "legacy-entry")]
+const EXIT_CODE_OUT_OF_RANGE: u32 = 102;
+const UNSUPPORTED_PROCESS_RESULT: u32 = 116;
+const PROCESS_RESULT_BOOL: i64 = 1;
+const PROCESS_RESULT_FLOAT: i64 = 2;
 const RUNTIME_ABI_DESCRIPTOR_SIZE: usize = 236;
 const RUNTIME_ABI_TARGET_CAPACITY: usize = 128;
 
@@ -290,9 +295,19 @@ impl FaultFrame {
                 "[fault:{role}] reason={} site={} details={},{}",
                 diagnostic.reason, diagnostic.site, diagnostic.details[0], diagnostic.details[1]
             )?;
-            if let Some(message) = diagnostic.message() {
-                output.write_all(b" message=")?;
-                output.write_all(message)?;
+            match (diagnostic.reason, diagnostic.details) {
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_BOOL, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(Bool)")?;
+                }
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_FLOAT, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(Float)")?;
+                }
+                _ => {
+                    if let Some(message) = diagnostic.message() {
+                        output.write_all(b" message=")?;
+                        output.write_all(message)?;
+                    }
+                }
             }
             output.write_all(b"\n")?;
         }
@@ -349,6 +364,18 @@ pub unsafe extern "C" fn frame_dispose(storage: *mut std::ffi::c_void) -> u32 {
     unsafe { (&mut *storage.cast::<FaultFrame>()).dispose() as u32 }
 }
 
+// Legacy ny_main can still carry a raw value or a handle. A final process
+// Fault has already selected status 70 and must bypass handle decoding.
+#[cfg(feature = "legacy-entry")]
+thread_local! {
+    static LEGACY_PROCESS_FAULT_REPORTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(feature = "legacy-entry")]
+pub(crate) fn take_legacy_process_fault_report() -> bool {
+    LEGACY_PROCESS_FAULT_REPORTED.with(|reported| reported.replace(false))
+}
+
 /// Explicit final-entry reporting only, never an operation or propagation hook.
 /// Result is reporting status (0 success, -1 invalid frame, -2 sink failure),
 /// not Normal/Fault. Even a failed report leaves disposal to the final owner.
@@ -361,6 +388,15 @@ pub unsafe extern "C" fn report_final(storage: *const std::ffi::c_void) -> i32 {
     let frame = unsafe { &*storage.cast::<FaultFrame>() };
     if !frame.valid() {
         return -1;
+    }
+    #[cfg(feature = "legacy-entry")]
+    if frame.primary_present == 1
+        && matches!(
+            frame.primary.reason,
+            EXIT_CODE_OUT_OF_RANGE | UNSUPPORTED_PROCESS_RESULT
+        )
+    {
+        LEGACY_PROCESS_FAULT_REPORTED.with(|reported| reported.set(true));
     }
     match frame.report(&mut std::io::stderr().lock()) {
         Ok(()) => 0,

@@ -5,10 +5,6 @@ use std::sync::atomic::{AtomicU8, Ordering};
 const CLI_VERBOSE_LEVEL_UNSET: u8 = u8::MAX;
 static CLI_VERBOSE_LEVEL_CACHE: AtomicU8 = AtomicU8::new(CLI_VERBOSE_LEVEL_UNSET);
 
-pub(crate) fn ast_dump_enabled() -> bool {
-    std::env::var("NYASH_AST_DUMP").as_deref() == Ok("1")
-}
-
 /// Optional dump path for MIR printer output (JSON v0 route only).
 pub fn rust_mir_dump_path() -> Option<String> {
     std::env::var("RUST_MIR_DUMP_PATH")

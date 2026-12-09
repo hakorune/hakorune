@@ -44,10 +44,10 @@ until the v2 frame and both C consumers are ready. See the
 
 以下の行は CI/テストで参照する契約値（編集時は実装と同時更新）。
 
-DOC_SYNC_MIR_KEPT_COUNT=60
+DOC_SYNC_MIR_KEPT_COUNT=61
 DOC_SYNC_MIR_LOWERED_AWAY_COUNT=0
 DOC_SYNC_MIR_REMOVED_COUNT=16
-DOC_SYNC_MIR_VOCABULARY_COUNT=76
+DOC_SYNC_MIR_VOCABULARY_COUNT=77
 DOC_SYNC_MIR14_COUNT=13
 DOC_SYNC_CORE26_COUNT=26
 
@@ -71,6 +71,13 @@ and has no frame, site or Normal/Fault edges. It shares length's independent
 Text/domain/liveness and I64-origin checks. Its printer is `string_index_of`;
 selected v2 JSON has exactly `op`, `dst`, `value`, `needle`. Other String
 operations retain their own Fault and cleanup edges.
+
+`StringSearch { dst, value, needle, search }` shares the same borrowing and
+lifetime checks as `StringIndexOf`. Forward and reverse searches return an
+I64 code-point position or `-1`. Containment returns Bool. The v2 op names are
+`string_index_of_from`, `string_last_index_of`, `string_last_index_of_from`,
+and `string_contains`. The two position-taking forms carry an I64 `from`
+operand in addition to `op`, `dst`, `value`, and `needle`.
 
 `StringCompare { dst, op: CompareOp, left: StringInvokeOperand,
 right: StringInvokeOperand }` is a nonterminator READ defining Bool. Both
@@ -454,6 +461,7 @@ allowlists are being updated.
 - StringResidenceInstall
 - StringLength
 - StringIndexOf
+- StringSearch
 - StringCompare
 - NullCompare
 - ArrayElementWrite

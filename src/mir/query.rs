@@ -34,7 +34,7 @@ impl<'m> MirQuery for MirQueryBox<'m> {
         use MirInstruction::*;
         match inst {
             InvokeNormalResult { dst, .. } | FaultFrameEnter { dst, .. } => vec![*dst],
-            StringLength { dst, .. } | StringIndexOf { dst, .. } | StringCompare { dst, .. }
+            StringLength { dst, .. } | StringIndexOf { dst, .. } | StringSearch { dst, .. } | StringCompare { dst, .. }
             | Const { dst, .. }
             | UnaryOp { dst, .. }
             | BinOp { dst, .. }

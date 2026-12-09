@@ -64,6 +64,9 @@ pub(crate) enum CoreMethodSemanticLawV2 {
     CodePointCount,
     CodePointHalfOpenClamped,
     CodePointSearchFromZero,
+    CodePointSearchFrom,
+    CodePointSearchBackward,
+    CodePointContains,
 }
 
 impl CoreMethodSemanticLawV2 {
@@ -80,6 +83,9 @@ impl CoreMethodSemanticLawV2 {
             Self::CodePointCount => "CodePointCount",
             Self::CodePointHalfOpenClamped => "CodePointHalfOpenClamped",
             Self::CodePointSearchFromZero => "CodePointSearchFromZero",
+            Self::CodePointSearchFrom => "CodePointSearchFrom",
+            Self::CodePointSearchBackward => "CodePointSearchBackward",
+            Self::CodePointContains => "CodePointContains",
         }
     }
 }
@@ -288,7 +294,7 @@ mod tests {
                 .expect("generated StringSubstring/2 row");
         assert_eq!(
             substring_ref.semantic_law_for_arity(),
-            Some(CoreMethodSemanticLawV2::Unprojected)
+            Some(CoreMethodSemanticLawV2::CodePointHalfOpenClamped)
         );
         assert_eq!(
             substring_two_ref.semantic_law_for_arity(),
@@ -297,7 +303,7 @@ mod tests {
         assert_eq!(issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringIndexOf, 1)
             .unwrap().semantic_law_for_arity(), Some(CoreMethodSemanticLawV2::CodePointSearchFromZero));
         assert_eq!(issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringIndexOf, 2)
-            .unwrap().semantic_law_for_arity(), Some(CoreMethodSemanticLawV2::Unprojected));
+            .unwrap().semantic_law_for_arity(), Some(CoreMethodSemanticLawV2::CodePointSearchFrom));
     }
 
     #[test]

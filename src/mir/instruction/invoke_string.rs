@@ -20,7 +20,7 @@ pub enum StringInvokeOperation {
     /// retains its residence; only Normal acquires the independent result.
     FieldMaterialize { field: hakorune_mir_defs::CanonicalFieldRefV1, base: ValueId },
     /// Fixed CodePoint operations; the source issuer retains the exact Core law.
-    Substring { value: StringInvokeOperand, start: StringInvokeOperand, end: StringInvokeOperand },
+    Substring { value: StringInvokeOperand, start: StringInvokeOperand, end: Option<StringInvokeOperand> },
     /// Borrow the root value and write exact bytes followed by a newline.
     Print { value: StringInvokeOperand },
     /// Consume exactly this pair; never an object or raw-handle release.
@@ -59,7 +59,7 @@ impl StringInvokeOperation {
             Self::FieldMaterialize { base, .. } => vec![*base],
             _ => self.operands().into_iter().filter_map(StringInvokeOperand::value)
                 .chain(match self { Self::Substring { start, end, .. } => {
-                    start.value().into_iter().chain(end.value()).collect()
+                    start.value().into_iter().chain(end.as_ref().and_then(StringInvokeOperand::value)).collect()
                 }, _ => vec![] }).collect(),
         }
     }
@@ -72,7 +72,7 @@ impl StringInvokeOperation {
             Self::Substring { value, start, end } => {
                 value.rewrite_value(&mut rewrite);
                 start.rewrite_value(&mut rewrite);
-                end.rewrite_value(rewrite);
+                if let Some(end) = end { end.rewrite_value(rewrite); }
             }
             Self::Materialize { value } | Self::Print { value } => value.rewrite_value(rewrite),
             Self::End { value } | Self::EndIfOwned { value } => rewrite(value),
@@ -96,7 +96,7 @@ impl StringInvokeOperation {
             Self::Materialize { value } => value.is_text() || matches!(value, StringInvokeOperand::DynamicCarrier(_)),
             Self::Substring { value, start, end } => value.is_text()
                 && matches!(start, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))
-                && matches!(end, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_)),
+                && end.as_ref().is_none_or(|end| matches!(end, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))),
             Self::Print { value } => !matches!(value, StringInvokeOperand::Dynamic(_) | StringInvokeOperand::DynamicCarrier(_)),
             Self::End { .. } | Self::EndIfOwned { .. } | Self::FieldMaterialize { .. } => true,
         }

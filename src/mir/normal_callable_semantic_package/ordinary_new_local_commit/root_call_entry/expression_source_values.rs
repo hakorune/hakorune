@@ -329,6 +329,21 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     continue;
                 }
             }
+            if let (Node::MethodCall, Some(value @ EvaluatedExpressionValueV1::Bool(dst))) =
+                (node.source(), value)
+            {
+                let core = self.frame.cores().get(&index)
+                    .filter(|core| core.matches_plan(source, index))
+                    .ok_or_else(|| freeze("expression-core/source-identity"))?;
+                let ControlFlow::Continue(read) = self.core_operation_v1(core)?.0 else {
+                    return Err(freeze("expression-core/result-domain"));
+                };
+                if read.evaluated_result_v1(*dst) != *value {
+                    return Err(freeze("expression-core/result-domain"));
+                }
+                self.require_unique(|row| read.matches_instruction_v1(*dst, row))?;
+                continue;
+            }
             let value = value.map(|value| value.as_operand()).transpose()?;
             match (node.source(), value) {
                 (Node::Literal(Literal::String(text)), Some(Operand::StaticText { utf8 }))
@@ -517,6 +532,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
 #[derive(Debug, PartialEq)]
 enum FrameFreeExpressionReadKindV1 {
     Core(Law),
+    Search(crate::mir::instruction::StringSearch),
     Compare(crate::mir::CompareOp),
 }
 
@@ -554,6 +570,11 @@ impl FrameFreeExpressionReadV1 {
                     needle: needle.clone(),
                 })
             }
+            (FrameFreeExpressionReadKindV1::Search(search), Some(needle)) => {
+                Some(MirInstruction::StringSearch {
+                    dst, value: self.value.clone(), needle: needle.clone(), search: *search,
+                })
+            }
             (FrameFreeExpressionReadKindV1::Compare(op), Some(right)) => {
                 Some(MirInstruction::StringCompare {
                     dst,
@@ -581,8 +602,17 @@ impl FrameFreeExpressionReadV1 {
     }
     pub(crate) fn result_type_v1(&self) -> crate::mir::MirType {
         match self.kind {
-            FrameFreeExpressionReadKindV1::Compare(_) => crate::mir::MirType::Bool,
-            FrameFreeExpressionReadKindV1::Core(_) => crate::mir::MirType::Integer,
+            FrameFreeExpressionReadKindV1::Compare(_)
+            | FrameFreeExpressionReadKindV1::Search(crate::mir::instruction::StringSearch::Contains) =>
+                crate::mir::MirType::Bool,
+            FrameFreeExpressionReadKindV1::Core(_) | FrameFreeExpressionReadKindV1::Search(_) =>
+                crate::mir::MirType::Integer,
+        }
+    }
+    pub(crate) fn evaluated_result_v1(&self, dst: crate::mir::ValueId) -> EvaluatedExpressionValueV1 {
+        match self.result_type_v1() {
+            crate::mir::MirType::Bool => EvaluatedExpressionValueV1::Bool(dst),
+            _ => Operand::NormalInteger(dst).into(),
         }
     }
     pub(crate) fn matches_instruction_v1(
@@ -652,11 +682,23 @@ pub(crate) fn checked_expression_core_with_index_v1(
         if core.owns_result() {
             return Err(freeze("expression-core/source-identity"));
         }
-        let needle = match (law, arguments.as_slice()) {
-            (Law::ArrayCount, []) if matches!(receiver, Operand::NormalInteger(_)) => None,
-            (Law::CodePointCount, []) if receiver.is_text() => None,
+        use crate::mir::instruction::StringSearch;
+        let core_kind = FrameFreeExpressionReadKindV1::Core(law);
+        let search = match (law, arguments.as_slice()) {
+            (Law::CodePointSearchFrom, [_, Operand::NormalInteger(from)]) => Some(StringSearch::ForwardFrom(*from)),
+            (Law::CodePointSearchBackward, [_, Operand::NormalInteger(from)]) => Some(StringSearch::BackwardFrom(*from)),
+            (Law::CodePointSearchBackward, [_]) => Some(StringSearch::Backward),
+            (Law::CodePointContains, [_]) => Some(StringSearch::Contains),
+            _ => None,
+        };
+        let (kind, needle) = match (law, arguments.as_slice()) {
+            (Law::ArrayCount, []) if matches!(receiver, Operand::NormalInteger(_)) => (core_kind, None),
+            (Law::CodePointCount, []) if receiver.is_text() => (core_kind, None),
             (Law::CodePointSearchFromZero, [needle]) if receiver.is_text() && needle.is_text() => {
-                Some(needle.clone())
+                (core_kind, Some(needle.clone()))
+            }
+            (_, [needle, ..]) if receiver.is_text() && needle.is_text() && search.is_some() => {
+                (FrameFreeExpressionReadKindV1::Search(search.unwrap()), Some(needle.clone()))
             }
             (Law::ArrayCount | Law::CodePointCount, args) if !args.is_empty() => {
                 return Err(freeze("expression-core/source-identity"))
@@ -664,7 +706,7 @@ pub(crate) fn checked_expression_core_with_index_v1(
             _ => return Err(freeze("expression-core/operand-domain")),
         };
         return Ok(ControlFlow::Continue(FrameFreeExpressionReadV1 {
-            kind: FrameFreeExpressionReadKindV1::Core(law),
+            kind,
             value: receiver,
             needle,
         }));
@@ -673,11 +715,11 @@ pub(crate) fn checked_expression_core_with_index_v1(
     let operation = match (core.source().target().row().row().op, arguments.as_slice()) {
         (
             Core::StringSubstring,
-            [start @ (Operand::NormalInteger(_) | Operand::Dynamic(_)), end @ (Operand::NormalInteger(_) | Operand::Dynamic(_))],
-        ) => Invoke::String(Operation::Substring {
+            [start @ (Operand::NormalInteger(_) | Operand::Dynamic(_)), rest @ ..],
+        ) if rest.len() <= 1 => Invoke::String(Operation::Substring {
             value: receiver,
             start: start.clone(),
-            end: end.clone(),
+            end: rest.first().cloned(),
         }),
 
         (Core::ArrayGet, [index]) if core.is_array_dynamic_get_v1() => {

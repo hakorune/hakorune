@@ -1,8 +1,9 @@
 use super::*;
 
 /// Physical body projection of the same final view used for typed C rows.
-pub(crate) fn emit_published_view_body(
+pub(crate) fn emit_published_body(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
+    for_process: bool,
 ) -> Result<String, String> {
     if view.route() != crate::mir::function::PublishedStaticMethodRouteV1::CanonicalTyped {
         return Err("[freeze:contract][published-body/not-canonical-typed]".into());
@@ -26,7 +27,10 @@ pub(crate) fn emit_published_view_body(
             }
         }
     }
-    let root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    if for_process {
+        annotate_process_result_projection(module, &mut root);
+    }
     serialize_mir_json_root(&root)
 }
 
@@ -42,6 +46,40 @@ pub fn emit_mir_json_for_harness_bin(
     path: &std::path::Path,
 ) -> Result<(), String> {
     emit_mir_json(module, path)
+}
+
+/// The EXE compiler's private copy may carry a process projection.
+/// Public MIR and object-only callers continue using the ordinary writer.
+pub(crate) fn emit_mir_json_for_legacy_exe(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    let refreshed = refreshed_export_module(module)?;
+    let module = refreshed.module();
+    let mut root = build_mir_json_root(module)?;
+    annotate_process_result_projection(module, &mut root);
+    write_mir_json_root(path, &root)
+}
+
+fn annotate_process_result_projection(
+    module: &crate::mir::MirModule,
+    root: &mut serde_json::Value,
+) {
+    use crate::mir::MirType;
+
+    let entry = module
+        .functions
+        .get("main")
+        .or_else(|| module.functions.get("ny_main"));
+    let Some(projection) = entry.and_then(|entry| match &entry.signature.return_type {
+        MirType::Integer => Some("integer"),
+        MirType::Bool => Some("bool"),
+        MirType::Float => Some("float"),
+        _ => None,
+    }) else {
+        return;
+    };
+    root["process_result_projection"] = projection.into();
 }
 
 pub fn emit_mir_json_string_for_harness_bin(
@@ -112,10 +150,29 @@ pub fn emit_mir_json_for_selected_dynamic_candidate(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    let root = super::root::build_mir_json_root_with_profile(
+    emit_selected_dynamic_candidate(module, path, false)
+}
+
+#[cfg(feature = "llvm-boundary")]
+pub(crate) fn emit_mir_json_for_selected_dynamic_exe(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    emit_selected_dynamic_candidate(module, path, true)
+}
+
+fn emit_selected_dynamic_candidate(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+    for_process: bool,
+) -> Result<(), String> {
+    let mut root = super::root::build_mir_json_root_with_profile(
         module,
         super::root::JsonEgressProfile::CanonicalV1,
     )?;
+    if for_process {
+        annotate_process_result_projection(module, &mut root);
+    }
     write_mir_json_root(path, &root)
 }
 
@@ -225,7 +282,7 @@ mod tests {
         let frame = crate::mir::function::PublishedStaticMethodCFrameV1::from_view(&view).unwrap();
         let row = &frame.as_slice()[0];
         let body: serde_json::Value =
-            serde_json::from_str(&super::emit_published_view_body(&view).unwrap()).unwrap();
+            serde_json::from_str(&super::emit_published_body(&view, false).unwrap()).unwrap();
         assert_eq!(row.block_id, 0);
         assert_eq!(row.instruction_index, 1);
         assert_eq!(
@@ -252,7 +309,7 @@ mod tests {
             });
         let view = crate::mir::function::PublishedMirBackendView::try_new(&module).unwrap();
         assert_eq!(
-            super::emit_published_view_body(&view).unwrap_err(),
+            super::emit_published_body(&view, false).unwrap_err(),
             "[freeze:contract][published-body/nonleading-phi]"
         );
     }
@@ -280,7 +337,7 @@ mod tests {
                 .unwrap(),
             );
         let view = crate::mir::function::PublishedMirBackendView::try_new(&module).unwrap();
-        let error = super::emit_published_view_body(&view).unwrap_err();
+        let error = super::emit_published_body(&view, false).unwrap_err();
         assert!(error.contains("family=array_write"), "{error}");
         assert!(module.functions["main"]
             .metadata

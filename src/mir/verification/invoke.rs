@@ -412,7 +412,7 @@ fn check_function_inner(
             matches!(
                 row,
                 MirInstruction::StringLength { .. }
-                    | MirInstruction::StringIndexOf { .. }
+                    | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
                     | MirInstruction::StringCompare { .. }
             )
         })

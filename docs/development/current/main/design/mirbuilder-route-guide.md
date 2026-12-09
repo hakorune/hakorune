@@ -65,6 +65,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 | 呼び出しの公開 Box 型 | global と user-box の各 `value_type_publish.rs` が呼び出し結果の公開型を決める。 | `m/route_value_type_publication.rs:64 propagate_box_value_types` が Copy / Phi の順序と合流を共有する。公開 JSON では `value_types` を照合する。 | Integer / Bool の placeholder を具体化する条件は global の呼び手が渡す。 |
 | 型付きの数の Compare | `m/exact_numeric_value_facts/compare_routes.rs:32 collect_compare_routes` が Compare の型の根拠を一度ずつ照合する。 | 比較命令の発行とは独立に、完成 MIR 上の比較を走査して一致と拒否をそれぞれの列に載せる。 | 成功列と拒否列の二回の走査を一回にまとめた。 |
 
+- String の CP 検索は `m/resolved_semantics/core_method_instance_target.rs::checked_code_point_law_v1` が意味を選び、`m/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs` が検索行を書く。独立照合は `m/verification/invoke_string_read.rs::check_text_read`。公開 MIR v2 と C 物理入力の String 読取・共通 Invoke の JSON は `m/portable_string.rs` で同じ表記に写し、双方の受理と所有の検証はそれぞれの入口にある。
+
 - 呼び先の結果では `m/normal_callable_semantic_package/selected_mapping.rs::direct_result` が元の直接出口を callable ごとに照合し、`callee_result_kind.rs::bind` が結果 kind と別に保持する。Lexical/Direct の Lower は既存の Invoke を書き、`m/verification/invoke_call_edge.rs` が実際の結果 kind を照合する。呼び出しごとの nullable・直接構築の出口探索を削除した。
 
 - Map が支える受け手は `m/normal_callable_semantic_package/ordinary_new_lexical_instance_call.rs` の site ごとの disposition に、元の Map get と Call 結果からの借りを保持する。`b/ordinary_new_admission/selected/terminal_call/lexical_i64.rs` はこの借りを読み、値を対応付けて Invoke を書く。`m/normal_callable_semantic_package/ordinary_new_local_commit/call_validation_context.rs::require_borrowed_receiver_v1` と `field_read_argument.rs::validate_map_scalar_callee_v1` が、実際の受け手・借用区間・呼び先の効果を照合する。Lower と完成時に元の Map receiver の資格を判定し直す処理を削除した。

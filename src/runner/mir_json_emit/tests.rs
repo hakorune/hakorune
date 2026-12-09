@@ -71,6 +71,7 @@ pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
             None,
             super::JsonEgressProfile::CompatibilityV0 { methodize: false },
             false,
+            false,
             &[],
             &Default::default(),
             &mut rows,

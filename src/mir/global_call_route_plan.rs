@@ -18,7 +18,6 @@ mod generic_i64_body;
 mod generic_string_abi;
 mod generic_string_body;
 mod generic_string_body_analysis;
-mod generic_string_corridor;
 mod generic_string_facts;
 mod generic_string_guards;
 mod generic_string_reject;
@@ -66,8 +65,7 @@ use same_module_static_helper_contract::{
 };
 use string_return_profile::GenericStringReturnProfileCache;
 use value_type_publish::{
-    propagate_global_call_box_value_types, publish_global_call_route_param_value_types,
-    publish_global_call_route_result_value_types,
+    propagate_global_call_box_value_types, publish_global_call_route_result_value_types,
 };
 use void_side_effect_body::is_void_side_effect_body_function;
 
@@ -109,17 +107,14 @@ pub fn refresh_module_global_call_routes(module: &mut MirModule) -> bool {
             refresh_function_global_call_routes_with_targets(function, &targets);
         }
         let result_value_type_changed = publish_global_call_route_result_value_types(module);
-        let param_value_type_changed = publish_global_call_route_param_value_types(module);
         let propagated_value_type_changed = propagate_global_call_box_value_types(module);
         let route_changed = module.functions.iter().any(|(name, function)| {
             before.get(name).map_or(true, |routes| {
                 routes != &function.metadata.global_call_routes
             })
         });
-        let changed = route_changed
-            || param_value_type_changed
-            || result_value_type_changed
-            || propagated_value_type_changed;
+        let changed =
+            route_changed || result_value_type_changed || propagated_value_type_changed;
         changed_any |= changed;
         if !changed {
             break;
@@ -212,7 +207,7 @@ fn classify_global_call_target_shape(
     {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::NumericI64Leaf);
     }
-    if is_generic_i64_body_function(function, targets) {
+    if is_generic_i64_body_function(function) {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::GenericI64Body);
     }
     if is_pattern_util_local_value_probe_body_function(function, targets) {

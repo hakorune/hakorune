@@ -16,6 +16,9 @@ pub extern "C" fn main() -> i32 {
 #[cfg(feature = "legacy-entry")]
 fn decode_legacy_result(v: i64) -> i64 {
     use nyash_rust::{box_trait::IntegerBox, runtime::host_handles as handles};
+    if crate::exports::fault::take_legacy_process_fault_report() && v == 70 {
+        return 70;
+    }
     if v > 0 {
         if let Some(obj) = handles::get(v as u64) {
             if let Some(ib) = obj.as_any().downcast_ref::<IntegerBox>() {

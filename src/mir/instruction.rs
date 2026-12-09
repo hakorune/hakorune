@@ -33,6 +33,33 @@ pub use hakorune_mir_ir::{
     ArrayWriteSiteId, FastMemRegionId, MemOpAccess, MemOpKind, WeakFieldWriteSiteId,
 };
 
+/// The position and direction of a normal code-point search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StringSearch {
+    ForwardFrom(ValueId),
+    Backward,
+    BackwardFrom(ValueId),
+    Contains,
+}
+
+impl StringSearch {
+    pub(crate) fn from(self) -> Option<ValueId> {
+        match self {
+            Self::ForwardFrom(from) | Self::BackwardFrom(from) => Some(from),
+            Self::Backward | Self::Contains => None,
+        }
+    }
+
+    pub(crate) fn wire_op(self) -> &'static str {
+        match self {
+            Self::ForwardFrom(_) => "string_index_of_from",
+            Self::Backward => "string_last_index_of",
+            Self::BackwardFrom(_) => "string_last_index_of_from",
+            Self::Contains => "string_contains",
+        }
+    }
+}
+
 /// MIR instruction types (full enum; backend allowlists are contract-driven)
 #[derive(Debug, Clone, PartialEq)]
 pub enum MirInstruction {
@@ -377,6 +404,7 @@ pub enum MirInstruction {
     /// Borrow live Text and count Unicode code points without a Fault edge.
     StringLength { dst: ValueId, value: StringInvokeOperand },
     StringIndexOf { dst: ValueId, value: StringInvokeOperand, needle: StringInvokeOperand },
+    StringSearch { dst: ValueId, value: StringInvokeOperand, needle: StringInvokeOperand, search: StringSearch },
     StringCompare { dst: ValueId, op: CompareOp, left: StringInvokeOperand, right: StringInvokeOperand },
     StringResidenceInstall { value: ValueId, replaces: Option<ValueId>, returning: bool },
 

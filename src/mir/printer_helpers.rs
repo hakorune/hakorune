@@ -121,7 +121,7 @@ pub fn format_instruction(
         | MirInstruction::ReleaseStrong { .. }
         | MirInstruction::CopyOwned { .. }
         | MirInstruction::StringLength { .. }
-        | MirInstruction::StringIndexOf { .. }
+        | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
         | MirInstruction::StringCompare { .. }
         | MirInstruction::ArrayResidenceRelease { .. }
         | MirInstruction::DestroyOwned { .. } => instruction.to_string(),

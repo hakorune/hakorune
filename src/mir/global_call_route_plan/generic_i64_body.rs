@@ -1,10 +1,7 @@
-use super::model::GlobalCallTargetFacts;
 use crate::mir::{MirFunction, MirInstruction};
 use std::collections::BTreeMap;
 
 mod refine;
-mod route;
-mod string_methods;
 mod value_class;
 
 use refine::generic_i64_body_refine_instruction;
@@ -13,10 +10,7 @@ use value_class::{
     seed_generic_i64_values, GenericI64ValueClass,
 };
 
-pub(super) fn is_generic_i64_body_function(
-    function: &MirFunction,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
-) -> bool {
+pub(super) fn is_generic_i64_body_function(function: &MirFunction) -> bool {
     if !generic_i64_return_type_is_scalar(&function.signature.return_type) {
         return false;
     }
@@ -44,26 +38,10 @@ pub(super) fn is_generic_i64_body_function(
             let Some(block) = function.blocks.get(block_id) else {
                 continue;
             };
-            for (instruction_index, instruction) in block.instructions.iter().enumerate() {
+            for instruction in block.all_instructions() {
                 if !generic_i64_body_refine_instruction(
                     function,
-                    *block_id,
-                    instruction_index,
                     instruction,
-                    targets,
-                    &mut values,
-                    &mut changed,
-                ) {
-                    return false;
-                }
-            }
-            if let Some(terminator) = block.terminator.as_ref() {
-                if !generic_i64_body_refine_instruction(
-                    function,
-                    *block_id,
-                    block.instructions.len(),
-                    terminator,
-                    targets,
                     &mut values,
                     &mut changed,
                 ) {

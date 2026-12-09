@@ -1865,7 +1865,7 @@
       "lang/c-abi/shims/hako_llvmc_ffi_route.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_route.inc:251:runes"
+      "lang/c-abi/shims/hako_llvmc_ffi_route.inc:252:runes"
      ],
      "count": 1
     }
@@ -1885,7 +1885,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:245:runes"
+     "src/runner/mir_json_emit/root.rs:246:runes"
     ],
     "count": 1
    },
@@ -2955,7 +2955,6 @@
      "src/mir/direct_array_extent_fact.rs",
      "src/mir/generated/generic_method_route_descriptors.rs",
      "src/mir/generic_method_route_plan.rs",
-     "src/mir/global_call_route_plan/generic_i64_body/route.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/hotcore_method_summary.rs",
@@ -2970,7 +2969,7 @@
      "src/mir/array_element_write.rs:103:generic_method_routes",
      "src/mir/direct_array_access_plan.rs:7:generic_method_routes"
     ],
-    "count": 15
+    "count": 14
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3302,7 +3301,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:530:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3313,8 +3312,8 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan/value_type_publish.rs:65:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:530:builtin_global_call_routes"
+     "src/mir/global_call_route_plan/value_type_publish.rs:20:builtin_global_call_routes",
+     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
     ],
     "count": 2
    },
@@ -4255,7 +4254,7 @@
      ],
      "anchors": [
       "lang/c-abi/shims/hako_llvmc_ffi_exact_seed_backend_route_dispatch.inc:8:exact_seed_backend_route",
-      "lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc:140:exact_seed_backend_route"
+      "lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc:143:exact_seed_backend_route"
      ],
      "count": 2
     }
@@ -4368,7 +4367,7 @@
      "src/mir/verification/invoke_call_edge.rs"
     ],
     "anchors": [
-     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:606:physical_param_carriers",
+     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:609:physical_param_carriers",
      "src/mir/parameter_entry_backend_capability.rs:127:physical_param_carriers",
      "src/mir/verification/invoke_call_edge.rs:25:physical_param_carriers",
      "src/mir/verification/invoke_map.rs:25:physical_param_carriers"
@@ -5556,7 +5555,7 @@
      "src/runner/mir_json_emit/emitters/mod.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/emitters/mod.rs:431:exact_numeric_runtime_check_contracts"
+     "src/runner/mir_json_emit/emitters/mod.rs:439:exact_numeric_runtime_check_contracts"
     ],
     "count": 1
    },

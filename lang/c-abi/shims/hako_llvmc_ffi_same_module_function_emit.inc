@@ -622,12 +622,13 @@
       auto int same_module_function_emit_function_signature(
           FILE* f,
           yyjson_val* fn,
-          const char* name) {
+          const char* name,
+          int internal) {
         int expanded = emit_static_v2_expanded_signature(fn);
         if (expanded) return expanded > 0;
         yyjson_val* params = yyjson_obj_get(fn, "params");
         size_t argc = params && yyjson_is_arr(params) ? yyjson_arr_size(params) : 0;
-        fprintf(f, "define i64 @\"%s\"(", name);
+        fprintf(f, "define %si64 @\"%s\"(", internal ? "internal " : "", name);
         for (size_t ai = 0; ai < argc; ai++) {
           yyjson_val* param = yyjson_arr_get(params, ai);
           long long reg = param ? (long long)yyjson_get_sint(param) : 0;
@@ -643,7 +644,8 @@
           FILE* f,
           yyjson_val* fn,
           size_t fn_index,
-          const char* name) {
+          const char* name,
+          int internal) {
         if (!same_module_function_prepass_active_function()) {
           note_pure_unsupported_shape_detail(
               same_module_function_prepass_failed_bid,
@@ -659,7 +661,7 @@
           return -1;
         }
         same_module_function_emit_const_globals(f, fn_index);
-        if (!same_module_function_emit_function_signature(f, fn, name)) {
+        if (!same_module_function_emit_function_signature(f, fn, name, internal)) {
           return -1;
         }
         if (!same_module_function_emit_active_body(f, fn_index)) {

@@ -164,7 +164,7 @@ fn check_kind(
             | MirInstruction::Compare { .. }
             | MirInstruction::NullCompare { .. }
             | MirInstruction::StringLength { .. }
-            | MirInstruction::StringIndexOf { .. }
+            | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. }
             | MirInstruction::StringCompare { .. }
             | MirInstruction::ObjectFieldGet { .. }
             | MirInstruction::NewBox { .. } => Ok(()),

@@ -56,6 +56,9 @@ static box CoreMethodContractBox {
   semantic_law_code_point_count() { return "CodePointCount" }
   semantic_law_code_point_half_open_clamped() { return "CodePointHalfOpenClamped" }
   semantic_law_code_point_search_from_zero() { return "CodePointSearchFromZero" }
+  semantic_law_code_point_search_from() { return "CodePointSearchFrom" }
+  semantic_law_code_point_search_backward() { return "CodePointSearchBackward" }
+  semantic_law_code_point_contains() { return "CodePointContains" }
 
   _law0(law) { return "0=" + law }
   _law1(law) { return "1=" + law }
@@ -321,7 +324,7 @@ static box CoreMethodContractBox {
       "substring",
       me._aliases1("substr"),
       "1|2",
-      me._law1_2(me.semantic_law_unprojected(), me.semantic_law_code_point_half_open_clamped()),
+      me._law1_2(me.semantic_law_code_point_half_open_clamped(), me.semantic_law_code_point_half_open_clamped()),
       me.effect_pure_read(),
       me.op_string_substring(),
       me.result_string_value(),
@@ -337,7 +340,7 @@ static box CoreMethodContractBox {
       "indexOf",
       me._aliases1("find"),
       "1|2",
-      me._law1_2(me.semantic_law_code_point_search_from_zero(), me.semantic_law_unprojected()),
+      me._law1_2(me.semantic_law_code_point_search_from_zero(), me.semantic_law_code_point_search_from()),
       me.effect_pure_read(),
       me.op_string_indexof(),
       me.result_i64_value(),
@@ -352,8 +355,8 @@ static box CoreMethodContractBox {
       "StringBox",
       "lastIndexOf",
       me._aliases0(),
-      "1",
-      me._law1(me.semantic_law_unprojected()),
+      "1|2",
+      me._law1_2(me.semantic_law_code_point_search_backward(), me.semantic_law_code_point_search_backward()),
       me.effect_pure_read(),
       me.op_string_lastindexof(),
       me.result_i64_value(),
@@ -369,7 +372,7 @@ static box CoreMethodContractBox {
       "contains",
       me._aliases0(),
       "1",
-      me._law1(me.semantic_law_unprojected()),
+      me._law1(me.semantic_law_code_point_contains()),
       me.effect_pure_read(),
       me.op_string_contains(),
       me.result_bool_value(),

@@ -91,6 +91,9 @@ SEMANTIC_LAW_RUST_VARIANTS = {
     "CodePointCount": "CodePointCount",
     "CodePointHalfOpenClamped": "CodePointHalfOpenClamped",
     "CodePointSearchFromZero": "CodePointSearchFromZero",
+    "CodePointSearchFrom": "CodePointSearchFrom",
+    "CodePointSearchBackward": "CodePointSearchBackward",
+    "CodePointContains": "CodePointContains",
 }
 SEMANTIC_LAWS = set(SEMANTIC_LAW_RUST_VARIANTS)
 

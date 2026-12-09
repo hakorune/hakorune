@@ -2,7 +2,7 @@
 //!
 //! Provides human-readable string representation of MIR instructions for debugging and analysis.
 
-use crate::mir::instruction::MirInstruction;
+use crate::mir::instruction::{InvokeOperation, MirInstruction, StringInvokeOperation};
 use crate::mir::printer_helpers::format_call_target;
 use crate::mir::ValueId;
 use std::fmt;
@@ -16,11 +16,14 @@ impl fmt::Display for MirInstruction {
                 normal_landing,
                 fault_landing,
             } => {
-                write!(
-                    f,
-                    "invoke {:?} frame={} normal={:?} fault={:?}",
-                    operation, fault_frame, normal_landing, fault_landing
-                )
+                if let InvokeOperation::String(StringInvokeOperation::Substring {
+                    value, start, end: Some(end),
+                }) = operation {
+                    write!(f, "invoke String(Substring {{ value: {value:?}, start: {start:?}, end: {end:?} }})")?;
+                } else {
+                    write!(f, "invoke {operation:?}")?;
+                }
+                write!(f, " frame={fault_frame} normal={normal_landing:?} fault={fault_landing:?}")
             }
             MirInstruction::InvokeNormalResult { invoke_block, dst } => {
                 write!(f, "{} = invoke.normal {:?}", dst, invoke_block)
@@ -146,6 +149,11 @@ impl fmt::Display for MirInstruction {
             }
             MirInstruction::StringLength { dst, value } => write!(f, "{} = string_length {:?}", dst, value),
             MirInstruction::StringIndexOf { dst, value, needle } => write!(f, "{} = string_index_of {:?}, {:?}", dst, value, needle),
+            MirInstruction::StringSearch { dst, value, needle, search } => {
+                write!(f, "{} = {} {:?}, {:?}", dst, search.wire_op(), value, needle)?;
+                if let Some(from) = search.from() { write!(f, ", {}", from)?; }
+                Ok(())
+            }
             MirInstruction::StringCompare { dst, op, left, right } => write!(f, "{} = string_compare {:?} {:?}, {:?}", dst, op, left, right),
             MirInstruction::StringResidenceInstall { value, replaces, returning } => {
                 write!(f, "string_residence_install {}", value)?;

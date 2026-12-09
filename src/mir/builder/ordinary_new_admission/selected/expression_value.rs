@@ -423,7 +423,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             bindings.push((block, MirInstruction::ArrayRead { site_id, dst: Some(dst), receiver, operation }));
                             dst
                         } else { invoke::emit_frame_free_text_read_v1(builder, &read, &mut bindings)? };
-                        values[index] = Some(Operand::NormalInteger(dst).into());
+                        values[index] = Some(read.evaluated_result_v1(dst));
                         state.complete_expression_core_source_v1(&frame.cores()[&index])?;
                         continue;
                     }

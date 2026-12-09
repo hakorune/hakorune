@@ -2,7 +2,7 @@
 use super::{shape::*, Definitions};
 use crate::mir::instruction::{
     FaultFrameMode, InvokeCallResultKind, InvokeOperation, StringInvokeOperand,
-    StringInvokeOperation,
+    StringInvokeOperation, StringSearch,
 };
 use crate::mir::{BasicBlockId, ConstValue, MirInstruction as I, ValueId};
 use serde_json::Value;
@@ -116,6 +116,29 @@ pub(super) fn parse(
                 dst: dst()?,
             }
         }
+        "string_length" if strings => {
+            fields(row, &["op", "dst", "value"], &[])?;
+            I::StringLength { dst: dst()?, value: string_operand(&row["value"])? }
+        }
+        "string_index_of" if strings => {
+            fields(row, &["op", "dst", "value", "needle"], &[])?;
+            I::StringIndexOf { dst: dst()?, value: string_operand(&row["value"])?, needle: string_operand(&row["needle"])? }
+        }
+        "string_index_of_from" | "string_last_index_of" | "string_last_index_of_from" | "string_contains" if strings => {
+            let keys = ["op", "dst", "value", "needle", "from"];
+            let search = match op {
+                "string_index_of_from" => StringSearch::ForwardFrom(operand("from")?),
+                "string_last_index_of_from" => StringSearch::BackwardFrom(operand("from")?),
+                "string_last_index_of" => StringSearch::Backward,
+                _ => StringSearch::Contains,
+            };
+            fields(row, &keys[..4 + usize::from(search.from().is_some())], &[])?;
+            I::StringSearch { dst: dst()?, value: string_operand(&row["value"])?, needle: string_operand(&row["needle"])?, search }
+        }
+        "string_residence_install" if strings => {
+            fields(row, &["op", "value"], &[])?;
+            I::StringResidenceInstall { value: operand("value")?, replaces: None, returning: false }
+        }
         "invoke" => {
             fields(
                 row,
@@ -205,38 +228,52 @@ pub(super) fn parse(
     })
 }
 
+fn string_operand(row: &Value) -> Result<StringInvokeOperand, String> {
+    Ok(match string(row, "kind")? {
+        "static_text" => {
+            fields(row, &["kind", "utf8"], &[])?;
+            StringInvokeOperand::StaticText {
+                utf8: string(row, "utf8")?.into(),
+            }
+        }
+        "normal_integer" => {
+            fields(row, &["kind", "value"], &[])?;
+            StringInvokeOperand::NormalInteger(ValueId::new(id(row, "value")?))
+        }
+        "normal_bool" => {
+            fields(row, &["kind", "value"], &[])?;
+            StringInvokeOperand::NormalBool(ValueId::new(id(row, "value")?))
+        }
+        "owned_string" => {
+            fields(row, &["kind", "value"], &[])?;
+            StringInvokeOperand::OwnedString(ValueId::new(id(row, "value")?))
+        }
+        _ => return Err(error("string-operand")),
+    })
+}
+
 fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> {
-    fn operand(row: &Value) -> Result<StringInvokeOperand, String> {
-        Ok(match string(row, "kind")? {
-            "static_text" => {
-                fields(row, &["kind", "utf8"], &[])?;
-                StringInvokeOperand::StaticText {
-                    utf8: string(row, "utf8")?.into(),
-                }
-            }
-            "normal_integer" => {
-                fields(row, &["kind", "value"], &[])?;
-                StringInvokeOperand::NormalInteger(ValueId::new(id(row, "value")?))
-            }
-            "owned_string" => {
-                fields(row, &["kind", "value"], &[])?;
-                StringInvokeOperand::OwnedString(ValueId::new(id(row, "value")?))
-            }
-            _ => return Err(error("string-operand")),
-        })
-    }
     Ok(match string(row, "kind")? {
         "string_add" => {
             fields(row, &["kind", "left", "right"], &[])?;
             StringInvokeOperation::Add {
-                left: operand(&row["left"])?,
-                right: operand(&row["right"])?,
+                left: string_operand(&row["left"])?,
+                right: string_operand(&row["right"])?,
             }
         }
         "string_print" => {
             fields(row, &["kind", "value"], &[])?;
             StringInvokeOperation::Print {
-                value: operand(&row["value"])?,
+                value: string_operand(&row["value"])?,
+            }
+        }
+        "string_substring" => {
+            fields(row, &["kind", "value", "start", "end"], &[])?;
+            let end = (!row["end"].is_null()).then(|| string_operand(&row["end"])).transpose()?;
+            StringInvokeOperation::Substring {
+                value: string_operand(&row["value"])?,
+                start: string_operand(&row["start"])?,
+                end,
             }
         }
         "string_end" => {

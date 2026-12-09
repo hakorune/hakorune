@@ -51,7 +51,7 @@ fn intrinsic_array_alone_selects_rows_and_emits_object() {
             assert_eq!(row.dst, 0);
             assert_eq!(row.flags, 1);
             assert!(row.target_symbol.is_null());
-            let body = crate::runner::mir_json_emit::emit_published_view_body(&view).unwrap();
+            let body = crate::runner::mir_json_emit::emit_published_body(&view, false).unwrap();
             let body: serde_json::Value = serde_json::from_str(&body).unwrap();
             let allocation = &body["functions"][0]["blocks"][0]["instructions"][0];
             assert_eq!(allocation["target"]["kind"], "intrinsic_array");

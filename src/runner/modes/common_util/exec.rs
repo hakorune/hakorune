@@ -483,7 +483,7 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     crate::mir::backend_capability::enforce_mir_backend_supported(&backend_ready, "ny-llvmc-exe")?;
     emit_json_and_run_ny_llvmc_emit_exe(
         |json_path| {
-            crate::runner::mir_json_emit::emit_mir_json_for_harness(&backend_ready, json_path)
+            crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(&backend_ready, json_path)
                 .map_err(|e| format!("MIR JSON emit error: {}", e))
         },
         exe_out,
@@ -530,7 +530,7 @@ pub fn ny_llvmc_emit_exe_bin(
     crate::mir::backend_capability::enforce_mir_backend_supported(&backend_ready, "ny-llvmc-exe")?;
     emit_json_and_run_ny_llvmc_emit_exe(
         |json_path| {
-            crate::runner::mir_json_emit::emit_mir_json_for_harness_bin(&backend_ready, json_path)
+            crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(&backend_ready, json_path)
                 .map_err(|e| format!("MIR JSON emit error: {}", e))
         },
         exe_out,

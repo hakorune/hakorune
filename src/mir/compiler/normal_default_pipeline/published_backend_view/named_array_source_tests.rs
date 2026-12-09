@@ -52,7 +52,7 @@ fn named_array_source_reaches_retained_typed_write_and_c_frame_inner() {
                         assert_eq!(writes, expected);
                         assert!(!view.has_lifecycle_instructions());
                         crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
-                        crate::runner::mir_json_emit::emit_published_view_body(view)?;
+                        crate::runner::mir_json_emit::emit_published_body(view, false)?;
                         let mut queries = 0;
                         c_transport_v2::PublishedStaticMethodCFrameV2::from_view_with_query(view, |_, _, _| {
                             queries += 1;

@@ -738,7 +738,7 @@ impl FinalizedRootSourceHandoffV1 {
         for original in originals {
             let selected = matches!(original.1,
                 MirInstruction::StringResidenceInstall { .. } | MirInstruction::StringLength { .. }
-                | MirInstruction::StringIndexOf { .. } | MirInstruction::StringCompare { .. }
+                | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. } | MirInstruction::StringCompare { .. }
                 | MirInstruction::Invoke { .. });
             if !selected { continue; }
             let finished = Self::project_text_producer_v1(function, symbol, projection, original)?;

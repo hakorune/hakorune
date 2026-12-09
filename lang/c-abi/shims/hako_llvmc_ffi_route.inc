@@ -241,6 +241,7 @@ static void hako_llvmc_select_entry_runes(
   }
   out->symbol = NULL;
   out->callconv = NULL;
+  out->process_result = HAKO_PROCESS_RESULT_COMPAT;
   if (!(fn0 && yyjson_is_obj(fn0))) {
     return;
   }
@@ -267,6 +268,17 @@ static void hako_llvmc_select_entry_runes(
   }
 }
 
+/* Only process-bound private emission sets this document-level field. */
+static hako_llvmc_process_result hako_llvmc_read_process_result(yyjson_val* root) {
+  const char* projection = yyjson_get_str(yyjson_obj_get(root, "process_result_projection"));
+  if (projection) {
+    if (strcmp(projection, "integer") == 0) return HAKO_PROCESS_RESULT_INTEGER;
+    if (strcmp(projection, "bool") == 0) return HAKO_PROCESS_RESULT_BOOL;
+    if (strcmp(projection, "float") == 0) return HAKO_PROCESS_RESULT_FLOAT;
+  }
+  return HAKO_PROCESS_RESULT_COMPAT;
+}
+
 static const char* hako_llvmc_entry_symbol_default(void) {
   return "ny_main";
 }
@@ -291,12 +303,26 @@ static const char* hako_llvmc_entry_callconv_prefix(
   return "";
 }
 
+static int hako_llvmc_internal_process_entry_body(
+    const hako_llvmc_entry_rune_selection* selection) {
+  return selection && selection->process_result != HAKO_PROCESS_RESULT_COMPAT &&
+      strcmp(hako_llvmc_effective_entry_symbol(selection), hako_llvmc_entry_symbol_default()) == 0;
+}
+
+static const char* hako_llvmc_entry_body_symbol(
+    const hako_llvmc_entry_rune_selection* selection) {
+  return hako_llvmc_internal_process_entry_body(selection)
+      ? "__hako_process_entry_body"
+      : hako_llvmc_effective_entry_symbol(selection);
+}
+
 static void hako_llvmc_emit_entry_header(
     FILE* f,
     const hako_llvmc_entry_rune_selection* selection) {
-  const char* symbol = hako_llvmc_effective_entry_symbol(selection);
+  const char* linkage = hako_llvmc_internal_process_entry_body(selection) ? "internal " : "";
   const char* callconv_prefix = hako_llvmc_entry_callconv_prefix(selection);
-  fprintf(f, "define %si64 @\"%s\"() {\n", callconv_prefix, symbol);
+  fprintf(f, "define %s%si64 @\"%s\"() {\n",
+      linkage, callconv_prefix, hako_llvmc_entry_body_symbol(selection));
 }
 
 /*
@@ -343,15 +369,58 @@ static int hako_llvmc_emit_selected_dynamic_entry_header(
 static void hako_llvmc_emit_entry_alias_if_needed(
     FILE* f,
     const hako_llvmc_entry_rune_selection* selection) {
-  const char* symbol = hako_llvmc_effective_entry_symbol(selection);
+  const char* symbol = hako_llvmc_entry_body_symbol(selection);
   if (strcmp(symbol, hako_llvmc_entry_symbol_default()) == 0) {
     return;
   }
   fprintf(f, "\ndefine i64 @ny_main() {\n");
   fprintf(f, "entry:\n");
   fprintf(f, "  %%entry_alias = call i64 @\"%s\"()\n", symbol);
-  fprintf(f, "  ret i64 %%entry_alias\n");
-  fprintf(f, "}\n");
+  if (!selection || selection->process_result == HAKO_PROCESS_RESULT_COMPAT) {
+    fprintf(f, "  ret i64 %%entry_alias\n}\n");
+    return;
+  }
+
+  unsigned reason;
+  char detail[32];
+  if (selection->process_result == HAKO_PROCESS_RESULT_INTEGER) {
+    fprintf(f,
+        "  %%entry_in_range = icmp ule i64 %%entry_alias, 255\n"
+        "  br i1 %%entry_in_range, label %%normal, label %%fault\n"
+        "normal:\n"
+        "  ret i64 %%entry_alias\n");
+    reason = NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1;
+    snprintf(detail, sizeof(detail), "%%entry_alias");
+  } else {
+    fprintf(f, "  br label %%fault\n");
+    reason = NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1;
+    snprintf(detail, sizeof(detail), "%d", (int)selection->process_result);
+  }
+  /* Entry has completed its existing evaluation and cleanup. This frame
+   * belongs only to the process projection and uses the existing Fault ABI. */
+  fprintf(f,
+      "fault:\n"
+      "  %%process_frame = alloca [%zu x i8], align %zu\n"
+      "  %%init = call i32 @\"nyash.fault.frame_init_v1\"(ptr %%process_frame)\n"
+      "  %%initialized = icmp eq i32 %%init, 0\n"
+      "  br i1 %%initialized, label %%record, label %%exit_fault\n"
+      "record:\n"
+      "  %%recorded = call i32 @\"nyash.fault.record_static_v1\"(ptr %%process_frame, i32 %u, i64 0, i64 %s, i64 0)\n"
+      "  %%is_fault = icmp eq i32 %%recorded, 1\n"
+      "  br i1 %%is_fault, label %%report, label %%dispose\n"
+      "report:\n"
+      "  call i32 @\"nyash.fault.report_final_v1\"(ptr %%process_frame)\n"
+      "  br label %%dispose\n"
+      "dispose:\n"
+      "  call i32 @\"nyash.fault.frame_dispose_v1\"(ptr %%process_frame)\n"
+      "  br label %%exit_fault\n"
+      "exit_fault:\n"
+      "  ret i64 70\n}\n"
+      "declare i32 @\"nyash.fault.frame_init_v1\"(ptr)\n"
+      "declare i32 @\"nyash.fault.record_static_v1\"(ptr, i32, i64, i64, i64)\n"
+      "declare i32 @\"nyash.fault.report_final_v1\"(ptr)\n"
+      "declare i32 @\"nyash.fault.frame_dispose_v1\"(ptr)\n",
+      sizeof(NyrtFaultFrameV1), _Alignof(NyrtFaultFrameV1), reason, detail);
 }
 
 static void hako_llvmc_log_selected_entry_runes(yyjson_val* fn0) {

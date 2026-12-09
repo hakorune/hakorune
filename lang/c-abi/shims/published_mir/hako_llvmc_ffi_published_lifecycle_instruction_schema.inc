@@ -10,11 +10,19 @@ static int hako_physical_counted_kind(const char* kind) {
   return kind && (!strcmp(kind, "counted_box_retain") || !strcmp(kind, "counted_box_release"));
 }
 
+static int hako_physical_text_read_has_from(yyjson_val* row) {
+  yyjson_val* op = yyjson_obj_get(row, "op");
+  return hako_physical_string(op, "string_index_of_from") ||
+      hako_physical_string(op, "string_last_index_of_from");
+}
+
 /* Normal Text read arity is an ISA query, never source-law permission. */
 static size_t hako_physical_text_read_arity(yyjson_val* row) {
   yyjson_val* op = row ? yyjson_obj_get(row, "op") : NULL;
   return hako_physical_string(op, "string_length") ? 1 :
-      hako_physical_string(op, "string_index_of") || hako_physical_string(op, "string_compare") ? 2 : 0;
+      hako_physical_string(op, "string_index_of") || hako_physical_string(op, "string_compare") ||
+      hako_physical_string(op, "string_last_index_of") || hako_physical_string(op, "string_contains") ||
+      hako_physical_text_read_has_from(row) ? 2 : 0;
 }
 static yyjson_val* hako_physical_text_read_operand(yyjson_val* row, size_t role) {
   int comparison = hako_physical_string(yyjson_obj_get(row, "op"), "string_compare");
@@ -341,7 +349,9 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     for (size_t role = 0; role < hako_physical_string_operand_count(operation); role++) {
       int text_only = !substring || role == 0;
       int allow_dynamic = substring && role > 0;
-      if (!hako_physical_string_operand(function, hako_physical_string_operand_at(operation, role), block, index,
+      yyjson_val* operand = hako_physical_string_operand_at(operation, role);
+      if (substring && role == 2 && yyjson_is_null(operand)) continue;
+      if (!hako_physical_string_operand(function, operand, block, index,
           text_only, allow_dynamic, !strcmp(kind, "string_materialize"))) return 0;
     }
     return 1;
@@ -771,13 +781,16 @@ static int hako_physical_validate_instruction(yyjson_val* function, yyjson_val* 
         hako_physical_u64(yyjson_obj_get(instruction, "site"), NULL);
   }
   if (hako_physical_text_read_arity(instruction)) {
-    static const char* const keys[] = {"op", "dst", "value", "needle"};
+    static const char* const keys[] = {"op", "dst", "value", "needle", "from"};
     static const char* const compare_keys[] = {"op", "dst", "comparison", "left", "right"};
     int comparison = hako_physical_string(yyjson_obj_get(instruction, "op"), "string_compare");
+    int has_from = hako_physical_text_read_has_from(instruction);
     size_t arity = hako_physical_text_read_arity(instruction);
-    if (!hako_physical_exact_keys(instruction, comparison ? compare_keys : keys, comparison ? 5 : 2 + arity) ||
+    if (!hako_physical_exact_keys(instruction, comparison ? compare_keys : keys, comparison ? 5 : 2 + arity + has_from) ||
         (comparison && hako_physical_string_comparison(instruction) < 0) ||
         !hako_physical_u32(yyjson_obj_get(instruction, "dst"), &a)) return 0;
+    if (has_from && (!hako_physical_u32(yyjson_obj_get(instruction, "from"), &a) ||
+        !hako_physical_value_available_at(function, a, current_block, current_index))) return 0;
     for (size_t i = 0; i < arity; i++)
       if (!hako_physical_string_operand(function, hako_physical_text_read_operand(instruction, i),
           current_block, current_index, 1, 0, 0)) return 0;

@@ -502,8 +502,8 @@ impl OriginalCoreOperandRequestV1 {
         if !matches!(
             (row.op, method.arity()),
             (CoreMethodOp::StringLen, 0)
-                | (CoreMethodOp::StringSubstring, 2)
-                | (CoreMethodOp::StringIndexOf, 1)
+                | (CoreMethodOp::StringSubstring | CoreMethodOp::StringIndexOf | CoreMethodOp::StringLastIndexOf, 1 | 2)
+                | (CoreMethodOp::StringContains, 1)
                 | (CoreMethodOp::MapHas, 1)
                 | (CoreMethodOp::MapKeys, 0)
                 | (CoreMethodOp::ArrayLen, 0)
@@ -539,15 +539,19 @@ impl OriginalCoreOperandRequestV1 {
         self.manifest
     }
     pub(in crate::mir::normal_callable_semantic_package) fn i64_ordinals(self) -> &'static [u32] {
-        match self.manifest.row().op {
-            crate::mir::core_method_op::CoreMethodOp::StringSubstring => &[0, 1],
-            crate::mir::core_method_op::CoreMethodOp::ArrayGet => &[0],
+        use crate::mir::core_method_op::CoreMethodOp as Op;
+        match (self.manifest.row().op, self.manifest.arity()) {
+            (Op::StringSubstring, 2) => &[0, 1],
+            (Op::StringSubstring | Op::ArrayGet, _) => &[0],
+            (Op::StringIndexOf | Op::StringLastIndexOf, 2) => &[1],
             _ => &[],
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn text_ordinals(self) -> &'static [u32] {
         match self.manifest.row().op {
             crate::mir::core_method_op::CoreMethodOp::StringIndexOf
+            | crate::mir::core_method_op::CoreMethodOp::StringLastIndexOf
+            | crate::mir::core_method_op::CoreMethodOp::StringContains
             | crate::mir::core_method_op::CoreMethodOp::MapHas
             | crate::mir::core_method_op::CoreMethodOp::MapGet => &[0],
             _ => &[],
@@ -567,7 +571,8 @@ impl OriginalCoreOperandRequestV1 {
             crate::mir::core_method_op::CoreMethodOp::StringSubstring => {
                 VerifiedCallableResultRepresentationV1::ExactString
             }
-            crate::mir::core_method_op::CoreMethodOp::MapHas => {
+            crate::mir::core_method_op::CoreMethodOp::MapHas
+            | crate::mir::core_method_op::CoreMethodOp::StringContains => {
                 VerifiedCallableResultRepresentationV1::ExactBool
             }
             _ => VerifiedCallableResultRepresentationV1::ExactI64,

@@ -230,24 +230,4 @@ static box StringHelpers {
     }
     return -1
   }
-
-  // Split string by newline into ArrayBox (without relying on StringBox.split)
-  split_lines(s) {
-    local arr = new ArrayBox()
-    if s == null { return arr }
-    local n = s.length()
-    local last = 0
-    local i = 0
-    loop (i < n) {
-      local ch = s.substring(i, i+1)
-      if ch == "\n" {
-        arr.push(s.substring(last, i))
-        last = i + 1
-      }
-      i = i + 1
-    }
-    // push tail
-    if last <= n { arr.push(s.substring(last)) }
-    return arr
-  }
 }

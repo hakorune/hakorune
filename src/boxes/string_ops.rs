@@ -60,9 +60,6 @@ fn index_of_codepoints(haystack: &str, needle: &str, start: Option<i64>) -> i64 
     let Some(byte_start) = byte_offset_for_cp(haystack, start_idx) else {
         return -1;
     };
-    if byte_start > haystack.len() {
-        return -1;
-    }
     haystack[byte_start..]
         .find(needle)
         .map(|rel| {

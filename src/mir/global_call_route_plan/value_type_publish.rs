@@ -5,54 +5,9 @@
 //! semantics or teach the backend new source-level rules.
 
 use crate::mir::route_value_type_publication::{
-    concrete_box_name_from_value_type, helper_param_type_publication_policy,
     propagate_box_value_types, route_return_shape_value_type,
-    HelperParamTypePublicationPolicy,
 };
-use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
-use crate::mir::{ConstValue, MirFunction, MirInstruction, MirModule, MirType, ValueId};
-use std::collections::BTreeMap;
-
-#[derive(Default)]
-struct ParamObservation {
-    box_name: Option<String>,
-    scalar_type: Option<MirType>,
-    has_scalar_or_mixed: bool,
-}
-
-pub(super) fn publish_global_call_route_param_value_types(module: &mut MirModule) -> bool {
-    let mut observations = BTreeMap::<(String, usize), ParamObservation>::new();
-    for function in module.functions.values() {
-        let def_map = build_value_def_map(function);
-        for route in function
-            .metadata
-            .global_call_routes
-            .iter()
-            .filter(|route| route.target_exists() && route.arity_matches() == Some(true))
-        {
-            let Some(target_symbol) = route.target_symbol() else {
-                continue;
-            };
-            continue;
-        }
-    }
-
-    let mut changed = false;
-    for ((function_name, index), observation) in observations {
-        if observation.has_scalar_or_mixed {
-            continue;
-        }
-        let Some(function) = module.functions.get_mut(&function_name) else {
-            continue;
-        };
-        if let Some(box_name) = observation.box_name {
-            changed |= publish_function_param_box_type(function, index, &box_name);
-        } else if let Some(scalar_type) = observation.scalar_type {
-            changed |= publish_function_param_type(function, index, scalar_type);
-        }
-    }
-    changed
-}
+use crate::mir::{MirFunction, MirModule, MirType, ValueId};
 
 pub(super) fn publish_global_call_route_result_value_types(module: &mut MirModule) -> bool {
     let mut changed = false;
@@ -83,92 +38,6 @@ pub(super) fn propagate_global_call_box_value_types(module: &mut MirModule) -> b
     propagate_box_value_types(module, can_refine_placeholder_to_box_type)
 }
 
-fn value_scalar_or_mixed_type_for_value(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    value: ValueId,
-) -> Option<MirType> {
-    value_scalar_or_mixed_type(function.metadata.value_types.get(&value)).or_else(|| {
-        let origin = resolve_value_origin(function, def_map, value);
-        value_scalar_or_mixed_type(function.metadata.value_types.get(&origin))
-    })
-}
-
-fn route_instruction(
-    function: &MirFunction,
-    block: crate::mir::BasicBlockId,
-    instruction_index: usize,
-) -> Option<&MirInstruction> {
-    function
-        .blocks
-        .get(&block)?
-        .instructions
-        .get(instruction_index)
-}
-
-fn value_box_name(function: &MirFunction, def_map: &ValueDefMap, value: ValueId) -> Option<String> {
-    concrete_box_name_from_value_type(function.metadata.value_types.get(&value))
-        .or_else(|| {
-            let origin = resolve_value_origin(function, def_map, value);
-            concrete_box_name_from_value_type(function.metadata.value_types.get(&origin))
-                .or_else(|| param_box_name(function, origin))
-                .or_else(|| box_name_from_origin_instruction(function, def_map, origin))
-        })
-        .or_else(|| param_box_name(function, value))
-}
-
-fn box_name_from_origin_instruction(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    origin: ValueId,
-) -> Option<String> {
-    let (block_id, instruction_index) = def_map.get(&origin).copied()?;
-    let instruction = function
-        .blocks
-        .get(&block_id)?
-        .instructions
-        .get(instruction_index)?;
-    match instruction {
-        MirInstruction::Const {
-            value: ConstValue::String(_),
-            ..
-        } => Some("StringBox".to_string()),
-        MirInstruction::NewBox {
-            target: crate::mir::ConstructionTarget::Named(box_type),
-            ..
-        } => Some(box_type.clone()),
-        MirInstruction::Phi {
-            type_hint: Some(ty),
-            ..
-        } => concrete_box_name_from_value_type(Some(ty)),
-        _ => None,
-    }
-}
-
-fn param_box_name(function: &MirFunction, value: ValueId) -> Option<String> {
-    function
-        .params
-        .iter()
-        .position(|param| *param == value)
-        .and_then(|index| function.signature.params.get(index))
-        .and_then(|ty| concrete_box_name_from_value_type(Some(ty)))
-}
-
-fn publish_function_param_box_type(
-    function: &mut MirFunction,
-    index: usize,
-    box_name: &str,
-) -> bool {
-    publish_function_param_type(function, index, MirType::Box(box_name.to_string()))
-}
-
-fn publish_function_param_type(function: &mut MirFunction, index: usize, ty: MirType) -> bool {
-    let Some(param) = function.params.get(index).copied() else {
-        return false;
-    };
-    publish_value_type(function, param, ty)
-}
-
 fn publish_value_type(function: &mut MirFunction, value: ValueId, ty: MirType) -> bool {
     match function.metadata.value_types.get(&value) {
         Some(existing) if existing == &ty => false,
@@ -181,20 +50,6 @@ fn publish_value_type(function: &mut MirFunction, value: ValueId, ty: MirType) -
             true
         }
         Some(_) => false,
-    }
-}
-
-fn value_scalar_or_mixed_type(ty: Option<&MirType>) -> Option<MirType> {
-    match ty {
-        Some(MirType::Integer) => Some(MirType::Integer),
-        Some(MirType::Float) => Some(MirType::Float),
-        Some(MirType::Bool) => Some(MirType::Bool),
-        Some(MirType::Void) => Some(MirType::Void),
-        Some(MirType::WeakRef) | Some(MirType::Array(_)) | Some(MirType::Future(_)) => {
-            Some(MirType::Unknown)
-        }
-        Some(MirType::String) | Some(MirType::Box(_)) | Some(MirType::Unknown)
-        | Some(MirType::TextOperand | MirType::DynamicCarrier) | None => None,
     }
 }
 
