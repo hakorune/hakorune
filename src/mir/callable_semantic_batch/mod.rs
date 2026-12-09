@@ -18,10 +18,10 @@ mod builtin_map_construction_tests;
 #[cfg(test)]
 pub(crate) use issuer::{
     issue_resolved_callable_semantic_batch_v1,
+    issue_resolved_callable_semantic_batch_with_freestatic_targets_v1,
 };
 pub(crate) use issuer::{
-    issue_resolved_callable_semantic_batch_with_freestatic_targets_v1,
-    issue_resolved_callable_semantic_batch_with_main_freestatic_targets_v1,
+    issue_resolved_callable_semantic_batch_for_package_v1,
     ResolvedCallableSemanticBatchIssueV1,
 };
 pub(crate) use model::{

@@ -6,7 +6,7 @@ use crate::mir::builder::{
     SelectedCallableConsumptionRoleV1, SelectedNormalCallableKeyV1,
     VerifiedSourceBackedSameModuleCallableCatalogV1,
 };
-use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
+use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticDeclarationRefV1;
 use crate::parser::CallableDeclarationIdentityV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,9 +146,8 @@ impl SelectedCallableBatchMapRowRefV1<'_> {
 
 pub(super) fn issue_selected_callable_batch_map_v1(
     catalog: &VerifiedSourceBackedSameModuleCallableCatalogV1,
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    declarations: &[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>],
 ) -> Result<VerifiedSelectedCallableBatchMapV1, SelectedCallableBatchMapIssueV1> {
-    let declarations = batch.declarations().collect::<Vec<_>>();
     let mut used_slots = BTreeSet::new();
     let mut rows = Vec::new();
     for (key, identity, role) in catalog.selected_identities() {

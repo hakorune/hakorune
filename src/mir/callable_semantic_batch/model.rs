@@ -76,8 +76,8 @@ pub(crate) struct VerifiedResolvedCallableSemanticBatchV1 {
     /// receive this product.
     pub(super) callable_index: Option<crate::mir::resolved_semantics::VerifiedCallableIndexV1>,
     pub(super) main_callable_slot: Option<u32>,
-    pub(in crate::mir) local_new_targets: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::NewSourceTargetsV1>,
-    pub(in crate::mir) plugin_calls: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::PluginSourceCallsV1>,
+    pub(super) local_new_targets: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::NewSourceTargetsV1>,
+    pub(super) plugin_calls: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::PluginSourceCallsV1>,
     pub(super) has_app_main_free_static_candidate: bool,
     /// Resolver-owned source relation for exact root `me.method(...)` calls.
     /// This is facts-only; target, receiver ValueId, effects, and ABI remain

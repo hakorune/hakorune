@@ -27,7 +27,7 @@ use crate::parser::{
 
 use super::model::{
     ResolvedCallableDeclarationModeV1, VerifiedResolvedCallableSemanticBatchV1,
-    VerifiedResolvedCallableSemanticRowV1,
+    VerifiedResolvedCallableSemanticDeclarationRefV1, VerifiedResolvedCallableSemanticRowV1,
 };
 
 #[derive(Debug)]
@@ -40,6 +40,8 @@ pub(crate) enum ResolvedCallableSemanticBatchIssueV1 {
     Resolver(SourceBoundSelectedCallableResolverRejectV1),
     ResolverDeferred(SelectedCallableResolverDeferredBatchV1),
     MissingRoot,
+    SelectedMapping(crate::mir::normal_callable_semantic_package::SelectedCallableBatchMapIssueV1),
+    PluginSource(String),
     RootProfileMismatch,
     BodyShapeMissing,
     BodyShapeOwnerMismatch,
@@ -97,54 +99,54 @@ pub(crate) fn issue_resolved_callable_semantic_batch_with_policy_v1(
         direct_call_policy,
         None,
         false,
+        |_| Ok(((), Default::default())),
     )
+    .map(|(batch, ())| batch)
 }
 
-/// App Main-specific source-bound batch entry.  The target index is issued by
-/// the same resolver session as the owner forests; all other public batch
-/// entries remain observer-only.
-pub(crate) fn issue_resolved_callable_semantic_batch_with_main_freestatic_targets_v1(
-    resolver: &mut FunctionSemanticResolverSessionV1,
-    source: VerifiedFinalCallableProgramSourceV1,
-    brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    app_main_identity: &crate::parser::CallableDeclarationIdentityV1,
-) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
-    issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
-        resolver,
-        source,
-        brand_catalog,
-        DirectCallObservationBatchPolicyV1::ObserveForCatalogedValidation,
-        Some(app_main_identity),
-        true,
-    )
-}
-
-/// Source-bound package entry for selected FreeStatic roots when a source has
-/// no App Main declaration. The resolver still issues one shared index; the
-/// generic observer-only public batch remains unchanged.
+#[cfg(test)]
 pub(crate) fn issue_resolved_callable_semantic_batch_with_freestatic_targets_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
 ) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
+    issue_resolved_callable_semantic_batch_for_package_v1(
+        resolver, source, brand_catalog, None, |_| Ok(((), Default::default())),
+    )
+    .map(|(batch, ())| batch)
+}
+
+/// Select package declarations before issuing New targets. Only the selected
+/// closed-EXE slots supplied by the caller may consult external providers.
+pub(crate) fn issue_resolved_callable_semantic_batch_for_package_v1<R>(
+    resolver: &mut FunctionSemanticResolverSessionV1,
+    source: VerifiedFinalCallableProgramSourceV1,
+    brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
+    app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
+    select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
+        -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
+) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
     issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
         resolver,
         source,
         brand_catalog,
         DirectCallObservationBatchPolicyV1::ObserveForCatalogedValidation,
-        None,
+        app_main_identity,
         true,
+        select,
     )
 }
 
-fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
+fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
     direct_call_policy: DirectCallObservationBatchPolicyV1,
     app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
     issue_freestatic_targets: bool,
-) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
+    select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
+        -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
+) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
     let (rows, callable_index, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
         .with_callable_semantic_syntax(|loan| {
             let mut candidates = Vec::with_capacity(loan.rows().len());
@@ -524,7 +526,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
         return Err(ResolvedCallableSemanticBatchIssueV1::SourceCoverage);
     }
 
-    Ok(VerifiedResolvedCallableSemanticBatchV1 {
+    let mut batch = VerifiedResolvedCallableSemanticBatchV1 {
         source,
         rows,
         callable_index,
@@ -534,7 +536,14 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
         has_app_main_free_static_candidate,
         declared_instance_call_source,
         declared_instance_call_effect_source,
-    })
+    };
+    let (selected, eligible_slots) = select(&batch.declarations().collect::<Vec<_>>())?;
+    (batch.local_new_targets, batch.plugin_calls) =
+        crate::mir::plugin_source_calls::issue_local_new_targets_v1(&batch, |slot| {
+            eligible_slots.contains(&slot)
+        })
+        .map_err(ResolvedCallableSemanticBatchIssueV1::PluginSource)?;
+    Ok((batch, selected))
 }
 
 fn resolve_declared_borrowed_result_v1(

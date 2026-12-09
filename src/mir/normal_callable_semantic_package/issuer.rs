@@ -10,8 +10,7 @@ use crate::mir::callable_parameter_contract::{
     issue_callable_parameter_contract_v1, CallableParameterContractIssueV1,
 };
 use crate::mir::callable_semantic_batch::{
-    issue_resolved_callable_semantic_batch_with_freestatic_targets_v1,
-    issue_resolved_callable_semantic_batch_with_main_freestatic_targets_v1,
+    issue_resolved_callable_semantic_batch_for_package_v1,
     ResolvedCallableDeclarationModeV1, ResolvedCallableSemanticBatchIssueV1,
     ResolvedCallableSemanticBatchLoanErrorV1, VerifiedResolvedCallableSemanticBatchV1,
 };
@@ -262,7 +261,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         .map_err(
             |error| NormalCallableSemanticPackageIssueV1::QualifiedStaticClaim { _error: error },
         )?;
-    let mut slots = std::collections::BTreeSet::new();
     if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
         catalog
             .exclude_closed_app_static_keys(&closed_app_unreachable)
@@ -282,42 +280,35 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         .catalog()
         .source_backed_app_main()
         .map(|main| main.parser_identity().clone());
-    let (mut batch, root_execution) = source
+    let ((batch, selected), root_execution) = source
         .consume_into_semantic_package(|source, root_execution| {
-            let batch = match app_main_identity.as_ref() {
-                Some(identity) => {
-                    issue_resolved_callable_semantic_batch_with_main_freestatic_targets_v1(
-                        resolver,
-                        source,
-                        brand_catalog,
-                        identity,
-                    )
-                }
-                None => issue_resolved_callable_semantic_batch_with_freestatic_targets_v1(
-                    resolver,
-                    source,
-                    brand_catalog,
-                ),
-            }?;
-            Ok((batch, root_execution))
+            let issued = issue_resolved_callable_semantic_batch_for_package_v1(
+                resolver, source, brand_catalog, app_main_identity.as_ref(),
+                |declarations| {
+                    let selected = issue_selected_callable_batch_map_v1(&catalog, declarations)
+                        .map_err(ResolvedCallableSemanticBatchIssueV1::SelectedMapping)?;
+                    let mut eligible_slots = std::collections::BTreeSet::new();
+                    if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
+                        eligible_slots.extend(selected.keys().filter_map(|key| selected.batch_slot(key)));
+                        if let Some(identity) = &app_main_identity {
+                            eligible_slots.extend(declarations.iter()
+                                .filter(|row| row.same_declaration_identity(identity))
+                                .map(|row| row.batch_slot()));
+                        }
+                    }
+                    Ok((selected, eligible_slots))
+                },
+            )?;
+            Ok((issued, root_execution))
         })
-        .map_err(|error| NormalCallableSemanticPackageIssueV1::Batch { _error: error })?;
-    let selected = std::rc::Rc::new(
-        issue_selected_callable_batch_map_v1(&catalog, &batch).map_err(|error| {
-            NormalCallableSemanticPackageIssueV1::SelectedMapping { _error: error }
-        })?,
-    );
-    if physical_selection == super::PackagePhysicalSelectionV1::ClosedAppExecutable {
-        slots.extend(selected.keys().filter_map(|key| selected.batch_slot(key)));
-        if let Some(identity) = &app_main_identity {
-            slots.extend(batch.declarations()
-                .filter(|row| row.same_declaration_identity(identity))
-                .map(|row| row.batch_slot()));
-        }
-    }
-    (batch.local_new_targets, batch.plugin_calls) = crate::mir::plugin_source_calls::issue_local_new_targets_v1(
-        &batch, |slot| slots.contains(&slot),
-    ).map_err(NormalCallableSemanticPackageIssueV1::PluginSource)?;
+        .map_err(|error| match error {
+            ResolvedCallableSemanticBatchIssueV1::SelectedMapping(_error) =>
+                NormalCallableSemanticPackageIssueV1::SelectedMapping { _error },
+            ResolvedCallableSemanticBatchIssueV1::PluginSource(error) =>
+                NormalCallableSemanticPackageIssueV1::PluginSource(error),
+            _error => NormalCallableSemanticPackageIssueV1::Batch { _error },
+        })?;
+    let selected = Rc::new(selected);
     // Dynamic invocation source targets span every cataloged callable. The
     // Dynamic Loop candidate below is only one consumer and cannot serve as
     // the ordinary-expression source catalog.
