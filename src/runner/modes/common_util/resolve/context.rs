@@ -28,11 +28,6 @@ pub fn clone_last_merged_preludes() -> Vec<String> {
     LAST_MERGED_PRELUDES.with(|c| c.borrow().clone())
 }
 
-/// Take and clear the last recorded prelude file paths.
-pub fn take_last_merged_preludes() -> Vec<String> {
-    LAST_MERGED_PRELUDES.with(|c| std::mem::take(&mut *c.borrow_mut()))
-}
-
 /// Record the line-span mapping for the last text merge in this thread.
 pub fn set_last_text_merge_line_spans(spans: Vec<LineSpan>) {
     LAST_TEXT_MERGE_LINE_SPANS.with(|c| {
