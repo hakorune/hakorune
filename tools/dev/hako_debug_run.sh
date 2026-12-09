@@ -3,13 +3,8 @@
 # Usage:
 #   tools/dev/hako_debug_run.sh [--internal|--delegate] [--core] [--print-env] <file.hako>
 #   tools/dev/hako_debug_run.sh [--internal|--delegate] -c '<code>'
-# Notes:
-#   - Enables Stage‑3 + semicolon tolerance（smokes runner と同等）
-#   - 実行モード:
-#       --raw  （既定）: 直実行。inline Ny コンパイラ有効（timeoutは延長）。include が必要な時はこちら。
-#       --safe        : ランナー経由。inline Ny コンパイラ無効化＋ノイズフィルタ。
-#       --no-compiler : inline Ny コンパイラを明示的に無効化（--raw と併用可）。
-#   - Uses tools/smokes/v2/lib/test_runner.sh under the hood（safe モード時）
+# --raw preserves logs. --safe filters routine smoke output.
+# Source and inline code both run through the closed EXE route.
 
 set -euo pipefail
 
@@ -63,7 +58,6 @@ fi
 
 # Base env (Stage-3 + tolerance)
 export NYASH_FEATURES=stage3
-export NYASH_FEATURES=stage3
 export NYASH_PARSER_ALLOW_SEMICOLON=1
 export NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1
 
@@ -82,19 +76,14 @@ if [[ "$PRINT_ENV" -eq 1 ]]; then
   env | grep -E '^(NYASH_|HAKO_)' | sort
 fi
 
+if [[ "$MODE_CODE" -eq 1 ]]; then
+  FILE="$(mktemp --suffix .hako)"
+  trap 'rm -f "$FILE"' EXIT
+  printf '%s\n' "$CODE" >"$FILE"
+fi
+
 if [[ "$USE_RAW" -eq 1 ]]; then
-  # Direct run (inline compiler allowed unless --no-compiler)
-  if [[ "$MODE_CODE" -eq 1 ]]; then
-    tmpf="/tmp/hako_debug_run_$$.hako"; printf "%s\n" "$CODE" > "$tmpf"
-    "$NYASH_BIN" --backend vm "$tmpf"; rc=$?; rm -f "$tmpf"; exit $rc
-  else
-    "$NYASH_BIN" --backend vm "$FILE"
-  fi
+  bash "$ROOT/tools/selfhost/run.sh" --runtime --input "$FILE"
 else
-  # Safe run via test runner (inline compiler disabled; noise filtered)
-  if [[ "$MODE_CODE" -eq 1 ]]; then
-    run_nyash_vm -c "$CODE"
-  else
-    run_nyash_vm "$FILE"
-  fi
+  bash "$ROOT/tools/selfhost/run.sh" --runtime --input "$FILE" 2>&1 | filter_noise
 fi

@@ -30,7 +30,6 @@ BUILD_LLVM_PS="$ROOT_DIR/tools/build_llvm.ps1"
 USING_RESOLVE_SMOKE="$ROOT_DIR/tools/using_resolve_smoke.sh"
 USING_STRICT_PATH_FAIL_SMOKE="$ROOT_DIR/tools/using_strict_path_fail_smoke.sh"
 DEV_SELFHOST_LOOP="$ROOT_DIR/tools/dev_selfhost_loop.sh"
-ENGINEERING_PARITY="$ROOT_DIR/tools/engineering/parity.sh"
 SELFHOST_EXE_STAGEB="$ROOT_DIR/tools/selfhost_exe_stageb.sh"
 HAKORUNE_EMIT_MIR="$ROOT_DIR/tools/hakorune_emit_mir.sh"
 STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD="$ROOT_DIR/tools/checks/stageb_program_json_capture_caller_guard.sh"
@@ -274,7 +273,6 @@ REQUIRED_FILES=(
   "$USING_RESOLVE_SMOKE"
   "$USING_STRICT_PATH_FAIL_SMOKE"
   "$DEV_SELFHOST_LOOP"
-  "$ENGINEERING_PARITY"
   "$SELFHOST_EXE_STAGEB"
   "$HAKORUNE_EMIT_MIR"
   "$STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD"
@@ -691,11 +689,6 @@ for smoke_script in "$USING_RESOLVE_SMOKE" "$USING_STRICT_PATH_FAIL_SMOKE" "$DEV
     guard_fail "$TAG" "dev/selfhost smoke scripts must resolve Hakorune before legacy nyash"
   fi
 done
-require_fixed 'HAKORUNE_BIN="$ROOT/target/release/hakorune"' "$ENGINEERING_PARITY"
-require_fixed 'LEGACY_NYASH_BIN="$ROOT/target/release/nyash"' "$ENGINEERING_PARITY"
-if rg -n '^\s*NYASH_BIN="\$ROOT/target/release/nyash"' "$ENGINEERING_PARITY"; then
-  guard_fail "$TAG" "engineering parity helper must resolve Hakorune before legacy nyash"
-fi
 require_fixed "resolve_hakorune_bin" "$SELFHOST_EXE_STAGEB"
 require_fixed 'if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then' "$SELFHOST_EXE_STAGEB"
 require_fixed 'local hakorune_bin="$ROOT_DIR/target/release/hakorune"' "$SELFHOST_EXE_STAGEB"
