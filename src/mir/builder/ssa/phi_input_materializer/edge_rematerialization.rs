@@ -5,8 +5,7 @@
 //! sibling path, this helper rematerializes an equivalent value in the
 //! predecessor before PHI insertion.
 
-use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
-use hakorune_mir_ir::CalleeBoxKind;
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{HashMap, HashSet};
 
 pub(super) struct PhiInputMaterializationAnalysis {
@@ -252,50 +251,6 @@ pub(super) fn rematerialize_for_pred(
     block.add_instruction_before_terminator(remat_inst);
     remat_ctx.remember(value, dst);
     Ok(dst)
-}
-
-fn is_rematerializable_string_method_call(callee: &Callee) -> bool {
-    matches!(
-        callee,
-        Callee::Method {
-            box_name,
-            method,
-            receiver: Some(_),
-            box_kind: CalleeBoxKind::RuntimeData,
-            ..
-        } if matches!(box_name.as_str(), "RuntimeDataBox" | "StringBox")
-            && method == "substring"
-    )
-}
-
-fn rematerialize_callee_for_pred(
-    func: &mut MirFunction,
-    analysis: &PhiInputMaterializationAnalysis,
-    callee: Callee,
-    context: &str,
-    edge_kind: &str,
-    remat_ctx: &mut PhiInputRematContext,
-) -> Result<Callee, String> {
-    match callee {
-        Callee::Method {
-            box_name,
-            method,
-            receiver: Some(receiver),
-            certainty,
-            box_kind,
-        } => {
-            let receiver =
-                rematerialize_for_pred(func, analysis, receiver, context, edge_kind, remat_ctx)?;
-            Ok(Callee::Method {
-                box_name,
-                method,
-                receiver: Some(receiver),
-                certainty,
-                box_kind,
-            })
-        }
-        other => Ok(other),
-    }
 }
 
 pub(in crate::mir::builder) fn for_pred(
