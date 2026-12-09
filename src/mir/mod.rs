@@ -86,6 +86,7 @@ pub(crate) use compiler::canonical_source_identity::CanonicalSourceBytesDigestV1
 pub(crate) use compiler::normal_source_plan;
 pub mod cfg_extractor; // Phase 154: CFG extraction for hako_check
 pub(crate) mod checked_callout; // canonical MIR-owned checked Normal/Fault callout vocabulary
+pub(crate) mod portable_string;
 pub mod contracts; // backend-core instruction contracts (SSOT)
 pub mod core_method_op; // MIR-side CoreMethodOp carrier vocabulary
 pub(crate) mod core_method_result_kind; // generated neutral Core result-kind view
@@ -175,6 +176,7 @@ pub mod same_module_definition_plan; // MIR-owned same-module definition closure
 pub mod same_module_fusion_plan; // MIR-owned same-module fusion window plans
 pub mod semantic_refresh; // MIR semantic metadata refresh owner (SSOT)
 pub mod slot_registry; // Phase 9.79b.1: method slot resolution (IDs)
+mod plugin_source_calls;
 pub(crate) mod source_call_target; // pre-Builder canonical source-call target proofs
 pub(crate) mod source_core_receiver; // bounded source-only Core receiver representation proof
 mod spanned_instruction;
@@ -222,7 +224,8 @@ pub use builder::MirBuilder;
 pub(crate) use compiler::selected_dynamic_w6_activation::StaticArtifactReceiptConsumedFenceV1;
 pub(crate) use compiler::NormalPublishedCompileOutcome;
 pub(crate) use compiler::{
-    emit_lifecycle_physical_abi_json, PublishedLifecyclePhysicalAbiInputV1,
+    emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
+    PublishedLifecyclePhysicalAbiInputV1,
     PublishedLifecycleRuntimeRequirementsV1,
 };
 pub use compiler::{

@@ -12,7 +12,7 @@ use super::normal_callable_binding_materialization_port::{
 };
 use super::raw_invocation_source_transport::RawSourceTransportPortV1;
 use super::recursive_child_lowering::{
-    lower_raw_expression_with_recursion_guard_v1, RawInvocationChildPortV1,
+    lower_raw_expression_with_recursion_guard_v1, RawInvocationChildPortV1, RecursiveChildLoweringPortV1,
 };
 
 impl CallableBindingMaterializationPortV1 for RawInvocationChildPortV1<'_, '_> {
@@ -148,6 +148,54 @@ impl RawInvocationChildPortV1<'_, '_> {
             self.source_ledger.callable().cloned(),
         ) {
             let site = self.current_callable_site_v1("rebind-expression/statement-site")?;
+            if matches!(input, ASTNode::Assignment { .. }) {
+                let context = self.current_source_context_v1()
+                    .ok_or_else(|| freeze("rebind-parent-site"))?;
+                let child = context.child_expression(&input, ExprChildRoleV1::AssignmentValue)?;
+                let value_site = child.site().cloned().ok_or_else(|| freeze("rebind-value-site"))?;
+                let owner = state.borrow().owner();
+                let rhs_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
+                    owner, crate::mir::resolved_semantics::SourceExprSiteV1::from_node(value_site),
+                );
+                if let Some((binding, target_site)) = claims.binding_write_destination_v1(&rhs_site) {
+                    let ASTNode::Assignment { target, value, .. } = input else { unreachable!() };
+                    let ASTNode::Variable { name, .. } = *target else {
+                        return Err(freeze("rebind-target-site"));
+                    };
+                    let previous = state.borrow().value_for_exact_binding(owner, binding)
+                        .map_err(|error| error.to_string())?;
+                    if builder.function_state.variable_ctx.variable_map.get(&name) != Some(&previous) {
+                        return Err(freeze("rebind-destination-drift"));
+                    }
+                    let rhs = self.with_prepared_child_source_v1(
+                        super::raw_structured_child_scope::PreparedRawChildSourceV1::Exact(child),
+                        |port| port.lower_expression(builder, *value),
+                    )?;
+                    use super::stmts::variable_stmt::{emit_local_materialization, LocalValuePlacement};
+                    let placement = state.borrow().local_write_placement_v1(binding, rhs_site.site(), None, rhs, &claims)?;
+                    let (local, physical) = match placement {
+                        LocalValuePlacement::Copy => {
+                            let local = builder.next_value_id();
+                            let physical = emit_local_materialization(
+                                builder, crate::mir::MirInstruction::Copy { dst: local, src: rhs },
+                            )?;
+                            super::metadata::propagate::propagate(builder, rhs, local);
+                            (local, Some(physical))
+                        }
+                        LocalValuePlacement::ReuseInitializer => (rhs, None),
+                    };
+                    state.borrow_mut().rebind_evaluated_write_v1(target_site.node(), binding, rhs, local, physical.as_ref())?;
+                    builder.function_state.variable_ctx.variable_map.insert(name, local);
+                    claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, physical)?;
+                    if let Some(plan) = claims.prepare_local_replacement_cleanup_v1(&rhs_site)? {
+                        let emitted = super::ordinary_new_admission::selected::source_loop_cleanup::emit(
+                            builder, &mut state.borrow_mut(), plan,
+                        )?;
+                        claims.record_lexical_body_cleanup(owner, std::rc::Rc::new(emitted))?;
+                    }
+                    return Ok(local);
+                }
+            }
             let frame = claims.rebind_expression_frame_v1(state.borrow().owner(), &site)?;
             if let Some(frame) = frame {
                 let consume = self.lexical_self_receiver_locator_consumer_v1()?;

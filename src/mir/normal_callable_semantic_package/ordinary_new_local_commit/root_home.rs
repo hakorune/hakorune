@@ -20,12 +20,12 @@ mod record;
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;
-pub(super) use cleanup_order::splice_cleanup_indices_v2;
+pub(super) use cleanup_order::{prior_home_end_operations_v2, source_replacement_end_selection_v2, splice_cleanup_indices_v2};
 pub(crate) use cleanup_order::{
     order_displaced_home_v2, fault_indices_after_normal_step_v2,
 };
 pub(in crate::mir::normal_callable_semantic_package) use cleanup_order::{
-    source_home_end_plans_v1, source_home_end_selection_v2, RootHomeCleanupOrderV1,
+    source_home_end_selection_v2, RootHomeCleanupOrderV1,
 };
 #[path = "root_home_null_return.rs"]
 mod null_return;

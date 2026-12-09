@@ -24,6 +24,7 @@ static int lv4_indexed_map_readable(hako_lv4_function_index* fn, uint32_t id,
   return value->origin >= 0 && state[value->origin] == LV4_LIVE;
 }
 
+#include "hako_llvmc_ffi_lifecycle_v4_plugin_flow.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_map_support.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_field_borrow.inc"
 
@@ -98,6 +99,8 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
         work->counted_error = "counted-invalid-slot";
         return 0;
       }
+    } else if (lv4_is(op, "kind", "plugin_invoke")) {
+      if (fi || birth || ordinary || !lv4_plugin_step(in, fn, op, bi, faulted, state, normal)) return 0;
     } else if (lv4_shared_kind(op)) {
       if (!lv4_shared_step(in, fn, op, block, birth, faulted, state, normal, bi)) return 0;
     } else if (lv4_owned_array_kind(op)) {

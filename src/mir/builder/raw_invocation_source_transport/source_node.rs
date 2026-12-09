@@ -30,6 +30,11 @@ impl RawInvocationChildPortV1<'_, '_> {
         } else {
             None
         };
+        if matches!(&input, ASTNode::New { .. } | ASTNode::MethodCall { .. }) {
+            if let Some(value) = self.lower_selected_plugin_call_v1(builder, &input)? {
+                return Ok(ControlFlow::Break(value));
+            }
+        }
         let value = match (&self.source_ledger, input, rebind) {
             (NoLedger, input, _) => return Ok(ControlFlow::Continue(input)),
             (_, local @ ASTNode::Local { .. }, _) => self

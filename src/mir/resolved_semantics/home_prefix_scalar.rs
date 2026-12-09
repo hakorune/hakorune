@@ -28,6 +28,7 @@ pub(crate) enum CurrentScalarProducerV1 {
         value: i64,
     },
     Call(LocalCallObservationV1),
+    ExternalScalar { site: OwnedExprSiteV1, binding: BindingRefV1 },
     FieldRead(Rc<super::super::field_read::ScalarFieldReadSourceV1>),
     Initializer(Rc<CheckedInitializerExpressionFrameV1>),
     Operation(Rc<super::super::ExpressionScalarOperationLoanV1>),
@@ -403,6 +404,17 @@ impl PrefixLocalFlow<'_> {
                     },
                     SourceValueOriginV1::Entry(root) if self.signed_formals.contains(root) => {
                         CurrentScalarProducerV1::SignedEntry(*root)
+                    }
+                    SourceValueOriginV1::Expression(original) if kind == SourceScalarKind::Integer
+                        && self.plugin_calls.borrow().get(original).is_some_and(|(call, _)|
+                            call.receiver_site.is_some() && call.write.is_some()) =>
+                    {
+                        let calls = self.plugin_calls.borrow();
+                        let binding = calls.get(original)?.0.write.as_ref()?.binding;
+                        CurrentScalarProducerV1::ExternalScalar {
+                            site: OwnedExprSiteV1::new(self.input.owner(), original.clone()),
+                            binding,
+                        }
                     }
                     SourceValueOriginV1::Expression(original) => {
                         let mut definitions = function

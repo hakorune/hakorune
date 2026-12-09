@@ -13,6 +13,8 @@ use super::source_view::FunctionSourceViewV1;
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
     owner: FunctionOwnerIdV1,
+    local_new_targets: Option<&'a crate::mir::plugin_source_calls::NewSourceTargetsV1>,
+    plugin_calls: Option<&'a crate::mir::plugin_source_calls::PluginSourceCallsV1>,
     source: FunctionSourceViewV1<'a>,
     function: &'a VerifiedResolvedFunctionV1,
     forest: &'a VerifiedSemanticOwnerForestV1,
@@ -66,6 +68,8 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
                 })?;
         Ok(Self {
             owner: *owner,
+            local_new_targets: None,
+            plugin_calls: None,
             source,
             function,
             forest,
@@ -105,10 +109,46 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             CanonicalLoweringErrorV1::SourceNavigation { detail: error.to_string() })?;
         Ok(Self {
             owner, source, function, forest: self.forest, body_shape: Some(shape),
+            local_new_targets: self.local_new_targets.filter(|_| owner == self.owner),
+            plugin_calls: self.plugin_calls.filter(|_| owner == self.owner),
             callable_index: if owner == self.owner { self.callable_index } else { None },
             normal_result: if owner == self.owner { self.normal_result } else { None },
             normal_integer_branches: if owner == self.owner { self.normal_integer_branches } else { None },
         })
+    }
+
+    pub(in crate::mir) fn with_local_new_targets(
+        mut self,
+        targets: Option<&'a crate::mir::plugin_source_calls::NewSourceTargetsV1>,
+    ) -> Self {
+        self.local_new_targets = targets;
+        self
+    }
+
+    pub(in crate::mir) fn local_new_target(
+        self,
+        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+    ) -> Option<&'a crate::mir::plugin_source_calls::NewSourceTargetV1> {
+        self.local_new_targets?.get(site)
+    }
+
+    pub(in crate::mir) fn with_plugin_calls(
+        mut self,
+        calls: Option<&'a crate::mir::plugin_source_calls::PluginSourceCallsV1>,
+    ) -> Self {
+        self.plugin_calls = calls;
+        self
+    }
+
+    pub(in crate::mir) fn has_plugin_calls(self) -> bool {
+        self.plugin_calls.is_some()
+    }
+
+    pub(in crate::mir) fn plugin_call(
+        self,
+        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+    ) -> Option<&'a crate::mir::plugin_source_calls::PluginSourceCallV1> {
+        self.plugin_calls?.get(site)
     }
 
     pub(crate) const fn owner(self) -> FunctionOwnerIdV1 {

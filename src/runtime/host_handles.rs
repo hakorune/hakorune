@@ -670,6 +670,14 @@ pub fn drop_handle(h: u64) {
     reg().drop_handle(h)
 }
 
+#[cfg(all(feature = "plugins", not(target_arch = "wasm32")))]
+pub(crate) fn take_checked_box(
+    handle: u64,
+    matches: impl FnOnce(&dyn NyashBox) -> bool,
+) -> Option<Arc<dyn NyashBox>> {
+    reg().take_checked_box(handle, matches)
+}
+
 /// Monotonic epoch incremented when any handle is dropped.
 /// Consumers can use this to invalidate per-thread fast caches safely.
 #[inline(always)]

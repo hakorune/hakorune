@@ -186,6 +186,9 @@ pub(super) fn initializer_core_i64_reads_require_original_producers_in_the_real_
                             assert!(call.local_binding().is_some());
                             "call"
                         }
+                        Producer::ExternalScalar { .. } => {
+                            panic!("this fixture has no external method call")
+                        }
                         Producer::Initializer(original) => {
                             let retained = flow
                                 .unwrap()

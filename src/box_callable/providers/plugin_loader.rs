@@ -32,6 +32,37 @@ pub fn seed_plugin_export(
     export: &PluginCallableExport,
 ) -> usize {
     match export {
+        PluginCallableExport::Declared(declaration) => {
+            let Ok(arity) = u8::try_from(declaration.arguments.len()) else {
+                return 0;
+            };
+            let key = BoxCallableKey::new(
+                &declaration.box_name,
+                declaration.role,
+                &declaration.selector,
+                arity,
+            );
+            let target = match declaration.role {
+                BoxCallableRole::Birth => BoxCallableTarget::PluginLifecycle {
+                    type_id: declaration.type_id,
+                    birth_id: Some(declaration.method_id),
+                    fini_id: None,
+                },
+                BoxCallableRole::Fini => BoxCallableTarget::PluginLifecycle {
+                    type_id: declaration.type_id,
+                    birth_id: None,
+                    fini_id: Some(declaration.method_id),
+                },
+                BoxCallableRole::Method => BoxCallableTarget::PluginMethod {
+                    type_id: declaration.type_id,
+                    method_id: declaration.method_id,
+                    returns_result: false,
+                },
+                _ => return 0,
+            };
+            registry.insert_plugin_declaration(key, target, declaration.clone());
+            1
+        }
         PluginCallableExport::Method {
             box_type,
             method_name,

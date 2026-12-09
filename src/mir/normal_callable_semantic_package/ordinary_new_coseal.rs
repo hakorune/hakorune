@@ -301,6 +301,9 @@ pub(crate) enum OrdinaryNewClaimTakeErrorV1 {
     Mismatch,
 }
 
+#[path = "external_home_calls.rs"]
+mod external_home_calls;
+
 #[derive(Debug)]
 pub(crate) struct OrdinaryNewClaimLedgerV1 {
     physical_validation_scope: RefCell<Option<Rc<local_commit::PhysicalValidationState>>>,
@@ -333,6 +336,9 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     // Package-owned obligations; never stored back in source/Completion.
     array_holder_lifecycles:
         RefCell<BTreeMap<BindingRefV1, Rc<lexical_instance_call::ArrayHolderLifecycleRecipeV1>>>,
+    // External Homes retain their checked End and exact Normal result.
+    external_call_emissions: RefCell<BTreeMap<OwnedExprSiteV1, external_home_calls::ExternalCallEmissionV1>>,
+    external_home_ends: RefCell<BTreeMap<BindingRefV1, (OwnedExprSiteV1, crate::mir::instruction::PluginInvokeV1)>>,
     local_commits: RefCell<BTreeMap<OwnedExprSiteV1, local_commit::LocalCommitV1>>,
     root_validation: RefCell<local_commit::RootNewValidation>,
     main_arguments_source: Option<Rc<MainArgumentsSourceV1>>,

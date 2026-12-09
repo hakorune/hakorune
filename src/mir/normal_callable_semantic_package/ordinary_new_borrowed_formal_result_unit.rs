@@ -226,8 +226,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("unit-call/result-completion-drift"))?;
         let site = source.call_site().clone();
         let row = LexicalInstanceCallDispositionRowV1 { source, result: Some(result),
-            scalar_result: None, unit_completion: Some(completion), borrowed_completion: None, object_packet: None, mixed_result: None };
-        self.checked_borrowed_map_receiver_source_v1(row.source_target())?;
+            scalar_result: None, unit_completion: Some(completion), map_receiver: None, borrowed_completion: None, object_packet: None, mixed_result: None };
         self.corroborate_unit_discard_v1(&row)?;
         if self.lexical_instance_calls.borrow_mut().insert(site.clone(), LexicalInstanceCallDispositionSlotV1::Ready(row)).is_some() {
             return Err(freeze("unit-call/duplicate"));

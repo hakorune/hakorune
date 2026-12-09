@@ -1,4 +1,4 @@
-//! Lossless data projection of the selected fallible Static-I64 document.
+//! Lossless data projection of the selected fallible document.
 //! Neither this projection nor its reader publishes source authority.
 use crate::mir::{MirFunction, MirInstruction, MirModule, MirType};
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
@@ -32,24 +32,31 @@ pub(super) fn key(key: &CanonicalSameModuleCallableKeyV1) -> Value {
     }, "owner": key.owner(), "name": key.name(), "arity": key.arity()})
 }
 
-pub(super) fn module(module: &MirModule) -> Value {
-    json!({"version": 1, "module_name": module.name,
+pub(super) fn module(module: &MirModule, strings: bool) -> Value {
+    json!({"version": if strings { 2 } else { 1 }, "module_name": module.name,
         "callable_definitions": module.canonical_callable_definitions.iter().map(|(id, symbol)| {
             json!({"key": key(id), "symbol": symbol})
         }).collect::<Vec<_>>()})
 }
 
-pub(super) fn validate_source(function: &MirFunction) -> Result<(), String> {
+pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(), String> {
+    if strings {
+        return crate::mir::portable_string::verify_scalar_operands(function);
+    }
     // Generic MIR JSON has a narrow call transport. Reject lifecycle invoke
     // operations at that boundary before unrelated physical cleanup/type
     // rows obscure the designed refusal.
     if function.blocks.values().any(|block| {
-        block.instructions.iter().chain(block.terminator.iter()).any(|instruction| {
-            matches!(instruction, MirInstruction::Invoke { operation, .. }
+        block
+            .instructions
+            .iter()
+            .chain(block.terminator.iter())
+            .any(|instruction| {
+                matches!(instruction, MirInstruction::Invoke { operation, .. }
                 if !matches!(operation, crate::mir::instruction::InvokeOperation::Call {
                     result: crate::mir::instruction::InvokeCallResultKind::I64, ..
                 }))
-        })
+            })
     }) {
         return Err("unsupported terminator Invoke".into());
     }
@@ -83,7 +90,7 @@ pub(super) fn validate_source(function: &MirFunction) -> Result<(), String> {
                 } => {}
                 MirInstruction::Phi { type_hint, .. } => {
                     if let Some(hint) = type_hint {
-                        ty(hint)?;
+                        ty(hint, false)?;
                     }
                 }
                 _ => return Err(
@@ -94,14 +101,15 @@ pub(super) fn validate_source(function: &MirFunction) -> Result<(), String> {
         }
     }
     for value in function.metadata.value_types.values() {
-        ty(value)?;
+        ty(value, false)?;
     }
     Ok(())
 }
 
-pub(super) fn ty(value: &MirType) -> Result<Value, String> {
+pub(super) fn ty(value: &MirType, strings: bool) -> Result<Value, String> {
     Ok(match value {
         MirType::Integer => json!("i64"),
+        MirType::String if strings => json!("string"),
         MirType::Bool => json!("i1"),
         MirType::Void => json!("void"),
         MirType::Unknown => json!("unknown"),
@@ -117,17 +125,51 @@ fn span(value: crate::ast::Span) -> Value {
     json!({"start": value.start, "end": value.end, "line": value.line, "column": value.column})
 }
 
-pub(super) fn function(function: &MirFunction) -> Result<Value, String> {
+fn seed_source_file(source: Option<&str>) -> Option<String> {
+    use std::path::{Component, Path};
+    let source = Path::new(source?);
+    let project = crate::config::env::hako_root();
+    let relative = if source.is_absolute() {
+        project
+            .as_deref()
+            .and_then(|root| source.strip_prefix(root).ok())
+    } else {
+        Some(source)
+    };
+    relative
+        .filter(|path| {
+            path.components()
+                .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
+        })
+        .and_then(|path| {
+            let parts = path
+                .components()
+                .filter_map(|part| match part {
+                    Component::Normal(s) => s.to_str(),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            (!parts.is_empty()).then(|| parts.join("/"))
+        })
+        .or_else(|| {
+            source
+                .file_name()
+                .and_then(|name| name.to_str())
+                .map(str::to_owned)
+        })
+}
+
+pub(super) fn function(function: &MirFunction, strings: bool) -> Result<Value, String> {
     let params = function
         .signature
         .params
         .iter()
-        .map(ty)
+        .map(|value| ty(value, strings))
         .collect::<Result<Vec<_>, _>>()?;
     let locals = function
         .locals
         .iter()
-        .map(ty)
+        .map(|value| ty(value, strings))
         .collect::<Result<Vec<_>, _>>()?;
     let mut blocks = function.blocks.values().collect::<Vec<_>>();
     blocks.sort_by_key(|block| block.id);
@@ -156,10 +198,11 @@ pub(super) fn function(function: &MirFunction) -> Result<Value, String> {
     }
     Ok(
         json!({"signature": {"name": function.signature.name, "params": params,
-            "return_type": ty(&function.signature.return_type)?, "effects_bits": function.signature.effects.bits()},
+            "return_type": ty(&function.signature.return_type, strings)?, "effects_bits": function.signature.effects.bits()},
         "entry_block": function.entry_block.as_u32(), "next_value_id": function.next_value_id,
         "locals": locals, "physical_param_carriers": function.metadata.physical_param_carrier_transport_tags_v1(),
-        "source_file": function.metadata.source_file, "line_number": null,
+        "source_file": if strings { seed_source_file(function.metadata.source_file.as_deref()) }
+            else { function.metadata.source_file.clone() }, "line_number": null,
         "declared_params": function.metadata.declared_param_decls.iter().map(|param| json!({
             "name": param.name, "declared_type_name": param.declared_type_name,
             "implicit_receiver": param.implicit_receiver})).collect::<Vec<_>>(), "block_spans": spans}),

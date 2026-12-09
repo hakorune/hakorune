@@ -352,16 +352,10 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             _ => return Err(freeze("argument-source-unavailable")),
         };
-        let fields = match destruction {
-            super::super::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK => &[][..],
-            disposition if disposition.requires_field_end() => {
-                children.ok_or_else(|| freeze("fresh-result-cleanup/children"))?
-            }
-            _ => return Err(freeze("fresh-result-cleanup/destruction")),
-        };
+        let fields = object_end::fresh_fields_v1(destruction, children).map_err(freeze)?;
         Ok((
             object,
-            super::super::object_end::operations_v1(object, false, fields, result)
+            object_end::operations_v1(object, false, fields, result)
                 .map(|(_, operation)| operation)
                 .collect(),
         ))

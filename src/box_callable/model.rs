@@ -113,15 +113,42 @@ pub enum BoxCallableTarget {
     },
 }
 
+/// A declaration read from a selected provider's typed manifest, before loading it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginCallableDeclarationV1 {
+    pub provider: String,
+    pub library: std::path::PathBuf,
+    pub abi_version: u32,
+    pub box_name: String,
+    pub type_id: u32,
+    pub role: BoxCallableRole,
+    pub selector: String,
+    pub method_id: u32,
+    pub arguments: Vec<PluginValueTypeV1>,
+    pub result: PluginValueTypeV1,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PluginValueTypeV1 {
+    Unit,
+    I64,
+    OwnedHandle,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoxCallableEntry {
     pub source: BoxCallableSource,
     pub target: BoxCallableTarget,
+    pub plugin_declaration: Option<PluginCallableDeclarationV1>,
 }
 
 impl BoxCallableEntry {
     pub fn new(source: BoxCallableSource, target: BoxCallableTarget) -> Self {
-        Self { source, target }
+        Self {
+            source,
+            target,
+            plugin_declaration: None,
+        }
     }
 }
 

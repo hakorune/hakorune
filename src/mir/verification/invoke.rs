@@ -3,6 +3,9 @@
 
 use super::cfg;
 use super::geometry::{FunctionVerificationGeometry, ModuleGeometry};
+#[path = "invoke_plugin.rs"]
+mod plugin;
+
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 
 #[path = "invoke_dynamic_materialization.rs"]
@@ -449,6 +452,7 @@ fn check_function_inner(
     }
     // Compute actual edges, not a potentially stale predecessor cache.
     let predecessors = function.actual_predecessors();
+    let projections = function.invoke_projections();
     for (id, block) in &function.blocks {
         for instruction in &block.instructions {
             if matches!(
@@ -578,16 +582,8 @@ fn check_function_inner(
                 }
             }
             let value_result = operation.normal_result_kind().is_some();
-            let projections = function
-                .blocks
-                .values()
-                .flat_map(|b| b.all_instructions())
-                .filter(|inst| {
-                    matches!(inst, MirInstruction::InvokeNormalResult { invoke_block, .. }
-                    if invoke_block == id)
-                })
-                .count();
-            if projections != usize::from(value_result) {
+            let count = projections.get(id).map_or(0, |row| row.0);
+            if count != usize::from(value_result) {
                 errors.push(error(*id, "normal-result-count"));
             }
             if predecessors.get(normal_landing).map(Vec::as_slice) != Some(&[*id]) {
@@ -595,10 +591,10 @@ fn check_function_inner(
             }
         }
         for (index, instruction) in block.all_instructions().enumerate() {
-            let MirInstruction::InvokeNormalResult { invoke_block, .. } = instruction else {
+            let Some((invoke_block, _)) = instruction.invoke_normal_projection() else {
                 continue;
             };
-            let valid_origin = function.blocks.get(invoke_block).is_some_and(|origin| {
+            let valid_origin = function.blocks.get(&invoke_block).is_some_and(|origin| {
                 matches!(&origin.terminator, Some(MirInstruction::Invoke { normal_landing, .. })
                     if normal_landing == id)
             });
@@ -620,6 +616,9 @@ fn check_function_inner(
         if let Err(reason) = string::check_with_geometry(function) {
             errors.push(error(function.entry_block, reason));
         }
+    }
+    if let Err((block, reason)) = plugin::check(function, projections) {
+        errors.push(error(block, reason));
     }
     if let Err(reason) = owned_array::check(function) {
         errors.push(error(function.entry_block, reason));

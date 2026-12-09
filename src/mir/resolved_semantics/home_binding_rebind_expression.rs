@@ -371,6 +371,7 @@ mod tests {
                     initializer.binding(),
                     acquisition.clone(),
                     None,
+                    false,
                 );
                 acquisitions.push((initializer.binding(), acquisition));
             }

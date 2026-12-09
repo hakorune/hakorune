@@ -60,6 +60,13 @@ pub(super) fn ty(value: &Value) -> Result<MirType, String> {
         _ => Err(error("type-outside-profile")),
     }
 }
+pub(super) fn transport_type(value: &Value, strings: bool) -> Result<MirType, String> {
+    if strings && value.as_str() == Some("string") {
+        Ok(MirType::String)
+    } else {
+        ty(value)
+    }
+}
 pub(super) fn effects(value: &Value) -> Result<EffectMask, String> {
     let bits = value["effects_bits"]
         .as_u64()

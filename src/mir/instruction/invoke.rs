@@ -1,6 +1,11 @@
 //! Canonical fallible control reuses existing Call and allocation operands.
 //! This enum is not a target resolver or an arbitrary instruction wrapper.
 
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use crate::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
+use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
 use crate::mir::definitions::MirCall;
 use crate::mir::{Effect, EffectMask, ValueId};
 
@@ -317,8 +322,67 @@ impl BirthInvokeV1 {
     }
 }
 
+/// An external checked call carries the selected declaration and an exact SSA
+/// receiver, if any. A provider owns the handle representation; user Box
+/// storage and layout identifiers never participate.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PluginInvokeV1 {
+    pub(crate) config: Arc<PathBuf>,
+    pub(crate) registry: Arc<BoxCallableRegistry>,
+    pub(crate) declaration: Arc<PluginCallableDeclarationV1>,
+    pub(crate) receiver: Option<ValueId>,
+}
+
+impl std::fmt::Debug for PluginInvokeV1 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let row = &self.declaration;
+        f.debug_struct("PluginInvokeV1")
+            .field("provider", &row.provider)
+            .field("box", &row.box_name)
+            .field("abi", &row.abi_version)
+            .field("type_id", &row.type_id)
+            .field("role", &row.role)
+            .field("selector", &row.selector)
+            .field("method_id", &row.method_id)
+            .field("arguments", &row.arguments)
+            .field("result", &row.result)
+            .field("receiver", &self.receiver)
+            .finish()
+    }
+}
+
+impl PluginInvokeV1 {
+    pub(crate) fn matches_registry(&self) -> bool {
+        let row = self.declaration.as_ref();
+        let key = BoxCallableKey::new(row.box_name.as_str(), row.role, row.selector.as_str(), 0);
+        self.registry.get_entry(&key).and_then(|entry| entry.plugin_declaration.as_ref()) == Some(row)
+    }
+
+    pub(crate) fn has_checked_signature(&self) -> bool {
+        let row = &self.declaration;
+        row.arguments.is_empty() && self.config.is_absolute() && row.library.is_absolute()
+            && row.abi_version == 1
+            && match row.role {
+                BoxCallableRole::Birth => {
+                    self.receiver.is_none() && row.selector == "birth"
+                        && row.result == PluginValueTypeV1::OwnedHandle
+                }
+                BoxCallableRole::Method => {
+                    self.receiver.is_some() && row.selector != "birth" && row.selector != "fini"
+                        && row.result == PluginValueTypeV1::I64
+                }
+                BoxCallableRole::Fini => {
+                    self.receiver.is_some() && row.selector == "fini"
+                        && row.result == PluginValueTypeV1::Unit
+                }
+                _ => false,
+            }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum InvokeOperation {
+    PluginInvoke(PluginInvokeV1),
     Birth(BirthInvokeV1),
     /// The embedded destination must be absent; the Normal projection owns it.
     Call {
@@ -454,6 +518,11 @@ pub enum InvokeOperation {
 impl InvokeOperation {
     pub fn normal_result_kind(&self) -> Option<InvokeNormalResultKind> {
         match self {
+            Self::PluginInvoke(call) => match call.declaration.result {
+                PluginValueTypeV1::Unit => None,
+                PluginValueTypeV1::I64 => Some(InvokeNormalResultKind::I64),
+                PluginValueTypeV1::OwnedHandle => Some(InvokeNormalResultKind::Handle),
+            },
             Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => Some(InvokeNormalResultKind::Handle),
             Self::FieldGet { .. } => Some(InvokeNormalResultKind::I64),
             Self::ObjectFieldBorrow { .. } => Some(InvokeNormalResultKind::BorrowedNullableHandle),
@@ -520,6 +589,15 @@ impl InvokeOperation {
 
     pub fn effects(&self) -> EffectMask {
         match self {
+            Self::PluginInvoke(call) => {
+                let effects = EffectMask::READ.union(EffectMask::WRITE)
+                    .union(EffectMask::IO).add(Effect::Control);
+                if call.declaration.role == BoxCallableRole::Birth {
+                    effects.add(Effect::Alloc)
+                } else {
+                    effects
+                }
+            }
             Self::Map(operation) => operation.effects(),
             Self::String(operation) => operation.effects(),
             Self::DynamicInvocation(_) => EffectMask::READ.add(Effect::Control),
@@ -572,6 +650,7 @@ impl InvokeOperation {
 
     pub fn used_values(&self) -> Vec<ValueId> {
         match self {
+            Self::PluginInvoke(call) => call.receiver.into_iter().collect(),
             Self::Map(operation) => operation.used_values(),
             Self::String(operation) => operation.used_values(),
             Self::DynamicInvocation(operation) => operation.used_values(),
@@ -621,6 +700,7 @@ impl InvokeOperation {
 
     pub fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
+            Self::PluginInvoke(call) => { if let Some(receiver) = &mut call.receiver { rewrite(receiver); } },
             Self::Map(operation) => operation.rewrite_values(rewrite),
             Self::String(operation) => operation.rewrite_values(rewrite),
             Self::DynamicInvocation(operation) => operation.rewrite_values(rewrite),
@@ -669,6 +749,16 @@ impl InvokeOperation {
                 rewrite(base);
                 rewrite(value);
             }
+        }
+    }
+}
+
+
+impl super::MirInstruction {
+    pub(in crate::mir) fn invoke_normal_projection(&self) -> Option<(crate::mir::BasicBlockId, ValueId)> {
+        match self {
+            Self::InvokeNormalResult { invoke_block, dst } => Some((*invoke_block, *dst)),
+            _ => None,
         }
     }
 }

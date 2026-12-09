@@ -16,10 +16,13 @@ pub(in crate::mir) struct FunctionVerificationFacts {
     definitions: OnceCell<Definitions>,
     predecessors: OnceCell<HashMap<BasicBlockId, Vec<BasicBlockId>>>,
     actual_predecessors: OnceCell<BTreeMap<BasicBlockId, Vec<BasicBlockId>>>,
+    invoke_projections: OnceCell<InvokeProjections>,
     dominators: OnceCell<cfg::DominatorTree>,
     reachable: OnceCell<HashSet<BasicBlockId>>,
     use_errors: OnceCell<uses::FunctionUseErrors>,
 }
+pub(super) type InvokeProjections = BTreeMap<BasicBlockId, (usize, BasicBlockId, ValueId)>;
+
 pub(in crate::mir) struct FunctionVerificationGeometry<'a> {
     function: &'a MirFunction,
     facts: std::rc::Rc<FunctionVerificationFacts>,
@@ -122,6 +125,21 @@ impl<'a> FunctionVerificationGeometry<'a> {
             .predecessors
             .get_or_init(|| cfg::compute_predecessors(self.function))
     }
+    pub(super) fn invoke_projections(&self) -> &InvokeProjections {
+        self.facts.invoke_projections.get_or_init(|| {
+            let mut projections = InvokeProjections::new();
+            for (&landing, block) in &self.blocks {
+                for row in block.all_instructions() {
+                    if let Some((invoke, result)) = row.invoke_normal_projection() {
+                        let row = projections.entry(invoke).or_insert((0, landing, result));
+                        row.0 += 1;
+                    }
+                }
+            }
+            projections
+        })
+    }
+
     pub(in crate::mir) fn actual_predecessors(&self) -> &BTreeMap<BasicBlockId, Vec<BasicBlockId>> {
         self.facts.actual_predecessors.get_or_init(|| {
             let mut result = BTreeMap::<_, Vec<_>>::new();

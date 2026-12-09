@@ -1,5 +1,5 @@
 //! Exact construction commit joins its original producer to the same exit.
-use super::super::physical_boundary::FinishedBindings;
+use super::super::{object_end, physical_boundary::FinishedBindings};
 use super::*;
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -147,28 +147,21 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("fresh-result-cleanup/not-completed"));
         }
-        let children = match row.destruction {
-            super::super::super::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK => &[][..],
-            disposition if disposition.requires_field_end() => row
-                .children
-                .as_deref()
-                .ok_or_else(|| freeze("fresh-result-cleanup/children"))?,
-            _ => return Err(freeze("fresh-result-cleanup/destruction")),
-        };
-        let origins =
-            super::super::super::object_end::operations_v1(row.object, false, children, *result)
-                .map(|(field, operation)| RootHomeReleaseOriginV1 {
-                    subject: match field {
-                        Some(field) => RootHomeReleaseSubjectV1::DirectResultField {
-                            site: site.clone(),
-                            field,
-                        },
-                        None => RootHomeReleaseSubjectV1::DirectResult { site: site.clone() },
+        let children = object_end::fresh_fields_v1(row.destruction, row.children.as_deref())
+            .map_err(freeze)?;
+        let origins = object_end::operations_v1(row.object, false, children, *result)
+            .map(|(field, operation)| RootHomeReleaseOriginV1 {
+                subject: match field {
+                    Some(field) => RootHomeReleaseSubjectV1::DirectResultField {
+                        site: site.clone(),
+                        field,
                     },
-                    operation: operation.into(),
-                    exit: exit.clone().into(),
-                })
-                .collect();
+                    None => RootHomeReleaseSubjectV1::DirectResult { site: site.clone() },
+                },
+                operation: operation.into(),
+                exit: exit.clone().into(),
+            })
+            .collect();
         Ok(Some((*result, origins)))
     }
 

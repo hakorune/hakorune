@@ -20,6 +20,33 @@ pub(super) fn encode_invoke(
     call_context: Option<CallContext<'_>>,
 ) -> Result<Value, String> {
     Ok(match operation {
+        InvokeOperation::PluginInvoke(call) => {
+            use crate::box_callable::BoxCallableRole as Role;
+            use crate::box_callable::model::PluginValueTypeV1 as Kind;
+            if !call.has_checked_signature() { return Err(fault("plugin/signature")); }
+            let row = &call.declaration;
+            let role = match row.role {
+                Role::Birth => 1,
+                Role::Method => 2,
+                Role::Fini => 3,
+                _ => return Err(fault("plugin/role")),
+            };
+            let result_kind = match row.result {
+                Kind::Unit => 0,
+                Kind::I64 => 1,
+                Kind::OwnedHandle => 2,
+            };
+            let declaration = json!({
+                "provider": row.provider, "box": row.box_name, "selector": row.selector,
+                "config": call.config.to_str().ok_or_else(|| fault("plugin/config-path"))?,
+                "library": row.library.to_str().ok_or_else(|| fault("plugin/library-path"))?,
+                "abi": row.abi_version, "type_id": row.type_id, "method_id": row.method_id,
+                "role": role, "parameters": [], "result": result_kind,
+            });
+            with_site(json!({ "kind": "plugin_invoke", "declaration": declaration, "role": role,
+                "receiver": call.receiver.map(|receiver| receiver.0), "arguments": [] }),
+                required_site(diagnostic_site, true)?)?
+        }
         InvokeOperation::ObjectEndIfOwned { object, value: ended, end } => {
             let steps = encode_end(end);
             with_site(json!({ "kind": "object_end_if_owned",

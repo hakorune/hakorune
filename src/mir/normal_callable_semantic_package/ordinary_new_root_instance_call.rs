@@ -4,7 +4,6 @@
 //! joins those facts with an already selected instance declaration and its
 //! result/signature products. It never resolves a name from MIR or C input.
 
-use crate::mir::normal_callable_semantic_package::direct_call_loan::lifecycle::nullable_exits_hold;
 use super::OrdinaryNewClaimLedgerV1;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
@@ -92,7 +91,6 @@ impl OrdinaryNewClaimLedgerV1 {
         &mut self,
         input: ResolvedFunctionLoweringInputV1<'_>,
         selected: &VerifiedSelectedCallableBatchMapV1,
-        batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         results: &VerifiedCallableResultContractCohortV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<(), String> {
@@ -184,31 +182,41 @@ impl OrdinaryNewClaimLedgerV1 {
             if binding.owner() != owner {
                 return Err(freeze("root-instance-call-binding-owner"));
             }
-            if input.function().assignment_targets().any(|(_, target)| {
-            matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
-        }) {
-            return Err(freeze("root-instance-call-reassignment"));
-        }
             // A moved Home keeps its original acquisition while its receiver
             // is the current binding.  Use the exit's checked Home rather than
             // interpreting the move initializer as a second allocation.
             let origin = homes.iter().find(|home| home.binding() == binding)
                 .and_then(|home| home.stable_origin())
                 .unwrap_or(binding);
-            let mut initializers = input
-                .function()
-                .expression_source()
-                .initializers()
-                .filter(|initializer| initializer.binding() == origin);
-            let initializer = initializers
-                .next()
-                .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;
-            if initializers.next().is_some() {
-                return Err(freeze("root-instance-call-initializer-duplicate"));
-            }
-            let initializer_site = initializer
-                .initializer_site()
-                .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?;
+            let initializer_site = if let Some(exact) = homes.iter().find_map(|home| match home {
+                crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { binding: home, site } if *home == binding => Some(site.site()),
+                _ => None,
+            }) {
+                if input.function().local_result_read(call.receiver_site(), binding) != Some(exact) {
+                    return Err(freeze("root-instance-call-reassignment"));
+                }
+                exact
+            } else {
+                if input.function().assignment_targets().any(|(_, target)| {
+                    matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
+                }) {
+                    return Err(freeze("root-instance-call-reassignment"));
+                }
+                let mut initializers = input
+                    .function()
+                    .expression_source()
+                    .initializers()
+                    .filter(|initializer| initializer.binding() == origin);
+                let initializer = initializers
+                    .next()
+                    .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;
+                if initializers.next().is_some() {
+                    return Err(freeze("root-instance-call-initializer-duplicate"));
+                }
+                initializer
+                    .initializer_site()
+                    .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?
+            };
             let owned_initializer = OwnedExprSiteV1::new(owner, initializer_site.clone());
             let claims = self.claims.borrow();
             let (receiver_class, receiver_object) = if let Some(claim) = claims.get(&owned_initializer) {
@@ -233,21 +241,18 @@ impl OrdinaryNewClaimLedgerV1 {
                     crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::original_lexical_target_at_v1(targets, &owned_initializer))
                     .transpose()?.flatten();
                 let static_source = if lexical.is_none() { self.selected_static_local_source_v1(&owned_initializer)? } else { None };
-                let (target, slot) = match (lexical, static_source.as_ref()) {
-                    (Some(source), None) => (source.target(), source.target_batch_slot()),
-                    (None, Some(source)) => (source.target(), source.target_batch_slot()),
+                let target = match (lexical, static_source.as_ref()) {
+                    (Some(source), None) => source.target(),
+                    (None, Some(source)) => source.target(),
                     _ => return Err(freeze("root-instance-call-new-missing")),
                 };
-                let kind = self.result_kind_catalog_v1().and_then(|catalog| catalog.kind(target));
-                let class = match &kind {
-                    Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Handle(class)
-                        | crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(class)) => class.clone(),
+                use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
+                let catalog = self.result_kind_catalog_v1();
+                let class = match catalog.and_then(|catalog| catalog.kind(target)) {
+                    Some(Kind::Handle(class)) => class,
+                    Some(Kind::Nullable(class)) if catalog.is_some_and(|catalog| catalog.direct_nullable(target)) => class,
                     _ => return Err(freeze("root-instance-call-result-kind-unavailable")),
                 };
-                if matches!(kind, Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(_)))
-                    && !nullable_exits_hold(batch, slot) {
-                    return Err(freeze("root-instance-call-result-kind-unavailable"));
-                }
                 let acquisition = flow.local_calls().iter().find(|call| call.site() == &owned_initializer
                     && call.owner() == owner && call.local_binding().is_some_and(|(_, binding)| binding == origin))
                     .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;

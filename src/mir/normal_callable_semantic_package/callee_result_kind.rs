@@ -86,10 +86,10 @@ impl<'a> StaticInputRequirementsV1<'a> {
 #[derive(Debug, Default)]
 struct ResultRowV1 {
     kind: Option<CalleeResultKindV1>,
-    // The SAME source projection, including a formal identity without a kind.
-    object: Option<OrdinaryNewResultClassV1>,
     source_i64: bool,
     normal_i64: bool,
+    direct_nullable: bool,
+    construction_owner: Option<crate::mir::resolved_semantics::FunctionOwnerIdV1>,
 }
 impl ResultRowV1 {
     fn corroborate(&mut self, key: &Key, evidence: Option<CalleeResultKindV1>) -> Result<(), String> {
@@ -167,8 +167,12 @@ impl CalleeResultKindCatalogV1 {
             None => self.source_kind(key),
         }
     }
-    pub(super) fn object(&self, key: &Key) -> Option<&OrdinaryNewResultClassV1> {
-        self.resolved.get()?.get(key)?.object.as_ref()
+    pub(super) fn direct_nullable(&self, key: &Key) -> bool {
+        self.resolved.get().and_then(|rows| rows.get(key)).is_some_and(|row| row.direct_nullable)
+    }
+    pub(super) fn direct_construction(&self, key: &Key, owner: crate::mir::resolved_semantics::FunctionOwnerIdV1) -> bool {
+        self.resolved.get().and_then(|rows| rows.get(key)).is_some_and(|row|
+            row.construction_owner == Some(owner))
     }
     pub(super) fn normal_i64(&self, key: &Key) -> bool {
         self.resolved.get().and_then(|rows| rows.get(key)).is_some_and(|row| row.normal_i64)
@@ -215,7 +219,6 @@ impl CalleeResultKindCatalogV1 {
         for (key, object) in facts.iter() {
             let row = rows.entry(key.clone()).or_default();
             row.corroborate(key, CalleeResultKindV1::from_object(object))?;
-            row.object = Some(object.clone());
         }
         for declaration in batch.declarations() {
             let Some(SelectedNormalCallableKeyV1::Cataloged(key)) = selected.key_for_batch_slot(declaration.batch_slot()) else { continue; };
@@ -236,6 +239,17 @@ impl CalleeResultKindCatalogV1 {
             }
             if super::direct_call_loan::lifecycle::map_result_owner(batch, declaration.owner()) {
                 row.corroborate(key, Some(CalleeResultKindV1::Map))?;
+            }
+            match row.kind.as_ref() {
+                Some(CalleeResultKindV1::Nullable(_)) => row.direct_nullable =
+                    selected.direct_result(key, batch).is_some_and(|exits| exits.nullable),
+                Some(CalleeResultKindV1::Handle(class)) => {
+                    if selected.direct_result(key, batch).and_then(|exits| exits.construction.as_ref()) == Some(class) {
+                        row.construction_owner = batch.unique_declaration_for_owner(declaration.owner())
+                            .ok().flatten().map(|row| row.owner());
+                    }
+                }
+                _ => {}
             }
             if row.source_i64 && row.kind.as_ref().is_some_and(|kind| *kind != CalleeResultKindV1::I64) {
                 return Err(format!("[freeze:contract][callee-result-kind/conflict]: callee={key:?} source I64 vs {:?}", row.kind));

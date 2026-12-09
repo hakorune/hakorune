@@ -35,6 +35,22 @@ impl BoxCallableRegistry {
             .map(|entry| entry.target)
     }
 
+    pub(super) fn insert_plugin_declaration(
+        &mut self,
+        key: BoxCallableKey,
+        target: BoxCallableTarget,
+        declaration: super::model::PluginCallableDeclarationV1,
+    ) {
+        self.entries.insert(
+            key,
+            BoxCallableEntry {
+                source: BoxCallableSource::PluginLoaderProvider,
+                target,
+                plugin_declaration: Some(declaration),
+            },
+        );
+    }
+
     pub fn get(&self, key: &BoxCallableKey) -> Option<&BoxCallableTarget> {
         self.entries.get(key).map(|entry| &entry.target)
     }

@@ -206,7 +206,7 @@ fn emit_instruction(
             if canonical_transport {
                 row.as_object_mut().unwrap().remove("dst_type");
                 if let Some(ty) = func.metadata.value_types.get(dst) {
-                    row["dst_type"] = super::canonical_transport::ty(ty)?;
+                    row["dst_type"] = super::canonical_transport::ty(ty, false)?;
                 }
             }
             Ok(row)

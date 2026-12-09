@@ -212,7 +212,7 @@ impl ExpressionFieldRootSourceV1 {
             (parent_source, RootOriginV1::Alias { path: path.clone(), root_box_source: candidate.box_source.clone(),
                 root_object: candidate.object, edges: edges.into_boxed_slice() })
         } else {
-            let mut rows = candidates.iter().filter(|row| row.destination == request.home);
+            let mut rows = super::candidates_for_home(candidates, request.home, request.home_acquisition.as_ref());
             match (rows.next(), rows.next()) {
                 (Some(row), None) => (&row.box_source, RootOriginV1::New(super::super::LocalNewRootSourceV1::from_candidate(row))),
                 (None, None) => {

@@ -460,12 +460,10 @@ fn lexical_handle_result_call_installs_owned_home_and_releases_at_exit() {
 
 #[test]
 fn lexical_handle_lane_leaves_unproven_calls_dynamic() {
-    for (case_name, source_text, description, dynamic_description) in [
+    for (case_name, source_text, description, expected_handle_calls) in [
         (
-            // `w` is rebound between its `new` claim and the call: the receiver's
-            // provenance is no longer a single claim-local `new`, so no Handle
-            // observation seals and the site stays on the dynamic member route.
-            "lexical_handle_lane_leaves_rebound_receiver_dynamic",
+            // The latest New supplies the live receiver Home after replacement.
+            "lexical_handle_lane_uses_rebound_receiver_home",
             r#"box Point { x: i64 y: i64 birth(x, y) { me.x = x me.y = y } }
         box Work {
             n: i64
@@ -481,7 +479,7 @@ fn lexical_handle_lane_leaves_unproven_calls_dynamic() {
             }
         }"#,
             "rebound receiver still issues",
-            "a rebound receiver must not seal a Handle observation",
+            1,
         ),
         (
             "lexical_handle_lane_leaves_nonconstruction_callee_dynamic",
@@ -494,7 +492,7 @@ fn lexical_handle_lane_leaves_unproven_calls_dynamic() {
             main() { local w = new Work(0) local h = w.size() return h }
         }"#,
             "non-construction callee still issues",
-            "a non-construction callee must not seal a Handle observation",
+            0,
         ),
     ] {
         println!("case: {case_name}");
@@ -510,8 +508,8 @@ fn lexical_handle_lane_leaves_unproven_calls_dynamic() {
                 == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Handle
                 })
                 .count(),
-            0,
-            "{dynamic_description}"
+            expected_handle_calls,
+            "{case_name}"
         );
         let _ = package.direct_call_loans.take();
     }
@@ -623,7 +621,7 @@ fn handle_result_local_call_admits_uniform_class_multi_exit_callee() {
 fn handle_result_lane_rejects_mixed_class_multi_exit_callee() {
     // `pick` returns `new Point` on one exit and `new Other` on another:
     // the class mint requires one agreed class across exits
-    // (`construction_result_callee` declines), so no result-class loan
+    // (the catalog declines the direct-construction proof), so no result-class loan
     // seals and the package fails closed.
     let package = issue(
         r#"box Point { x: i64 birth(x) { me.x = x } }

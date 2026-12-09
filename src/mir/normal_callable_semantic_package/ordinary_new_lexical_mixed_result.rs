@@ -94,7 +94,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 { return Err(freeze("mixed-call/signature-drift")); }
                 let row = LexicalInstanceCallDispositionRowV1 {
                     source: source.clone(), result: Some(InvokeCallResultKind::MixedHandle { formal_ordinal: loan.callee_ordinal() }),
-                    mixed_result: Some(Rc::new(proof)), scalar_result: None, unit_completion: None, borrowed_completion: None, object_packet: None,
+                    mixed_result: Some(Rc::new(proof)), scalar_result: None, unit_completion: None, map_receiver: None, borrowed_completion: None, object_packet: None,
                 };
                 ledger.check_ready_mixed_input_v1(&row)?;
                 ledger.corroborate_mixed_call_v1(&row)?;

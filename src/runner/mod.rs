@@ -159,8 +159,25 @@ impl NyashRunner {
         if let Some(path) = groups.parser.mir_json_file.as_ref() {
             // Phase 90-A: fs 系移行
             let ring0 = crate::runtime::ring0::get_global_ring0();
+            let read_start = std::time::Instant::now();
             match ring0.fs.read_to_string(std::path::Path::new(path)) {
                 Ok(text) => {
+                    if let Some(output) = groups.emit.emit_exe.as_deref() {
+                        let result = crate::runner::core_executor::emit_mir_json_seed(
+                            &text,
+                            output,
+                            groups.emit.emit_exe_nyrt.as_deref(),
+                            groups.emit.emit_exe_libs.as_deref(),
+                            read_start.elapsed(),
+                        );
+                        match result {
+                            Ok(()) => std::process::exit(0),
+                            Err(error) => {
+                                eprintln!("❌ MIR JSON EXE error: {error}");
+                                std::process::exit(1);
+                            }
+                        }
+                    }
                     match crate::runner::core_executor::execute_mir_json_text(self, &text, path) {
                         Ok(rc) => std::process::exit(rc),
                         Err(e) => {

@@ -53,7 +53,9 @@ pub(crate) use physical_abi::{
 pub(crate) use physical_program::ordinary_call_receiver;
 pub(crate) use physical_program::ordinary_callable_key;
 pub(crate) use physical_program::PublishedLifecyclePhysicalFunctionRoleV1;
-pub(crate) use physical_program_json::emit_lifecycle_physical_abi_json;
+pub(crate) use physical_program_json::{
+    emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
+};
 
 /// The only route decisions a backend may observe for the selected published
 /// call family (static method, builtin print, or free function).  An instance

@@ -8,15 +8,24 @@ use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 mod expression_root;
 pub(in crate::mir::normal_callable_semantic_package) use expression_root::ExpressionFieldRootSourceV1;
 
+pub(super) fn candidates_for_home<'a>(
+    candidates: &'a [OrdinaryNewCandidate],
+    home: BindingRefV1,
+    acquisition: Option<&'a OwnedExprSiteV1>,
+) -> impl Iterator<Item = &'a OrdinaryNewCandidate> {
+    candidates.iter().filter(move |candidate| {
+        candidate.destination == home && acquisition.is_none_or(|site| candidate.site == *site)
+    })
+}
+
 pub(super) fn initialized_integer_field(
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     candidates: &[OrdinaryNewCandidate],
     home: BindingRefV1,
+    acquisition: Option<&OwnedExprSiteV1>,
     field: &str,
 ) -> Result<Option<hakorune_mir_defs::CanonicalFieldRefV1>, OrdinaryNewCoSealIssueV1> {
-    let mut matching = candidates
-        .iter()
-        .filter(|candidate| candidate.destination == home);
+    let mut matching = candidates_for_home(candidates, home, acquisition);
     let Some(candidate) = matching.next() else {
         return Ok(None);
     };
@@ -165,7 +174,7 @@ pub(super) fn argument_integer_field(
     home: BindingRefV1,
     field: &str,
 ) -> Result<Option<hakorune_mir_defs::CanonicalFieldRefV1>, OrdinaryNewCoSealIssueV1> {
-    if let Some(field) = initialized_integer_field(constructors, candidates, home, field)? {
+    if let Some(field) = initialized_integer_field(constructors, candidates, home, None, field)? {
         return Ok(Some(field));
     }
     entry_receiver_field(constructors, receiver, site, home, field, |name| {
@@ -272,7 +281,8 @@ pub(super) fn local_read_field_declaration(
     candidates: &[OrdinaryNewCandidate],
     coverage: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
-    site: &OwnedExprSiteV1, home: BindingRefV1, alias_class: Option<&str>, field: &str,
+    site: &OwnedExprSiteV1, home: BindingRefV1, acquisition: Option<&OwnedExprSiteV1>,
+    alias_class: Option<&str>, field: &str,
 ) -> Result<Option<(hakorune_mir_defs::CanonicalFieldRefV1, Option<String>)>, OrdinaryNewCoSealIssueV1> {
     let declared = if let Some(class) = alias_class {
         let Ok(Some(box_source)) = coverage.row_for(class) else {
@@ -280,9 +290,7 @@ pub(super) fn local_read_field_declaration(
         };
         source_declared_field(constructors, box_source, site, field)?
     } else if let Some(candidate) = {
-        let mut matching = candidates
-            .iter()
-            .filter(|candidate| candidate.destination == home);
+        let mut matching = candidates_for_home(candidates, home, acquisition);
         match (matching.next(), matching.next()) {
             (Some(candidate), None) => Some(candidate),
             (None, _) => None,
@@ -325,6 +333,7 @@ pub(super) fn local_read_field(
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     site: &OwnedExprSiteV1,
     home: BindingRefV1,
+    acquisition: Option<&OwnedExprSiteV1>,
     alias_class: Option<&str>,
     field: &str,
 ) -> Result<
@@ -332,7 +341,7 @@ pub(super) fn local_read_field(
     OrdinaryNewCoSealIssueV1,
 > {
     let declared = local_read_field_declaration(constructors, candidates, coverage,
-        receiver, site, home, alias_class, field)?;
+        receiver, site, home, acquisition, alias_class, field)?;
     Ok(classify_declared_read_field_v1(coverage, declared))
 }
 

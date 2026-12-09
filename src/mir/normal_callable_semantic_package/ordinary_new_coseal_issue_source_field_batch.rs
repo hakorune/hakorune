@@ -82,8 +82,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         // Return classification borrows construction availability; an unavailable
         // constructor keeps its own earlier refusal, before any field-value query.
         if returning && request.owned_ready.is_none()
-            && candidates.iter().any(|candidate| candidate.destination == request.home
-                && candidate.construction.is_err())
+            && terminal_home::candidates_for_home(candidates, request.home, request.home_acquisition.as_ref())
+                .any(|candidate| candidate.construction.is_err())
         {
             return Ok(None);
         }
@@ -277,6 +277,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 receiver_proof,
                 &request.site,
                 request.home,
+                request.home_acquisition.as_ref(),
                 alias_class.as_deref(),
                 &request.field,
             )?
@@ -316,6 +317,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 receiver_proof,
                 &request.site,
                 request.home,
+                request.home_acquisition.as_ref(),
                 alias_class.as_deref(),
                 &request.field,
             )?
@@ -327,7 +329,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 // all-writer value proof can lend the Integer view of this read.
                 let numeric = if matches!(demand, LocalFieldReadDemandV1::SourceExpression { .. }) {
                     match terminal_home::local_read_field_declaration(constructors, candidates, coverage,
-                        receiver_proof, &request.site, request.home, alias_class.as_deref(), &request.field)? {
+                        receiver_proof, &request.site, request.home, request.home_acquisition.as_ref(), alias_class.as_deref(), &request.field)? {
                         Some((field, declared)) if crate::mir::normal_callable_semantic_package::TextFieldValueSourceV1::declaration_admits_v1(declared.as_deref()) => {
                             if crate::config::env::builder_debug_enabled() {
                                 eprintln!("[field-read] text candidate site={:?} field={} path={} received={} stored_get={stored_get} owned_ready={}",
@@ -489,7 +491,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                     request,
                     &source,
                     if terminal_home::initialized_integer_field(constructors, candidates,
-                        request.home, &request.field)? == Some(source.field()) {
+                        request.home, request.home_acquisition.as_ref(), &request.field)? == Some(source.field()) {
                         Some(terminal_home::ExpressionFieldRootSourceV1::issue(constructors,
                             candidates, coverage, receiver_proof, entry_home, received.as_ref(),
                             request, source.field()).map_err(|issue|
@@ -617,6 +619,7 @@ fn borrow_array_field_source(
         receiver_proof,
         &request.site,
         request.home,
+        request.home_acquisition.as_ref(),
         alias_class,
         &request.field,
     )?

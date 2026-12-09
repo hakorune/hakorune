@@ -102,6 +102,7 @@ fn build_plugin_box_handle(
             allow_compat_shim: plan.invoke_route.allow_compat_shim,
             instance_id,
             fini_method_id: plan.fini_id,
+            checked: false,
             finalized: std::sync::atomic::AtomicBool::new(false),
         }),
     }

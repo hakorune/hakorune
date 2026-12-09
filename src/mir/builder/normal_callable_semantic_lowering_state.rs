@@ -402,6 +402,20 @@ impl CallableSemanticLoweringState {
             })
     }
 
+    pub(super) fn rebind_evaluated_write_v1(
+        &mut self, site: &SourceNodeSiteV1, binding: BindingRefV1, rhs: ValueId, value: ValueId,
+        placement: Option<&(crate::mir::BasicBlockId, crate::mir::MirInstruction)>,
+    ) -> Result<(), String> {
+        if self.assignments.get(site) != Some(&binding) {
+            return Err(freeze("assignment-target-read-mismatch"));
+        }
+        let proof = materialized_values::MaterializedValuesV1::write_provenance(binding, rhs, value, placement)
+            .ok_or_else(|| freeze("local-materialization-mismatch"))?;
+        self.rebind(site, value)?;
+        self.values.attach_provenance(binding, Some(proof));
+        Ok(())
+    }
+
     pub(super) fn rebind(&mut self, site: &SourceNodeSiteV1, value: ValueId) -> Result<(), String> {
         let binding = self
             .assignments

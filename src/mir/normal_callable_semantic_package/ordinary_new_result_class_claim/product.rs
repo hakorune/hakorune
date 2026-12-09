@@ -101,10 +101,7 @@ impl VerifiedSourceCallableResultFactsV1 {
         &self,
         key: &CanonicalSameModuleCallableKeyV1,
     ) -> Option<&OrdinaryNewResultClassV1> {
-        match self.result_catalog.get() {
-            Some(catalog) => catalog.object(key),
-            None => self.rows.get(key)?.projection.as_ref(),
-        }
+        self.rows.get(key)?.projection.as_ref()
     }
     pub(crate) fn contains_key(&self, key: &CanonicalSameModuleCallableKeyV1) -> bool {
         self.get(key).is_some()

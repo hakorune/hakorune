@@ -268,7 +268,8 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                             // Every other operation has no user call target (Object End
                             // has no user hook: lifecycle programs are `NoHook` only).
                             // Listed in full: a new variant must be classified here.
-                            InvokeOperation::NewBox { .. }
+                            InvokeOperation::PluginInvoke(_)
+                            | InvokeOperation::NewBox { .. }
                             | InvokeOperation::IntrinsicArrayNew
                             | InvokeOperation::ScriptArgumentsNew { .. }
                             | InvokeOperation::Map(_)
@@ -672,6 +673,7 @@ fn validate_instruction_with_context(
                 | MirInstruction::Invoke {
                     operation: InvokeOperation::Map(_)
                         | InvokeOperation::String(_)
+                        | InvokeOperation::PluginInvoke(_)
                         | InvokeOperation::NewBox { .. }
                         | InvokeOperation::IntrinsicArrayNew
                         | InvokeOperation::FieldSet { .. }

@@ -130,6 +130,8 @@ static int hako_physical_dynamic_operand(yyjson_val* function, yyjson_val* opera
 static int hako_physical_result_operation(yyjson_val* op, int native) {
   const char* kind = yyjson_get_str(yyjson_obj_get(op, "kind"));
   if (!kind) return 0;
+  if (!native && !strcmp(kind, "plugin_invoke"))
+    return yyjson_get_uint(yyjson_obj_get(op, "role")) != HAKO_PLUGIN_RELEASE;
   if (hako_physical_string_result(kind)) return 1;
   if (!strcmp(kind, "dynamic_invoke") || !strcmp(kind, "dynamic_array_get") || !strcmp(kind, "dynamic_carrier_integer") ||
       !strcmp(kind, "dynamic_carrier_sub_i64") || !strcmp(kind, "dynamic_borrowed_integer") ||
@@ -221,6 +223,21 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
   const char* kind = operation ? yyjson_get_str(yyjson_obj_get(operation, "kind")) : NULL;
   uint32_t object_id, ordinal, value;
   if (!kind) return 0;
+  if (!strcmp(kind, "plugin_invoke")) {
+    static const char* const keys[] = {"kind", "role", "declaration", "receiver", "arguments", "site"};
+    uint32_t role;
+    yyjson_val* receiver = yyjson_obj_get(operation, "receiver");
+    yyjson_val* arguments = yyjson_obj_get(operation, "arguments");
+    return !native && hako_physical_exact_keys(operation, keys, 6) &&
+        hako_physical_u32(yyjson_obj_get(operation, "role"), &role) &&
+        role >= HAKO_PLUGIN_BIRTH && role <= HAKO_PLUGIN_RELEASE &&
+        hako_physical_u32(yyjson_obj_get(operation, "declaration"), NULL) &&
+        hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
+        yyjson_is_arr(arguments) && !yyjson_arr_size(arguments) &&
+        (role == HAKO_PLUGIN_BIRTH ? yyjson_is_null(receiver) :
+         hako_physical_u32(receiver, &value) &&
+         hako_physical_value_available_at(function, value, block, index));
+  }
   if (!strcmp(kind, "string_field_materialize"))
     return !native && hako_physical_exact_keys(operation, field_access_keys, 5) &&
         hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&

@@ -23,6 +23,7 @@ pub(super) enum ScanRequestV1 {
     BorrowedFormalWalk,
     /// A call on a receiver Home.
     ReceiverHomeCall,
+    ExternalHomeCall,
     /// A read of an object field of `me`.
     MeObjectFieldRead,
     /// A stored terminal.

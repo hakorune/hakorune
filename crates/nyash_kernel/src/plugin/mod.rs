@@ -3,6 +3,7 @@
 // the modules that own them.
 
 mod alias_export;
+mod checked;
 pub mod array;
 mod array_compat;
 mod array_direct_i64_buffer;

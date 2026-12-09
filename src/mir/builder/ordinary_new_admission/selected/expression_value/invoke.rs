@@ -164,7 +164,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_checked_sc
     }
 }
 
-pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_scalar_operation_with_pending_v1(
+pub(in crate::mir::builder) fn emit_scalar_operation_with_pending_v1(
     builder: &mut MirBuilder,
     writer: &mut RawRootGraphWriterV1,
     operation: InvokeOperation,
@@ -244,6 +244,10 @@ fn emit_scalar_operation_at_value_v1(
     let result = operation
         .normal_result_kind()
         .ok_or_else(|| freeze("expression/string-result"))?;
+    let plugin_type = match &operation {
+        InvokeOperation::PluginInvoke(call) => Some(call.declaration.box_name.clone()),
+        _ => None,
+    };
     let invoke = writer.emit_current(
         builder,
         MirInstruction::Invoke {
@@ -266,6 +270,8 @@ fn emit_scalar_operation_at_value_v1(
         crate::mir::instruction::InvokeNormalResultKind::I64 => MirType::Integer,
         crate::mir::instruction::InvokeNormalResultKind::Bool => MirType::Bool,
         crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier => MirType::DynamicCarrier,
+        crate::mir::instruction::InvokeNormalResultKind::Handle if plugin_type.is_some() =>
+            MirType::Box(plugin_type.expect("external birth has a box name")),
         _ => return Err(freeze("expression/string-result")),
     };
     builder

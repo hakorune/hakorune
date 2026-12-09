@@ -566,7 +566,10 @@ fn lexical_i64_call_rejects_unproven_call_result_argument() {
 }
 
 #[test]
-fn lexical_i64_call_rejects_rebound_receiver() {
+fn lexical_i64_call_proves_receiver_from_latest_new() {
+    use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+    use crate::mir::resolved_semantics::SourcePathSegmentV1;
+
     let package = issue(
         "box Pool {
             birth() { }
@@ -581,13 +584,50 @@ fn lexical_i64_call_rejects_rebound_receiver() {
         } }",
     )
     .expect("rebound-receiver package");
-    assert!(
-        local_calls(&package)
-            .iter()
-            .all(|call| call.result() != LocalCallResultClassV1::I64),
-        "a rebound receiver has no sole-initializer claim"
+    let (owner, site) = call_site_of(&package, "allocate");
+    let ledger = &package.ordinary_new_claim_ledger;
+    let row = ledger
+        .take_lexical_instance_call(owner, &site)
+        .expect("take armed row")
+        .expect("rebound receiver disposition");
+    assert_eq!(row.result(), Some(InvokeCallResultKind::I64));
+    assert_eq!(row.target().owner(), "Pool");
+
+    let call = local_calls(&package)
+        .into_iter()
+        .find(|call| call.site().site() == &site && call.owner() == owner)
+        .expect("rebound receiver observation");
+    assert_eq!(call.result(), LocalCallResultClassV1::I64);
+    let receiver = row.receiver_binding().expect("lexical receiver binding");
+    let acquisition = call
+        .prior_homes()
+        .iter()
+        .find_map(|home| match home {
+            LiveHomeV1::Acquired { binding, site } if *binding == receiver => Some(site),
+            _ => None,
+        })
+        .expect("the call must use a receiver acquired by replacement");
+    assert_eq!(
+        acquisition.site().node().segments(),
+        &[SourcePathSegmentV1::Body(1), SourcePathSegmentV1::Value]
     );
-    assert!(!new_claim_prefix_covered(&package));
+    let claims = ledger.pending_claims_for_test();
+    assert_eq!(claims[acquisition].core().class(), row.target().owner());
+    let subsequent = claims
+        .values()
+        .find(|claim| {
+            claim.core().site().owner() == owner
+                && matches!(
+                    claim.core().site().site().node().segments(),
+                    [SourcePathSegmentV1::Body(3), SourcePathSegmentV1::Initializer(0)]
+                )
+        })
+        .expect("the New after the accepted call");
+    assert!(
+        subsequent.home_prefix().is_ok(),
+        "{:?}",
+        subsequent.home_prefix()
+    );
 }
 
 #[test]

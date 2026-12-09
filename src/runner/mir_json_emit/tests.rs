@@ -189,7 +189,7 @@ fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(2)),
     });
-    assert!(super::canonical_transport::validate_source(&function).is_err());
+    assert!(super::canonical_transport::validate_source(&function, false).is_err());
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(&null));
     let mut module = crate::mir::MirModule::new("null_compat".into());
     module.add_function(function);

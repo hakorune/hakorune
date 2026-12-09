@@ -606,6 +606,7 @@ static int hako_physical_frame_mode(yyjson_val* function, uint32_t frame, const 
 #include "hako_llvmc_ffi_published_lifecycle_call_transport.inc"
 
 #include "hako_llvmc_ffi_published_lifecycle_map_operations.inc"
+#include "hako_llvmc_ffi_physical_plugin.inc"
 #include "hako_llvmc_ffi_published_lifecycle_instruction_schema.inc"
 
 static int hako_physical_storage_profile(yyjson_val* value) {
@@ -716,16 +717,18 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
 static int hako_llvmc_validate_published_lifecycle_physical_v2_doc(yyjson_val* root, char** err_out) {
   static const char* const object_keys[] = {"schema", "functions", "fault_abi_version", "storage_profile", "layouts", "process_result_site"};
   static const char* const dispatch_keys[] = {"schema", "functions", "fault_abi_version", "storage_profile", "layouts", "process_result_site", "dynamic_dispatch"};
+  static const char* const plugin_keys[] = {"schema", "functions", "fault_abi_version", "storage_profile", "layouts", "process_result_site", "plugin_declarations"};
   static const char* const native_keys[] = {"schema", "functions", "fault_abi_version", "runtime_requirements", "process_result_site"};
   static const char* const requirement_keys[] = {"kind", "abi_version"};
   yyjson_val *functions, *layouts, *requirements = yyjson_obj_get(root, "runtime_requirements");
   yyjson_val* return_contracts = yyjson_obj_get(root, "return_contracts");
   int native = requirements != NULL;
   int dispatch = yyjson_obj_get(root, "dynamic_dispatch") != NULL;
+  yyjson_val* plugin = yyjson_obj_get(root, "plugin_declarations");
   uint64_t process_result_site;
-  if ((native && dispatch) || !hako_physical_exact_keys_with(root,
-      native ? native_keys : dispatch ? dispatch_keys : object_keys,
-      native ? 5 : dispatch ? 7 : 6, return_contracts ? "return_contracts" : NULL) ||
+  if ((native && dispatch) || (plugin && (native || dispatch)) || !hako_physical_exact_keys_with(root,
+      native ? native_keys : dispatch ? dispatch_keys : plugin ? plugin_keys : object_keys,
+      native ? 5 : (dispatch || plugin) ? 7 : 6, return_contracts ? "return_contracts" : NULL) ||
       !hako_physical_string(yyjson_obj_get(root, "schema"), HAKO_PHYSICAL_SCHEMA))
     return hako_physical_fail(err_out, "schema");
   if (native && (!hako_physical_exact_keys(requirements, requirement_keys, 2) ||
@@ -767,6 +770,8 @@ static int hako_llvmc_validate_published_lifecycle_physical_v2_doc(yyjson_val* r
   if (!hako_physical_u64(yyjson_obj_get(root, "process_result_site"), &process_result_site) ||
       !hako_physical_checked_sites_unique(functions, process_result_site))
     return hako_physical_fail(err_out, "diagnostic-sites");
+  if (!hako_physical_plugin_declarations(plugin, functions))
+    return hako_physical_fail(err_out, "plugin-declarations");
   if (!hako_physical_validate_return_contracts(functions, return_contracts))
     return hako_physical_fail(err_out, "return-contracts");
   return 0;

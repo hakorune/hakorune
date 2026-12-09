@@ -258,7 +258,7 @@ fn build_local_statement_from_values_with_types_and_preclaims_with_receipt(
     Ok(last_value.unwrap_or_else(|| builder.next_value_id()))
 }
 
-fn emit_local_materialization(
+pub(in crate::mir::builder) fn emit_local_materialization(
     builder: &mut MirBuilder,
     instruction: crate::mir::MirInstruction,
 ) -> Result<(crate::mir::BasicBlockId, crate::mir::MirInstruction), String> {

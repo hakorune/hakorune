@@ -1,5 +1,4 @@
 //! Existing lexical receiver class provenance; no call issuance or consumption.
-use crate::mir::normal_callable_semantic_package::direct_call_loan::lifecycle::nullable_exits_hold;
 use super::*;
 
 /// Provenance chains through caller edges could loop on mutually
@@ -43,11 +42,12 @@ impl<'a> LexicalReceiverClassSourceV1<'a> {
     }
 
     fn callable_result_class(&self, batch: &VerifiedResolvedCallableSemanticBatchV1,
-        slot: u32, key: &CanonicalSameModuleCallableKeyV1) -> Option<&str> {
+        selected: &VerifiedSelectedCallableBatchMapV1,
+        key: &CanonicalSameModuleCallableKeyV1) -> Option<&str> {
         match self.callable_result_classes.get(key) {
             Some(super::super::result_class_claim::OrdinaryNewResultClassV1::Object(class)) => Some(class),
             Some(super::super::result_class_claim::OrdinaryNewResultClassV1::NullableObject(class))
-                if nullable_exits_hold(batch, slot) => Some(class),
+                if selected.direct_result(key, batch).is_some_and(|exits| exits.nullable) => Some(class),
             _ => None,
         }
     }
@@ -361,6 +361,14 @@ impl LexicalReceiverClassSourceV1<'_> {
                             return Ok(Some((source.declared_type().into(), Some(Box::new(BorrowedReceiverSourceV1::DeclaredRead(source))))));
                         }
                     }
+                    if need.rebound {
+                        let acquired = input.function().local_result_read(&need.receiver_site, need.receiver_binding)
+                            .filter(|origin| input.function().local_value_writes(input.body_shape()).any(|write| {
+                                write.binding == need.receiver_binding && write.value == *origin
+                            }))
+                            .and_then(|origin| self.new_classes.get(&OwnedExprSiteV1::new(need.owner, origin.clone())));
+                        return Ok(acquired.map(|class| (class.clone(), None)));
+                    }
                     let mut initializers = input
                         .function()
                         .expression_source()
@@ -569,7 +577,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                     if call.receiver() != crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::QualifiedUnbound {
                         return Ok(None);
                     }
-                    let Some((key, slot)) = unique_static_target_v1(
+                    let Some((key, _)) = unique_static_target_v1(
                         selected,
                         identity.source_name(),
                         method.as_ref(),
@@ -577,7 +585,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                     ) else {
                         return Ok(None);
                     };
-                    return Ok(self.callable_result_class(batch, slot, &key).map(|class| class.into()));
+                    return Ok(self.callable_result_class(batch, selected, &key).map(|class| class.into()));
                 };
                 if receiver_binding.owner() != owner {
                     return Ok(None);
@@ -594,7 +602,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 else {
                     return Ok(None);
                 };
-                let Some((key, slot)) = unique_instance_target(
+                let Some((key, _)) = unique_instance_target(
                     selected,
                     receiver_class.as_ref(),
                     method.as_ref(),
@@ -602,7 +610,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 ) else {
                     return Ok(None);
                 };
-                Ok(self.callable_result_class(batch, slot, &key).map(|class| class.into()))
+                Ok(self.callable_result_class(batch, selected, &key).map(|class| class.into()))
             }
             _ => Ok(None),
         }

@@ -37,6 +37,7 @@ pub struct PluginLoaderV2 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginCallableExport {
+    Declared(crate::box_callable::model::PluginCallableDeclarationV1),
     Method {
         lib_name: String,
         box_type: String,

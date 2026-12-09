@@ -1,12 +1,12 @@
 //! Exact selected-key to private semantic-batch-slot co-seal.
 
-use std::collections::BTreeSet;
+use std::{cell::OnceCell, collections::BTreeSet};
 
 use crate::mir::builder::{
     SelectedCallableConsumptionRoleV1, SelectedNormalCallableKeyV1,
     VerifiedSourceBackedSameModuleCallableCatalogV1,
 };
-use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
+use crate::mir::callable_semantic_batch::{VerifiedResolvedCallableSemanticBatchV1, VerifiedResolvedCallableSemanticDeclarationRefV1};
 use crate::parser::CallableDeclarationIdentityV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +22,39 @@ struct SelectedCallableBatchMapRowV1 {
     batch_slot: u32,
     identity: CallableDeclarationIdentityV1,
     role: SelectedCallableConsumptionRoleV1,
+    direct_result: OnceCell<DirectResultExitsV1>,
+}
+
+/// Shape of the original value exits, independent of class and ownership.
+#[derive(Debug, Default)]
+pub(super) struct DirectResultExitsV1 {
+    pub(super) nullable: bool,
+    pub(super) construction: Option<Box<str>>,
+}
+
+impl DirectResultExitsV1 {
+    fn issue(batch: &VerifiedResolvedCallableSemanticBatchV1, slot: u32) -> Self {
+        let Some(declaration) = batch.declarations().find(|row| row.batch_slot() == slot) else {
+            return Self::default();
+        };
+        batch.with_lowering_input(slot, |input| {
+            use crate::mir::resolved_semantics::ResolvedLiteralSourceV1;
+            let Some(sites) = input.body_shape().and_then(|shape|
+                super::ordinary_new_coseal::verified_value_return_sites(input, shape)) else {
+                return Self::default();
+            };
+            let Some(first) = sites.first() else { return Self::default(); };
+            let source = input.function().expression_source();
+            Self {
+                nullable: sites.iter().all(|site| {
+                    matches!(source.literal(site), Some(ResolvedLiteralSourceV1::Null))
+                        || source.construction(site).is_some()
+                }),
+                construction: declaration.construction_class(first).filter(|class|
+                    sites.iter().all(|site| declaration.construction_class(site).as_ref() == Some(class))),
+            }
+        }).unwrap_or_default()
+    }
 }
 
 #[derive(Debug)]
@@ -52,6 +85,16 @@ impl VerifiedSelectedCallableBatchMapV1 {
     ) -> Option<SelectedCallableBatchMapRowRefV1<'_>> {
         let index = self.rows.binary_search_by(|row| row.key.cmp(key)).ok()?;
         Some(SelectedCallableBatchMapRowRefV1 { row: &self.rows[index] })
+    }
+
+    pub(super) fn direct_result(
+        &self, key: &hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
+    ) -> Option<&DirectResultExitsV1> {
+        let row = self.row_for_key(&SelectedNormalCallableKeyV1::Cataloged(key.clone()))?.row;
+        Some(row.direct_result.get_or_init(|| {
+            DirectResultExitsV1::issue(batch, row.batch_slot)
+        }))
     }
 
     pub(super) fn is_main_child_key(&self, key: &SelectedNormalCallableKeyV1) -> bool {
@@ -146,9 +189,8 @@ impl SelectedCallableBatchMapRowRefV1<'_> {
 
 pub(super) fn issue_selected_callable_batch_map_v1(
     catalog: &VerifiedSourceBackedSameModuleCallableCatalogV1,
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    declarations: &[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>],
 ) -> Result<VerifiedSelectedCallableBatchMapV1, SelectedCallableBatchMapIssueV1> {
-    let declarations = batch.declarations().collect::<Vec<_>>();
     let mut used_slots = BTreeSet::new();
     let mut rows = Vec::new();
     for (key, identity, role) in catalog.selected_identities() {
@@ -171,6 +213,7 @@ pub(super) fn issue_selected_callable_batch_map_v1(
             batch_slot,
             identity: identity.clone(),
             role,
+            direct_result: OnceCell::new(),
         });
     }
     rows.sort_by(|left, right| left.key.cmp(&right.key));

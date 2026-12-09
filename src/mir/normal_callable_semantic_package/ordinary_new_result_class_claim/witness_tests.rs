@@ -193,7 +193,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_claims_fixtu
         })
         .unwrap();
     let selected =
-        selected_mapping::issue_selected_callable_batch_map_v1(&catalog, &batch).unwrap();
+        selected_mapping::issue_selected_callable_batch_map_v1(&catalog, &batch.declarations().collect::<Vec<_>>()).unwrap();
     let writers = super::super::OrdinaryNewFieldWriteClaimDraftV1::capture_sources(
         &batch, &selected, &captured,
     )

@@ -144,13 +144,14 @@ fn build_root_contents(
 ) -> Result<serde_json::Value, String> {
     let use_v1_schema = profile.is_canonical_v1();
     let canonical_transport = use_v1_schema && super::canonical_transport::selected(module);
+    let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut funs = Vec::new();
     let mut export_functions = Vec::new();
     for (name, f) in ordered_harness_functions(module) {
         let control_edge_args = VerifiedExactNoneControlEdgeArgsV1::verify(f);
         if canonical_transport {
-            super::canonical_transport::validate_source(f)?;
+            super::canonical_transport::validate_source(f, string_seed)?;
         }
         crate::mir::type_contracts::parameter_entry::validate_parameter_entry_contracts(f)?;
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
@@ -210,10 +211,10 @@ fn build_root_contents(
         // Phase 131-11-F: Build metadata JSON from MIR metadata (SSOT)
         let mut metadata_json = build_function_metadata_json(f)?;
         if canonical_transport {
-            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f)?;
+            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, string_seed)?;
             for (id, ty) in &f.metadata.value_types {
                 metadata_json["value_types"][id.as_u32().to_string()] =
-                    super::canonical_transport::ty(ty)?;
+                    super::canonical_transport::ty(ty, string_seed)?;
             }
         }
         if !canonical_transport {
@@ -315,7 +316,7 @@ fn build_root_contents(
     if canonical_transport {
         root_metadata.push((
             "canonical_transport_v1",
-            super::canonical_transport::module(module),
+            super::canonical_transport::module(module, string_seed),
         ));
     }
     let export_summary =

@@ -42,6 +42,36 @@ pub(crate) fn execute_mir_json_text(
     Ok(execute_loaded_mir_module(runner, &module))
 }
 
+/// Seed ingress for the existing MIR JSON file plus EXE output selection.
+pub(crate) fn emit_mir_json_seed(
+    text: &str,
+    output: &str,
+    nyrt: Option<&str>,
+    libs: Option<&str>,
+    file_time: std::time::Duration,
+) -> Result<(), String> {
+    let start = std::time::Instant::now();
+    let document = super::json_v1_bridge::parse_wire_json(text)?;
+    let json_time = start.elapsed();
+    let start = std::time::Instant::now();
+    let root = super::json_v1_bridge::decode_string_seed(&document)?;
+    let verification_time = start.elapsed();
+    drop(document);
+    let (physical_time, link_time) =
+        crate::host_providers::llvm_codegen::emit_portable_string_exe(&root, output, nyrt, libs)?;
+    if crate::config::env::cli_verbose_enabled() {
+        eprintln!(
+            "MIR seed timing ms: read={:.3} parse={:.3} verify={:.3} physical_codegen={:.3} link={:.3}",
+            file_time.as_secs_f64() * 1000.0,
+            json_time.as_secs_f64() * 1000.0,
+            verification_time.as_secs_f64() * 1000.0,
+            physical_time.as_secs_f64() * 1000.0,
+            link_time.as_secs_f64() * 1000.0,
+        );
+    }
+    Ok(())
+}
+
 // Terminal in-proc execution owner after JSON/compat lowering is already done.
 pub(crate) fn execute_loaded_mir_module(
     runner: &NyashRunner,

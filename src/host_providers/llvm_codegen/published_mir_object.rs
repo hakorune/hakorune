@@ -4,6 +4,7 @@
 //! Published targets/sites remain typed rows; failures never retry a legacy route.
 
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 #[cfg(test)]
 use crate::mir::emit_lifecycle_physical_abi_json;
@@ -68,11 +69,50 @@ fn select_lifecycle_session(
     if !view.has_lifecycle_instructions() {
         return Ok(None);
     }
+    required_lifecycle_session(nyrt_dir).map(Some)
+}
+
+fn required_lifecycle_session(nyrt_dir: Option<&str>) -> Result<LifecycleRuntimeSessionV1, String> {
     let directory = nyrt_dir.ok_or(
         "published lifecycle ingress requires an explicit runtime directory (--emit-exe-nyrt)",
     )?;
     LifecycleRuntimeSessionV1::select(PathBuf::from(directory).join("libnyash_lifecycle_kernel.a"))
-        .map(Some)
+}
+
+fn compile_portable_string_object(
+    root: &crate::mir::MirFunction,
+    output: &Path,
+    session: &LifecycleRuntimeSessionV1,
+) -> Result<(), String> {
+    let physical = crate::mir::issue_portable_string_input(root)?;
+    let input = LifecycleInvocationInputV1::bind_portable_string(physical, session)?;
+    let opts = boundary_default_object_opts(None, None, None, None);
+    capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)
+}
+
+pub(crate) fn emit_portable_string_exe(
+    verified_root: &crate::mir::MirFunction,
+    exe_out: &str,
+    nyrt_dir: Option<&str>,
+    extra_libs: Option<&str>,
+) -> Result<(Duration, Duration), String> {
+    let object_path = format!("{exe_out}.published-static-method.o");
+    let result = (|| {
+        let physical_start = Instant::now();
+        let session = required_lifecycle_session(nyrt_dir)?;
+        compile_portable_string_object(verified_root, Path::new(&object_path), &session)?;
+        let physical_time = physical_start.elapsed();
+        let link_start = Instant::now();
+        super::link_object_capi_v2(
+            Path::new(&object_path),
+            Path::new(exe_out),
+            session.runtime_archive(),
+            extra_libs,
+        )?;
+        Ok((physical_time, link_start.elapsed()))
+    })();
+    let _ = std::fs::remove_file(&object_path);
+    result
 }
 
 fn compile_published_view_object<'session>(
@@ -87,20 +127,29 @@ fn compile_published_view_object<'session>(
                 "ny-llvmc-obj",
             )?;
         }
-        if lifecycle_session.is_none() {
-            return Err(
-                "published lifecycle object ingress requires an explicit runtime session"
-                    .to_owned(),
-            );
+        let session = lifecycle_session
+            .ok_or("published lifecycle object ingress requires an explicit runtime session")?;
+        // The portable root has no layout obligations. Other source cohorts
+        // still use the finalized physical ABI input and its source checks.
+        if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
+            if let Some(root) = crate::mir::portable_string::root(view.module()) {
+                if !view
+                    .retained_root()
+                    .is_some_and(|retained| std::ptr::eq(retained, root))
+                {
+                    return Err(
+                        "[freeze:contract][published-lifecycle/portable-string-root-drift]".into(),
+                    );
+                }
+                compile_portable_string_object(root, Path::new(obj_out), session)?;
+                return Ok(Some(session.runtime_archive()));
+            }
         }
         let input = view.issue_lifecycle_physical_abi_input()?;
         crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
             view, &input,
         )?;
-        let input = LifecycleInvocationInputV1::bind(
-            input,
-            lifecycle_session.expect("checked lifecycle session"),
-        )?;
+        let input = LifecycleInvocationInputV1::bind(input, session)?;
         let opts = boundary_default_object_opts(None, None, None, None);
         capi_transport::compile_published_lifecycle_physical_v4(&input, Path::new(obj_out), &opts)?;
         return Ok(Some(input.runtime_archive()));

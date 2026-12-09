@@ -208,9 +208,25 @@ impl<'source> PrefixLocalFlow<'source> {
         construction_source: Option<
             std::rc::Rc<crate::mir::normal_callable_semantic_package::ConstructionSourceStructureV1>,
         >,
+        exact: bool,
     ) {
-        homes.install(LiveHomeV1::Stable(binding));
+        if exact {
+            homes.release(binding);
+            homes.install(LiveHomeV1::Acquired { binding, site: acquisition.clone() });
+        } else {
+            homes.install(LiveHomeV1::Stable(binding));
+        }
         self.install_selected_normal_home(binding, acquisition, construction_source);
+    }
+
+    /// A selected external birth is a Home without a user-object layout.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn acquire_external_home(
+        &mut self,
+        homes: &mut HomesV1,
+        binding: BindingRefV1,
+    ) {
+        self.install_bound_value(binding);
+        homes.install(LiveHomeV1::Stable(binding));
     }
 
     /// S3b-R2a: a received call result is owned by the caller from the call site.

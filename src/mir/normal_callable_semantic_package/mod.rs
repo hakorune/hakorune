@@ -79,6 +79,7 @@ pub(in crate::mir) use qualified_static_call_claim::incoming_source::StaticIncom
 mod result_contract;
 pub(crate) use result_contract::VerifiedCallableResultContractCohortV1;
 mod selected_mapping;
+pub(in crate::mir) use selected_mapping::SelectedCallableBatchMapIssueV1;
 
 /// Physical source selection belongs to the requested artifact, not to a
 /// parsed App Main found in a reusable package.

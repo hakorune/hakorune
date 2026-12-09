@@ -4,7 +4,7 @@
 //! This retains their exact relation; it does not issue Home availability or
 //! claim that Fault cleanup is implemented.
 
-use super::birth_abi_handoff::BirthAbiHandoffV1;
+use super::{birth_abi_handoff::BirthAbiHandoffV1, object_end};
 use super::OrdinaryNewClaimLedgerV1;
 use super::{CallerNewHomePrefixV1, HomePrefixUnavailableV1, ResultNewHomePrefixV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
@@ -141,6 +141,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
     binding: BindingRefV1,
     declaration: SourceBindingSiteV1,
     home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
+    replacement_placement: Option<(BasicBlockId, MirInstruction)>,
     argument_rows: Result<
         Box<[super::OrdinaryNewTrivialArgumentV1]>,
         crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
@@ -377,6 +378,7 @@ impl NewLocalCommitV1 {
             binding,
             declaration,
             home_prefix,
+            replacement_placement: None,
             argument_rows,
             children,
             emission: NewEmissionProgress::Unprepared,
@@ -484,6 +486,13 @@ pub(super) fn installed_source_home<'a>(
             }
             Ok(row)
         }
+        LiveHomeV1::Acquired { binding, site } => {
+            let row = rows.get(site).ok_or(HomeLookupError::Missing)?;
+            if !matches!(row, LocalCommitV1::Ordinary(_)) || row.binding() != Some(*binding) || row.local().is_none() {
+                return Err(HomeLookupError::Missing);
+            }
+            Ok(row)
+        }
         LiveHomeV1::Moved { origin, .. } => {
             let row = installed_home(rows, *origin)?;
             if !matches!(row, LocalCommitV1::Ordinary(_) | LocalCommitV1::Shared(_)) {
@@ -520,7 +529,7 @@ impl NewLocalCommitV1 {
             "teardown requires a supported profile and sealed field residences"
         );
         let children = self.children.as_deref().unwrap_or(&[]);
-        super::object_end::operations_v1(self.object, false, children, base)
+        object_end::operations_v1(self.object, false, children, base)
             .map(|(field, operation)| {
                 (
                     match field {
@@ -635,7 +644,8 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         if self.claims.borrow().values().any(|claim| {
-            claim.destination.owner() == owner
+            super::coseal_helpers::is_direct_local_initializer(claim.core().site().site().node().segments())
+                && claim.destination.owner() == owner
                 && matches!(&claim.declaration,
                 SourceBindingSiteV1::Local { statement: expected, .. }
                     if expected.node() == statement)
@@ -646,7 +656,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut commits = Vec::new();
         for (site, row) in rows
             .iter()
-            .filter(|(_, row)| row.at_statement(owner, statement))
+            .filter(|(site, row)| row.at_statement(owner, statement)
+                && (row.ordinary().is_none()
+                    || super::coseal_helpers::is_direct_local_initializer(site.site().node().segments())))
         {
             let Some(SourceBindingSiteV1::Local { ordinal, .. }) = row.declaration() else {
                 unreachable!("at_statement requires Local");

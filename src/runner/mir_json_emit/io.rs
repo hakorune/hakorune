@@ -138,7 +138,20 @@ fn refreshed_export_module(
 }
 
 pub(super) fn serialize_mir_json_root(root: &serde_json::Value) -> Result<String, String> {
+    if is_string_seed(root) {
+        return seed_json(root);
+    }
     serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))
+}
+
+fn is_string_seed(root: &serde_json::Value) -> bool {
+    root["canonical_transport_v1"]["version"] == 2
+}
+
+fn seed_json(root: &serde_json::Value) -> Result<String, String> {
+    let mut json = serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))?;
+    json.push('\n');
+    Ok(json)
 }
 
 pub(super) fn write_mir_json_root(
@@ -147,6 +160,17 @@ pub(super) fn write_mir_json_root(
 ) -> Result<(), String> {
     let file = std::fs::File::create(path).map_err(|e| format!("write mir json: {}", e))?;
     let mut writer = std::io::BufWriter::new(file);
+    if is_string_seed(root) {
+        let json = seed_json(root)?;
+        let bytes = json.as_bytes();
+        writer.write_all(bytes).and_then(|()| writer.flush())
+            .map_err(|e| format!("write mir json: {}", e))?;
+        if crate::config::env::cli_verbose_enabled() {
+            use sha2::{Digest, Sha256};
+            eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(bytes));
+        }
+        return Ok(());
+    }
     serde_json::to_writer_pretty(&mut writer, &root)
         .map_err(|e| format!("write mir json: {}", e))?;
     writer

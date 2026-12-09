@@ -85,6 +85,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                 exits: Default::default(),
                 maps: Vec::new(),
                 local_calls: Vec::new(),
+                plugin_calls: Default::default(),
                 expression_plans: installed,
             };
             let expected = root.lifecycle_prefixes(&[]).unwrap();
@@ -257,6 +258,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
             exits: Default::default(),
             maps: Vec::new(),
             local_calls: Vec::new(),
+            plugin_calls: Default::default(),
             expression_plans: installed,
         };
         let prefixes = root.lifecycle_prefixes(&[]).unwrap();
@@ -361,6 +363,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                     exits: Default::default(),
                     maps: Vec::new(),
                     local_calls: Vec::new(),
+                    plugin_calls: Default::default(),
                     expression_plans: installed,
                 };
                 let prefixes = root.lifecycle_prefixes(&[]).unwrap();

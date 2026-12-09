@@ -120,6 +120,11 @@ static int lv4_canonical_receiver(hako_lv4_function_index* fn, const hako_lv4_va
       (lv4_is_ordinary(fn->function) || lv4_is(fn->function, "role", "birth_unit"));
 }
 static int lv4_operation_result(yyjson_val* op) {
+  if (lv4_is(op, "kind", "plugin_invoke")) {
+    uint32_t role = lv4_u(op, "role");
+    return role == HAKO_PLUGIN_BIRTH ? LV4_PLUGIN_HANDLE :
+        role == HAKO_PLUGIN_METHOD ? LV4_I64 : LV4_BAD;
+  }
   if (lv4_is(op, "kind", "shared_new") || lv4_is(op, "kind", "shared_clone")) return LV4_SHARED_HANDLE;
   if (lv4_is(op, "kind", "shared_borrow")) return LV4_SHARED_BORROW;
   if (lv4_is(op, "kind", "field_get")) return LV4_I64;

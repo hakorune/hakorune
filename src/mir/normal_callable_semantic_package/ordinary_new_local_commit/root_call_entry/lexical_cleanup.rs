@@ -1,7 +1,7 @@
 //! Original lexical body fallthrough consumes the shared cleanup order.
 use super::*;
 use crate::mir::builder::EmittedSourceCleanupV2;
-use crate::mir::resolved_semantics::SourceNodeSiteV1;
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1};
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings;
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -67,6 +67,64 @@ impl OrdinaryNewClaimLedgerV1 {
         SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)
     }
 
+    pub(crate) fn complete_binding_replacement_v1(
+        &self, site: &OwnedExprSiteV1, binding: BindingRefV1, initializer: ValueId,
+        local: ValueId, placement: Option<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        let mut rows = self.local_commits.borrow_mut();
+        let Some(row) = rows.get_mut(site) else {
+            return self.external_write_result_v1(site, binding, initializer)
+                .then_some(()).ok_or_else(|| freeze("replacement-commit-missing"));
+        };
+        let Some(placement) = placement else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        let MirInstruction::Copy { dst, src } = placement.1 else {
+            return Err(freeze("replacement-commit-placement"));
+        };
+        if src != initializer || dst != local {
+            return Err(freeze("replacement-commit-placement"));
+        }
+        if row.ordinary().and_then(|row| row.home_prefix.as_ref().ok())
+            .and_then(CallerNewHomePrefixV1::replacement).is_none()
+            || row.binding() != Some(binding) || row.local().is_some()
+            || row.initializer() != Some(initializer) || initializer == local
+        {
+            return Err(freeze("local-initializer-mismatch"));
+        }
+        row.install(local);
+        row.ordinary_mut().expect("checked ordinary replacement").replacement_placement = Some(placement);
+        Ok(())
+    }
+
+    pub(in crate::mir) fn prepare_local_replacement_cleanup_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Result<Option<SourceCleanupPlanV2<SourceNodeSiteV1>>, String> {
+        let rows = self.local_commits.borrow();
+        let Some(row) = rows.get(site).and_then(super::super::super::LocalCommitV1::ordinary) else {
+            return Ok(None);
+        };
+        let Some((prefix, previous)) = row.home_prefix.as_ref().ok().and_then(|prefix| {
+            Some((prefix, prefix.replacement()?.previous.as_ref()?))
+        }) else {
+            return Ok(None);
+        };
+        if row.emission.local().is_none() || !prefix.normal_homes().contains(previous) {
+            return Err(freeze("replacement-end/installation-missing"));
+        }
+        let new = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
+            binding: prefix.destination(), site: site.clone(),
+        };
+        let live = std::iter::once(new)
+            .chain(prefix.normal_homes().iter().filter(|home| *home != previous).cloned())
+            .collect::<Vec<_>>();
+        let (full, normal) = super::super::super::root_home::source_replacement_end_selection_v2(
+            self, &rows, previous, &live,
+        )?.ok_or_else(|| freeze("replacement-end/home-not-installed"))?;
+        let full = full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
+        SourceCleanupPlanV2::new(site.site().node().clone(), site.owner(), full, normal).map(Some)
+    }
+
     pub(in crate::mir) fn record_lexical_body_cleanup(
         &self,
         owner: FunctionOwnerIdV1,
@@ -103,10 +161,30 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        {
+            let commits = self.local_commits.borrow();
+            for (site, commit) in commits.iter().filter(|(site, _)| site.owner() == owner) {
+                let Some(commit) = commit.ordinary() else { continue };
+                let Some(replacement) = commit.home_prefix.as_ref().ok().and_then(|prefix| prefix.replacement()) else { continue };
+                let placement = commit.replacement_placement.as_ref()
+                    .ok_or_else(|| freeze("replacement-end/placement-missing"))?;
+                if replacement.previous.is_some() && !rows.iter().any(|emitted| {
+                    &emitted.plan.exit == site.site().node() && emitted.from == placement.0
+                }) {
+                    return Err(freeze("replacement-end/cleanup-before-placement-or-missing"));
+                }
+                if !super::super::physical_boundary::check_binding(function, finishing, placement.0, &placement.1)? {
+                    return Err(freeze("replacement-end/placement-drift"));
+                }
+            }
+        }
         for emitted in rows {
-            let expected = self
-                .prepare_lexical_body_cleanup(owner, &emitted.plan.exit)?
-                .ok_or_else(|| freeze("lexical-end/source-missing"))?;
+            let replacement_site = OwnedExprSiteV1::new(owner, SourceExprSiteV1::from_node(emitted.plan.exit.clone()));
+            let expected = match self.prepare_local_replacement_cleanup_v1(&replacement_site)? {
+                Some(plan) => plan,
+                None => self.prepare_lexical_body_cleanup(owner, &emitted.plan.exit)?
+                    .ok_or_else(|| freeze("lexical-end/source-missing"))?,
+            };
             if emitted.plan.full != expected.full || emitted.plan.normal != expected.normal {
                 return Err(freeze("lexical-end/source-plan-drift"));
             }
@@ -119,4 +197,83 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(())
     }
+}
+
+#[cfg(test)]
+#[test]
+fn finalized_local_replacement_requires_the_displaced_end_after_placement() {
+    let (completed, ledger) =
+        crate::mir::builder::lexical_call_projection_document_completion_fixture(
+            "box Cell { slot: i64
+                birth(n: i64) { me.slot = n }
+                get(): i64 { return me.slot }
+            }
+            static box Main { main() {
+                local other = new Cell(19)
+                local c
+                c = new Cell(7)
+                c = new Cell(11)
+                local n = c.get()
+                print(\"value=\" + n)
+                return 0
+            } }",
+        );
+    let (key, module, same, keys, cohort) =
+        completed.document_preflight_parts_for_test(true).unwrap();
+    assert!(Rc::ptr_eq(&same, &ledger));
+    ledger
+        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .unwrap();
+    let (owner, placement, other) = {
+        let commits = ledger.local_commits.borrow();
+        let replacement = commits.iter().find_map(|(site, row)| {
+            let row = row.ordinary()?;
+            row.home_prefix.as_ref().ok()?.replacement()?.previous.as_ref()?;
+            Some((site.owner(), row.replacement_placement.clone().unwrap()))
+        }).expect("the replacement has an old Home and a committed placement");
+        let other = commits.iter().find_map(|(site, row)| {
+            matches!(site.site().node().segments(), [
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Body(0),
+                crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(0),
+            ]).then(|| row.local()).flatten()
+        }).expect("a different live binding");
+        (replacement.0, replacement.1, other)
+    };
+    let old_end = ledger.lexical_cleanup.borrow()[&owner][0].normal_origins[0].clone();
+    ledger.with_finished_projection(owner, |symbol, projection| {
+        let function = module.get_function(symbol).unwrap();
+        ledger.validate_lexical_body_cleanup(owner, function, Some(projection))?;
+        let (end_id, expected_end) = projection.required_effect_binding(function, &old_end)?;
+        let (install_id, install) = projection.relation_binding(function, &placement)?
+            .expect("the installed new value is live");
+        let MirInstruction::Invoke { normal_landing, .. } = expected_end else {
+            panic!("object End");
+        };
+        for mutation in ["end-before-placement", "wrong-binding", "missing-end"] {
+            let mut changed = function.clone();
+            match mutation {
+                "end-before-placement" => {
+                    let instructions = &mut changed.blocks.get_mut(&install_id).unwrap().instructions;
+                    let index = instructions.iter().position(|row| *row == install).unwrap();
+                    let install = instructions.remove(index);
+                    changed.blocks.get_mut(&normal_landing).unwrap().instructions.insert(0, install);
+                }
+                "wrong-binding" => {
+                    let terminator = changed.blocks.get_mut(&end_id).unwrap().terminator.as_mut().unwrap();
+                    let MirInstruction::Invoke { operation, .. } = terminator else { panic!("object End") };
+                    operation.rewrite_values(|value| *value = other);
+                }
+                "missing-end" => {
+                    changed.blocks.get_mut(&end_id).unwrap().terminator = Some(
+                        MirInstruction::Jump { target: normal_landing, edge_args: None },
+                    );
+                }
+                _ => unreachable!(),
+            }
+            let error = ledger.validate_lexical_body_cleanup(owner, &changed, Some(projection)).unwrap_err();
+            assert!(error.contains("freeze:contract"), "{mutation}: {error}");
+            eprintln!("AS1_MUTATION\t{mutation}\t{error}");
+        }
+        Ok(())
+    }).unwrap();
 }

@@ -39,7 +39,7 @@ pub(crate) fn issue_new_fault_continuation_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
-    use crate::mir::resolved_semantics::{SourceBindingSiteV1, SourcePathSegmentV1};
+    use crate::mir::resolved_semantics::SourceBindingSiteV1;
     let function = input.function();
     if input.owner() != function.owner()
         || site.owner() != input.owner()
@@ -50,15 +50,6 @@ pub(crate) fn issue_new_fault_continuation_v1(
     {
         return Err("foreign-source-owner");
     }
-    if !matches!(
-        site.site().node().segments(),
-        [
-            SourcePathSegmentV1::Body(_),
-            SourcePathSegmentV1::Initializer(_)
-        ]
-    ) {
-        return Err("not-direct-local-new");
-    }
     let located = input
         .source()
         .expr_at(site)
@@ -66,17 +57,12 @@ pub(crate) fn issue_new_fault_continuation_v1(
     if !matches!(located.node(), ASTNode::New { .. }) {
         return Err("source-not-new");
     }
-    let mut relations = function
-        .expression_source()
-        .initializers()
-        .filter(|row| row.initializer_site() == Some(site.site()));
+    let mut relations = function.local_value_writes(input.body_shape())
+        .filter(|write| write.value == site.site() && write.is_direct_root());
     let relation = relations.next().ok_or("initializer-missing")?;
     if relations.next().is_some()
-        || !matches!(
-            relation.declaration_site(),
-            SourceBindingSiteV1::Local { .. }
-        )
-        || function.declaration_binding(relation.declaration_site()) != Some(relation.binding())
+        || !matches!(relation.declaration, SourceBindingSiteV1::Local { .. })
+        || function.declaration_binding(relation.declaration) != Some(relation.binding)
     {
         return Err("initializer-relation-mismatch");
     }

@@ -89,10 +89,10 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Structural receiver source was checked at original target issuance.
     /// Complete numeric write proofs now exclude slot replacement and old-End
     /// callbacks throughout this Unit callee; the holder remains caller-owned.
-    pub(crate) fn checked_borrowed_map_receiver_source_v1(
+    fn check_borrowed_map_receiver_source_v1(
         &self, source: &LexicalInstanceCallSourceTargetV1,
-    ) -> Result<bool, String> {
-        let Some(loan) = source.borrowed_call_receiver_source_v1() else { return Ok(false); };
+        loan: &super::super::result_class_claim::BorrowedNullableLocalSourceLoanV1,
+    ) -> Result<(), String> {
         let Some((class, object)) = loan.map_payload_v1() else {
             return Err(freeze("borrowed-nullable-call/source-completion-drift"));
         };
@@ -119,7 +119,7 @@ impl OrdinaryNewClaimLedgerV1 {
             || !self.root_home_flow_ready_v1(completion)? {
             return Err(freeze("borrowed-nullable-call/source-completion-drift"));
         }
-        Ok(true)
+        Ok(())
     }
 
     /// Source effects only: neither Map slot liveness nor physical Call is
@@ -159,7 +159,7 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
-    pub(in crate::mir) fn check_direct_map_numeric_effects_v1(
+    pub(in crate::mir::normal_callable_semantic_package) fn check_direct_map_numeric_effects_v1(
         &self, source: &LexicalInstanceCallSourceTargetV1,
     ) -> Result<(), String> {
         let loan = source.direct_map_receiver_source_v1()
@@ -207,7 +207,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 { return Err(freeze("borrowed-nullable-call/contract-signature-drift")); }
                 let row = LexicalInstanceCallDispositionRowV1 {
                     source: source.clone(), result: Some(loan.result_kind_v1()),
-                    scalar_result: None, unit_completion: None, borrowed_completion: Some(Rc::<VerifiedFunctionCompletionV1>::clone(completion)), object_packet: None, mixed_result: None,
+                    scalar_result: None, unit_completion: None, map_receiver: None, borrowed_completion: Some(Rc::<VerifiedFunctionCompletionV1>::clone(completion)), object_packet: None, mixed_result: None,
                 };
                 ledger.checked_borrowed_nullable_call_source_v1(source)?;
                 ledger.corroborate_borrowed_nullable_call_v1(&row)?;
@@ -248,9 +248,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     || !signature.matches_source_shape(crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod, source.target().arity() as usize) {
                     return Err(freeze("unit-call/result-completion-drift"));
                 }
+                ledger.check_borrowed_map_receiver_source_v1(source, loan)?;
+                let map_receiver = Some(MapReceiverBorrowV1::FromCall);
                 let row = LexicalInstanceCallDispositionRowV1 { source: source.clone(), result: Some(InvokeCallResultKind::Unit),
-                    scalar_result: None, unit_completion: Some(completion), borrowed_completion: None, object_packet: None, mixed_result: None };
-                ledger.checked_borrowed_map_receiver_source_v1(source)?;
+                    scalar_result: None, unit_completion: Some(completion), map_receiver, borrowed_completion: None, object_packet: None, mixed_result: None };
                 ledger.corroborate_unit_discard_v1(&row)?;
                 Ok(Some((row, false)))
             }, "borrowed-nullable-call/slot-drift",

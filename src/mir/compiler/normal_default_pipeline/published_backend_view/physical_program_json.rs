@@ -13,7 +13,9 @@ use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
 use crate::mir::{BinaryOp, Callee, ConstValue, EdgeArgs, MirInstruction, ValueId};
 use hakorune_mir_defs::CanonicalFieldRefV1;
 
-use super::physical_abi::PublishedLifecyclePhysicalAbiInputV1;
+use super::physical_abi::{
+    PublishedLifecycleOperationDiagnosticSiteV1, PublishedLifecyclePhysicalAbiInputV1,
+};
 use super::physical_program::{
     PublishedLifecyclePhysicalFunctionV1, PublishedLifecyclePhysicalProgramV1,
 };
@@ -39,9 +41,20 @@ pub(super) fn emit_lifecycle_physical_program_value(
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
 ) -> Result<Value, String> {
     call_transport::verify_borrowed_projection(program, abi_input)?;
-    let (births, ordinary) = function_ordinals(program)?;
-    let functions = program
-        .functions()
+    encode_program(
+        program.functions(),
+        abi_input,
+        abi_input.map(PublishedLifecyclePhysicalAbiInputV1::diagnostic_sites),
+    )
+}
+
+fn encode_program(
+    physical_functions: &[PublishedLifecyclePhysicalFunctionV1<'_>],
+    abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
+    diagnostic_sites: Option<&[PublishedLifecycleOperationDiagnosticSiteV1]>,
+) -> Result<Value, String> {
+    let (births, ordinary) = function_ordinals(physical_functions)?;
+    let mut functions = physical_functions
         .iter()
         .enumerate()
         .map(|(function_ordinal, function)| {
@@ -65,10 +78,10 @@ pub(super) fn emit_lifecycle_physical_program_value(
                                 "instruction": encode_instruction(
                                     row.field_ref(), copy.as_ref().unwrap_or(original), &births,
                                     function_ordinal,
-                                    diagnostic_site(abi_input, function_ordinal, block.id().0, row.index(), original)?,
+                                    diagnostic_site(diagnostic_sites, function_ordinal, block.id().0, row.index(), original)?,
                                     abi_input,
                                     &ordinary,
-                                    Some((program.functions(), function, (block.id(), row.index()))),
+                                    Some((physical_functions, function, (block.id(), row.index()))),
                                 )?,
                             }))
                         })
@@ -82,12 +95,12 @@ pub(super) fn emit_lifecycle_physical_program_value(
                                 block.terminator().field_ref(), block.terminator().instruction(),
                                 &births, function_ordinal,
                                 diagnostic_site(
-                                    abi_input, function_ordinal, block.id().0,
+                                    diagnostic_sites, function_ordinal, block.id().0,
                                     block.terminator().index(), block.terminator().instruction(),
                                 )?,
                                 abi_input,
                                 &ordinary,
-                                Some((program.functions(), function, (block.id(), block.terminator().index()))),
+                                Some((physical_functions, function, (block.id(), block.terminator().index()))),
                             )?,
                         },
                         "edges": block.edges().iter().map(encode_edge).collect::<Vec<_>>(),
@@ -112,7 +125,92 @@ pub(super) fn emit_lifecycle_physical_program_value(
             Ok(wire)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    Ok(json!({ "schema": SCHEMA, "functions": functions }))
+    let declarations = intern_plugin_declarations(&mut functions)?;
+    let mut wire = json!({ "schema": SCHEMA, "functions": functions });
+    if !declarations.is_empty() {
+        wire["plugin_declarations"] = Value::Array(declarations);
+    }
+    Ok(wire)
+}
+
+/// Intern physical declarations after the normal instruction writer has sealed
+/// their rows. The digest pins the artifact for this target only.
+fn intern_plugin_declarations(functions: &mut [Value]) -> Result<Vec<Value>, String> {
+    use sha2::{Digest, Sha256};
+
+    let mut paths = BTreeMap::<String, String>::new();
+    let mut declarations = Vec::new();
+    for function in functions {
+        for block in function["blocks"].as_array_mut().ok_or_else(|| fault("plugin/blocks"))? {
+            let term = &mut block["terminator"]["instruction"];
+            if term.get("op").and_then(Value::as_str) != Some("invoke")
+                || term["operation"]["kind"] != "plugin_invoke"
+            {
+                continue;
+            }
+            let operation = &mut term["operation"];
+            let mut row = operation["declaration"].take();
+            let library = row["library"].as_str().ok_or_else(|| fault("plugin/artifact-path"))?;
+            let digest = match paths.entry(library.to_owned()) {
+                std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::btree_map::Entry::Vacant(entry) => {
+                    let bytes = std::fs::read(library).map_err(|error|
+                        fault(&format!("plugin/artifact {}: {error}", row["provider"])))?;
+                    entry.insert(format!("{:x}", Sha256::digest(bytes)))
+                }
+            };
+            row["artifact_sha256"] = json!(digest);
+            let index = declarations.iter().position(|existing| existing == &row)
+                .unwrap_or_else(|| { declarations.push(row); declarations.len() - 1 });
+            operation["declaration"] = json!(index);
+        }
+    }
+    Ok(declarations)
+}
+
+/// The closed String profile has no source-derived layouts, parameter
+/// carriers or external declarations. Only checked CFG rows reach this input.
+pub(crate) struct PortableStringPhysicalInput(String);
+
+impl PortableStringPhysicalInput {
+    pub(crate) fn json(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Both verified source output and reconstructed seed data use this physical
+/// projection. It is independent of the source-only finalization handoff.
+pub(crate) fn issue_portable_string_input(
+    root: &crate::mir::MirFunction,
+) -> Result<PortableStringPhysicalInput, String> {
+    use super::compiled_entry_contract::CompiledEntryRootResultV1;
+    use super::physical_program::{
+        issue_function_with_module, PublishedLifecyclePhysicalFunctionRoleV1,
+    };
+    if !crate::mir::portable_string::supports(root) {
+        return Err(fault("portable-string-profile"));
+    }
+    crate::mir::portable_string::verify_scalar_operands(root)?;
+    let physical = issue_function_with_module(
+        None,
+        root,
+        PublishedLifecyclePhysicalFunctionRoleV1::Root {
+            result: CompiledEntryRootResultV1::I64,
+        },
+        false,
+        &[],
+        None,
+    )?;
+    let functions = std::slice::from_ref(&physical);
+    let sites = super::physical_abi::issue_diagnostic_sites(functions)?;
+    let mut root = encode_program(functions, None, Some(&sites))?;
+    root["process_result_site"] = json!(sites.len());
+    root["fault_abi_version"] = json!(1);
+    root["storage_profile"] = json!(1);
+    root["layouts"] = json!([]);
+    serde_json::to_string(&root)
+        .map(PortableStringPhysicalInput)
+        .map_err(|issue| fault(&format!("serialize:{issue}")))
 }
 
 /// Extends the issued program transport with layout rows from the same final
@@ -262,7 +360,7 @@ fn encode_usize_returns(
 }
 
 fn function_ordinals(
-    program: &PublishedLifecyclePhysicalProgramV1<'_>,
+    functions: &[PublishedLifecyclePhysicalFunctionV1<'_>],
 ) -> Result<
     (
         BTreeMap<hakorune_mir_defs::CanonicalSameModuleCallableKeyV1, u32>,
@@ -272,7 +370,7 @@ fn function_ordinals(
 > {
     let mut births = BTreeMap::new();
     let mut ordinary = BTreeMap::new();
-    for (ordinal, function) in program.functions().iter().enumerate() {
+    for (ordinal, function) in functions.iter().enumerate() {
         let ordinal = u32::try_from(ordinal).map_err(|_| fault("function-ordinal"))?;
         if let Some(key) = function.role().birth_target() {
             if births.insert(key.clone(), ordinal).is_some() {
@@ -592,19 +690,21 @@ fn encode_instruction(
 }
 
 fn diagnostic_site(
-    abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
+    diagnostic_sites: Option<&[PublishedLifecycleOperationDiagnosticSiteV1]>,
     function: u32,
     block: u32,
     instruction: u32,
     mir_instruction: &MirInstruction,
 ) -> Result<Option<u64>, String> {
-    let Some(input) = abi_input else {
+    let Some(sites) = diagnostic_sites else {
         return Ok(None);
     };
     let expected = super::physical_abi::PublishedLifecycleCheckedOperationKindV1::from_instruction(
         mir_instruction,
     );
-    let issued = input.diagnostic_site_at(function, block, instruction);
+    let issued = sites.iter().find(|site| {
+        site.function() == function && site.block() == block && site.instruction() == instruction
+    });
     match (expected, issued) {
         (Some(expected), Some(issued)) if issued.kind() == expected => Ok(Some(issued.site())),
         (None, None) => Ok(None),

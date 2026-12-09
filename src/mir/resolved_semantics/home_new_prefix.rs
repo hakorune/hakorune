@@ -109,6 +109,7 @@ pub(crate) struct CallerNewHomePrefixV1 {
     prior_homes: Box<[LiveHomeV1]>,
     normal_homes: Box<[LiveHomeV1]>,
     outward_fault: NewFaultContinuationV1,
+    replacement: Option<LocalHomeReplacementV1>,
 }
 
 impl CallerNewHomePrefixV1 {
@@ -125,7 +126,11 @@ impl CallerNewHomePrefixV1 {
             prior_homes: homes.fault_order(),
             normal_homes: homes.normal_order_after(moved),
             outward_fault,
+            replacement: None,
         }
+    }
+    pub(crate) fn replacement(&self) -> Option<&LocalHomeReplacementV1> {
+        self.replacement.as_ref()
     }
     pub(crate) fn normal_homes(&self) -> &[LiveHomeV1] {
         &self.normal_homes
@@ -143,6 +148,12 @@ impl CallerNewHomePrefixV1 {
     pub(crate) fn outward_fault(&self) -> &NewFaultContinuationV1 {
         &self.outward_fault
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LocalHomeReplacementV1 {
+    pub(crate) target: SourceExprSiteV1,
+    pub(crate) previous: Option<LiveHomeV1>,
 }
 
 /// Destination-less prefix facts for a return-position `new`. The fresh
@@ -468,6 +479,7 @@ pub(crate) fn scan_new_home_flow<E>(
                     .collect(),
                 maps,
                 local_calls,
+                plugin_calls: Default::default(),
                 expression_plans: Vec::new(),
                 comparison_prefix_homes: Default::default(),
             },
@@ -599,6 +611,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 .unwrap_or(HomePrefixUnavailableV1::TerminalNotCovered))
         });
     }
+    let plugin_calls = locals.plugin_calls.borrow().clone();
     Ok((
         results,
         RootHomeFlow {
@@ -612,6 +625,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 .collect(),
             maps,
             local_calls,
+            plugin_calls,
             expression_plans: locals.expression_plans(),
             comparison_prefix_homes: locals.comparison_prefix_homes(),
         },
@@ -619,6 +633,55 @@ pub(crate) fn scan_new_home_flow<E>(
         argument_observations,
         result_prefixes,
     ))
+}
+
+pub(in crate::mir) type PluginHomeCallsV1 = BTreeMap<
+    SourceExprSiteV1,
+    (crate::mir::plugin_source_calls::PluginSourceCallV1, Vec<LiveHomeV1>),
+>;
+
+/// Observe the selected producer at its resolved lexical result destination.
+fn observe_external_write_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    write: super::ResolvedLocalWriteV1<'_>,
+    locals: &mut PrefixLocalFlow<'_>,
+    homes: &mut HomesV1,
+    unavailable: &mut Option<HomePrefixUnavailableV1>,
+) -> bool {
+    let Some(call) = input.plugin_call(write.value) else { return false };
+    if unavailable.is_none()
+        && (call.write.as_ref() != Some(&write.into())
+            || (write.replacement.is_some() && locals.replaceable_home_v1(write.binding, homes) != Some(None))
+            || !observe_plugin_call_v1(locals, homes, call, write.value))
+    {
+        unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+    }
+    true
+}
+
+/// The common walk owns the acquisition and the original live prefix on Fault.
+fn observe_plugin_call_v1(
+    locals: &mut PrefixLocalFlow<'_>,
+    homes: &mut HomesV1,
+    call: &crate::mir::plugin_source_calls::PluginSourceCallV1,
+    site: &SourceExprSiteV1,
+) -> bool {
+    let destination = call.write.as_ref().map(|write| write.binding);
+    let live = homes.contains(&LiveHomeV1::Stable(call.binding));
+    match call.declaration.role {
+        crate::box_callable::BoxCallableRole::Birth if !live && destination == Some(call.binding) => {},
+        crate::box_callable::BoxCallableRole::Method if live => {},
+        _ => return false,
+    }
+    if locals.plugin_calls.borrow_mut().insert(site.clone(), (call.clone(), homes.to_vec())).is_some() {
+        return false;
+    }
+    if call.receiver_site.is_none() {
+        locals.acquire_external_home(homes, call.binding);
+    } else if let Some(binding) = destination {
+        locals.install_scalar_call_result(binding, SourceScalarKind::Integer);
+    }
+    true
 }
 
 #[path = "home_borrowed_call_port.rs"]

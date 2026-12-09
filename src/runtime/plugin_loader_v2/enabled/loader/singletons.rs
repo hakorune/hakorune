@@ -73,6 +73,7 @@ pub(super) fn ensure_singleton_handle(
         allow_compat_shim: plan.invoke_route.allow_compat_shim,
         instance_id,
         fini_method_id: fini_id,
+        checked: false,
         finalized: std::sync::atomic::AtomicBool::new(false),
     });
     loader

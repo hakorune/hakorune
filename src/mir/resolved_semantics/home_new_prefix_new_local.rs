@@ -6,10 +6,9 @@ use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn observe_selected_new_local<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    site: &SourceExprSiteV1,
+    write: super::super::assignment_source::ResolvedLocalWriteV1<'_>,
     owned: &OwnedExprSiteV1,
-    binding: BindingRefV1,
-    destination: BindingRefV1,
+    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
     argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
     locals: &mut PrefixLocalFlow<'_>,
@@ -23,7 +22,18 @@ pub(super) fn observe_selected_new_local<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<(), E> {
-    if destination != binding {
+    let site = write.value;
+    let binding = write.binding;
+    let exact = selected.iter().any(|(site, destination)| {
+        *destination == binding && matches!(site.site().node().segments(), [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Value])
+    });
+    let replacement = write.replacement.and_then(|assignment| {
+        locals.replaceable_home_v1(binding, homes).map(|previous| LocalHomeReplacementV1 {
+            target: assignment.target_site().clone(),
+            previous,
+        })
+    });
+    if (write.replacement.is_some() && replacement.is_none()) || selected.get(owned) != Some(&binding) {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
     }
     let located = input.source().expr_at(&owned);
@@ -69,7 +79,9 @@ pub(super) fn observe_selected_new_local<E>(
         None => issue_new_fault_continuation_v1(input, &owned)
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
             .map(|outward_fault| {
-                CallerNewHomePrefixV1::from_transition(binding, homes, &moved_arguments, outward_fault)
+                let mut prefix = CallerNewHomePrefixV1::from_transition(binding, homes, &moved_arguments, outward_fault);
+                prefix.replacement = replacement;
+                prefix
             }),
     };
     results.insert(owned.clone(), result);
@@ -83,7 +95,7 @@ pub(super) fn observe_selected_new_local<E>(
     locals.release_to_callee(homes, &moved_arguments);
     // This is the Normal successor only, after exact local commit.
     let construction_source = scalar_field.construction_source(owned, binding)?;
-    locals.acquire_selected_home(homes, binding, owned.clone(), construction_source);
+    locals.acquire_selected_home(homes, binding, owned.clone(), construction_source, exact);
     Ok(())
 }
 

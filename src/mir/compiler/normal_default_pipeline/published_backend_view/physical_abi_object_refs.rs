@@ -93,6 +93,7 @@ pub(super) fn referenced_objects(
                             | InvokeOperation::Call { .. }
                             | InvokeOperation::Map(_)
                             | InvokeOperation::String(_)
+                            | InvokeOperation::PluginInvoke(_)
                             | InvokeOperation::DynamicInvocation(_)
                             | InvokeOperation::DynamicArrayGet { .. }
                             | InvokeOperation::DynamicCarrierInteger { .. }

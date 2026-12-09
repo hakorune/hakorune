@@ -83,6 +83,12 @@ pub(super) fn observe<'a, E>(
             locals.install_uninitialized(binding);
             continue;
         };
+        let write = super::super::ResolvedLocalWriteV1 {
+            value: site, binding, declaration: &declaration, replacement: None,
+        };
+        if observe_external_write_v1(input, write, locals, homes, unavailable) {
+            continue;
+        }
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
         if let Some(ResolvedLexicalRefV1::Local(source)) = function.variable_ref(site) {
             if locals.shared_acquisition_v1(source).is_some() {
@@ -514,13 +520,12 @@ pub(super) fn observe<'a, E>(
                 continue;
             }
         }
-        if let Some(destination) = selected.get(&owned) {
+        if selected.contains_key(&owned) {
             super::new_local::observe_selected_new_local(
                 input,
-                site,
+                write,
                 &owned,
-                binding,
-                *destination,
+                selected,
                 results,
                 argument_observations,
                 locals,

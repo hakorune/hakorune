@@ -295,6 +295,8 @@ impl OrdinaryNewClaimLedgerV1 {
             original_parameter_contracts,
             original_instance_input_issuance: std::cell::OnceCell::new(),
             array_holder_lifecycles: RefCell::new(BTreeMap::new()),
+            external_home_ends: Default::default(),
+            external_call_emissions: Default::default(),
             local_commits: RefCell::new(BTreeMap::new()),
             root_validation: RefCell::new(local_commit::RootNewValidation::Unregistered),
             main_arguments: RefCell::new(None),
@@ -402,6 +404,25 @@ impl OrdinaryNewClaimLedgerV1 {
     /// claim row itself stays affine; this peek consumes nothing.
     pub(crate) fn result_transfer_proven(&self, site: &OwnedExprSiteV1) -> bool {
         self.result_claims.borrow().contains_key(site) || self.has_result_new_commit(site)
+    }
+
+    pub(crate) fn has_pending_local_new_v1(&self, site: &OwnedExprSiteV1) -> bool {
+        self.claims.borrow().contains_key(site)
+    }
+
+    pub(crate) fn has_local_new_commit_v1(&self, site: &OwnedExprSiteV1) -> bool {
+        matches!(self.local_commits.borrow().get(site), Some(local_commit::LocalCommitV1::Ordinary(_)))
+    }
+
+    pub(crate) fn binding_write_destination_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Option<(BindingRefV1, SourceExprSiteV1)> {
+        if let Some(claim) = self.claims.borrow().get(site) {
+            let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
+            return Some((claim.destination, target));
+        }
+        let write = self.plugin_call_v1(site.owner(), site.site())?.0.write.as_ref()?;
+        Some((write.binding, write.target.clone()?))
     }
 
     /// Whether a taken return-position commit row exists at this exact

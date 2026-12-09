@@ -4,6 +4,7 @@ use super::super::coseal_helpers::is_direct_local_initializer;
 use super::super::BirthAbiHandoffV1;
 use super::*;
 use crate::ast::ASTNode;
+use crate::mir::plugin_source_calls::NewSourceTargetV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     CallerNewHomePrefixV1, ResultNewHomePrefixV1, SelectedNewArgumentObservationV1,
@@ -28,18 +29,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use pr
 /// This produces passive class/constructor identity only; prefix availability,
 /// borrowing and lifecycle permission remain the subsequent walk's responsibility.
 pub(super) fn collect_local_candidates_v1(
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
 ) -> Result<Vec<OrdinaryNewCandidate>, OrdinaryNewCoSealIssueV1> {
     let function = input.function();
     let owner = input.owner();
     let mut candidates = Vec::new();
-    for initializer in function.expression_source().initializers() {
-        let Some(initializer_site) = initializer.initializer_site() else {
-            continue;
-        };
-        if !is_direct_local_initializer(initializer_site.node().segments()) {
+    for write in function.local_value_writes(input.body_shape()) {
+        let initializer_site = write.value;
+        let Some(target) = input.local_new_target(initializer_site) else { continue };
+        if matches!(target, NewSourceTargetV1::SelectedExternal)
+            || (write.replacement.is_some() && !matches!(target, NewSourceTargetV1::Ordinary(_)))
+        {
             continue;
         }
         let site = OwnedExprSiteV1::new(owner, initializer_site.clone());
@@ -56,12 +57,12 @@ pub(super) fn collect_local_candidates_v1(
         else {
             continue;
         };
-        if initializer.binding().owner() != owner
-            || function.declaration_binding(initializer.declaration_site())
-                != Some(initializer.binding())
+        if write.binding.owner() != owner
+            || function.declaration_binding(write.declaration)
+                != Some(write.binding)
             || !matches!(
                 function
-                    .binding(initializer.binding())
+                    .binding(write.binding)
                     .map(|row| row.kind()),
                 Some(BindingKindV1::Local { .. })
             )
@@ -69,13 +70,13 @@ pub(super) fn collect_local_candidates_v1(
             return Err(OrdinaryNewCoSealIssueV1::InitializerBindingMismatch { site });
         }
         if let Some(candidate) = OrdinaryNewCandidate::resolve(
-            batch,
+            target,
             instance_constructors,
             site,
             class.clone().into_boxed_str(),
             arguments.len(),
-            initializer.binding(),
-            initializer.declaration_site().clone(),
+            write.binding,
+            write.declaration.clone(),
             !field_initializers.is_empty(),
         )? {
             candidates.push(candidate);
@@ -106,7 +107,7 @@ pub(super) fn prepare_local_candidates_by_slot_v1(
             }
             let candidates = batch
                 .with_lowering_input(slot, |input| {
-                    collect_local_candidates_v1(batch, instance_constructors, input)
+                    collect_local_candidates_v1(instance_constructors, input)
                 })
                 .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)
                 .and_then(|rows| rows);
@@ -333,8 +334,7 @@ pub(super) fn collect_constructor_birth_sites_v1(
                     .lowering_input(loan.program())
                     .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
                 collect_birth_site_index_v1(
-                    input.function(),
-                    input.owner(),
+                    input,
                     batch,
                     instance_constructors,
                     claimed_sites,
@@ -352,25 +352,26 @@ pub(super) fn collect_constructor_birth_sites_v1(
 /// all produce no entry: the index is additive-only and never replaces the
 /// existing downstream terminal.
 pub(super) fn collect_birth_site_index_v1(
-    function: &VerifiedResolvedFunctionV1,
-    owner: FunctionOwnerIdV1,
+    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     claimed_sites: &BTreeSet<OwnedExprSiteV1>,
     index: &mut BTreeMap<OwnedExprSiteV1, (VerifiedOrdinaryNewBirthRecipeV1, BirthAbiHandoffV1)>,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
-    for construction in function.expression_source().constructions() {
+    for construction in input.function().expression_source().constructions() {
         if is_direct_local_initializer(construction.site().node().segments()) {
             continue;
         }
-        let site = OwnedExprSiteV1::new(owner, construction.site().clone());
+        let site = OwnedExprSiteV1::new(input.owner(), construction.site().clone());
         if claimed_sites.contains(&site) {
             continue;
         }
-        let Ok(coverage_row) = batch.ordinary_box_coverage().row_for(construction.class()) else {
-            continue;
-        };
-        let Some(box_source) = coverage_row else {
+        let Some(box_source) = (match input.local_new_target(construction.site()) {
+            Some(NewSourceTargetV1::Ordinary(row)) => Some(row),
+            None | Some(NewSourceTargetV1::Static) =>
+                batch.ordinary_box_coverage().row_for(construction.class()).ok().flatten(),
+            Some(_) => None,
+        }) else {
             continue;
         };
         let Ok(Some(birth_row)) =

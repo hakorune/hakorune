@@ -150,7 +150,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
                 let row = rows.get(&owned)?;
                 Some(crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1 {
                     site: owned, receiver_site: object.clone(), receiver: row.receiver,
-                    home: row.home, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
+                    home: row.home, home_acquisition: None, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
                 })
             }).collect();
             assert_eq!(requests.len(), 2);
@@ -162,7 +162,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
             assert!(original_frame.clone().with_source_field_requirements(&foreign_requests).is_none());
             assert_eq!(flow.source_expression_fields().count(), 2);
             let without_root_flow = crate::mir::resolved_control_flow::verify_function_completion_v1(input).unwrap();
-            let candidates = collect_local_candidates_v1(package.batch(), package.instance_constructors(), input).unwrap();
+            let candidates = collect_local_candidates_v1(package.instance_constructors(), input).unwrap();
             let prove = |plan| prove_local_field_read_batch(
                 package.instance_constructors(), &candidates, &[], package.batch().ordinary_box_coverage(),
                 None, None, None, &requests,
@@ -532,7 +532,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                 let source_ledger = input.forest().callable_source_ledger(input.owner()).unwrap();
                 let source = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
                     &source_ledger, shape, statement.site()).unwrap().unwrap();
-                let candidates = collect_local_candidates_v1(package.batch(), package.instance_constructors(), input).unwrap();
+                let candidates = collect_local_candidates_v1(package.instance_constructors(), input).unwrap();
                 let homes: Vec<_> = candidates.iter().map(|row| LiveHomeV1::Stable(row.destination)).collect();
                 assert_eq!(homes.len(), if expression.contains("run(h)") { 2 } else { 1 }, "real pre-Print fresh local Homes");
                 let prepared: super::super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1 =
@@ -556,7 +556,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                             let Some(ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(object) else { return None };
                             Some(crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1 {
                                 site: OwnedExprSiteV1::new(input.owner(), site.clone()), receiver_site: object.clone(),
-                                receiver, home: receiver, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
+                                receiver, home: receiver, home_acquisition: None, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
                             })
                         },
                         &std::collections::BTreeMap::new(),

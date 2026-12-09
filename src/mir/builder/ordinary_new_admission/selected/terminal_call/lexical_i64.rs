@@ -150,8 +150,10 @@ fn emit_lexical_i64_call(
         _ => return Err(freeze("lexical-i64-result-mismatch")),
     };
     if let SourceLoan::Instance(instance) = row {
-        if kind == InvokeCallResultKind::I64 && instance.source_target().direct_map_receiver_source_v1().is_some() {
-            ledger.check_direct_map_numeric_effects_v1(instance.source_target())?;
+        let direct_map = kind == InvokeCallResultKind::I64
+            && instance.source_target().direct_map_receiver_source_v1().is_some();
+        if direct_map {
+            instance.require_direct_map_receiver_v1()?;
         }
         let binding = match instance.source_target().stored_receiver() {
             Some((binding, _, _, _)) => binding,
@@ -192,16 +194,11 @@ fn emit_lexical_i64_call(
                 observation.prior_homes() == prior_homes && observation.arguments() == sealed_arguments
                     && observation.mixed() == instance.source_target().mixed_local_source())
             && (instance.source_target().is_self_receiver() || instance.source_target().stored_receiver().is_some());
-        let borrowed_map_receiver = instance.source_target().borrowed_call_receiver_source_v1().is_some()
-            && kind == InvokeCallResultKind::Unit
+        let borrowed_map_receiver = instance.checked_map_call_receiver_v1().is_some()
             && ledger.unit_discard_source_v1(row.call_site()).is_some_and(|observation|
                 observation.unit_source() == Some(instance.source_target())
-                    && observation.prior_homes() == prior_homes && observation.arguments() == sealed_arguments)
-            && ledger.checked_borrowed_map_receiver_source_v1(instance.source_target())?;
-        // A Map element alias is not a Home: its slot support was proven by the
-        // direct-map receiver source and the numeric-only callee writes above.
-        let direct_map_receiver = instance.source_target().direct_map_receiver_source_v1().is_some()
-            && kind == InvokeCallResultKind::I64
+                    && observation.prior_homes() == prior_homes && observation.arguments() == sealed_arguments);
+        let direct_map_receiver = direct_map
             && ledger.lexical_i64_call_source(row.call_site()).is_some_and(|observation|
                 observation.prior_homes() == prior_homes && observation.arguments() == sealed_arguments);
         // A readonly Call-result receiver has its own retained read/Copy and
