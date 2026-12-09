@@ -403,9 +403,40 @@ pub unsafe extern "C" fn code_point_count(value: *const Operand, out: *mut i64) 
 pub unsafe extern "C" fn code_point_index_of(
     value: *const Operand, needle: *const Operand, out: *mut i64,
 ) -> u32 {
+    unsafe { code_point_search(value, needle, out, |value, needle|
+        string_ops::index_of(value, needle, None, StringIndexMode::CodePoint)) }
+}
+
+/// Borrow only; an empty needle returns the clamped code-point start.
+#[export_name = "nyash.string.code_point_index_of_from_v1"]
+pub unsafe extern "C" fn code_point_index_of_from(
+    value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
+) -> u32 {
+    unsafe { code_point_search(value, needle, out, |value, needle| {
+        if needle.is_empty() {
+            from.clamp(0, value.chars().count() as i64)
+        } else {
+            string_ops::index_of(value, needle, Some(from), StringIndexMode::CodePoint)
+        }
+    }) }
+}
+
+/// Borrow only; find the last match beginning at or before the clamped CP start.
+#[export_name = "nyash.string.code_point_last_index_of_from_v1"]
+pub unsafe extern "C" fn code_point_last_index_of_from(
+    value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
+) -> u32 {
+    unsafe { code_point_search(value, needle, out, |value, needle|
+        string_ops::last_index_of_from(value, needle, Some(from), StringIndexMode::CodePoint)) }
+}
+
+unsafe fn code_point_search(
+    value: *const Operand, needle: *const Operand, out: *mut i64,
+    search: impl FnOnce(&str, &str) -> i64,
+) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let index = unsafe { with_text_operands([Some(value), Some(needle)], |[value, needle]|
-        value.zip(needle).map(|(value, needle)| string_ops::index_of(value, needle, None, StringIndexMode::CodePoint))) };
+        value.zip(needle).map(|(value, needle)| search(value, needle))) };
     let Ok(Some(index)) = index else { return Status::InvalidContract as u32; };
     unsafe { out.write(index) }; // No identity guard is held here.
     Status::Normal as u32

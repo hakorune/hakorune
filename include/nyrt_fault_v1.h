@@ -161,6 +161,12 @@ uint32_t nyrt_string_code_point_count_v1(const NyrtStringOperandV1 *, int64_t *)
     __asm__("nyash.string.code_point_count_v1");
 uint32_t nyrt_string_code_point_index_of_v1(const NyrtStringOperandV1* value,
     const NyrtStringOperandV1* needle, int64_t* out) __asm__("nyash.string.code_point_index_of_v1");
+uint32_t nyrt_string_code_point_index_of_from_v1(const NyrtStringOperandV1* value,
+    const NyrtStringOperandV1* needle, int64_t from, int64_t* out)
+    __asm__("nyash.string.code_point_index_of_from_v1");
+uint32_t nyrt_string_code_point_last_index_of_from_v1(const NyrtStringOperandV1* value,
+    const NyrtStringOperandV1* needle, int64_t from, int64_t* out)
+    __asm__("nyash.string.code_point_last_index_of_from_v1");
 /* Text-only borrowed input; Normal publishes an independent pair, never Ends input. */
 uint32_t nyrt_string_checked_materialize_v1(void *, uint64_t, const NyrtStringOperandV1 *, NyrtOwnedStringV1 *)
     __asm__("nyash.string.checked_materialize_v1");
