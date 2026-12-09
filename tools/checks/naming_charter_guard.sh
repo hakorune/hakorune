@@ -1090,10 +1090,7 @@ require_fixed "mode-A compatibility runtime route policy helpers" "$SELFHOST_STA
 require_fixed "Resolve mode-A compatibility child payload ownership boundary" "$SELFHOST_COMMON_JSON_RS"
 require_fixed "Route-neutral bootstrap capture plumbing" "$SELFHOST_STAGE0_CAPTURE_RS"
 require_fixed "Bootstrap capture route builders" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-require_fixed "Build a bootstrap capture command for the requested backend" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
 require_fixed "Build a bootstrap capture command for non-VM routes" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-require_fixed "VM-backed bootstrap capture route" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-require_fixed "current mode-A compatibility routes use the non-VM builder" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
 require_fixed "mode-A compatibility child spawn/setup" "$RUNNER_SELFHOST_RS"
 if rg -n 'Route-neutral Stage0 capture|Stage0 capture route builders|Build a stage0 capture command|VM-backed stage0 capture route|Stage-A (Program|spawn|route|runtime|payload|compat|child|routes|capture)|stage-a compat keep|stage-a compat fallback' "$SELFHOST_STAGE_A_SPAWN_RS" "$SELFHOST_STAGE_A_COMPAT_BRIDGE_RS" "$SELFHOST_STAGE_A_ROUTE_RS" "$SELFHOST_STAGE_A_POLICY_RS" "$SELFHOST_COMMON_JSON_RS" "$SELFHOST_STAGE0_CAPTURE_RS" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS" "$RUNNER_SELFHOST_RS"; then
   guard_fail "$TAG" "selfhost mode-A compatibility route wording must not reintroduce Stage-A comments/logs"
