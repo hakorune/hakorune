@@ -18,7 +18,7 @@ use super::pinned_text_invocation_binding::PinnedTextCompileInvocationBindingRef
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use super::program_root_work_plan::{
     PreparedProgramRootRuntimeWorkV1, PreparedProgramRootWorkPlanPartsV1,
-    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
+    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1, ScriptTailV1,
 };
 use super::program_static_table_metadata::PreparedNormalProgramStaticTableMetadataV1;
 use super::raw_invocation_source_transport::{
@@ -408,12 +408,12 @@ impl MirBuilder {
 
         match (terminal, expansion, runtime) {
             (
-                ProgramRootTerminalScheduleV1::ScriptRuntime { tail_is_expression },
+                ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
                 PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
             ) => port.with_phase2160_raw_compat_runtime_box_fate_v1(|scoped| {
-                let value = scoped.lower_body(self, statements.into_vec())?;
-                self.finish_script_result(tail_is_expression, value)
+                let value = scoped.lower_script_body_v1(self, statements.into_vec(), tail.result_index())?;
+                self.finish_script_result(tail, value)
             }),
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
@@ -503,24 +503,24 @@ impl MirBuilder {
 
         match (work.terminal, expansion) {
             (
-                ProgramRootTerminalScheduleV1::ScriptRuntime { tail_is_expression },
+                ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
             ) => {
                 let value = match (work_plan_admission, work.runtime) {
                     (
                         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
                         PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
-                    ) => callables.lower_body(self, statements.into_vec()),
+                    ) => callables.lower_script_body_v1(self, statements.into_vec(), tail.result_index()),
                     (
                         ProgramRootWorkPlanAdmissionV1::SelectedNormal,
                         PreparedProgramRootRuntimeWorkV1::SelectedNormal(work),
-                    ) => work.lower_with_port_v1(self, callables),
+                    ) => work.lower_with_port_v1(self, callables, tail.result_index()),
                     _ => Err(
                         "[freeze:contract][mir/program-root-work-plan/runtime-admission-drift]"
                             .to_owned(),
                     ),
                 }?;
-                self.finish_script_result(tail_is_expression, value)
+                self.finish_script_result(tail, value)
                     .map(ProgramRootCompletionV1::WrapperBody)
             }
             (
@@ -541,13 +541,13 @@ impl MirBuilder {
 
     fn finish_script_result(
         &mut self,
-        tail_is_expression: bool,
+        tail: ScriptTailV1,
         lowered_value: ValueId,
     ) -> Result<ValueId, String> {
-        if tail_is_expression || self.is_current_block_terminated() {
-            Ok(lowered_value)
-        } else {
+        if tail == ScriptTailV1::Statement && !self.is_current_block_terminated() {
             super::emission::constant::emit_void(self)
+        } else {
+            Ok(lowered_value)
         }
     }
 }

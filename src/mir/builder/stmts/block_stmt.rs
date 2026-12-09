@@ -54,7 +54,7 @@ where
     T: std::fmt::Debug,
 {
     let mut port = OwnedLegacyBlockPortV1 { statements, child };
-    drive_legacy_block_with_result_v1(builder, &mut port, result)
+    drive_legacy_block_with_result_v1(builder, &mut port, None, result)
 }
 
 struct OwnedLegacyBlockPortV1<'port, Port> {

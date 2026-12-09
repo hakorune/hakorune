@@ -128,7 +128,7 @@ fn selected_normal_without_constructor_cohort_rejects_before_partition() {
     let error =
         PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
             statements,
-            ProgramRootTerminalScheduleV1::VerifiedAppMain,
+            true,
             ProgramRootWorkPlanAdmissionV1::SelectedNormal,
             Some(catalog.selected_source_inventory()),
             None,

@@ -42,25 +42,42 @@ pub(super) struct PreparedProgramRootWorkPlanV1 {
 struct PreparedProgramRootWorkPlanSealV1;
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ProgramRootTerminalScheduleV1 {
-    ScriptRuntime { tail_is_expression: bool },
+    ScriptRuntime(ScriptTailV1),
     VerifiedAppMain,
 }
 
-impl ProgramRootTerminalScheduleV1 {
-    /// Select the result from the effective source, before partitioning the
-    /// Program into declaration work and runtime statements.
-    pub(super) fn from_source(statements: &[ASTNode], is_app_mode: bool) -> Self {
-        if is_app_mode {
-            Self::VerifiedAppMain
-        } else {
-            Self::ScriptRuntime {
-                // Explicit extern calls are source expressions. The block
-                // expression parser keeps its existing admission boundary.
-                tail_is_expression: statements.last().is_some_and(|tail| {
-                    tail.is_expression() || matches!(tail, ASTNode::ExplicitExternCall { .. })
-                }),
-            }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ScriptTailV1 {
+    Expression(usize),
+    Statement,
+    Empty,
+}
+
+impl ScriptTailV1 {
+    pub(super) fn result_index(self) -> Option<usize> {
+        match self {
+            Self::Expression(index) => Some(index),
+            Self::Statement | Self::Empty => None,
         }
+    }
+}
+
+impl ProgramRootTerminalScheduleV1 {
+    fn from_runtime(statements: &[PreparedProgramRootRuntimeStatementV1], is_app_mode: bool) -> Self {
+        if is_app_mode {
+            return Self::VerifiedAppMain;
+        }
+        let tail = statements.iter().enumerate().rfind(|(_, item)| item.executable);
+        Self::ScriptRuntime(match tail {
+            Some((index, item))
+                if item.statement.is_expression()
+                    || matches!(item.statement, ASTNode::ExplicitExternCall { .. }) =>
+            {
+                ScriptTailV1::Expression(index)
+            }
+            Some(_) => ScriptTailV1::Statement,
+            None => ScriptTailV1::Empty,
+        })
     }
 }
 #[derive(Debug)]
@@ -122,6 +139,9 @@ struct PreparedProgramRootRuntimeStatementV1 {
     source_statement_index: usize,
     statement: ASTNode,
     normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
+    // Some declarations retain a completion in the physical runtime body.
+    // That completion must not replace the result of the last executable item.
+    executable: bool,
 }
 impl PreparedProgramRootRuntimeWorkV1 {
     fn prepare(
@@ -262,7 +282,6 @@ impl PreparedProgramRootWorkPlanV1 {
             })?;
             cohort.validate_program(&statements)?;
         }
-        let terminal = ProgramRootTerminalScheduleV1::from_source(&statements, is_app_mode);
         let mut immediate = Vec::new();
         let mut deferred_static = Vec::new();
         let mut runtime_statements = Vec::new();
@@ -323,6 +342,7 @@ impl PreparedProgramRootWorkPlanV1 {
                 }
             }
         }
+        let terminal = ProgramRootTerminalScheduleV1::from_runtime(&runtime_statements, is_app_mode);
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
         let constructor_demand_manifest = match work_plan_admission {
@@ -500,6 +520,12 @@ fn classify_statement(
     normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
     constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
 ) -> ProgramRootStatementDispositionV1 {
+    let runtime = |statement, executable| PreparedProgramRootRuntimeStatementV1 {
+        source_statement_index: statement_index,
+        statement,
+        normal_script_kind,
+        executable,
+    };
     match &statement {
         ASTNode::BoxDeclaration {
             name,
@@ -548,11 +574,7 @@ fn classify_statement(
                         weak_fields: weak_fields.clone(),
                     },
                 ),
-                runtime: PreparedProgramRootRuntimeStatementV1 {
-                    source_statement_index: statement_index,
-                    statement,
-                    normal_script_kind,
-                },
+                runtime: runtime(statement, false),
             }
         }
         ASTNode::BoxDeclaration {
@@ -567,11 +589,7 @@ fn classify_statement(
                     name: name.clone(),
                     methods: methods.clone(),
                 },
-                runtime: PreparedProgramRootRuntimeStatementV1 {
-                    source_statement_index: statement_index,
-                    statement,
-                    normal_script_kind,
-                },
+                runtime: runtime(statement, false),
             }
         }
         ASTNode::FunctionDeclaration {
@@ -598,13 +616,18 @@ fn classify_statement(
                 PreparedProgramRootImmediateWorkV1::TopLevelFunction(parts),
             )
         }
-        _ => {
-            ProgramRootStatementDispositionV1::RuntimeOnly(PreparedProgramRootRuntimeStatementV1 {
-                source_statement_index: statement_index,
-                statement,
-                normal_script_kind,
-            })
+        ASTNode::BoxDeclaration { .. }
+        | ASTNode::FunctionDeclaration { .. }
+        | ASTNode::EnumDeclaration { .. }
+        | ASTNode::BrandDeclaration { .. }
+        | ASTNode::TypeAliasDeclaration { .. }
+        | ASTNode::StaticConstTable { .. }
+        | ASTNode::GlobalVar { .. }
+        | ASTNode::UsingStatement { .. }
+        | ASTNode::ImportStatement { .. } => {
+            ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement, false))
         }
+        _ => ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement, true)),
     }
 }
 #[cfg(test)]

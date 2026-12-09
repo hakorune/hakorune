@@ -22,13 +22,12 @@ impl PreparedProgramRootWorkPlanV1 {
 
     pub(in crate::mir::builder) fn prepare_with_script_root_admission_and_constructor_sources(
         statements: Vec<ASTNode>,
-        terminal: ProgramRootTerminalScheduleV1,
+        is_app_mode: bool,
         work_plan_admission: ProgramRootWorkPlanAdmissionV1,
         selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
         constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
         script_root_admission: Option<PreparedScriptRootAdmissionV1>,
     ) -> Result<Self, String> {
-        let is_app_mode = terminal == ProgramRootTerminalScheduleV1::VerifiedAppMain;
         assert_eq!(
             selected_callable_sources.is_some(),
             work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal,
@@ -90,6 +89,7 @@ impl PreparedProgramRootWorkPlanV1 {
                 }
             }
         }
+        let terminal = ProgramRootTerminalScheduleV1::from_runtime(&runtime_statements, is_app_mode);
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
         let constructor_demand_manifest = match work_plan_admission {

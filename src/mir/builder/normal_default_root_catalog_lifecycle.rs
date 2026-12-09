@@ -238,12 +238,6 @@ impl ModuleBuilderInvocationSessionV1 {
                     .map(|source| source.source_ast())
             })
             .expect("one normal/default source route remains owned");
-        let ASTNode::Program { statements, .. } = source_ast else {
-            unreachable!("root preflight retained a Program")
-        };
-        let terminal = super::program_root_work_plan::ProgramRootTerminalScheduleV1::from_source(
-            statements, preflight_is_app_mode,
-        );
         let declaration_facts = match PreparedNormalProgramDeclarationFactsV1::collect(source_ast) {
             Ok(facts) => facts,
             Err(error) => {
@@ -629,7 +623,7 @@ impl ModuleBuilderInvocationSessionV1 {
                         };
                         let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
                             lowering_statements,
-                            terminal,
+                            preflight_is_app_mode,
                             work_plan_admission,
                             selected_callable_sources,
                             constructor_sources,

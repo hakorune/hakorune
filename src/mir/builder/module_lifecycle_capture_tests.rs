@@ -151,6 +151,16 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
 }
 
 impl RootCallableCapturePortV1 for RecordingOrdinaryPortV1 {
+    fn lower_script_body_v1(
+        &mut self,
+        builder: &mut MirBuilder,
+        body: Vec<ASTNode>,
+        result_index: Option<usize>,
+    ) -> Result<ValueId, String> {
+        self.body_calls += 1;
+        with_raw_script_port(|raw_port| raw_port.lower_script_body_v1(builder, body, result_index))
+    }
+
     fn lower_root_instance_method(
         &mut self,
         builder: &mut MirBuilder,
@@ -244,7 +254,7 @@ fn lower_compatibility_root(
     use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
     use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
     use crate::mir::builder::program_root_work_plan::{
-        PreparedProgramRootWorkPlanV1, ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
+        PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
     };
     use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
 
@@ -256,10 +266,9 @@ fn lower_compatibility_root(
     let materialization = NormalEntryMaterializationSourceReceiptV1::seal(expansion, policy);
     let declaration_facts =
         PreparedNormalProgramDeclarationFactsV1::collect(root).map_err(|err| err.to_string())?;
-    let terminal = ProgramRootTerminalScheduleV1::from_source(&statements, expansion.is_app_mode());
     let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         statements,
-        terminal,
+        expansion.is_app_mode(),
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None, None, None,
     )?;
