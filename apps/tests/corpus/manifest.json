@@ -41875,7 +41875,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1
+      }
     },
     {
       "path": "apps/tests/phase285_parser_param_type_annot_should_not_hang.hako",
@@ -41929,7 +41932,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/phase285_weak_field_legacy_init_ok.hako",
@@ -46601,7 +46607,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29x_rc_return_cleanup_min.hako",
@@ -46619,7 +46628,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase29y_continue_assignment_in_continue_min.hako",
