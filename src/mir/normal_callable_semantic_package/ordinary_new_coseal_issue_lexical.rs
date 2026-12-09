@@ -1,5 +1,4 @@
 //! Claim-local `recv.m(...)` lexical call probes for the co-seal walk.
-use crate::mir::normal_callable_semantic_package::direct_call_loan::lifecycle::nullable_exits_hold;
 use super::super::lexical_instance_call::{
     PreparedBorrowedFormalIngressV1, PreparedLexicalInstanceCallSourceTargetsV1,
 };
@@ -16,8 +15,8 @@ pub(super) use super::call_arguments::borrowed_call_arguments_callback_v1;
 /// the method-call inventory row at `site` carries a `Lexical(Local)`
 /// receiver binding owned by this function, never rebound, initialized
 /// exactly once by an ordinary-new claim candidate. On success this
-/// returns the uniquely selected `InstanceBoxMethod` target, its batch
-/// slot, and the callee owner — the members every lexical result lane
+/// returns the uniquely selected `InstanceBoxMethod` target and callee
+/// owner — the members every lexical result lane
 /// agrees on before it proves its own result class.
 fn lexical_claim_local_target(
     selected: &VerifiedSelectedCallableBatchMapV1,
@@ -27,7 +26,6 @@ fn lexical_claim_local_target(
     site: &OwnedExprSiteV1,
 ) -> Option<(
     hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
-    u32,
     crate::mir::resolved_semantics::FunctionOwnerIdV1,
     u32,
 )> {
@@ -82,7 +80,7 @@ fn lexical_claim_local_target(
         .declarations()
         .find(|declaration| declaration.batch_slot() == target_batch_slot)
         .map(|declaration| declaration.owner())?;
-    Some((key, target_batch_slot, callee_owner, call.arity()))
+    Some((key, callee_owner, call.arity()))
 }
 
 /// Every formal of the resolved callee must be an exact `i64` scalar in
@@ -153,21 +151,16 @@ pub(super) fn lexical_local_route(
     site: &OwnedExprSiteV1,
 ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1> {
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1;
-    let (key, target_batch_slot, callee_owner, arity) =
+    let (key, callee_owner, arity) =
         lexical_claim_local_target(selected, batch, candidates, input, site)?;
     let catalog = callable_result_classes.result_catalog_v1()?;
     use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
     use crate::mir::resolved_semantics::home_new_prefix::{CallLaneV1, LocalCallResultClassV1 as Class};
     let class = match catalog.kind(&key) {
-        Some(Kind::Nullable(_)) => {
-            nullable_exits_hold(batch, target_batch_slot).then_some(())?;
-            Class::Nullable
-        }
-        Some(Kind::Handle(class)) => {
+        Some(Kind::Nullable(_)) if catalog.direct_nullable(&key) => Class::Nullable,
+        Some(Kind::Handle(_)) => {
             all_formals_exact_i64(batch, parameter_contracts, callee_owner, arity)?;
-            crate::mir::normal_callable_semantic_package::direct_call_loan::lifecycle::construction_result_callee(
-                batch, callee_owner, &class,
-            ).then_some(())?;
+            catalog.direct_construction(&key, callee_owner).then_some(())?;
             Class::Handle
         }
         Some(Kind::I64) | None => {
@@ -179,11 +172,6 @@ pub(super) fn lexical_local_route(
     };
     LocalCallRouteV1::for_result(CallLaneV1::Lexical, class)
 }
-
-/// Every verified value-return of the callee is `return null` or a
-/// construction; the claim names the class and the same sealed return sites
-/// re-prove its shape, so the lane never infers nullability from MIR types or a
-/// backend role.
 
 #[path = "ordinary_new_nullable_received_class.rs"]
 mod nullable_received_class;

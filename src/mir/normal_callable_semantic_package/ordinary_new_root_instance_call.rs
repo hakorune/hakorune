@@ -4,7 +4,6 @@
 //! joins those facts with an already selected instance declaration and its
 //! result/signature products. It never resolves a name from MIR or C input.
 
-use crate::mir::normal_callable_semantic_package::direct_call_loan::lifecycle::nullable_exits_hold;
 use super::OrdinaryNewClaimLedgerV1;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
@@ -92,7 +91,6 @@ impl OrdinaryNewClaimLedgerV1 {
         &mut self,
         input: ResolvedFunctionLoweringInputV1<'_>,
         selected: &VerifiedSelectedCallableBatchMapV1,
-        batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         results: &VerifiedCallableResultContractCohortV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<(), String> {
@@ -243,21 +241,18 @@ impl OrdinaryNewClaimLedgerV1 {
                     crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::original_lexical_target_at_v1(targets, &owned_initializer))
                     .transpose()?.flatten();
                 let static_source = if lexical.is_none() { self.selected_static_local_source_v1(&owned_initializer)? } else { None };
-                let (target, slot) = match (lexical, static_source.as_ref()) {
-                    (Some(source), None) => (source.target(), source.target_batch_slot()),
-                    (None, Some(source)) => (source.target(), source.target_batch_slot()),
+                let target = match (lexical, static_source.as_ref()) {
+                    (Some(source), None) => source.target(),
+                    (None, Some(source)) => source.target(),
                     _ => return Err(freeze("root-instance-call-new-missing")),
                 };
-                let kind = self.result_kind_catalog_v1().and_then(|catalog| catalog.kind(target));
-                let class = match &kind {
-                    Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Handle(class)
-                        | crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(class)) => class.clone(),
+                use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
+                let catalog = self.result_kind_catalog_v1();
+                let class = match catalog.and_then(|catalog| catalog.kind(target)) {
+                    Some(Kind::Handle(class)) => class,
+                    Some(Kind::Nullable(class)) if catalog.is_some_and(|catalog| catalog.direct_nullable(target)) => class,
                     _ => return Err(freeze("root-instance-call-result-kind-unavailable")),
                 };
-                if matches!(kind, Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(_)))
-                    && !nullable_exits_hold(batch, slot) {
-                    return Err(freeze("root-instance-call-result-kind-unavailable"));
-                }
                 let acquisition = flow.local_calls().iter().find(|call| call.site() == &owned_initializer
                     && call.owner() == owner && call.local_binding().is_some_and(|(_, binding)| binding == origin))
                     .ok_or_else(|| freeze("root-instance-call-initializer-missing"))?;

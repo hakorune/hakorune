@@ -623,7 +623,7 @@ fn handle_result_local_call_admits_uniform_class_multi_exit_callee() {
 fn handle_result_lane_rejects_mixed_class_multi_exit_callee() {
     // `pick` returns `new Point` on one exit and `new Other` on another:
     // the class mint requires one agreed class across exits
-    // (`construction_result_callee` declines), so no result-class loan
+    // (the catalog declines the direct-construction proof), so no result-class loan
     // seals and the package fails closed.
     let package = issue(
         r#"box Point { x: i64 birth(x) { me.x = x } }

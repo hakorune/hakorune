@@ -62,6 +62,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 | 呼び出しの公開 Box 型 | global と user-box の各 `value_type_publish.rs` が呼び出し結果の公開型を決める。 | `m/route_value_type_publication.rs:64 propagate_box_value_types` が Copy / Phi の順序と合流を共有する。公開 JSON では `value_types` を照合する。 | Integer / Bool の placeholder を具体化する条件は global の呼び手が渡す。 |
 | 型付きの数の Compare | `m/exact_numeric_value_facts/compare_routes.rs:32 collect_compare_routes` が Compare の型の根拠を一度ずつ照合する。 | 比較命令の発行とは独立に、完成 MIR 上の比較を走査して一致と拒否をそれぞれの列に載せる。 | 成功列と拒否列の二回の走査を一回にまとめた。 |
 
+- 呼び先の結果では `m/normal_callable_semantic_package/selected_mapping.rs::direct_result` が元の直接出口を callable ごとに照合し、`callee_result_kind.rs::bind` が結果 kind と別に保持する。Lexical/Direct の Lower は既存の Invoke を書き、`m/verification/invoke_call_edge.rs` が実際の結果 kind を照合する。呼び出しごとの nullable・直接構築の出口探索を削除した。
+
 ## 2. 追うのが難しい所(事実のみ)
 
 1. 文と式から `source_node.rs:19` の選択を使う。文位置だけの発行済み claim は先に `ledger_statement.rs:7`。式位置は field-write RHS と Bool の観測の後に選ぶ。Map/Array の claim や各 source demand は、それぞれの exact site を照合する。

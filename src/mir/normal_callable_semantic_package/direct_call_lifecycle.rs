@@ -57,7 +57,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn map_owned_owner(
 
 #[path = "direct_call_result_validation.rs"]
 mod result_validation;
-pub(in crate::mir::normal_callable_semantic_package) use result_validation::{construction_result_callee, map_result_callee, map_result_owner, nullable_exits_hold};
+pub(in crate::mir::normal_callable_semantic_package) use result_validation::{map_result_callee, map_result_owner};
 
 /// Co-seal one caller→callee borrowed-Map argument edge. The caller's
 /// sealed `%{...}` actual, the callee's `Map` formal ABI and contract
@@ -360,14 +360,16 @@ impl DirectCallDispositionLoanV1 {
     ) -> Option<LocalCallResultClassV1> {
         use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
         let (row, emission) = self.ready_direct_call(input, site)?;
-        let kind = facts.result_catalog_v1()?.kind(row.published_key_v1()?)?;
+        let catalog = facts.result_catalog_v1()?;
+        let key = row.published_key_v1()?;
+        let kind = catalog.kind(key)?;
         match emission.target().signature().result() {
             Some(ExactTrivialScalarAbiV1::I64) => (kind == Kind::I64).then(|| kind.local_class()),
             Some(ExactTrivialScalarAbiV1::Bool) => None,
             None if !exact_formals(batch, parameters, row) => None,
             None if map_owned(batch, row) => (kind == Kind::Map).then(|| kind.local_class()),
             None => match &kind {
-                Kind::Handle(class) => construction_result_callee(batch, emission.target().callable().owner(), class)
+                Kind::Handle(_) => catalog.direct_construction(key, emission.target().callable().owner())
                     .then(|| kind.local_class()),
                 _ => None,
             },
@@ -413,10 +415,11 @@ impl DirectCallDispositionLoanV1 {
             // A construction-result callee leaves through the same
             // lifecycle gates as a map-owned one: its unannotated header
             // proves nothing, and the sealed terminal relation decides.
-            let result_kind = row.published_key_v1().and_then(|key| root.result_kind_catalog_v1()?.kind(key));
-            let construction_result = matches!(&result_kind,
-                Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Handle(class))
-                    if construction_result_callee(batch, emission.target().callable().owner(), class));
+            let catalog = root.result_kind_catalog_v1();
+            let key = row.published_key_v1();
+            let result_kind = catalog.zip(key).and_then(|(catalog, key)| catalog.kind(key));
+            let construction_result = catalog.zip(key).is_some_and(|(catalog, key)|
+                catalog.direct_construction(key, emission.target().callable().owner()));
             // Unavailable Map coverage is still Map-owned, never Scalar evidence.
             if !map_owned(batch, row) && !construction_result {
                 // An unannotated target is callable only through the

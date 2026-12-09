@@ -358,7 +358,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // owned by the callee, and all of them must mint the same
         // canonical object — the class-level identity the received
         // handle keeps. The Handle result class already requires one
-        // agreed class across exits (`construction_result_callee`), so
+        // agreed class across exits (the catalog’s direct-construction proof), so
         // a uniform-object multi-exit callee like `make` admits; a
         // mixed callee stays unadmitted rather than borrowing an
         // arbitrary site's object.
