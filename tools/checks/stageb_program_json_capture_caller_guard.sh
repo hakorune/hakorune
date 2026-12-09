@@ -11,7 +11,6 @@ allowed_files=(
   "tools/selfhost/lib/stageb_program_json_capture.sh"
   "tools/hakorune_emit_mir.sh"
   "tools/selfhost_exe_stageb.sh"
-  "tools/smokes/v2/lib/stageb_helpers.sh"
 )
 
 is_allowed_file() {

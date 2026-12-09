@@ -1164,7 +1164,7 @@ if rg -n 'Stage-B currently emits|Stage-B legacy encoding|Stage-B JSON often use
   guard_fail "$TAG" "JSON v0 bridge comments/diagnostics must say mode-B compatibility or bootstrap"
 fi
 require_fixed "StageBUserBoxDeclScannerBox" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
-require_fixed "mode-B compatibility parser route failed" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
+require_fixed "declared_type" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
 if rg -n 'Stage-B user_box_decls scanner probe failed|Stage-B parser route failed' "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"; then
   guard_fail "$TAG" "K2-wide stageb guard diagnostics must say mode-B compatibility"
 fi

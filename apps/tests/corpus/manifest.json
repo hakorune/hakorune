@@ -57308,6 +57308,30 @@
         "exit": 0,
         "program_stdout": "57005"
       }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/gate_c_oob_read.hako",
+      "sha256": "9efc53d1175bd2f3956745a163083ccd52a78301d5a2d52e6686e1023d3b3225",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "expect_nonzero": true
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/gate_c_oob_write.hako",
+      "sha256": "251262a8eb88013ed6c130bd8bbf5996b678831d5252a2e5c708efcf2497c7e4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "expect_nonzero": true
+      }
     }
   ]
 }
