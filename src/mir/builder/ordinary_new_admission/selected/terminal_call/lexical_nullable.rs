@@ -93,9 +93,10 @@ fn emit_object(
         Some((parent, _, _, _)) => parent,
         None => row.receiver_binding()?,
     };
-    let receiver_has_home = relation.prior_homes().contains(
-        &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(receiver_binding),
-    );
+    let receiver_has_home = relation
+        .prior_homes()
+        .iter()
+        .any(|home| home.is_stable_binding(receiver_binding));
     let borrowed_alias_receiver = !stored_receiver
         && ledger.checked_field_alias_receiver_v1(&row, relation, None)?;
     let receiver_is_borrowed_formal = !borrowed_receiver && !receiver_has_home && !stored_receiver
