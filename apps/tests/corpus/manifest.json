@@ -43219,7 +43219,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_module_roots_env_parse_min.hako",
@@ -43273,7 +43277,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "-1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_collect_using_entries_loop_min.hako",
@@ -43282,7 +43290,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_decode_escapes_group_if_fallthrough_mutation_min.hako",
@@ -43291,7 +43303,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_decode_escapes_if_idx12_min.hako",
@@ -43300,7 +43316,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_extract_body_brace_return_min.hako",
@@ -43309,7 +43329,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_find_matching_brace_return_continue_min.hako",
@@ -43318,7 +43342,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_generic_loop_print_min.hako",
@@ -43327,7 +43355,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "P"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_localssa_block_insts_end_min.hako",
@@ -43336,7 +43368,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_loop_cond_if_assign_min.hako",
@@ -43345,7 +43381,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_module_roots_loop_min.hako",
@@ -43354,7 +43394,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_block_expr_min.hako",
@@ -43363,7 +43407,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "{\"type\":\"Error\",\"message\":\"BlockExpr requires at least one expression\"}"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_block_min.hako",
@@ -43372,7 +43420,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[]@2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_block_v2_min.hako",
@@ -43381,7 +43433,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[]@2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_expr2_min.hako",
@@ -43390,7 +43446,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "P"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_if_min.hako",
@@ -43399,7 +43459,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "P"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_local_fini_min.hako",
@@ -43408,7 +43472,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "SEBAF0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_local_fini_nested_scope_min.hako",
@@ -43417,7 +43485,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "IAMO"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_local_fini_no_init_min.hako",
@@ -43426,7 +43498,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "BA"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_loop_min.hako",
@@ -43435,7 +43511,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "{\"type\":\"Loop\",\"cond\":\"COND\",\"body\":[]}"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_map_min.hako",
@@ -43444,7 +43524,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "{\"type\":\"Call\",\"name\":\"map.of\",\"args\":[]}"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_bool_or_mod_min.hako",
@@ -43453,7 +43537,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_cond_and_min.hako",
@@ -43462,7 +43550,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_effect_if_min.hako",
@@ -43471,7 +43563,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "P"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_guard_prog_numeric_parse_loop_min.hako",
@@ -43480,7 +43576,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "5"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_else_if_return_min.hako",
@@ -43489,7 +43589,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_else_return_local_min.hako",
@@ -43498,7 +43602,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_else_return_min.hako",
@@ -43507,7 +43615,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_else_return_var_min.hako",
@@ -43516,7 +43628,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_fallthrough_join_min.hako",
@@ -43525,7 +43641,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_return_local_min.hako",
@@ -43534,7 +43654,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "7"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_return_min.hako",
@@ -43543,7 +43667,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "7"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_if_return_var_min.hako",
@@ -43552,7 +43680,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "7"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_continue_if_min.hako",
@@ -43561,7 +43693,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_else_if_else_return_min.hako",
@@ -43570,7 +43706,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_else_if_return_min.hako",
@@ -43579,7 +43719,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_else_return_local_min.hako",
@@ -43588,7 +43732,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_else_return_min.hako",
@@ -43597,7 +43745,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_else_return_var_min.hako",
@@ -43606,7 +43758,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_fallthrough_join_min.hako",
@@ -43615,7 +43771,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako",
@@ -43624,7 +43784,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_min.hako",
@@ -43633,7 +43797,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_var_min.hako",
@@ -43642,7 +43810,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_min.hako",
@@ -43651,7 +43823,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_else_return_blockexpr_min.hako",
@@ -43660,7 +43836,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_else_return_blockexpr_var_min.hako",
@@ -43669,7 +43849,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_else_return_local_min.hako",
@@ -43678,7 +43862,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_min.hako",
@@ -43687,7 +43875,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_blockexpr_blockexpr_min.hako",
@@ -43696,7 +43888,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_blockexpr_local2_min.hako",
@@ -43705,7 +43901,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_blockexpr_local_min.hako",
@@ -43714,7 +43914,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_blockexpr_min.hako",
@@ -43723,7 +43927,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_blockexpr_var_min.hako",
@@ -43732,7 +43940,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_local_blockexpr_min.hako",
@@ -43741,7 +43953,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_local_min.hako",
@@ -43750,7 +43966,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_var_blockexpr_min.hako",
@@ -43759,7 +43979,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_fallthrough_join_return_var_min.hako",
@@ -43768,7 +43992,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_if_else_return_min.hako",
@@ -43777,7 +44005,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_if_return_min.hako",
@@ -43786,7 +44018,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_return_local_min.hako",
@@ -43795,7 +44031,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_return_min.hako",
@@ -43804,7 +44044,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_else_return_var_min.hako",
@@ -43813,7 +44057,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_fallthrough_join_min.hako",
@@ -43822,7 +44070,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_return_local_min.hako",
@@ -43831,7 +44083,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_return_min.hako",
@@ -43840,7 +44096,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_if_return_var_min.hako",
@@ -43849,7 +44109,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_nested_loop_min.hako",
@@ -43858,7 +44122,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_prelude1_ws_loop_min.hako",
@@ -43867,7 +44135,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_prelude2_depth_ws_loop_min.hako",
@@ -43876,7 +44148,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_ws_loopcount_continue_min.hako",
@@ -43885,7 +44161,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_ws_min.hako",
@@ -43894,7 +44174,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_program2_ws_or_min.hako",
@@ -43903,7 +44187,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_stmt_skipws_min.hako",
@@ -43912,7 +44200,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_string2_min.hako",
@@ -43921,7 +44213,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "{\"type\":\"Str\",\"value\":\"a\"}"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_string2_real_min.hako",
@@ -43930,7 +44226,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "A"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_string2_return_prelude_call_min.hako",
@@ -43939,7 +44239,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "MISS"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_term2_min.hako",
@@ -43948,7 +44252,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_try_min.hako",
@@ -43957,7 +44265,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_try_program_block_min.hako",
@@ -43966,7 +44278,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[ab"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_using_min.hako",
@@ -43975,7 +44291,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "a.b"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parser_stmt_equals_min.hako",
@@ -43984,7 +44304,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_peek_parse_min.hako",
@@ -43993,7 +44317,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[]"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_collect_outer_loop_min.hako",
@@ -44002,7 +44330,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "6"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_injector_collect_phi_vars_k_loop_no_exit_min.hako",
@@ -44011,7 +44343,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "6"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_injector_collect_phi_vars_len_loop_min.hako",
@@ -44020,7 +44356,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "60"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_injector_collect_phi_vars_nested_loop_count_min.hako",
@@ -44029,7 +44369,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_injector_collect_phi_vars_nested_loop_no_exit_var_step_min.hako",
@@ -44051,7 +44395,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_phi_missing_step_join_cursor_min.hako",
@@ -44060,7 +44408,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_read_next_number_literal_staged_loop_break_min.hako",
@@ -44105,7 +44457,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_return_continue_hetero_nested_return_depth3_min.hako",
@@ -44114,7 +44470,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_return_continue_hetero_simple.hako",
@@ -44123,7 +44483,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "-1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_rewriteknown_itoa_complex_step_min.hako",
@@ -44132,7 +44496,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "12"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_rewriteknown_trim_loop_cond_and_methodcall_min.hako",
@@ -44141,7 +44509,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "ab"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_rewriteknown_try_apply_loop_true_else_exit_min.hako",
@@ -44150,7 +44522,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "XY"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_rewriteknown_try_apply_loop_true_tail_return_min.hako",
@@ -44159,7 +44535,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "X"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_all_boxes_empty_then_min.hako",
@@ -44168,7 +44548,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_all_boxes_program_stmt_if_nested_program_min.hako",
@@ -44177,7 +44561,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "4"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_all_boxes_program_stmt_min.hako",
@@ -44186,7 +44574,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_all_boxes_return_in_debug_guard_min.hako",
@@ -44195,7 +44587,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "3"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_ident_min.hako",
@@ -44204,7 +44600,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "ab1@0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_loop_block_min.hako",
@@ -44213,7 +44613,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_loop_min.hako",
@@ -44222,7 +44626,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_cluster3_min.hako",
@@ -44231,7 +44639,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_depth1_methodcall_min.hako",
@@ -44240,7 +44652,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_depth1_no_break_or_continue_min.hako",
@@ -44249,7 +44665,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_depth1_no_break_or_continue_pure_min.hako",
@@ -44258,7 +44678,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_idx19_min.hako",
@@ -44267,7 +44691,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_idx28_min.hako",
@@ -44276,7 +44704,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_idx35_min.hako",
@@ -44285,7 +44717,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_state_machine_min.hako",
@@ -44294,7 +44730,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_program_block_min.hako",
@@ -44303,7 +44743,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_program_stmt_with_loop_methodcall_min.hako",
@@ -44312,7 +44756,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_program_stmt_with_loop_min.hako",
@@ -44321,7 +44769,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_with_quote_loop_full_min.hako",
@@ -44330,7 +44782,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "aX@0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_with_quote_loop_min.hako",
@@ -44339,7 +44795,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "aX@0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_with_quote_min.hako",
@@ -44348,7 +44808,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "aX@0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scanner_multi_exit_min.hako",
@@ -44366,7 +44830,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_stageb_bundle_mod_if_min.hako",
@@ -44375,7 +44843,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_stageb_trace_if_no_else_min.hako",
@@ -44384,7 +44856,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_trim_generic_loop_min.hako",
@@ -44393,7 +44869,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "OK"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_usingcollector_loop_full_min.hako",
@@ -44402,7 +44882,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[]"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_while_cap_min.hako",
@@ -44411,7 +44895,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_cleanup_min.hako",
@@ -44420,7 +44908,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "115"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_cleanup_min.hako",
@@ -44429,7 +44921,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "118"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_cleanup_min.hako",
@@ -44438,7 +44934,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "113"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_cleanup_min.hako",
@@ -44447,7 +44947,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_cleanup_min.hako",
@@ -44456,7 +44960,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_cleanup_min.hako",
@@ -44465,7 +44973,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_cleanup_min.hako",
@@ -44474,7 +44986,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_side_effect_tail_cleanup_min.hako",
@@ -44483,7 +44999,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_side_effect_tail_nested_join_tail_cleanup_min.hako",
@@ -44492,7 +45012,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_side_effect_tail_nested_join_tail_dual_tail_sync_cleanup_min.hako",
@@ -44501,7 +45025,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_side_effect_tail_nested_join_tail_dual_tail_sync_guard_sync_tail_cleanup_min.hako",
@@ -44510,7 +45038,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_blockexpr_compare_logic_unary_call_literals_nested_tail_nested_loop_branch_method_chain_tail_side_effect_tail_nested_join_tail_dual_tail_sync_guard_sync_tail_mirror_sync_tail_cleanup_min.hako",
@@ -44519,7 +45051,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_local_fini_cleanup_min.hako",
@@ -44528,7 +45064,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "29"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_box_member_loop_cleanup_min.hako",
@@ -44537,7 +45077,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "47"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_cleanup_only_min.hako",
@@ -44559,7 +45103,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "171"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_control_loop_local_fini_cleanup_min.hako",
@@ -44568,7 +45116,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "156"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_fini_cleanup_coexist_min.hako",
@@ -44577,7 +45129,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "111"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_fini_only_min.hako",
@@ -44586,7 +45142,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "SBA"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_funcscanner_box_from_min.hako",
@@ -44622,7 +45182,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2350"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_arith_compare_or_cleanup_min.hako",
@@ -44631,7 +45195,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2366"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_array_len_compare_cleanup_min.hako",
@@ -44640,7 +45208,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2425"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_array_map_literal_cleanup_min.hako",
@@ -44649,7 +45221,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "142"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_blockexpr_compare_cleanup_min.hako",
@@ -44658,7 +45234,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2735"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_blockexpr_fini_cleanup_min.hako",
@@ -44667,7 +45247,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1430"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_bool_combo_cleanup_min.hako",
@@ -44676,7 +45260,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "703"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_call_compare_and_cleanup_min.hako",
@@ -44685,7 +45273,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2396"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_call_compare_or_cleanup_min.hako",
@@ -44694,7 +45286,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2371"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_call_fini_cleanup_min.hako",
@@ -44703,7 +45299,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1331"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_call_new_cleanup_min.hako",
@@ -44712,7 +45312,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "132"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_chain_cleanup_min.hako",
@@ -44721,7 +45325,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1113"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_cleanup_min.hako",
@@ -44730,7 +45338,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "55"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_fini_cleanup_min.hako",
@@ -44739,7 +45351,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1136"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_mixed_logic_cleanup_min.hako",
@@ -44748,7 +45364,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1315"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_or_cleanup_min.hako",
@@ -44757,7 +45377,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1214"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_compare_rel_mixed_logic_cleanup_min.hako",
@@ -44766,7 +45390,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2397"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_double_not_compare_cleanup_min.hako",
@@ -44775,7 +45403,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1003"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_double_not_mixed_logic_cleanup_min.hako",
@@ -44784,7 +45416,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2306"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_literal_bool_mixed_cleanup_min.hako",
@@ -44793,7 +45429,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2631"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_logic_cleanup_min.hako",
@@ -44802,7 +45442,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "100"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_logic_parenthesized_cleanup_min.hako",
@@ -44811,7 +45455,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "911"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_logic_precedence_cleanup_min.hako",
@@ -44820,7 +45468,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "803"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_map_value_compare_cleanup_min.hako",
@@ -44829,7 +45481,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2525"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_new_compare_mixed_cleanup_min.hako",
@@ -44838,7 +45494,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2393"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_not_parenthesized_compare_cleanup_min.hako",
@@ -44847,7 +45507,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2306"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_compare_and_cleanup_min.hako",
@@ -44856,7 +45520,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1416"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_compare_mixed_logic_cleanup_min.hako",
@@ -44865,7 +45533,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1659"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_compare_or_cleanup_min.hako",
@@ -44874,7 +45546,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1517"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_fini_cleanup_min.hako",
@@ -44883,7 +45559,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1548"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_logic_cleanup_min.hako",
@@ -44892,7 +45572,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "455"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_not_compare_cleanup_min.hako",
@@ -44901,7 +45585,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1706"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_null_parenthesized_logic_cleanup_min.hako",
@@ -44910,7 +45598,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2000"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_parenthesized_compare_mixed_cleanup_min.hako",
@@ -44919,7 +45611,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2523"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_string_compare_logic_cleanup_min.hako",
@@ -44928,7 +45624,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2410"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_string_concat_len_cleanup_min.hako",
@@ -44937,7 +45637,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "233"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_string_subcmp_cleanup_min.hako",
@@ -44946,7 +45650,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "344"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_string_trim_chain_cleanup_min.hako",
@@ -44955,7 +45663,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "666"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_unary_compare_mixed_cleanup_min.hako",
@@ -44964,7 +45676,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2306"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_unary_minus_cleanup_min.hako",
@@ -44973,7 +45689,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "78"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_unary_mix_cleanup_min.hako",
@@ -44982,7 +45702,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "61"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_expr_unary_not_cleanup_min.hako",
@@ -44991,7 +45715,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "91"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_fini_multi_lifo_cleanup_min.hako",
@@ -45000,7 +45728,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "cbaY"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_fini_slot_capture_min.hako",
@@ -45009,7 +45741,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "BSC"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_multibind_cleanup_min.hako",
@@ -45018,7 +45754,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "13"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_multibind_init_cleanup_min.hako",
@@ -45027,7 +45767,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "27"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_multibind_mixed_init_cleanup_min.hako",
@@ -45036,7 +45780,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "36"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_no_init_cleanup_min.hako",
@@ -45045,7 +45793,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "11"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_triple_noinit_cleanup_min.hako",
@@ -45054,7 +45806,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "46"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_subset_scan_funcs_import_min.hako",
@@ -45063,7 +45819,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0"
+      }
     },
     {
       "path": "apps/tests/phase29bq_selfhost_try_loop_throw_catch_min.hako",
@@ -45144,7 +45904,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
     },
     {
       "path": "apps/tests/phase29bq_using_module_roots_multi_min.hako",
@@ -45153,7 +45917,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bq_using_module_roots_priority_min.hako",
@@ -45162,7 +45930,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
     },
     {
       "path": "apps/tests/phase29bs_nested_loop_break_continue_depth_min.hako",
@@ -56509,6 +57281,32 @@
       "expected": {
         "exit": 0,
         "program_stdout": "1\n0"
+      }
+    },
+    {
+      "path": "apps/tests/phase29bq_selfhost_blocker_bundle_resolver_min.hako",
+      "sha256": "1ac487ad4ff9dfb87589f0afed9db8ae5b35766fdf85df79788a76ad7e2fff09",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "1"
+      }
+    },
+    {
+      "path": "apps/tests/phase29bq_selfhost_blocker_decode_escapes_loop_min.hako",
+      "sha256": "7ad7b637291e412c94241a80a50d2a08b738b0d182170a69b107b84c7e93630f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "future",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "57005"
       }
     }
   ]
