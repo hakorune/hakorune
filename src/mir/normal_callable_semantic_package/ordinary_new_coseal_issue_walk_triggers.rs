@@ -124,6 +124,7 @@ pub(super) fn has_me_object_field_read_v1(
                     &owned,
                     me,
                     None,
+                    None,
                     field,
                 )? {
                     Some(source) if matches!(source.result(),

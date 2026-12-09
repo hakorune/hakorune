@@ -280,6 +280,7 @@ pub(crate) struct LocalFieldReadRequestV1 {
     pub(crate) receiver_site: SourceExprSiteV1,
     pub(crate) receiver: BindingRefV1,
     pub(crate) home: BindingRefV1,
+    pub(crate) home_acquisition: Option<OwnedExprSiteV1>,
     /// Exact owning handle and payload construction for a Shared read.
     pub(crate) shared_support: Option<(OwnedExprSiteV1, OwnedExprSiteV1)>,
     pub(crate) alias_class: Option<Box<str>>,
@@ -408,6 +409,7 @@ pub(super) fn field_read_request(
         receiver_site: object.clone(),
         receiver,
         home,
+        home_acquisition: locals.home_acquisition(home).cloned(),
         shared_support,
         alias_class,
         nullable,
