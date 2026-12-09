@@ -25,7 +25,6 @@ use super::raw_invocation_source_transport::{
     RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use super::recursive_child_lowering::RawInvocationChildPortV1;
-use super::recursive_child_lowering_port::RecursiveChildLoweringPortV1;
 use crate::mir::normal_callable_semantic_package::NormalCallableSemanticPackagePortV1;
 
 use super::{
