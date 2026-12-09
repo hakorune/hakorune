@@ -1,7 +1,7 @@
 // lower_load_store_local_box.hako — Minimal Local(Int/Assign) -> store/load lowering
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_ops as StringOps
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
 
 static box LowerLoadStoreLocalBox {
   _find_from(s, pat, start_pos) {
@@ -9,7 +9,7 @@ static box LowerLoadStoreLocalBox {
   }
 
   _json_string_or_empty(s, pos) {
-    local value = JsonFragBox.read_string_after(s, pos)
+    local value = JsonFragBox.read_string_from(s, pos)
     if value == null { return "" }
     return value
   }
@@ -49,7 +49,7 @@ static box LowerLoadStoreLocalBox {
   _stmt_segment_around_type(s, k_type) {
     local st = me._stmt_start_before_type(s, k_type)
     if st < 0 { return "" }
-    local en = JsonCursorBox.seek_obj_end(s, st)
+    local en = JsonScanBox.seek_obj_end(s, st)
     if en < 0 { return "" }
     if en < k_type { return "" }
     return s.substring(st, en + 1)

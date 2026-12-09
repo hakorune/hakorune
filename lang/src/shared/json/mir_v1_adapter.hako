@@ -2,21 +2,23 @@
 // Scope: selfhost only. Transforms op:"mir_call" into legacy v0 ops (call/boxcall/newbox).
 
 using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.common.string_ops as StringOps
 
 static box MirJsonV1Adapter {
   // Delegate to JsonCursorBox (escape-aware implementations, fixes 2 escape bugs)
   _index_of_from(hay, needle, pos) {
-    return JsonCursorBox.index_of_from(hay, needle, pos)
+    return StringOps.index_of_from(hay, needle, pos)
   }
   _seek_obj_end(text, obj_start) {
-    return JsonCursorBox.seek_obj_end(text, obj_start)
+    return JsonScanBox.seek_obj_end(text, obj_start)
   }
   _seek_array_end(text, pos_after_bracket) {
     // JsonCursorBox.seek_array_end expects pos at '[', adjust since we receive pos after '['
     if text == null { return -1 }
     if pos_after_bracket <= 0 { return -1 }
     local bracket_pos = pos_after_bracket - 1
-    return JsonCursorBox.seek_array_end(text, bracket_pos)
+    return JsonScanBox.seek_array_end(text, bracket_pos)
   }
   _read_digits(text, pos) {
     return JsonCursorBox.digits_from(text, pos)

@@ -309,7 +309,7 @@ static box FuncLoweringBox {
   }
 
   method _read_string_after_text(text, pos) {
-    local value = JsonFragBox.read_string_after(text, pos)
+    local value = JsonFragBox.read_string_from(text, pos)
     if value == null { return "" }
     return "" + value
   }

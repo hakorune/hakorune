@@ -187,14 +187,14 @@ static box Stage1UsingResolverBox {
       if name_idx < 0 {
         next_pos = n
       } else {
-        local name = JsonFragBox.read_string_after(json, name_idx + 7)
+        local name = JsonFragBox.read_string_from(json, name_idx + 7)
         local obj_end = StringOps.index_of_from(json, "}", name_idx)
         if obj_end < 0 { obj_end = n }
 
         local path = null
         local path_idx = StringOps.index_of_from(json, "\"path\":\"", name_idx)
         if path_idx >= 0 && path_idx < obj_end {
-          path = JsonFragBox.read_string_after(json, path_idx + 7)
+          path = JsonFragBox.read_string_from(json, path_idx + 7)
         }
 
         local entry = new MapBox()

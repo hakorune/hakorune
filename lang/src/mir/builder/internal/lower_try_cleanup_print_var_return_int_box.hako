@@ -61,7 +61,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_name < 0 { return "" }
     local boundary = JsonFragBox.last_index_of_from(s, "},{", k_local_type)
     if boundary >= 0 && k_name < boundary { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }
@@ -87,7 +87,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_var < 0 || k_var > k_call { return "" }
     local k_name = StringOps.index_of_from(s, "\"name\":\"", k_args)
     if k_name < 0 || k_name > k_var { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }
@@ -104,7 +104,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_lhs_var < 0 || k_lhs_var > k_try_local { return "" }
     local k_lhs_name = StringOps.index_of_from(s, "\"name\":\"", k_lhs)
     if k_lhs_name < 0 || k_lhs_name > k_lhs_var { return "" }
-    local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 7)
+    local lhs_name = JsonFragBox.read_string_from(s, k_lhs_name + 7)
     if lhs_name == null || ("" + lhs_name) != local_name { return "" }
 
     local k_rhs = StringOps.index_of_from(s, "\"rhs\":{", k_try_arr)
@@ -135,7 +135,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_lhs_var < 0 || k_lhs_var > k_fin_local { return "" }
     local k_lhs_name = StringOps.index_of_from(s, "\"name\":\"", k_lhs)
     if k_lhs_name < 0 || k_lhs_name > k_lhs_var { return "" }
-    local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 7)
+    local lhs_name = JsonFragBox.read_string_from(s, k_lhs_name + 7)
     if lhs_name == null { return "" }
     if assign_name != local_name || ("" + lhs_name) != local_name {
       print("[cap_missing/stmt:Try] Try finally Local must update the same var as Try body")
@@ -162,7 +162,7 @@ static box LowerTryCleanupPrintVarReturnIntBox {
     if k_var < 0 || k_var > k_call { return "" }
     local k_name = StringOps.index_of_from(s, "\"name\":\"", k_args)
     if k_name < 0 || k_name > k_var { return "" }
-    local out = JsonFragBox.read_string_after(s, k_name + 7)
+    local out = JsonFragBox.read_string_from(s, k_name + 7)
     if out == null { return "" }
     return "" + out
   }

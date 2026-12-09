@@ -15,7 +15,7 @@ static box LowerIfThenElseFollowingReturnBox {
     local k_cmp = s.indexOf("\"type\":\"Compare\"", k_if)
     if k_cmp < 0 { return null }
     local k_op = s.indexOf("\"op\":", k_cmp); if k_op < 0 { return null }
-    local sym = JsonFragBox.read_string_after(s, k_op + 5); if sym == null { return null }
+    local sym = JsonFragBox.read_string_from(s, k_op + 5); if sym == null { return null }
     local op = PatternUtilBox.map_cmp(sym); if op == null { return null }
     // LHS/RHS ints
     local lhs_val = null

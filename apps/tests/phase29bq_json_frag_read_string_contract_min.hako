@@ -10,7 +10,7 @@ static box Main {
   main() {
     local json_one = env.get("JSON_ONE")
     local k_one = StringOps.index_of_from(json_one, "\"name\":\"", 0)
-    local one = JsonFragBox.read_string_after(json_one, k_one + 7)
+    local one = JsonFragBox.read_string_from(json_one, k_one + 7)
     if one != "i" {
       print("one=fail")
       return 1
@@ -18,7 +18,7 @@ static box Main {
 
     local json_empty = env.get("JSON_EMPTY")
     local k_empty = StringOps.index_of_from(json_empty, "\"name\":\"", 0)
-    local empty = JsonFragBox.read_string_after(json_empty, k_empty + 7)
+    local empty = JsonFragBox.read_string_from(json_empty, k_empty + 7)
     if empty != "" {
       print("empty=fail")
       return 2
@@ -26,7 +26,7 @@ static box Main {
 
     local json_bad = env.get("JSON_BAD")
     local k_bad = StringOps.index_of_from(json_bad, "\"name\":", 0)
-    local bad = JsonFragBox.read_string_after(json_bad, k_bad + 7)
+    local bad = JsonFragBox.read_string_from(json_bad, k_bad + 7)
     if bad != null {
       print("bad=fail")
       return 3

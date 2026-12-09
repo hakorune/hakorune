@@ -51,14 +51,14 @@ static box ArrayCoreBox {
     if vid == null || vid < 0 { return null }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if me._is_i64_text(raw) != 1 { return null }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_int_or_zero(regs, vid) {
     if vid == null || vid < 0 { return 0 }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if raw == null { return 0 }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_kind_or_scalar(kinds, vid) {
@@ -225,7 +225,7 @@ static box ArrayCoreBox {
   _len_state_value(regs, key) {
     local cur_len_raw = regs.getField(key)
     if cur_len_raw == null { cur_len_raw = "0" }
-    return JsonFragBox._str_to_int(cur_len_raw)
+    return StringHelpers.to_i64(cur_len_raw)
   }
 
   _vm_local_array_id_or_null(regs, rid) {
@@ -258,7 +258,7 @@ static box ArrayCoreBox {
     local len_key_v = MirVmS0StateOpsBox._per_recv_len_key(box_id)
     local len_raw_v = MirVmS0StateOpsBox.map_get_or_null(regs, len_key_v)
     if len_raw_v == null { return null }
-    return JsonFragBox._str_to_int("" + len_raw_v)
+    return StringHelpers.to_i64("" + len_raw_v)
   }
 
   _size_alias_runtime(regs, dst, recv_h) {

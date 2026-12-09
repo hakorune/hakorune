@@ -88,7 +88,7 @@ static box AotPrepHelpers {
         if lhs_pos >= 0 && rhs_pos >= 0 && op_key >= 0 {
           local lhs = StringHelpers.read_digits(inst, lhs_pos + 6)
           local rhs = StringHelpers.read_digits(inst, rhs_pos + 6)
-          local op = JsonFragBox.read_string_after(inst, op_key + 13)
+          local op = JsonFragBox.read_string_from(inst, op_key + 13)
           // + / - : sum/difference of linear terms remains linear
           if lhs != "" && rhs != "" && (op == "+" || op == "-" || op == "add" || op == "sub") {
             if me._linear_expr(json, lhs, depth + 1) && me._linear_expr(json, rhs, depth + 1) { return true }

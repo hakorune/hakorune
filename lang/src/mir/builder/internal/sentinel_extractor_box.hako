@@ -16,7 +16,7 @@ static box SentinelExtractorBox {
     if kcmp < 0 { return null }
     // op
     local kop = StringOps.index_of_from(s, "\"op\":", kcmp); if kop < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, kop + 5)
+    local op = JsonFragBox.read_string_from(s, kop + 5)
     if op == null { return null }
     // Var side check
     local lhs_is_i = StringOps.index_of_from(s, "\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", kcmp) >= 0

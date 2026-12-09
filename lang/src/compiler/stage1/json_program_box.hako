@@ -306,7 +306,6 @@ static box JsonProgramBox {
   // String operations (delegated to StringHelpers)
   index_of(s, start, pat) { return StringHelpers.index_of(s, start, pat) }
   last_index_of(s, pat) { return StringHelpers.last_index_of(s, pat) }
-  skip_ws(s, idx) { return StringHelpers.skip_ws(s, idx) }
   trim(s) {
     if s == null { return "" }
     return me._trim_all(s)
@@ -331,7 +330,6 @@ static box JsonProgramBox {
     return part
   }
   quote(s) { return StringHelpers.json_quote(s) }
-  i2s(v) { return StringHelpers.int_to_str(v) }
 
   // Array joining (normalization-specific)
   join(parts) {

@@ -3,9 +3,9 @@
 // exposes a probe that returns a block instructions segment; full IR follows.
 
 using selfhost.vm.hakorune-vm.json_v1_reader as JsonV1ReaderBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.vm.helpers.instruction_scanner as InstructionScannerBox
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.common.string_ops as StringOps
 
 static box V1SchemaBox {
   block_segment(json, bid) {
@@ -37,8 +37,8 @@ static box V1SchemaBox {
       if c1 < 0 { break }
       local c2 = (""+tup).indexOf(",", c1+1)
       if c2 < 0 { break }
-      local ss = JsonFragBox._str_to_int(tup.substring(0, c1))
-      local ee = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+      local ss = StringHelpers.to_i64(tup.substring(0, c1))
+      local ee = StringHelpers.to_i64(tup.substring(c1+1, c2))
       local op = tup.substring(c2+1, tup.length())
       if op != "phi" { out = out + seg.substring(ss, ee) }
       pos = ee
@@ -63,8 +63,8 @@ static box V1SchemaBox {
       if c1 < 0 { break }
       local c2 = (""+tup).indexOf(",", c1+1)
       if c2 < 0 { break }
-      local ss = JsonFragBox._str_to_int(tup.substring(0, c1))
-      local ee = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+      local ss = StringHelpers.to_i64(tup.substring(0, c1))
+      local ee = StringHelpers.to_i64(tup.substring(c1+1, c2))
       local op = tup.substring(c2+1, tup.length())
       if op == "phi" {
         local item = seg.substring(ss, ee)
@@ -91,12 +91,12 @@ static box V1SchemaBox {
                   // read val, then pred (order [val,pred])
                   local vstr = JsonFragBox.read_int_from(pair, 0)
                   local vint = 0
-                  if vstr != "" { vint = JsonFragBox._str_to_int(vstr) }
+                  if vstr != "" { vint = StringHelpers.to_i64(vstr) }
                   local comma = pair.indexOf(",")
                   local bstr = ""
                   if comma >= 0 { bstr = JsonFragBox.read_int_from(pair, comma + 1) }
                   local bint = 0
-                  if bstr != "" { bint = JsonFragBox._str_to_int(bstr) }
+                  if bstr != "" { bint = StringHelpers.to_i64(bstr) }
                   local row = new ArrayBox(); row.push(bint); row.push(vint)
                   incoming.push(row)
                   p = rb2 + 1
@@ -127,7 +127,7 @@ static box V1SchemaBox {
       if pc < 0 { break }
       local digits = JsonFragBox.read_int_from(json, pc + 1)
       if digits != "" {
-        local bid = JsonFragBox._str_to_int(digits)
+        local bid = StringHelpers.to_i64(digits)
         local seg = me.block_segment_wo_phi(json, bid)
         if seg != "" { seg_map.set(""+bid, seg) }
         local tbl = me.phi_table_for_block(json, bid)
@@ -144,8 +144,8 @@ static box V1SchemaBox {
             if c1 < 0 { break }
             local c2 = (""+tup).indexOf(",", c1+1)
             if c2 < 0 { break }
-            local ss = JsonFragBox._str_to_int(tup.substring(0, c1))
-            local ee = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+            local ss = StringHelpers.to_i64(tup.substring(0, c1))
+            local ee = StringHelpers.to_i64(tup.substring(c1+1, c2))
             local op = tup.substring(c2+1, tup.length())
             if op != "phi" {
               local text = seg.substring(ss, ee)

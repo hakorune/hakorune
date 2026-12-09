@@ -1,9 +1,10 @@
 // mir_vm_min.hako — Ny製の最小MIR(JSON v0)実行器
 // S0b語彙: const/binop(+)/ret + main prologue(newbox ArrayBox, boxcall birth) を受理。
 using selfhost.vm.helpers.gc_hooks as GcHooks
+using selfhost.shared.common.string_helpers as StringHelpers
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_ops as StringOps
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
 using selfhost.vm.helpers.mini_map as MiniMap
 using selfhost.vm.helpers.compare_ops as CompareOpsBox
 using selfhost.vm.hakorune-vm.json_v1_reader as JsonV1ReaderBox
@@ -49,7 +50,7 @@ static box MirVmMin {
   // helpers
   _int_to_str(n) { return "" + n }
   _is_numeric_str(s){ if s==null {return 0} local n=s.length() if n==0 {return 0} local i=0 if s.substring(0,1)=="-" { if n==1 {return 0} i=1 } loop(i<n){ local ch=s.substring(i,i+1) if ch<"0"||ch>"9" {return 0} i=i+1 } return 1 }
-  _load_reg(regs,id){ local v=regs.getField(me._int_to_str(id)) if v==null {return 0} local s=""+v if me._is_numeric_str(s)==1 { return JsonFragBox._str_to_int(s) } return 0 }
+  _load_reg(regs,id){ local v=regs.getField(me._int_to_str(id)) if v==null {return 0} local s=""+v if me._is_numeric_str(s)==1 { return StringHelpers.to_i64(s) } return 0 }
 
   _extract_const_i64(seg) {
     local val = JsonFragBox.get_int(seg, "value")
@@ -78,7 +79,7 @@ static box MirVmMin {
         }
         break
       }
-      if out != "" && out != "-" { return JsonFragBox._str_to_int(out) }
+      if out != "" && out != "-" { return StringHelpers.to_i64(out) }
     }
     return 0
   }
@@ -136,7 +137,7 @@ static box MirVmMin {
       if pc < 0 { return -1 }
       local digits = JsonFragBox.read_int_from(mjson, pc + 1)
       if digits != "" {
-        local v = JsonFragBox._str_to_int(digits)
+        local v = StringHelpers.to_i64(digits)
         if v == bid {
           // instructions array for this block
           local qk = StringOps.index_of_from(mjson, "\"instructions\"", pc)
@@ -198,8 +199,8 @@ static box MirVmMin {
       local c1 = StringOps.index_of_from(tup, ",", 0)
       local c2 = StringOps.index_of_from(tup, ",", c1+1)
       if c1 < 0 || c2 < 0 { break }
-      local obj_start = JsonFragBox._str_to_int(tup.substring(0, c1))
-      local obj_end = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+      local obj_start = StringHelpers.to_i64(tup.substring(0, c1))
+      local obj_end = StringHelpers.to_i64(tup.substring(c1+1, c2))
       local op = tup.substring(c2+1, tup.length())
       if op == "ret" {
         local seg = inst_seg.substring(obj_start, obj_end)
@@ -267,7 +268,7 @@ static box MirVmMin {
             if ch == "" { break }
             if ch >= "0" && ch <= "9" { out = out + ch  i = i + 1 } else { break }
           }
-          if out != "" { return JsonFragBox._str_to_int(out) }
+          if out != "" { return StringHelpers.to_i64(out) }
         }
         }
       }
@@ -287,8 +288,8 @@ static box MirVmMin {
           local c10 = StringOps.index_of_from(tup0, ",", 0)
           local c20 = StringOps.index_of_from(tup0, ",", c10+1)
           if c10 < 0 || c20 < 0 { break }
-          local s0 = JsonFragBox._str_to_int(tup0.substring(0, c10))
-          local e0 = JsonFragBox._str_to_int(tup0.substring(c10+1, c20))
+          local s0 = StringHelpers.to_i64(tup0.substring(0, c10))
+          local e0 = StringHelpers.to_i64(tup0.substring(c10+1, c20))
           local op0 = tup0.substring(c20+1, tup0.length())
           local seg0 = b0.substring(s0, e0)
           if op0 == "const" { me._handle_const_local(seg0, regs0) }
@@ -323,7 +324,7 @@ static box MirVmMin {
         if bb_choice >= 0 {
           local bst = JsonV1ReaderBox.block_insts_start(mjson, bb_choice)
           if bst >= 0 {
-            local bend = JsonCursorBox.seek_array_end(mjson, bst)
+            local bend = JsonScanBox.seek_array_end(mjson, bst)
             if bend > bst {
               local seg1 = mjson.substring(bst + 1, bend)
               local scan1 = 0
@@ -334,8 +335,8 @@ static box MirVmMin {
                 local c11 = StringOps.index_of_from(tup1, ",", 0)
                 local c21 = StringOps.index_of_from(tup1, ",", c11+1)
                 if c11 < 0 || c21 < 0 { break }
-                local s1 = JsonFragBox._str_to_int(tup1.substring(0, c11))
-                local e1 = JsonFragBox._str_to_int(tup1.substring(c11+1, c21))
+                local s1 = StringHelpers.to_i64(tup1.substring(0, c11))
+                local e1 = StringHelpers.to_i64(tup1.substring(c11+1, c21))
                 local op1 = tup1.substring(c21+1, tup1.length())
                 local seg_item = seg1.substring(s1, e1)
                 if op1 == "const" { me._handle_const_local(seg_item, regs0) }
@@ -371,7 +372,7 @@ static box MirVmMin {
       local start = JsonV1ReaderBox.block_insts_start(mjson, bb)
       me._d("[DEBUG] start="+me._int_to_str(start), trace)
       if start < 0 { return 0 }
-      local endp = JsonCursorBox.seek_array_end(mjson, start)
+      local endp = JsonScanBox.seek_array_end(mjson, start)
       me._d("[DEBUG] endp="+me._int_to_str(endp), trace)
       if endp <= start { return 0 }
       // Take array inner segment (skip '[')
@@ -389,8 +390,8 @@ static box MirVmMin {
         local c1 = StringOps.index_of_from(tup, ",", 0)
         local c2 = StringOps.index_of_from(tup, ",", c1+1)
         if c1 < 0 || c2 < 0 { break }
-        local obj_start = JsonFragBox._str_to_int(tup.substring(0, c1))
-        local obj_end = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+        local obj_start = StringHelpers.to_i64(tup.substring(0, c1))
+        local obj_end = StringHelpers.to_i64(tup.substring(c1+1, c2))
         local op = tup.substring(c2+1, tup.length())
         local seg = inst_seg.substring(obj_start, obj_end)
         if op == null { op = "" } if op == "null" { op = "" } if op == 0 { op = "" }

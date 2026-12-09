@@ -5,6 +5,7 @@
 // Lowers to const A/B → compare(op) → branch → ret X/Y
 
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.json.utils.json_frag as JsonFragBox
 using "hako.mir.builder.internal.if_mir_emit" as IfMirEmitBox
 
@@ -20,7 +21,7 @@ static box LowerIfCompareVarVarBox {
     local klhs = s.indexOf("\"lhs\":{\"type\":\"Var\"", k_cmp)
     if klhs >= 0 {
       local k_name_lhs = s.indexOf("\"name\":", klhs); if k_name_lhs < 0 { return null }
-      local lhs_read = JsonFragBox.read_string_after(s, k_name_lhs + 7)
+      local lhs_read = JsonFragBox.read_string_from(s, k_name_lhs + 7)
       if lhs_read == null { return null }
       lhs_name = "" + lhs_read
     }
@@ -28,7 +29,7 @@ static box LowerIfCompareVarVarBox {
     local krhs = s.indexOf("\"rhs\":{\"type\":\"Var\"", k_cmp)
     if krhs >= 0 {
       local k_name_rhs = s.indexOf("\"name\":", krhs); if k_name_rhs < 0 { return null }
-      local rhs_read = JsonFragBox.read_string_after(s, k_name_rhs + 7)
+      local rhs_read = JsonFragBox.read_string_from(s, k_name_rhs + 7)
       if rhs_read == null { return null }
       rhs_name = "" + rhs_read
     }
@@ -39,19 +40,19 @@ static box LowerIfCompareVarVarBox {
     if aval == null || bval == null { return null }
     // op map
     local k_op = s.indexOf("\"op\":", k_cmp); if k_op < 0 { return null }
-    local sym = JsonFragBox.read_string_after(s, k_op + 5)
+    local sym = JsonFragBox.read_string_from(s, k_op + 5)
     if sym == null { return null }
     // Keep original operator symbol for JSON emission
     if sym == null { return null }
     // then/else Return(Int) — boundary limited
     local tb = PatternUtilBox.then_array_bounds(s, k_if); if tb == null { return null }
     local cp = tb.indexOf(":"); if cp < 0 { return null }
-    local lb_then = JsonFragBox._str_to_int(tb.substring(0, cp))
-    local rb_then = JsonFragBox._str_to_int(tb.substring(cp + 1, tb.length()))
+    local lb_then = StringHelpers.to_i64(tb.substring(0, cp))
+    local rb_then = StringHelpers.to_i64(tb.substring(cp + 1, tb.length()))
     local eb = PatternUtilBox.else_array_bounds_after_then(s, k_if); if eb == null { return null }
     local cp2 = eb.indexOf(":"); if cp2 < 0 { return null }
-    local lb_else = JsonFragBox._str_to_int(eb.substring(0, cp2))
-    local rb_else = JsonFragBox._str_to_int(eb.substring(cp2 + 1, eb.length()))
+    local lb_else = StringHelpers.to_i64(eb.substring(0, cp2))
+    local rb_else = StringHelpers.to_i64(eb.substring(cp2 + 1, eb.length()))
     // then within bounds
     local rt1 = s.indexOf("\"type\":\"Return\"", lb_then); if rt1 < 0 || rt1 >= rb_then { return null }
     local ti1 = s.indexOf("\"type\":\"Int\"", rt1); if ti1 < 0 || ti1 >= rb_then { return null }

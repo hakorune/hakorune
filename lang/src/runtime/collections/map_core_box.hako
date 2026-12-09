@@ -48,7 +48,7 @@ static box MapCoreBox {
     if vid == null || vid < 0 { return null }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if me._is_i64_text(raw) != 1 { return null }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_text_or_null(regs, handle_regs, vid) {
@@ -135,7 +135,7 @@ static box MapCoreBox {
   _len_state_value(regs, key) {
     local cur_len_raw = regs.getField(key)
     if cur_len_raw == null { cur_len_raw = "0" }
-    return JsonFragBox._str_to_int(cur_len_raw)
+    return StringHelpers.to_i64(cur_len_raw)
   }
 
   _read_first_arg_i64_or_null(seg, regs) {

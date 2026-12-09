@@ -9,6 +9,7 @@
 //   - Fall back to Rust provider for unsupported patterns
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.loop_scan" as LoopScanBox
 using "hako.mir.builder.internal.builder_config" as BuilderConfigBox
@@ -83,7 +84,7 @@ static box LowerLoopMultiCarrierBox {
       if k_local < 0 || (loop_idx >= 0 && k_local >= loop_idx) { break }
       local name_idx = StringOps.index_of_from(body_json, "\"name\":", k_local)
       if name_idx < 0 { break }
-      local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
+      local name = JsonFragBox.read_string_from(body_json, name_idx + 7)
       if name == null { break }
       if loop_var != null && name == loop_var {
         search = k_local + 1
@@ -120,7 +121,7 @@ static box LowerLoopMultiCarrierBox {
       if k_local < 0 || (loop_idx >= 0 && k_local >= loop_idx) { break }
       local name_idx = StringOps.index_of_from(body_json, "\"name\":", k_local)
       if name_idx < 0 { break }
-      local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
+      local name = JsonFragBox.read_string_from(body_json, name_idx + 7)
       if name == null { break }
       if loop_var != null && name == loop_var {
         search = k_local + 1
@@ -284,7 +285,7 @@ static box LowerLoopMultiCarrierBox {
       }
       return ""
     }
-    local typ = JsonFragBox.read_string_after(s, type_idx + 7)
+    local typ = JsonFragBox.read_string_from(s, type_idx + 7)
     if typ == null {
       if trace_on == 1 { print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=type-null") }
       return ""
@@ -308,7 +309,7 @@ static box LowerLoopMultiCarrierBox {
         if trace_on == 1 { print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=no-var-name") }
         return ""
       }
-      local name = JsonFragBox.read_string_after(s, name_idx + 7)
+      local name = JsonFragBox.read_string_from(s, name_idx + 7)
       if name == null {
         if trace_on == 1 { print("[mirbuilder/internal/loop:multi_carrier:limit:scan:fail] reason=var-name-null") }
         return ""
@@ -335,7 +336,7 @@ static box LowerLoopMultiCarrierBox {
     local s = me._coerce_text_compat(body_json)
     local type_idx = me._limit_target_type_idx(s, cmp_idx, loop_var)
     if type_idx < 0 { return "" }
-    local typ = JsonFragBox.read_string_after(s, type_idx + 7)
+    local typ = JsonFragBox.read_string_from(s, type_idx + 7)
     if typ != "Int" { return "" }
     local val_idx = s.indexOf("\"value\":", type_idx)
     if val_idx < 0 { return "" }
@@ -348,11 +349,11 @@ static box LowerLoopMultiCarrierBox {
     local s = me._coerce_text_compat(body_json)
     local type_idx = me._limit_target_type_idx(s, cmp_idx, loop_var)
     if type_idx < 0 { return "" }
-    local typ = JsonFragBox.read_string_after(s, type_idx + 7)
+    local typ = JsonFragBox.read_string_from(s, type_idx + 7)
     if typ != "Var" { return "" }
     local name_idx = s.indexOf("\"name\":\"", type_idx)
     if name_idx < 0 { return "" }
-    local name = JsonFragBox.read_string_after(s, name_idx + 7)
+    local name = JsonFragBox.read_string_from(s, name_idx + 7)
     if name == null { return "" }
     return me._coerce_text_compat(me._resolve_param_reg(params_arr, name))
   }
@@ -402,6 +403,6 @@ static box LowerLoopMultiCarrierBox {
     return "" + value
   }
   method _coerce_i64_compat(value) {
-    return JsonFragBox._str_to_int(me._coerce_text_compat(value))
+    return StringHelpers.to_i64(me._coerce_text_compat(value))
   }
 }

@@ -44,7 +44,7 @@ static box LowerLoopSimpleBox {
 
     local k_op = s.indexOf("\"op\":", k_cmp)
     if k_op < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, k_op + 5)
+    local op = JsonFragBox.read_string_from(s, k_op + 5)
     if op == null { return null }
     if op != "<" { return null }
 

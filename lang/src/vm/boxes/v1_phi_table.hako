@@ -30,8 +30,8 @@ static box V1PhiTableBox {
       local pc1 = StringOps.index_of_from(pt, ",", 0)
       local pc2 = StringOps.index_of_from(pt, ",", pc1+1)
       if pc1 < 0 || pc2 < 0 { break }
-      local ps = JsonFragBox._str_to_int(pt.substring(0, pc1))
-      local pe = JsonFragBox._str_to_int(pt.substring(pc1+1, pc2))
+      local ps = StringHelpers.to_i64(pt.substring(0, pc1))
+      local pe = StringHelpers.to_i64(pt.substring(pc1+1, pc2))
       local pop = pt.substring(pc2+1, pt.length())
       if pop == "phi" {
         local pitem = seg.substring(ps, pe)
@@ -84,8 +84,8 @@ static box V1PhiTableBox {
         if pair == null { continue }
         // pair = [pred, val]
         local pred = 0; local val = 0
-        if pair.size() >= 1 { pred = JsonFragBox._str_to_int(""+pair.get(0)) }
-        if pair.size() >= 2 { val = JsonFragBox._str_to_int(""+pair.get(1)) }
+        if pair.size() >= 1 { pred = StringHelpers.to_i64(""+pair.get(0)) }
+        if pair.size() >= 2 { val = StringHelpers.to_i64(""+pair.get(1)) }
         if pred == prev_bb {
           local sv = regs.getField(StringHelpers.int_to_str(val))
           if sv == null {

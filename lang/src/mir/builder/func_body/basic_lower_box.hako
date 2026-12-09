@@ -213,7 +213,7 @@ static box FuncBodyBasicLowerBox {
         local next_search = loc_idx + 1
         local name_idx = s.indexOf("\"name\":", loc_idx)
         if name_idx >= 0 {
-          local name = JsonFragBox.read_string_after(s, name_idx + 7)
+          local name = JsonFragBox.read_string_from(s, name_idx + 7)
           if name != null && name != "" {
             local expr_idx = s.indexOf("\"expr\":{", loc_idx)
             if expr_idx >= 0 {
@@ -327,7 +327,7 @@ static box FuncBodyBasicLowerBox {
     if idx < 0 { return null }
     local name_idx = StringOps.index_of_from(body_json, "\"name\":", idx)
     if name_idx < 0 { return null }
-    local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
+    local name = JsonFragBox.read_string_from(body_json, name_idx + 7)
     if name == null || name == "" { return null }
     return name
   }
@@ -349,7 +349,7 @@ static box FuncBodyBasicLowerBox {
   method _extract_compare_op(body_json, cond_idx) {
     local op_idx = StringOps.index_of_from(body_json, "\"op\":", cond_idx)
     if op_idx < 0 { return null }
-    local op = JsonFragBox.read_string_after(body_json, op_idx + 5)
+    local op = JsonFragBox.read_string_from(body_json, op_idx + 5)
     if op == null { return null }
     if !(op == "<" || op == ">" || op == "<=" || op == ">=" || op == "==" || op == "!=") { return null }
     return op
@@ -372,7 +372,7 @@ static box FuncBodyBasicLowerBox {
     if type_var < 0 { return null }
     local name_idx = StringOps.index_of_from(body_json, "\"name\":", type_var)
     if name_idx < 0 { return null }
-    return JsonFragBox.read_string_after(body_json, name_idx + 7)
+    return JsonFragBox.read_string_from(body_json, name_idx + 7)
   }
 
   method _extract_operand_value(body_json, key, cond_idx) {
@@ -409,7 +409,7 @@ static box FuncBodyBasicLowerBox {
     if var_idx >= 0 && (int_idx < 0 || var_idx < int_idx) {
       local name_idx = StringOps.index_of_from(body_json, "\"name\":", var_idx)
       if name_idx < 0 { return null }
-      local name = JsonFragBox.read_string_after(body_json, name_idx + 7)
+      local name = JsonFragBox.read_string_from(body_json, name_idx + 7)
       if name == null { return null }
       if name == local_name { return local_val }
       return null
@@ -463,7 +463,7 @@ static box FuncBodyBasicLowerBox {
     // method name
     local name_idx = s.indexOf("\"method\":", m_idx)
     if name_idx < 0 { return null }
-    local mname = JsonFragBox.read_string_after(s, name_idx + 9)
+    local mname = JsonFragBox.read_string_from(s, name_idx + 9)
     if mname == null { return null }
 
     // receiver: Var only
@@ -473,7 +473,7 @@ static box FuncBodyBasicLowerBox {
     if rvar_idx < 0 { return null }
     local rname_idx = s.indexOf("\"name\":", rvar_idx)
     if rname_idx < 0 { return null }
-    local recv_name = JsonFragBox.read_string_after(s, rname_idx + 7)
+    local recv_name = JsonFragBox.read_string_from(s, rname_idx + 7)
     if recv_name == null { return null }
 
     // Restrict to params-based receiver only（ローカル受信は未対応）
@@ -489,7 +489,7 @@ static box FuncBodyBasicLowerBox {
       // Supported methods here are 0/1-arg shapes, so avoid a generic list scan.
       local t_idx = s.indexOf("\"type\":\"", args_idx + 8)
       if t_idx >= 0 && t_idx <= m_idx + 256 {
-        local atype = JsonFragBox.read_string_after(s, t_idx + 7)
+        local atype = JsonFragBox.read_string_from(s, t_idx + 7)
         if atype == "Int" {
           local v_idx = s.indexOf("\"value\":", t_idx)
           if v_idx < 0 { return null }
@@ -501,7 +501,7 @@ static box FuncBodyBasicLowerBox {
         } else if atype == "Var" {
           local n_idx = s.indexOf("\"name\":", t_idx)
           if n_idx < 0 { return null }
-          local aname = JsonFragBox.read_string_after(s, n_idx + 7)
+          local aname = JsonFragBox.read_string_from(s, n_idx + 7)
           if aname == null { return null }
           local preg = me._param_reg(params_arr, "" + aname)
           if preg <= 0 { return null }

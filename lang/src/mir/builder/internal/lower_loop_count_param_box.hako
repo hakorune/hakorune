@@ -192,7 +192,7 @@ static box LowerLoopCountParamBox {
     if step == null { return "" }
     if bop_minus != 1 { return "" + step }
     // Encode subtraction as Add with negative step.
-    local si = JsonFragBox._str_to_int(step)
+    local si = StringHelpers.to_i64(step)
     return StringHelpers.int_to_str(0 - si)
   }
 
@@ -227,7 +227,7 @@ static box LowerLoopCountParamBox {
   }
 
   _read_string_after_text(text, pos) {
-    local value = JsonFragBox.read_string_after(text, pos)
+    local value = JsonFragBox.read_string_from(text, pos)
     if value == null { return "" }
     return "" + value
   }

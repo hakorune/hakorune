@@ -32,7 +32,7 @@ static box LoopScanBox {
     local kcmp = JsonFragBox.last_index_of_from(s, "\"type\":\"Compare\"", ks)
     if kcmp < 0 || kcmp < kif { return null }
     local kop = StringOps.index_of_from(s, "\"op\":", kcmp); if kop < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, kop + 5); if op == null || op != "!=" { return null }
+    local op = JsonFragBox.read_string_from(s, kop + 5); if op == null || op != "!=" { return null }
     // else 範囲の配列区間を特定
     local kth = StringOps.index_of_from(s, "\"then\":", kif); if kth < 0 { return null }
     local lb_then = StringOps.index_of_from(s, "[", kth); if lb_then < 0 { return null }

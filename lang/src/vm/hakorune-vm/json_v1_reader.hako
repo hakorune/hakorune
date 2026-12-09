@@ -2,7 +2,7 @@
 // Responsibility: extract block0 instructions array segment from MIR JSON v1
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_helpers as StringHelpers
 
 static box JsonV1ReaderBox {
   // Return inner segment (without '[' and ']') of functions[0].blocks[0].instructions
@@ -28,7 +28,7 @@ static box JsonV1ReaderBox {
       if pc < 0 { return -1 }
       local digits = JsonFragBox.read_int_from(mjson, pc + 1)
       if digits != "" {
-        local v = JsonFragBox._str_to_int(digits)
+        local v = StringHelpers.to_i64(digits)
         if v == bid {
           local qk = (""+mjson).indexOf("\"instructions\"", pc)
           if qk < 0 { pos = pid + 1  continue }

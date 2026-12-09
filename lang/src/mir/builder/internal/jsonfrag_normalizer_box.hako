@@ -3,7 +3,7 @@
 // Policy: behind dev toggle; starts as pass-through and will be refined in small steps.
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
 using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.json.utils.json_number_canonical as JsonNumberCanonicalBox
 
@@ -47,7 +47,7 @@ static box JsonFragNormalizerBox {
       // seek next object '{'
       local ob = s.indexOf(me._lb(), i)
       if ob < 0 { break }
-      local ob_end = JsonCursorBox.seek_obj_end(s, ob)
+      local ob_end = JsonScanBox.seek_obj_end(s, ob)
       if ob_end < 0 { break }
       local obj = s.substring(ob, ob_end + 1)
       local next_i = ob_end + 1
@@ -137,7 +137,7 @@ static box JsonFragNormalizerBox {
     if ch == me._lb() {
       // object form
       local obj_start = p
-      local obj_end = JsonCursorBox.seek_obj_end(s, obj_start)
+      local obj_end = JsonScanBox.seek_obj_end(s, obj_start)
       if obj_end < 0 { return "raw:?" }
       local inner = s.substring(obj_start, obj_end+1)
       // typed numeric
@@ -368,7 +368,7 @@ static box JsonFragNormalizerBox {
       // append prefix and the '[' itself
       out = out + src.substring(pos, arr_br + 1)
       // locate end of array and extract
-      local arr_end = JsonCursorBox.seek_array_end(src, arr_br)
+      local arr_end = JsonScanBox.seek_array_end(src, arr_br)
       if arr_end < 0 {
         // malformed array; append rest and break
         out = out + src.substring(arr_br + 1, n)

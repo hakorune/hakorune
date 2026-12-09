@@ -10,6 +10,7 @@
 //   bb3: phi(then_v, else_v), ret phi
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.common.string_ops as StringOps
 using "hako.mir.builder.internal.compat_mir_emit" as CompatMirEmitBox
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
@@ -18,13 +19,13 @@ static box LowerIfMergeLocalReturnVarBox {
   _branch_update_int(s, lb, rb, local_name) {
     local k_type = StringOps.index_of_from(s, "\"type\":\"", lb)
     if k_type < 0 || k_type >= rb { return null }
-    local stmt_type = JsonFragBox.read_string_after(s, k_type + 7)
+    local stmt_type = JsonFragBox.read_string_from(s, k_type + 7)
     if stmt_type == null { return null }
     if !(stmt_type == "Local" || stmt_type == "Assignment") { return null }
 
     local k_name = StringOps.index_of_from(s, "\"name\":", k_type)
     if k_name < 0 || k_name >= rb { return null }
-    local name = JsonFragBox.read_string_after(s, k_name + 5)
+    local name = JsonFragBox.read_string_from(s, k_name + 5)
     if name == null || name != local_name { return null }
 
     local k_int = StringOps.index_of_from(s, "\"type\":\"Int\"", k_type)
@@ -44,7 +45,7 @@ static box LowerIfMergeLocalReturnVarBox {
 
     local k_local_name = s.indexOf("\"name\":", k_local)
     if k_local_name < 0 || k_local_name >= k_if { return null }
-    local local_name = JsonFragBox.read_string_after(s, k_local_name + 5)
+    local local_name = JsonFragBox.read_string_from(s, k_local_name + 5)
     if local_name == null || local_name == "" { return null }
 
     local k_local_int = s.indexOf("\"type\":\"Int\"", k_local)
@@ -61,14 +62,14 @@ static box LowerIfMergeLocalReturnVarBox {
     if k_cmp >= k_then_key { return null }
     local k_op = s.indexOf("\"op\":", k_cmp)
     if k_op < 0 || k_op >= k_then_key { return null }
-    local op = JsonFragBox.read_string_after(s, k_op + 5)
+    local op = JsonFragBox.read_string_from(s, k_op + 5)
     if op == null || op != "==" { return null }
 
     local k_lhs = s.indexOf("\"lhs\":{\"type\":\"Var\"", k_cmp)
     if k_lhs < 0 || k_lhs >= k_then_key { return null }
     local k_lhs_name = s.indexOf("\"name\":", k_lhs)
     if k_lhs_name < 0 || k_lhs_name >= k_then_key { return null }
-    local lhs_name = JsonFragBox.read_string_after(s, k_lhs_name + 5)
+    local lhs_name = JsonFragBox.read_string_from(s, k_lhs_name + 5)
     if lhs_name == null || lhs_name != local_name { return null }
 
     local k_rhs = s.indexOf("\"rhs\":{\"type\":\"Int\"", k_cmp)
@@ -82,15 +83,15 @@ static box LowerIfMergeLocalReturnVarBox {
     if then_bounds == null { return null }
     local then_cp = then_bounds.indexOf(":")
     if then_cp < 0 { return null }
-    local then_lb = JsonFragBox._str_to_int(then_bounds.substring(0, then_cp))
-    local then_rb = JsonFragBox._str_to_int(then_bounds.substring(then_cp + 1, then_bounds.length()))
+    local then_lb = StringHelpers.to_i64(then_bounds.substring(0, then_cp))
+    local then_rb = StringHelpers.to_i64(then_bounds.substring(then_cp + 1, then_bounds.length()))
 
     local else_bounds = PatternUtilBox.else_array_bounds_after_then(s, k_if)
     if else_bounds == null { return null }
     local else_cp = else_bounds.indexOf(":")
     if else_cp < 0 { return null }
-    local else_lb = JsonFragBox._str_to_int(else_bounds.substring(0, else_cp))
-    local else_rb = JsonFragBox._str_to_int(else_bounds.substring(else_cp + 1, else_bounds.length()))
+    local else_lb = StringHelpers.to_i64(else_bounds.substring(0, else_cp))
+    local else_rb = StringHelpers.to_i64(else_bounds.substring(else_cp + 1, else_bounds.length()))
 
     local then_v = me._branch_update_int(
       s,
@@ -113,7 +114,7 @@ static box LowerIfMergeLocalReturnVarBox {
     if k_ret_var < 0 { return null }
     local k_ret_name = s.indexOf("\"name\":", k_ret_var)
     if k_ret_name < 0 { return null }
-    local ret_name = JsonFragBox.read_string_after(s, k_ret_name + 5)
+    local ret_name = JsonFragBox.read_string_from(s, k_ret_name + 5)
     if ret_name == null || ret_name != local_name { return null }
 
     return CompatMirEmitBox.emit_if_merge_local_return_var(init_v, cond_rhs, then_v, else_v)
@@ -122,6 +123,6 @@ static box LowerIfMergeLocalReturnVarBox {
     return "" + value
   }
   _coerce_i64_compat(value) {
-    return JsonFragBox._str_to_int(me._coerce_text_compat(value))
+    return StringHelpers.to_i64(me._coerce_text_compat(value))
   }
 }

@@ -1,7 +1,8 @@
 // instruction_scanner.hako — InstructionScannerBox
 // Minimal JSON v0 instruction object scanner with tolerant parsing.
 
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.json.core.json_scan as JsonScanBox
+using selfhost.shared.json.core.string_scan as StringScanBox
 using selfhost.vm.helpers.cfg_navigator as CfgNavigatorBox
 using selfhost.vm.helpers.mini_map as MiniMap
 
@@ -10,7 +11,7 @@ static box InstructionScannerBox {
 
   index_of_from(hay, needle, pos) { return CfgNavigatorBox.index_of_from(hay, needle, pos) }
 
-  find_balanced_object_end(json, idx) { return JsonCursorBox.seek_obj_end(json, idx) }
+  find_balanced_object_end(json, idx) { return JsonScanBox.seek_obj_end(json, idx) }
 
 
   normalize_delimiters(seg) {
@@ -38,7 +39,7 @@ static box InstructionScannerBox {
     local p1 = obj.indexOf(k1)
     if p1 >= 0 {
       local i = p1 + k1.length()           // start of value (right after opening quote)
-      local j = JsonCursorBox.scan_string_end(obj, i - 1)
+      local j = StringScanBox.scan_string_end(obj, i - 1)
       if j > i { return obj.substring(i, j) }
     }
     // v1 style
@@ -46,7 +47,7 @@ static box InstructionScannerBox {
     local pk = obj.indexOf(kk)
     if pk >= 0 {
       local i2 = pk + kk.length()
-      local j2 = JsonCursorBox.scan_string_end(obj, i2 - 1)
+      local j2 = StringScanBox.scan_string_end(obj, i2 - 1)
       if j2 > i2 {
         local k = obj.substring(i2, j2)
         if k == "Const" { return "const" }
@@ -83,7 +84,7 @@ static box InstructionScannerBox {
     if seg == null { return 0 }
     local plain = "\"" + key + "\""
     local escaped = "\\\"" + key + "\\\""
-    local pos = JsonCursorBox.find_key_dual(seg, plain, escaped, 0)
+    local pos = JsonScanBox.find_key_dual(seg, plain, escaped, 0)
     if pos >= 0 { return 1 } else { return 0 }
   }
 

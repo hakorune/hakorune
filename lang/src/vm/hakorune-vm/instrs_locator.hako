@@ -2,14 +2,14 @@
 // Responsibility: locate instructions[] in block JSON (empty allowed)
 
 using selfhost.vm.boxes.result_box as Result
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.hakorune-vm.json_scan_guard as JsonScanGuardBox
 using selfhost.vm.hakorune-vm.json_normalize_box as JsonNormalizeBox
 
 static box InstrsLocatorBox {
   locate(block_json) {
     local key = r#""instructions""#
-    local k = JsonCursorBox.index_of_from(block_json, key, 0)
+    local k = StringOps.index_of_from(block_json, key, 0)
     if k < 0 {
       local meta0 = new MapBox()
       meta0.set("found", 0)
@@ -83,7 +83,7 @@ static box InstrsLocatorBox {
         local first = content.substring(cs, cs+1)
         local last = content.substring(ce, ce+1)
         if first == "{" && last == "}" {
-          local sep = JsonCursorBox.index_of_from(content, "},", cs)
+          local sep = StringOps.index_of_from(content, "},", cs)
           if sep < 0 { single_flag = 1 }
         }
       }

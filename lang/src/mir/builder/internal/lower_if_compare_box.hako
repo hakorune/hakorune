@@ -1,6 +1,7 @@
 // lower_if_compare_box.hako — If(Compare(Int,Int), then Return(Int), else Return(Int)) → compare+branch+ret×2
 
 using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using "hako.mir.builder.internal.pattern_util" as PatternUtilBox
 using "hako.mir.builder.internal.if_mir_emit" as IfMirEmitBox
 
@@ -14,7 +15,7 @@ static box LowerIfCompareBox {
     if k_cmp < 0 { return null }
     local k_op = s.indexOf("\"op\":", k_cmp)
     if k_op < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, k_op + 5)
+    local op = JsonFragBox.read_string_from(s, k_op + 5)
     if op == null { return null }
     if !(op == "<" || op == ">" || op == "<=" || op == ">=" || op == "==" || op == "!=") { return null }
     // lhs/rhs ints
@@ -37,8 +38,8 @@ static box LowerIfCompareBox {
     // then/else return ints (bounded within arrays)
     local tb = PatternUtilBox.then_array_bounds(s, k_if); if tb == null { return null }
     local cp = tb.indexOf(":"); if cp < 0 { return null }
-    local lb_then = JsonFragBox._str_to_int(tb.substring(0, cp))
-    local rb_then = JsonFragBox._str_to_int(tb.substring(cp + 1, tb.length()))
+    local lb_then = StringHelpers.to_i64(tb.substring(0, cp))
+    local rb_then = StringHelpers.to_i64(tb.substring(cp + 1, tb.length()))
     local rt = s.indexOf("\"type\":\"Return\"", lb_then)
     if rt < 0 || rt >= rb_then { return null }
     local ti3 = s.indexOf("\"type\":\"Int\"", rt)
@@ -48,8 +49,8 @@ static box LowerIfCompareBox {
     local then_val = JsonFragBox.read_int_after(s, kv_then + 8); if then_val == null { return null }
     local eb = PatternUtilBox.else_array_bounds_after_then(s, k_if); if eb == null { return null }
     local cp2 = eb.indexOf(":"); if cp2 < 0 { return null }
-    local lb_else = JsonFragBox._str_to_int(eb.substring(0, cp2))
-    local rb_else = JsonFragBox._str_to_int(eb.substring(cp2 + 1, eb.length()))
+    local lb_else = StringHelpers.to_i64(eb.substring(0, cp2))
+    local rb_else = StringHelpers.to_i64(eb.substring(cp2 + 1, eb.length()))
     local rt2 = s.indexOf("\"type\":\"Return\"", lb_else)
     if rt2 < 0 || rt2 >= rb_else { return null }
     local ti4 = s.indexOf("\"type\":\"Int\"", rt2)

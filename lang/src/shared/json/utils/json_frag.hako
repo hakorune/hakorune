@@ -124,8 +124,6 @@ static box JsonFragBox {
     local idx = substr.lastIndexOf(needle)
     return idx
   }
-  read_digits(text, pos) { return StringHelpers.read_digits(text, pos) }
-  _str_to_int(s) { return StringHelpers.to_i64(s) }
   _to_bool10(ch) { if ch == "t" { return 1 } if ch == "f" { return 0 } return null }
 
   // Read helpers (pos-based)
@@ -212,8 +210,6 @@ static box JsonFragBox {
     if digits == "" { return null }
     return digits
   }
-  read_bool_after(text, key_pos) { return me.read_bool_from(text, key_pos) }
-  read_string_after(text, key_pos) { return me.read_string_from(text, key_pos) }
 
   // key に続く数値（最初の一致）を返す。見つからなければ null。
   get_int(seg, key) {
@@ -222,7 +218,7 @@ static box JsonFragBox {
     if p >= 0 {
       // tolerant: skip whitespace and optional sign
       local v = me.read_int_from(seg, p + pat1.length())
-      if v != "" { return me._str_to_int(v) }
+      if v != "" { return StringHelpers.to_i64(v) }
     }
     return null
   }

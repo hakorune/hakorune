@@ -24,7 +24,7 @@ static box AotPrepStrlenBox {
             if is_str || is_h_str {
               local kv = StringOps.index_of_from(json, "\"value\":\"", ktp)
               if kv >= 0 {
-                local lit = JsonFragBox.read_string_after(json, kv+8)
+                local lit = JsonFragBox.read_string_from(json, kv+8)
                 if lit != null {
                   local blen = (""+lit).length()
                   map_len.set(StringHelpers.int_to_str(StringHelpers.to_i64(kid)), blen)
@@ -68,7 +68,7 @@ static box AotPrepStrlenBox {
       if k < 0 { break }
       local mend = StringOps.index_of_from(out, "\"method\":\"", k)
       if mend < 0 { pos3 = k + 1; continue }
-      local mname = JsonFragBox.read_string_after(out, mend+10)
+      local mname = JsonFragBox.read_string_from(out, mend+10)
       if !(mname == "length" || mname == "len") { pos3 = k + 1; continue }
       local kbox = StringOps.index_of_from(out, "\"box\":", k)
       if kbox < 0 { pos3 = k + 1; continue }

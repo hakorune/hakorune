@@ -40,7 +40,7 @@ static box LowerMultiLocalPrintVarReturnIntBox {
 
     local k_name2 = s.indexOf("\"name\":", k_loc1 + 1)
     if k_name2 < 0 || k_name2 > k_loc2 { return null }
-    local local_name_raw = JsonFragBox.read_string_after(s, k_name2 + 7)
+    local local_name_raw = JsonFragBox.read_string_from(s, k_name2 + 7)
     if local_name_raw == null { return null }
     local local_name = "" + local_name_raw
     if local_name == "" { return null }
@@ -60,7 +60,7 @@ static box LowerMultiLocalPrintVarReturnIntBox {
     if k_output_var < 0 || k_output_var > k_expr_stmt { return null }
     local k_output_name = s.indexOf("\"name\":", k_print_expr)
     if k_output_name < 0 || k_output_name > k_output_var { return null }
-    local output_name_raw = JsonFragBox.read_string_after(s, k_output_name + 7)
+    local output_name_raw = JsonFragBox.read_string_from(s, k_output_name + 7)
     if output_name_raw == null { return null }
     local output_name = "" + output_name_raw
     if output_name == "" { return null }

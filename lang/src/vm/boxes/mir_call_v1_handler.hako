@@ -148,7 +148,7 @@ static box MirCallV1HandlerBox {
     if vid == null || vid < 0 { return null }
     local raw = regs.getField(StringHelpers.int_to_str(vid))
     if me._is_i64_text(raw) != 1 { return null }
-    return JsonFragBox._str_to_int("" + raw)
+    return StringHelpers.to_i64("" + raw)
   }
 
   _read_reg_text_or_null(regs, handle_regs, vid) {
@@ -208,7 +208,7 @@ static box MirCallV1HandlerBox {
   _mem_alloc_next_ptr(regs) {
     local raw = regs.getField(me._mem_alloc_next_key())
     if me._is_i64_text(raw) != 1 { return 1024 }
-    local ptr = JsonFragBox._str_to_int("" + raw)
+    local ptr = StringHelpers.to_i64("" + raw)
     if ptr <= 0 { return 1024 }
     return ptr
   }
@@ -237,7 +237,7 @@ static box MirCallV1HandlerBox {
     local rhs = inner.substring(comma + 1, inner.length())
     local parsed = JsonFragBox.read_int_from(rhs, 0)
     if parsed == "" { return null }
-    return JsonFragBox._str_to_int(parsed)
+    return StringHelpers.to_i64(parsed)
   }
 
   _third_arg_register(seg) {
@@ -260,7 +260,7 @@ static box MirCallV1HandlerBox {
     local rhs = tail1.substring(c2 + 1, tail1.length())
     local parsed = JsonFragBox.read_int_from(rhs, 0)
     if parsed == "" { return null }
-    return JsonFragBox._str_to_int(parsed)
+    return StringHelpers.to_i64(parsed)
   }
 
   _try_handle_runtime_data_box(seg, regs, btype, mname) {
@@ -527,7 +527,7 @@ static box MirCallV1HandlerBox {
             local per_recv = env.get("HAKO_VM_MIRCALL_SIZESTATE_PER_RECV"); if per_recv == null { per_recv = "0" }
             local key = MethodAliasPolicy.recv_len_key(per_recv, adapter_rid)
             local cur_len_raw = regs.getField(key); if cur_len_raw == null { cur_len_raw = "0" }
-            local cur_len = JsonFragBox._str_to_int(cur_len_raw)
+            local cur_len = StringHelpers.to_i64(cur_len_raw)
             if MethodAliasPolicy.is_size_alias(mname) == 1 {
               if me._try_handle_string_size_alias(seg, regs, kinds, mname) == 1 { return }
               local d_sz = JsonFragBox.get_int(seg, "dst"); if d_sz != null { regs.setField(StringHelpers.int_to_str(d_sz), StringHelpers.int_to_str(cur_len)) }
@@ -562,7 +562,7 @@ static box MirCallV1HandlerBox {
           print("[vm/method/trace:" + mname + ",recv=" + rid_s + ",key=" + key + "]")
         }
         local cur_len_raw = regs.getField(key); if cur_len_raw == null { cur_len_raw = "0" }
-        local cur_len = JsonFragBox._str_to_int(cur_len_raw)
+        local cur_len = StringHelpers.to_i64(cur_len_raw)
         if btype == "ArrayBox" {
           if ArrayCoreBox.try_handle(seg, regs, kinds, handle_regs, mname) == 1 { return }
         }
@@ -656,7 +656,7 @@ static box MirCallV1HandlerBox {
         if arg_kind == "bool" {
           local raw_bool = regs.getField(StringHelpers.int_to_str(arg0id))
           v = "false"
-          if raw_bool != null && JsonFragBox._str_to_int("" + raw_bool) != 0 { v = "true" }
+          if raw_bool != null && StringHelpers.to_i64("" + raw_bool) != 0 { v = "true" }
         } else {
           local raw_text = me._read_reg_text_or_null(regs, handle_regs, arg0id)
           if raw_text != null { v = "" + raw_text }
@@ -670,7 +670,7 @@ static box MirCallV1HandlerBox {
       return
     }
     if name == "hako_console_log_i64" {
-      local v = 0; if arg0id >= 0 { local s = regs.getField(StringHelpers.int_to_str(arg0id)); if s != null { v = JsonFragBox._str_to_int(""+s) } }
+      local v = 0; if arg0id >= 0 { local s = regs.getField(StringHelpers.int_to_str(arg0id)); if s != null { v = StringHelpers.to_i64(""+s) } }
       print(StringHelpers.int_to_str(v))
       return
     }

@@ -7,7 +7,6 @@ using selfhost.vm.helpers.instruction_scanner as InstructionScannerBox
 using selfhost.vm.helpers.mini_map as MiniMap
 using selfhost.shared.json.utils.json_frag as JsonFragBox
 using selfhost.shared.common.string_helpers as StringHelpers
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
 using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.hv1.reader as JsonV1ReaderBox
 using selfhost.vm.helpers.v1_schema as V1SchemaBox
@@ -32,8 +31,8 @@ static box NyVmDispatcherV1Box {
       local c1 = StringOps.index_of_from(tup, ",", 0)
       local c2 = StringOps.index_of_from(tup, ",", c1+1)
       if c1 < 0 || c2 < 0 { break }
-      local s = JsonFragBox._str_to_int(tup.substring(0, c1))
-      local e = JsonFragBox._str_to_int(tup.substring(c1+1, c2))
+      local s = StringHelpers.to_i64(tup.substring(0, c1))
+      local e = StringHelpers.to_i64(tup.substring(c1+1, c2))
       local op = tup.substring(c2+1, tup.length())
       local item = seg.substring(s, e)
       if op == "const" { OpHandlersBox.handle_const(item, regs) }
@@ -117,7 +116,7 @@ static box NyVmDispatcherV1Box {
             local dst = ent.get("dst"); if dst == null { dst = JsonFragBox.get_int(item, "dst") }
             if dst != null {
               last_cmp_dst = dst
-              local sv = regs.getField(StringHelpers.int_to_str(dst)); if sv != null { last_cmp_val = JsonFragBox._str_to_int(""+sv) } else { last_cmp_val = 0 }
+              local sv = regs.getField(StringHelpers.int_to_str(dst)); if sv != null { last_cmp_val = StringHelpers.to_i64(""+sv) } else { last_cmp_val = 0 }
             }
           }
           else if op == "mir_call" {
@@ -130,7 +129,7 @@ static box NyVmDispatcherV1Box {
             local f = ent.get("else"); if f == null { f = JsonFragBox.get_int(item, "else") }
             if c != null && t != null && f != null {
               local cv = 0
-              if c == last_cmp_dst { cv = last_cmp_val } else { local sv = regs.getField(StringHelpers.int_to_str(c)); if sv != null { cv = JsonFragBox._str_to_int(""+sv) } }
+              if c == last_cmp_dst { cv = last_cmp_val } else { local sv = regs.getField(StringHelpers.int_to_str(c)); if sv != null { cv = StringHelpers.to_i64(""+sv) } }
               prev_bb = bb
               if cv != 0 { bb = t } else { bb = f }
               break

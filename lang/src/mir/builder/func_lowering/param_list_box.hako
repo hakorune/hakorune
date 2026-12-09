@@ -1,7 +1,7 @@
 // param_list_box.hako — parameter list JSON string view for func lowering.
 // Responsibility: expose count/get/arity without requiring ArrayBox on Stage0.
 
-using selfhost.shared.json.utils.json_frag as JsonFragBox
+using selfhost.shared.common.string_helpers as StringHelpers
 using selfhost.shared.common.string_ops as StringOps
 
 static box ParamListBox {
@@ -27,7 +27,7 @@ static box ParamListBox {
 
   method get(params_json, index) {
     local s = me.as_json(params_json)
-    local target = JsonFragBox._str_to_int("" + index)
+    local target = StringHelpers.to_i64("" + index)
     if target < 0 { return null }
 
     local current = 0

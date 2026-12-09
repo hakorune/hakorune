@@ -10,7 +10,7 @@ static box AotPrepCollectionsHotBox {
     local needle = "\"" + key + "\":\""
     local idx = text.indexOf(needle)
     if idx < 0 { return "" }
-    return JsonFragBox.read_string_after(text, idx + needle.length())
+    return JsonFragBox.read_string_from(text, idx + needle.length())
   }
   read_digits_field(text, key) {
     local needle = "\"" + key + "\":"
@@ -333,7 +333,7 @@ static box AotPrepCollectionsHotBox {
       if lhs_pos >= 0 && rhs_pos >= 0 && op_key >= 0 {
         local lhs = StringHelpers.read_digits(inst, lhs_pos + 6)
         local rhs = StringHelpers.read_digits(inst, rhs_pos + 6)
-        local op = JsonFragBox.read_string_after(inst, op_key + 13)
+        local op = JsonFragBox.read_string_from(inst, op_key + 13)
         lhs = AotPrepCollectionsHotBox.resolve_copy(copy_src, lhs); rhs = AotPrepCollectionsHotBox.resolve_copy(copy_src, rhs)
         if op == "+" || op == "add" || op == "*" || op == "mul" {
           local li = StringHelpers.to_i64(lhs)
@@ -536,7 +536,7 @@ static box AotPrepCollectionsHotBox {
       if bvid != "" { bvid = AotPrepCollectionsHotBox.resolve_copy(copy_src, bvid) }
       local mend = inst.indexOf("\"method\":\"")
       if mend < 0 { pos2 = k + 1; continue }
-      local mname = JsonFragBox.read_string_after(inst, mend+10)
+      local mname = JsonFragBox.read_string_from(inst, mend+10)
       // Calculate block span early for backward resolution
       local span = AotPrepCollectionsHotBox.find_block_span(out, k)
       local lb = -1; local rb = -1

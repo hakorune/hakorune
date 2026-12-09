@@ -72,7 +72,7 @@ static box LowerLoopSumBcBox {
         if s.indexOf("\"type\":\"Var\"", kl) >= 0 {
           local kn = s.indexOf("\"name\":\"", kl)
           if kn >= 0 {
-            local lhs_name = JsonFragBox.read_string_after(s, kn)
+            local lhs_name = JsonFragBox.read_string_from(s, kn)
             if lhs_name != null { varname = "" + lhs_name }
           }
         }
@@ -82,7 +82,7 @@ static box LowerLoopSumBcBox {
           if s.indexOf("\"type\":\"Var\"", kr) >= 0 {
             local kn2 = s.indexOf("\"name\":\"", kr)
             if kn2 >= 0 {
-              local rhs_name = JsonFragBox.read_string_after(s, kn2)
+              local rhs_name = JsonFragBox.read_string_from(s, kn2)
               if rhs_name != null { varname = "" + rhs_name }
             }
           }
@@ -95,7 +95,7 @@ static box LowerLoopSumBcBox {
     }
     // op: accept '<'/'<=' with var on lhs; also accept swapped '>'/'>=' with var on rhs
     local k_op = s.indexOf("\"op\":", k_cmp); if k_op < 0 { return null }
-    local op = JsonFragBox.read_string_after(s, k_op + 5)
+    local op = JsonFragBox.read_string_from(s, k_op + 5)
     if op == null { return null }
     local has_lhs_i = s.indexOf("\"lhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0
     local has_rhs_i = s.indexOf("\"rhs\":{\"type\":\"Var\",\"name\":\"" + varname + "\"}", k_cmp) >= 0
@@ -110,7 +110,7 @@ static box LowerLoopSumBcBox {
       local kv = s.indexOf("\"value\":", k_ti); if kv < 0 { return null }
       local limit_read = JsonFragBox.read_int_after(s, kv + 8); if limit_read == null { return null }
       limit = "" + limit_read
-      if op == "<=" { limit = StringHelpers.int_to_str(JsonFragBox._str_to_int(limit) + 1) }
+      if op == "<=" { limit = StringHelpers.int_to_str(StringHelpers.to_i64(limit) + 1) }
     } else {
       if has_rhs_i {
         // swapped: Int on lhs, Var i on rhs, op should be '>' or '>='
@@ -122,7 +122,7 @@ static box LowerLoopSumBcBox {
         local kv2 = s.indexOf("\"value\":", k_ti2); if kv2 < 0 { return null }
         local limit_read2 = JsonFragBox.read_int_after(s, kv2 + 8); if limit_read2 == null { return null }
         limit = "" + limit_read2
-        if op == ">=" { limit = StringHelpers.int_to_str(JsonFragBox._str_to_int(limit) + 1) }
+        if op == ">=" { limit = StringHelpers.int_to_str(StringHelpers.to_i64(limit) + 1) }
       } else {
         return null
       }

@@ -2,13 +2,13 @@
 // Responsibility: locate blocks[] array in function JSON
 
 using selfhost.vm.boxes.result_box as Result
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.hakorune-vm.json_scan_guard as JsonScanGuardBox
 
 static box BlocksLocatorBox {
   locate(func_json) {
     // Find key "blocks"
-    local kpos = JsonCursorBox.index_of_from(func_json, r#""blocks""#, 0)
+    local kpos = StringOps.index_of_from(func_json, r#""blocks""#, 0)
     if kpos < 0 { return Result.Err("blocks key not found") }
     // find ':' then '['
     local i = kpos + r#""blocks""#.length()

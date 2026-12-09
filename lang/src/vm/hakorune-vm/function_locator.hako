@@ -2,13 +2,13 @@
 // Responsibility: locate first function object in MIR(JSON)
 
 using selfhost.vm.boxes.result_box as Result
-using selfhost.shared.json.core.json_cursor as JsonCursorBox
+using selfhost.shared.common.string_ops as StringOps
 using selfhost.vm.hakorune-vm.json_scan_guard as JsonScanGuardBox
 
 static box FunctionLocatorBox {
   locate(mir_json) {
     // naive: first '{'..balanced '}'
-    local s = JsonCursorBox.index_of_from(mir_json, "{", 0)
+    local s = StringOps.index_of_from(mir_json, "{", 0)
     if s < 0 { return Result.Err("function object not found") }
     local e = JsonScanGuardBox.seek_obj_end(mir_json, s, 200000)
     if e < 0 { return Result.Err("function object end not found") }

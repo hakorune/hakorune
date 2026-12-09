@@ -128,7 +128,7 @@ box ParserBox {
     local str = "" + s
     local n = str.length()
 
-    local b = ParserStringUtilsBox.skip_ws(str, 0)
+    local b = StringHelpers.skip_ws(str, 0)
     if b >= n { return "" }
 
     local e = n
@@ -492,7 +492,7 @@ box ParserBox {
     if text.length() == 0 { return me.static_const_eval_error("unsupported-initializer") }
     local ret = me.static_const_parse_bitor(text, 0)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
-    local pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    local pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     if pos != text.length() { return me.static_const_eval_error("unsupported-initializer") }
     local value = me.static_const_eval_value(ret)
     if value < 0 || value > 65535 { return me.static_const_eval_error("value-out-of-range") }
@@ -503,14 +503,14 @@ box ParserBox {
     local ret = me.static_const_parse_bitxor(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos < text.length() && text.substring(pos, pos + 1) == "|") {
       local rhs = me.static_const_parse_bitxor(text, pos + 1)
       if me.static_const_eval_is_error(rhs) == 1 { return rhs }
       local rv = me.static_const_eval_value(rhs)
       if value < 0 || rv < 0 { return me.static_const_eval_error("unsupported-initializer") }
       value = me.static_const_bitor(value, rv)
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
@@ -519,14 +519,14 @@ box ParserBox {
     local ret = me.static_const_parse_bitand(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos < text.length() && text.substring(pos, pos + 1) == "^") {
       local rhs = me.static_const_parse_bitand(text, pos + 1)
       if me.static_const_eval_is_error(rhs) == 1 { return rhs }
       local rv = me.static_const_eval_value(rhs)
       if value < 0 || rv < 0 { return me.static_const_eval_error("unsupported-initializer") }
       value = me.static_const_bitxor(value, rv)
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
@@ -535,14 +535,14 @@ box ParserBox {
     local ret = me.static_const_parse_shift(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos < text.length() && text.substring(pos, pos + 1) == "&") {
       local rhs = me.static_const_parse_shift(text, pos + 1)
       if me.static_const_eval_is_error(rhs) == 1 { return rhs }
       local rv = me.static_const_eval_value(rhs)
       if value < 0 || rv < 0 { return me.static_const_eval_error("unsupported-initializer") }
       value = me.static_const_bitand(value, rv)
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
@@ -551,7 +551,7 @@ box ParserBox {
     local ret = me.static_const_parse_add(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos + 1 < text.length() && (text.substring(pos, pos + 2) == "<<" || text.substring(pos, pos + 2) == ">>")) {
       local op = text.substring(pos, pos + 2)
       local rhs = me.static_const_parse_add(text, pos + 2)
@@ -572,7 +572,7 @@ box ParserBox {
           c2 = c2 + 1
         }
       }
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
@@ -581,14 +581,14 @@ box ParserBox {
     local ret = me.static_const_parse_mul(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos < text.length() && (text.substring(pos, pos + 1) == "+" || text.substring(pos, pos + 1) == "-")) {
       local op = text.substring(pos, pos + 1)
       local rhs = me.static_const_parse_mul(text, pos + 1)
       if me.static_const_eval_is_error(rhs) == 1 { return rhs }
       local rv = me.static_const_eval_value(rhs)
       if op == "+" { value = value + rv } else { value = value - rv }
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
@@ -597,7 +597,7 @@ box ParserBox {
     local ret = me.static_const_parse_unary(text, pos)
     if me.static_const_eval_is_error(ret) == 1 { return ret }
     local value = me.static_const_eval_value(ret)
-    pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(ret))
+    pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(ret))
     loop(pos < text.length() && (text.substring(pos, pos + 1) == "*" || text.substring(pos, pos + 1) == "/" || text.substring(pos, pos + 1) == "%")) {
       local op = text.substring(pos, pos + 1)
       local rhs = me.static_const_parse_unary(text, pos + 1)
@@ -606,13 +606,13 @@ box ParserBox {
       if (op == "/" || op == "%") && rv == 0 { return me.static_const_eval_error("unsupported-initializer") }
       if op == "*" { value = value * rv }
       else { if op == "/" { value = value / rv } else { value = value % rv } }
-      pos = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(rhs))
+      pos = StringHelpers.skip_ws(text, me.static_const_eval_pos(rhs))
     }
     return me.static_const_eval_pair(value, pos)
   }
 
   static_const_parse_unary(text, pos) {
-    pos = ParserStringUtilsBox.skip_ws(text, pos)
+    pos = StringHelpers.skip_ws(text, pos)
     if pos < text.length() && text.substring(pos, pos + 1) == "-" {
       local ret = me.static_const_parse_unary(text, pos + 1)
       if me.static_const_eval_is_error(ret) == 1 { return ret }
@@ -622,12 +622,12 @@ box ParserBox {
   }
 
   static_const_parse_primary(text, pos) {
-    pos = ParserStringUtilsBox.skip_ws(text, pos)
+    pos = StringHelpers.skip_ws(text, pos)
     if pos >= text.length() { return me.static_const_eval_error("unsupported-initializer") }
     if text.substring(pos, pos + 1) == "(" {
       local inner = me.static_const_parse_bitor(text, pos + 1)
       if me.static_const_eval_is_error(inner) == 1 { return inner }
-      local after = ParserStringUtilsBox.skip_ws(text, me.static_const_eval_pos(inner))
+      local after = StringHelpers.skip_ws(text, me.static_const_eval_pos(inner))
       if after >= text.length() || text.substring(after, after + 1) != ")" {
         return me.static_const_eval_error("unsupported-initializer")
       }
@@ -642,11 +642,11 @@ box ParserBox {
   }
 
   parse_static_const_table_decl(src, i) {
-    local j = ParserStringUtilsBox.skip_ws(src, i)
+    local j = StringHelpers.skip_ws(src, i)
     if ParserStringUtilsBox.starts_with_kw(src, j, "static") != 1 { return null }
-    j = ParserStringUtilsBox.skip_ws(src, j + 6)
+    j = StringHelpers.skip_ws(src, j + 6)
     if ParserStringUtilsBox.starts_with_kw(src, j, "const") != 1 { return null }
-    j = ParserStringUtilsBox.skip_ws(src, j + 5)
+    j = StringHelpers.skip_ws(src, j + 5)
 
     local namep = me.read_ident2(src, j)
     local at_name = namep.lastIndexOf("@")
@@ -654,35 +654,35 @@ box ParserBox {
     local name = namep.substring(0, at_name)
     if name.length() == 0 { return me.static_const_table_fail(src, "declaration") }
     j = StringHelpers.to_i64(namep.substring(at_name + 1, namep.length()))
-    j = ParserStringUtilsBox.skip_ws(src, j)
+    j = StringHelpers.skip_ws(src, j)
 
     if j >= src.length() || src.substring(j, j + 1) != ":" {
       return me.static_const_table_fail(src, "declaration")
     }
-    j = ParserStringUtilsBox.skip_ws(src, j + 1)
+    j = StringHelpers.skip_ws(src, j + 1)
     if ParserStringUtilsBox.starts_with_kw(src, j, "u16") != 1 {
       return me.static_const_table_fail(src, "unsupported-element")
     }
-    j = ParserStringUtilsBox.skip_ws(src, j + 3)
+    j = StringHelpers.skip_ws(src, j + 3)
     if j + 1 >= src.length() || src.substring(j, j + 1) != "[" || src.substring(j + 1, j + 2) != "]" {
       return me.static_const_table_fail(src, "unsupported-element")
     }
-    j = ParserStringUtilsBox.skip_ws(src, j + 2)
+    j = StringHelpers.skip_ws(src, j + 2)
 
     if j >= src.length() || src.substring(j, j + 1) != "=" {
       return me.static_const_table_fail(src, "declaration")
     }
-    j = ParserStringUtilsBox.skip_ws(src, j + 1)
+    j = StringHelpers.skip_ws(src, j + 1)
     if j >= src.length() || src.substring(j, j + 1) != "[" {
       return me.static_const_table_fail(src, "unsupported-initializer")
     }
-    j = ParserStringUtilsBox.skip_ws(src, j + 1)
+    j = StringHelpers.skip_ws(src, j + 1)
 
     local values = "["
     local first_value = 1
     local reading_values = 1
     loop(reading_values == 1) {
-      j = ParserStringUtilsBox.skip_ws(src, j)
+      j = StringHelpers.skip_ws(src, j)
       if j >= src.length() { return me.static_const_table_fail(src, "unsupported-initializer") }
       if src.substring(j, j + 1) == "]" {
         j = j + 1
@@ -718,9 +718,9 @@ box ParserBox {
           values = values + "," + value_text
         }
 
-        j = ParserStringUtilsBox.skip_ws(src, j)
+        j = StringHelpers.skip_ws(src, j)
         if j < src.length() && src.substring(j, j + 1) == "," {
-          j = ParserStringUtilsBox.skip_ws(src, j + 1)
+          j = StringHelpers.skip_ws(src, j + 1)
         } else {
           if j < src.length() && src.substring(j, j + 1) == "]" {
             j = j + 1

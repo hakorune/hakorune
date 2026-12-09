@@ -2,7 +2,7 @@
 // ParserCommonUtilsBox — shared utility functions for parser boxes
 // Responsibility: Provide common string/character operations used across parser components
 // Notes: Pure utility functions; no state, no dependencies
-using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
+using selfhost.shared.common.string_helpers as StringHelpers
 
 static box ParserCommonUtilsBox {
   // ===== 数値・文字列変換 =====
@@ -64,7 +64,7 @@ static box ParserCommonUtilsBox {
     local n = str.length()
 
     // Leading whitespace: use static method to avoid SSA undef
-    local b = ParserStringUtilsBox.skip_ws(str, 0)
+    local b = StringHelpers.skip_ws(str, 0)
     if b >= n { return "" }
 
     // Trailing whitespace: walk backwards until a non-space is found.

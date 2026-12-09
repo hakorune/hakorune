@@ -79,7 +79,7 @@ static box ParserStringUtilsBox {
     local n = str.length()
 
     // Leading whitespace: use static method to avoid SSA undef (Phase 71-SSA Quick Win)
-    local b = ParserStringUtilsBox.skip_ws(str, 0)
+    local b = StringHelpers.skip_ws(str, 0)
     if b >= n { return "" }
 
     // Trailing whitespace: walk backwards until a non-space is found.
@@ -112,8 +112,4 @@ static box ParserStringUtilsBox {
     return acc
   }
 
-  skip_ws(src, i) {
-    // Delegate to shared helper to stay consistent with Stage‑B parser semantics
-    return StringHelpers.skip_ws(src, i)
-  }
 }
