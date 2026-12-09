@@ -59,10 +59,6 @@ pub fn emit_accepted_mir(source: &str, lane: &str) {
     eprintln!("{}", format_accepted_mir(source, lane));
 }
 
-pub fn emit_freeze_direct_v0_bridge_disabled(source: &str) {
-    eprintln!("{}", format_freeze_direct_v0_bridge_disabled(source));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
