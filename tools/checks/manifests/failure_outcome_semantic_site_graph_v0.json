@@ -2618,17 +2618,17 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:356:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:375:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 356,
+      "line": 375,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:411:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:430:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 411,
+      "line": 430,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
@@ -3157,8 +3157,8 @@
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:356:env.get",
-        "src/runner/mir_json_emit/io.rs:411:env.get",
+        "src/runner/mir_json_emit/io.rs:375:env.get",
+        "src/runner/mir_json_emit/io.rs:430:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",
