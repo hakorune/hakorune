@@ -50,29 +50,6 @@ pub(crate) fn infer_compat_from_method(
     }
 }
 
-pub(crate) fn infer_compat_from_global(name: &str) -> Option<StringCorridorFact> {
-    if let Some(fact) = infer_compat_from_runtime_export(name) {
-        return Some(fact);
-    }
-
-    let (box_name, rest) = name.split_once('.')?;
-    if !is_stringish_box_name(box_name) {
-        return None;
-    }
-    let (method, arity) = rest.split_once('/').unwrap_or((rest, ""));
-    let arity = arity.parse::<usize>().ok()?;
-
-    match arity {
-        0 if is_len_method_name(method) => Some(StringCorridorFact::str_len(
-            StringCorridorCarrier::GlobalLoweredFunction,
-        )),
-        2 if is_slice_method_name(method) => Some(StringCorridorFact::str_slice(
-            StringCorridorCarrier::GlobalLoweredFunction,
-        )),
-        _ => None,
-    }
-}
-
 pub(crate) fn infer_compat_from_runtime_export(name: &str) -> Option<StringCorridorFact> {
     if is_runtime_slice_export(name) {
         Some(StringCorridorFact::str_slice(
