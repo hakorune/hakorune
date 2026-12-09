@@ -180,6 +180,15 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DZ-7 | 名前があるだけ・読まれているだけの .hako も消す(束 13 の 3 回目) | 済(`bf0e8932e4`、統合 `d331000af6`): 生きた参照を 8 入口・Rust・登録された runner に限り、.hako 372 本・36,230 行、未登録の tool 4 本、旧 LLVM の単独 test 8 本を削除。lib test 7 本退役・1 本修正(赤 55)。docs 32 file を更新。コーパス 6,356 → 5,984 |
 | AY-4b | 結果の証明が入れ子の block を読む(束 13 の 4 回目。AY-4 は調査で止まり commit 0) | 済(`d70c044b8c`、統合 `d331000af6`): `function_proof` が resolver の束縛と scope の出口を読む。Stage1 の閉じた EXE の拒否は `using_collector_box.hako` 129 → 38 行目(B)。次は `trim` の仮引数の String の証明。本体 +305 |
 | DEP-1 | dependabot の更新 12 本を取り込み、Rust を固定(束 13 の 5 回目) | 済(`72b846c9eb`・`70c809fbbc`、統合 `d331000af6`): wasmtime 36.0.19・PyO3 0.29 ほか。`parking_lot` 0.13 のため Rust 1.100.1 を `rust-toolchain.toml` と CI に固定(ユーザーの OK)。束 13 の全件: 成功 → 拒否 0、全件 743 秒 |
+| ON-1 | 物の End の子の選び方を 1 か所に(束 14 の 1 回目) | 済(`0b04986a74`、統合 `6e4c02a72a`): 差 0、持ち主 2 → 1、本体 −2 |
+| PX-1 | plugin の型付きの宣言を `BoxCallableRegistry` に載せる(段 1) | 済(`06703ac2ca`、統合 `6e4c02a72a`): 同じ loadset の type ID の重複を読み込みで拒否 |
+| ON-2 | field の Array Push の Fault 出口を v2 から読む | 済(`6e8171b535`、統合 `6e4c02a72a`): v1 の外からの直呼び 1 → 0、差 0、本体 −12 |
+| PM-1 | 公開 MIR に文字列の Add・Print・End(種の正本の最初の組) | 済(`6dca3333a8`、統合 `6e4c02a72a`): transport の版 2、`string_add`・`string_print`・`string_end`。新しい公開 JSON 16 本は保存した JSON だけから EXE、ソース版と一致(C)。既存 413 本はバイト一致 |
+| ON-2b | `prior_home_unwind`・`emission_prepare` を v2 から読む | 済(`e961476d11`、統合 `6e4c02a72a`): 差 0、本体 −52。End を v2 なしで決める所 約 19 → 約 17 |
+| PX-1b | CounterBox を閉じた EXE で(段 2〜5、kernel の入口) | 済(`9edf34e569`、統合 `6e4c02a72a`): `PluginInvoke`・`plugin_invoke`・`nyrt_plugin_invoke_checked_v1`(名前はユーザーが確定)。`counter=1`、fini 1 回、status 0〜8。本体 +976 |
+| AS-1〜1f | 後から代入する `c = new X()` を共通の書き込みで受ける | 済(`a94756f408`・`cdb941e1d3`、統合 `6e4c02a72a`): New の対象表を batch を作る所で 1 回。move で手放した束縛への再代入は古い値なし。区分 C: CounterBox 2 本、`m10.hako`(EXE 7)。本体 +691 |
+| ON-3 | 呼び先の結果と受け手の借りを catalog・site の行から読む | 済(`0ea1ee4cef`、統合 `6e4c02a72a`): 再判定 7 → 1・6 → 2、差 0、本体 +35。`resolve` crate への移動は依存が残るので見送り |
+| CX-1b | `phase29y_handle_abi.hako` の壁(束 14 の締めで見つかった) | 済(`f43c26cae3`、統合 `6e4c02a72a`): fixture の `IntegerBox` を `types.md:110` の通り `i64` へ(ユーザーの決定: 戻さず壁を越える)。コンパイラの変更 0、EXE は `ok: ...`。束 14 の全件: 成功 → 拒否 0、全件 806 秒、dev gate quick 1,185 秒 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -340,7 +349,7 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
 | AS-1e・1f | close-14 で見つかった AS-1 の後退を直す(move で手放した束縛への再代入、再代入した受け手の test 2 本) | 済(`cdb941e1d3`、束 14 で統合)。`m10.hako` は dump・EXE とも成功(基点は手放した値を元の束縛からも終えていた。仕様に合う差)。test 2 本は区分 C。`phase286_pattern8` は (A) |
 | CX-1・1b | `phase29y_handle_abi.hako` の壁 | 済(`f43c26cae3`、束 14 で統合)。fixture の `value: IntegerBox` を `types.md:110` の通り `i64` へ移しただけで通った(コンパイラの変更 0)。EXE は `ok: handle_abi overwrite release works` |
-| close-14 | 束 14 の締め | 1 回目は AS-1 の後退で止まり、AS-1e・1f で直した。2 回目(close-14b)は `phase29y_handle_abi.hako` の dump の成功 → 拒否で止まった(再代入した受け手も宣言の形と同じ壁に届いた)。ユーザーの決定(2026-12-09): 戻さずに先に壁を直す(CX-1)。3 回目(close-14c)を実行中。dev gate quick の段ごとの時刻もそこで取る |
+| close-14 | 束 14 の締め | 済(統合 `6e4c02a72a`)。3 回目で通った: 成功 → 拒否 0、既存 EXE 2,422 本の差 0、公開 JSON 413 本バイト一致、新しい公開 JSON 16 本・EXE 2 本(C)、全件 806 秒。dev gate quick 1,185 秒の上位は lib の全 test 547 秒(build 241・実行 305)、RawBuf 189 秒・static const 159 秒・RawArray 118 秒・RawMap 76 秒(どれも別の feature・profile の test 実体の build 待ち) |
 
 selfhost の後(順は、その時に決める):
 
