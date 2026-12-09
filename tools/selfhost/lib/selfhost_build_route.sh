@@ -126,7 +126,7 @@ selfhost_build_main() {
 
   if direct_run_route_requested; then
     apply_selfhost_env
-    run_requested_direct_mir
+    run_requested_direct_exe
     exit $?
   fi
 

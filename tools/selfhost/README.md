@@ -53,7 +53,7 @@ Script
   - --json <out.json>: retired wrapper surface; use `--mir` for day-to-day flow and explicit dev/compat probes for Program(JSON)
   - --mir <out.json>: emit MIR(JSON) from source (preferred runner path); this bypasses mode-B compatibility Program(JSON v0) production and can be combined with `--run` or `--exe`
   - --exe <out>: build native executable via the direct source MIR -> ny-llvmc mainline route
-  - --run: run via direct source MIR(JSON) -> `--mir-json-file`. Exit code mirrors program return.
+  - --run: build and run a closed EXE. Exit code mirrors program return.
   - --keep-tmp: retired facade route; the old Program(JSON v0) artifact probe is archived at `tools/archive/legacy-selfhost/engineering/program_json_v0_stageb_artifact_probe.sh`.
   - `NYASH_SELFHOST_KEEP_RAW=1`: retired facade route; use the same explicit dev probe.
   - diagnostic Program(JSON)->MIR probes use `program_json_mir_bridge_emit()` directly; `selfhost_build.sh --exe` no longer produces or consumes mode-B compatibility Program(JSON v0).
