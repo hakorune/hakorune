@@ -91,12 +91,12 @@ static box V1SchemaBox {
                   // read val, then pred (order [val,pred])
                   local vstr = JsonFragBox.read_int_from(pair, 0)
                   local vint = 0
-                  if vstr != null { vint = JsonFragBox._str_to_int(vstr) }
+                  if vstr != "" { vint = JsonFragBox._str_to_int(vstr) }
                   local comma = pair.indexOf(",")
-                  local bstr = null
+                  local bstr = ""
                   if comma >= 0 { bstr = JsonFragBox.read_int_from(pair, comma + 1) }
                   local bint = 0
-                  if bstr != null { bint = JsonFragBox._str_to_int(bstr) }
+                  if bstr != "" { bint = JsonFragBox._str_to_int(bstr) }
                   local row = new ArrayBox(); row.push(bint); row.push(vint)
                   incoming.push(row)
                   p = rb2 + 1
@@ -126,7 +126,7 @@ static box V1SchemaBox {
       local pc = (""+json).indexOf(":", pid)
       if pc < 0 { break }
       local digits = JsonFragBox.read_int_from(json, pc + 1)
-      if digits != null {
+      if digits != "" {
         local bid = JsonFragBox._str_to_int(digits)
         local seg = me.block_segment_wo_phi(json, bid)
         if seg != "" { seg_map.set(""+bid, seg) }

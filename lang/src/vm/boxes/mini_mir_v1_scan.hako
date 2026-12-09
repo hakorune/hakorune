@@ -99,7 +99,7 @@ static box MiniMirV1Scan {
     if n == 1 {
       local rhs1 = inner.substring(c1 + 1, inner.length())
       local parsed1 = JsonFragBox.read_int_from(rhs1, 0)
-      if parsed1 == null { return null }
+      if parsed1 == "" { return null }
       return JsonFragBox._str_to_int(parsed1)
     }
     local tail1 = inner.substring(c1 + 1, inner.length())
@@ -108,7 +108,7 @@ static box MiniMirV1Scan {
     if n == 2 {
       local rhs2 = tail1.substring(c2 + 1, tail1.length())
       local parsed2 = JsonFragBox.read_int_from(rhs2, 0)
-      if parsed2 == null { return null }
+      if parsed2 == "" { return null }
       return JsonFragBox._str_to_int(parsed2)
     }
     return null

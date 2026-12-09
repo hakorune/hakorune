@@ -29,14 +29,11 @@ static box JsonCursorBox {
         i = i + 1
       }
     }
-    return me._digits_from_rec(text, i, n, out)
-  }
-
-  _digits_from_rec(text, i, n, out) {
-    if i >= n { return out }
-    local ch = text.substring(i, i + 1)
-    if ch >= "0" && ch <= "9" {
-      return me._digits_from_rec(text, i + 1, n, out + ch)
+    loop(i < n) {
+      local ch = text.substring(i, i + 1)
+      if ch < "0" || ch > "9" { break }
+      out = out + ch
+      i = i + 1
     }
     return out
   }

@@ -144,7 +144,7 @@ static box JsonFragBox {
 
   // Read helpers (pos-based)
   read_int_from(text, pos) {
-    if text == null { return null }
+    if text == null { return "" }
     local s = "" + text
     local i = StringHelpers.skip_ws(s, pos)
     local sign = ""
@@ -156,7 +156,7 @@ static box JsonFragBox {
       }
     }
     local digits = JsonCursorBox.digits_from(s, i)
-    if digits == null || digits == "" { return null }
+    if digits == "" { return "" }
     return sign + digits
   }
   read_bool_from(text, pos) {
@@ -220,7 +220,12 @@ static box JsonFragBox {
   }
 
   // Read helpers (key-based, start at keyPos)
-  read_int_after(text, key_pos) { return me.read_int_from(text, key_pos) }
+  // Keep nullable results at the existing JSON assembly boundary.
+  read_int_after(text, key_pos) {
+    local digits = me.read_int_from(text, key_pos)
+    if digits == "" { return null }
+    return digits
+  }
   read_bool_after(text, key_pos) { return me.read_bool_from(text, key_pos) }
   read_string_after(text, key_pos) { return me.read_string_from(text, key_pos) }
   read_float_after(text, key_pos) { return me.read_float_from(text, key_pos) }
@@ -231,8 +236,8 @@ static box JsonFragBox {
     local p = me.index_of_from(seg, pat1, 0)
     if p >= 0 {
       // tolerant: skip whitespace and optional sign
-      local v = me.read_int_after(seg, p + pat1.length())
-      if v != null { return me._str_to_int(v) }
+      local v = me.read_int_from(seg, p + pat1.length())
+      if v != "" { return me._str_to_int(v) }
     }
     return null
   }

@@ -33,11 +33,11 @@ static box V1PhiAdapterBox {
       local pair = arr.substring(lb2 + 1, rb2)
       // read value id (first integer)
       local vstr = JsonFragBox.read_int_from(pair, 0)
-      if vstr != null {
+      if vstr != "" {
         local vint = JsonFragBox._str_to_int(vstr)
         // find comma separating bb
         local comma = pair.indexOf(",")
-        local bstr = null
+        local bstr = ""
         if comma >= 0 {
           bstr = JsonFragBox.read_int_from(pair, comma + 1)
         } else {
@@ -56,7 +56,7 @@ static box V1PhiAdapterBox {
           }
           bstr = pair.substring(k, j + 1)
         }
-        if bstr != null {
+        if comma < 0 || bstr != "" {
           local bint = JsonFragBox._str_to_int(bstr)
           if bint == prev_bb { return vint }
         }

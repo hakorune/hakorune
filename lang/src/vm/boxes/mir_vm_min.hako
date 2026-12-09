@@ -135,7 +135,7 @@ static box MirVmMin {
       local pc = StringOps.index_of_from(mjson, ":", pid)
       if pc < 0 { return -1 }
       local digits = JsonFragBox.read_int_from(mjson, pc + 1)
-      if digits != null {
+      if digits != "" {
         local v = JsonFragBox._str_to_int(digits)
         if v == bid {
           // instructions array for this block
