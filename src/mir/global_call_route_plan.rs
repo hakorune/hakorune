@@ -210,7 +210,7 @@ fn classify_global_call_target_shape(
     if is_generic_i64_body_function(function) {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::GenericI64Body);
     }
-    if is_pattern_util_local_value_probe_body_function(function, targets) {
+    if is_pattern_util_local_value_probe_body_function(function) {
         return pattern_util_probe_body_classification();
     }
     if is_parser_program_json_body_function(function) {
