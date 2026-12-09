@@ -178,7 +178,7 @@ pub(super) fn validate_map_field_v1(
                 let Ok(row) = packet.original_row() else { continue; };
                 let Some(loan) = row.source_target().direct_map_receiver_source_v1() else { continue; };
                 if loan.source() != frame.source() || loan.binding() != frame.binding() { continue; }
-                context.ledger().check_direct_map_numeric_effects_v1(row.source_target())?;
+                row.require_direct_map_receiver_v1()?;
                 let expected = packet.call_in_context(call.owner(), &[], context)?;
                 let invoke = projection.required_effect_binding(function, packet.invoke_binding())?;
                 if !matches!(&invoke.1, MirInstruction::Invoke { operation: InvokeOperation::Call { call, .. }, .. } if call == &expected) {

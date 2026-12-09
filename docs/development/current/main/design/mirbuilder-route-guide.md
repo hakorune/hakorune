@@ -64,6 +64,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 
 - 呼び先の結果では `m/normal_callable_semantic_package/selected_mapping.rs::direct_result` が元の直接出口を callable ごとに照合し、`callee_result_kind.rs::bind` が結果 kind と別に保持する。Lexical/Direct の Lower は既存の Invoke を書き、`m/verification/invoke_call_edge.rs` が実際の結果 kind を照合する。呼び出しごとの nullable・直接構築の出口探索を削除した。
 
+- Map が支える受け手は `m/normal_callable_semantic_package/ordinary_new_lexical_instance_call.rs` の site ごとの disposition に、元の Map get と Call 結果からの借りを保持する。`b/ordinary_new_admission/selected/terminal_call/lexical_i64.rs` はこの借りを読み、値を対応付けて Invoke を書く。`m/normal_callable_semantic_package/ordinary_new_local_commit/call_validation_context.rs::require_borrowed_receiver_v1` と `field_read_argument.rs::validate_map_scalar_callee_v1` が、実際の受け手・借用区間・呼び先の効果を照合する。Lower と完成時に元の Map receiver の資格を判定し直す処理を削除した。
+
 ## 2. 追うのが難しい所(事実のみ)
 
 1. 文と式から `source_node.rs:19` の選択を使う。文位置だけの発行済み claim は先に `ledger_statement.rs:7`。式位置は field-write RHS と Bool の観測の後に選ぶ。Map/Array の claim や各 source demand は、それぞれの exact site を照合する。

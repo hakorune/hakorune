@@ -77,6 +77,14 @@ pub(crate) enum LexicalCallSourceResultRequirementV1 {
     },
 }
 
+/// Checked source receiver of this disposition. Physical value and interval
+/// verification still reads the original loan and the finished MIR.
+#[derive(Debug)]
+enum MapReceiverBorrowV1 {
+    FromCall,
+    Direct,
+}
+
 #[derive(Debug)]
 pub(crate) struct LexicalInstanceCallDispositionRowV1 {
     source: LexicalInstanceCallSourceTargetV1,
@@ -85,6 +93,7 @@ pub(crate) struct LexicalInstanceCallDispositionRowV1 {
     // Exact result facts retained by the original scalar terminal, not a new ABI grant.
     scalar_result: Option<BorrowedScalarResultSourceLoanV1>,
     unit_completion: Option<std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>>,
+    map_receiver: Option<MapReceiverBorrowV1>,
     borrowed_completion: Option<std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>>,
     object_packet: Option<object_slot::ObjectPacketSealV1>,
     mixed_result: Option<std::rc::Rc<super::completion_index::VerifiedMixedCallResultV1>>,
@@ -174,6 +183,19 @@ impl LexicalInstanceCallDispositionRowV1 {
     }
     pub(crate) const fn result(&self) -> Option<InvokeCallResultKind> {
         self.result
+    }
+    pub(crate) fn checked_map_call_receiver_v1(&self) -> Option<&super::result_class_claim::BorrowedNullableLocalSourceLoanV1> {
+        if !matches!(self.map_receiver, Some(MapReceiverBorrowV1::FromCall)) {
+            return None;
+        }
+        self.source.borrowed_call_receiver_source_v1()
+    }
+    pub(crate) fn require_direct_map_receiver_v1(&self) -> Result<(), String> {
+        if matches!(self.map_receiver, Some(MapReceiverBorrowV1::Direct)) {
+            Ok(())
+        } else {
+            Err(freeze("borrowed-nullable-call/source-completion-drift"))
+        }
     }
     pub(crate) fn scalar_result_source_v1(&self) -> Option<&BorrowedScalarResultSourceLoanV1> {
         self.scalar_result.as_ref()
@@ -580,6 +602,7 @@ impl OrdinaryNewClaimLedgerV1 {
                             result,
                             scalar_result,
                             unit_completion: None,
+                            map_receiver: direct_scalar.then_some(MapReceiverBorrowV1::Direct),
                             borrowed_completion: None,
                             object_packet: None, mixed_result: None,
                         },

@@ -136,6 +136,7 @@ impl OrdinaryNewClaimLedgerV1 {
             else { return Ok(None); };
             let row = LexicalInstanceCallDispositionRowV1 {
                 source: source.clone(), result: Some(kind), scalar_result: None, unit_completion: None,
+                map_receiver: None,
                 borrowed_completion: None, object_packet: Some(packet), mixed_result: None,
             };
             Ok(Some((row, route)))
