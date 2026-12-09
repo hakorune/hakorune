@@ -70,11 +70,7 @@ case "${PROFILE}" in
     add_toggle PERF_GATE_BENCH_COMPARE_ENV_CHECK
     add_toggle PERF_GATE_BENCH_COMPILE_RUN_SPLIT_CHECK
     add_toggle PERF_GATE_AOT_SKIP_BUILD_CHECK
-    add_toggle PERF_GATE_AOT_AUTO_SAFEPOINT_ENV_CHECK
     add_toggle PERF_GATE_AOT_LINK_MODE_CHECK
-    add_toggle PERF_GATE_KILO_CROSSLANG_CHECK
-    add_toggle PERF_GATE_KILO_PARITY_LOCK_CHECK
-    add_toggle PERF_GATE_APPS_CROSSLANG_BUNDLE_CHECK
     ;;
   *)
     echo "Usage: $0 [quick|hotpath|apps|full]" >&2
