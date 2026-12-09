@@ -315,12 +315,6 @@ def resolve_c_set_route(row: dict[str, Any], route: dict[str, Any]) -> tuple[int
     return C_SET_VALUE_SHAPE_VALUES[value_shape], C_SET_ROUTE_RESULT_VALUES[result]
 
 
-def q(value: str | None) -> str:
-    if value is None:
-        return "None"
-    return f'Some("{value}")'
-
-
 def c_q(value: str | None) -> str:
     if value is None:
         return "NULL"
@@ -339,18 +333,12 @@ def render_rust(data: dict[str, Any]) -> str:
         "",
         "use crate::mir::generic_method_route_plan::GenericMethodRouteKind;",
         "",
-        "#[allow(dead_code)]",
         "#[derive(Debug, Clone, Copy)]",
         "pub(crate) struct GenericMethodRouteDescriptor {",
-        "    pub(crate) kind: GenericMethodRouteKind,",
         "    pub(crate) tag: &'static str,",
         "    pub(crate) route_id: &'static str,",
         "    pub(crate) emit_kind: &'static str,",
         "    pub(crate) helper_symbol: &'static str,",
-        "    pub(crate) tier: i32,",
-        "    pub(crate) return_shape: Option<&'static str>,",
-        "    pub(crate) value_demand: &'static str,",
-        "    pub(crate) publication_policy: Option<&'static str>,",
         "    pub(crate) effects: &'static [&'static str],",
         "}",
         "",
@@ -366,15 +354,10 @@ def render_rust(data: dict[str, Any]) -> str:
         lines.extend(
             [
                 f"        GenericMethodRouteKind::{variant} => GenericMethodRouteDescriptor {{",
-                f"            kind: GenericMethodRouteKind::{variant},",
                 f'            tag: "{kind}",',
                 f'            route_id: "{route["route_id"]}",',
                 f'            emit_kind: "{route["emit_kind"]}",',
                 f'            helper_symbol: "{route["helper_symbol"]}",',
-                f"            tier: {int(route['tier'])},",
-                f"            return_shape: {q(route.get('return_shape'))},",
-                f'            value_demand: "{route["value_demand"]}",',
-                f"            publication_policy: {q(route.get('publication_policy'))},",
                 f"            effects: &[{effects}],",
                 "        },",
             ]
