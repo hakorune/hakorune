@@ -1,0 +1,6 @@
+static box Main { method main(args) {
+  local f = FileBox.open("input.txt");
+  local s = f.read();
+  print("[OUT]"); print("" + s); print("[END]");
+  return 0
+} }

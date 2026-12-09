@@ -1,0 +1,10 @@
+static box Main {
+    main() {
+        print(10 + 25)
+        print(100 - 42)
+        print(7 * 6)
+        print(84 / 2)
+        print((10 + 5) * 2 - 8)
+        return 0
+    }
+}

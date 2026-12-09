@@ -1,0 +1,7 @@
+
+  local fb, n
+  fb = new FileBox()
+  fb.open("/dev/null", "w")
+  n = fb.write("hello")
+  fb.close()
+  print(n)

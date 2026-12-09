@@ -1,0 +1,6 @@
+
+using "lang/src/llvm_ir/instructions/ret.hako" as R
+static box Main { method main() {
+  local s = new LLVMRetInstructionBox().lower_return(7)
+  if s.contains("\"op\":\"ret\"") && s.contains("\"value\":7") { print(1) } else { print(0) }
+} }

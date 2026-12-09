@@ -1,0 +1,7 @@
+using u
+static box Main {
+  main() {
+    print(Util.greet())
+    return 0
+  }
+}

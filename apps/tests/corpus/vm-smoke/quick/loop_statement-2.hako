@@ -1,0 +1,12 @@
+
+local i, result
+i = 0
+result = 0
+loop(i < 100) {
+    if i == 5 {
+        break
+    }
+    result = result + i
+    i = i + 1
+}
+print(result)

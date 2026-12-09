@@ -1,0 +1,1 @@
+box Main { static method main() { if(7>3){ print(100); } } }

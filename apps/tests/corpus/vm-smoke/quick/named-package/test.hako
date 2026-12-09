@@ -1,0 +1,7 @@
+using test_package
+static box Main {
+    main() {
+        print("Package version: " + TestPackage.version())
+        return 0
+    }
+}

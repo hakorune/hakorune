@@ -1,0 +1,12 @@
+static box Main {
+  main(){
+    if (0) { print("T0") } else { print("F0") }
+    if (1) { print("T1") } else { print("F1") }
+    local s
+    s = ""
+    if (s) { print("Ts") } else { print("Fs") }
+    s = "x"
+    if (s) { print("Tx") } else { print("Fx") }
+    return 0
+  }
+}

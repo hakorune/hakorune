@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    // Drive safepoints via await with GC off
+    nowait f = 7
+    local v = await f
+    print("GC_OFF_OK:" + v)
+    return 0
+  }
+}

@@ -1,0 +1,11 @@
+static box Main {
+  main() {
+    local o = new MyBox()
+    if o.value() == 7 { print("ok") } else { print("ng") }
+    return 0
+  }
+}
+
+box MyBox {
+  value() { return 7 }
+}

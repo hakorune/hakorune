@@ -1,0 +1,14 @@
+static box Main {
+  main() {
+    if 3 > 2 {
+      if 2 < 3 {
+        print("OK")
+      } else {
+        print("NG")
+      }
+    } else {
+      print("NG")
+    }
+    return 0
+  }
+}

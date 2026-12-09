@@ -1,0 +1,7 @@
+static box Main { main() {
+  local s="abcd"
+  print(s.substring(-5, 2))
+  print(s.substring(2, 99))
+  print(s.substring(3, 1))
+  return 0
+} }

@@ -62,12 +62,12 @@ def git(*args):
     return subprocess.check_output(['git', '-C', ROOT, *args]).decode()
 
 
-def run_stage(args, directory, stage, env, timeout):
+def run_stage(args, directory, stage, env, timeout, *, cwd=ROOT):
     stdout, stderr = (directory / f'{stage}.{suffix}' for suffix in ('out', 'err'))
     start = monotonic()
     timed_out = Event()
     with stdout.open('wb') as out, stderr.open('wb') as err:
-        with subprocess.Popen(args, cwd=ROOT, env=env, stdout=out, stderr=err,
+        with subprocess.Popen(args, cwd=cwd, env=env, stdout=out, stderr=err,
                               start_new_session=True) as child:
             def expire():
                 if child.poll() is None:
@@ -240,7 +240,14 @@ def verify_expected(row, expected):
             yield 'run', 'new input differs from its registered exit'
         if 'stdout' in spec and stdout != spec['stdout'].encode():
             yield 'run', 'new input differs from its registered stdout'
-        lines = stdout.splitlines()
+        # Closed executables print their return marker after the program's output.
+        program_stdout = re.sub(rb'^Result: -?\d+\n\Z', b'', stdout, flags=re.MULTILINE)
+        if 'program_stdout' in spec and program_stdout.rstrip(b'\n') != spec['program_stdout'].encode():
+            yield 'run', 'new input differs from its registered program stdout'
+        lines = program_stdout.splitlines()
+        for line in spec.get('stdout_lines', ()):
+            if line.encode() not in lines:
+                yield 'run', f'new input is missing stdout line {line!r}'
         for prefix in spec.get('stdout_line_prefixes', ()):
             if not any(line.startswith(prefix.encode()) for line in lines):
                 yield 'run', f'new input is missing stdout line prefix {prefix!r}'
@@ -374,11 +381,14 @@ def main():
         path = row['path']
         directory.mkdir(parents=True)
         row_env = env | row.get('settings', {})
+        cwd = (ROOT / row.get('fixture_cwd', '.')).resolve()
+        if not cwd.is_relative_to(ROOT) or not cwd.is_dir():
+            raise ValueError(f"invalid corpus fixture directory: {cwd}")
         prefix = [binary, '--backend', 'mir', '--verify']
-        dump = run_stage([*prefix, '--dump-mir', path], directory, 'dump', row_env, 1200)
+        dump = run_stage([*prefix, '--dump-mir', path], directory, 'dump', row_env, 1200, cwd=cwd)
         dump.update(parse_evidence(dump, 'dump'))
         output = directory / 'public.json'
-        public = run_stage([*prefix, '--emit-mir-json', output, path], directory, 'public_json', row_env, 1200)
+        public = run_stage([*prefix, '--emit-mir-json', output, path], directory, 'public_json', row_env, 1200, cwd=cwd)
         if output.is_file():
             public['artifact'] = str(output)
         result = row | dict(dump=dump, public_json=public)
@@ -394,13 +404,13 @@ def main():
             exe = directory / 'program'
             try:
                 closed = run_stage([*prefix, '--dump-mir', '--emit-exe', exe, '--emit-exe-nyrt', runtime, path],
-                                   directory, 'executable_mir', row_env, 1200)
+                                   directory, 'executable_mir', row_env, 1200, cwd=cwd)
                 closed.update(parse_evidence(closed, 'compile'), emitted=exe.is_file())
                 if closed['kind'] == 'success' and not closed['emitted']:
                     closed['kind'] = 'internal-verification-error'
                 result['executable_mir'] = closed
                 if closed['kind'] == 'success':
-                    run = run_stage([exe], directory, 'execution', row_env, 60)
+                    run = run_stage([exe], directory, 'execution', row_env, 60, cwd=cwd)
                     run['kind'] = 'timeout' if run['timeout'] else 'runtime-signal' if run['exit'] < 0 else 'executed'
                     result['run'] = run
             finally:

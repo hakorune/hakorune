@@ -1,0 +1,6 @@
+
+using "lang/src/llvm_ir/instructions/jump.hako" as J
+static box Main { method main() {
+  local s = new LLVMJumpInstructionBox().lower_jump(5)
+  if s.contains("\"op\":\"jump\"") && s.contains("\"target\":5") { print(1) } else { print(0) }
+} }

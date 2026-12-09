@@ -1,0 +1,8 @@
+using selfhost.vm.mir_min as MirVmMin
+
+static box Main {
+  main() {
+    local j = "{\"functions\":[{\"name\":\"main\",\"params\":[],\"blocks\":[{\"id\":0,\"instructions\":[{\"op\":\"const\",\"dst\":1,\"value\":{\"type\":\"i64\",\"value\":42}},{\"op\":\"ret\",\"value\":1}]}]}]}"
+    return MirVmMin.run(j)
+  }
+}

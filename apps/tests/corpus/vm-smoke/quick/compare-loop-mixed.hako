@@ -1,0 +1,14 @@
+
+local i, sum, prod
+i = 0
+sum = 0
+prod = 1
+loop(i < 10) {
+  if i == 2 { i = i + 1; continue }
+  if i == 6 { break }
+  sum = sum + i
+  prod = prod * (i + 1)
+  i = i + 1
+}
+print(sum)
+print(prod)

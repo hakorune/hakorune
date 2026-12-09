@@ -1,0 +1,2 @@
+using "lang/src/shared/common/string_ops.hako"
+box Main { static method main() { return 0 } }

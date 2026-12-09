@@ -1,0 +1,13 @@
+static box Main {
+  main() {
+    local f = new Foo()
+    if f.add1(2) == 3 { print("ok1") } else { print("ng1") }
+    if f.add2(2, 5) == 7 { print("ok2") } else { print("ng2") }
+    return 0
+  }
+}
+
+box Foo {
+  add1(a) { return a + 1 }
+  add2(a,b) { return a + b }
+}

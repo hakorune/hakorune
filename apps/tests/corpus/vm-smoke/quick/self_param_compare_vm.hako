@@ -1,0 +1,6 @@
+
+using "lang/src/llvm_ir/instructions/compare.hako" as C
+static box Main { method main() {
+  local s = new LLVMCompareInstructionBox().lower_compare("<", 1, 2, 3)
+  if s.contains("\"op\":\"compare\"") && s.contains("\"operation\":\"<\"") { print(1) } else { print(0) }
+} }

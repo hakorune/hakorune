@@ -1,0 +1,1 @@
+static box Util { greet() { return "rel" } }

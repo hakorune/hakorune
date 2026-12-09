@@ -1,0 +1,1 @@
+box Main { static method main() { local a=[1,2]; a[9]=3; return 0 } }

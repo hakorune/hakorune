@@ -1,0 +1,1 @@
+box Main { static method main() { local m = {"quo\"te": 5}; print(m["quo\"te"]); } }

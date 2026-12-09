@@ -1,0 +1,10 @@
+
+  local a
+  a = 1
+  if 1 {
+    a = 2
+  } else {
+    a = 3
+  }
+  print(a)
+  

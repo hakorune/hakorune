@@ -1,0 +1,7 @@
+using nonexistent_package
+static box Main {
+    main() {
+        print("Should not reach here")
+        return 0
+    }
+}

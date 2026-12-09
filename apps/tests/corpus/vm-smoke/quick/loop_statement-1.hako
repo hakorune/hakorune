@@ -1,0 +1,9 @@
+
+local count, sum
+count = 0
+sum = 0
+loop(count < 5) {
+    sum = sum + count
+    count = count + 1
+}
+print(sum)

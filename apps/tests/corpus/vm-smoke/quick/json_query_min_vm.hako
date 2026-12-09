@@ -1,0 +1,13 @@
+using json as JsonParserModule
+
+static box Main {
+  main() {
+    local j = "{\"a\":{\"b\":[1,2,3]}}"
+    local p = JsonParserModule.create_parser()
+    local root = p.parse(j)
+    if root == null { print("null") return 0 }
+    local v = root.object_get("a").object_get("b").array_get(1)
+    if v == null { print("null") } else { print(v.toString()) }
+    return 0
+  }
+}

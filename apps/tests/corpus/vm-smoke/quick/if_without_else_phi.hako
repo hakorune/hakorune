@@ -1,0 +1,8 @@
+
+  local v
+  v = "before"
+  if 0 {
+    v = "then"
+  }
+  print(v)
+  

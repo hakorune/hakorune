@@ -1,0 +1,12 @@
+
+  local score, x
+  score = 75
+  if score >= 80 {
+    x = "A"
+  } else if score >= 60 {
+    x = "B"
+  } else {
+    x = "C"
+  }
+  print(x)
+  

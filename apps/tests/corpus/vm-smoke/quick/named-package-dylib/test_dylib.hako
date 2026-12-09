@@ -1,0 +1,8 @@
+using math_plugin
+static box Main {
+    main() {
+        local m = new MathBox()
+        print("Dylib test: " + m.sqrt(16))
+        return 0
+    }
+}

@@ -1,0 +1,8 @@
+static box Main {
+  main() {
+    if MyBox.ping() == 1 { print("ok") } else { print("ng") }
+    return 0
+  }
+}
+
+static box MyBox { ping() { return 1 } }

@@ -1,0 +1,1 @@
+static box Main { main() { local a=[]; print(a.pop()); return 0 } }

@@ -1,0 +1,6 @@
+[using.u]
+path = "lib"
+main = "u.hako"
+
+[using]
+paths = ["lib"]

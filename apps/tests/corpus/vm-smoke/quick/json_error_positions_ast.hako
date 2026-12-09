@@ -1,0 +1,23 @@
+using json_native as JsonParserModule
+
+static box Main {
+  main() {
+    // Case 1: missing comma in array
+    local p1 = JsonParserModule.create_parser()
+    local r1 = p1.parse("[1 2]")
+    if p1.has_errors() { print(p1.get_error_messages().get(0)) } else { print("NO_ERROR") }
+
+    // Case 2: unexpected character in literal
+    local p2 = JsonParserModule.create_parser()
+    local r2 = p2.parse("truX")
+    if p2.has_errors() { print(p2.get_error_messages().get(0)) } else { print("NO_ERROR") }
+
+    // Case 3: object missing comma (multi-line)
+    local json3 = "{\n\"a\": 1\n  2\n}"
+    local p3 = JsonParserModule.create_parser()
+    local r3 = p3.parse(json3)
+    if p3.has_errors() { print(p3.get_error_messages().get(0)) } else { print("NO_ERROR") }
+
+    return 0
+  }
+}

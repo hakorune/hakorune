@@ -1,0 +1,6 @@
+static box Main {
+  main() {
+    print("Hello, World!")
+    return 0
+  }
+}

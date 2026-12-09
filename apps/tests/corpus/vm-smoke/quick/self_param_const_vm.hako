@@ -1,0 +1,9 @@
+
+using "lang/src/llvm_ir/instructions/const.hako" as ConstInst
+static box Main {
+  method main() {
+    local v = new MapBox(); v.set("type","i64"); v.set("value",42)
+    local s = new LLVMConstInstructionBox().lower_const(1, v)
+    if s.contains("\"op\":\"const\"") && s.contains("\"i64\"") { print(1) } else { print(0) }
+  }
+}

@@ -1,0 +1,7 @@
+using math_utils
+static box Main {
+    main() {
+        print("Pi value: " + MathUtils.pi())
+        return 0
+    }
+}

@@ -1,0 +1,1 @@
+box Main { static method main() { if(5>4){ print(1); } } }

@@ -1,0 +1,7 @@
+using test  # エイリアス使用
+static box Main {
+    main() {
+        print("Alias resolved: " + TestPackage.version())
+        return 0
+    }
+}
