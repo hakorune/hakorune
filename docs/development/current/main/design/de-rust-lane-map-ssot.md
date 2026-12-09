@@ -113,13 +113,7 @@ Related:
 - lane gate quick/full の緑は日常運用の健康診断であり、de-rust transfer lane の done 宣言とは別契約。
 - de-rust done 判定は `docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md` の
   `Done Criteria × Gate Coverage Matrix`（X32/X33/X34/X35）を正本とする。
-- したがって done 宣言時は次の 4 smoke replay を必須とする。
-  1. `phase29x_derust_route_dualrun_vm.sh`
-  2. `phase29x_derust_verifier_vm.sh`
-  3. `phase29x_derust_safety_vm.sh`
-  4. `phase29x_derust_strict_default_route_vm.sh`
-- `PHASE29Y_DERUST_DONE_MATRIX_CHECK=1` は quick 末尾で matrix を補助実行するための診断導線であり、
-  daily quick の既定セットには含めない。
+- X32–X35 の旧 VM replay と `PHASE29Y_DERUST_DONE_MATRIX_CHECK` は DZ-8b2 で退役した。
 
 ## `.hako`-only Focus Criteria (switch gate)
 

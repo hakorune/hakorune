@@ -201,13 +201,13 @@ Move to `.hako`:
   - `bash tools/smokes/v2/profiles/integration/apps/phase29cc_runtime_v0_adapter_fixtures_vm.sh`
   - `bash tools/checks/phase29cc_runtime_v0_abi_slice_guard.sh`
 - quick available now:
-  - `bash tools/smokes/v2/profiles/quick/core/array/array_length_vm.sh`
+  - `apps/tests/corpus/vm-smoke/quick/array_length_vm.hako`（期待は `apps/tests/corpus/manifest.json`）
 - quick available now:
-  - `bash tools/smokes/v2/profiles/quick/core/map/map_basic_get_set_vm.sh`
-  - `bash tools/smokes/v2/profiles/quick/core/map/map_len_size_vm.sh`
+  - `apps/tests/corpus/vm-smoke/quick/map_basic_get_set_vm.hako`（期待は `apps/tests/corpus/manifest.json`）
+  - `apps/tests/corpus/vm-smoke/quick/map_len_size_vm.hako`（期待は `apps/tests/corpus/manifest.json`）
 - integration:
-  - `bash tools/smokes/v2/profiles/integration/ring1_providers/ring1_array_provider_vm.sh`
-  - `bash tools/smokes/v2/profiles/integration/ring1_providers/ring1_map_provider_vm.sh`
+  - `apps/tests/ring1_array_provider/array_size_push_min.hako`（期待は `apps/tests/corpus/manifest.json`）
+  - `apps/tests/ring1_map_provider/map_get_set_min.hako`（期待は `apps/tests/corpus/manifest.json`）
   - `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`
 - parked pilots:
   - string: `bash tools/smokes/v2/profiles/integration/apps/phase29ck_string_kernel_search_min.sh`

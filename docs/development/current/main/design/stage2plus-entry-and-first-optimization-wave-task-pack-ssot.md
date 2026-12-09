@@ -216,8 +216,8 @@ smoke is reused as negative acceptance.
 
 - `bash tools/smokes/v2/profiles/integration/apps/phase29cm_collections_hot_raw_route_contract_vm.sh`
 - `bash tools/smokes/v2/profiles/integration/apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/ring1_providers/ring1_array_provider_vm.sh`
-- `bash tools/smokes/v2/profiles/integration/ring1_providers/ring1_map_provider_vm.sh`
+- `apps/tests/ring1_array_provider/array_size_push_min.hako`（期待は `apps/tests/corpus/manifest.json`）
+- `apps/tests/ring1_map_provider/map_get_set_min.hako`（期待は `apps/tests/corpus/manifest.json`）
 
 ### First Optimization Wave
 
