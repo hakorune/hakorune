@@ -54,7 +54,11 @@ impl ProgramRootTerminalScheduleV1 {
             Self::VerifiedAppMain
         } else {
             Self::ScriptRuntime {
-                tail_is_expression: statements.last().is_some_and(ASTNode::is_expression),
+                // Explicit extern calls are source expressions. The block
+                // expression parser keeps its existing admission boundary.
+                tail_is_expression: statements.last().is_some_and(|tail| {
+                    tail.is_expression() || matches!(tail, ASTNode::ExplicitExternCall { .. })
+                }),
             }
         }
     }
