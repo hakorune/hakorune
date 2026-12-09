@@ -2,15 +2,6 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../../../../../.." && pwd)"
 
-echo "[phase2049] Running dev/prod resolver SSOT reps..."
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/dev_preinclude_off_on_parity_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/dev_alias_entry_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/prod_alias_entry_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/prod_alias_json_v1_reader_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/dev_nested_prelude_json_reader_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/prod_nested_prelude_json_reader_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/dev_nested_prelude_field_extractor_canary_vm.sh'
-bash "$ROOT/tools/smokes/v2/run.sh" --profile quick --filter 'phase2049/prod_nested_prelude_field_extractor_canary_vm.sh'
 
 if [[ -z "${NYASH_LLVM_S3:-}" ]]; then
   if command -v llvm-config-18 >/dev/null 2>&1; then

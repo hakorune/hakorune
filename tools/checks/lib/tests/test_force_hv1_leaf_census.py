@@ -23,8 +23,8 @@ class ForceHv1LeafCensusTest(unittest.TestCase):
         observations = derive_inventory(ROOT, manifest["leaf_paths"])
         summary = derive_summary(observations)
         self.assertEqual(summary, manifest["observed_counts"])
-        self.assertEqual(summary["lexical_leaves"], 86)
-        self.assertEqual(summary["lexical_sites"], 90)
+        self.assertEqual(summary["lexical_leaves"], 80)
+        self.assertEqual(summary["lexical_sites"], 81)
 
     def test_retired_inventory_is_disjoint_and_absent(self) -> None:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

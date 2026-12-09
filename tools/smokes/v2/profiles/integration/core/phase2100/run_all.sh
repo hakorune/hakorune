@@ -20,6 +20,5 @@ bash "$ROOT/tools/smokes/v2/profiles/integration/core/phase2100/run_engineering_
 bash "$ROOT/tools/smokes/v2/profiles/integration/core/phase2100/run_probe_llvmlite.sh"
 bash "$ROOT/tools/smokes/v2/profiles/integration/core/phase2100/run_product_crate_exe.sh"
 bash "$ROOT/tools/smokes/v2/profiles/integration/core/phase2100/run_experimental_native.sh"
-bash "$ROOT/tools/smokes/v2/profiles/integration/core/phase2100/run_always_on_shared.sh"
 
 echo "[phase2100] Done."

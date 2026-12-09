@@ -20,14 +20,6 @@ WRAPPER_RE = re.compile(
     r"(?<![A-Za-z0-9_])run_verify_mir_canary_and_expect_rc[ \t]*(?:\\[ \t]*\n[ \t]*)*([A-Za-z0-9_]+)"
 )
 ALLOWED_WRAPPER_PREFIX = "run_verify_mir_via_hakovm_"
-DYNAMIC_NAMES = frozenset(
-    {
-        "mirbuilder_jsonfrag_normalizer_rc_parity_if_canary_vm.sh",
-        "mirbuilder_jsonfrag_normalizer_rc_parity_binop_canary_vm.sh",
-        "mirbuilder_jsonfrag_normalizer_rc_parity_loop_canary_vm.sh",
-        "mirbuilder_internal_return_logical_varvar_core_exec_canary_vm.sh",
-    }
-)
 
 
 def _strip_comments(text: str) -> str:
@@ -80,8 +72,6 @@ def _artifact_proof(body: str) -> str:
 def _route_class(path: Path, body: str, has_direct: bool, has_wrapper: bool) -> str:
     if has_direct:
         return "DirectForceSealed"
-    if path.name in DYNAMIC_NAMES:
-        return "DynamicArtifactOpen"
     if "HAKO_VERIFY_PRIMARY=core" in body:
         return "ExplicitCoreResidualSealed"
     if has_wrapper or "verify_mir_rc" in body:
@@ -144,8 +134,6 @@ def derive_leaf(root: Path, relative_path: str) -> dict[str, Any]:
         ambient = "none"
     elif route_class == "ExplicitCoreResidualSealed":
         ambient = "explicit_core"
-    elif route_class == "DynamicArtifactOpen":
-        ambient = "unresolved"
     else:
         ambient = "inherited_force_core_or_primary"
     return {
