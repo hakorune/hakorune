@@ -31,6 +31,9 @@ mod runtime_abi_target {
 
 const ABI_VERSION: u32 = 1;
 const SUPPRESSED_CAPACITY: usize = 8;
+const UNSUPPORTED_PROCESS_RESULT: u32 = 116;
+const PROCESS_RESULT_BOOL: i64 = 1;
+const PROCESS_RESULT_FLOAT: i64 = 2;
 const RUNTIME_ABI_DESCRIPTOR_SIZE: usize = 236;
 const RUNTIME_ABI_TARGET_CAPACITY: usize = 128;
 
@@ -290,9 +293,19 @@ impl FaultFrame {
                 "[fault:{role}] reason={} site={} details={},{}",
                 diagnostic.reason, diagnostic.site, diagnostic.details[0], diagnostic.details[1]
             )?;
-            if let Some(message) = diagnostic.message() {
-                output.write_all(b" message=")?;
-                output.write_all(message)?;
+            match (diagnostic.reason, diagnostic.details) {
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_BOOL, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(Bool)")?;
+                }
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_FLOAT, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(Float)")?;
+                }
+                _ => {
+                    if let Some(message) = diagnostic.message() {
+                        output.write_all(b" message=")?;
+                        output.write_all(message)?;
+                    }
+                }
             }
             output.write_all(b"\n")?;
         }
