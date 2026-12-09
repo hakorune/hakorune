@@ -278,9 +278,7 @@ pub(super) fn check(
                     }
                     let allowed = matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::String(operation), .. }
-                    if matches!(operation, Op::End { value: end } if *end == value)
-                        || operation.operands().iter().any(|operand|
-                            matches!(operand, Operand::OwnedString(owned) if *owned == value)));
+                    if matches!(operation, Op::End { value: end } if *end == value));
                     let allowed = allowed
                         || text_read.as_ref().is_some_and(|(_, _, operands)| operands.iter()
                             .any(|operand| matches!(operand, Operand::OwnedString(used) if *used == value)));
