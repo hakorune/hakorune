@@ -3,7 +3,7 @@
 #
 # Contract pin:
 # - Replay ring1 boundary checks before the full phase29y lane gate.
-# - Fixed order: scope guard -> array provider guard/smoke -> map provider guard/smoke -> path provider guard/smoke -> console provider guard/smoke.
+# - Fixed order: scope guard -> array -> map -> path -> console provider guards.
 
 set -euo pipefail
 
@@ -15,8 +15,6 @@ run_gate_step "phase29y_ring1_gate_vm" "tools/checks/ring1_core_scope_guard.sh"
 run_gate_step "phase29y_ring1_gate_vm" "tools/checks/ring1_array_provider_guard.sh"
 run_gate_step "phase29y_ring1_gate_vm" "tools/checks/ring1_map_provider_guard.sh"
 run_gate_step "phase29y_ring1_gate_vm" "tools/checks/ring1_path_provider_guard.sh"
-run_gate_step "phase29y_ring1_gate_vm" "tools/smokes/v2/profiles/integration/apps/ring1_path_provider_vm.sh"
 run_gate_step "phase29y_ring1_gate_vm" "tools/checks/ring1_console_provider_guard.sh"
-run_gate_step "phase29y_ring1_gate_vm" "tools/smokes/v2/profiles/integration/apps/ring1_console_provider_vm.sh"
 
 test_pass "phase29y_ring1_gate_vm: PASS (ring1 boundary contracts locked)"

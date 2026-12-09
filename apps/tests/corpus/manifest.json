@@ -46145,7 +46145,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "[Console WARN] ring1-console-warn\n[Console ERROR] ring1-console-error\nCONSOLE_PROVIDER_OK warn=1 error=1"
+      }
     },
     {
       "path": "apps/tests/ring1_map_provider/map_get_set_min.hako",
@@ -46167,7 +46171,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "PATH_PROVIDER_OK join=apps/tests norm=apps/tests"
+      }
     },
     {
       "path": "apps/tests/root-fixtures/stageb_funcscan_demo.hako",
