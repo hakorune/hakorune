@@ -338,8 +338,8 @@ crate 化は、別の回の枠を作らず、まとめ直しの回の中で進�
 | W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
 | C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
-| AS-1e | close-14 で見つかった AS-1 の後退を直す(move で手放した束縛への再代入、再代入した受け手の test 2 本) | 実行中 |
-| close-14 | 束 14 の締め | 1 回目は止まった(AS-1 の後退: `m10.hako` の dump の成功 → 拒否、lib test 2 本、`phase286_pattern8` の拒否の変化)。AS-1e で直してから、もう一度締める |
+| AS-1e・1f | close-14 で見つかった AS-1 の後退を直す(move で手放した束縛への再代入、再代入した受け手の test 2 本) | 済(`cdb941e1d3`、束 14 で統合)。`m10.hako` は dump・EXE とも成功(基点は手放した値を元の束縛からも終えていた。仕様に合う差)。test 2 本は区分 C。`phase286_pattern8` は (A) |
+| close-14 | 束 14 の締め | 1 回目は止まった(AS-1 の後退: `m10.hako` の dump の成功 → 拒否、lib test 2 本、`phase286_pattern8` の拒否の変化)。AS-1e・1f で直して、2 回目(close-14b)を実行中。dev gate quick の段ごとの時刻も取る |
 
 selfhost の後(順は、その時に決める):
 
