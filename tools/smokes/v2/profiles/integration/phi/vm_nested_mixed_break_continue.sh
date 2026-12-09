@@ -16,7 +16,7 @@ test_nested_mixed() {
     }; i=i+1
   }; print(sum); return 0 } }'
   local out
-  out=$(run_nyash_vm -c "$code")
+  out=$(run_smoke_exe -c "$code")
   [ "$out" = "16" ]
 }
 

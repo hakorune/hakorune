@@ -55,7 +55,7 @@ true
 TXT
 )
 
-output=$(run_nyash_vm driver.hako)
+output=$(run_smoke_exe driver.hako)
 compare_outputs "$expected" "$output" "method_resolution_is_eof_vm" || exit 1
 
 cd /

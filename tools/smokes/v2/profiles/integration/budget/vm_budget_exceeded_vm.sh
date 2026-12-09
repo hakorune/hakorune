@@ -13,7 +13,7 @@ require_env || exit 2
 
 code='static box Main { main() { local i=0; loop(true){ i=i+1 } return i } }'
 set +e
-out=$(HAKO_VM_MAX_STEPS=10 NYASH_VM_MAX_STEPS=10 run_nyash_vm -c "$code")
+out=$(HAKO_VM_MAX_STEPS=10 NYASH_VM_MAX_STEPS=10 run_smoke_exe -c "$code")
 rc=$?
 set -e
 if echo "$out" | grep -q "vm step budget exceeded"; then

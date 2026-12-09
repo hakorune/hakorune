@@ -19,7 +19,7 @@ code='static box Main { main() {
   return 0
 } }'
 
-output=$(HAKO_OOB_STRICT=1 NYASH_OOB_STRICT=1 run_nyash_vm -c "$code" --dev)
+output=$(HAKO_OOB_STRICT=1 NYASH_OOB_STRICT=1 run_smoke_exe -c "$code" --dev)
 
 if echo "$output" | grep -q "\[oob/array/get\]"; then
   echo "[PASS] array_oob_get_tag_vm"

@@ -30,7 +30,7 @@ static box Main {
 }
 '
   local output
-  output=$(run_nyash_vm -c "$script" 2>&1)
+  output=$(run_smoke_exe -c "$script" 2>&1)
   check_exact "three" "$output" "multi_branch_phi"
 }
 

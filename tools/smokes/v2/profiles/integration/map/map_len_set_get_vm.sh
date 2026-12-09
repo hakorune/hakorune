@@ -24,7 +24,7 @@ code='static box Main { main() {
   return 0
 } }'
 
-output=$(run_nyash_vm -c "$code" --dev)
+output=$(run_smoke_exe -c "$code" --dev)
 expected=$'0\n1\n2\n1\n2'
 
 if [ "$output" = "$expected" ]; then

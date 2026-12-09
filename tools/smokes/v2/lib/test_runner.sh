@@ -201,113 +201,6 @@ require_env() {
     return 0
 }
 
-# JoinIR strict lane helper (VM)
-# - strict=1
-# - clear debug/dev flags to avoid env contamination between smoke scripts
-# - pin strict/dev VM-Hako preference; planner-first route pins must not leak in
-# - default plugins=1 (can override via NYASH_DISABLE_PLUGINS)
-run_joinir_vm_strict() {
-    local fixture="$1"
-    shift || true
-    local timeout_secs="${RUN_TIMEOUT_SECS:-10}"
-
-    timeout "$timeout_secs" env \
-        -u HAKO_JOINIR_DEBUG \
-        -u NYASH_JOINIR_DEBUG \
-        -u NYASH_JOINIR_DEV \
-        NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-        NYASH_VM_HAKO_PREFER_STRICT_DEV=1 \
-        HAKO_JOINIR_STRICT=1 \
-        "$NYASH_BIN" --backend vm "$fixture" "$@" 2>&1
-}
-
-# JoinIR release lane helper (VM)
-# - strict/dev/debug flags are fully unset
-# - pin compat VM preference; release helpers must not inherit strict/dev route pins
-# - default plugins=1 (can override via NYASH_DISABLE_PLUGINS)
-run_joinir_vm_release() {
-    local fixture="$1"
-    shift || true
-    local timeout_secs="${RUN_TIMEOUT_SECS:-10}"
-
-    timeout "$timeout_secs" env \
-        -u HAKO_JOINIR_STRICT \
-        -u NYASH_JOINIR_STRICT \
-        -u HAKO_JOINIR_DEBUG \
-        -u NYASH_JOINIR_DEBUG \
-        -u NYASH_JOINIR_DEV \
-        NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-        NYASH_VM_HAKO_PREFER_STRICT_DEV=0 \
-        "$NYASH_BIN" --backend vm "$fixture" "$@" 2>&1
-}
-
-# Quick-smoke direct VM helper
-# - executes a single fixture directly (no helper temp-copy path)
-# - forces JoinIR release-style env for quick fixture stability
-# - filters runtime noise before returning stdout/stderr
-run_quick_vm_release() {
-    local fixture="$1"
-    shift || true
-    local timeout_secs="${RUN_TIMEOUT_SECS:-10}"
-
-    timeout "$timeout_secs" env \
-        NYASH_DISABLE_PLUGINS="${SMOKES_QUICK_DISABLE_PLUGINS:-1}" \
-        NYASH_JOINIR_DEV=0 \
-        HAKO_JOINIR_STRICT=0 \
-        NYASH_JOINIR_STRICT=0 \
-        HAKO_JOINIR_PLANNER_REQUIRED=0 \
-        "$NYASH_BIN" --backend vm "$fixture" "$@" 2>&1 | filter_noise
-    local exit_code=${PIPESTATUS[0]}
-    return $exit_code
-}
-
-# Hako-facing direct VM helper for deterministic app smokes.
-# Keep the compatibility env names here so individual smoke scripts do not grow
-# NYASH_* env blocks. This is release-style: no JoinIR dev/strict, no fallback.
-run_hako_vm_release() {
-    local fixture="$1"
-    shift || true
-
-    SMOKES_CLEAN_ENV=1 \
-    NYASH_DISABLE_PLUGINS="${HAKO_DISABLE_PLUGINS:-1}" \
-    NYASH_VM_HAKO_PREFER_STRICT_DEV=0 \
-    NYASH_VM_USE_FALLBACK=0 \
-    NYASH_JOINIR_DEV=0 \
-    NYASH_JOINIR_STRICT=0 \
-    HAKO_JOINIR_STRICT=0 \
-    run_nyash_vm "$fixture" "$@"
-}
-
-run_hako_fixture() {
-    local stem="$1"
-    local runner="$2"
-    shift 2 || true
-
-    local tmpfile
-    tmpfile="$(mktemp "/tmp/${stem}.XXXXXX.hako")"
-    cat >"$tmpfile"
-
-    "$runner" "$tmpfile" "$@"
-    local exit_code=$?
-    rm -f "$tmpfile" 2>/dev/null || true
-    return $exit_code
-}
-
-quick_userbox_pending_reason() {
-    local output="$1"
-
-    if grep -q "User Instance BoxCall disallowed in prod" <<<"$output"; then
-        printf '%s\n' "rewrite/materialize pending"
-        return 0
-    fi
-    if grep -q "\[vm-hako/unimplemented\]" <<<"$output"; then
-        printf '%s\n' "vm-hako subset path pending"
-        return 0
-    fi
-
-    return 1
-}
-
 # プラグイン整合性チェック（必須）
 preflight_plugins() {
     # プラグインマネージャーが存在する場合は実行
@@ -352,157 +245,49 @@ run_test() {
     fi
 }
 
-# Nyash実行ヘルパー（Rust VM）
-run_nyash_vm() {
-    local program="$1"
+# Build source fixtures through the closed EXE route and return the program status.
+run_smoke_exe() (
+    local source="$1" work rc=0
     shift
     local timeout_secs="${RUN_TIMEOUT_SECS:-10}"
-    local EXTRA_ARGS=()
-    if [ "${SMOKES_USE_DEV:-0}" = "1" ]; then
-        EXTRA_ARGS+=("--dev")
-    fi
-    # Optional env sanitization between rapid invocations (default OFF)
-    # Enable with: SMOKES_CLEAN_ENV=1
-    local ENV_PREFIX=( )
-    if [ "${SMOKES_CLEAN_ENV:-0}" = "1" ]; then
-        # Preserve NYASH_JSON_ONLY to allow quiet JSON pipelines (e.g., v1 emitters)
-        ENV_PREFIX=(env -u NYASH_DEBUG_ENABLE -u NYASH_DEBUG_KINDS -u NYASH_DEBUG_SINK \
-                        -u NYASH_USING_AST \
-                        -u NYASH_VM_TRACE -u NYASH_VM_VERIFY_MIR -u NYASH_VM_TOLERATE_VOID \
-                        -u NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN)
-    fi
-    # -c オプションの場合は一時ファイル経由で実行
-    if [ "$program" = "-c" ]; then
-        local code="$1"
+    local -a cli_args=() run_args=()
+    work="$(mktemp -d)" || return $?
+    trap 'rm -rf "$work"' EXIT
+
+    if [ "$source" = "-c" ]; then
+        source="$work/main.hako"
+        printf '%s\n' "$1" >"$source"
         shift
-        local tmpfile="/tmp/nyash_test_$$.hako"
-        echo "$code" > "$tmpfile"
-        # (shim removed) provider tag shortcut — hv1 inline is stable now
-        # 軽量ASIFix（テスト用）: ブロック終端の余剰セミコロンを寛容に除去
-        if [ "${SMOKES_ASI_STRIP_SEMI:-1}" = "1" ]; then
-            sed -i -E 's/;([[:space:]]*)(\}|$)/\1\2/g' "$tmpfile" || true
-        fi
-        # プラグイン初期化メッセージを除外
-        # Optional preinclude for include-based code
-        local runfile="$tmpfile"
-        if [ "${NYASH_PREINCLUDE:-0}" = "1" ] || [ "${HAKO_PREINCLUDE:-0}" = "1" ]; then
-            local prefile="/tmp/nyash_pre_$$.hako"
-            "$NYASH_ROOT/tools/dev/hako_preinclude.sh" "$tmpfile" "$prefile" >/dev/null || true
-            runfile="$prefile"
-        fi
-        # Optional hint for include lines when preinclude is OFF
-        if grep -q '^include\s\"' "$tmpfile" 2>/dev/null && [ "${NYASH_PREINCLUDE:-0}" != "1" ] && [ "${HAKO_PREINCLUDE:-0}" != "1" ]; then
-            echo "[WARN] VM backend does not support include. Prefer using+alias, or set NYASH_PREINCLUDE=1 for dev." >&2
-        fi
-        HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 \
-        NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 \
-            NYASH_DISABLE_NY_COMPILER=1 HAKO_DISABLE_NY_COMPILER=1 \
-            NYASH_FEATURES=stage3 NYASH_PARSER_ALLOW_SEMICOLON=1 \
-            HAKO_ENABLE_USING=${HAKO_ENABLE_USING:-1} NYASH_ENABLE_USING=${NYASH_ENABLE_USING:-1} \
-            NYASH_USING_AST=1 NYASH_PARSER_SEAM_TOLERANT=1 \
-            timeout "$timeout_secs" \
-            "${ENV_PREFIX[@]}" \
-            "$NYASH_BIN" --backend vm "$runfile" "${EXTRA_ARGS[@]}" "$@" 2>&1 | filter_noise
-        local exit_code=${PIPESTATUS[0]}
-        # prefile may be unset when preinclude is OFF; use default expansion to avoid set -u errors
-        rm -f "$tmpfile" "${prefile:-}" 2>/dev/null || true
-        if [ "${SMOKES_FORCE_ZERO:-0}" = "1" ]; then
-            return 0
-        fi
-        return $exit_code
-    else
-        local runfile2="$program"
-        local workfile2=""
-        # 軽量ASIFix（テスト用）: 元ファイルは変更せず一時コピーへ適用
-        # NOTE: using(file-path) を使うケースで /tmp へ退避すると相対解決が崩れるため、
-        # NYASH_ALLOW_USING_FILE=1 かつ using 行を含む場合はコピーを回避する。
-        if [ "${SMOKES_ASI_STRIP_SEMI:-1}" = "1" ] && [ -f "$program" ]; then
-            local skip_temp_copy=0
-            if [ "${NYASH_ALLOW_USING_FILE:-0}" = "1" ] && grep -q '^using\s\"' "$program" 2>/dev/null; then
-                skip_temp_copy=1
-            fi
-            if [ "$skip_temp_copy" -ne 1 ]; then
-                workfile2="$(mktemp /tmp/nyash_test_file.XXXXXX.hako)"
-                cp "$program" "$workfile2"
-                sed -i -E 's/;([[:space:]]*)(\}|$)/\1\2/g' "$workfile2" || true
-                runfile2="$workfile2"
-            fi
-        fi
-        # プラグイン初期化メッセージを除外
-        # Optional preinclude
-        if [ "${NYASH_PREINCLUDE:-0}" = "1" ] || [ "${HAKO_PREINCLUDE:-0}" = "1" ]; then
-            local prefile2="/tmp/nyash_pre_$$.hako"
-            "$NYASH_ROOT/tools/dev/hako_preinclude.sh" "$runfile2" "$prefile2" >/dev/null || true
-            runfile2="$prefile2"
-        fi
-        # Optional hint for include lines when preinclude is OFF
-        if [ -f "$program" ] && grep -q '^include\s\"' "$program" 2>/dev/null && [ "${NYASH_PREINCLUDE:-0}" != "1" ] && [ "${HAKO_PREINCLUDE:-0}" != "1" ]; then
-            # Policy: quick は SKIP 既定。それ以外は WARN（SMOKES_INCLUDE_POLICY で上書き可能）。
-            local policy="${SMOKES_INCLUDE_POLICY:-}"
-            if [ -z "$policy" ]; then
-              case "$program" in
-                */profiles/quick/*) policy="error" ;;
-                *) policy="warn" ;;
-              esac
-            fi
-            if [ "$policy" = "skip" ]; then
-              SMOKES_INCLUDE_SKIP_COUNT=$((SMOKES_INCLUDE_SKIP_COUNT + 1))
-              local rel_path="$program"
-              if [[ "$program" == "$NYASH_ROOT/"* ]]; then
-                rel_path="${program#$NYASH_ROOT/}"
-              fi
-              SMOKES_INCLUDE_SKIP_LIST+=("$rel_path")
-              echo "[SKIP] include is deprecated in 20.36+ (quick). Prefer using+alias." >&2
-              return 0
-            elif [ "$policy" = "error" ]; then
-              echo "[ERROR] include is deprecated in 20.36+. Prefer using+alias." >&2
-              return 2
-            else
-              echo "[WARN] include is deprecated in 20.36+. Prefer using+alias. Preinclude is dev-only (NYASH_PREINCLUDE=1)." >&2
-            fi
-        fi
-        local trace_tmp=""
-        if [ "${NYASH_DEV_PROVIDER_TRACE:-0}" != "0" ]; then
-            trace_tmp="$(mktemp /tmp/hako_provider_trace.XXXXXX)"
-        fi
-
-        if [ -n "$trace_tmp" ]; then
-            HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 \
-            NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 \
-                NYASH_DISABLE_NY_COMPILER=1 HAKO_DISABLE_NY_COMPILER=1 \
-                NYASH_FEATURES=stage3 NYASH_PARSER_ALLOW_SEMICOLON=1 \
-                HAKO_ENABLE_USING=${HAKO_ENABLE_USING:-1} NYASH_ENABLE_USING=${NYASH_ENABLE_USING:-1} \
-                NYASH_USING_AST=1 NYASH_PARSER_SEAM_TOLERANT=1 \
-                timeout "$timeout_secs" \
-                "${ENV_PREFIX[@]}" \
-                "$NYASH_BIN" --backend vm "$runfile2" "${EXTRA_ARGS[@]}" "$@" 2>&1 | tee "$trace_tmp" | filter_noise
-            local exit_code=${PIPESTATUS[0]}
-            grep -E '^\[provider/trace\]' "$trace_tmp" >&2 || true
-        else
-            HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 \
-            NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 \
-                NYASH_DISABLE_NY_COMPILER=1 HAKO_DISABLE_NY_COMPILER=1 \
-                NYASH_FEATURES=stage3 NYASH_PARSER_ALLOW_SEMICOLON=1 \
-                HAKO_ENABLE_USING=${HAKO_ENABLE_USING:-1} NYASH_ENABLE_USING=${NYASH_ENABLE_USING:-1} \
-                NYASH_USING_AST=1 NYASH_PARSER_SEAM_TOLERANT=1 \
-                timeout "$timeout_secs" \
-                "${ENV_PREFIX[@]}" \
-                "$NYASH_BIN" --backend vm "$runfile2" "${EXTRA_ARGS[@]}" "$@" 2>&1 | filter_noise
-            local exit_code=${PIPESTATUS[0]}
-        fi
-        # prefile2/workfile2 may be unset when preinclude/ASI copy is OFF
-        rm -f "${prefile2:-}" "${workfile2:-}" 2>/dev/null || true
-        if [ -n "${trace_tmp:-}" ]; then
-            rm -f "$trace_tmp" 2>/dev/null || true
-        fi
-        if [ "${SMOKES_FORCE_ZERO:-0}" = "1" ]; then
-            return 0
-        fi
-        return $exit_code
     fi
-}
+    if [[ "${NYASH_PREINCLUDE:-0}" == 1 || "${HAKO_PREINCLUDE:-0}" == 1 ]]; then
+        bash "$NYASH_ROOT/tools/dev/hako_preinclude.sh" "$source" "$work/preincluded.hako" || return $?
+        source="$work/preincluded.hako"
+    fi
+    if [ "${SMOKES_USE_DEV:-0}" = 1 ]; then
+        cli_args+=(--dev)
+    fi
+    while [ "$#" -gt 0 ]; do
+        if [ "$1" = "--" ]; then
+            shift
+            run_args=("$@")
+            break
+        fi
+        cli_args+=("$1")
+        shift
+    done
 
-# Verify MIR JSON rc using selected primary (Core or Hakorune VM)
+    if timeout "$timeout_secs" "$NYASH_BIN" --backend mir --verify \
+        --emit-exe "$work/program" --emit-exe-nyrt "${NYASH_EMIT_EXE_NYRT:-$NYASH_ROOT/target/release}" \
+        "${cli_args[@]}" "$source" >"$work/build.log" 2>&1; then
+        NYASH_NYRT_SILENT_RESULT=1 timeout "$timeout_secs" "$work/program" "${run_args[@]}" >"$work/run.log" 2>&1 || rc=$?
+        filter_noise <"$work/run.log" || true
+        return "$rc"
+    else
+        rc=$?
+        cat "$work/build.log"
+        return "$rc"
+    fi
+)
 
 # Split helper groups (loaded from the same directory)
 source "$LIB_DIR/test_runner_builder_helpers.sh"

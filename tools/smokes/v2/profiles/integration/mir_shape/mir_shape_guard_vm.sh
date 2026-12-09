@@ -68,7 +68,7 @@ set +e
 ok_output=$(NYASH_VM_HAKO_PREFER_STRICT_DEV=0 NYASH_VM_USE_FALLBACK=0 \
             NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
             MIR_SHAPE_INPUT="$TMP_MIR" MIR_SHAPE_STRICT=1 \
-            run_nyash_vm "$APP" 2>&1)
+            run_smoke_exe "$APP" 2>&1)
 ok_rc=$?
 set -e
 
@@ -112,7 +112,7 @@ set +e
 bad_output=$(NYASH_VM_HAKO_PREFER_STRICT_DEV=0 NYASH_VM_USE_FALLBACK=0 \
              NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
              MIR_SHAPE_INPUT="$COLLAPSED_FIXTURE" MIR_SHAPE_STRICT=1 \
-             run_nyash_vm "$APP" 2>&1)
+             run_smoke_exe "$APP" 2>&1)
 bad_rc=$?
 set -e
 

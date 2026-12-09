@@ -30,7 +30,7 @@ run_expect_rc1() {
 
     set +e
     local output
-    output=$(NYASH_DISABLE_PLUGINS=1 run_joinir_vm_strict "$fixture")
+    output=$(NYASH_DISABLE_PLUGINS=1 run_smoke_exe "$fixture")
     local exit_code=$?
     set -e
 
@@ -55,7 +55,7 @@ run_contract_freeze_case() {
 
     set +e
     local output
-    output=$(NYASH_DISABLE_PLUGINS=1 run_joinir_vm_strict "$fixture")
+    output=$(NYASH_DISABLE_PLUGINS=1 run_smoke_exe "$fixture")
     local exit_code=$?
     set -e
 

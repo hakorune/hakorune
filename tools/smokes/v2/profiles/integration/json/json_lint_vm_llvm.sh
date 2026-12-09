@@ -7,7 +7,7 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 APP_DIR="$NYASH_ROOT/apps/examples/json_lint"
-output_vm=$(run_nyash_vm "$APP_DIR/main.hako" --dev)
+output_vm=$(run_smoke_exe "$APP_DIR/main.hako" --dev)
 
 if ! can_run_llvm; then
   test_skip "LLVM backend not available in this build"; exit 0

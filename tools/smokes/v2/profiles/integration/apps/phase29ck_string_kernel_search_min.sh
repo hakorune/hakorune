@@ -26,7 +26,7 @@ if [ ! -f "$APP" ]; then
 fi
 
 set +e
-run_joinir_vm_release "$APP" >"$TMP_LOG" 2>&1
+run_smoke_exe "$APP" >"$TMP_LOG" 2>&1
 RUN_RC=$?
 set -e
 

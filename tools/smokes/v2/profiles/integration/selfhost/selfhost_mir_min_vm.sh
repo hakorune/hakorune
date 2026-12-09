@@ -111,7 +111,7 @@ static box Main {
 }
 EOF
 
-output=$(run_nyash_vm driver.hako --dev)
+output=$(run_smoke_exe driver.hako --dev)
 output=$(echo "$output" | tail -n 1 | tr -d '\r' | xargs)
 
 expected="42"

@@ -22,7 +22,7 @@ code='static box Main { main() {
   return 0
 } }'
 
-output=$(run_nyash_vm -c "$code" --dev)
+output=$(run_smoke_exe -c "$code" --dev)
 expected=$'2\n-1\nhe\nllo\n0'
 
 if [ "$output" = "$expected" ]; then

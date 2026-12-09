@@ -680,7 +680,7 @@ run_direct_lower_box_vm_to_stdout_file() {
     NYASH_FEATURES="${NYASH_FEATURES:-stage3}" \
     NYASH_ENABLE_USING="${NYASH_ENABLE_USING:-1}" \
     HAKO_ENABLE_USING="${HAKO_ENABLE_USING:-1}" \
-    "$NYASH_BIN" --backend vm "${tmp_hako}" | tee "$tmp_stdout" >/dev/null
+    run_smoke_exe "${tmp_hako}" | tee "$tmp_stdout" >/dev/null
     local rc=$?
     set -e
 
@@ -754,22 +754,4 @@ run_registry_method_arraymap_canary() {
     echo "[PASS] ${pass_label}"
     cleanup_stdout_file "$tmp_stdout"
     return 0
-}
-
-# hv1 inline alias-only wrapper (env JSON → hv1 dispatcher)
-# Usage: run_hv1_inline_alias_wrapper "$json_literal" → prints rc line; returns rc
-run_hv1_inline_alias_wrapper() {
-    local json_literal="$1"
-    local code=$(cat <<'HCODE'
-using "selfhost.vm.hv1.dispatch" as NyVm
-static box Main { method main(args) {
-  local j = env.get("NYASH_VERIFY_JSON")
-  local r = NyVm.NyVmDispatcherV1Box.run(j)
-  print("" + r)
-  return r
-} }
-HCODE
-)
-    HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM=0 NYASH_USING_AST=1 \
-    NYASH_VERIFY_JSON="$json_literal" run_nyash_vm -c "$code" 2>/dev/null | tr -d '\r' | awk '/^-?[0-9]+$/{n=$0} END{if(n!="") print n}'
 }

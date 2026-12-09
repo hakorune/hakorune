@@ -22,7 +22,7 @@ TOTAL=3
 
 # Representative path 1: peek_expr_block.hako
 log_info "[1/3] Testing peek_expr_block.hako (match expression with block expressions)"
-output=$(run_nyash_vm "$NYASH_ROOT/apps/tests/peek_expr_block.hako" 2>&1) || true
+output=$(run_smoke_exe "$NYASH_ROOT/apps/tests/peek_expr_block.hako" 2>&1) || true
 if echo "$output" | grep -q "found one"; then
   log_success "peek_expr_block.hako: PASS (match expression lowered correctly)"
   PASSED=$((PASSED + 1))
@@ -34,7 +34,7 @@ fi
 
 # Representative path 2: loop_min_while.hako
 log_info "[2/3] Testing loop_min_while.hako (loop with PHI instructions)"
-output=$(run_nyash_vm "$NYASH_ROOT/apps/tests/loop_min_while.hako" 2>&1) || true
+output=$(run_smoke_exe "$NYASH_ROOT/apps/tests/loop_min_while.hako" 2>&1) || true
 if echo "$output" | grep -q "0" && echo "$output" | grep -q "1" && echo "$output" | grep -q "2"; then
   log_success "loop_min_while.hako: PASS (loop lowered correctly with PHI)"
   PASSED=$((PASSED + 1))
@@ -46,7 +46,7 @@ fi
 
 # Representative path 3: esc_dirname_smoke.hako
 log_info "[3/3] Testing esc_dirname_smoke.hako (complex control structures with StringBox)"
-output=$(run_nyash_vm "$NYASH_ROOT/apps/tests/esc_dirname_smoke.hako" 2>&1) || true
+output=$(run_smoke_exe "$NYASH_ROOT/apps/tests/esc_dirname_smoke.hako" 2>&1) || true
 # Expected: This test currently fails with ConsoleBox.println error
 # We record the baseline: this is a known issue for Phase 122+
 if echo "$output" | grep -q "Unknown method 'println' on ConsoleBox"; then

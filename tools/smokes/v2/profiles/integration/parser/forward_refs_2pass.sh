@@ -38,7 +38,7 @@ true
 TXT
 )
 
-output=$(run_nyash_vm main.hako)
+output=$(run_smoke_exe main.hako)
 compare_outputs "$expected" "$output" "forward_refs_2pass" || exit 1
 
 cd /
