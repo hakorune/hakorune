@@ -76,7 +76,7 @@ impl VerifiedSourceValueFlowV1 {
     pub(crate) fn is_complete(&self) -> bool {
         self.complete
     }
-    pub(super) fn read_entry_origin(
+    pub(crate) fn read_entry_origin(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(BindingRefV1, Option<BindingRefV1>)> {

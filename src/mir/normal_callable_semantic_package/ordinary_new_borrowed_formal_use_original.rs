@@ -408,25 +408,9 @@ impl OriginalFormalUseSourceV1 {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(BindingRefV1, BindingRefV1)> {
-        let (binding, formal) = self.tagged_argument_read_v1(site)?;
-        Some((binding, formal?))
-    }
-
-    /// A direct read of a reassigned formal still uses the ordinary input
-    /// path, but owes its current producer rather than an entry pair.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn tagged_argument_read_v1(
-        &self,
-        site: &SourceExprSiteV1,
-    ) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
-        let reference = |site: &SourceExprSiteV1| {
-            self.reads.get(site).copied()
-        };
-        let ResolvedLexicalRefV1::Local(binding) = reference(site)? else {
-            return None;
-        };
-        let flow = self.flow.as_ref()?;
-        let point = flow.read(site, binding)?;
-        self.opaque_formal_read(binding, flow.alias_entry_origin(point, reference))
+        let (binding, entry) = self.flow.as_ref()?.read_entry_origin(site)?;
+        let (_, entry) = self.opaque_formal_read(binding, entry)?;
+        Some((binding, entry?))
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn opaque_formal_read(
