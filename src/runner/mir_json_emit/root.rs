@@ -183,6 +183,7 @@ fn build_root_contents(
                     local_slot_writes,
                     profile,
                     canonical_transport,
+                    string_seed,
                     &boxed_sum_abi_plans,
                     &boxed_sum_site_plans,
                     &mut insts,

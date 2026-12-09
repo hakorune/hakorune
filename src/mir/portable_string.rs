@@ -16,7 +16,17 @@ pub(crate) fn root(module: &super::MirModule) -> Option<&MirFunction> {
         .filter(|function| supports(function))
 }
 
+pub(crate) fn uses_extended_text(function: &MirFunction) -> bool {
+    function.blocks.values().flat_map(|block| block.all_instructions()).any(|row| matches!(
+        row,
+        MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. }
+        | MirInstruction::StringSearch { .. }
+        | MirInstruction::Invoke { operation: InvokeOperation::String(StringInvokeOperation::Substring { .. }), .. }
+    ))
+}
+
 pub(crate) fn supports(function: &MirFunction) -> bool {
+    let extended = uses_extended_text(function);
     function.params.is_empty()
         && function.signature.params.is_empty()
         && function.signature.return_type == MirType::Integer
@@ -26,7 +36,7 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
             .metadata
             .exact_numeric_runtime_check_contracts
             .is_empty()
-        && function.blocks.values().any(|block| {
+        && (extended || function.blocks.values().any(|block| {
             matches!(
                 block.terminator,
                 Some(MirInstruction::Invoke {
@@ -34,15 +44,15 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
                     ..
                 })
             )
-        })
+        }))
         && function
             .blocks
             .values()
             .flat_map(|block| block.all_instructions())
-            .all(supported_row)
+            .all(|row| supported_row(row, extended))
 }
 
-fn supported_row(row: &MirInstruction) -> bool {
+fn supported_row(row: &MirInstruction, extended: bool) -> bool {
     use MirInstruction as I;
     use StringInvokeOperand as Value;
     use StringInvokeOperation as Op;
@@ -58,13 +68,25 @@ fn supported_row(row: &MirInstruction) -> bool {
             ..
         } => match op {
             Op::Add { left, right } => supported_operand(left) && supported_operand(right),
-            Op::Print { value } => supported_operand(value),
+            Op::Print { value } => supported_operand(value)
+                || extended && matches!(value, Value::NormalBool(_)),
             Op::End { .. } => true,
+            Op::Substring { value, start, end } => extended && value.is_text()
+                && supported_operand(value) && matches!(start, Value::NormalInteger(_))
+                && end.as_ref().is_none_or(|end| matches!(end, Value::NormalInteger(_))),
             _ => false,
         },
         I::Invoke { operation: InvokeOperation::PluginInvoke(call), .. } => {
             call.has_checked_signature()
         }
+        I::StringLength { .. } | I::StringIndexOf { .. } | I::StringSearch { .. } =>
+            row.text_read_operands_v1().is_some_and(|(_, _, operands)|
+                operands.into_iter().all(|value| value.is_text() && supported_operand(value))),
+        I::StringResidenceInstall { replaces: None, returning: false, .. }
+        | I::Compare { .. } => extended,
+        I::Branch { then_edge_args, else_edge_args, .. } => extended
+            && crate::mir::EdgeArgs::absent_or_empty_carriers(then_edge_args)
+            && crate::mir::EdgeArgs::absent_or_empty_carriers(else_edge_args),
         I::Const {
             value: ConstValue::Integer(_) | ConstValue::Bool(_),
             ..
@@ -111,7 +133,7 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
         }
     }
     let mut origins = ValueOriginQueryContext::new(function, &definitions);
-    let mut is_integer = |id: ValueId| {
+    let mut has_scalar_kind = |id: ValueId, kind: MirType| {
         let origin = origins.origin(id);
         let Some(&(block, index)) = definitions.get(&origin) else {
             return false;
@@ -120,7 +142,9 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
             Some(MirInstruction::Const {
                 value: ConstValue::Integer(_),
                 ..
-            }) => true,
+            }) => kind == MirType::Integer,
+            Some(MirInstruction::Const { value: ConstValue::Bool(_), .. }
+                | MirInstruction::Compare { .. }) => kind == MirType::Bool,
             Some(MirInstruction::InvokeNormalResult { invoke_block, .. }) => matches!(
                 function.get_block(*invoke_block).and_then(|body| body.terminator.as_ref()),
                 Some(MirInstruction::Invoke {
@@ -128,9 +152,11 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
                     normal_landing,
                     ..
                 }) if *normal_landing == block
+                    && kind == MirType::Integer
                     && op.normal_result_kind() == Some(InvokeNormalResultKind::I64)
             ),
-            _ => false,
+            Some(row) => row.scalar_read_result_v1().is_some_and(|(_, ty)| ty == kind),
+            None => false,
         }
     };
     for row in function
@@ -143,16 +169,32 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
             ..
         } = row
         {
-            for operand in op.operands() {
-                if let StringInvokeOperand::NormalInteger(id) = operand {
-                    if !is_integer(*id) {
-                        return Err("[freeze:contract][public-string/integer-operand]".into());
-                    }
+            let mut operands = op.operands();
+            if let StringInvokeOperation::Substring { start, end, .. } = op {
+                operands.extend(std::iter::once(start).chain(end));
+            }
+            for operand in operands {
+                match operand {
+                    StringInvokeOperand::NormalInteger(id) if !has_scalar_kind(*id, MirType::Integer) =>
+                        return Err("[freeze:contract][public-string/integer-operand]".into()),
+                    StringInvokeOperand::NormalBool(id) if !has_scalar_kind(*id, MirType::Bool) =>
+                        return Err("[freeze:contract][public-string/bool-operand]".into()),
+                    _ => {}
                 }
             }
         }
+        if let MirInstruction::StringSearch { search, .. } = row {
+            if search.from().is_some_and(|id| !has_scalar_kind(id, MirType::Integer)) {
+                return Err("[freeze:contract][public-string/integer-operand]".into());
+            }
+        }
+        if let MirInstruction::Branch { condition, .. } = row {
+            if !has_scalar_kind(*condition, MirType::Bool) {
+                return Err("[freeze:contract][public-string/bool-operand]".into());
+            }
+        }
         if let MirInstruction::Return { value: Some(id) } = row {
-            if !is_integer(*id) {
+            if !has_scalar_kind(*id, MirType::Integer) {
                 return Err("[freeze:contract][public-string/integer-exit]".into());
             }
         }

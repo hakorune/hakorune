@@ -5,7 +5,7 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 use serde_json::{json, Value};
 
 pub(super) fn selected(module: &MirModule) -> bool {
-    module.functions.values().any(|function| {
+    crate::mir::portable_string::root(module).is_some() || module.functions.values().any(|function| {
         function.blocks.values().any(|block| {
             block
                 .instructions

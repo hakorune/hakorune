@@ -141,7 +141,9 @@ fn compile_published_view_artifact<'session>(
         // The portable root has no layout obligations. Other source cohorts
         // still use the finalized physical ABI input and its source checks.
         if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
-            if let Some(root) = crate::mir::portable_string::root(view.module()) {
+            if let Some(root) = crate::mir::portable_string::root(view.module())
+                .filter(|root| !crate::mir::portable_string::uses_extended_text(root))
+            {
                 if !view
                     .retained_root()
                     .is_some_and(|retained| std::ptr::eq(retained, root))

@@ -76,6 +76,9 @@ pub(super) fn emit(
                 StringInvokeOperation::Print { value } => {
                     json!({"kind":"string_print", "value":value})
                 }
+                StringInvokeOperation::Substring { value, start, end } => {
+                    json!({"kind":"string_substring", "value":value, "start":start, "end":end})
+                }
                 StringInvokeOperation::End { value } => {
                     json!({"kind":"string_end", "value":value.as_u32()})
                 }
@@ -95,5 +98,23 @@ pub(super) fn emit(
             json!({"op": "return_fault", "fault_frame": fault_frame.as_u32()})
         }
         _ => return Err("[freeze:contract][mir-json/invoke-operation-outside-profile]".into()),
+    })
+}
+
+pub(super) fn string_seed_read(row: &MirInstruction) -> Option<Value> {
+    use MirInstruction as I;
+    Some(match row {
+        I::StringLength { dst, value } =>
+            json!({"op":"string_length", "dst":dst.as_u32(), "value":value}),
+        I::StringIndexOf { dst, value, needle } =>
+            json!({"op":"string_index_of", "dst":dst.as_u32(), "value":value, "needle":needle}),
+        I::StringSearch { dst, value, needle, search } => {
+            let mut row = json!({"op":search.wire_op(), "dst":dst.as_u32(), "value":value, "needle":needle});
+            if let Some(from) = search.from() { row["from"] = json!(from.as_u32()); }
+            row
+        }
+        I::StringResidenceInstall { value, replaces: None, returning: false } =>
+            json!({"op":"string_residence_install", "value":value.as_u32()}),
+        _ => return None,
     })
 }

@@ -17,6 +17,9 @@ pub(super) fn validate(
         .flat_map(|block| &block.instructions)
         .filter_map(|inst| {
             use crate::mir::{ConstValue, MirInstruction as I};
+            if let Some(result) = inst.scalar_read_result_v1() {
+                return Some(result);
+            }
             let ty = match inst {
                 I::Const {
                     value: ConstValue::Integer(_),
@@ -66,7 +69,8 @@ pub(super) fn validate(
             let producer_type = match row["op"].as_str() {
                 Some("const") => Some(ty(&row["value"]["type"])?),
                 Some("compare") => Some(MirType::Bool),
-                Some("invoke_normal_result") => {
+                Some("invoke_normal_result" | "string_length" | "string_index_of" | "string_index_of_from"
+                    | "string_last_index_of" | "string_last_index_of_from" | "string_contains") => {
                     producer_types.get(&ValueId::new(id(row, "dst")?)).cloned()
                 }
                 Some("canonical_call") => Some(MirType::Bool),

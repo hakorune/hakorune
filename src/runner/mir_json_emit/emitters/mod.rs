@@ -49,6 +49,7 @@ pub(crate) fn emit_non_phi_instructions(
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     profile: JsonEgressProfile,
     canonical_transport: bool,
+    string_seed: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
@@ -70,6 +71,7 @@ pub(crate) fn emit_non_phi_instructions(
             copy.as_ref().unwrap_or(inst),
             profile,
             canonical_transport,
+            string_seed,
             boxed_sum_abi_plans,
             boxed_sum_site_plans,
         )?;
@@ -96,12 +98,18 @@ fn emit_instruction(
     inst: &crate::mir::MirInstruction,
     profile: JsonEgressProfile,
     canonical_transport: bool,
+    string_seed: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, String> {
+    if string_seed {
+        if let Some(row) = invoke::string_seed_read(inst) {
+            return Ok(row);
+        }
+    }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (canonical_transport && matches!(inst, I::NullCompare { .. }))
     {
