@@ -1,8 +1,8 @@
 #!/bin/bash
-# RC/GC alignment G-RC-3: weak/strong cycle + explicit-drop timing gate
+# RC/GC alignment G-RC-3: weak references + explicit-drop timing gate
 #
 # Contract pin:
-# - Replay weak/drop parity, strong-cycle observability, and drop timing checks
+# - Replay weak-reference and explicit-drop timing checks
 #   through one matrix-driven command.
 
 set -euo pipefail

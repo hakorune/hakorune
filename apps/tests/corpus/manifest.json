@@ -41863,7 +41863,10 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/phase285_p2_weak_upgrade_fail_min.hako",
