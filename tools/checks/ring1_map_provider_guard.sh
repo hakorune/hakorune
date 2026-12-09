@@ -23,6 +23,8 @@ guard_expect_in_file "$TAG" 'new_mapbox_provider_instance' "$PROVIDER_LOCK" "pro
 guard_expect_in_file "$TAG" 'Ring1MapService' "$PLUGIN_HOST" "plugin_host must wire ring1 map provider"
 
 guard_require_command "$TAG" jq
-jq -e --arg path "${FIXTURE#"$ROOT_DIR/"}" --arg out 'MAP_PROVIDER_OK size=2 get_a=11 has_b=1'   'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)'   "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $FIXTURE"
+jq -e --arg path "${FIXTURE#"$ROOT_DIR/"}" --arg out 'MAP_PROVIDER_OK size=2 get_a=11 has_b=1' \
+  'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)' \
+  "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $FIXTURE"
 
 echo "[$TAG] ok"

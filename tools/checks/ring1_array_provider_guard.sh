@@ -25,8 +25,16 @@ guard_expect_in_file "$TAG" 'new_arraybox_provider_instance' "$PROVIDER_LOCK" "p
 guard_expect_in_file "$TAG" 'Ring1ArrayService' "$PLUGIN_HOST" "plugin_host must wire ring1 array provider"
 
 guard_require_command "$TAG" jq
-jq -e --arg path "${FIXTURE#"$ROOT_DIR/"}" --arg out 'ARRAY_PROVIDER_OK size=2 get0=11'   'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)'   "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $FIXTURE"
-jq -e --arg path "${STRING_FIXTURE#"$ROOT_DIR/"}" --arg out 'ARRAY_STRING_SET_OK size=1'   'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)'   "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $STRING_FIXTURE"
-jq -e --arg path "${SHADOW_FIXTURE#"$ROOT_DIR/"}" --arg out 'ARRAY_STRING_SHADOW_GUARD_OK handled=1 got=1'   'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)'   "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $SHADOW_FIXTURE"
+expect_corpus_output() {
+  local fixture="$1"
+  local output="$2"
+  jq -e --arg path "${fixture#"$ROOT_DIR/"}" --arg out "$output" \
+    'any(.rows[]; .path == $path and .expected.exit == 0 and .expected.program_stdout == $out)' \
+    "$CORPUS" >/dev/null || guard_fail "$TAG" "missing corpus contract for $fixture"
+}
+
+expect_corpus_output "$FIXTURE" 'ARRAY_PROVIDER_OK size=2 get0=11'
+expect_corpus_output "$STRING_FIXTURE" 'ARRAY_STRING_SET_OK size=1'
+expect_corpus_output "$SHADOW_FIXTURE" 'ARRAY_STRING_SHADOW_GUARD_OK handled=1 got=1'
 
 echo "[$TAG] ok"
