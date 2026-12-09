@@ -9,7 +9,6 @@
 set -euo pipefail
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-source "$(dirname "$0")/../../../lib/vm_route_pin.sh"
 require_env || exit 2
 
 PARITY_FIXTURES_FILE="$NYASH_ROOT/tools/checks/phase29x_optimization_parity_fixtures.txt"
@@ -24,29 +23,26 @@ run_step() {
     fi
 }
 
-run_vm_case() {
+run_exe_case() (
     local fixture="$1"
     local mode="$2"
-    local output
-    local rc
-    local -a cmd=("$NYASH_BIN" --backend vm "$fixture")
+    local work rc
+    local -a args=(--backend mir --verify)
     if [ "$mode" = "off" ]; then
-        cmd=("$NYASH_BIN" --backend vm --no-optimize "$fixture")
+        args+=(--no-optimize)
     fi
 
-    set +e
-    output=$(
-        run_with_vm_route_pin env \
-            NYASH_DISABLE_PLUGINS=1 \
-            timeout "$RUN_TIMEOUT_SECS" \
-            "${cmd[@]}" 2>&1
-    )
-    rc=$?
-    set -e
-
-    printf '%s' "$output"
-    return "$rc"
-}
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+    if NYASH_DISABLE_PLUGINS=1 timeout "$RUN_TIMEOUT_SECS" "$NYASH_BIN" "${args[@]}" \
+        --emit-exe "$work/program" "$fixture" >"$work/build.log" 2>&1; then
+        NYASH_NYRT_SILENT_RESULT=1 timeout "$RUN_TIMEOUT_SECS" "$work/program" 2>&1
+    else
+        rc=$?
+        cat "$work/build.log"
+        return "$rc"
+    fi
+)
 
 normalize_output() {
     local raw="$1"
@@ -80,7 +76,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     fi
 
     set +e
-    out_on="$(run_vm_case "$fixture" on)"
+    out_on="$(run_exe_case "$fixture" on)"
     rc_on=$?
     set -e
     if [ "$rc_on" -eq 124 ]; then
@@ -89,7 +85,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     fi
 
     set +e
-    out_off="$(run_vm_case "$fixture" off)"
+    out_off="$(run_exe_case "$fixture" off)"
     rc_off=$?
     set -e
     if [ "$rc_off" -eq 124 ]; then
@@ -153,7 +149,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     fi
 
     set +e
-    out_on="$(run_vm_case "$fixture" on)"
+    out_on="$(run_exe_case "$fixture" on)"
     rc_on=$?
     set -e
     if [ "$rc_on" -eq 124 ]; then
@@ -162,7 +158,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     fi
 
     set +e
-    out_off="$(run_vm_case "$fixture" off)"
+    out_off="$(run_exe_case "$fixture" off)"
     rc_off=$?
     set -e
     if [ "$rc_off" -eq 124 ]; then
