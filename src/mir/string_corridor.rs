@@ -285,7 +285,7 @@ fn infer_fact_from_instruction(inst: &MirInstruction) -> Option<(ValueId, String
             ..
         }) => infer_canonical_call_fact(callee, args.len()).map(|fact| (*dst, fact)),
 
-        _ => super::string_corridor_compat::infer_compat_fact_from_instruction(inst),
+        _ => None,
     }
 }
 

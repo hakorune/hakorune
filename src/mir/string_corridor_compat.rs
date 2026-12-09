@@ -7,23 +7,11 @@
  * semantics directly.
  */
 
-use super::{
-    string_corridor::{StringCorridorCarrier, StringCorridorFact},
-    MirInstruction, ValueId,
-};
-use crate::mir::definitions::call_unified::Callee;
+use super::string_corridor::{StringCorridorCarrier, StringCorridorFact};
 use crate::mir::string_corridor_names::{
     is_len_method_name, is_runtime_len_export, is_runtime_slice_export, is_slice_method_name,
     is_stringish_box_name,
 };
-
-pub(crate) fn infer_compat_fact_from_instruction(
-    inst: &MirInstruction,
-) -> Option<(ValueId, StringCorridorFact)> {
-    match inst {
-        _ => None,
-    }
-}
 
 pub(crate) fn infer_compat_from_method(
     box_name: &str,
