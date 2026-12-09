@@ -4,18 +4,14 @@ Overview
 - Entry: `tools/smokes/v2/run.sh` — unified runner for quick/integration/strict/plugins/archive.
 - Profiles:
   - `quick` — fast developer checks.
-  - `integration` — VM↔LLVM parity, basic stability.
+  - `integration` — MIR, closed executable, and runtime checks.
   - `strict` — narrow fail-fast gate.
   - `plugins` — plugin-loader and plugin-contract coverage.
   - `archive` — manual replay / retired pins.
 
-## 🎯 Two Baselines (Runbook)
+## スモークの実行
 
-これから開発の基準となる2つのベースライン：
-
-### 📦 VM ライン（Rust VM - 既定）
-
-**用途**: 開発・デバッグ・検証用（高速・型安全）
+### 閉じた EXE の経路
 
 ```bash
 # ビルド
@@ -26,10 +22,9 @@ tools/smokes/v2/run.sh --profile quick
 
 # 個別スモークテスト
 tools/smokes/v2/run.sh --profile quick --filter "<glob>"
-# 例: --filter "core/json_query_min_vm.sh"
 
 # 単発実行（参考）
-$NYASH_BIN --backend vm apps/APP/main.hako
+tools/selfhost/run.sh --runtime --input apps/APP/main.hako
 ```
 
 ### ⚡ llvmlite ライン（LLVMハーネス / keep lane）
@@ -65,7 +60,6 @@ $NYASH_BIN --version | rg -i 'features.*llvm'
 ```
 
 **💡 重要**:
-- VM ラインは日常開発の既定 baseline
 - LLVM harness は compat/probe baseline
 - native object / executable の主線は `ny-llvmc` 側で検証する
 
@@ -100,8 +94,8 @@ Common commands
 - Quick suite (auto `NYASH_DEV=1`):
   - `tools/smokes/v2/run.sh --profile quick`
 - JSON roundtrip and nested inputs and their expected outputs are in `apps/tests/corpus/manifest.json`.
-- One-off program (VM):
-  - `$NYASH_BIN --backend vm --dev apps/APP/main.hako`
+- One-off program:
+  - `tools/selfhost/run.sh --runtime --input apps/APP/main.hako`
 
 Key env knobs
 - `NYASH_DEV=1` — enable dev defaults (same effect as `--dev`).

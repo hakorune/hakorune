@@ -7,12 +7,9 @@
 - `PyCompiler.hako` — Nyash側コンパイラ本体（C2で拡張）
 - `PyIR.hako` — IR生成/整形のヘルパ（最小）
 
-## 使い方（最小）
-```bash
-# 1) NYASH_PY_CODE に Python コードを入れる（Parserプラグインが拾う）
-NYASH_PY_CODE=$'def main():\n    return 0' \
-  ./target/release/hakorune --backend vm tools/pyc/pyc.hako  # explicit compat/proof keep
-```
+## 旧実装の記録
+
+入口の実行例は退役した VM を使用していました。
 
 出力
 - Parser JSON（dump/counts/unsupported）
