@@ -29,7 +29,7 @@ trap cleanup EXIT
 
 run_cli_removed_case() {
   set +e
-  "$NYASH_BIN" --parser ny --backend vm "$FIXTURE" >"$stdout_log" 2>"$stderr_log"
+  "$NYASH_BIN" --parser ny --backend mir --dump-mir "$FIXTURE" >"$stdout_log" 2>"$stderr_log"
   local rc=$?
   set -e
 
@@ -50,7 +50,7 @@ run_cli_removed_case() {
 
 run_env_ignored_case() {
   set +e
-  env NYASH_USE_NY_PARSER=1 "$NYASH_BIN" --backend vm "$FIXTURE" >"$stdout_log" 2>"$stderr_log"
+  env NYASH_USE_NY_PARSER=1 "$NYASH_BIN" --backend mir --dump-mir "$FIXTURE" >"$stdout_log" 2>"$stderr_log"
   local rc=$?
   set -e
 

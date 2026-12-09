@@ -126,24 +126,6 @@ mir_json="$tmp_dir/mimap094a.mir.json"
 exe_out="$tmp_dir/mimap094a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 30 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,180p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-allocation-modeled-ledger-proof' "$vm_log"
-rg -F -q 'first=1,0,0,-1,60018002,60,18,2,3,5,3,2,1,1' "$vm_log"
-rg -F -q 'second=1,0,1,-1,61019007,61,19,7,1,8,0,7,2,2' "$vm_log"
-rg -F -q 'finds=0,1,-1' "$vm_log"
-rg -F -q 'reads=60018002,61,19,7,8,0' "$vm_log"
-rg -F -q 'rejects=1,2,3,4,5,6,7,8,9,10,11,12,13' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=15,2,13,1,1,1,1,1,1,1,1,1,1,1,1,1,72031002,13,2,2' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

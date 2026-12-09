@@ -30,6 +30,6 @@ done
 guard_expect_in_file "$TAG" 'phase29y_core_contracts_guard.sh' "$GATE" "gate missing guard precondition step"
 guard_expect_in_file "$TAG" 'NYASH_GC_METRICS=0' "$ROOT_DIR/$OBS_GATE" "observability smoke missing metrics-OFF baseline pin"
 guard_expect_in_file "$TAG" 'NYASH_GC_METRICS=1' "$ROOT_DIR/$OBS_GATE" "observability smoke missing metrics-ON diagnostic pin"
-guard_expect_in_file "$TAG" 'gc/optional:mode' "$ROOT_DIR/$OBS_GATE" "observability smoke missing optional GC stable tag assertion"
+guard_expect_in_file "$TAG" '\[GC\] metrics:' "$ROOT_DIR/$OBS_GATE" "observability smoke missing native GC metrics tag assertion"
 
 echo "[$TAG] ok"

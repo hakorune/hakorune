@@ -19,7 +19,6 @@ for rel in "${ARCHIVED_ACTIVE_PATHS[@]}"; do
 done
 
 guard_require_files "$TAG" \
-  "$ROOT_DIR/tools/archive/legacy-selfhost/engineering/bug_origin_triage.sh" \
   "$ROOT_DIR/tools/archive/legacy-selfhost/engineering/enable_mirbuilder_dev_env.sh" \
   "$ROOT_DIR/tools/archive/legacy-selfhost/engineering/enable_phase216_env.sh" \
   "$ROOT_DIR/tools/archive/legacy-selfhost/engineering/rename_nyash_to_hako.sh"

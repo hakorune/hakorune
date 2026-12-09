@@ -48,7 +48,7 @@ static box Main {
 EOF
 
 # Run both backends under dev defaults
-output_vm=$(run_nyash_vm driver.hako --dev)
+output_vm=$(run_smoke_exe driver.hako --dev)
 NYASH_LLVM_USE_HARNESS=1 output_llvm=$(run_nyash_llvm driver.hako --dev)
 
 compare_outputs "$output_vm" "$output_llvm" "json_nested_vm_llvm_parity" || exit 1

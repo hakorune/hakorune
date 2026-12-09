@@ -89,6 +89,7 @@ impl PreparedProgramRootWorkPlanV1 {
                 }
             }
         }
+        let terminal = ProgramRootTerminalScheduleV1::from_runtime(&runtime_statements, is_app_mode);
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
         let constructor_demand_manifest = match work_plan_admission {
@@ -105,11 +106,7 @@ impl PreparedProgramRootWorkPlanV1 {
             immediate: immediate.into_boxed_slice(),
             deferred_static: deferred_static.into_boxed_slice(),
             runtime,
-            terminal: if is_app_mode {
-                ProgramRootTerminalScheduleV1::VerifiedAppMain
-            } else {
-                ProgramRootTerminalScheduleV1::ScriptRuntime
-            },
+            terminal,
             script_root_admission,
             constructor_demand_manifest,
             _seal: PreparedProgramRootWorkPlanSealV1,

@@ -97,7 +97,7 @@ if rg -n 'hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-rec
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -106,26 +106,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap309_applied_state_summary_diag.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mimap309.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"; then
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-arena-backing-modeled-allocation-ledger-release-recycle-applied-state-summary-diagnostics-proof' "$vm_log"
-rg -F -q 'diag=1,0,1,0,1,98019005005,99019005005' "$vm_log"
-rg -F -q 'bytes=4096,4096,8192' "$vm_log"
-rg -F -q 'summary-counts=1,1,0,0,0,0,0' "$vm_log"
-rg -F -q 'owner=5,1,4,1,1,1,1,4' "$vm_log"
-rg -F -q 'rejected=0,1,0,2,1,3,2,0,4' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'check=1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

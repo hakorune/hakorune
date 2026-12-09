@@ -32,7 +32,6 @@ Behavior:
 This is the current mainline Stage1 shell compat smoke, not reduced-artifact
 payload proof. For full payload proof, use a full `stage1_cli_env.hako`
 artifact with `stage1_contract_exec_mode` or `stage3_same_result_check.sh`.
-For the archived legacy embedded bridge smoke, use `tools/archive/legacy-selfhost/stage1_embedded_smoke.sh`.
 USAGE
 }
 

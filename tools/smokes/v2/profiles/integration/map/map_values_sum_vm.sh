@@ -30,7 +30,7 @@ static box Main {
 }
 NY
 )
-out=$(run_nyash_vm -c "$code")
+out=$(run_smoke_exe -c "$code")
 if echo "$out" | grep -qx "3"; then
   echo "[PASS] map_values_sum_vm"
 else

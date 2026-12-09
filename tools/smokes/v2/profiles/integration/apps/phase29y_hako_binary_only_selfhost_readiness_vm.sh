@@ -3,7 +3,6 @@
 # Contract pin (ported, non-gating):
 # - repo-outside `hakorune` binary-only route can run a 2-pass MIR emit without phase-1 repo dependencies.
 # - pass1/pass2 MIR must match under canonical normalization (pre-selfhost N->N+1->N+2 proxy lock).
-# - same workdir must run `--backend vm --hako-run` successfully.
 
 set -euo pipefail
 
@@ -107,33 +106,6 @@ fi
 if ! cmp -s "$PHASE29Y_BINARY_ONLY_WORKDIR/stage1.norm" "$PHASE29Y_BINARY_ONLY_WORKDIR/stage2.norm"; then
   diff -u "$PHASE29Y_BINARY_ONLY_WORKDIR/stage1.norm" "$PHASE29Y_BINARY_ONLY_WORKDIR/stage2.norm" | tail -n 80 || true
   test_fail "$SMOKE_NAME: canonical MIR mismatch between pass1 and pass2"
-  exit 1
-fi
-
-# run path sanity
-phase29y_binary_only_run_in_workdir "$RUN_TIMEOUT_SECS" 1 --backend vm --hako-run ./input.hako
-OUTPUT="$PHASE29Y_BINARY_ONLY_OUTPUT"
-RC="$PHASE29Y_BINARY_ONLY_RC"
-if [ "$RC" -eq 124 ]; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: run timeout"
-  exit 1
-fi
-if [ "$RC" -ne 0 ]; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: run failed rc=$RC"
-  exit 1
-fi
-check_stale_binary_only_markers "$OUTPUT" "run"
-
-if printf '%s\n' "$OUTPUT" | rg -q '^\[vm-hako/unimplemented\]'; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: unexpected vm-hako unimplemented tag on run"
-  exit 1
-fi
-if printf '%s\n' "$OUTPUT" | rg -q '^\[vm-hako/contract'; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: unexpected vm-hako contract tag on run"
   exit 1
 fi
 

@@ -98,8 +98,6 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m179_huge_threshold.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 mir="$tmp_dir/huge_threshold.mir.json"
 
 if [[ -n "${HAKORUNE_BIN:-}" ]]; then
@@ -107,19 +105,6 @@ if [[ -n "${HAKORUNE_BIN:-}" ]]; then
 else
   HAKO_CMD=(cargo run -q --bin hakorune --)
 fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-huge-threshold-routing-proof' "$out"
-rg -F -q 'setup=1,1' "$out"
-rg -F -q 'threshold=4194304,1,2' "$out"
-rg -F -q 'alloc=1,12000,31,1,12001,111' "$out"
-rg -F -q 'reject=0,2,0,-1,0,-2' "$out"
-rg -F -q 'router=2,2,0,1,1,1,1,3' "$out"
-rg -F -q 'small_path=2,0,0,0,0,0,2' "$out"
-rg -F -q 'page=1,0,0,1,0,0,2,2' "$out"
-rg -F -q 'summary=ok' "$out"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -173,5 +158,4 @@ for name in ("last_route_kind", "last_result_ptr", "last_good_size"):
         raise SystemExit(f"huge-threshold router {name} must remain i64 storage: {field}")
 PY
 
-cat "$out"
 echo "[$TAG] ok"

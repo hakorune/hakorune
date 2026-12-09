@@ -4,7 +4,7 @@
 # Goals:
 # - Take a Hako source (.hako), compile MIR/EXE requests through direct MIR.
 # - Keep direct MIR, EXE artifact, run, and route-main logic in helper files.
-# - Optionally run via direct MIR(JSON) to verify exit code.
+# - Optionally build and run a closed EXE to verify the exit code.
 # - Optionally build an executable via ny-llvmc.
 #
 # Usage:
@@ -13,7 +13,7 @@
 #   Options:
 #     --in FILE     Input .hako source file (required unless --mir-in is used)
 #     --json FILE   Retired wrapper surface (compat-only; rejected with redirect)
-#     --run         Run via direct MIR(JSON) after compilation
+#     --run         Build and run a closed EXE
 #     --mir FILE    Compat alias for --mir-out
 #     --mir-out FILE Emit MIR(JSON) to FILE; MIR-only requests use the direct route
 #     --mir-in FILE Existing MIR(JSON) input for EXE/run routes; never re-emits source

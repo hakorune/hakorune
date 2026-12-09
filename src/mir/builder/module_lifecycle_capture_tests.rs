@@ -151,6 +151,16 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
 }
 
 impl RootCallableCapturePortV1 for RecordingOrdinaryPortV1 {
+    fn lower_script_body_v1(
+        &mut self,
+        builder: &mut MirBuilder,
+        body: Vec<ASTNode>,
+        result_index: Option<usize>,
+    ) -> Result<ValueId, String> {
+        self.body_calls += 1;
+        with_raw_script_port(|raw_port| raw_port.lower_script_body_v1(builder, body, result_index))
+    }
+
     fn lower_root_instance_method(
         &mut self,
         builder: &mut MirBuilder,
@@ -243,7 +253,9 @@ fn lower_compatibility_root(
 ) -> Result<ValueId, String> {
     use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
     use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
-    use crate::mir::builder::program_root_work_plan::{PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1};
+    use crate::mir::builder::program_root_work_plan::{
+        PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
+    };
     use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
 
     let policy = if builder.comp_ctx.callable_main_compatibility_policy.is_required() {

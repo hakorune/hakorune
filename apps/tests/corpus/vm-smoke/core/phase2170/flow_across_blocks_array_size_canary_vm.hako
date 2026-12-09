@@ -1,0 +1,14 @@
+static box Main {
+    main() {
+        local first = new ArrayBox()
+        first.push(0)
+        first.push(0)
+        first.push(0)
+        if 1 == 1 {
+            local result = first.size()
+            return result
+        } else {
+            return 0
+        }
+    }
+}

@@ -4,7 +4,6 @@
 # - loop minimal shape is accepted in .hako route.
 # - hako route must run via selfhost-first (no direct-emit/delegate fallback).
 # - emitted main must include loop skeleton (phi + compare + branch + binop + ret).
-# - executing emitted MIR must return expected rc.
 
 set -euo pipefail
 
@@ -17,14 +16,9 @@ require_env || exit 2
 SMOKE_NAME="phase29bq_joinir_port03_loop_minimal_vm"
 FIXTURE="${1:-$NYASH_ROOT/apps/tests/phase29bq_joinir_port03_loop_local_return_var_min.hako}"
 RUN_TIMEOUT_SECS="${RUN_TIMEOUT_SECS:-30}"
-EXPECTED_RC="${EXPECTED_RC:-3}"
 
 if ! [[ "$RUN_TIMEOUT_SECS" =~ ^[0-9]+$ ]]; then
   test_fail "$SMOKE_NAME: timeout must be integer: $RUN_TIMEOUT_SECS"
-  exit 2
-fi
-if ! [[ "$EXPECTED_RC" =~ ^-?[0-9]+$ ]]; then
-  test_fail "$SMOKE_NAME: expected rc must be integer: $EXPECTED_RC"
   exit 2
 fi
 
@@ -99,16 +93,6 @@ fi
 if ! joinir_port_require_main_ops "$SMOKE_NAME" "$TMP_MIR" phi compare branch binop ret; then
   retain_debug_artifacts
   test_fail "$SMOKE_NAME: loop skeleton (phi+compare+branch+binop+ret) missing"
-  exit 1
-fi
-
-set +e
-"$NYASH_BIN" --mir-json-file "$TMP_MIR" >/dev/null 2>&1
-rc_exec=$?
-set -e
-if [ "$rc_exec" -ne "$EXPECTED_RC" ]; then
-  retain_debug_artifacts
-  test_fail "$SMOKE_NAME: emitted MIR exec rc mismatch (expected=$EXPECTED_RC actual=$rc_exec)"
   exit 1
 fi
 

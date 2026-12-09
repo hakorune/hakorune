@@ -104,7 +104,7 @@ if rg -n 'hako-alloc-segment-arena-backing-modeled-arena-slot-proof|ModeledArena
 fi
 rm -f /tmp/"$TAG".inc_leak
 
-if ! pure_first_guard_level_allows_vm "$VALIDATION_LEVEL"; then
+if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
   printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
   exit 0
 fi
@@ -113,25 +113,6 @@ tmp_dir="$(mktemp -d /tmp/hakorune_mimap256_arena_slot.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 mir_json="$tmp_dir/mimap256.mir.json"
-vm_log="$tmp_dir/vm.log"
-
-if ! pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"; then
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-segment-arena-backing-modeled-arena-slot-proof' "$vm_log"
-rg -F -q 'slot=1,0,1,70,7,3,70007004002,70007004002,70007004005,2,2048,4096,8192,16' "$vm_log"
-rg -F -q 'geometry=16,8,4,16,4096,1' "$vm_log"
-rg -F -q 'rejects=1,2,3,4,5,6,7' "$vm_log"
-rg -F -q 'counts=8,1,7,1,1,1,1,1,1,1,7,0' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'check=1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
-
-if ! pure_first_guard_level_allows_mir "$VALIDATION_LEVEL"; then
-  printf '[%s] ok level=%s\n' "$TAG" "$VALIDATION_LEVEL"
-  exit 0
-fi
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

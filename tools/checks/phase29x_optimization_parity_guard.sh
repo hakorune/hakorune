@@ -24,13 +24,13 @@ for required in "$PARITY_FIXTURES" "$REJECT_FIXTURES" "$DOC" "$GATE"; do
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[optimization-parity-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[optimization-parity-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
-if [[ ! -x "$ROOT_DIR/$X63_GATE" ]]; then
-  echo "[optimization-parity-guard] ERROR: X63 precondition gate missing or not executable: $X63_GATE"
+if [[ ! -f "$ROOT_DIR/$X63_GATE" ]]; then
+  echo "[optimization-parity-guard] ERROR: X63 precondition gate missing: $X63_GATE"
   exit 1
 fi
 

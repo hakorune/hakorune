@@ -2,6 +2,15 @@
 use super::*;
 
 impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_> {
+    fn lower_script_body_v1(
+        &mut self,
+        builder: &mut MirBuilder,
+        body: Vec<ASTNode>,
+        result_index: Option<usize>,
+    ) -> Result<ValueId, String> {
+        self.inner.lower_script_body_v1(builder, body, result_index)
+    }
+
     fn lower_app_main_root_body_v1(
         &mut self,
         builder: &mut MirBuilder,

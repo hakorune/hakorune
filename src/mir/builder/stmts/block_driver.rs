@@ -2,7 +2,7 @@
 //!
 //! Source navigation and statement lowering remain caller-owned. This driver
 //! owns only scope lifetime, suffix-step sequencing, termination, last-value,
-//! and empty-block Void publication.
+//! and projection of the requested body result.
 
 use crate::mir::builder::vars::lexical_scope::try_with_lexical_scope;
 use crate::mir::builder::MirBuilder;
@@ -25,16 +25,6 @@ pub(in crate::mir::builder) trait LegacyBlockDescentPortV1 {
     ) -> Result<ValueId, String>;
 }
 
-pub(in crate::mir::builder) fn drive_legacy_block_v1<Port>(
-    builder: &mut MirBuilder,
-    port: &mut Port,
-) -> Result<ValueId, String>
-where
-    Port: LegacyBlockDescentPortV1,
-{
-    drive_legacy_block_with_result_v1(builder, port, legacy_block_value_v1)
-}
-
 pub(in crate::mir::builder) fn legacy_block_value_v1(
     builder: &mut MirBuilder,
     last: Option<ValueId>,
@@ -48,6 +38,7 @@ pub(in crate::mir::builder) fn legacy_block_value_v1(
 pub(in crate::mir::builder) fn drive_legacy_block_with_result_v1<Port, T>(
     builder: &mut MirBuilder,
     port: &mut Port,
+    result_index: Option<usize>,
     result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
 ) -> Result<T, String>
 where
@@ -62,8 +53,11 @@ where
         .unwrap_or(0);
     builder.hint_scope_enter(scope_id);
     try_with_lexical_scope(builder, |builder| -> Result<T, String> {
-        let mut last_value = None;
+        let mut result_value = None;
         let total = port.len();
+        if result_index.is_some_and(|index| index >= total) {
+            return Err("[freeze:contract][mir/block-result/index-out-of-range]".to_owned());
+        }
 
         trace.emit_if(
             "debug",
@@ -91,10 +85,14 @@ where
                 ),
                 trace.is_enabled(),
             );
-            last_value = Some(port.lower_statement(builder, index)?);
+            let value = port.lower_statement(builder, index)?;
+            if result_index.is_none_or(|result_index| result_index == index) {
+                result_value = Some(value);
+            }
             index += 1;
 
             if is_current_block_terminated(builder)? {
+                result_value = Some(value);
                 trace.emit_if(
                     "debug",
                     "build_block",
@@ -105,7 +103,7 @@ where
             }
         }
 
-        let output = result(builder, last_value)?;
+        let output = result(builder, result_value)?;
         if index == total && !builder.is_current_block_terminated() {
             port.finish_fallthrough(builder, total)?;
         }

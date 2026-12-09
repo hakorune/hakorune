@@ -1,0 +1,17 @@
+static box Main {
+  main() {
+    local m = new MapBox()
+    print(m.size())
+    print(m.length())
+    print(m.len())
+    m.set("a", 1)
+    m.set("b", 2)
+    print(m.has("a"))
+    print(m.get("a"))
+    print(m.size())
+    print(m.len())
+    print(m.has("b"))
+    print("OK: map-surface")
+    return 0
+  }
+}

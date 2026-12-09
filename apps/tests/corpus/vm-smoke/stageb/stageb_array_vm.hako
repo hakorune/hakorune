@@ -1,0 +1,1 @@
+static box Main { method main(args) { local a=[1,2,3]; return a.length(); } }

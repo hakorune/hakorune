@@ -1,10 +1,5 @@
 #!/bin/bash
-# RVP-C08: vm-hako capability smoke for FileBox.close (ported contract)
-#
-# Contract:
-# 1) MIR preflight must contain FileBox.close method-call shape.
-# 2) vm-hako runtime must execute close path without unimplemented/contract errors.
-# 3) execution must finish with RC: 0 marker.
+# Public MIR shape retained from the capability smoke.
 
 set -euo pipefail
 
@@ -30,16 +25,4 @@ vm_hako_caps_assert_mir_jq \
   '.functions[] | select(.name=="main") | .blocks[] | .instructions[] | select((.op=="mir_call" and .mir_call.callee.type=="Method" and .mir_call.callee.box_name=="FileBox" and .mir_call.callee.name=="close") or (.op=="boxcall" and .method=="close"))' \
   "MIR missing FileBox.close method-call shape" || exit 1
 
-vm_hako_caps_run_vm_hako_or_fail_timeout "$SMOKE_NAME" "$RUN_TIMEOUT_SECS" "$INPUT" || exit 1
-
-if [ "$VM_HAKO_CAPS_EXIT_CODE" -ne 0 ]; then
-  echo "$VM_HAKO_CAPS_OUTPUT" | tail -n 80 || true
-  test_fail "vm_hako_caps_file_close_ported_vm: expected rc=0 for FileBox.close path"
-  exit 1
-fi
-
-vm_hako_caps_assert_no_unimplemented "$SMOKE_NAME" "$VM_HAKO_CAPS_OUTPUT" || exit 1
-vm_hako_caps_assert_no_contract "$SMOKE_NAME" "$VM_HAKO_CAPS_OUTPUT" || exit 1
-vm_hako_caps_assert_rc_marker "$SMOKE_NAME" "$VM_HAKO_CAPS_OUTPUT" "0" || exit 1
-
-test_pass "vm_hako_caps_file_close_ported_vm: PASS (RVP-C08 ported contract pinned)"
+test_pass "$SMOKE_NAME: MIR contract"

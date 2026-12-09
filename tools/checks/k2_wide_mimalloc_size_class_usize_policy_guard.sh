@@ -66,24 +66,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_m187_size_class_usize.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'mimalloc-size-class-usize-policy-proof' "$out"
-rg -F -q 'bins=1,5,9,72,73' "$out"
-rg -F -q 'sizes=8,64,4194304,-1' "$out"
-rg -F -q 'good=8,40,655360,-1' "$out"
-rg -F -q 'accepts=1,0' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

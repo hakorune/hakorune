@@ -85,25 +85,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_segment_arena_reclaim_tls_readonly_integration.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'hako-alloc-segment-arena-reclaim-tls-readonly-integration-proof' "$out"
-rg -F -q 'integration=1,0,1,1,1,1,1,1' "$out"
-rg -F -q 'counts=6,1,5,1,1,1,1,1,9' "$out"
-rg -F -q 'reasons=1,4,5,8,9' "$out"
-rg -F -q 'closed=0,0,0,0,0' "$out"
-rg -F -q 'check=1' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

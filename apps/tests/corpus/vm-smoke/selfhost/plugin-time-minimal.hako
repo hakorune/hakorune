@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    local t
+    local n
+    t = new TimeBox()
+    n = t.now()
+    return 0
+  }
+}

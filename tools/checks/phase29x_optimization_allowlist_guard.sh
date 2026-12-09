@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 ALLOWLIST="$ROOT_DIR/tools/checks/phase29x_optimization_allowlist.txt"
-OPTIMIZER="$ROOT_DIR/src/mir/optimizer.rs"
+OPTIMIZER="$ROOT_DIR/src/mir/optimizer/core.rs"
+OPTIMIZER_TESTS="$ROOT_DIR/src/mir/optimizer/tests.rs"
 DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29x/29x-92-optimization-allowlist-lock-ssot.md"
 GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29x_optimization_allowlist_lock_vm.sh"
 
@@ -16,15 +17,15 @@ if ! command -v rg >/dev/null 2>&1; then
   exit 2
 fi
 
-for required in "$ALLOWLIST" "$OPTIMIZER" "$DOC"; do
+for required in "$ALLOWLIST" "$OPTIMIZER" "$OPTIMIZER_TESTS" "$DOC"; do
   if [[ ! -f "$required" ]]; then
     echo "[optimization-allowlist-guard] ERROR: required file missing: $required"
     exit 1
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[optimization-allowlist-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[optimization-allowlist-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
@@ -65,7 +66,7 @@ if ! rg -q 'PHASE29X_OPT_SAFESET' "$OPTIMIZER"; then
   echo "[optimization-allowlist-guard] ERROR: optimizer safeset constant missing"
   exit 1
 fi
-if ! rg -q 'mir_optimizer_phase29x_allowlist_lock' "$OPTIMIZER"; then
+if ! rg -q 'mir_optimizer_phase29x_allowlist_lock' "$OPTIMIZER_TESTS"; then
   echo "[optimization-allowlist-guard] ERROR: optimizer allowlist lock test missing"
   exit 1
 fi

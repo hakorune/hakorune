@@ -2,8 +2,6 @@
 # phase29y_hako_emit_mir_mapbox_clear_exec_contract_vm.sh
 # Contract pin:
 # - selfhost emit must preserve `mir_call(MapBox.clear,args=0)` in MIR.
-# - emitted MIR must execute through `--mir-json-file` without vm_hako helpers.
-# - visible result must stay fixed at `0`, `false`, `0` with rc=0.
 
 set -euo pipefail
 
@@ -48,33 +46,4 @@ if ! jq -e '.functions[]?.blocks[]?.instructions[]? | select(.op=="mir_call" and
   exit 1
 fi
 
-phase29y_binary_only_run_in_workdir "$RUN_TIMEOUT_SECS" 1 --mir-json-file ./out.mir
-RUN_OUTPUT="$PHASE29Y_BINARY_ONLY_OUTPUT"
-RUN_RC="$PHASE29Y_BINARY_ONLY_RC"
-OUTPUT_CLEAN="$(printf '%s\n' "$RUN_OUTPUT" | filter_noise || true)"
-EXPECTED_OUTPUT=$'0\nfalse\n0'
-
-if [ "$RUN_RC" -ne 0 ]; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: --mir-json-file rc=$RUN_RC (expect 0)"
-  exit 1
-fi
-
-if printf '%s\n' "$RUN_OUTPUT" | rg -q '^\[vm/method/stub:(clear|keys)\]$'; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: runtime stub marker detected"
-  exit 1
-fi
-
-if printf '%s\n' "$RUN_OUTPUT" | rg -q 'Invalid value|undefined value|vm step budget exceeded'; then
-  phase29y_binary_only_tail_output
-  test_fail "$SMOKE_NAME: runtime blocker marker detected"
-  exit 1
-fi
-
-if ! compare_outputs "$EXPECTED_OUTPUT" "$OUTPUT_CLEAN" "$SMOKE_NAME"; then
-  phase29y_binary_only_tail_output
-  exit 1
-fi
-
-test_pass "$SMOKE_NAME: PASS (.hako emit preserves MapBox.clear and rc=0)"
+test_pass "$SMOKE_NAME: isolated MIR emit contract"

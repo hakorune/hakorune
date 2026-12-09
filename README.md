@@ -90,20 +90,9 @@ Call system (unified by default)
   See environment knobs and policies in `docs/ENV_VARS.md`.
 
 Current Backend Roles
-- Mainline route
-  - `tools/selfhost/run.sh --runtime --runtime-route mainline` (source -> temp MIR -> `--mir-json-file` -> core executor)
-- Product / native override
-  - `--backend llvm` (ny-llvmc crate backend; native object/EXE ownership)
-- Keep / debug override
-  - `--backend vm` (legacy keep/debug/proof override for selfhost, recovery, plugin, macro, and tooling proof paths; explicit only)
-- Reference / conformance
-  - `--backend vm-hako` (explicit reference lane)
-- Raw VM-reference / conformance
-  - `--backend raw-vm-reference` (supported opt-in; build with `--features vm-reference`; default-off)
-- Experimental / monitor-only
-  - `wasm` / browser lane
-- Cranelift is archived. The current CLI rejects `--jit-direct`, `--compile-native`, and `--aot`. Use `--emit-exe` for native executables.
-- Historical / sealed: the AST interpreter legacy path
+- `tools/selfhost/run.sh --runtime --runtime-route mainline` builds and runs a closed EXE.
+- `ny-llvmc` builds native objects and executables.
+- WASM remains experimental.
 
 Quick pointers
 - Emit object/EXE with crate backend:
@@ -154,8 +143,6 @@ ExternCall (env.*) and println normalization: `docs/reference/runtime/externcall
 ### Minimal ENV (compat/proof vs LLVM harness)
 - Mainline selfhost route:
   - `tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/examples/string_p0.hako`
-- Explicit compat/proof override:
-  - Example: `target/release/hakorune --backend vm apps/tests/ternary_basic.hako`
 - LLVM harness: set three variables so the runner finds the harness and runtime.
   - `NYASH_LLVM_USE_HARNESS=1`
   - `NYASH_NY_LLVM_COMPILER=$HAKO_ROOT/target/release/ny-llvmc`
@@ -188,15 +175,9 @@ Layer guard (one-way deps: origin→observe→rewrite)
 - Check script: `tools/dev/check_builder_layers.sh`
 - Ensures builder layering hygiene during refactors.
 
-### Dev Safety Guards (VM)
-- stringify(Void) → "null" for JSON-friendly printing (dev safety; prod behavior unchanged).
-- JsonScanner defaults (guarded by `NYASH_VM_SCANNER_DEFAULTS=1`) for missing numeric/text fields inside `is_eof/current/advance` contexts only.
-- VoidBox common methods (length/size/get/push) are neutral no-ops in guarded paths to avoid dev-time hard stops.
-
 Profiles (quick)
 - `--profile dev` → Macros ON (strict), legacy compat settings only（必要に応じて環境で上書き可）
 - `--profile lite` → Macros OFF の軽量実行
-  - 例 (compat/proof keep): `target/release/hakorune --profile dev --backend vm apps/tests/ternary_basic.hako`
 
 Specs & Constraints
 - Invariants (must-hold): `docs/reference/invariants.md`
@@ -216,12 +197,6 @@ Specs & Constraints
 ## 🧪 Self‑Hosting (Compat / Proof)
 - Guide: `docs/how-to/self-hosting.md`
 - Mainline runtime E2E: `tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/selfhost-minimal/main.hako`
-- Raw legacy proof/debug ingress only: `target/release/hakorune --backend vm apps/selfhost-minimal/main.hako`
-- Optional proof/debug surfaces:
-  - `bash tools/selfhost/proof/run_stageb_compiler_vm.sh --source-file apps/tests/hello_simple_llvm.hako`
-  - `bash tools/selfhost/proof/selfhost_vm_smoke.sh`
-- These are explicit proof/debug gates, not the day-to-day runtime route.
-- Internal proof helpers remain under `tools/selfhost/proof/*` for bootstrap/acceptance engineering checks.
 - Operator Boxes dev shortcut: `./tools/opbox-quick.sh`
 - Makefile: `make run-minimal`, `make smoke-selfhost`
 
@@ -304,25 +279,9 @@ local py = new PyRuntimeBox()       // Python plugin
 
 ## 🏗️ **Execution Modes**
 
-Important current reading:
-- Selfhost mainline route: `tools/selfhost/run.sh --runtime --runtime-route mainline`
-- Product/native override: LLVM AOT (`--backend llvm`, `ny-llvmc`)
-- Compatibility/proof keep override: Rust VM (`--backend vm`)
-- Reference/conformance: `vm-hako`
-- Raw VM-reference/conformance: `raw-vm-reference` (supported opt-in, feature-gated)
-- Experimental / monitor-only: WASM
-
-Phase‑15 (Self‑Hosting): legacy routes are feature-gated or historical notes only
-- Raw CLI ingress now defaults to the mainline MIR route; `--backend vm` remains an explicit legacy/debug ingress only.
-- Selfhost mainline is `tools/selfhost/run.sh --runtime --runtime-route mainline`, not raw `--backend vm`.
-- `--backend vm` is an explicit Rust VM keep/debug override, not a mainline ownership claim.
-- `--backend llvm` is the product native object/EXE lane.
-- `--backend vm-hako` is an explicit reference/conformance lane.
-- `--backend raw-vm-reference` is a supported opt-in Raw reference/conformance lane; build with `--features vm-reference`.
-- The Raw VM-reference lane is default-off, source/VM focused, and does not change the default `mir` route.
-- PyVM route is historical/direct-only and delegates to `tools/historical/pyvm/pyvm_runner.py`.
-- The retired AST interpreter is not a supported backend. Use the MIR routes above.
-- `--benchmark` requires the legacy VM. Build with `--features vm-legacy` before running benchmarks.
+- The selfhost mainline builds and runs a closed EXE.
+- The native builder is `ny-llvmc`. WASM remains experimental.
+- Historical VM and interpreter results remain in the development archives.
 
 ### 1. **Native Binary (LLVM AOT, ny-llvmc crate backend, product main)**
 ```bash
@@ -351,28 +310,7 @@ cc nyash_llvm_temp.o -L crates/nyrt/target/release -Wl,--whole-archive -lnyrt -W
 - Previously available `NYASH_LLVM_ALLOW_BY_NAME=1`: Removed - all plugin calls now use method_id by default.
   - The LLVM backend only supports method_id-based plugin calls for better performance and type safety.
 
-### 2. **VM Mode (explicit keep/debug override)**
-```bash
-# Explicit keep/debug override: Rust VM
-target/release/hakorune --backend vm program.hako
-
-# Historical PyVM parity route
-bash tools/historical/pyvm/pyvm_vs_llvmlite.sh program.hako
-```
-- Explicit keep/debug override: Rust VM executes MIR directly for keep/regression
-- Legacy PyVM: executes MIR(JSON) via `tools/historical/pyvm/pyvm_runner.py`
-- Legacy VM: 13.5x over interpreter (historical); kept for comparison, plugin tests, and proof gates
-
-### 3. **vm-hako (explicit reference / conformance lane)**
-```bash
-target/release/hakorune --backend vm-hako program.hako
-tools/smokes/v2/run.sh --profile integration --suite vm-hako-caps --skip-preflight
-```
-- Semantic witness and conformance lane
-- Kept for reference/debug capability checks
-- Not a product mainline or default product runtime
-
-### 4. **Native Binary (LLVM AOT)**
+### 2. **Build with Make (LLVM AOT)**
 
 ```bash
 make build-release

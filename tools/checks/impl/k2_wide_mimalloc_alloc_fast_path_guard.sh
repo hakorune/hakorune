@@ -22,8 +22,6 @@ INDEX="docs/tools/check-scripts-index.md"
 ALLOCATOR_GROUP="tools/checks/k2_wide_allocator_gate.sh"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_alloc_fast_path_guard.sh"
 ARTIFACT_DIR="$ROOT_DIR/target/checks/$TAG"
-OUT="$ARTIFACT_DIR/hakorune_mimalloc_alloc_fast_path.out"
-ERR="$ARTIFACT_DIR/hakorune_mimalloc_alloc_fast_path.err"
 MIR_JSON="$ARTIFACT_DIR/hakorune_mimalloc_alloc_fast_path.mir.json"
 LEGACY_INIT_LOG="$ARTIFACT_DIR/legacy_init.log"
 USIZE_PROBE_LOG="$ARTIFACT_DIR/usize_probe.log"
@@ -35,8 +33,6 @@ MIR_ERR_LOG="$ARTIFACT_DIR/mir.err"
 
 mkdir -p "$ARTIFACT_DIR"
 rm -f \
-  "$OUT" \
-  "$ERR" \
   "$MIR_JSON" \
   "$LEGACY_INIT_LOG" \
   "$USIZE_PROBE_LOG" \
@@ -134,20 +130,6 @@ if rg -n 'mimalloc-alloc-fast-path|HakoAllocFastPath|alloc_fast_path_heap' lang/
   exit 1
 fi
 rm -f "$INC_LOG"
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-alloc-fast-path-proof$' "$OUT"
-grep -q '^handles=0:1,0:0,1:1$' "$OUT"
-grep -q '^release=1,0$' "$OUT"
-grep -q '^heap_counts=3,1,1,2,2$' "$OUT"
-grep -q '^queue_counts=2,3,2,1,1$' "$OUT"
-grep -q '^totals=2,48$' "$OUT"
-grep -q '^shape=12$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
-
-cat "$OUT"
 
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
   cargo run -q --bin hakorune -- --backend mir --emit-mir-json "$MIR_JSON" "$ROOT_DIR/$APP" >"$MIR_OUT_LOG" 2>"$MIR_ERR_LOG"

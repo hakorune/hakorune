@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    local m
+    local x
+    m = new MathBox()
+    x = m.sqrt(9)
+    return 0
+  }
+}

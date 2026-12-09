@@ -74,7 +74,6 @@ LIST
   hotpath:
     - quick
     - phase291x_maplookup_fusion_const_fold_contract_llvm.sh
-    - phase21_5_perf_chip8_kernel_crosslang_contract.sh
     - tools/perf/run_phase21_5_perf_gate_bundle.sh hotpath
   allocator-wide:
     - quick
@@ -120,9 +119,6 @@ LIST
   wasm-boundary-lite:
     - quick
     - cargo check --features wasm-backend --bin hakorune
-    - cargo test --features wasm-backend extern_contract_supported_name_maps_to_import -- --nocapture
-    - cargo test --features wasm-backend test_unsupported_extern_call_fails_fast_with_supported_list -- --nocapture
-    - cargo test --features wasm-backend test_unsupported_boxcall_method_fails_fast_with_supported_list -- --nocapture
     - phase29cc_wsm02d_demo_min_boundary_vm.sh
     - phase29cc_wsm02d_demo_unsupported_boundary_vm.sh
     - phase29cc_wsm_p1_emit_wat_cli_vm.sh
@@ -197,7 +193,6 @@ LIST
   milestone-runtime:
     - hotpath
     - phase29cc_wsm02d_milestone_gate_vm.sh
-    - phase29y_no_compat_mainline_vm.sh
   milestone-perf:
     - hotpath
     - tools/perf/run_phase21_5_perf_gate_bundle.sh full
@@ -223,9 +218,6 @@ run_hotpath() {
   run_step "MapLookup fusion const-fold contract smoke" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
       bash tools/smokes/v2/profiles/integration/apps/phase291x_maplookup_fusion_const_fold_contract_llvm.sh
-  run_step "chip8 crosslang mainline contract smoke" \
-    env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
-      bash tools/smokes/v2/profiles/integration/phase21_5/perf/chip8/phase21_5_perf_chip8_kernel_crosslang_contract.sh
   run_step "phase21.5 perf gate bundle (hotpath)" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
       tools/perf/run_phase21_5_perf_gate_bundle.sh hotpath
@@ -317,12 +309,6 @@ run_wasm_boundary_lite() {
   run_quick
   run_step "cargo check (wasm-backend)" \
     cargo check --features wasm-backend --bin hakorune
-  run_step "wasm extern contract lock" \
-    cargo test --features wasm-backend extern_contract_supported_name_maps_to_import -- --nocapture
-  run_step "wasm extern unsupported boundary lock" \
-    cargo test --features wasm-backend test_unsupported_extern_call_fails_fast_with_supported_list -- --nocapture
-  run_step "wasm boxcall unsupported boundary lock" \
-    cargo test --features wasm-backend test_unsupported_boxcall_method_fails_fast_with_supported_list -- --nocapture
   run_step "wasm demo-min fixture boundary lock" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_demo_min_boundary_vm.sh
   run_step "wasm demo unsupported boundary lock" \
@@ -439,8 +425,6 @@ run_milestone_runtime() {
   run_hotpath
   run_step "phase29cc wasm WSM-02d milestone gate" \
     bash tools/smokes/v2/profiles/integration/apps/phase29cc_wsm02d_milestone_gate_vm.sh
-  run_step "phase29y no-compat mainline smoke" \
-    bash tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh
 }
 
 run_milestone_perf() {

@@ -6,7 +6,6 @@ This directory holds historical JoinIR pack stems that were retired from the act
 ## Contents
 
 - `phase29bq_mir_preflight_lowered_away_reject_vm.sh`
-- `phase29bq_continue_target_header_planner_required_vm.sh`
 - `phase29bq_hako_mirbuilder_phase5_min_vm.sh`
 - `phase29bq_hako_mirbuilder_phase7_min_vm.sh`
 - `phase29bq_hako_mirbuilder_phase9_min_vm.sh`
@@ -21,7 +20,6 @@ This directory holds historical JoinIR pack stems that were retired from the act
 - `phase29ap_pattern4_continue_min_vm.sh`
 - `phase29ap_stringutils_join_vm.sh`
 - `phase29ap_stringutils_tolower_vm.sh`
-- `phase29bn_planner_required_dev_gate_v2_vm.sh`
 - `phase29bi_planner_required_pattern2_pack_vm.sh`
 - `phase29bl_planner_required_pattern1_4_5_pack_vm.sh`
 - `phase29bo_planner_required_pattern8_9_pack_vm.sh`

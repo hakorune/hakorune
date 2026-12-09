@@ -1,0 +1,1 @@
+static box Main { method main(args) { if(5>4){ return 1 } else { return 0 } } }

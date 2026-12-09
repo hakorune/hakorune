@@ -1,7 +1,5 @@
 // Nyash Python Compiler entry (Phase 10.7 workbench)
 // Nyash-only pipeline: Parser/Compiler are implemented in Nyash using PyRuntimeBox
-// Usage:
-//   NYASH_PY_CODE=$'def main():\n    return 0' ./target/release/hakorune --backend vm tools/pyc/pyc.hako
 
 static box Main {
   main() {

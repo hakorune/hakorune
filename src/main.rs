@@ -66,22 +66,12 @@ fn main() {
     // Guarded by env to keep default behavior unchanged.
     maybe_enable_stack_overflow_backtrace();
 
-    // hv1 direct (primary): earliest possible check before any bootstrap/log init
-    // If NYASH_VERIFY_JSON is present and route is requested, execute and exit.
-    // This avoids plugin host/registry initialization and keeps output minimal.
     let verify_json = env_config::verify_json_env();
-    let has_json = verify_json.is_some();
-    let route = env_config::verify_primary_is_hakovm();
-    // Force flag may allow hv1-inline without route
-    let force_hv1_flag = env_config::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM");
-    if has_json && (route || force_hv1_flag) {
-        let json = verify_json.unwrap_or_default();
-        // Option A: force hv1 inline (dev) — bypass parser entirely
-        if force_hv1_flag {
-            let rc = nyash_rust::runner::hv1_inline::run_json_v1_inline(&json);
-            println!("{}", rc);
-            std::process::exit(rc);
-        }
+    if verify_json.is_some() && env_config::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM") {
+        eprintln!("[force-hv1/retired]");
+        std::process::exit(1);
+    }
+    if let Some(json) = verify_json.filter(|_| env_config::verify_primary_is_hakovm()) {
         // Minimal runner (no plugin init here); config parse is cheap and has no side effects.
         let cfg = CliConfig::parse();
         let runner = NyashRunner::new(cfg);

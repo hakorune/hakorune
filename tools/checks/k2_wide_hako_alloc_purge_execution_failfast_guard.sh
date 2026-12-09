@@ -95,23 +95,6 @@ mir_json="$tmp_dir/m194.mir.json"
 exe_out="$tmp_dir/m194.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 30 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,160p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-purge-execution-failfast-proof' "$vm_log"
-rg -F -q 'missing=1,0,-1,1' "$vm_log"
-rg -F -q 'ineligible=2,0,2,1' "$vm_log"
-rg -F -q 'blocked=3,1,0,1' "$vm_log"
-rg -F -q 'executed=0,0,0' "$vm_log"
-rg -F -q 'entry=3,3,1,1,1' "$vm_log"
-rg -F -q 'policy=1,1' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

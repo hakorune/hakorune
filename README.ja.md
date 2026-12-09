@@ -109,7 +109,6 @@ Phase‑15（2025‑09）アップデート
 プロファイル（クイック）
 - `--profile dev` → マクロON（strict）、PyVM 開発向けの既定を適用（必要に応じて環境で上書き可）
 - `--profile lite` → マクロOFF の軽量実行
-  - 例: `$NYASH_BIN --profile dev --backend vm apps/tests/ternary_basic.hako`
 
 ## 目次
 - [Self-Hosting（engineering/bootstrap）](#self-hosting)
@@ -118,12 +117,7 @@ Phase‑15（2025‑09）アップデート
 <a id="self-hosting"></a>
 ## 🧪 Self-Hosting（自己ホスト開発）
 - ガイド: `docs/how-to/self-hosting.md`
-- raw legacy proof/debug 専用入口: `$NYASH_BIN --backend vm apps/selfhost-minimal/main.hako`
-- optional proof/debug surface:
-  - `bash tools/selfhost/proof/run_stageb_compiler_vm.sh --source-file apps/tests/hello_simple_llvm.hako`
-  - `bash tools/selfhost/proof/selfhost_vm_smoke.sh`
-- これらは日常 runtime route ではなく、明示 proof/debug gate としてだけ扱う
-- bootstrap / acceptance の engineering helper は `tools/selfhost/proof/*` に残すが、一般 front-door proof surface とは分けて扱う
+- 製品の閉じた EXE で確認: `tools/selfhost/run.sh --runtime --input apps/selfhost-minimal/main.hako`
 - Makefile: `make run-minimal`, `make smoke-selfhost`
 
 変更履歴（要点）: `CHANGELOG.md`
@@ -201,22 +195,9 @@ local py = new PyRuntimeBox()       // Pythonプラグイン
 
 ## 🏗️ **複数の実行モード**
 
-重要な現在の読み:
-- selfhost mainline route: `tools/selfhost/run.sh --runtime --runtime-route mainline`
-- product native override: LLVM AOT（`--backend llvm`, `ny‑llvmc`）
-- engineering/bootstrap keep override: Rust VM（`--backend vm`）
-- reference/conformance: `vm-hako`
-- experimental / monitor-only: WASM
-
-Phase‑15（自己ホスト期）: レガシー経路は feature-gated または historical 扱い
-- raw CLI ingress の既定は mainline MIR route に移し、`--backend vm` は legacy/debug の explicit 入口だけに残します。
-- selfhost mainline は `tools/selfhost/run.sh --runtime --runtime-route mainline` です。
-- `--backend vm` は Rust VM の explicit keep/debug override です。
-- `--backend llvm` は product の native object/EXE lane です。
-- `--backend vm-hako` は explicit reference/conformance lane です。
-- PyVM 経路は historical/direct-only で、`tools/historical/pyvm/pyvm_runner.py` に委譲します。
-- 廃止済みの AST インタープリタは backend として提供しません。上記の MIR 経路を使ってください。
-- `--benchmark` はレガシー VM（`vm-legacy`）が必要です。実行前に `cargo build --release --features vm-legacy` を行ってください。
+- 自己ホストの主経路は閉じた EXE を生成して実行します。
+- ネイティブの生成は `ny-llvmc` が担当します。WASM は実験段階です。
+- VM の過去の測定結果は開発アーカイブを参照してください。
 
 ### 1. **ネイティブバイナリ（LLVM AOT, ny‑llvmc クレート backend, product main）**
 ```bash
@@ -246,28 +227,7 @@ cc nyash_llvm_temp.o -L crates/nyrt/target/release -Wl,--whole-archive -lnyrt -W
 - 削除された `NYASH_LLVM_ALLOW_BY_NAME=1`: すべてのプラグイン呼び出しがmethod_idベースに統一。
   - LLVMバックエンドは性能と型安全性のため、method_idベースのプラグイン呼び出しのみ対応。
 
-### 2. **VMモード（explicit keep/debug override）**
-```bash
-# Explicit keep/debug override: Rust VM
-$NYASH_BIN --backend vm program.hako
-
-# historical PyVM パリティ確認
-bash tools/historical/pyvm/pyvm_vs_llvmlite.sh program.hako
-```
-- explicit keep/debug override: Rust VM が MIR を直接実行する compat/proof keep
-- legacy PyVM: MIR(JSON) を `tools/historical/pyvm/pyvm_runner.py` で実行
-- レガシー VM: インタープリター比で 13.5x（歴史的実測）。比較・検証用途で維持
-
-### 3. **vm-hako（explicit reference / conformance lane）**
-```bash
-$NYASH_BIN --backend vm-hako program.hako
-tools/smokes/v2/run.sh --profile integration --suite vm-hako-caps --skip-preflight
-```
-- semantic witness / conformance の lane
-- 参照・検証用に維持
-- product mainline や default product runtime ではない
-
-### 4. **ネイティブバイナリ（LLVM AOT）**
+### 2. **Make でビルド（LLVM AOT）**
 
 ```bash
 make build-release
@@ -315,9 +275,7 @@ $NYASH_BIN --run-task smoke_obj_array
 - `{root}` は現在のプロジェクトルートに展開されます。
 - 現状は最小機能（OS別/依存/並列は未対応）。
 
-### ちいさなENVまとめ（VM vs LLVM クレート/ハーネス）
-- VM 実行: 追加ENVなしでOK。
-  - 例: `$NYASH_BIN --backend vm apps/tests/ternary_basic.hako`
+### LLVM クレートとハーネスの環境変数
 - LLVM（クレート/内部ハーネス）実行: 下記3つだけ設定してね。
   - `NYASH_LLVM_USE_HARNESS=1`
   - `NYASH_NY_LLVM_COMPILER=$NYASH_ROOT/target/release/ny-llvmc`

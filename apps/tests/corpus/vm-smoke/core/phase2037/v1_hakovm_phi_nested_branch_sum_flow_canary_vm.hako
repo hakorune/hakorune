@@ -1,0 +1,19 @@
+static box Main {
+    main() {
+        local first_condition = 1
+        local first
+        if first_condition != 0 {
+            first = 10
+        } else {
+            first = 20
+        }
+        local second_condition = 0
+        local second
+        if second_condition != 0 {
+            second = 1
+        } else {
+            second = 2
+        }
+        return first + second
+    }
+}

@@ -74,16 +74,8 @@ if ! rg -q 'rc_gc_alignment_g1_lifecycle_cases.txt' "$GATE"; then
   echo "[rc-gc-g1-guard] ERROR: gate missing case inventory binding"
   exit 1
 fi
-if ! rg -q -- '--backend "\$backend"' "$GATE"; then
-  echo "[rc-gc-g1-guard] ERROR: gate missing backend switch wiring"
-  exit 1
-fi
-if ! rg -q 'if \[\[ "\$backend" = "vm" \]\]' "$GATE"; then
-  echo "[rc-gc-g1-guard] ERROR: gate missing VM execution branch"
-  exit 1
-fi
-if ! rg -q 'run_backend_case llvm' "$GATE"; then
-  echo "[rc-gc-g1-guard] ERROR: gate missing LLVM execution path"
+if ! rg -q -- '--emit-exe' "$GATE"; then
+  echo "[rc-gc-g1-guard] ERROR: gate missing the closed EXE route" >&2
   exit 1
 fi
 

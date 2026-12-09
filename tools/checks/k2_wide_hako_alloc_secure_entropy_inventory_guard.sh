@@ -82,24 +82,5 @@ rm -f /tmp/"$TAG".inc
 
 tmp_dir="$(mktemp -d /tmp/hakorune_mimap049a_secure_entropy.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
-out="$tmp_dir/out"
-err="$tmp_dir/err"
 
-if [[ -n "${HAKORUNE_BIN:-}" ]]; then
-  HAKO_CMD=("$HAKORUNE_BIN")
-else
-  HAKO_CMD=(cargo run -q --bin hakorune --)
-fi
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "${HAKO_CMD[@]}" --backend vm "$APP" >"$out" 2>"$err"
-
-rg -F -q 'hako-alloc-secure-entropy-inventory-proof' "$out"
-rg -F -q 'proof=1,0,37,1' "$out"
-rg -F -q 'inactive=0,0,0,0,0' "$out"
-rg -F -q 'rejects=1,2,3,4' "$out"
-rg -F -q 'counts=5,1,4,1,1,1,1,1,4' "$out"
-rg -F -q 'summary=ok' "$out"
-
-cat "$out"
 echo "[$TAG] ok"

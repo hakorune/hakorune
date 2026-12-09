@@ -21,24 +21,19 @@ HAKORUNE_COMPAT_BIN_RS="$ROOT_DIR/src/bin/hakorune_compat.rs"
 LANG_README="$ROOT_DIR/lang/README.md"
 BUILD_SHARED_RS="$ROOT_DIR/src/runner/build_shared.rs"
 BUILD_PRODUCT_RS="$ROOT_DIR/src/runner/build_product.rs"
-BUILD_ENGINEERING_RS="$ROOT_DIR/src/runner/build_engineering.rs"
 MIR_BUILDER_BUILD_RS="$ROOT_DIR/src/mir/builder/builder_build.rs"
 MIR_BUILDER_VARIABLE_READ_RS="$ROOT_DIR/src/mir/builder/variable_read.rs"
 WINDOWS_DIR="$ROOT_DIR/tools/windows"
 HAKO_CHECK_SH="$ROOT_DIR/tools/hako-check/hako-check.sh"
 BUILD_LLVM_PS="$ROOT_DIR/tools/build_llvm.ps1"
-BUILD_AOT_PS="$ROOT_DIR/tools/build_aot.ps1"
-USING_UNRESOLVED_SMOKE="$ROOT_DIR/tools/using_unresolved_smoke.sh"
 USING_RESOLVE_SMOKE="$ROOT_DIR/tools/using_resolve_smoke.sh"
 USING_STRICT_PATH_FAIL_SMOKE="$ROOT_DIR/tools/using_strict_path_fail_smoke.sh"
 DEV_SELFHOST_LOOP="$ROOT_DIR/tools/dev_selfhost_loop.sh"
-ENGINEERING_PARITY="$ROOT_DIR/tools/engineering/parity.sh"
 SELFHOST_EXE_STAGEB="$ROOT_DIR/tools/selfhost_exe_stageb.sh"
 HAKORUNE_EMIT_MIR="$ROOT_DIR/tools/hakorune_emit_mir.sh"
 STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD="$ROOT_DIR/tools/checks/stageb_program_json_capture_caller_guard.sh"
 STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD="$ROOT_DIR/tools/checks/stage1_emit_program_json_runtime_helper_guard.sh"
 STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD="$ROOT_DIR/tools/checks/stage1_program_json_compat_caller_guard.sh"
-SELFHOST_STAGEB_PROOF_VM="$ROOT_DIR/tools/selfhost/proof/run_stageb_compiler_vm.sh"
 SELFHOST_RUN_ROUTES="$ROOT_DIR/tools/selfhost/lib/selfhost_run_routes.sh"
 SELFHOST_BUILD="$ROOT_DIR/tools/selfhost/selfhost_build.sh"
 SELFHOST_README="$ROOT_DIR/tools/selfhost/README.md"
@@ -111,18 +106,9 @@ FASTMEM_TERMINAL_LADDER_SMOKE="$ROOT_DIR/tools/mir_tools/fastmem_terminal_ladder
 FASTMEM_SOURCE_MANIFEST_RUNNER="$ROOT_DIR/tools/mir_tools/fastmem_source_manifest_runner.py"
 SELFHOST_JSON_V0_TRY_CATCH_CANARY="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh"
 SELFHOST_STABLE_PATHS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
-SELFHOST_PLANNER_REQUIRED_DEV_GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_planner_required_dev_gate_vm.sh"
 SELFHOST_STAGE1_CONTRACT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stage1_contract_smoke_vm.sh"
-SELFHOST_STAGEB_FUNCSCANNER_BOX_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_funcscanner_box_from_min_vm.sh"
-SELFHOST_STAGEB_FUNCSCANNER_METHOD_BOUNDARY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_funcscanner_method_boundary_min_vm.sh"
-SELFHOST_STAGEB_LAMBDA_LITERAL_PAIR_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_lambda_literal_pair_min_vm.sh"
-SELFHOST_STAGEB_ROUTE_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh"
 SELFHOST_STEADY_STATE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
-SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29cc_selfhost_stageb_funcscanner_typed_params_implements_min_vm.sh"
 APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
-APP_BINARY_ONLY_RUN_PORTED_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
-APP_NO_COMPAT_MAINLINE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh"
-APP_PERF_COMPILE_RUN_SPLIT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_compile_run_split_contract_vm.sh"
 APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/README.md"
 GOLDEN_MACRO_DIR="$ROOT_DIR/tools/test/golden/macro"
 GOLDEN_MACRO_RESOLVER="$ROOT_DIR/tools/test/golden/macro/lib/resolve_hakorune.sh"
@@ -279,22 +265,17 @@ REQUIRED_FILES=(
   "$LANG_README"
   "$BUILD_SHARED_RS"
   "$BUILD_PRODUCT_RS"
-  "$BUILD_ENGINEERING_RS"
   "$MIR_BUILDER_BUILD_RS"
   "$HAKO_CHECK_SH"
   "$BUILD_LLVM_PS"
-  "$BUILD_AOT_PS"
-  "$USING_UNRESOLVED_SMOKE"
   "$USING_RESOLVE_SMOKE"
   "$USING_STRICT_PATH_FAIL_SMOKE"
   "$DEV_SELFHOST_LOOP"
-  "$ENGINEERING_PARITY"
   "$SELFHOST_EXE_STAGEB"
   "$HAKORUNE_EMIT_MIR"
   "$STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD"
   "$STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD"
   "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"
-  "$SELFHOST_STAGEB_PROOF_VM"
   "$SELFHOST_RUN_ROUTES"
   "$SELFHOST_BUILD"
   "$SELFHOST_README"
@@ -365,18 +346,9 @@ REQUIRED_FILES=(
   "$FASTMEM_SOURCE_MANIFEST_RUNNER"
   "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"
   "$SELFHOST_STABLE_PATHS_SMOKE"
-  "$SELFHOST_PLANNER_REQUIRED_DEV_GATE"
   "$SELFHOST_STAGE1_CONTRACT_SMOKE"
-  "$SELFHOST_STAGEB_FUNCSCANNER_BOX_SMOKE"
-  "$SELFHOST_STAGEB_FUNCSCANNER_METHOD_BOUNDARY_SMOKE"
-  "$SELFHOST_STAGEB_LAMBDA_LITERAL_PAIR_SMOKE"
-  "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"
   "$SELFHOST_STEADY_STATE_SMOKE"
-  "$SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE"
   "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
-  "$APP_BINARY_ONLY_RUN_PORTED_SMOKE"
-  "$APP_NO_COMPAT_MAINLINE_SMOKE"
-  "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE"
   "$APP_SMOKE_LIB_README"
   "$GOLDEN_MACRO_RESOLVER"
   "$ENV_RS"
@@ -688,15 +660,12 @@ require_fixed "hakorune_cli_bin_path" "$BUILD_SHARED_RS"
 require_fixed 'join(exe_name("hakorune"))' "$BUILD_SHARED_RS"
 require_fixed 'join(exe_name("nyash"))' "$BUILD_SHARED_RS"
 require_fixed "hakorune_cli_bin_path" "$BUILD_PRODUCT_RS"
-require_fixed "hakorune_cli_bin_path" "$BUILD_ENGINEERING_RS"
-if rg -n "nyash_bin_path|nyash\\.exe" "$BUILD_PRODUCT_RS" "$BUILD_ENGINEERING_RS"; then
+if rg -n "nyash_bin_path|nyash\\.exe" "$BUILD_PRODUCT_RS"; then
   guard_fail "$TAG" "runner build product/engineering helpers must use hakorune_cli_bin_path"
 fi
 if rg -n -F -e "--bin nyash" "$WINDOWS_DIR"; then
   guard_fail "$TAG" "Windows build scripts must not build the legacy nyash binary directly"
 fi
-require_fixed "Resolve-HakoruneCli" "$ROOT_DIR/tools/windows/build_egui_aot.ps1"
-require_fixed "Resolve-HakoruneCli" "$ROOT_DIR/tools/windows/build_app_egui_manual.ps1"
 require_fixed 'HAKO_ALIAS_BIN="$ROOT_DIR/tools/bin/hako"' "$HAKO_CHECK_SH"
 require_fixed 'HAKORUNE_ALIAS_BIN="$ROOT_DIR/tools/bin/hakorune"' "$HAKO_CHECK_SH"
 require_fixed 'HAKORUNE_RELEASE_BIN="$ROOT_DIR/target/release/hakorune"' "$HAKO_CHECK_SH"
@@ -706,24 +675,17 @@ if rg -n '^\s*BIN="\$ROOT_DIR/target/release/nyash"' "$HAKO_CHECK_SH"; then
   guard_fail "$TAG" "hako-check wrapper must spell legacy nyash as a named compatibility fallback"
 fi
 require_fixed "Resolve-HakoruneCli" "$BUILD_LLVM_PS"
-require_fixed "Resolve-HakoruneCli" "$BUILD_AOT_PS"
 require_fixed 'target\release\hakorune.exe' "$BUILD_LLVM_PS"
-require_fixed 'target\release\hakorune.exe' "$BUILD_AOT_PS"
-if rg -n -F -e '& .\target\release\nyash' "$BUILD_LLVM_PS" "$BUILD_AOT_PS"; then
+if rg -n -F -e '& .\target\release\nyash' "$BUILD_LLVM_PS"; then
   guard_fail "$TAG" "root PowerShell build scripts must invoke Resolve-HakoruneCli instead of legacy nyash directly"
 fi
-for smoke_script in "$USING_UNRESOLVED_SMOKE" "$USING_RESOLVE_SMOKE" "$USING_STRICT_PATH_FAIL_SMOKE" "$DEV_SELFHOST_LOOP"; do
+for smoke_script in "$USING_RESOLVE_SMOKE" "$USING_STRICT_PATH_FAIL_SMOKE" "$DEV_SELFHOST_LOOP"; do
   require_fixed 'HAKORUNE_BIN="$ROOT_DIR/target/release/hakorune"' "$smoke_script"
   require_fixed 'LEGACY_NYASH_BIN="$ROOT_DIR/target/release/nyash"' "$smoke_script"
   if rg -n '^\s*BIN="\$ROOT_DIR/target/release/nyash"' "$smoke_script"; then
     guard_fail "$TAG" "dev/selfhost smoke scripts must resolve Hakorune before legacy nyash"
   fi
 done
-require_fixed 'HAKORUNE_BIN="$ROOT/target/release/hakorune"' "$ENGINEERING_PARITY"
-require_fixed 'LEGACY_NYASH_BIN="$ROOT/target/release/nyash"' "$ENGINEERING_PARITY"
-if rg -n '^\s*NYASH_BIN="\$ROOT/target/release/nyash"' "$ENGINEERING_PARITY"; then
-  guard_fail "$TAG" "engineering parity helper must resolve Hakorune before legacy nyash"
-fi
 require_fixed "resolve_hakorune_bin" "$SELFHOST_EXE_STAGEB"
 require_fixed 'if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then' "$SELFHOST_EXE_STAGEB"
 require_fixed 'local hakorune_bin="$ROOT_DIR/target/release/hakorune"' "$SELFHOST_EXE_STAGEB"
@@ -737,18 +699,13 @@ fi
 if rg -n 'Nyash \.hako source' "$SELFHOST_EXE_STAGEB"; then
   guard_fail "$TAG" "selfhost EXE Stage-B helper must describe .hako input as Hakorune source"
 fi
-for selfhost_route_script in "$SELFHOST_STAGEB_PROOF_VM" "$SELFHOST_RUN_ROUTES" "$SELFHOST_BUILD"; do
+for selfhost_route_script in "$SELFHOST_RUN_ROUTES" "$SELFHOST_BUILD"; do
   require_fixed 'Hakorune' "$selfhost_route_script"
   if rg -n 'nyash binary not found|no binary found under target/release|no bootstrap binary found under target/release' "$selfhost_route_script"; then
     guard_fail "$TAG" "selfhost route diagnostics must name Hakorune while keeping NYASH_BIN as compatibility override"
   fi
 done
-require_fixed '--syntax-3' "$SELFHOST_STAGEB_PROOF_VM"
-require_fixed 'proof-only mode-B compatibility compiler gate' "$SELFHOST_STAGEB_PROOF_VM"
-require_fixed 'mode-B VM compatibility route is proof-only' "$SELFHOST_STAGEB_PROOF_VM"
-require_fixed 'mode-B compatibility gate stays explicit proof-only' "$SELFHOST_STAGEB_PROOF_VM"
-require_fixed '`--direct`: run mode-B direct/source route' "$SELFHOST_README"
-require_fixed 'proof-only mode-B compatibility compiler route' "$SELFHOST_README"
+require_fixed '`tools/selfhost/run.sh --runtime` builds and runs a closed EXE from source.' "$SELFHOST_README"
 require_fixed 'Explicit mode-B compatibility Program(JSON v0) artifact capture' "$SELFHOST_README"
 if rg -n 'Stage-B direct/source route' "$SELFHOST_README"; then
   guard_fail "$TAG" "selfhost README daily --direct description must say mode-B, not Stage-B"
@@ -895,7 +852,7 @@ require_fixed 'NYASH_BIN remains supported as a compatibility override' "$FASTME
 if rg -n 'hakorune/nyash binary not found|nyash binary not found' "$FASTMEM_SOURCE_MANIFEST_RUNNER"; then
   guard_fail "$TAG" "fastmem source manifest runner must use Hakorune-first diagnostic wording"
 fi
-for current_diag_script in "$SELFHOST_JSON_V0_TRY_CATCH_CANARY" "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"; do
+for current_diag_script in "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"; do
   require_fixed 'Hakorune binary not found' "$current_diag_script"
   if rg -n 'nyash binary not found|hakorune/nyash binary not found' "$current_diag_script"; then
     guard_fail "$TAG" "current selfhost diagnostic scripts must use Hakorune-first binary wording"
@@ -907,15 +864,8 @@ require_fixed 'pass2 emit (phase-2 proxy)' "$APP_BINARY_ONLY_SELFHOST_READINESS_
 if rg -n 'without stage1 repo dependencies|pass1 emit \(Stage1 proxy\)|pass2 emit \(Stage2 proxy\)' "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"; then
   guard_fail "$TAG" "binary-only selfhost readiness smoke comments must use phase-1/phase-2 proxy wording"
 fi
-require_fixed 'phase-1 run route must not depend on repo checkout files' "$APP_BINARY_ONLY_RUN_PORTED_SMOKE"
-require_fixed 'Mainline mode-A compatibility runtime probe' "$APP_NO_COMPAT_MAINLINE_SMOKE"
-require_fixed 'Phase-1 compatibility diagnostics are covered separately' "$APP_NO_COMPAT_MAINLINE_SMOKE"
-require_fixed 'binary-only phase-1 route' "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE"
 require_fixed 'binary-only phase-1 probes' "$APP_SMOKE_LIB_README"
-if rg -n 'stage1 run route|Mainline stage-a-compat runtime probe|Stage1 bootstrap diagnostics|binary-only stage1 (route|probes)' \
-  "$APP_BINARY_ONLY_RUN_PORTED_SMOKE" \
-  "$APP_NO_COMPAT_MAINLINE_SMOKE" \
-  "$APP_PERF_COMPILE_RUN_SPLIT_SMOKE" \
+if rg -n 'binary-only stage1 (route|probes)' \
   "$APP_SMOKE_LIB_README"; then
   guard_fail "$TAG" "app smoke comments must use phase-1 / mode-A compatibility wording"
 fi
@@ -1201,29 +1151,15 @@ if rg -n 'Stage-B currently emits|Stage-B legacy encoding|Stage-B JSON often use
   "$JSON_V0_BRIDGE_BLOCK_EXPR_RS"; then
   guard_fail "$TAG" "JSON v0 bridge comments/diagnostics must say mode-B compatibility or bootstrap"
 fi
-require_fixed "mode-B compatibility user_box_decls scanner probe failed" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
-require_fixed "mode-B compatibility parser route failed" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
+require_fixed "StageBUserBoxDeclScannerBox" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
+require_fixed "declared_type" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
 if rg -n 'Stage-B user_box_decls scanner probe failed|Stage-B parser route failed' "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"; then
   guard_fail "$TAG" "K2-wide stageb guard diagnostics must say mode-B compatibility"
 fi
-require_fixed "selfhost mode-B compatibility wrapper missing/executable" "$SELFHOST_PLANNER_REQUIRED_DEV_GATE"
-require_fixed "keep mode-B compatibility compiler route" "$SELFHOST_PLANNER_REQUIRED_DEV_GATE"
-require_fixed "Pin mode-B compatibility FuncScanner delegated box header" "$SELFHOST_STAGEB_FUNCSCANNER_BOX_SMOKE"
-require_fixed "Pin mode-B compatibility FuncScanner method-decl boundary" "$SELFHOST_STAGEB_FUNCSCANNER_METHOD_BOUNDARY_SMOKE"
-require_fixed "Pin mode-B compatibility legacy lambda pair" "$SELFHOST_STAGEB_LAMBDA_LITERAL_PAIR_SMOKE"
-require_fixed "Pin mode-B compatibility FuncScanner parity" "$SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE"
-require_fixed "selfhost mode-B compatibility route parity smoke" "$SELFHOST_STEADY_STATE_SMOKE"
-require_fixed "Compare mode-B compatibility output" "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE"
 require_fixed "Contract smoke for phase-1 compatibility bootstrap capability" "$SELFHOST_STAGE1_CONTRACT_SMOKE"
 require_fixed "selfhost syntax-3 stable paths smoke test" "$SELFHOST_STABLE_PATHS_SMOKE"
 if rg -n 'selfhost Stage-B wrapper missing/executable|keep Stage-B compiler route|Pin Stage-B FuncScanner delegated box header|Pin Stage-B legacy lambda pair|Pin Stage-B FuncScanner method-decl boundary|Pin Stage-B FuncScanner parity|selfhost Stage-B route parity smoke|Compare Stage-B output|Contract smoke for Stage1 bootstrap capability|selfhost Stage-3 stable paths smoke test' \
-  "$SELFHOST_PLANNER_REQUIRED_DEV_GATE" \
-  "$SELFHOST_STAGEB_FUNCSCANNER_BOX_SMOKE" \
-  "$SELFHOST_STAGEB_FUNCSCANNER_METHOD_BOUNDARY_SMOKE" \
-  "$SELFHOST_STAGEB_LAMBDA_LITERAL_PAIR_SMOKE" \
-  "$SELFHOST_STAGEB_FUNCSCANNER_TYPED_PARAMS_SMOKE" \
   "$SELFHOST_STEADY_STATE_SMOKE" \
-  "$SELFHOST_STAGEB_ROUTE_PARITY_SMOKE" \
   "$SELFHOST_STAGE1_CONTRACT_SMOKE" \
   "$SELFHOST_STABLE_PATHS_SMOKE"; then
   guard_fail "$TAG" "selfhost smoke comments/diagnostics must say mode-B, phase-1, or syntax-3 compatibility"
@@ -1348,18 +1284,9 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "tools/checks/k2_wide_stageb_field_type_annotation_alignment_guard.sh"
   "tools/checks/k2_wide_stageb_numeric_literal_suffix_alignment_guard.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_planner_required_dev_gate_vm.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stage1_contract_smoke_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_funcscanner_box_from_min_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_funcscanner_method_boundary_min_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_lambda_literal_pair_min_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stageb_route_parity_smoke_vm.sh"
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
-  "tools/smokes/v2/profiles/integration/selfhost/phase29cc_selfhost_stageb_funcscanner_typed_params_implements_min_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
-  "tools/smokes/v2/profiles/integration/apps/phase29y_hako_run_binary_only_ported_vm.sh"
-  "tools/smokes/v2/profiles/integration/apps/phase29y_no_compat_mainline_vm.sh"
-  "tools/smokes/v2/profiles/integration/apps/phase21_5_perf_bench_compile_run_split_contract_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/lib/README.md"
   "tests/phase29ci_stageb_body_extract.rs"
   "src/runner/json_v0_bridge/ast.rs"
@@ -1387,7 +1314,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "lang/src/compiler/pipeline_v2/stage1_json_scanner_box.hako"
   "lang/src/compiler/pipeline_v2/stage1_name_args_normalizer_box.hako"
   "src/mir/join_ir/mod.rs"
-  "tools/selfhost/proof/run_stageb_compiler_vm.sh"
   "tools/checks/stageb_program_json_capture_caller_guard.sh"
   "tools/checks/stage1_emit_program_json_runtime_helper_guard.sh"
   "tools/checks/stage1_program_json_compat_caller_guard.sh"

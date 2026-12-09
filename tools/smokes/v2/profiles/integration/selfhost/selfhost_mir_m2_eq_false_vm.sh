@@ -32,7 +32,7 @@ static box Main {
 }
 EOF
 
-output=$(run_nyash_vm "$TMP_DIR/driver.hako" --dev)
+output=$(run_smoke_exe "$TMP_DIR/driver.hako" --dev)
 output=$(echo "$output" | tail -n 1 | tr -d '\r' | xargs)
 
 expected="0"

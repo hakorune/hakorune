@@ -233,6 +233,13 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     // Print standardized result line for golden comparisons (can be silenced for tests)
     let silent = nyash_rust::config::env::stage1::nyrt_silent_result_enabled();
     if !silent {
+        extern "C" {
+            fn fflush(stream: *mut std::ffi::c_void) -> std::ffi::c_int;
+        }
+        // Numeric print can leave bytes in libc's stdout buffer. Flush C
+        // output streams before writing the result through Rust's stdout.
+        // SAFETY: a null stream is the C standard's flush-all request.
+        unsafe { fflush(std::ptr::null_mut()) };
         println!("Result: {}", exit_code);
     }
     // Optional GC metrics after program completes

@@ -49,7 +49,7 @@ def require_success(completed: subprocess.CompletedProcess[str], label: str) -> 
 
 
 def build_bins(root: Path) -> dict[str, Path]:
-    common = ["cargo", "build", "-q", "--features", "vm-reference", "--bin", "hakorune"]
+    common = ["cargo", "build", "-q", "--bin", "hakorune"]
     require_success(run(common, root), "debug build")
     require_success(run(common[:2] + ["--release"] + common[2:], root), "release build")
     return {

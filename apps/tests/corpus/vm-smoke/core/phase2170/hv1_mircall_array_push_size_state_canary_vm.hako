@@ -1,0 +1,10 @@
+static box Main {
+    main() {
+        local first = new ArrayBox()
+        first.push(111)
+        first.push(111)
+        first.push(111)
+        local result = first.size()
+        return result
+    }
+}

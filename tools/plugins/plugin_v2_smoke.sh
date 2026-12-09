@@ -3,7 +3,10 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 ROOT_DIR=$(cd -- "$SCRIPT_DIR/../.." &>/dev/null && pwd)
-BIN="$ROOT_DIR/target/release/hakorune"
+BIN="${NYASH_BIN:-$ROOT_DIR/target/release/hakorune}"
+SELFHOST_RUN="$ROOT_DIR/tools/selfhost/run.sh"
+export NYASH_BIN="$BIN"
+cd "$ROOT_DIR"
 APP="$ROOT_DIR/tmp/plugin_v2_smoke_main.hako"
 
 echo "[plugin-v2-smoke] building hakorune (release)..." >&2
@@ -51,9 +54,9 @@ static box Main {
 }
 EOF
 
-echo "[plugin-v2-smoke] running explicit compat proof: $BIN --backend vm $APP" >&2
+echo "[plugin-v2-smoke] running closed EXE proof: $APP" >&2
 set +e
-timeout -s KILL 25s "$BIN" --backend vm "$APP" > /tmp/nyash-plugin-v2-smoke.out 2>&1
+timeout -s KILL 25s bash "$SELFHOST_RUN" --runtime --input "$APP" > /tmp/nyash-plugin-v2-smoke.out 2>&1
 code=$?
 set -e
 echo "--- plugin v2 smoke output ---"
@@ -76,9 +79,9 @@ echo "plugin-v2-smoke: OK" >&2
 
 FUNC_APP="$ROOT_DIR/apps/tests/plugin_v2_functional.hako"
 if [[ "${NYASH_PLUGIN_V2_FUNCTIONAL:-0}" == "1" && -f "$FUNC_APP" ]]; then
-  echo "[plugin-v2-smoke] functional explicit compat proof: $BIN --backend vm $FUNC_APP" >&2
+  echo "[plugin-v2-smoke] functional closed EXE proof: $FUNC_APP" >&2
   set +e
-  timeout -s KILL 25s "$BIN" --backend vm "$FUNC_APP" > /tmp/nyash-plugin-v2-func.out 2>&1
+  timeout -s KILL 25s bash "$SELFHOST_RUN" --runtime --input "$FUNC_APP" > /tmp/nyash-plugin-v2-func.out 2>&1
   code=$?
   set -e
   tail -n 50 /tmp/nyash-plugin-v2-func.out || true
@@ -92,9 +95,9 @@ fi
 
 NET_APP="$ROOT_DIR/apps/tests/net_roundtrip.hako"
 if [[ "${NYASH_PLUGIN_V2_NET_FUNCTIONAL:-0}" == "1" && -f "$NET_APP" ]]; then
-  echo "[plugin-v2-smoke] functional (net) explicit compat proof: $BIN --backend vm $NET_APP" >&2
+  echo "[plugin-v2-smoke] functional (net) closed EXE proof: $NET_APP" >&2
   set +e
-  timeout -s KILL 25s "$BIN" --backend vm "$NET_APP" > /tmp/nyash-plugin-v2-net.out 2>&1
+  timeout -s KILL 25s bash "$SELFHOST_RUN" --runtime --input "$NET_APP" > /tmp/nyash-plugin-v2-net.out 2>&1
   code=$?
   set -e
   tail -n 60 /tmp/nyash-plugin-v2-net.out || true

@@ -19,6 +19,7 @@ fn drive_located_invocation_body_v1<Port, T>(
     port: &mut Port,
     statements: Vec<ASTNode>,
     context: RawInvocationSourceContextV1,
+    result_index: Option<usize>,
     result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
 ) -> Result<T, String>
 where
@@ -30,7 +31,7 @@ where
         source: context,
         child: port,
     };
-    drive_legacy_block_with_result_v1(builder, &mut body, result)
+    drive_legacy_block_with_result_v1(builder, &mut body, result_index, result)
 }
 
 impl RawInvocationChildPortV1<'_, '_> {
@@ -38,13 +39,14 @@ impl RawInvocationChildPortV1<'_, '_> {
         &mut self,
         builder: &mut MirBuilder,
         input: Vec<ASTNode>,
+        result_index: Option<usize>,
         result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
     ) -> Result<T, String> {
         self.prepare_function_control_v1(builder)?;
         let context = self.current_source_context_v1()
             .ok_or_else(|| "[freeze:contract][raw-invocation/missing-root-body-receipt]".to_owned())?;
         drive_located_invocation_body_v1(
-            builder, self, input, context, result,
+            builder, self, input, context, result_index, result,
         )
     }
 }

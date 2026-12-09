@@ -12,16 +12,15 @@ require_env || exit 2
 
 SMOKE_NAME="phase21_5_perf_mir_shape_contract_vm"
 EMIT_ROUTE="$NYASH_ROOT/tools/smokes/v2/lib/emit_mir_route.sh"
-# Keep legacy-stable behavior by default; direct route can be probed via EMIT_ROUTE_KIND=direct.
-EMIT_ROUTE_KIND="${EMIT_ROUTE_KIND:-hako-helper}"
+EMIT_ROUTE_KIND="${EMIT_ROUTE_KIND:-direct}"
 EMIT_TIMEOUT_SECS="${EMIT_TIMEOUT_SECS:-30}"
 
 if [ ! -x "$EMIT_ROUTE" ]; then
   test_fail "$SMOKE_NAME: emit route helper missing/executable: $EMIT_ROUTE"
   exit 2
 fi
-if [ "$EMIT_ROUTE_KIND" != "direct" ] && [ "$EMIT_ROUTE_KIND" != "hako-mainline" ] && [ "$EMIT_ROUTE_KIND" != "hako-helper" ]; then
-  test_fail "$SMOKE_NAME: EMIT_ROUTE_KIND must be direct|hako-mainline|hako-helper (actual=$EMIT_ROUTE_KIND)"
+if [ "$EMIT_ROUTE_KIND" != "direct" ]; then
+  test_fail "$SMOKE_NAME: only direct MIR emission is supported (actual=$EMIT_ROUTE_KIND)"
   exit 2
 fi
 if ! [[ "$EMIT_TIMEOUT_SECS" =~ ^[0-9]+$ ]]; then

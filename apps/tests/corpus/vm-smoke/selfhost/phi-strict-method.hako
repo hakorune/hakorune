@@ -1,0 +1,3 @@
+
+box TestBox { skip_ws(src, start) { return start } process(src) { i=me.skip_ws(src,0); result="["; first=1; cont=1; loop(cont==1) { i=me.skip_ws(src,i); if i>=src.length() { cont=0 } else { ch=src.substring(i,i+1); if first==1 { result=result+ch; first=0 } else { result=result+","+ch }; i=i+1 } }; result=result+"]"; return result } }
+t=new TestBox(); print(t.process("abc"))

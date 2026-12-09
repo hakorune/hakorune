@@ -1,2 +1,0 @@
-# Exact phase2050 owner pack. Paths are relative to profiles/integration/.
-core/phase2050/flow_phi2_select_by_pred_rc99_primary_canary_vm.sh

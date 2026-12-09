@@ -8,7 +8,7 @@ preflight_plugins || exit 2
 
 APP_DIR="$NYASH_ROOT/apps/examples/json_pp"
 
-output_vm=$(run_nyash_vm "$APP_DIR/main.hako" --dev)
+output_vm=$(run_smoke_exe "$APP_DIR/main.hako" --dev)
 
 # LLVM availability check (skip when unavailable)
 if ! can_run_llvm; then

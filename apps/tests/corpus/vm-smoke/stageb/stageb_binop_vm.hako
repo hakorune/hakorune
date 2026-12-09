@@ -1,0 +1,1 @@
+static box Main { method main(args) { return 1+2 } }

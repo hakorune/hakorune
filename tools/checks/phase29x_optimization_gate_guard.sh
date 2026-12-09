@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29x/29x-94-optimization-gate-integration-rollback-lock-ssot.md"
 GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29x_optimization_gate_vm.sh"
 X63_GATE="tools/smokes/v2/profiles/integration/apps/phase29x_optimization_allowlist_lock_vm.sh"
+FIXTURES="$ROOT_DIR/tools/checks/phase29x_optimization_parity_fixtures.txt"
 X64_GATE="tools/smokes/v2/profiles/integration/apps/phase29x_optimization_parity_fixtures_vm.sh"
 
 cd "$ROOT_DIR"
@@ -16,21 +17,21 @@ if ! command -v rg >/dev/null 2>&1; then
   exit 2
 fi
 
-for required in "$DOC" "$GATE"; do
+for required in "$DOC" "$GATE" "$FIXTURES"; do
   if [[ ! -f "$required" ]]; then
     echo "[optimization-gate-guard] ERROR: required file missing: $required"
     exit 1
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[optimization-gate-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[optimization-gate-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
 for dep in "$X63_GATE" "$X64_GATE"; do
-  if [[ ! -x "$ROOT_DIR/$dep" ]]; then
-    echo "[optimization-gate-guard] ERROR: dependency gate missing or not executable: $dep"
+  if [[ ! -f "$ROOT_DIR/$dep" ]]; then
+    echo "[optimization-gate-guard] ERROR: dependency gate missing: $dep"
     exit 1
   fi
   if ! rg -q "$dep" "$GATE"; then
@@ -48,11 +49,11 @@ if ! rg -q '^Decision: accepted$' "$DOC"; then
   exit 1
 fi
 
-if ! rg -q -- '--no-optimize' "$GATE"; then
+if ! rg -q -- '--no-optimize' "$X64_GATE"; then
   echo "[optimization-gate-guard] ERROR: gate missing rollback probe (--no-optimize)"
   exit 1
 fi
-if ! rg -q 'phase29x_optimization_parity_const_fold_min.hako' "$GATE"; then
+if ! rg -qF 'apps/tests/phase29x_optimization_parity_const_fold_min.hako|6|6' "$FIXTURES"; then
   echo "[optimization-gate-guard] ERROR: gate missing rollback fixture binding"
   exit 1
 fi

@@ -21,8 +21,6 @@ Purpose
     `--emit-mir-json`, and `--mir-json-file`.
   - Bridge capsule:
     `tools/selfhost/lib/program_json_mir_bridge.sh`,
-    `tools/selfhost_exe_stageb.sh` with explicit
-    `HAKORUNE_STAGE1_EMIT_ROUTE=stageb-delegate`,
     `tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh`.
 - file-level responsibility inventory:
   - `docs/development/current/main/design/selfhost-authority-facade-compat-inventory-ssot.md`
@@ -41,40 +39,21 @@ Purpose
   - new docs should prefer role-first labels such as `bridge-cli`, `proof-runner`, and `mainline-bundle`; historical stage-numbered artifact names remain compat labels
 
 Script
-- tools/selfhost/run.sh
-  - Unified thin entrypoint for day-to-day selfhost operations.
-  - Modes:
-    - `--gate`: run selfhost gate (`phase29bq_selfhost_planner_required_dev_gate_vm.sh`)
-    - `--runtime`: run runtime selfhost route (`NYASH_USE_NY_COMPILER=1`)
-      - `--runtime-route mainline|compat` is canonical
-      - `--runtime-mode exe|stage-a-compat` remains a compatibility alias
-      - `runtime-route compat` stays explicit and now requires `NYASH_VM_USE_FALLBACK=1` before entering raw `--backend vm`
-    - `--direct`: run mode-B direct/source route (proof-oriented; VM wrapper is kept explicit-only)
-  - Examples:
+- `tools/selfhost/run.sh --runtime` builds and runs a closed EXE from source.
+  - `--runtime-route mainline` selects the production route. The existing
+    `--runtime-mode exe` alias selects the same route.
+  - The former compatibility runtime, compiler-proof and planner VM modes are retired.
+  - Example:
+
     ```bash
-    tools/selfhost/run.sh --gate --max-cases 5
     tools/selfhost/run.sh --runtime --input apps/examples/string_p0.hako
-    tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/examples/string_p0.hako
-    tools/selfhost/run.sh --runtime --runtime-route compat --input apps/examples/string_p0.hako
-    tools/selfhost/run.sh --direct --source-file apps/tests/phase29bq_selfhost_cleanup_only_min.hako
     ```
-- tools/selfhost/proof/run_stageb_compiler_vm.sh
-  - Optional public proof gate for explicit mode-B compatibility VM keep.
-  - Use this only when you need the proof-only mode-B compatibility compiler route on purpose.
-- tools/selfhost/proof/selfhost_vm_smoke.sh
-  - Optional public proof smoke for selfhost-minimal on the explicit VM keep.
-  - Historical top-level alias remains a compatibility facade; do not read this as the day-to-day runtime route.
-- Internal proof helpers (engineering keep)
-  - `tools/selfhost/proof/bootstrap_selfhost_smoke.sh`
-  - `tools/selfhost/proof/selfhost_smoke.sh`
-  - `tools/selfhost/proof/selfhost_stage3_accept_smoke.sh`
-  - keep these for bootstrap/acceptance engineering proof; they are not the general front-door proof surface.
 - tools/selfhost/selfhost_build.sh
   - --in <file.hako>: input Hako source
   - --json <out.json>: retired wrapper surface; use `--mir` for day-to-day flow and explicit dev/compat probes for Program(JSON)
   - --mir <out.json>: emit MIR(JSON) from source (preferred runner path); this bypasses mode-B compatibility Program(JSON v0) production and can be combined with `--run` or `--exe`
   - --exe <out>: build native executable via the direct source MIR -> ny-llvmc mainline route
-  - --run: run via direct source MIR(JSON) -> `--mir-json-file`. Exit code mirrors program return.
+  - --run: build and run a closed EXE. Exit code mirrors program return.
   - --keep-tmp: retired facade route; the old Program(JSON v0) artifact probe is archived at `tools/archive/legacy-selfhost/engineering/program_json_v0_stageb_artifact_probe.sh`.
   - `NYASH_SELFHOST_KEEP_RAW=1`: retired facade route; use the same explicit dev probe.
   - diagnostic Program(JSON)->MIR probes use `program_json_mir_bridge_emit()` directly; `selfhost_build.sh --exe` no longer produces or consumes mode-B compatibility Program(JSON v0).
@@ -153,8 +132,7 @@ Examples
 bash tools/archive/legacy-selfhost/engineering/program_json_v0_stageb_artifact_probe.sh --in apps/tests/phase122_if_only_normalized_emit_min.hako --out /tmp/phase122.program.json
 
 # Explicit Program(JSON)->MIR bridge compat capsule
-HAKORUNE_STAGE1_EMIT_ROUTE=stageb-delegate \
-  bash tools/selfhost_exe_stageb.sh apps/tests/hello_simple_llvm.hako \
+bash tools/selfhost_exe_stageb.sh apps/tests/hello_simple_llvm.hako \
   -o /tmp/hakorune-stageb-bridge.exe
 
 # Day-to-day selfhost entrypoint
@@ -166,37 +144,13 @@ Explicit compat boundary probe:
 bash tools/dev/phase29ch_program_json_compat_route_probe.sh
 ```
 
-Historical pure selfhost helper:
-```bash
-bash tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh <mir.json> [exe_out]
-bash tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh
-```
-
-- `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh` is the archived compat wrapper and preserves the historical shell contract while materializing the payload onto `vm-hako`.
-- the old `tools/selfhost/run_compat_pure_selfhost.sh` path is retired.
-- treat `tools/archive/legacy-selfhost/compat-codegen/hako_llvm_selfhost_driver.hako` as the archive-later payload and the wrapper as transport only.
-- `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh` is the historical compat pure-pack entry that shells into `phase2120/run_pure_capi_canaries.sh` and then the transport wrapper above.
-- read the stack in this order:
-  - payload: `tools/archive/legacy-selfhost/compat-codegen/hako_llvm_selfhost_driver.hako`
-  - transport wrapper: `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_selfhost.sh`
-  - pack orchestrator: `tools/archive/legacy-selfhost/compat-codegen/run_compat_pure_pack.sh`
-- the old `tools/selfhost/run_compat_pure_*` paths are retired; use the archive-codegen entrypoints above for historical runs.
-- `run_compat_pure_pack.sh` is pack orchestration only, not a separate proof surface.
-- old alias `run_all.sh` is retired; keep the compat pack entry singular.
-- The owner-lane replacement proof is `tools/smokes/v2/profiles/integration/apps/phase29ck_vmhako_llvm_backend_runtime_proof.sh`.
-- The compat wrapper now also runs on `--backend vm-hako`, but it still proves the provider stop-line rather than the pure owner lane.
-- `phase-29x` cleanup bands are mirrored in `docs/development/current/main/phases/phase-29x/29x-98-legacy-route-retirement-investigation-ssot.md`; the proof/example driver stays archive-later until the compat wrapper gains a root-first equivalent or is retired as a whole.
-
 Notes
 - `selfhost_build.sh` no longer owns mode-B compatibility Program(JSON v0) artifact production; the old explicit diagnostic probe is archived under `tools/archive/legacy-selfhost/engineering/`.
-- `tools/selfhost_exe_stageb.sh` is route-selectable:
+- `tools/selfhost_exe_stageb.sh` builds through direct MIR:
   - default / `HAKORUNE_STAGE1_EMIT_ROUTE=direct` is the MIR-first route.
     This route pins canonical MIR/user-call/macro env needed by the EXE build,
     but `HAKO_JOINIR_STRICT` and `HAKO_JOINIR_PLANNER_REQUIRED` stay caller
     opt-in so the helper does not turn a normal build into a strict/dev gate.
-  - explicit `HAKORUNE_STAGE1_EMIT_ROUTE=stageb-delegate` is a mode-B compatibility Program(JSON v0)
-    bridge compat capsule, kept only while bridge replacement/archive coverage
-    is incomplete.
 - `tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh` still calls the
   Program(JSON)->MIR bridge directly as a Stage2 PHI/LLVM verification proof;
   it is guarded against the reduced run-only `stage1-cli` artifact. Keep it in

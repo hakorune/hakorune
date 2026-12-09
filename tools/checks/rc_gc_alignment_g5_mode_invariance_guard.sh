@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CASES_FILE="$ROOT_DIR/tools/checks/rc_gc_alignment_g5_mode_invariance_cases.txt"
 DOC="$ROOT_DIR/docs/development/current/main/design/rc-gc-alignment-g5-gc-mode-semantics-invariance-ssot.md"
-GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/rc_gc_alignment_g5_mode_invariance_vm_llvm.sh"
+GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/rc_gc_alignment/rc_gc_alignment_g5_mode_invariance_vm_llvm.sh"
 
 cd "$ROOT_DIR"
 
@@ -22,8 +22,8 @@ for required in "$CASES_FILE" "$DOC" "$GATE"; do
   fi
 done
 
-if [[ ! -x "$GATE" ]]; then
-  echo "[rc-gc-g5-guard] ERROR: gate missing or not executable: $GATE"
+if [[ ! -f "$GATE" ]]; then
+  echo "[rc-gc-g5-guard] ERROR: gate missing: $GATE"
   exit 1
 fi
 
@@ -112,20 +112,8 @@ if ! rg -q 'NYASH_GC_MODE=' "$GATE"; then
   echo "[rc-gc-g5-guard] ERROR: gate missing GC mode env wiring"
   exit 1
 fi
-if ! rg -q 'run_backend_case vm rc\+cycle' "$GATE"; then
-  echo "[rc-gc-g5-guard] ERROR: gate missing VM rc+cycle path"
-  exit 1
-fi
-if ! rg -q 'run_backend_case vm off' "$GATE"; then
-  echo "[rc-gc-g5-guard] ERROR: gate missing VM off path"
-  exit 1
-fi
-if ! rg -q 'run_backend_case llvm rc\+cycle' "$GATE"; then
-  echo "[rc-gc-g5-guard] ERROR: gate missing LLVM rc+cycle path"
-  exit 1
-fi
-if ! rg -q 'run_backend_case llvm off' "$GATE"; then
-  echo "[rc-gc-g5-guard] ERROR: gate missing LLVM off path"
+if ! rg -q -- '--emit-exe' "$GATE" || ! rg -q 'for mode in rc\+cycle off' "$GATE"; then
+  echo "[rc-gc-g5-guard] ERROR: gate must run closed EXEs under both GC modes" >&2
   exit 1
 fi
 

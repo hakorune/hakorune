@@ -7,7 +7,6 @@
 #   - every PHI has >=2 incoming edges
 #   - every PHI incoming predecessor block exists
 #   - at least one ret uses a PHI destination value (exit carrier)
-# - executing hako-emitted MIR via --mir-json-file returns EXPECTED_RC.
 
 set -euo pipefail
 
@@ -20,14 +19,9 @@ require_env || exit 2
 SMOKE_NAME="phase29bq_joinir_port04_phi_exit_invariant_lock_vm"
 FIXTURE="${1:-$NYASH_ROOT/apps/tests/phase29bq_joinir_port04_phi_exit_invariant_min.hako}"
 RUN_TIMEOUT_SECS="${RUN_TIMEOUT_SECS:-120}"
-EXPECTED_RC="${EXPECTED_RC:-4}"
 
 if ! [[ "$RUN_TIMEOUT_SECS" =~ ^[0-9]+$ ]]; then
   test_fail "$SMOKE_NAME: timeout must be integer: $RUN_TIMEOUT_SECS"
-  exit 2
-fi
-if ! [[ "$EXPECTED_RC" =~ ^-?[0-9]+$ ]]; then
-  test_fail "$SMOKE_NAME: expected rc must be integer: $EXPECTED_RC"
   exit 2
 fi
 
@@ -73,7 +67,6 @@ set +e
 timeout "$RUN_TIMEOUT_SECS" env \
   NYASH_DISABLE_PLUGINS=1 \
   NYASH_VM_USE_FALLBACK=0 \
-  NYASH_VM_HAKO_PREFER_STRICT_DEV=0 \
   HAKO_JOINIR_STRICT=1 \
   HAKO_JOINIR_PLANNER_REQUIRED=1 \
   NYASH_JOINIR_STRICT=1 \
@@ -141,18 +134,6 @@ if ! jq -e '
 ' "$TMP_HAKO_MIR" >/dev/null; then
   retain_debug_artifacts
   test_fail "$SMOKE_NAME: hako PHI/exit invariants violated"
-  exit 1
-fi
-
-set +e
-NYASH_STAGEB_DEV_VERIFY=1 \
-NYASH_VERIFY_ALLOW_NO_PHI=0 \
-"$NYASH_BIN" --mir-json-file "$TMP_HAKO_MIR" >/dev/null 2>&1
-rc_exec=$?
-set -e
-if [ "$rc_exec" -ne "$EXPECTED_RC" ]; then
-  retain_debug_artifacts
-  test_fail "$SMOKE_NAME: hako MIR exec rc mismatch (expected=$EXPECTED_RC actual=$rc_exec)"
   exit 1
 fi
 

@@ -571,14 +571,14 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
     ) -> Result<ValueId, String> {
         self.lower_body_with_result_v1(
-            builder, input, crate::mir::builder::stmts::block_driver::legacy_block_value_v1,
+            builder, input, None, crate::mir::builder::stmts::block_driver::legacy_block_value_v1,
         )
     }
 
     fn lower_body_for_effects_v1(
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
     ) -> Result<(), String> {
-        self.lower_body_with_result_v1(builder, input, |_, _| Ok(()))
+        self.lower_body_with_result_v1(builder, input, None, |_, _| Ok(()))
     }
 
     fn lower_statement(

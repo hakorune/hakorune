@@ -13,6 +13,7 @@ mod tests {
     fn outbox_lowers_as_explicit_contract_binding() {
         let code = r#"
         outbox payload
+        payload
         "#;
         let result = compile_result(code);
         assert!(
@@ -24,7 +25,7 @@ mod tests {
         let function = result.module.get_function("main").expect("main");
         let entry = function.entry_block();
         let Some(MirInstruction::Return { value: Some(local) }) = entry.terminator.as_ref() else {
-            panic!("outbox must return the materialized local");
+            panic!("the final read must return the materialized outbox local");
         };
         assert_eq!(
             function.metadata.value_types.get(local),

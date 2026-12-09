@@ -8,7 +8,7 @@ source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
 RUST_TESTS=(
   runtime_data_map_get_keeps_mixed_runtime_i64_contract
-  runtime_data_map_any_key_keeps_shared_facade_contract
+  runtime_data_map_any_key_keeps_shared_route_contract
   slot_probe_raw_aliases_keep_hh_contract
   slot_probe_raw_aliases_keep_hi_contract
   raw_aliases_keep_fail_safe_contract

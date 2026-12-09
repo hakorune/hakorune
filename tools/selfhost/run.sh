@@ -34,14 +34,10 @@ source "$RUN_HELPERS"
 usage() {
   cat <<'USAGE' >&2
 Usage:
-  run.sh --gate [--max-cases <n>] [--filter <substring>] [--jobs <n>] [--timeout-secs <n>] [--planner-required 0|1]
   run.sh --steady-state [--with-runtime-parity] [--no-collect-blocker] [--quiet] [--cleanup-old-logs]
-  run.sh --runtime [--runtime-route <mainline|compat>] [--runtime-mode <exe|stage-a-compat>] [--input <file>] [--timeout-ms <n>] [--timeout-secs <n>]  # runtime-mode remains a compatibility alias; canonical route names are mainline|compat
-  run.sh --direct --source-file <file> [--timeout-secs <n>] [--route-id <id>]
+  run.sh --runtime [--runtime-route mainline] [--runtime-mode exe] [--input <file>] [--timeout-ms <n>] [--timeout-secs <n>]
 
 Examples:
-  tools/selfhost/run.sh --gate --max-cases 5
-  tools/selfhost/run.sh --gate --max-cases 20 --jobs 4
   tools/selfhost/run.sh --steady-state
   tools/selfhost/run.sh --steady-state --with-runtime-parity
   tools/selfhost/run.sh --steady-state --no-collect-blocker
@@ -49,8 +45,6 @@ Examples:
   tools/selfhost/run.sh --steady-state --cleanup-old-logs
   tools/selfhost/run.sh --runtime --input apps/examples/string_p0.hako
   tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/examples/string_p0.hako
-  tools/selfhost/run.sh --runtime --runtime-mode stage-a-compat --input apps/examples/string_p0.hako
-  tools/selfhost/run.sh --direct --source-file apps/tests/phase29bq_selfhost_cleanup_only_min.hako
 USAGE
 }
 

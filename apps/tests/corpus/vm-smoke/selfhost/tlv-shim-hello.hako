@@ -1,0 +1,7 @@
+
+static box Main {
+  main() {
+    env.console.log("hello")
+    return 0
+  }
+}

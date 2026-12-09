@@ -111,25 +111,6 @@ mir_json="$tmp_dir/mimap056a.mir.json"
 exe_out="$tmp_dir/mimap056a.exe"
 build_log="$tmp_dir/build.log"
 run_log="$tmp_dir/run.log"
-vm_log="$tmp_dir/vm.log"
-
-if ! NYASH_FEATURES=rune NYASH_DISABLE_PLUGINS=1 timeout 30 \
-  "$ROOT_DIR/target/debug/hakorune" --backend vm "$APP" >"$vm_log" 2>&1; then
-  echo "[$TAG] ERROR: VM run failed" >&2
-  sed -n '1,160p' "$vm_log" >&2
-  exit 1
-fi
-
-rg -F -q 'hako-alloc-reclaim-remote-free-drain-contract-proof' "$vm_log"
-rg -F -q 'ready=1,0,0,1,1' "$vm_log"
-rg -F -q 'pending=0,1,1,3,900,1' "$vm_log"
-rg -F -q 'over_budget=0,1,1,5,0' "$vm_log"
-rg -F -q 'bad_pending=0,2' "$vm_log"
-rg -F -q 'inconsistent=0,3,777' "$vm_log"
-rg -F -q 'bad_budget=0,4' "$vm_log"
-rg -F -q 'inactive=0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'counts=6,1,2,2,1,55,4' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 

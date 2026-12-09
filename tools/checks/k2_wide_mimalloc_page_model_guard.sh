@@ -21,8 +21,6 @@ INDEX="docs/tools/check-scripts-index.md"
 ALLOCATOR_GROUP="tools/checks/k2_wide_allocator_gate.sh"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_page_model_guard.sh"
 DIRECT_EXACT_ENV="tools/allocator/mimalloc_direct_exact_env.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_page_model.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_page_model.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_page_model.mir.json"
 EXE_DIR="$ROOT_DIR/target/checks/$TAG/tmp"
 EXE_OUT="$EXE_DIR/app.exe"
@@ -115,17 +113,6 @@ if rg -n 'mimalloc-page-model|HakoAllocPageModel|page_box|local_free' lang/c-abi
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-proof_output_assert_fixed_lines "$TAG" "$OUT" \
-  'mimalloc-page-model-proof' \
-  'blocks=2,1,0,-1,1' \
-  'state=3,3,5,0,0' \
-  'counts=4,1,3,3,56' \
-  'shape=14' \
-  'summary=ok'
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -229,6 +216,6 @@ proof_output_assert_fixed_lines "$TAG" "$RUN_LOG" \
   'shape=14' \
   'summary=ok'
 
-cat "$OUT"
+cat "$RUN_LOG"
 
 echo "[$TAG] ok"

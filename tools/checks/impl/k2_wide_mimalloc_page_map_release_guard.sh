@@ -21,8 +21,6 @@ USIZE_PAGE_COUNT_CARD="docs/development/current/main/phases/phase-294x/294x-65-H
 PLAN="docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_page_map_release_guard.sh"
-OUT="${TMPDIR:-/tmp}/hakorune_mimalloc_page_map_release.out"
-ERR="${TMPDIR:-/tmp}/hakorune_mimalloc_page_map_release.err"
 MIR="${TMPDIR:-/tmp}/hakorune_mimalloc_page_map_release.mir.json"
 
 echo "[$TAG] checking M172 mimalloc page-map-backed release seam"
@@ -121,20 +119,6 @@ if rg -n 'mimalloc-page-map-release|HakoAllocPageMapReleaseSeam|page_map_release
   exit 1
 fi
 rm -f /tmp/"$TAG".inc
-
-NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP" >"$OUT" 2>"$ERR"
-
-grep -q '^mimalloc-page-map-release-proof$' "$OUT"
-grep -q '^pages=1,1$' "$OUT"
-grep -q '^blocks=1,0,0$' "$OUT"
-grep -q '^register=1,1,1,1,1$' "$OUT"
-grep -q '^release=1,0,0,0,0,1,1$' "$OUT"
-grep -q '^page0=0,2,1,2$' "$OUT"
-grep -q '^page1=0,1,1,1$' "$OUT"
-grep -q '^seam=2,2,3,3,2,1,1,4$' "$OUT"
-grep -q '^map=5,2,5,7,2,3,0$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
 
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
@@ -244,7 +228,5 @@ require_method_route("HakoAllocPageMapReleaseSeam.releasePtr/1", "HakoAllocPageM
 PY
 
 rm -f /tmp/"$TAG".emit.out /tmp/"$TAG".emit.err
-
-cat "$OUT"
 
 echo "[$TAG] ok"

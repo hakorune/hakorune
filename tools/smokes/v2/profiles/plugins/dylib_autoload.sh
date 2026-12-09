@@ -84,7 +84,7 @@ static box Main {
 EOF
 
     local output rc
-    output=$(NYASH_USING_DYLIB_AUTOLOAD=1 run_nyash_vm test_fixture.hako 2>&1)
+    output=$(NYASH_USING_DYLIB_AUTOLOAD=1 run_smoke_exe test_fixture.hako 2>&1)
     if echo "$output" | grep -q "error reading dylib:"; then
         test_skip "fixture_dylib_autoload" "dylib not readable (ENOENT)"; rc=0
         cleanup_autoload_test; return $rc
@@ -133,7 +133,7 @@ static box Main {
 EOF
 
     local output rc
-    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_nyash_vm test_counter.hako 2>&1)
+    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_smoke_exe test_counter.hako 2>&1)
     if echo "$output" | grep -q "error reading dylib:"; then
         test_skip "counter_dylib_autoload" "dylib not readable (ENOENT)"; rc=0
     elif echo "$output" | grep -q "Counter value: 3"; then
@@ -181,7 +181,7 @@ static box Main {
 EOF
 
     local output rc
-    output=$(NYASH_USING_DYLIB_AUTOLOAD=1 run_nyash_vm test_math.hako 2>&1)
+    output=$(NYASH_USING_DYLIB_AUTOLOAD=1 run_smoke_exe test_math.hako 2>&1)
     if echo "$output" | grep -q "error reading dylib:"; then
         test_skip "math_dylib_autoload" "dylib not readable (ENOENT)"; rc=0
         cleanup_autoload_test; return $rc
@@ -239,7 +239,7 @@ static box Main {
 EOF
 
     local output
-    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_nyash_vm test_multiple.hako 2>&1)
+    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_smoke_exe test_multiple.hako 2>&1)
     if echo "$output" | grep -q "error reading dylib:"; then
         test_skip "multiple_dylib_autoload" "dylib not readable (ENOENT)"; cleanup_autoload_test; return 0
     fi
@@ -283,7 +283,7 @@ static box Main {
 EOF
 
     local output
-    output=$(run_nyash_vm test_no_autoload.hako 2>&1 || true)
+    output=$(run_smoke_exe test_no_autoload.hako 2>&1 || true)
     if echo "$output" | grep -qi "CounterBox\|not found\|error\|VM fallback error"; then
         test_pass "dylib_without_autoload"
     else
@@ -338,7 +338,7 @@ static box Main {
 EOF
 
     local output rc
-    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_nyash_vm test_mixed.hako 2>&1)
+    output=$(NYASH_DEBUG_PLUGIN=1 NYASH_USING_DYLIB_AUTOLOAD=1 run_smoke_exe test_mixed.hako 2>&1)
     if echo "$output" | grep -q "error reading dylib:"; then
         test_skip "mixed_using_with_dylib" "dylib not readable (ENOENT)"; cleanup_autoload_test; return 0
     fi

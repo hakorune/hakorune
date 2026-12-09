@@ -2,7 +2,7 @@
 # phase29bq_collect_planner_required_blocker_vm.sh
 #
 # Purpose:
-# - Run a fixture under planner-required mode and save the earliest freeze/reject line
+# - Dump and verify the source MIR and save the earliest freeze/reject line
 #   to a summary next to the raw log.
 #
 # Output:
@@ -36,11 +36,9 @@ SUMMARY="$TMP_DIR/${RUN_ID}.summary"
 rm -f "$LOG" "$SUMMARY"
 
 export NYASH_DISABLE_PLUGINS=1
-export HAKO_JOINIR_STRICT=1
-export HAKO_JOINIR_PLANNER_REQUIRED=1
 
 set +e
-"$NYASH_BIN" --backend vm "$FIXTURE" >"$LOG" 2>&1
+"$NYASH_BIN" --backend mir --verify --dump-mir "$FIXTURE" >"$LOG" 2>&1
 RC=$?
 set -e
 

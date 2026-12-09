@@ -10,7 +10,9 @@ use crate::mir::builder::module_lifecycle::RootCallableCapturePortV1;
 use crate::mir::builder::raw_expression_dispatch::{
     reject_sync_box_lowering_v1, PreparedRawNonMainStaticBoxLifecycleV1,
 };
-use crate::mir::builder::stmts::block_driver::drive_legacy_block_v1;
+use crate::mir::builder::stmts::block_driver::{
+    drive_legacy_block_with_result_v1, legacy_block_value_v1,
+};
 use crate::mir::{MirBuilder, ValueId};
 
 #[derive(Debug)]
@@ -106,13 +108,14 @@ impl PreparedNormalScriptRuntimeWorkV1 {
         self,
         builder: &mut MirBuilder,
         port: &mut Port,
+        result_index: Option<usize>,
     ) -> Result<ValueId, String>
     where
         Port: RootCallableCapturePortV1,
     {
         let mut block_port =
             NormalScriptRuntimeBlockPortV1::new(self.statements, self.admissions, port);
-        drive_legacy_block_v1(builder, &mut block_port)
+        drive_legacy_block_with_result_v1(builder, &mut block_port, result_index, legacy_block_value_v1)
     }
     #[cfg(test)]
     pub(super) fn admission_at(&self, index: usize) -> &NormalScriptRuntimeStatementAdmissionV1 {

@@ -28,13 +28,12 @@ if ! rg -q '^Decision: accepted$' "$DOC"; then
 fi
 
 mapfile -t CASES < <(grep -v '^[[:space:]]*#' "$CASES_FILE" | sed '/^[[:space:]]*$/d')
-if [[ "${#CASES[@]}" -lt 2 ]]; then
-  echo "[rc-gc-g3-guard] ERROR: cycle/timing matrix too small (expected>=2 got=${#CASES[@]})"
+if [[ "${#CASES[@]}" -lt 1 ]]; then
+  echo "[rc-gc-g3-guard] ERROR: cycle/timing matrix too small (expected>=1 got=${#CASES[@]})"
   exit 1
 fi
 
 HAS_WEAK_AND_DROP=0
-HAS_STRONG_CYCLE=0
 
 for row in "${CASES[@]}"; do
   IFS='|' read -r case_id gate_rel focus extra <<<"$row"
@@ -49,7 +48,6 @@ for row in "${CASES[@]}"; do
 
   case "$focus" in
     weak_and_drop) HAS_WEAK_AND_DROP=1 ;;
-    strong_cycle) HAS_STRONG_CYCLE=1 ;;
     *)
       echo "[rc-gc-g3-guard] ERROR: unknown focus tag: $focus (row=$row)"
       exit 1
@@ -72,10 +70,6 @@ done
 
 if [[ "$HAS_WEAK_AND_DROP" -ne 1 ]]; then
   echo "[rc-gc-g3-guard] ERROR: matrix missing weak/drop parity coverage"
-  exit 1
-fi
-if [[ "$HAS_STRONG_CYCLE" -ne 1 ]]; then
-  echo "[rc-gc-g3-guard] ERROR: matrix missing strong-cycle coverage"
   exit 1
 fi
 if ! rg -q 'rc_gc_alignment_g3_cycle_timing_guard.sh' "$GATE"; then

@@ -9,7 +9,7 @@ test_multi_carriers_fib6() {
   # Fibonacci with 6 steps starting a=0,b=1 => b ends at 13
   local code='static box Main { main() { local i, a, b, t; i=0; a=0; b=1; loop(i<6) { t=a+b; a=b; b=t; i=i+1 }; print(b); return 0 } }'
   local out
-  out=$(run_nyash_vm -c "$code")
+  out=$(run_smoke_exe -c "$code")
   [ "$out" = "13" ]
 }
 

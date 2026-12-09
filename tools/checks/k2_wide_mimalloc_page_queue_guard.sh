@@ -22,8 +22,6 @@ INDEX="docs/tools/check-scripts-index.md"
 ALLOCATOR_GROUP="tools/checks/k2_wide_allocator_gate.sh"
 SELF_SCRIPT="tools/checks/k2_wide_mimalloc_page_queue_guard.sh"
 ARTIFACT_DIR="$ROOT_DIR/target/checks/$TAG"
-OUT="$ARTIFACT_DIR/hakorune_mimalloc_page_queue.out"
-ERR="$ARTIFACT_DIR/hakorune_mimalloc_page_queue.err"
 MIR="$ARTIFACT_DIR/hakorune_mimalloc_page_queue.mir.json"
 LEGACY_INIT_LOG="$ARTIFACT_DIR/legacy_init.log"
 ACQUIRE_LOG="$ARTIFACT_DIR/acquire.log"
@@ -35,8 +33,6 @@ EMIT_ERR_LOG="$ARTIFACT_DIR/emit.err"
 
 mkdir -p "$ARTIFACT_DIR"
 rm -f \
-  "$OUT" \
-  "$ERR" \
   "$MIR" \
   "$LEGACY_INIT_LOG" \
   "$ACQUIRE_LOG" \
@@ -134,20 +130,6 @@ if rg -n 'mimalloc-page-queue|HakoAllocPageQueue|page_queue_box|direct_page_inde
 fi
 rm -f "$INC_LOG"
 
-if ! guard_timeout_run "$TAG" "${MIMAP_VM_TIMEOUT:-25s}" "$OUT" "$ERR" env NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" cargo run -q --bin hakorune -- --backend vm "$ROOT_DIR/$APP"; then
-  cat "$OUT" >&2 || true
-  cat "$ERR" >&2 || true
-  guard_fail "$TAG" "VM page queue proof failed or timed out"
-fi
-
-grep -q '^mimalloc-page-queue-proof$' "$OUT"
-grep -q '^entries=0,1,2$' "$OUT"
-grep -q '^ids=10,11,-1,12$' "$OUT"
-grep -q '^direct=1,2,12$' "$OUT"
-grep -q '^counts=3,4,2,2,1$' "$OUT"
-grep -q '^shape=10$' "$OUT"
-grep -q '^summary=ok$' "$OUT"
-
 NYASH_FEATURES="${NYASH_FEATURES:-rune}" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
   cargo run -q --bin hakorune -- --emit-mir-json "$MIR" "$ROOT_DIR/$APP" >"$EMIT_OUT_LOG" 2>"$EMIT_ERR_LOG"
@@ -189,7 +171,5 @@ for name in ("has_direct_page",):
 PY
 
 rm -f "$EMIT_OUT_LOG" "$EMIT_ERR_LOG"
-
-cat "$OUT"
 
 echo "[$TAG] ok"

@@ -75,20 +75,7 @@ bash "$C_RUNNER_GUARD" --level L2
 tmp_dir="$(mktemp -d /tmp/hakorune_mimalloc_comparison_vslice_closeout.XXXXXX)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
-vm_log="$tmp_dir/vm.log"
 mir_json="$tmp_dir/vslice-closeout.mir.json"
-
-pure_first_guard_run_vm "$TAG" "$ROOT_DIR" "$APP" "$vm_log"
-rg -F -q 'hako-alloc-mimalloc-comparison-vertical-slice-closeout-proof' "$vm_log"
-rg -F -q 'schema=vertical-slice-v1' "$vm_log"
-rg -F -q 'hako_slices=1,1,1' "$vm_log"
-rg -F -q 'hako_requested=48,216,4194321,4194585' "$vm_log"
-rg -F -q 'hako_evidence=4194433,7,4,6,6,0' "$vm_log"
-rg -F -q 'hako_details=4,16,2' "$vm_log"
-rg -F -q 'c_mimalloc=1,1,1,1,64,64,33254,4096,4096,0,1' "$vm_log"
-rg -F -q 'schema_bridge=1,1,0,4194585,33254' "$vm_log"
-rg -F -q 'closed=0,0,0,0,0,0,0,0' "$vm_log"
-rg -F -q 'summary=ok' "$vm_log"
 
 pure_first_guard_emit_mir "$ROOT_DIR" "$APP" "$mir_json"
 python3 tools/checks/pure_first_route_preflight.py "$mir_json"
@@ -120,7 +107,5 @@ if unsupported:
 
 print("[mimalloc-comparison-vslice-closeout-mir-json] ok")
 PY
-
-cat "$vm_log"
 
 echo "[$TAG] ok"
