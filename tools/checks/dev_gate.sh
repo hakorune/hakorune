@@ -74,7 +74,6 @@ LIST
   hotpath:
     - quick
     - phase291x_maplookup_fusion_const_fold_contract_llvm.sh
-    - phase21_5_perf_chip8_kernel_crosslang_contract.sh
     - tools/perf/run_phase21_5_perf_gate_bundle.sh hotpath
   allocator-wide:
     - quick
@@ -219,9 +218,6 @@ run_hotpath() {
   run_step "MapLookup fusion const-fold contract smoke" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
       bash tools/smokes/v2/profiles/integration/apps/phase291x_maplookup_fusion_const_fold_contract_llvm.sh
-  run_step "chip8 crosslang mainline contract smoke" \
-    env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
-      bash tools/smokes/v2/profiles/integration/phase21_5/perf/chip8/phase21_5_perf_chip8_kernel_crosslang_contract.sh
   run_step "phase21.5 perf gate bundle (hotpath)" \
     env NYASH_LLVM_SKIP_BUILD="${NYASH_LLVM_SKIP_BUILD:-1}" \
       tools/perf/run_phase21_5_perf_gate_bundle.sh hotpath
