@@ -38,6 +38,7 @@ run_runtime() (
   fi
 
   local input_file work
+  local runtime_dir="${NYASH_EMIT_EXE_NYRT:-$NYASH_ROOT/target/release}"
   input_file="$(resolve_path "$runtime_input")"
   if [ ! -f "$input_file" ]; then
     echo "[selfhost/run] runtime input not found: $input_file" >&2
@@ -66,7 +67,8 @@ run_runtime() (
 
   emit_runtime_route_tag pipeline-entry "$(basename "$input_file")"
   emit_runtime_route_tag mainline "$(basename "$input_file")"
-  "${emit_limit[@]}" "$NYASH_BIN" --backend mir --verify --emit-exe "$work/program" "$input_file" || return $?
+  "${emit_limit[@]}" "$NYASH_BIN" --backend mir --verify --emit-exe "$work/program" \
+    --emit-exe-nyrt "$runtime_dir" "$input_file" || return $?
   "${limit[@]}" "$work/program"
 )
 

@@ -77,7 +77,6 @@ cards are added, so decisions should follow owner/gate/capsule evidence.
 | `tools/using_e2e_smoke.sh` | protected/current-smoke | using E2E smoke | keep | keep while using gate is current |
 | `tools/using_resolve_smoke.sh` | protected/current-smoke | using resolve smoke | keep | keep while using gate is current |
 | `tools/using_strict_path_fail_smoke.sh` | protected/current-smoke | using strict failure smoke | keep | keep while using gate is current |
-| `tools/using_unresolved_smoke.sh` | protected/current-smoke | using unresolved smoke | keep | keep while using gate is current |
 | `tools/validate_mir_json.py` | protected/build | MIR JSON schema validator | keep | keep with JSON schema docs |
 | `tools/vm_plugin_smoke.sh` | protected/current-smoke | called by `tools/checks/dev_gate.sh` and plugin guard checks | keep | keep as plugin pilot gate wrapper |
 

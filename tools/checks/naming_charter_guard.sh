@@ -27,7 +27,6 @@ MIR_BUILDER_VARIABLE_READ_RS="$ROOT_DIR/src/mir/builder/variable_read.rs"
 WINDOWS_DIR="$ROOT_DIR/tools/windows"
 HAKO_CHECK_SH="$ROOT_DIR/tools/hako-check/hako-check.sh"
 BUILD_LLVM_PS="$ROOT_DIR/tools/build_llvm.ps1"
-USING_UNRESOLVED_SMOKE="$ROOT_DIR/tools/using_unresolved_smoke.sh"
 USING_RESOLVE_SMOKE="$ROOT_DIR/tools/using_resolve_smoke.sh"
 USING_STRICT_PATH_FAIL_SMOKE="$ROOT_DIR/tools/using_strict_path_fail_smoke.sh"
 DEV_SELFHOST_LOOP="$ROOT_DIR/tools/dev_selfhost_loop.sh"
@@ -279,7 +278,6 @@ REQUIRED_FILES=(
   "$MIR_BUILDER_BUILD_RS"
   "$HAKO_CHECK_SH"
   "$BUILD_LLVM_PS"
-  "$USING_UNRESOLVED_SMOKE"
   "$USING_RESOLVE_SMOKE"
   "$USING_STRICT_PATH_FAIL_SMOKE"
   "$DEV_SELFHOST_LOOP"
@@ -700,7 +698,7 @@ require_fixed 'target\release\hakorune.exe' "$BUILD_LLVM_PS"
 if rg -n -F -e '& .\target\release\nyash' "$BUILD_LLVM_PS"; then
   guard_fail "$TAG" "root PowerShell build scripts must invoke Resolve-HakoruneCli instead of legacy nyash directly"
 fi
-for smoke_script in "$USING_UNRESOLVED_SMOKE" "$USING_RESOLVE_SMOKE" "$USING_STRICT_PATH_FAIL_SMOKE" "$DEV_SELFHOST_LOOP"; do
+for smoke_script in "$USING_RESOLVE_SMOKE" "$USING_STRICT_PATH_FAIL_SMOKE" "$DEV_SELFHOST_LOOP"; do
   require_fixed 'HAKORUNE_BIN="$ROOT_DIR/target/release/hakorune"' "$smoke_script"
   require_fixed 'LEGACY_NYASH_BIN="$ROOT_DIR/target/release/nyash"' "$smoke_script"
   if rg -n '^\s*BIN="\$ROOT_DIR/target/release/nyash"' "$smoke_script"; then
