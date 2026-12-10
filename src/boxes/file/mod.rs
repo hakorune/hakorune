@@ -352,7 +352,6 @@ fn arraybox_to_bytes(array_box: &ArrayBox) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
     use crate::providers::ring1::file::ring0_fs_fileio::Ring0FsFileIo;
-    use crate::runtime::ring0::{default_ring0, GLOBAL_RING0};
     use std::fs;
     use std::io::Write;
 
@@ -371,7 +370,7 @@ mod tests {
 
         // Use GLOBAL_RING0 as the single source of truth; avoid double-init panics when
         // other tests already set up Ring0.
-        GLOBAL_RING0.get_or_init(|| Arc::new(default_ring0()));
+        crate::runtime::ring0::ensure_global_ring0_initialized();
 
         // Get the initialized Ring0 context
         let ring0_arc = get_global_ring0();

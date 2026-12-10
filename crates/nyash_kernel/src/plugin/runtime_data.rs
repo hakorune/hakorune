@@ -262,7 +262,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_cached_handle_hit_for_map_lane() {
-        crate::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let _guard = handle_registry_test_lock();
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-cached-key");
@@ -295,7 +295,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_live_source_hit_for_map_lane() {
-        crate::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-live-key");
             let value = new_string_handle("map-observe-live");
@@ -324,7 +324,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_cold_fallback_for_map_lane() {
-        crate::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let _guard = handle_registry_test_lock();
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-fallback-key");

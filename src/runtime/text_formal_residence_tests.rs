@@ -78,10 +78,8 @@ impl NyashBox for SpoofedStringBox {
     }
 }
 
-fn test_lock() -> std::sync::MutexGuard<'static, ()> {
-    host_handles::test_host_handle_policy_lock()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+fn test_lock() -> crate::test_support::ScopedTestConfig {
+    crate::test_support::ScopedTestConfig::apply(&[])
 }
 
 fn published_pair(handle: u64) -> TextFormalWirePairV1 {

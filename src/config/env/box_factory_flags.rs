@@ -206,13 +206,11 @@ pub fn plugin_exec_mode() -> PluginExecMode {
 mod tests {
     use super::*;
     use crate::box_factory::FactoryPolicy;
-    use std::sync::Mutex;
 
-    static BOX_FACTORY_POLICY_ENV_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn box_factory_policy_mode_defaults_to_none() {
-        let _lock = BOX_FACTORY_POLICY_ENV_LOCK.lock().unwrap();
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         let prev = box_factory_policy();
         reset_box_factory_policy();
 
@@ -225,7 +223,7 @@ mod tests {
 
     #[test]
     fn box_factory_policy_mode_parses_known_values() {
-        let _lock = BOX_FACTORY_POLICY_ENV_LOCK.lock().unwrap();
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         let prev = box_factory_policy();
 
         set_box_factory_policy("builtin_first");

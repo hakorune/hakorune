@@ -167,9 +167,7 @@ fn expression_failure_restores_recursion_depth_for_reuse() {
 
 #[test]
 fn raw_expression_depth_limit_rejects_without_poisoning_the_session() {
-    let _ = std::panic::catch_unwind(|| {
-        crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-    });
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("recursive_child_depth_limit/0".to_string());
     builder.recursion_depth = 200;
@@ -183,9 +181,7 @@ fn raw_expression_depth_limit_rejects_without_poisoning_the_session() {
 
 #[test]
 fn typeop_receiver_uses_nested_raw_depth_guard_without_publishing_on_failure() {
-    let _ = std::panic::catch_unwind(|| {
-        crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-    });
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("typeop_receiver_depth_limit/0".to_string());
 

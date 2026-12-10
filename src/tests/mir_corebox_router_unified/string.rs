@@ -2,8 +2,7 @@ use super::*;
 
 #[test]
 fn string_value_length_uses_unified_receiver_arg_shape() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -26,8 +25,7 @@ static box Main {
 
 #[test]
 fn string_value_substring_uses_unified_receiver_arg_shape() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -50,8 +48,7 @@ static box Main {
 
 #[test]
 fn string_value_substr_alias_uses_unified_receiver_arg_shape() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -74,8 +71,7 @@ static box Main {
 
 #[test]
 fn string_value_concat_uses_unified_receiver_arg_shape() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -98,8 +94,7 @@ static box Main {
 
 #[test]
 fn string_value_trim_uses_unified_receiver_arg_shape() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -122,8 +117,7 @@ static box Main {
 
 #[test]
 fn string_value_case_conversion_uses_unified_receiver_arg_shape_and_string_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -165,8 +159,7 @@ static box Main {
 
 #[test]
 fn string_value_contains_uses_unified_receiver_arg_shape_and_bool_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -195,8 +188,7 @@ static box Main {
 
 #[test]
 fn string_value_starts_with_uses_unified_receiver_arg_shape_and_bool_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -225,8 +217,7 @@ static box Main {
 
 #[test]
 fn string_value_last_index_of_uses_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -255,8 +246,7 @@ static box Main {
 
 #[test]
 fn string_value_last_index_of_two_arg_uses_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -285,8 +275,7 @@ static box Main {
 
 #[test]
 fn string_value_replace_uses_unified_receiver_arg_shape_and_string_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -315,8 +304,7 @@ static box Main {
 
 #[test]
 fn string_value_index_of_and_find_use_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {

@@ -36,45 +36,9 @@ pub(super) fn configure_stage1_env(cmd: &mut Command, config: Stage1ChildEnvConf
 mod tests {
     use super::{configure_stage1_env, Stage1ChildEnvConfig};
     use crate::runner::stage1_bridge::modules::Stage1ModuleEnvLists;
-    use crate::runner::stage1_bridge::test_support;
+    use crate::test_support::ScopedTestConfig;
     use std::collections::BTreeMap;
     use std::process::Command;
-
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
-    }
-
-    impl EnvGuard {
-        fn set(vars: &[(&'static str, &'static str)]) -> Self {
-            let mut saved = Vec::with_capacity(vars.len());
-            for (key, value) in vars {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::set_var(key, value);
-            }
-            Self { saved }
-        }
-
-        fn clear(keys: &[&'static str]) -> Self {
-            let mut saved = Vec::with_capacity(keys.len());
-            for key in keys {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::remove_var(key);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (key, old_value) in self.saved.drain(..) {
-                if let Some(value) = old_value {
-                    std::env::set_var(key, value);
-                } else {
-                    std::env::remove_var(key);
-                }
-            }
-        }
-    }
 
     fn command_env_map(cmd: &Command) -> BTreeMap<String, String> {
         cmd.get_envs()
@@ -95,28 +59,22 @@ mod tests {
 
     #[test]
     fn configure_stage1_env_keeps_parent_backend_aliases_out_of_child_env() {
-        let _lock = test_support::env_lock().lock().unwrap();
-        let _clear = EnvGuard::clear(&[
-            "HAKO_STAGE1_MODE",
-            "NYASH_STAGE1_MODE",
-            "HAKO_EMIT_PROGRAM_JSON",
-            "STAGE1_EMIT_PROGRAM_JSON",
-            "HAKO_STAGE1_INPUT",
-            "NYASH_STAGE1_INPUT",
-            "STAGE1_SOURCE",
-            "STAGE1_INPUT",
-            "HAKO_STAGE1_PROGRAM_JSON",
-            "NYASH_STAGE1_PROGRAM_JSON",
-            "STAGE1_PROGRAM_JSON",
-            "HAKO_STAGE1_BACKEND",
-            "NYASH_STAGE1_BACKEND",
-            "NYASH_ENTRY",
-        ]);
-        let _set = EnvGuard::set(&[
-            ("STAGE1_EMIT_PROGRAM_JSON", "1"),
-            ("STAGE1_SOURCE", "fixtures/demo.hako"),
-            ("STAGE1_PROGRAM_JSON", "target/demo.program.json"),
-            ("STAGE1_BACKEND", "llvm"),
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_MODE", None),
+            ("NYASH_STAGE1_MODE", None),
+            ("HAKO_EMIT_PROGRAM_JSON", None),
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", None),
+            ("STAGE1_INPUT", None),
+            ("HAKO_STAGE1_PROGRAM_JSON", None),
+            ("NYASH_STAGE1_PROGRAM_JSON", None),
+            ("HAKO_STAGE1_BACKEND", None),
+            ("NYASH_STAGE1_BACKEND", None),
+            ("NYASH_ENTRY", None),
+            ("STAGE1_EMIT_PROGRAM_JSON", Some("1")),
+            ("STAGE1_SOURCE", Some("fixtures/demo.hako")),
+            ("STAGE1_PROGRAM_JSON", Some("target/demo.program.json")),
+            ("STAGE1_BACKEND", Some("llvm")),
         ]);
 
         let envs = configure_fixture(Stage1ChildEnvConfig {
@@ -153,31 +111,30 @@ mod tests {
 
     #[test]
     fn configure_stage1_env_sets_runtime_and_stageb_defaults() {
-        let _lock = test_support::env_lock().lock().unwrap();
-        let _clear = EnvGuard::clear(&[
-            "NYASH_NYRT_SILENT_RESULT",
-            "NYASH_DISABLE_PLUGINS",
-            "NYASH_FILEBOX_MODE",
-            "NYASH_BOX_FACTORY_POLICY",
-            "HAKO_MIR_BUILDER_METHODIZE",
-            "NYASH_MIR_UNIFIED_CALL",
-            "HAKO_STAGE1_APPLY_USINGS",
-            "HAKO_STAGEB_APPLY_USINGS",
-            "NYASH_ENABLE_USING",
-            "HAKO_ENABLE_USING",
-            "NYASH_FEATURES",
-            "NYASH_PARSER_STAGE3",
-            "HAKO_PARSER_STAGE3",
-            "HAKO_STAGE1_MODULES_LIST",
-            "HAKO_STAGE1_MODULE_ROOTS_LIST",
-            "HAKO_STAGEB_MODULES_LIST",
-            "HAKO_STAGEB_MODULE_ROOTS_LIST",
-            "STAGE1_CLI_ENTRY",
-            "HAKORUNE_STAGE1_ENTRY",
-            "NYASH_ENTRY",
-            "STAGE1_BACKEND",
-            "HAKO_STAGE1_BACKEND",
-            "NYASH_STAGE1_BACKEND",
+        let _clear = ScopedTestConfig::apply(&[
+            ("NYASH_NYRT_SILENT_RESULT", None),
+            ("NYASH_DISABLE_PLUGINS", None),
+            ("NYASH_FILEBOX_MODE", None),
+            ("NYASH_BOX_FACTORY_POLICY", None),
+            ("HAKO_MIR_BUILDER_METHODIZE", None),
+            ("NYASH_MIR_UNIFIED_CALL", None),
+            ("HAKO_STAGE1_APPLY_USINGS", None),
+            ("HAKO_STAGEB_APPLY_USINGS", None),
+            ("NYASH_ENABLE_USING", None),
+            ("HAKO_ENABLE_USING", None),
+            ("NYASH_FEATURES", None),
+            ("NYASH_PARSER_STAGE3", None),
+            ("HAKO_PARSER_STAGE3", None),
+            ("HAKO_STAGE1_MODULES_LIST", None),
+            ("HAKO_STAGE1_MODULE_ROOTS_LIST", None),
+            ("HAKO_STAGEB_MODULES_LIST", None),
+            ("HAKO_STAGEB_MODULE_ROOTS_LIST", None),
+            ("STAGE1_CLI_ENTRY", None),
+            ("HAKORUNE_STAGE1_ENTRY", None),
+            ("NYASH_ENTRY", None),
+            ("STAGE1_BACKEND", None),
+            ("HAKO_STAGE1_BACKEND", None),
+            ("NYASH_STAGE1_BACKEND", None),
         ]);
 
         let envs = configure_fixture(Stage1ChildEnvConfig {
@@ -246,29 +203,18 @@ mod tests {
 
     #[test]
     fn configure_stage1_env_preserves_parent_overrides_and_merges_stage3() {
-        let _lock = test_support::env_lock().lock().unwrap();
-        let _clear = EnvGuard::clear(&[
-            "NYASH_NYRT_SILENT_RESULT",
-            "HAKO_MIR_BUILDER_METHODIZE",
-            "NYASH_MIR_UNIFIED_CALL",
-            "HAKO_STAGE1_APPLY_USINGS",
-            "HAKO_STAGEB_APPLY_USINGS",
-            "NYASH_ENABLE_USING",
-            "HAKO_ENABLE_USING",
-            "NYASH_FEATURES",
-            "NYASH_ENTRY",
-            "STAGE1_CLI_ENTRY",
-            "HAKORUNE_STAGE1_ENTRY",
-        ]);
-        let _set = EnvGuard::set(&[
-            ("NYASH_NYRT_SILENT_RESULT", "0"),
-            ("HAKO_MIR_BUILDER_METHODIZE", "0"),
-            ("NYASH_MIR_UNIFIED_CALL", "0"),
-            ("HAKO_STAGEB_APPLY_USINGS", "1"),
-            ("NYASH_ENABLE_USING", "0"),
-            ("HAKO_ENABLE_USING", "0"),
-            ("NYASH_FEATURES", "macro"),
-            ("NYASH_ENTRY", "Custom.main/0"),
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_APPLY_USINGS", None),
+            ("STAGE1_CLI_ENTRY", None),
+            ("HAKORUNE_STAGE1_ENTRY", None),
+            ("NYASH_NYRT_SILENT_RESULT", Some("0")),
+            ("HAKO_MIR_BUILDER_METHODIZE", Some("0")),
+            ("NYASH_MIR_UNIFIED_CALL", Some("0")),
+            ("HAKO_STAGEB_APPLY_USINGS", Some("1")),
+            ("NYASH_ENABLE_USING", Some("0")),
+            ("HAKO_ENABLE_USING", Some("0")),
+            ("NYASH_FEATURES", Some("macro")),
+            ("NYASH_ENTRY", Some("Custom.main/0")),
         ]);
 
         let envs = configure_fixture(Stage1ChildEnvConfig {

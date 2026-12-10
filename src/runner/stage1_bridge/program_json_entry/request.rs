@@ -40,7 +40,7 @@ fn emit_program_json_out_path_ref(groups: &CliGroups) -> Option<&String> {
 mod tests {
     use super::{emit_program_json_v0_requested, ProgramJsonEmitRequest};
     use crate::cli::CliConfig;
-    use crate::runner::stage1_bridge::test_support::env_lock;
+    use crate::test_support::ScopedTestConfig;
 
     #[test]
     fn emit_program_json_v0_requested_reports_exact_flag_presence() {
@@ -54,11 +54,12 @@ mod tests {
 
     #[test]
     fn build_emit_request_captures_exact_out_path() {
-        let _guard = env_lock().lock().expect("env lock");
-        std::env::remove_var("HAKO_STAGE1_INPUT");
-        std::env::remove_var("NYASH_STAGE1_INPUT");
-        std::env::remove_var("STAGE1_SOURCE");
-        std::env::remove_var("STAGE1_INPUT");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", None),
+            ("STAGE1_SOURCE", None),
+            ("STAGE1_INPUT", None),
+        ]);
 
         let mut groups = CliConfig::default().as_groups();
         groups.input.file = Some("/tmp/source.hako".to_string());
@@ -72,12 +73,12 @@ mod tests {
 
     #[test]
     fn build_emit_request_prefers_stage1_env_aliases() {
-        let _guard = env_lock().lock().expect("env lock");
-        std::env::remove_var("HAKO_STAGE1_INPUT");
-        std::env::remove_var("NYASH_STAGE1_INPUT");
-        std::env::remove_var("STAGE1_SOURCE");
-        std::env::remove_var("STAGE1_INPUT");
-        std::env::set_var("NYASH_STAGE1_INPUT", "/tmp/from-env.hako");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", Some("/tmp/from-env.hako")),
+            ("STAGE1_SOURCE", None),
+            ("STAGE1_INPUT", None),
+        ]);
 
         let mut groups = CliConfig::default().as_groups();
         groups.input.file = Some("/tmp/from-cli.hako".to_string());
@@ -85,17 +86,17 @@ mod tests {
 
         let request = ProgramJsonEmitRequest::build(&groups).expect("emit request");
 
-        std::env::remove_var("NYASH_STAGE1_INPUT");
         assert_eq!(request.source_path, "/tmp/from-env.hako");
     }
 
     #[test]
     fn build_emit_request_falls_back_to_cli_input() {
-        let _guard = env_lock().lock().expect("env lock");
-        std::env::remove_var("HAKO_STAGE1_INPUT");
-        std::env::remove_var("NYASH_STAGE1_INPUT");
-        std::env::remove_var("STAGE1_SOURCE");
-        std::env::remove_var("STAGE1_INPUT");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", None),
+            ("STAGE1_SOURCE", None),
+            ("STAGE1_INPUT", None),
+        ]);
 
         let mut groups = CliConfig::default().as_groups();
         groups.input.file = Some("/tmp/from-cli.hako".to_string());
@@ -107,11 +108,12 @@ mod tests {
 
     #[test]
     fn build_emit_request_requires_input() {
-        let _guard = env_lock().lock().expect("env lock");
-        std::env::remove_var("HAKO_STAGE1_INPUT");
-        std::env::remove_var("NYASH_STAGE1_INPUT");
-        std::env::remove_var("STAGE1_SOURCE");
-        std::env::remove_var("STAGE1_INPUT");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", None),
+            ("STAGE1_SOURCE", None),
+            ("STAGE1_INPUT", None),
+        ]);
 
         let mut groups = CliConfig::default().as_groups();
         groups.emit.emit_program_json_v0 = Some("/tmp/out.json".to_string());

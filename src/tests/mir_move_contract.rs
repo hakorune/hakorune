@@ -2,15 +2,8 @@
 mod tests {
     use crate::parser::NyashParser;
 
-    fn ensure_ring0_initialized() {
-        use crate::runtime::ring0::{default_ring0, init_global_ring0};
-        let _ = std::panic::catch_unwind(|| {
-            init_global_ring0(default_ring0());
-        });
-    }
-
     fn with_strict_planner_required_env<F: FnOnce()>(enabled: bool, f: F) {
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let value = enabled.then_some("1");
         crate::test_support::with_env_vars(
             &[

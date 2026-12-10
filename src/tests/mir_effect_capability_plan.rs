@@ -1,49 +1,11 @@
 use crate::mir::MirCompiler;
 use crate::parser::NyashParser;
-use std::sync::{Mutex, MutexGuard, OnceLock};
-
-fn ensure_ring0_initialized() {
-    use crate::runtime::ring0::{default_ring0, init_global_ring0};
-    let _ = std::panic::catch_unwind(|| {
-        init_global_ring0(default_ring0());
-    });
-}
-
-fn env_guard() -> &'static Mutex<()> {
-    static GUARD: OnceLock<Mutex<()>> = OnceLock::new();
-    GUARD.get_or_init(|| Mutex::new(()))
-}
-
-struct FeatureOverrideGuard {
-    prev: Option<String>,
-    _lock: MutexGuard<'static, ()>,
-}
-
-impl FeatureOverrideGuard {
-    fn new(features: &str) -> Self {
-        let lock = match env_guard().lock() {
-            Ok(lock) => lock,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        let prev = crate::config::env::parser_features_env().ok();
-        std::env::set_var("NYASH_FEATURES", features);
-        Self { prev, _lock: lock }
-    }
-}
-
-impl Drop for FeatureOverrideGuard {
-    fn drop(&mut self) {
-        match &self.prev {
-            Some(value) => std::env::set_var("NYASH_FEATURES", value),
-            None => std::env::remove_var("NYASH_FEATURES"),
-        }
-    }
-}
+use crate::test_support::ScopedTestConfig;
 
 #[test]
 fn mir_preserves_rune_contracts_as_effect_plan_metadata() {
-    ensure_ring0_initialized();
-    let _guard = FeatureOverrideGuard::new("rune");
+    crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -82,8 +44,8 @@ static box Main {
 
 #[test]
 fn mir_expands_profile_allocator_fast_to_primitive_plan_facts() {
-    ensure_ring0_initialized();
-    let _guard = FeatureOverrideGuard::new("rune");
+    crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -145,7 +107,7 @@ static box Main {
 
 #[test]
 fn mir_transports_source_uses_random_as_metadata_only_capability_plan() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -181,7 +143,7 @@ static box Main {
 
 #[test]
 fn mir_transports_low_level_declared_uses_as_capability_plan_ids() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -225,7 +187,7 @@ static box Main {
 
 #[test]
 fn mir_transports_alloc_reclaim_declared_uses_as_capability_plan_id() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {

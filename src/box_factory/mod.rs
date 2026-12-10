@@ -72,9 +72,8 @@ pub mod builtin_impls;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
-    static BOX_FACTORY_POLICY_ENV_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_registry_creation() {
@@ -86,7 +85,7 @@ mod tests {
 
     #[test]
     fn test_default_policy_is_strict_plugin_first() {
-        let _lock = BOX_FACTORY_POLICY_ENV_LOCK.lock().unwrap();
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         let prev = crate::config::env::box_factory_policy();
         // Ensure NYASH_BOX_FACTORY_POLICY is not set
         crate::config::env::reset_box_factory_policy();
@@ -105,7 +104,7 @@ mod tests {
 
     #[test]
     fn test_env_policy_override() {
-        let _lock = BOX_FACTORY_POLICY_ENV_LOCK.lock().unwrap();
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         let prev = crate::config::env::box_factory_policy();
 
         // Test builtin_first override
@@ -187,7 +186,7 @@ mod tests {
 
     #[test]
     fn test_plugin_override_with_env() {
-        let _lock = BOX_FACTORY_POLICY_ENV_LOCK.lock().unwrap();
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         // This test verifies that NYASH_USE_PLUGIN_BUILTINS or
         // NYASH_PLUGIN_OVERRIDE_TYPES allows plugins to override reserved types
 

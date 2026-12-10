@@ -4,40 +4,6 @@ use crate::mir::{
     BasicBlock, BasicBlockId, ConstValue, FunctionSignature, MirFunction, MirInstruction,
     MirModule, MirType, TypeOpKind, ValueId,
 };
-use std::sync::{Mutex, OnceLock};
-
-fn env_guard() -> &'static Mutex<()> {
-    static GUARD: OnceLock<Mutex<()>> = OnceLock::new();
-    GUARD.get_or_init(|| Mutex::new(()))
-}
-
-struct EnvVarRestore {
-    entries: Vec<(&'static str, Option<String>)>,
-}
-
-impl EnvVarRestore {
-    fn set(vars: &[(&'static str, &'static str)]) -> Self {
-        let mut entries = Vec::with_capacity(vars.len());
-        for (key, value) in vars {
-            entries.push((*key, std::env::var(key).ok()));
-            std::env::set_var(key, value);
-        }
-        Self { entries }
-    }
-}
-
-impl Drop for EnvVarRestore {
-    fn drop(&mut self) {
-        for (key, old) in self.entries.drain(..) {
-            if let Some(value) = old {
-                std::env::set_var(key, value);
-            } else {
-                std::env::remove_var(key);
-            }
-        }
-    }
-}
-
 impl MirOptimizer {
     pub(crate) fn optimize_module(&mut self, module: &mut MirModule) -> OptimizationStats {
         self.optimize_module_with_required_roots(module, &Default::default())
@@ -155,9 +121,11 @@ fn test_dce_does_not_drop_typeop_used_by_console_log() {
 
 #[test]
 fn test_method_call_not_rewritten_even_if_legacy_env_is_set() {
-    let _guard = env_guard().lock().expect("env mutex poisoned");
     let _restore =
-        EnvVarRestore::set(&[("NYASH_MIR_PLUGIN_INVOKE", "1"), ("NYASH_PLUGIN_ONLY", "1")]);
+        crate::test_support::ScopedTestConfig::apply(&[
+            ("NYASH_MIR_PLUGIN_INVOKE", Some("1")),
+            ("NYASH_PLUGIN_ONLY", Some("1")),
+        ]);
 
     let signature = FunctionSignature {
         name: "main".to_string(),

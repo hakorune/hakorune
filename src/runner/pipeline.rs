@@ -451,6 +451,7 @@ mod tests {
 
     #[test]
     fn plugin_meta_requires_prefix_even_when_relaxed() {
+        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
         let dir = tempdir().expect("tempdir");
         let old = std::env::current_dir().expect("cwd");
         std::env::set_current_dir(dir.path()).expect("chdir");

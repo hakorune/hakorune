@@ -270,86 +270,14 @@ pub fn cabi_trace() -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        backend_codegen_request_defaults, backend_compat_replay_os_env,
-        backend_compile_recipe_os_env, capi_pure_os_env, llvm_link_gc_sections_os_env,
+        backend_codegen_request_defaults, llvm_link_gc_sections_os_env,
         llvm_link_whole_archive_os_env,
     };
-    use std::ffi::OsString;
-    use std::sync::{Mutex, OnceLock};
-
-    fn env_lock() -> std::sync::MutexGuard<'static, ()> {
-        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(()))
-            .lock()
-            .expect("env lock")
-    }
-
-    struct EnvRestore {
-        compile_recipe: Option<OsString>,
-        compat_replay: Option<OsString>,
-        acceptance_case: Option<OsString>,
-        transport_owner: Option<OsString>,
-        legacy_daily_allowed: Option<OsString>,
-        legacy_capi_pure: Option<OsString>,
-        link_whole_archive: Option<OsString>,
-        link_gc_sections: Option<OsString>,
-    }
-
-    impl EnvRestore {
-        fn capture() -> Self {
-            Self {
-                compile_recipe: backend_compile_recipe_os_env(),
-                compat_replay: backend_compat_replay_os_env(),
-                acceptance_case: std::env::var_os("HAKO_BACKEND_ACCEPTANCE_CASE"),
-                transport_owner: std::env::var_os("HAKO_BACKEND_TRANSPORT_OWNER"),
-                legacy_daily_allowed: std::env::var_os("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-                legacy_capi_pure: capi_pure_os_env(),
-                link_whole_archive: llvm_link_whole_archive_os_env(),
-                link_gc_sections: llvm_link_gc_sections_os_env(),
-            }
-        }
-    }
-
-    impl Drop for EnvRestore {
-        fn drop(&mut self) {
-            match self.compile_recipe.take() {
-                Some(v) => std::env::set_var("HAKO_BACKEND_COMPILE_RECIPE", v),
-                None => std::env::remove_var("HAKO_BACKEND_COMPILE_RECIPE"),
-            }
-            match self.compat_replay.take() {
-                Some(v) => std::env::set_var("HAKO_BACKEND_COMPAT_REPLAY", v),
-                None => std::env::remove_var("HAKO_BACKEND_COMPAT_REPLAY"),
-            }
-            match self.acceptance_case.take() {
-                Some(v) => std::env::set_var("HAKO_BACKEND_ACCEPTANCE_CASE", v),
-                None => std::env::remove_var("HAKO_BACKEND_ACCEPTANCE_CASE"),
-            }
-            match self.transport_owner.take() {
-                Some(v) => std::env::set_var("HAKO_BACKEND_TRANSPORT_OWNER", v),
-                None => std::env::remove_var("HAKO_BACKEND_TRANSPORT_OWNER"),
-            }
-            match self.legacy_daily_allowed.take() {
-                Some(v) => std::env::set_var("HAKO_BACKEND_LEGACY_DAILY_ALLOWED", v),
-                None => std::env::remove_var("HAKO_BACKEND_LEGACY_DAILY_ALLOWED"),
-            }
-            match self.legacy_capi_pure.take() {
-                Some(v) => std::env::set_var("HAKO_CAPI_PURE", v),
-                None => std::env::remove_var("HAKO_CAPI_PURE"),
-            }
-            match self.link_whole_archive.take() {
-                Some(v) => std::env::set_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE", v),
-                None => std::env::remove_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE"),
-            }
-            match self.link_gc_sections.take() {
-                Some(v) => std::env::set_var("NYASH_LLVM_LINK_GC_SECTIONS", v),
-                None => std::env::remove_var("NYASH_LLVM_LINK_GC_SECTIONS"),
-            }
-        }
-    }
+    use crate::test_support::ScopedTestConfig;
 
     #[test]
     fn backend_codegen_request_defaults_preserves_explicit_values() {
-        let _guard = env_lock();
+        let _env = ScopedTestConfig::apply(&[]);
         let (compile_recipe, compat_replay) = backend_codegen_request_defaults(
             Some("pure-first".to_string()),
             Some("harness".to_string()),
@@ -360,8 +288,10 @@ mod tests {
 
     #[test]
     fn backend_codegen_request_defaults_fills_missing_from_env() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture([
+            "HAKO_BACKEND_COMPILE_RECIPE",
+            "HAKO_BACKEND_COMPAT_REPLAY",
+        ]);
         std::env::set_var("HAKO_BACKEND_COMPILE_RECIPE", "pure-first");
         std::env::set_var("HAKO_BACKEND_COMPAT_REPLAY", "harness");
 
@@ -372,8 +302,11 @@ mod tests {
 
     #[test]
     fn backend_owner_bridge_fields_ignore_empty_values() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture([
+            "HAKO_BACKEND_ACCEPTANCE_CASE",
+            "HAKO_BACKEND_TRANSPORT_OWNER",
+            "HAKO_BACKEND_LEGACY_DAILY_ALLOWED",
+        ]);
 
         std::env::set_var(
             "HAKO_BACKEND_ACCEPTANCE_CASE",
@@ -401,8 +334,10 @@ mod tests {
 
     #[test]
     fn backend_recipe_requests_pure_first_ignores_legacy_alias() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture([
+            "HAKO_BACKEND_COMPILE_RECIPE",
+            "HAKO_CAPI_PURE",
+        ]);
         std::env::remove_var("HAKO_BACKEND_COMPILE_RECIPE");
         std::env::set_var("HAKO_CAPI_PURE", "1");
 
@@ -411,32 +346,28 @@ mod tests {
 
     #[test]
     fn aot_link_whole_archive_defaults_to_enabled() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture(["NYASH_LLVM_LINK_WHOLE_ARCHIVE"]);
         std::env::remove_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE");
         assert!(super::aot_link_whole_archive());
     }
 
     #[test]
     fn aot_link_whole_archive_accepts_disable_aliases() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture(["NYASH_LLVM_LINK_WHOLE_ARCHIVE"]);
         std::env::set_var("NYASH_LLVM_LINK_WHOLE_ARCHIVE", "0");
         assert!(!super::aot_link_whole_archive());
     }
 
     #[test]
     fn aot_link_gc_sections_defaults_to_disabled() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture(["NYASH_LLVM_LINK_GC_SECTIONS"]);
         std::env::remove_var("NYASH_LLVM_LINK_GC_SECTIONS");
         assert!(!super::aot_link_gc_sections());
     }
 
     #[test]
     fn aot_link_gc_sections_accepts_enable_aliases() {
-        let _guard = env_lock();
-        let _restore = EnvRestore::capture();
+        let _env = ScopedTestConfig::capture(["NYASH_LLVM_LINK_GC_SECTIONS"]);
         std::env::set_var("NYASH_LLVM_LINK_GC_SECTIONS", "1");
         assert!(super::aot_link_gc_sections());
     }

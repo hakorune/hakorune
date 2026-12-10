@@ -4,11 +4,6 @@ use crate::ast::ASTNode;
 use crate::mir::{MirCompiler, MirPrinter, MirVerifier};
 use crate::parser::NyashParser;
 
-fn ensure_stage3_env() {
-    std::env::set_var("NYASH_FEATURES", "stage3");
-    std::env::set_var("NYASH_PARSER_ALLOW_SEMICOLON", "1");
-}
-
 /// Verify the two corpus shapes for break values and an early loop exit.
 #[test]
 fn mir_loopssa_breakfinder_min_verifies() {
@@ -59,7 +54,10 @@ fn mir_loopssa_breakfinder_min_verifies() {
 #[test]
 #[ignore]
 fn mir_compiler_stageb_breakfinder_ssa_debug() {
-    ensure_stage3_env();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[
+        ("NYASH_FEATURES", Some("stage3")),
+        ("NYASH_PARSER_ALLOW_SEMICOLON", Some("1")),
+    ]);
     std::env::set_var("NYASH_BREAKFINDER_SSA_TRACE", "1");
 
     // compiler_stageb.hako 全文をそのまま読み込んで MIR 化する

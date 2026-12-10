@@ -2,26 +2,11 @@ use crate::ast::ASTNode;
 use crate::mir::{ArrayElementWriteKind, Callee, MirCompiler, MirInstruction, MirModule, MirType};
 use crate::parser::NyashParser;
 
-struct EnvGuard {
-    key: &'static str,
-    prev: Option<String>,
-}
-
-impl EnvGuard {
-    fn set(key: &'static str, value: &str) -> Self {
-        let prev = std::env::var(key).ok();
-        std::env::set_var(key, value);
-        Self { key, prev }
-    }
-}
-
-impl Drop for EnvGuard {
-    fn drop(&mut self) {
-        match &self.prev {
-            Some(value) => std::env::set_var(self.key, value),
-            None => std::env::remove_var(self.key),
-        }
-    }
+fn unified_stage3_config() -> crate::test_support::ScopedTestConfig {
+    crate::test_support::ScopedTestConfig::apply(&[
+        ("NYASH_FEATURES", Some("stage3")),
+        ("NYASH_MIR_UNIFIED_CALL", Some("1")),
+    ])
 }
 
 fn compile_src(src: &str) -> MirModule {

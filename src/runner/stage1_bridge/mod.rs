@@ -43,8 +43,6 @@ mod route_exec;
 mod stub_child;
 mod stub_delegate;
 mod stub_emit;
-#[cfg(test)]
-mod test_support;
 
 use super::NyashRunner;
 use crate::cli::CliGroups;

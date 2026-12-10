@@ -353,22 +353,10 @@ mod tests {
         assert!(required.contains(&CoreBoxId::Console));
     }
 
-    // Phase 95.5: Ring0 初期化ヘルパー（テスト用）
-    #[cfg(test)]
-    fn ensure_ring0_initialized() {
-        use crate::runtime::ring0::{default_ring0, GLOBAL_RING0};
-        use std::sync::Arc;
-
-        // 既に初期化済みなら何もしない
-        if GLOBAL_RING0.get().is_none() {
-            GLOBAL_RING0.set(Arc::new(default_ring0())).ok();
-        }
-    }
-
     #[test]
     fn test_console_service_println() {
         // Phase 95.5: Ring0 初期化（安全な初期化）
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
 
         let adapter = ConsoleBoxAdapter::new();
 
@@ -380,7 +368,7 @@ mod tests {
     #[test]
     fn test_console_service_print() {
         // Phase 95.5: Ring0 初期化（安全な初期化）
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
 
         let adapter = ConsoleBoxAdapter::new();
 
@@ -406,7 +394,7 @@ mod tests {
     #[test]
     fn test_console_service_ring0_integration() {
         // Phase 95.5: Ring0 初期化（安全な初期化）
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
 
         // ConsoleService 経由で出力（Ring0 使用）
         let adapter = ConsoleBoxAdapter::new();

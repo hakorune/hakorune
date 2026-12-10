@@ -164,10 +164,8 @@ mod tests {
     use crate::runtime::text_formal_residence::acquire_text_formal_residence_from_published_wires_v1;
     use std::num::NonZeroU64;
 
-    fn test_lock() -> std::sync::MutexGuard<'static, ()> {
-        host_handles::test_host_handle_policy_lock()
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    fn test_lock() -> crate::test_support::ScopedTestConfig {
+        crate::test_support::ScopedTestConfig::apply(&[])
     }
 
     fn normal_wire(handle: u64, token: NonZeroU64) -> DynamicV2CallOutV1 {

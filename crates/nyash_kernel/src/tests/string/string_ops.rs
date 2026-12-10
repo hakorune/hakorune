@@ -1,6 +1,6 @@
 use super::super::*;
 use crate::c_string::cstring;
-use crate::test_support::with_env_var;
+use nyash_rust::test_support::with_env_var;
 use nyash_rust::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,

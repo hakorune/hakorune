@@ -95,26 +95,7 @@ pub fn invoke_alloc_with_route(
 mod tests {
     use super::*;
 
-    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    fn with_env_vars<F: FnOnce()>(pairs: &[(&str, &str)], f: F) {
-        let _guard = ENV_LOCK.lock().expect("env lock");
-        let prev: Vec<(String, Option<String>)> = pairs
-            .iter()
-            .map(|(k, _)| ((*k).to_string(), std::env::var(k).ok()))
-            .collect();
-        for (k, v) in pairs {
-            std::env::set_var(k, v);
-        }
-        f();
-        for (k, prev_v) in prev {
-            if let Some(v) = prev_v {
-                std::env::set_var(&k, v);
-            } else {
-                std::env::remove_var(&k);
-            }
-        }
-    }
+    use crate::test_support::with_env_vars;
 
     unsafe extern "C" fn compat_shim(
         _type_id: u32,
@@ -131,7 +112,7 @@ mod tests {
     #[test]
     fn invoke_alloc_with_route_rejects_compat_shim_when_route_disallows_it() {
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let got = invoke_alloc_with_route(None, compat_shim, false, 42, 7, 1, &[]);
                 assert_eq!(got.0, -5);
@@ -142,7 +123,7 @@ mod tests {
     #[test]
     fn invoke_alloc_with_route_uses_compat_shim_when_explicitly_allowed() {
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "1"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("1")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let got = invoke_alloc_with_route(None, compat_shim, true, 42, 7, 1, &[]);
                 assert_eq!(got.0, 17);

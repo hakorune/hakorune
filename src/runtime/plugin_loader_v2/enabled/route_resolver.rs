@@ -452,26 +452,7 @@ mod tests {
     use crate::runtime::plugin_loader_v2::enabled::PluginLoaderV2;
     use std::collections::HashMap;
 
-    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    fn with_env_vars<F: FnOnce()>(pairs: &[(&str, &str)], f: F) {
-        let _guard = ENV_LOCK.lock().expect("env lock");
-        let prev: Vec<(String, Option<String>)> = pairs
-            .iter()
-            .map(|(k, _)| ((*k).to_string(), std::env::var(k).ok()))
-            .collect();
-        for (k, v) in pairs {
-            std::env::set_var(k, v);
-        }
-        f();
-        for (k, prev_v) in prev {
-            if let Some(v) = prev_v {
-                std::env::set_var(&k, v);
-            } else {
-                std::env::remove_var(&k);
-            }
-        }
-    }
+    use crate::test_support::with_env_vars;
 
     fn seed_loader_with_spec() -> PluginLoaderV2 {
         let mut loader = PluginLoaderV2::new();
@@ -563,7 +544,7 @@ run = { method_id = 7, returns_result = true }
         let _ = std::fs::remove_file(&spec_path);
 
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let got = resolve_type_info(&loader, "DemoBox").expect("compat fallback route");
                 assert_eq!(got.0, "demo");
@@ -571,7 +552,7 @@ run = { method_id = 7, returns_result = true }
             },
         );
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let got = resolve_type_info(&loader, "DemoBox");
                 assert!(matches!(got, Err(BidError::InvalidType)));
@@ -609,7 +590,7 @@ run = { method_id = 7, returns_result = true }
     fn resolve_method_id_for_lib_resolve_fn_respects_vm_fallback_policy() {
         let loader = seed_loader_with_resolve_fn_spec();
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let got = resolve_method_id_for_lib(&loader, "demo", "CompatBox", "dynamic")
                     .expect("compat resolve_fn route");
@@ -617,7 +598,7 @@ run = { method_id = 7, returns_result = true }
             },
         );
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let got = resolve_method_id_for_lib(&loader, "demo", "CompatBox", "dynamic");
                 assert!(matches!(got, Err(BidError::InvalidMethod)));
@@ -629,7 +610,7 @@ run = { method_id = 7, returns_result = true }
     fn resolve_birth_contract_resolve_fn_respects_vm_fallback_policy() {
         let loader = seed_loader_with_resolve_fn_spec();
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let got =
                     resolve_birth_and_fini_for_lib(&loader, "demo", "CompatBox").expect("birth");
@@ -638,7 +619,7 @@ run = { method_id = 7, returns_result = true }
             },
         );
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let got = resolve_birth_and_fini_for_lib(&loader, "demo", "CompatBox");
                 assert!(matches!(got, Err(BidError::InvalidMethod)));

@@ -2,8 +2,7 @@ use super::*;
 
 #[test]
 fn map_value_size_uses_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -39,8 +38,7 @@ static box Main {
 
 #[test]
 fn map_value_len_uses_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -76,8 +74,7 @@ static box Main {
 
 #[test]
 fn map_value_length_alias_uses_unified_receiver_arg_shape_and_integer_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -113,8 +110,7 @@ static box Main {
 
 #[test]
 fn map_value_has_uses_unified_receiver_arg_shape_and_bool_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -150,8 +146,7 @@ static box Main {
 
 #[test]
 fn map_value_get_existing_key_uses_unified_receiver_arg_shape_and_stored_value_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -181,8 +176,7 @@ static box Main {
 
 #[test]
 fn map_value_get_missing_key_stays_unknown_after_typed_write() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -206,8 +200,7 @@ static box Main {
 
 #[test]
 fn map_value_get_mixed_value_results_stay_unknown() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -232,8 +225,7 @@ static box Main {
 
 #[test]
 fn map_value_set_uses_unified_receiver_arg_shape_and_receipt_string_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -269,8 +261,7 @@ static box Main {
 
 #[test]
 fn map_value_clear_uses_unified_receiver_arg_shape_and_receipt_string_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {
@@ -300,8 +291,7 @@ static box Main {
 
 #[test]
 fn map_value_delete_remove_use_unified_receiver_arg_shape_and_receipt_string_return() {
-    let _features = EnvGuard::set("NYASH_FEATURES", "stage3");
-    let _unified = EnvGuard::set("NYASH_MIR_UNIFIED_CALL", "1");
+    let _env = unified_stage3_config();
     let src = r#"
 static box Main {
   main() {

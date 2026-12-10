@@ -146,43 +146,7 @@ mod tests {
         BackendConfig, BuildConfig, CliGroups, DebugConfig, EmitConfig, InputConfig,
         ParserPipeConfig,
     };
-    use crate::runner::stage1_bridge::test_support;
-
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
-    }
-
-    impl EnvGuard {
-        fn set(vars: &[(&'static str, &'static str)]) -> Self {
-            let mut saved = Vec::with_capacity(vars.len());
-            for (key, value) in vars {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::set_var(key, value);
-            }
-            Self { saved }
-        }
-
-        fn clear(keys: &[&'static str]) -> Self {
-            let mut saved = Vec::with_capacity(keys.len());
-            for key in keys {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::remove_var(key);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (key, old_value) in self.saved.drain(..) {
-                if let Some(value) = old_value {
-                    std::env::set_var(key, value);
-                } else {
-                    std::env::remove_var(key);
-                }
-            }
-        }
-    }
+    use crate::test_support::ScopedTestConfig;
 
     fn groups_fixture(file: Option<&str>) -> CliGroups {
         CliGroups {
@@ -251,10 +215,9 @@ mod tests {
 
     #[test]
     fn build_stage1_args_marks_emit_mir_mode_from_program_json_input() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::set(&[
-            ("STAGE1_EMIT_MIR_JSON", "1"),
-            ("STAGE1_PROGRAM_JSON", "fixture.program.json"),
+        let _env = ScopedTestConfig::apply(&[
+            ("STAGE1_EMIT_MIR_JSON", Some("1")),
+            ("STAGE1_PROGRAM_JSON", Some("fixture.program.json")),
         ]);
         let groups = groups_fixture(None);
 
@@ -275,12 +238,11 @@ mod tests {
 
     #[test]
     fn build_stage1_args_marks_run_mode_by_default() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::clear(&[
-            "STAGE1_EMIT_PROGRAM_JSON",
-            "STAGE1_EMIT_MIR_JSON",
-            "NYASH_STAGE1_MODE",
-            "HAKO_STAGE1_MODE",
+        let _env = ScopedTestConfig::apply(&[
+            ("STAGE1_EMIT_PROGRAM_JSON", None),
+            ("STAGE1_EMIT_MIR_JSON", None),
+            ("NYASH_STAGE1_MODE", None),
+            ("HAKO_STAGE1_MODE", None),
         ]);
         let groups = groups_fixture(Some("fixture.hako"));
 
@@ -293,8 +255,7 @@ mod tests {
 
     #[test]
     fn backend_cli_hint_is_none_for_non_run_modes() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::set(&[("STAGE1_EMIT_MIR_JSON", "1")]);
+        let _env = ScopedTestConfig::apply(&[("STAGE1_EMIT_MIR_JSON", Some("1"))]);
         let groups = groups_fixture(Some("fixture.hako"));
 
         let args = build_stage1_args(&groups);

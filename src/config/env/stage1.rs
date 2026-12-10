@@ -392,61 +392,28 @@ pub fn binary_only_run_direct_enabled() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
-
-    struct EnvRestore {
-        key: &'static str,
-        old: Option<String>,
-    }
-
-    impl EnvRestore {
-        fn clear(key: &'static str) -> Self {
-            let old = std::env::var(key).ok();
-            std::env::remove_var(key);
-            Self { key, old }
-        }
-
-        fn set(key: &'static str, value: &'static str) -> Self {
-            let old = std::env::var(key).ok();
-            std::env::set_var(key, value);
-            Self { key, old }
-        }
-    }
-
-    impl Drop for EnvRestore {
-        fn drop(&mut self) {
-            if let Some(value) = &self.old {
-                std::env::set_var(self.key, value);
-            } else {
-                std::env::remove_var(self.key);
-            }
-        }
-    }
-
     #[test]
     fn nyrt_silent_result_helper_tracks_presence_and_truthiness() {
-        let _lock = ENV_LOCK.lock().unwrap();
-        let _clear = EnvRestore::clear("NYASH_NYRT_SILENT_RESULT");
+        let _env = crate::test_support::ScopedTestConfig::apply(&[("NYASH_NYRT_SILENT_RESULT", None)]);
 
         assert!(!nyrt_silent_result_present());
         assert!(!nyrt_silent_result_enabled());
 
-        let _set = EnvRestore::set("NYASH_NYRT_SILENT_RESULT", "1");
+        std::env::set_var("NYASH_NYRT_SILENT_RESULT", "1");
         assert!(nyrt_silent_result_present());
         assert!(nyrt_silent_result_enabled());
     }
 
     #[test]
     fn nyrt_gc_metrics_helpers_track_shared_cluster_values() {
-        let _lock = ENV_LOCK.lock().unwrap();
-        let _clear_json = EnvRestore::clear("NYASH_GC_METRICS_JSON");
-        let _clear_text = EnvRestore::clear("NYASH_GC_METRICS");
-        let _clear_sp = EnvRestore::clear("NYASH_GC_COLLECT_SP");
-        let _clear_alloc = EnvRestore::clear("NYASH_GC_COLLECT_ALLOC");
-        let _clear_auto = EnvRestore::clear("NYASH_LLVM_AUTO_SAFEPOINT");
-        let _clear_threshold = EnvRestore::clear("NYASH_GC_ALLOC_THRESHOLD");
+        let _env = crate::test_support::ScopedTestConfig::apply(&[
+            ("NYASH_GC_METRICS_JSON", None),
+            ("NYASH_GC_METRICS", None),
+            ("NYASH_GC_COLLECT_SP", None),
+            ("NYASH_GC_COLLECT_ALLOC", None),
+            ("NYASH_LLVM_AUTO_SAFEPOINT", None),
+            ("NYASH_GC_ALLOC_THRESHOLD", None),
+        ]);
 
         assert!(!nyrt_gc_metrics_json_enabled());
         assert!(!nyrt_gc_metrics_text_enabled());
@@ -455,12 +422,12 @@ mod tests {
         assert!(!nyrt_llvm_auto_safepoint_enabled());
         assert_eq!(nyrt_gc_alloc_threshold_bytes(), None);
 
-        let _set_json = EnvRestore::set("NYASH_GC_METRICS_JSON", "1");
-        let _set_text = EnvRestore::set("NYASH_GC_METRICS", "1");
-        let _set_sp = EnvRestore::set("NYASH_GC_COLLECT_SP", "11");
-        let _set_alloc = EnvRestore::set("NYASH_GC_COLLECT_ALLOC", "22");
-        let _set_auto = EnvRestore::set("NYASH_LLVM_AUTO_SAFEPOINT", "1");
-        let _set_threshold = EnvRestore::set("NYASH_GC_ALLOC_THRESHOLD", "33");
+        std::env::set_var("NYASH_GC_METRICS_JSON", "1");
+        std::env::set_var("NYASH_GC_METRICS", "1");
+        std::env::set_var("NYASH_GC_COLLECT_SP", "11");
+        std::env::set_var("NYASH_GC_COLLECT_ALLOC", "22");
+        std::env::set_var("NYASH_LLVM_AUTO_SAFEPOINT", "1");
+        std::env::set_var("NYASH_GC_ALLOC_THRESHOLD", "33");
 
         assert!(nyrt_gc_metrics_json_enabled());
         assert!(nyrt_gc_metrics_text_enabled());
@@ -472,13 +439,14 @@ mod tests {
 
     #[test]
     fn nyrt_startup_mode_helpers_parse_auto_and_off_contracts() {
-        let _lock = ENV_LOCK.lock().unwrap();
-        let _clear_plugin = EnvRestore::clear("HAKO_NYRT_PLUGIN_HOST");
-        let _clear_hooks = EnvRestore::clear("NYASH_NYRT_RUNTIME_HOOKS");
-        let _clear_build = EnvRestore::clear("NYASH_NYRT_RUNTIME_BUILD");
-        let _clear_path_prep = EnvRestore::clear("NYASH_NYRT_ENTRY_PATH_PREP");
-        let _clear_ring0 = EnvRestore::clear("NYASH_NYRT_RING0_INIT");
-        let _clear_minimal = EnvRestore::clear("NYASH_NYRT_MINIMAL_STARTUP");
+        let _env = crate::test_support::ScopedTestConfig::apply(&[
+            ("HAKO_NYRT_PLUGIN_HOST", None),
+            ("NYASH_NYRT_RUNTIME_HOOKS", None),
+            ("NYASH_NYRT_RUNTIME_BUILD", None),
+            ("NYASH_NYRT_ENTRY_PATH_PREP", None),
+            ("NYASH_NYRT_RING0_INIT", None),
+            ("NYASH_NYRT_MINIMAL_STARTUP", None),
+        ]);
 
         assert!(matches!(
             nyrt_plugin_host_mode().expect("default plugin host mode"),
@@ -502,12 +470,12 @@ mod tests {
         ));
         assert!(!nyrt_minimal_startup_enabled());
 
-        let _set_plugin = EnvRestore::set("HAKO_NYRT_PLUGIN_HOST", "off");
-        let _set_hooks = EnvRestore::set("NYASH_NYRT_RUNTIME_HOOKS", "off");
-        let _set_build = EnvRestore::set("NYASH_NYRT_RUNTIME_BUILD", "off");
-        let _set_path_prep = EnvRestore::set("NYASH_NYRT_ENTRY_PATH_PREP", "off");
-        let _set_ring0 = EnvRestore::set("NYASH_NYRT_RING0_INIT", "off");
-        let _set_minimal = EnvRestore::set("NYASH_NYRT_MINIMAL_STARTUP", "1");
+        std::env::set_var("HAKO_NYRT_PLUGIN_HOST", "off");
+        std::env::set_var("NYASH_NYRT_RUNTIME_HOOKS", "off");
+        std::env::set_var("NYASH_NYRT_RUNTIME_BUILD", "off");
+        std::env::set_var("NYASH_NYRT_ENTRY_PATH_PREP", "off");
+        std::env::set_var("NYASH_NYRT_RING0_INIT", "off");
+        std::env::set_var("NYASH_NYRT_MINIMAL_STARTUP", "1");
 
         assert!(matches!(
             nyrt_plugin_host_mode().expect("off plugin host mode"),

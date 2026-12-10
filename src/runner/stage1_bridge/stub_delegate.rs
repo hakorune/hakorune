@@ -27,7 +27,6 @@ pub(super) fn run_status(mut prepared: PreparedStage1StubChild) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::super::stub_child::PreparedStage1StubChild;
-    use super::super::test_support;
     use super::run_status;
     use std::process::Command;
 
@@ -45,7 +44,7 @@ mod tests {
 
     #[test]
     fn run_status_maps_spawn_failure_to_97() {
-        test_support::ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let prepared = PreparedStage1StubChild {
             command: Command::new("/definitely-missing-stage1-stub-binary"),
             trace_summary: "missing-binary".to_string(),

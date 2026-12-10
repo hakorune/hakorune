@@ -3,32 +3,6 @@ use crate::box_trait::{IntegerBox, StringBox};
 use crate::runtime::host_handles::HandlePayload;
 use std::sync::Arc;
 
-fn test_lock() -> std::sync::MutexGuard<'static, ()> {
-    super::super::test_host_handle_policy_lock()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-struct LifoPolicyGuard(Option<String>);
-
-impl LifoPolicyGuard {
-    fn install() -> Self {
-        let previous = std::env::var("NYASH_HOST_HANDLE_ALLOC_POLICY").ok();
-        std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", "lifo");
-        Self(previous)
-    }
-}
-
-impl Drop for LifoPolicyGuard {
-    fn drop(&mut self) {
-        if let Some(previous) = self.0.take() {
-            std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", previous);
-        } else {
-            std::env::remove_var("NYASH_HOST_HANDLE_ALLOC_POLICY");
-        }
-    }
-}
-
 fn pair(registry: &Registry, slot: u64) -> TextFormalWirePairV1 {
     let (slot, generation) = registry
         .capture_text_formal_pair(slot)
@@ -56,7 +30,7 @@ fn assert_acquire_reject(
 
 #[test]
 fn valid_set_pins_then_finishes_without_retiring_payload() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("entry".to_owned());
     let token = registry
@@ -73,7 +47,7 @@ fn valid_set_pins_then_finishes_without_retiring_payload() {
 
 #[test]
 fn lease_only_accepts_exact_stringbox_without_root_projection() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc(Arc::new(StringBox::new("lease-only")));
     let token = registry
@@ -100,8 +74,7 @@ fn lease_only_accepts_exact_stringbox_without_root_projection() {
 
 #[test]
 fn stringbox_residence_blocks_slot_reuse_until_finish() {
-    let _guard = test_lock();
-    let _policy = LifoPolicyGuard::install();
+    let _env = crate::test_support::ScopedTestConfig::set("NYASH_HOST_HANDLE_ALLOC_POLICY", "lifo");
     let registry = Registry::new();
     let slot = registry.alloc(Arc::new(StringBox::new("pinned")));
     let residence = registry
@@ -124,7 +97,7 @@ fn stringbox_residence_blocks_slot_reuse_until_finish() {
 
 #[test]
 fn same_pair_multiplicity_and_nested_entries_are_exact() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("alias".to_owned());
     let text = pair(&registry, slot);
@@ -149,7 +122,7 @@ fn same_pair_multiplicity_and_nested_entries_are_exact() {
 
 #[test]
 fn invalid_second_formal_leaves_first_unpinned() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let first_slot = registry.alloc_text("first".to_owned());
     let first = pair(&registry, first_slot);
@@ -168,7 +141,7 @@ fn invalid_second_formal_leaves_first_unpinned() {
 
 #[test]
 fn out_of_range_and_in_range_vacant_slots_remain_distinct() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     assert_acquire_reject(
         registry.acquire_text_formal_call_lease_set(&[TextFormalWirePairV1 {
@@ -189,7 +162,7 @@ fn out_of_range_and_in_range_vacant_slots_remain_distinct() {
 
 #[test]
 fn stale_generation_acquire_is_mutation_free() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("generation".to_owned());
     let stale = pair(&registry, slot);
@@ -204,7 +177,7 @@ fn stale_generation_acquire_is_mutation_free() {
 
 #[test]
 fn non_text_formal_rejects_without_mutation() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc(Arc::new(IntegerBox::new(7)));
     let generation = registry.table.read().lease_generations[slot as usize];
@@ -218,8 +191,7 @@ fn non_text_formal_rejects_without_mutation() {
 
 #[test]
 fn raw_drop_defers_retirement_until_final_finish() {
-    let _guard = test_lock();
-    let _policy = LifoPolicyGuard::install();
+    let _env = crate::test_support::ScopedTestConfig::set("NYASH_HOST_HANDLE_ALLOC_POLICY", "lifo");
     let registry = Registry::new();
     let slot = registry.alloc_text("pending".to_owned());
     let token = registry
@@ -253,8 +225,7 @@ fn raw_drop_defers_retirement_until_final_finish() {
 
 #[test]
 fn repeated_retirement_request_is_idempotent() {
-    let _guard = test_lock();
-    let _policy = LifoPolicyGuard::install();
+    let _env = crate::test_support::ScopedTestConfig::set("NYASH_HOST_HANDLE_ALLOC_POLICY", "lifo");
     let registry = Registry::new();
     let (slot, identity) = registry.alloc_text_with_lease_identity("pending".to_owned());
     let token = registry
@@ -281,7 +252,7 @@ fn repeated_retirement_request_is_idempotent() {
 
 #[test]
 fn pending_slot_rejects_new_entry_without_extra_pin() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("retiring".to_owned());
     let text = pair(&registry, slot);
@@ -302,7 +273,7 @@ fn pending_slot_rejects_new_entry_without_extra_pin() {
 
 #[test]
 fn generation_mismatch_retirement_and_duplicate_finish_do_not_mutate() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let (slot, identity) = registry.alloc_text_with_lease_identity("stable".to_owned());
     let token = registry
@@ -329,7 +300,7 @@ fn generation_mismatch_retirement_and_duplicate_finish_do_not_mutate() {
 
 #[test]
 fn empty_set_is_rejected_without_token() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     assert_acquire_reject(
         registry.acquire_text_formal_call_lease_set(&[]),
@@ -340,7 +311,7 @@ fn empty_set_is_rejected_without_token() {
 
 #[test]
 fn pin_overflow_rejects_the_complete_set_without_mutation() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("overflow".to_owned());
     let text = pair(&registry, slot);
@@ -359,7 +330,7 @@ fn pin_overflow_rejects_the_complete_set_without_mutation() {
 
 #[test]
 fn token_exhaustion_rejects_before_any_pin() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_text("token".to_owned());
     let text = pair(&registry, slot);
@@ -374,7 +345,7 @@ fn token_exhaustion_rejects_before_any_pin() {
 
 #[test]
 fn finish_generation_drift_rejects_without_partial_unpin() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let first_slot = registry.alloc_text("first".to_owned());
     let second_slot = registry.alloc_text("second".to_owned());
@@ -397,7 +368,7 @@ fn finish_generation_drift_rejects_without_partial_unpin() {
 
 #[test]
 fn finish_underflow_rejects_without_partial_unpin() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let first_slot = registry.alloc_text("first".to_owned());
     let second_slot = registry.alloc_text("second".to_owned());
@@ -424,7 +395,7 @@ fn finish_underflow_rejects_without_partial_unpin() {
 
 #[test]
 fn finish_state_mismatch_rejects_without_partial_unpin() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let first_slot = registry.alloc_text("first".to_owned());
     let second_slot = registry.alloc_text("second".to_owned());
@@ -447,7 +418,7 @@ fn finish_state_mismatch_rejects_without_partial_unpin() {
 
 #[test]
 fn fresh_allocation_reactivates_only_a_vacant_slot() {
-    let _guard = test_lock();
+    let _env = crate::test_support::ScopedTestConfig::apply(&[]);
     let registry = Registry::new();
     let slot = registry.alloc_payload(HandlePayload::StableText("old".to_owned()));
     registry.drop_handle(slot);

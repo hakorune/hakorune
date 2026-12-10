@@ -48,26 +48,7 @@ pub(super) fn resolve_method_id_with_compat_policy(
 mod tests {
     use super::*;
 
-    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    fn with_env_vars<F: FnOnce()>(pairs: &[(&str, &str)], f: F) {
-        let _guard = ENV_LOCK.lock().expect("env lock");
-        let prev: Vec<(String, Option<String>)> = pairs
-            .iter()
-            .map(|(k, _)| ((*k).to_string(), std::env::var(k).ok()))
-            .collect();
-        for (k, v) in pairs {
-            std::env::set_var(k, v);
-        }
-        f();
-        for (k, prev_v) in prev {
-            if let Some(v) = prev_v {
-                std::env::set_var(&k, v);
-            } else {
-                std::env::remove_var(&k);
-            }
-        }
-    }
+    use crate::test_support::with_env_vars;
 
     #[test]
     fn compat_method_table_maps_known_entries() {
@@ -104,7 +85,7 @@ mod tests {
     #[test]
     fn compat_method_policy_respects_vm_fallback_flag() {
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let got =
                     resolve_method_id_with_compat_policy("StringBox", "concat").expect("compat");
@@ -112,7 +93,7 @@ mod tests {
             },
         );
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let got = resolve_method_id_with_compat_policy("StringBox", "concat");
                 assert!(matches!(got, Err(BidError::InvalidMethod)));

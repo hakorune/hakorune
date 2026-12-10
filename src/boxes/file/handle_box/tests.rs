@@ -19,15 +19,10 @@ fn cleanup_test_file(path: &str) {
 /// Helper: Initialize FileBox provider for tests
 fn init_test_provider() {
     use crate::providers::ring1::file::ring0_fs_fileio::Ring0FsFileIo;
-    use crate::runtime::ring0::{default_ring0, init_global_ring0};
-    use std::panic;
+    use crate::runtime::ring0::default_ring0;
     use std::sync::Arc;
 
-    // Try to initialize Ring0 (ignore if already initialized)
-    let _ = panic::catch_unwind(|| {
-        let ring0 = default_ring0();
-        init_global_ring0(ring0);
-    });
+    crate::runtime::ring0::ensure_global_ring0_initialized();
 
     // Set provider if not already set (ignore errors from re-initialization)
     let ring0_arc = Arc::new(default_ring0());

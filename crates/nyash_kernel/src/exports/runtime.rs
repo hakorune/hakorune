@@ -103,46 +103,14 @@ pub extern "C" fn ny_check_safepoint() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
-
-    struct EnvRestore {
-        key: &'static str,
-        old: Option<String>,
-    }
-
-    impl EnvRestore {
-        fn unset(key: &'static str) -> Self {
-            let old = std::env::var(key).ok();
-            std::env::remove_var(key);
-            Self { key, old }
-        }
-
-        fn set(key: &'static str, value: &'static str) -> Self {
-            let old = std::env::var(key).ok();
-            std::env::set_var(key, value);
-            Self { key, old }
-        }
-    }
-
-    impl Drop for EnvRestore {
-        fn drop(&mut self) {
-            if let Some(value) = &self.old {
-                std::env::set_var(self.key, value);
-            } else {
-                std::env::remove_var(self.key);
-            }
-        }
-    }
+    use nyash_rust::test_support::ScopedTestConfig;
 
     #[test]
     fn direct_exact_runtime_mode_accepts_matching_env() {
-        let _guard = ENV_LOCK
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let _typed = EnvRestore::set("HAKO_TYPED_OBJECT_STORE", "direct_slot_exact");
-        let _array = EnvRestore::set("HAKO_ARRAY_SLOT_STORE", "direct_array_i64_exact");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_TYPED_OBJECT_STORE", Some("direct_slot_exact")),
+            ("HAKO_ARRAY_SLOT_STORE", Some("direct_array_i64_exact")),
+        ]);
 
         assert_eq!(
             require_backend_modes(
@@ -155,11 +123,10 @@ mod tests {
     #[test]
     #[should_panic(expected = "[freeze:contract][direct-exact/runtime-mode]")]
     fn direct_exact_runtime_mode_rejects_missing_typed_env() {
-        let _guard = ENV_LOCK
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let _typed = EnvRestore::unset("HAKO_TYPED_OBJECT_STORE");
-        let _array = EnvRestore::set("HAKO_ARRAY_SLOT_STORE", "direct_array_i64_exact");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_TYPED_OBJECT_STORE", None),
+            ("HAKO_ARRAY_SLOT_STORE", Some("direct_array_i64_exact")),
+        ]);
 
         let _ = require_backend_modes(REQUIRE_TYPED_OBJECT_DIRECT_SLOT_EXACT);
     }
@@ -167,11 +134,10 @@ mod tests {
     #[test]
     #[should_panic(expected = "[freeze:contract][direct-exact/runtime-mode]")]
     fn direct_exact_runtime_mode_rejects_missing_array_env() {
-        let _guard = ENV_LOCK
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let _typed = EnvRestore::set("HAKO_TYPED_OBJECT_STORE", "direct_slot_exact");
-        let _array = EnvRestore::unset("HAKO_ARRAY_SLOT_STORE");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_TYPED_OBJECT_STORE", Some("direct_slot_exact")),
+            ("HAKO_ARRAY_SLOT_STORE", None),
+        ]);
 
         let _ = require_backend_modes(REQUIRE_ARRAY_DIRECT_I64_EXACT);
     }

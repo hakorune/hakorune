@@ -96,10 +96,3 @@ fn is_method_call(
     ) && actual_dst == Some(dst)
         && actual_args == args
 }
-
-fn ensure_ring0_initialized() {
-    use crate::runtime::ring0::{default_ring0, init_global_ring0};
-    let _ = std::panic::catch_unwind(|| {
-        init_global_ring0(default_ring0());
-    });
-}

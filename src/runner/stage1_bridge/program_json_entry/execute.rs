@@ -25,15 +25,16 @@ mod tests {
     use super::ProgramJsonEmitResponse;
     use crate::cli::CliConfig;
     use crate::runner::stage1_bridge::program_json_entry::request::ProgramJsonEmitRequest;
-    use crate::runner::stage1_bridge::test_support::env_lock;
+    use crate::test_support::ScopedTestConfig;
 
     #[test]
     fn execute_preserves_exact_out_path_in_response() {
-        let _guard = env_lock().lock().expect("env lock");
-        std::env::remove_var("HAKO_STAGE1_INPUT");
-        std::env::remove_var("NYASH_STAGE1_INPUT");
-        std::env::remove_var("STAGE1_SOURCE");
-        std::env::remove_var("STAGE1_INPUT");
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_INPUT", None),
+            ("NYASH_STAGE1_INPUT", None),
+            ("STAGE1_SOURCE", None),
+            ("STAGE1_INPUT", None),
+        ]);
 
         let unique = format!(
             "hakorune-stage1-bridge-entry-request-{}-{}",

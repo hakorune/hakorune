@@ -21,17 +21,12 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use std::sync::{Mutex, OnceLock};
+    use crate::test_support::ScopedTestConfig;
 
     fn temp_path(name: &str) -> PathBuf {
         let mut path = std::env::temp_dir();
         path.push(format!("{}_{}", name, std::process::id()));
         path
-    }
-
-    fn env_guard() -> &'static Mutex<()> {
-        static GUARD: OnceLock<Mutex<()>> = OnceLock::new();
-        GUARD.get_or_init(|| Mutex::new(()))
     }
 
     fn dummy_module() -> MirModule {
@@ -40,10 +35,9 @@ mod tests {
 
     #[test]
     fn writes_file_when_dump_path_is_set() {
-        let _lock = env_guard().lock().unwrap();
         let path = temp_path("mir_dump_path");
         let _ = fs::remove_file(&path);
-        std::env::set_var("RUST_MIR_DUMP_PATH", path.to_string_lossy().to_string());
+        let _env = ScopedTestConfig::set("RUST_MIR_DUMP_PATH", &path.to_string_lossy());
 
         maybe_dump_mir(&dummy_module());
 
@@ -58,13 +52,11 @@ mod tests {
         );
 
         let _ = fs::remove_file(&path);
-        std::env::remove_var("RUST_MIR_DUMP_PATH");
     }
 
     #[test]
     fn does_not_write_when_dump_path_is_unset() {
-        let _lock = env_guard().lock().unwrap();
-        std::env::remove_var("RUST_MIR_DUMP_PATH");
+        let _env = ScopedTestConfig::apply(&[("RUST_MIR_DUMP_PATH", None)]);
         let path = temp_path("mir_dump_path_unset");
         let _ = fs::remove_file(&path);
 

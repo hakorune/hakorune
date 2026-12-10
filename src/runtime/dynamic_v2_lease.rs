@@ -271,9 +271,7 @@ mod tests {
     use super::*;
 
     fn with_lifo_policy<F: FnOnce()>(f: F) {
-        let _guard = host_handles::test_host_handle_policy_lock()
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let _guard = crate::test_support::ScopedTestConfig::apply(&[]);
         let previous = std::env::var("NYASH_HOST_HANDLE_ALLOC_POLICY").ok();
         std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", "lifo");
         f();

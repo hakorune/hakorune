@@ -62,8 +62,8 @@ fn invoke_by_name_accepts_stage1_mir_builder_source_route_for_stage1_cli_env() {
 fn invoke_by_name_export_accepts_stage1_mir_builder_source_route_for_stage1_cli_env() {
     with_env_vars(
         &[
-            ("HAKO_MIR_BUILDER_INTERNAL", "1"),
-            ("NYASH_VM_USE_FALLBACK", "1"),
+            ("HAKO_MIR_BUILDER_INTERNAL", Some("1")),
+            ("NYASH_VM_USE_FALLBACK", Some("1")),
         ],
         || {
             let recv_handle = handles::to_handle_arc(Arc::new(StringBox::new(

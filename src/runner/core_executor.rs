@@ -105,46 +105,14 @@ fn core_direct_retired() -> i32 {
 mod tests {
     use super::execute_mir_json_text;
     use super::NyashRunner;
-    use std::sync::{Mutex, OnceLock};
+    use crate::test_support::ScopedTestConfig;
 
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
+    fn core_direct_env_off() -> ScopedTestConfig {
+        ScopedTestConfig::apply(&[("HAKO_CORE_DIRECT", Some("0")), ("NYASH_CORE_DIRECT", Some("0"))])
     }
 
-    impl EnvGuard {
-        fn set(vars: &[(&'static str, &'static str)]) -> Self {
-            let mut saved = Vec::with_capacity(vars.len());
-            for (k, v) in vars {
-                saved.push((*k, std::env::var(k).ok()));
-                std::env::set_var(k, v);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (k, old) in self.saved.drain(..) {
-                if let Some(v) = old {
-                    std::env::set_var(k, v);
-                } else {
-                    std::env::remove_var(k);
-                }
-            }
-        }
-    }
-
-    fn env_lock() -> &'static Mutex<()> {
-        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(()))
-    }
-
-    fn core_direct_env_off() -> EnvGuard {
-        EnvGuard::set(&[("HAKO_CORE_DIRECT", "0"), ("NYASH_CORE_DIRECT", "0")])
-    }
-
-    fn core_direct_env_on() -> EnvGuard {
-        EnvGuard::set(&[("HAKO_CORE_DIRECT", "1"), ("NYASH_CORE_DIRECT", "0")])
+    fn core_direct_env_on() -> ScopedTestConfig {
+        ScopedTestConfig::apply(&[("HAKO_CORE_DIRECT", Some("1")), ("NYASH_CORE_DIRECT", Some("0"))])
     }
 
     fn direct_mir_fixture() -> &'static str {
@@ -180,7 +148,6 @@ mod tests {
 
     #[test]
     fn execute_mir_json_text_rejects_program_json_direct_input() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
         let _env = core_direct_env_off();
         let runner = NyashRunner::new(crate::cli::CliConfig::default());
 
@@ -196,7 +163,6 @@ mod tests {
 
     #[test]
     fn execute_mir_json_text_core_direct_is_one_state_post_decode_terminal() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
         let _env = core_direct_env_on();
         let runner = NyashRunner::new(crate::cli::CliConfig::default());
 
@@ -208,7 +174,6 @@ mod tests {
 
     #[test]
     fn execute_mir_json_text_core_direct_does_not_relabel_wrong_entrance() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
         let _env = core_direct_env_on();
         let runner = NyashRunner::new(crate::cli::CliConfig::default());
 

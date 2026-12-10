@@ -1,5 +1,5 @@
 use super::super::*;
-use crate::test_support::with_env_var;
+use nyash_rust::test_support::with_env_var;
 use nyash_rust::{
     box_trait::{IntegerBox, NyashBox, StringBox},
     boxes::array::ArrayBox,
