@@ -889,30 +889,6 @@
       "token": "ConstValue::Void"
     },
     {
-      "evidence": "let input = r#\"{\"functions\":[{\"blocks\":[{\"instructions\":[{\"op\":\"externcall\",\"func\":\"env.get\",\"args\":[1],\"dst\":2}]}]}]}\"#;",
-      "evidence_id": "src/host_providers/mir_builder/backend_shape.rs:135:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 135,
-      "source_path": "src/host_providers/mir_builder/backend_shape.rs",
-      "token": "env.get"
-    },
-    {
-      "evidence": "assert_eq!(inst[\"func\"].as_str(), Some(\"env.get\"));",
-      "evidence_id": "src/host_providers/mir_builder/backend_shape.rs:141:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 141,
-      "source_path": "src/host_providers/mir_builder/backend_shape.rs",
-      "token": "env.get"
-    },
-    {
-      "evidence": "let input = r#\"{\"functions\":[{\"blocks\":[{\"instructions\":[{\"op\":\"externcall\",\"func\":\"env.get\",\"args\":[1],\"dst\":2,\"effects\":[\"IO\"]}]}]}]}\"#;",
-      "evidence_id": "src/host_providers/mir_builder/backend_shape.rs:170:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 170,
-      "source_path": "src/host_providers/mir_builder/backend_shape.rs",
-      "token": "env.get"
-    },
-    {
       "evidence": "if n == \"env.get\":",
       "evidence_id": "src/llvm_py/instructions/extern_normalize.py:41:env.get",
       "evidence_kind": "provider_optional_or_missing",
@@ -1258,9 +1234,9 @@
     },
     {
       "evidence": "value: crate::mir::ConstValue::Null,",
-      "evidence_id": "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:323:ConstValue::Null",
+      "evidence_id": "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:334:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 323,
+      "line": 334,
       "source_path": "src/mir/builder/ordinary_new_admission/selected/expression_value.rs",
       "token": "ConstValue::Null"
     },
@@ -1314,25 +1290,25 @@
     },
     {
       "evidence": "(frame, ConstValue::Null),",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:425:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:428:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 425,
+      "line": 428,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "/// Values whose single definition is the exact `ConstValue::Null`",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:129:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:130:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 129,
+      "line": 130,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "// `ConstValue::Null` producer \u2014 the sibling, never a",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:564:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:534:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 564,
+      "line": 534,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs",
       "token": "ConstValue::Null"
     },
@@ -1498,22 +1474,30 @@
     },
     {
       "evidence": "function_with_extern_call(\"env.get/1\", vec![ValueId::new(1)], Some(ValueId::new(2)));",
-      "evidence_id": "src/mir/extern_call_route_plan/route.rs:281:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route.rs:279:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 281,
+      "line": 279,
       "source_path": "src/mir/extern_call_route_plan/route.rs",
       "token": "env.get"
     },
     {
       "evidence": "(&string_function, \"extern.env.get\", \"EnvGet\", \"nyash.env.get\", \"env.get/1\", None, 2, 1, \"string_handle_or_null\", \"runtime_i64_or_handle\", \"read.env\"),",
-      "evidence_id": "src/mir/extern_call_route_plan/route.rs:297:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route.rs:295:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 297,
+      "line": 295,
       "source_path": "src/mir/extern_call_route_plan/route.rs",
       "token": "env.get"
     },
     {
       "evidence": "route_id: \"extern.env.get\",",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:138:env.get",
+      "evidence_kind": "provider_optional_or_missing",
+      "line": 138,
+      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
+      "token": "env.get"
+    },
+    {
+      "evidence": "symbol: \"nyash.env.get\",",
       "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:140:env.get",
       "evidence_kind": "provider_optional_or_missing",
       "line": 140,
@@ -1521,23 +1505,23 @@
       "token": "env.get"
     },
     {
-      "evidence": "symbol: \"nyash.env.get\",",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:142:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 142,
-      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
-      "token": "env.get"
-    },
-    {
       "evidence": "aliases: &[\"env.get\"],",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:143:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:141:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 143,
+      "line": 141,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.get"
     },
     {
       "evidence": "route_id: \"extern.env.now_ms\",",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:166:env.now_ms",
+      "evidence_kind": "provider_failure_surface",
+      "line": 166,
+      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
+      "token": "env.now_ms"
+    },
+    {
+      "evidence": "symbol: \"nyash.env.now_ms\",",
       "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms",
       "evidence_kind": "provider_failure_surface",
       "line": 168,
@@ -1545,18 +1529,10 @@
       "token": "env.now_ms"
     },
     {
-      "evidence": "symbol: \"nyash.env.now_ms\",",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:170:env.now_ms",
-      "evidence_kind": "provider_failure_surface",
-      "line": 170,
-      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
-      "token": "env.now_ms"
-    },
-    {
       "evidence": "aliases: &[\"env.now_ms\"],",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:171:env.now_ms",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:169:env.now_ms",
       "evidence_kind": "provider_failure_surface",
-      "line": 171,
+      "line": 169,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.now_ms"
     },
@@ -2513,38 +2489,6 @@
       "token": "postfix_catch"
     },
     {
-      "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 123,
-      "source_path": "src/runner/json_v0_bridge/lowering/expr.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 123,
-      "source_path": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 201,
-      "source_path": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 225,
-      "source_path": "src/runner/json_v0_bridge/lowering/expr/block_expr.rs",
-      "token": "ConstValue::Null"
-    },
-    {
       "evidence": "value: ConstValue::Void,",
       "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
@@ -3046,8 +2990,6 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
         "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null"
       ],
@@ -3069,10 +3011,6 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/runner/json_v0_bridge/lowering/expr.rs:123:ConstValue::Null",
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:225:ConstValue::Null",
         "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:31:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
@@ -3098,8 +3036,6 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:123:ConstValue::Void",
-        "src/runner/json_v0_bridge/lowering/expr/block_expr.rs:201:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:31:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
@@ -3125,9 +3061,6 @@
       "current_carrier": "env.get",
       "evidence_refs": [
         "src/core/environment.rs:395:env.get",
-        "src/host_providers/mir_builder/backend_shape.rs:135:env.get",
-        "src/host_providers/mir_builder/backend_shape.rs:141:env.get",
-        "src/host_providers/mir_builder/backend_shape.rs:170:env.get",
         "src/llvm_py/instructions/extern_normalize.py:41:env.get",
         "src/llvm_py/instructions/extern_normalize.py:42:env.get",
         "src/llvm_py/instructions/externcall.py:249:env.get",
@@ -3209,12 +3142,12 @@
         "src/mir/builder/emission/constant_type.rs:71:ConstValue::Null",
         "src/mir/builder/emission/constant_type.rs:90:ConstValue::Null",
         "src/mir/builder/normal_callable_construction_state/validation.rs:601:ConstValue::Null",
-        "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:323:ConstValue::Null",
+        "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:334:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:270:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:425:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:129:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:564:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:428:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:130:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:534:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_array_set.rs:144:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_field_write.rs:132:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:17:ConstValue::Null",
@@ -3295,13 +3228,13 @@
         "src/mir/builder/emission/constant_type.rs:91:ConstValue::Void",
         "src/mir/builder/normal_callable_construction_state/validation.rs:601:ConstValue::Null",
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
-        "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:323:ConstValue::Null",
+        "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:334:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:270:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
         "src/mir/builder/port_aware_function_draft_impl/implicit_end.rs:55:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:425:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:129:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:564:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:428:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:130:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:534:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_array_set.rs:144:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_field_write.rs:132:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:17:ConstValue::Null",
@@ -3447,11 +3380,11 @@
       "backend_policy": "",
       "current_carrier": "env.get",
       "evidence_refs": [
-        "src/mir/extern_call_route_plan/route.rs:281:env.get",
-        "src/mir/extern_call_route_plan/route.rs:297:env.get",
+        "src/mir/extern_call_route_plan/route.rs:279:env.get",
+        "src/mir/extern_call_route_plan/route.rs:295:env.get",
+        "src/mir/extern_call_route_plan/route_spec.rs:138:env.get",
         "src/mir/extern_call_route_plan/route_spec.rs:140:env.get",
-        "src/mir/extern_call_route_plan/route_spec.rs:142:env.get",
-        "src/mir/extern_call_route_plan/route_spec.rs:143:env.get",
+        "src/mir/extern_call_route_plan/route_spec.rs:141:env.get",
         "src/mir/resolved_semantics/shadow/tests.rs:84:env.get",
         "src/mir/resolved_semantics/shadow/tests.rs:93:env.get"
       ],
@@ -3473,9 +3406,9 @@
       "current_carrier": "env.now_ms",
       "evidence_refs": [
         "src/mir/builder/calls/README.md:55:env.now_ms",
+        "src/mir/extern_call_route_plan/route_spec.rs:166:env.now_ms",
         "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms",
-        "src/mir/extern_call_route_plan/route_spec.rs:170:env.now_ms",
-        "src/mir/extern_call_route_plan/route_spec.rs:171:env.now_ms"
+        "src/mir/extern_call_route_plan/route_spec.rs:169:env.now_ms"
       ],
       "layer": "mir",
       "migration_action": "",

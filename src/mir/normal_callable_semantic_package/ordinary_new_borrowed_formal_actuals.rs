@@ -12,6 +12,49 @@ use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+impl crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1 {
+    /// Explain a missing qualified route from the original, checked Text input.
+    pub(in crate::mir) fn qualified_text_input_route_refusal_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Option<String> {
+        use crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1;
+
+        self.borrowed_formal_actuals
+            .iter()
+            .filter(|(call, _)| call.owner() == owner)
+            .find_map(|(call, actuals)| {
+                let snapshot = actuals.as_ref().ok()?.source_static_snapshot_v1()?;
+                let BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) = &snapshot.phase else {
+                    return None;
+                };
+                let original = &identity.source;
+                if original.call_site() != call
+                    || original.method_source().receiver() != ResolvedMethodCallReceiverSourceV1::QualifiedUnbound
+                {
+                    return None;
+                }
+                identity.argument_sources.iter().find_map(|(&ordinal, argument)| {
+                    let ArgumentExpressionV1::Qualified(frame) = argument else {
+                        return None;
+                    };
+                    let site = original.argument_sites().get(ordinal as usize)?;
+                    (frame.source_loan().has_text_destination_v1()
+                        && frame.matches_argument_site_v1(call, ordinal, site))
+                        .then(|| {
+                            let target = original.target();
+                            let issue = freeze("borrowed-static/local-route-not-sealed");
+                            format!(
+                                "{issue} no executable call-result route for {}.{} at {call:?}; checked Text argument {ordinal} at {site:?}",
+                                target.owner(),
+                                target.name(),
+                            )
+                        })
+                })
+            })
+    }
+}
+
 #[path = "ordinary_new_borrowed_formal_actual_model.rs"]
 mod model;
 #[path = "call_argument_source.rs"]
