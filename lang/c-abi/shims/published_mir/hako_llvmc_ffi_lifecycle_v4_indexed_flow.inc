@@ -123,19 +123,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           !lv4_birth_dynamic(in, op) || lv4_slot(in, op) < 0 ||
           !lv4_readable_object(in, fn, lv4_u(op, "base"), state, lv4_u(block, "id"),
               lv4_u(op, "object_id"), 1))) return 0;
-      for (size_t role = 0; role < hako_physical_string_operand_count(op); role++) {
-        yyjson_val* operand = hako_physical_string_operand_at(op, role);
-        int tagged = lv4_is(operand, "kind", "tagged_dynamic");
-        int tagged_add = tagged && role == 1 && lv4_is(op, "kind", "string_add");
-        uint32_t id = lv4_u(operand, "value"); /* Checked scalar views retain the incoming pair. */
-        if (tagged_add && lv4_original_borrowed_formal(fn, id) &&
-            hako_physical_input_domain(lv4_borrowed_formal_parameter(fn, lv4_index_value(fn, id)))) continue;
-        int original_tagged_read = tagged && (tagged_add || lv4_is(op, "kind", "string_compare"));
-        int integer_index = lv4_is(op, "kind", "string_substring") && role > 0;
-        if (integer_index && role == 2 && yyjson_is_null(operand)) continue;
-        if (!(integer_index || original_tagged_read ? lv4_string_indexed_integer_operand(fn, operand) :
-            lv4_string_indexed_operand(fn, operand, state))) return 0;
-      }
+      if (!lv4_string_invoke_operands_live(fn, op, state)) return 0;
       if (lv4_is(op, "kind", "map_field_install_indexed")) {
         hako_lv4_value* candidate = lv4_index_value(fn, lv4_u(op, "value"));
         if (!candidate || candidate->origin < 0 ||

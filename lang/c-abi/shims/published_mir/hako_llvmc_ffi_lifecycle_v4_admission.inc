@@ -124,10 +124,14 @@ static yyjson_val* lv4_borrowed_formal_parameter(hako_lv4_function_index* fn, ha
   }
   return NULL;
 }
-/* Integer extraction uses the original parameter's two incoming lanes. */
-static int lv4_original_borrowed_formal(hako_lv4_function_index* fn, uint32_t id) {
+/* Checked extraction and String Add use the original incoming pair. */
+static yyjson_val* lv4_original_borrowed_formal_parameter(hako_lv4_function_index* fn, uint32_t id) {
   yyjson_val* param = lv4_borrowed_formal_parameter(fn, lv4_index_value(fn, id));
-  return param && lv4_u(param, "value") == id;
+  return param && lv4_u(param, "value") == id ? param : NULL;
+}
+
+static int lv4_original_borrowed_formal(hako_lv4_function_index* fn, uint32_t id) {
+  return lv4_original_borrowed_formal_parameter(fn, id) != NULL;
 }
 
 static int lv4_borrowed_formal_domain(hako_lv4_function_index* fn, hako_lv4_value* value, int text) {
@@ -229,6 +233,28 @@ static int lv4_string_indexed_integer_operand(hako_lv4_function_index* fn,
   if (lv4_is(operand, "kind", "normal_integer")) return value && value->kind == LV4_I64;
   return lv4_is(operand, "kind", "tagged_dynamic") && value &&
       value->kind == LV4_TAGGED && lv4_borrowed_tagged_formal(fn, value);
+}
+
+static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
+    yyjson_val* op, const hako_lv4_state* state) {
+  for (size_t role = 0; role < hako_physical_string_operand_count(op); role++) {
+    yyjson_val* operand = hako_physical_string_operand_at(op, role);
+    int tagged = lv4_is(operand, "kind", "tagged_dynamic");
+    int tagged_add = tagged && role == 1 && lv4_is(op, "kind", "string_add");
+    if (tagged_add) {
+      yyjson_val* param = lv4_original_borrowed_formal_parameter(fn, lv4_u(operand, "value"));
+      if (param && hako_physical_input_domain(param)) continue;
+    }
+    int original_tagged_read = tagged && (tagged_add || lv4_is(op, "kind", "string_compare"));
+    int integer_index = lv4_is(op, "kind", "string_substring") && role > 0;
+    if (integer_index && role == 2 && yyjson_is_null(operand)) continue;
+    if (integer_index || original_tagged_read) {
+      if (!lv4_string_indexed_integer_operand(fn, operand)) return 0;
+    } else if (!lv4_string_indexed_operand(fn, operand, state)) {
+      return 0;
+    }
+  }
+  return 1;
 }
 
 /* Admission checks the indexed producer independently of the schema. */
