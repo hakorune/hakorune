@@ -173,10 +173,6 @@ static box ParserExprBox {
     return "{\"type\":\"Str\",\"value\":\"" + ctx.esc_json(out) + "\"}"
   }
 
-  parse_factor2(src, i, ctx) {
-    return me.parse_factor_in_context2(src, i, ctx, ParserExprContextBox.general())
-  }
-
   parse_factor_in_context2(src, i, ctx: ParserBox, expr_context) {
     local j = ctx.skip_ws(src, i)
     if j >= src.length() {
@@ -528,54 +524,6 @@ static box ParserExprBox {
 
     // Fallback: number
     return ParserExprBox.parse_number2(src, j, ctx)
-  }
-
-  parse_unary2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_unary2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_term2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_term2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_shift2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_shift2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_sum2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_sum2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_compare2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_compare2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_bitand2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_bitand2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_bitxor2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_bitxor2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
-  }
-
-  parse_bitor2(src, i, ctx) {
-    return ParserExprPrecedenceBox.parse_bitor2(
-      src, i, ctx, ParserExprContextBox.general()
-    )
   }
 
   parse_expr2(src, i, ctx: ParserBox) {
