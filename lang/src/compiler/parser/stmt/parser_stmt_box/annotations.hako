@@ -29,7 +29,7 @@ static box ParserStmtAnnotationBox {
   }
 
   method is_opt_annotation_prefix(src, i, ctx: ParserBox) {
-    if src == null || ctx == null { return 0 }
+    if src == null { return 0 }
     if i < 0 || i >= src.length() { return 0 }
     if ctx.starts_with(src, i, "@") != 1 { return 0 }
     return 1
