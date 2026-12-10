@@ -1,27 +1,6 @@
 use crate::mir::definitions::call_unified::Callee;
 use serde_json::json;
 
-/// Helper: Create JSON v1 root with schema information
-/// Includes version, capabilities, metadata for advanced MIR features
-pub(crate) fn create_json_v1_root(functions: serde_json::Value) -> serde_json::Value {
-    json!({
-        "schema_version": "1.0",
-        "capabilities": [
-            "unified_call",      // Phase 15.5: Unified MirCall support
-            "phi",              // SSA Phi functions
-            "effects",          // Effect tracking for optimization
-            "callee_typing"     // Type-safe call target resolution
-        ],
-        "metadata": {
-            "generator": "nyash-rust",
-            "phase": "15.5",
-            "build_time": "Phase 15.5 Development",
-            "features": ["mir_call_unification", "json_v1_schema"]
-        },
-        "functions": functions
-    })
-}
-
 /// Helper: Emit unified mir_call JSON (v1 format)
 /// Supports all 6 Callee types in a single unified JSON structure
 pub(crate) fn emit_unified_mir_call(
