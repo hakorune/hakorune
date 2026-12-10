@@ -32,6 +32,9 @@ def parse_baseline(text):
     return values
 baseline = parse_baseline(pathlib.Path(sys.argv[1]).read_text())
 approved = parse_baseline(sys.argv[3])
+# N-2 introduced this metric at one. Older approved refs predate its row.
+if "callee_result_kind_owners" not in approved:
+    approved["callee_result_kind_owners"] = 1
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

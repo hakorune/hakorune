@@ -18,6 +18,10 @@ const PATTERNS: &[(&str, &str)] = &[
         "finish_continuations",
         "fn finish_*_continuation* (free/impl/trait)",
     ),
+    (
+        "callee_result_kind_owners",
+        "ExprStruct CompletedResultV1 (including Self/aliases)",
+    ),
     ("emitted_projection_types", "struct Emitted*ProjectionV1"),
     (
         "dominator_calls",
@@ -335,6 +339,7 @@ impl Census<'_> {
     fn constructor_key(name: &str) -> Option<&'static str> {
         match name {
             "CheckedExpressionEvaluationV1" => Some("evaluation_constructors"),
+            "CompletedResultV1" => Some("callee_result_kind_owners"),
             "BinOp" => Some("raw_binop_constructors"),
             "Compare" => Some("raw_compare_constructors"),
             "UnaryOp" => Some("raw_unaryop_constructors"),
