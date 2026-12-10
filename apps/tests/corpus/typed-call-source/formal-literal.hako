@@ -1,0 +1,6 @@
+static box Sink {
+  size(value: String) { return value.length() }
+}
+static box Main {
+  main() { return Sink.size("abc") }
+}

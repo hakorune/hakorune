@@ -1,0 +1,9 @@
+static box Sink {
+  size(value: String) { return value.length() }
+}
+static box Forward {
+  size(value: String) { return Sink.size(value) }
+}
+static box Main {
+  main() { return Forward.size("abc") }
+}

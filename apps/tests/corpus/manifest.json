@@ -58062,6 +58062,58 @@
       "expected": {
         "exit": 0
       }
+    },
+    {
+      "path": "apps/tests/corpus/typed-call-source/declared-result.hako",
+      "sha256": "d27340bfc9ae16cff2c0a8d0b2bca6bfed49f60216af12226d7b8a79c5b5f8c6",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/typed-call-source/formal-literal.hako",
+      "sha256": "21c74457153321c700c66cb583f5310773982d939b3ae6c61daf32fd1309d139",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/typed-call-source/formal.hako",
+      "sha256": "d13d6b95667618a5221eeb87c80018a56fc1e190082fa6bbf7f2a36e39615e3f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/typed-call-source/typed-local.hako",
+      "sha256": "4a97b97374254bb7fdbe4c69e51ebf2f681c9e31488561bfc854dd73e88cd29e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
     }
   ]
 }
