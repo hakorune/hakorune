@@ -281,6 +281,31 @@ impl<'source> PrefixLocalFlow<'source> {
         self.branch_text_ends.borrow().clone()
     }
 
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_preceding_branch_text_end_v1(
+        &self,
+        statement: &SourceStmtSiteV1,
+    ) -> bool {
+        use crate::mir::resolved_semantics::SourcePathSegmentV1::{IfElseBody, IfThenBody};
+
+        let Some((_, current_parent)) = statement.node().segments().split_last() else {
+            return false;
+        };
+        self.lexical_ends.borrow().iter().any(|(site, end)| {
+            let Some((IfThenBody | IfElseBody, branch)) = site.segments().split_last() else {
+                return false;
+            };
+            let Some((_, parent)) = branch.split_last() else {
+                return false;
+            };
+            parent == current_parent
+                && SourceNodeSiteV1::from_segments(branch.to_vec()).precedes_in_sequence(statement.node())
+                && end.as_ref().is_ok_and(|end| {
+                    end.normal_homes().any(|home| matches!(home, LiveHomeV1::Text(_)))
+                        || !end.normal_text_v1().is_empty()
+                })
+        })
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_ends(
         &self,
     ) -> LexicalBodyEndsV1 {

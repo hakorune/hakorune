@@ -106,6 +106,7 @@ pub(super) fn observe<E>(
             input, statement, &source, locals, prefix_known, homes, local_calls, path_calls, scalar_source, port,
         )?;
     }
+    let branch_text_ended = locals.has_preceding_branch_text_end_v1(statement.site());
     let field_seeds = field_read::text_field_seeds_v1(input, &source, locals, scalar_source);
     let Some(prepared) = super::expression_plan::prepare_expression_calls_v1(
         &source,
@@ -113,7 +114,8 @@ pub(super) fn observe<E>(
         &field_seeds,
         homes,
         &mut |call_site| {
-            let checked_local_text_inputs = call_site == &owned
+            let checked_local_text_inputs = branch_text_ended
+                && call_site == &owned
                 && input.function().method_call_source_v1(call_site.site()).is_some_and(|call| {
                     !call.arguments().is_empty()
                         && call.arguments().iter().all(|argument| {
