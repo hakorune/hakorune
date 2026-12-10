@@ -658,6 +658,11 @@ fn classify_borrowed_formal_source_product_v1(
                 None
             };
             if kind.is_none() {
+                // A conditional guard fact may exist without a Normal caller
+                // path. There is no forwarded value to certify on that path.
+                if argument.read_has_no_normal_flow() {
+                    continue;
+                }
                 if argument.entry_read() != Some((*binding, Some(formal))) {
                     return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
                 }

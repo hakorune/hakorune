@@ -250,6 +250,7 @@ pub(crate) struct ResolvedMethodCallArgumentSourceV1 {
     ordinal: u32,
     site: SourceExprSiteV1,
     entry_read: Option<(BindingRefV1, Option<BindingRefV1>)>,
+    no_normal_flow: bool,
 }
 
 impl ResolvedMethodCallArgumentSourceV1 {
@@ -264,6 +265,10 @@ impl ResolvedMethodCallArgumentSourceV1 {
     /// The exact lexical read and its reaching entry, if it has one.
     pub(crate) const fn entry_read(&self) -> Option<(BindingRefV1, Option<BindingRefV1>)> {
         self.entry_read
+    }
+
+    pub(crate) const fn read_has_no_normal_flow(&self) -> bool {
+        self.no_normal_flow
     }
 }
 
@@ -643,6 +648,7 @@ fn issue_resolved_method_call_sources_from_rows_v1(
             arguments.push(ResolvedMethodCallArgumentSourceV1 {
                 ordinal,
                 entry_read: flow.and_then(|flow| flow.read_entry_origin(&argument_site)),
+                no_normal_flow: flow.is_some_and(|flow| flow.read_has_no_normal_flow(&argument_site)),
                 site: argument_site,
             });
         }

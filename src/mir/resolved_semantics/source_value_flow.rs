@@ -64,12 +64,20 @@ pub(crate) enum SourceValueOriginV1<B = BindingRefV1, V = SourceValueRefV1> {
     },
     Unknown,
 }
+
+#[derive(Debug, Clone)]
+struct SourceValueReadV1<B, V> {
+    binding: B,
+    value: V,
+    no_normal_flow: bool,
+}
+
 #[derive(Debug)]
 pub(crate) struct VerifiedSourceValueFlowV1 {
     owner: FunctionOwnerIdV1,
     complete: bool,
     nodes: Box<[SourceValueOriginV1]>,
-    reads: BTreeMap<SourceExprSiteV1, (BindingRefV1, SourceValueRefV1)>,
+    reads: BTreeMap<SourceExprSiteV1, SourceValueReadV1<BindingRefV1, SourceValueRefV1>>,
 }
 impl VerifiedSourceValueFlowV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
@@ -90,6 +98,13 @@ impl VerifiedSourceValueFlowV1 {
         Some((binding, origin))
     }
 
+    /// Whether the resolver recorded this read without a Normal path to it.
+    pub(crate) fn read_has_no_normal_flow(&self, site: &SourceExprSiteV1) -> bool {
+        self.complete && self.reads.get(site).is_some_and(|read| {
+            read.binding.owner() == self.owner && read.no_normal_flow
+        })
+    }
+
     /// The exact original read, without a guessed binding or value class.
     pub(crate) fn read_at(
         &self,
@@ -100,8 +115,8 @@ impl VerifiedSourceValueFlowV1 {
         }
         self.reads
             .get(site)
-            .copied()
-            .filter(|(binding, _)| binding.owner() == self.owner)
+            .filter(|read| read.binding.owner() == self.owner)
+            .map(|read| (read.binding, read.value))
     }
     pub(crate) fn read(
         &self,
@@ -113,13 +128,13 @@ impl VerifiedSourceValueFlowV1 {
         }
         self.reads
             .get(site)
-            .filter(|(original, _)| *original == binding)
-            .map(|(_, value)| *value)
+            .filter(|read| read.binding == binding)
+            .map(|read| read.value)
     }
     /// Whether this exact generation reaches a read or a subsequent join.
     pub(crate) fn has_consumer_v1(&self, value: SourceValueRefV1) -> bool {
         self.complete && value.owner == self.owner
-            && (self.reads.values().any(|(_, read)| *read == value)
+            && (self.reads.values().any(|read| read.value == value)
                 || self.nodes.iter().any(|node| matches!(node,
                     SourceValueOriginV1::Join { incoming, .. }
                         if incoming.iter().any(|(_, input)| *input == value))))
@@ -307,7 +322,7 @@ struct LoopFrame {
 #[derive(Debug, Clone)]
 pub(super) struct SourceValueFlowDraftV1 {
     nodes: Vec<SourceValueOriginV1<Binding, SourceValueSlotV0>>,
-    reads: BTreeMap<SourceExprSiteV1, (Binding, SourceValueSlotV0)>,
+    reads: BTreeMap<SourceExprSiteV1, SourceValueReadV1<Binding, SourceValueSlotV0>>,
     state: SourceFlowStateV0,
     loops: Vec<LoopFrame>,
     // Source-owner-local trivial Phi reductions, proved from closed ORIGINAL
@@ -366,7 +381,12 @@ impl SourceValueFlowDraftV1 {
             .and_then(|state| state.get(&binding))
             .copied()
             .unwrap_or_else(|| self.node(SourceValueOriginV1::Unknown));
-        if self.reads.insert(site, (binding, value)).is_some() {
+        let read = SourceValueReadV1 {
+            binding,
+            value,
+            no_normal_flow: self.state.is_none(),
+        };
+        if self.reads.insert(site, read).is_some() {
             self.unavailable();
         }
     }
@@ -689,13 +709,17 @@ impl SourceValueFlowDraftV1 {
                 })
             })
             .collect::<Result<Box<[_]>, _>>()?;
-        let reads = self.reads.into_iter().map(|(site, (original, value))| {
-            let original = binding(original);
-            if original.owner() != owner || value.0 >= count || !expressions.contains(&site)
+        let reads = self.reads.into_iter().map(|(site, read)| {
+            let original = binding(read.binding);
+            if original.owner() != owner || read.value.0 >= count || !expressions.contains(&site)
                 || !matches!(uses.get(&site), Some(ResolvedLexicalRefV1::Local(binding)) if *binding == original) {
                 return Err("invalid source value read");
             }
-            Ok((site, (original, value_ref(canonical(value)?))))
+            Ok((site, SourceValueReadV1 {
+                binding: original,
+                value: value_ref(canonical(read.value)?),
+                no_normal_flow: read.no_normal_flow,
+            }))
         }).collect::<Result<_, _>>()?;
         let reads: BTreeMap<_, _> = reads;
         if uses.iter().any(|(site, reference)| {
