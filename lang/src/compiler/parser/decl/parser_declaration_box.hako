@@ -8,7 +8,7 @@ using lang.compiler.parser.decl.parser_brand_declaration_box as ParserBrandDecla
 using lang.compiler.parser.decl.parser_box_weak_field_box as ParserBoxWeakFieldBox
 
 static box ParserDeclarationBox {
-  parse_or_null(src, i, ctx) {
+  parse_or_null(src, i, ctx: ParserBox) {
     local from_reject = ParserFromRejectBox.reject_box_from_or_null(src, i, ctx)
     if from_reject != null { return from_reject }
     local row_id = ""
@@ -62,7 +62,7 @@ static box ParserDeclarationBox {
     return evidence + "@" + pos
   }
 
-  _profile(ctx) {
+  _profile(ctx: ParserBox) {
     if ctx.grammar_profile_is_compat2025() == 1 { return "compat2025" }
     return "canonical"
   }
