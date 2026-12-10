@@ -9,7 +9,7 @@ pub(super) fn require_u64(node: &Value, key: &str, context: &str) -> Result<u64,
 pub(super) fn parse_binop(op: &str) -> Result<crate::mir::types::BinaryOp, String> {
     use crate::mir::types::BinaryOp;
     BinaryOp::from_legacy_wire_word(op)
-        .or_else(|| BinaryOp::from_wire_symbol(op).filter(|op| !matches!(op, BinaryOp::Shl | BinaryOp::Shr)))
+        .or_else(|| BinaryOp::from_wire_symbol(op))
         .ok_or_else(|| format!("unsupported binop '{}'", op))
 }
 
