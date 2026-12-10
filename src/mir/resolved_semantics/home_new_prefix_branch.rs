@@ -1,8 +1,7 @@
 //! Bounded `If` branch walk inside `scan_statement_flow`: each branch forks
 //! the running Home/local state, a branch that reaches an explicit exit
-//! terminates its path, and fall-through branches join by ordered
-//! intersection. Divergent surviving Homes become a named
-//! `HomeFlowBranchDivergent` — never a union, never an empty substitution.
+//! terminates its path, and each fall-through arm closes its own scope
+//! before the ownership transition joins the surviving responsibilities.
 //! Only a verified `ResolvedIfRegionBundleV1` admits the walk; any other `If`
 //! keeps `PrefixNotCovered`.
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
@@ -47,6 +46,7 @@ fn walk_branch<'a, E>(
         Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
     >,
     mut path: BranchPath<'a>,
+    scope: crate::mir::resolved_semantics::ScopeId,
     map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
     terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
     local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
@@ -92,6 +92,11 @@ fn walk_branch<'a, E>(
         loop_prestate,
         object_return,
     )?;
+    if !path.terminated && path.unavailable.is_none() {
+        path.locals.finish_lexical_body_v1(
+            body.site(), scope, &mut path.homes, &mut path.unavailable,
+        );
+    }
     Ok(path)
 }
 
@@ -524,6 +529,7 @@ pub(super) fn observe_if_statement<'a, E>(
         argument_observations,
         result_prefixes,
         then_entry,
+        bundle.then_pair().scope(),
         map_compatible,
         terminal_call,
         local_call_route,
@@ -558,6 +564,7 @@ pub(super) fn observe_if_statement<'a, E>(
                     .filter(|(_, operator)| matches!(operator, ResolvedBinaryOperatorV1::Equal))
                     .map(|(binding, _)| binding),
             ),
+            bundle.else_pair().expect("verified explicit else").scope(),
             map_compatible,
             terminal_call,
             local_call_route,
@@ -633,11 +640,10 @@ pub(super) fn observe_if_statement<'a, E>(
                 then_path.unavailable,
             )
         } else {
-            // Ordered intersection (S3b-R3): a Home survives the join only when both
-            // fall-through paths still hold it, in the shared order.
-            let matched_homes = HomesV1::join(&then_path.homes, &else_path.homes);
+            // Each arm already discharged its lexical obligations. The
+            // remaining homes must match in order or have a source-backed join.
             let mut join_locals = then_path.locals.clone();
-            let same_homes = then_path.homes == matched_homes && else_path.homes == matched_homes;
+            let same_homes = then_path.homes == else_path.homes;
             let locals_match = join_locals.join_branch_at(&else_path.locals, Some(statement.site()));
             let text_joins = join_locals.lexical_text_joins_v1(statement.site());
             let joined = if locals_match && both_paths_available
@@ -646,12 +652,12 @@ pub(super) fn observe_if_statement<'a, E>(
             {
                 HomesV1::join_text_v1(&then_path.homes, &else_path.homes, &text_joins)
             } else if same_homes && locals_match {
-                Some(matched_homes.clone())
+                Some(then_path.homes.clone())
             } else {
                 None
             };
             let divergent = joined.is_none();
-            let joined = joined.unwrap_or(matched_homes);
+            let joined = joined.unwrap_or_else(|| homes.clone());
             if divergent && !same_homes {
                 join_locals = then_path.locals.clone();
             }

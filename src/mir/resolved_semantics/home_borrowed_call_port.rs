@@ -98,6 +98,8 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         /// The SAME original expression purpose; scalar-only requests carry None.
         expression:
             Option<&'a crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        // Diagnostic provenance only. It grants neither a result nor a transport.
+        checked_local_text_inputs: bool,
     },
     StaticScalarReturnArguments(
         &'a crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,

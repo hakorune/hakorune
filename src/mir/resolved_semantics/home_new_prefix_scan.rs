@@ -84,8 +84,11 @@ pub(super) fn scan_statement_flow<'a, E>(
             )?;
             let normal_end = if terminated {
                 None
+            } else if let Some(scope) = function.program_body_scope(&child.site().root()) {
+                locals.finish_lexical_body_v1(child.site(), scope, homes, unavailable)
             } else {
-                locals.finish_lexical_body_v1(child.site(), homes, unavailable)
+                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+                None
             };
             locals.record_source_loop_program_v1(statement.site(), child.site(), normal_end);
             if terminated {

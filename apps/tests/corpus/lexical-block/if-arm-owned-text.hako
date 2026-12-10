@@ -1,0 +1,16 @@
+static box Main {
+  value(n: i64) {
+    local answer = 3
+    if n > 0 {
+      local text = "abc".substring(0, 2)
+      answer = text.length()
+    } else {
+      local text = "defg".substring(1, 4)
+      answer = text.length()
+    }
+    return answer
+  }
+  main() {
+    return me.value(1) * 10 + me.value(0)
+  }
+}

@@ -64,7 +64,7 @@ struct IfStateObserverV1 {
     state: Rc<std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>>,
     claims: Option<Rc<OrdinaryNewClaimLedgerV1>>,
     sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>,
-    else_scope_end: Option<SourceNodeSiteV1>,
+    scope_ends: Option<[SourceNodeSiteV1; 2]>,
     scope_ending: Vec<crate::mir::resolved_semantics::BindingRefV1>,
     scope_ending_names: Vec<String>,
     text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>>,
@@ -99,13 +99,13 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     fn finished_branch(&mut self, builder: &mut MirBuilder, branch: crate::mir::builder::if_form::IfBranchKindV1) -> Result<(), String> {
         let index = match branch {
             crate::mir::builder::if_form::IfBranchKindV1::Then => 0,
-            crate::mir::builder::if_form::IfBranchKindV1::Else => {
-                if let (Some(claims), Some(site)) = (&self.claims, &self.else_scope_end) {
-                    super::transport_port::emit_lexical_cleanup_v1(builder, claims, &self.state, site)?;
-                }
-                1
-            }
+            crate::mir::builder::if_form::IfBranchKindV1::Else => 1,
         };
+        if !builder.is_current_block_terminated() {
+            if let (Some(claims), Some(sites)) = (&self.claims, &self.scope_ends) {
+                super::transport_port::emit_lexical_cleanup_v1(builder, claims, &self.state, &sites[index])?;
+            }
+        }
         if self.arms[index].is_some() { return Err("If source value arm observed twice".into()); }
         use crate::mir::function::integer_comparison_record::ComparisonBinding;
 
@@ -236,11 +236,22 @@ impl RawInvocationChildPortV1<'_, '_> {
             let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
             read_sources.extend(claims.branch_read_flow_sources_v1(owner, &statement)?.into_iter().map(ReadBranchSourceV1::Flow));
         }
-        let else_scope_end = self.current_source_site_v1().map(|node|
-            SourcePathV1::from_node(&node).child(SourcePathSegmentV1::IfElseBody).node());
-        let scope_ending = match (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), &else_scope_end) {
-            (Some(claims), Some(owner), Some(site)) => claims.lexical_scope_ending_bindings_v1(owner, site),
-            _ => Vec::new(),
+        let (scope_ends, scope_ending) = match (
+            self.source_input, &self.ordinary_new_claim_ledger, self.current_source_site_v1(),
+        ) {
+            (Some(input), Some(claims), Some(node)) => {
+                let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
+                let root = SourcePathV1::from_node(statement.node());
+                let sites = [SourcePathSegmentV1::IfThenBody, SourcePathSegmentV1::IfElseBody]
+                    .map(|arm| root.child(arm).node());
+                // An implicit arm may close a surrounding binding. Explicit
+                // arms close their own declarations before reaching the join.
+                let scope_ending = input.function().if_region_bundle(&statement).ok()
+                    .filter(|bundle| bundle.else_pair().is_none())
+                    .map_or_else(Vec::new, |_| claims.lexical_scope_ending_bindings_v1(input.owner(), &sites[1]));
+                (Some(sites), scope_ending)
+            }
+            _ => (None, Vec::new()),
         };
         let mut scope_ending_names = Vec::with_capacity(scope_ending.len());
         for binding in &scope_ending {
@@ -249,7 +260,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             scope_ending_names.push(slots.remove(index).1);
         }
         Ok(Some(Box::new(IfStateObserverV1 {
-            state: Rc::clone(state), slots, sources, text_sources, read_sources, else_scope_end,
+            state: Rc::clone(state), slots, sources, text_sources, read_sources, scope_ends,
             scope_ending, scope_ending_names,
             claims: self.ordinary_new_claim_ledger.clone(), pending: None, branch: None, baseline: None, arms: [None, None] })))
     }

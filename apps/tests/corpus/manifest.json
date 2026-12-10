@@ -19193,6 +19193,58 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/lexical-block/if-arm-owned-text.hako",
+      "sha256": "7904d13ad5fc688f186b95c6b9ea2cebfeb42550d8ccf336335a04525e002d02",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 23,
+        "program_stdout": ""
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-crossing-text.hako",
+      "sha256": "4b36eb0769f88dd9cf93e7e3273dc722bfa7926ebd2a9900a971ba95843c38aa",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 32,
+        "program_stdout": "ab"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-fault.hako",
+      "sha256": "a6202b9617c5c0f1993033b27b60ec712baa171c0a9170d2ad86e15e88aeabef",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "program_stdout": ""
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-crossing-fault.hako",
+      "sha256": "e124ae6fe7110ac816120baa883be04804f614f22ec296f205dd56cd9fc18e8c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "program_stdout": "ab"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-compare/release-source-loop.hako",
       "sha256": "d7c749db1f8d77fb59f41bbf063960425749d71e2493be4301d412fd1dd97722",
       "groups": [
