@@ -132,9 +132,9 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 
 | # | やる事 | 状態 |
 |---|---|---|
-| N-1 | `local x = e` の入口を 1 つにする | 実行中(main `229c913762` の上) |
+| N-1 | `local x = e` の入口を 1 つにする | 済(`ca7c2b9ab5`、束 22 で統合予定): `spec/runtime/fault_abi_v1.toml` から Rust・C を生成(値 46 個一致)、reason 約14→1・tag 8→1・op の記号 7→1・終了値 約20→1、直書きの guard 2 つ。区分 C は v1 の `<<`・`>>`。`src` 本体 −56 |
 | G-1 | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 予定(N-1 の後) |
-| N-2 | 2 つの台帳を 1 つの `SourceLedgerV1` にし、文と式の選択を `source_node.rs` の 1 か所にする | 済み(`6d7c40c702`)。constructor の site が Script 側へ行く誤りを 3 か所直した |
+| N-2 | 2 つの台帳を 1 つの `SourceLedgerV1` にし、文と式の選択を `source_node.rs` の 1 か所にする | 実行中(`n-1` の上) |
 | N-3 | `if` の書き手を `if_form.rs` へ寄せる | 済み(`38be6ea11d`)。外の書き手 5 → 3(古い plan、static recipe、recursive recipe。理由は道案内) |
 
 ### Dynamic の比較(設計図の決定 24。2026-11-20〜)
@@ -374,7 +374,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
-| JB-1 | 2 つ目の入口 `src/runner/json_v0_bridge` を消す(ユーザー OK 2026-12-10)。製品の道は通らない。一緒に kernel の `nyash.stage1.emit_mir_from_{program_json,source}_v0_h` と C の行、CLI の `--json-file`・`--ny-parser-pipe`、`NYASH_USE_NY_COMPILER` の selfhost の道(smoke 5 本)を消す。約 11,000 行。`.hako` 側の delegate は後の `.hako` の回 | 予定(束 22 の消すだけの回) |
+| JB-1 | 2 つ目の入口 `src/runner/json_v0_bridge` を消す(ユーザー OK 2026-12-10)。製品の道は通らない。一緒に kernel の `nyash.stage1.emit_mir_from_{program_json,source}_v0_h` と C の行、CLI の `--json-file`・`--ny-parser-pipe`、`NYASH_USE_NY_COMPILER` の selfhost の道(smoke 5 本)を消す。約 11,000 行。`.hako` 側の delegate は後の `.hako` の回 | 予定(束 22 の消すだけの回。直接 `cc` を起動する C の test を既存の linker 選択 helper(mold)へ寄せるのも一緒に: N-1 の実測でケースの間隔 12.09 → 0.52 秒) |
 | SEC-1 | 種の読み手を固める(Astra 2026-12-10、安全の 2 段目の種の前の分): 手元で作った種の JSON も外の入力として扱う。種の起動側が既存の reader に「plugin 不可」を渡し、plugin の宣言は設定を読む前に拒否。公開 MIR JSON の読み込みの byte と検証の仕事量に上限。保存した JSON だけから別プロセスで EXE。公開 JSON の reader の短い fuzz(sonnet、別の checkout、1 worker・10 分)。新しい CLI・環境変数が要るならユーザーへ | 予定(種の前) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
