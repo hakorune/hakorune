@@ -1,5 +1,5 @@
 static box ParserExprPrecedenceBox {
-  parse_unary2(src, i, ctx, expr_context) {
+  parse_unary2(src, i, ctx: ParserBox, expr_context) {
     local j = ctx.skip_ws(src, i)
     if ctx.starts_with_kw(src, j, "move") == 1 {
       local n = src.length()
@@ -60,7 +60,7 @@ static box ParserExprPrecedenceBox {
     return ctx.parse_factor_in_context2(src, j, expr_context)
   }
 
-  parse_term2(src, i, ctx, expr_context) {
+  parse_term2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_unary2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -80,7 +80,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_shift2(src, i, ctx, expr_context) {
+  parse_shift2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_term2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -100,7 +100,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_sum2(src, i, ctx, expr_context) {
+  parse_sum2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_shift2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -120,7 +120,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_compare2(src, i, ctx, expr_context) {
+  parse_compare2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_sum2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
     j = ctx.skip_ws(src, j)
@@ -149,7 +149,7 @@ static box ParserExprPrecedenceBox {
     return "{\"type\":\"Compare\",\"op\":\"" + op + "\",\"lhs\":" + lhs + ",\"rhs\":" + rhs + "}"
   }
 
-  parse_bitand2(src, i, ctx, expr_context) {
+  parse_bitand2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_compare2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -170,7 +170,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_bitxor2(src, i, ctx, expr_context) {
+  parse_bitxor2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_bitand2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -190,7 +190,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_bitor2(src, i, ctx, expr_context) {
+  parse_bitor2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_bitxor2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
@@ -211,7 +211,7 @@ static box ParserExprPrecedenceBox {
     return lhs
   }
 
-  parse_expr2(src, i, ctx, expr_context) {
+  parse_expr2(src, i, ctx: ParserBox, expr_context) {
     local lhs = me.parse_bitor2(src, i, ctx, expr_context)
     local j = ctx.gpos_get()
 
