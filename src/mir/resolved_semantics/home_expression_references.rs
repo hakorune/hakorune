@@ -306,7 +306,6 @@ pub(super) fn seed_current_expression_references_with_loop_text_v1(
             }
         }
     }
-    let bool_condition = prepared.is_bool_condition();
     seed_expression_references_v1(prepared, initial, order, &mut |node, site| {
         let proof = if let Some(read) = loop_text_reference(site) {
             CheckedExpressionReferenceV1::LoopText(read)
@@ -322,15 +321,6 @@ pub(super) fn seed_current_expression_references_with_loop_text_v1(
                 ),
             )
         } else if let Some(read) = scalar_reference(site) {
-            // An exact Bool Local is a first-class operand (Text display, Bool
-            // equality); no other non-Integer scalar exists.
-            if !matches!(
-                read.kind(),
-                super::super::SourceScalarKind::Integer | super::super::SourceScalarKind::Bool
-            ) && !bool_condition
-            {
-                return Err(());
-            }
             CheckedExpressionReferenceV1::Scalar(read)
         } else {
             return Ok(None);
