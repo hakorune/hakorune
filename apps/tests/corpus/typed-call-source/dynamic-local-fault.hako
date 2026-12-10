@@ -1,0 +1,13 @@
+static box Sink {
+  size(value: String) { return value.length() }
+}
+static box Forward {
+  size(value) {
+    local text: String = value
+    return Sink.size(text)
+  }
+}
+static box Main {
+  retain_dynamic() { return Forward.size("abc") }
+  main() { return Forward.size(false) }
+}
