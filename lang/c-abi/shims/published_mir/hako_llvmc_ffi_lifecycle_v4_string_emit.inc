@@ -72,7 +72,7 @@ static void lv4_string_globals(FILE* f, const hako_lv4_input* in) {
 static void lv4_string_constant_emit(FILE* f, yyjson_val* ins, size_t fi) {
   uint32_t dst = lv4_u(ins, "dst");
   size_t len = yyjson_get_len(yyjson_obj_get(ins, "value"));
-  fprintf(f, "  %%ctext%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 1, 0\n", dst);
+  fprintf(f, "  %%ctext%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n", dst, NYRT_STRING_STATIC_TEXT_V1);
   fprintf(f, "  %%ctext%u_1 = insertvalue %%nyrt.string.operand %%ctext%u_0, ptr @ctext_%zu_%u, 2\n", dst,dst,fi,dst);
   fprintf(f, "  %%text%u = insertvalue %%nyrt.string.operand %%ctext%u_1, i64 %zu, 3\n", dst,dst,len);
 }
@@ -82,7 +82,7 @@ static void lv4_string_result_emit(FILE* f, uint32_t dst, uint32_t producer_id) 
       "  %%tokenptr%u = getelementptr inbounds %%nyrt.string.owned, ptr %%strout%u, i32 0, i32 1\n"
       "  %%t%u = load i64, ptr %%tokenptr%u, align 8\n",
       dst, producer_id, dst, producer_id, dst, dst);
-  fprintf(f, "  %%ctext%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 2, 0\n", dst);
+  fprintf(f, "  %%ctext%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n", dst, NYRT_STRING_OWNED_TEXT_V1);
   fprintf(f, "  %%ctext%u_1 = insertvalue %%nyrt.string.operand %%ctext%u_0, i64 %%v%u, 4\n", dst,dst,dst);
   fprintf(f, "  %%text%u = insertvalue %%nyrt.string.operand %%ctext%u_1, i64 %%t%u, 5\n", dst,dst,dst);
 }
@@ -129,27 +129,27 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
   if (lv4_is(operand, "kind", "normal_bool")) {
     /* Bool displays through the tagged Dynamic spelling: tag 2, payload 0/1. */
     fprintf(f,
-        "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 4, 0\n"
-        "  %%str%s_1 = insertvalue %%nyrt.string.operand %%str%s_0, i32 2, 1\n"
+        "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n"
+        "  %%str%s_1 = insertvalue %%nyrt.string.operand %%str%s_0, i32 %u, 1\n"
         "  %%str%s_2 = insertvalue %%nyrt.string.operand %%str%s_1, i64 %%v%u, 6\n"
         "  store %%nyrt.string.operand %%str%s_2, ptr %%strarg%s, align 8\n",
-        name,name,name,name,name,value,name,name);
+        name,NYRT_STRING_TAGGED_DYNAMIC_V1,name,name,NYRT_DYNAMIC_TAG_BOOL_V1,name,name,value,name,name);
     return;
   }
   if (carrier) {
     fprintf(f,
-        "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 5, 0\n"
+        "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n"
         "  %%str%s_1 = insertvalue %%nyrt.string.operand %%str%s_0, i64 %%v%u, 5\n"
         "  store %%nyrt.string.operand %%str%s_1, ptr %%strarg%s, align 8\n",
-        name,name,name,value,name,name);
+        name,NYRT_STRING_DYNAMIC_CARRIER_V1,name,name,value,name,name);
     return;
   }
   if (dynamic) {
-    fprintf(f, "  %%str_dynamic_text%s = icmp eq i32 %%k%u, 4\n", name,value);
+    fprintf(f, "  %%str_dynamic_text%s = icmp eq i32 %%k%u, %u\n", name,value, NYRT_DYNAMIC_TAG_TEXT_V1);
     fprintf(f, "  br i1 %%str_dynamic_text%s, label %%str_dynamic_borrow%s, label %%str_dynamic_scalar%s\n",
         name,name,name);
     fprintf(f, "str_dynamic_scalar%s:\n", name);
-    fprintf(f, "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 4, 0\n", name);
+    fprintf(f, "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n", name, NYRT_STRING_TAGGED_DYNAMIC_V1);
     fprintf(f, "  %%str%s_1 = insertvalue %%nyrt.string.operand %%str%s_0, i32 %%k%u, 1\n", name,name,value);
     fprintf(f, "  %%str%s_2 = insertvalue %%nyrt.string.operand %%str%s_1, i64 %%v%u, 6\n", name,name,value);
     fprintf(f, "  store %%nyrt.string.operand %%str%s_2, ptr %%strarg%s, align 8\n", name,name);
@@ -159,7 +159,7 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
     /* The indexed source domain proves a borrowed formal/Copy root. These
        guards supplement that proof before any descriptor memory is read. */
     fprintf(f,
-        "  %%strtag%s = icmp eq i32 %%k%u, 4\n"
+        "  %%strtag%s = icmp eq i32 %%k%u, %u\n"
         "  %%strnonzero%s = icmp ne i64 %%v%u, 0\n"
         "  %%stralign%s = and i64 %%v%u, 7\n"
         "  %%straligned%s = icmp eq i64 %%stralign%s, 0\n"
@@ -168,16 +168,16 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
         "  br i1 %%strvalid%s, label %%strborrow%s, label %%invalid\nstrborrow%s:\n"
         "  %%strptr%s = inttoptr i64 %%v%u to ptr\n"
         "  %%strkind%s = load i32, ptr %%strptr%s, align 8\n",
-        name,value, name,value, name,value, name,name,
+        name,value, NYRT_DYNAMIC_TAG_TEXT_V1, name,value, name,value, name,name,
         name,name,name, name,name,name,
         name,name,name, name,value, name,name);
     fprintf(f,
-        "  %%strstatic%s = icmp eq i32 %%strkind%s, 1\n"
-        "  %%strowned%s = icmp eq i32 %%strkind%s, 2\n"
-        "  %%strcarrier%s = icmp eq i32 %%strkind%s, 5\n"
+        "  %%strstatic%s = icmp eq i32 %%strkind%s, %u\n"
+        "  %%strowned%s = icmp eq i32 %%strkind%s, %u\n"
+        "  %%strcarrier%s = icmp eq i32 %%strkind%s, %u\n"
         "  %%strdirect%s = or i1 %%strstatic%s, %%strowned%s\n"
         "  %%strtext%s = or i1 %%strdirect%s, %%strcarrier%s\n",
-        name,name, name,name, name,name, name,name,name, name,name,name);
+        name,name, NYRT_STRING_STATIC_TEXT_V1, name,name, NYRT_STRING_OWNED_TEXT_V1, name,name, NYRT_STRING_DYNAMIC_CARRIER_V1, name,name,name, name,name,name);
     fprintf(f,
         "  br i1 %%strtext%s, label %%struse%s, label %%invalid\nstruse%s:\n"
         "  %%strview%s = load %%nyrt.string.operand, ptr %%strptr%s, align 8\n"
@@ -186,8 +186,9 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
     if (dynamic) fprintf(f, "  br label %%str_dynamic_ready%s\nstr_dynamic_ready%s:\n", name,name);
     return;
   }
-  fprintf(f, "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %d, 0\n",
-      name, text ? 1 : owned ? 2 : 3);
+  fprintf(f, "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n",
+      name, text ? NYRT_STRING_STATIC_TEXT_V1 :
+      owned ? NYRT_STRING_OWNED_TEXT_V1 : NYRT_STRING_NORMAL_INTEGER_V1);
   if (text) {
     size_t len = yyjson_get_len(yyjson_obj_get(operand, "utf8"));
     fprintf(f,
@@ -242,7 +243,7 @@ static void lv4_string_read_emit(FILE* f, yyjson_val* ins, size_t fi, uint32_t b
   else if (lv4_is(ins, "op", "string_last_index_of")) fprintf(f, "i64 9223372036854775807, ");
   fprintf(f,
       "ptr %%strread_out%zu_%u_%zu)\n"
-      "  %%strread_ok%zu_%u_%zu = icmp eq i32 %%strread_status%zu_%u_%zu, 0\n"
+      "  %%strread_ok%zu_%u_%zu = icmp eq i32 %%strread_status%zu_%u_%zu, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%strread_ok%zu_%u_%zu, label %%strread_ready%zu_%u_%zu, label %%invalid\n"
       "strread_ready%zu_%u_%zu:\n",
       fi,b,row, fi,b,row,fi,b,row, fi,b,row,fi,b,row, fi,b,row);
@@ -261,14 +262,14 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
   if (lv4_is(op, "kind", "string_field_materialize")) {
     /* Dynamic kind4 is a borrowed field pair. Only checked materialize
        creates the independent owned result; neither read nor Fault consumes it. */
-    fprintf(f, "  %%strfield_status%u = call i32 @\"nyash.object.checked_dynamic_get_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 %u, i64 %d, i32 4, ptr %%strfield%u)\n",
-        b, in->profile, site, lv4_u(op, "base"), lv4_type_id(in, op), lv4_slot(in, op), b);
-    fprintf(f, "  switch i32 %%strfield_status%u, label %%invalid [ i32 0, label %%strfield_normal%u i32 1, label %%%s ]\nstrfield_normal%u:\n", b,b,fault,b);
+    fprintf(f, "  %%strfield_status%u = call i32 @\"nyash.object.checked_dynamic_get_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 %u, i64 %d, i32 %u, ptr %%strfield%u)\n",
+        b, in->profile, site, lv4_u(op, "base"), lv4_type_id(in, op), lv4_slot(in, op), NYRT_DYNAMIC_TAG_TEXT_V1, b);
+    fprintf(f, "  switch i32 %%strfield_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%strfield_normal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nstrfield_normal%u:\n", b,b,fault,b);
     fprintf(f, "  %%strfield_payload%u = getelementptr { i32, i32, i64, i64 }, ptr %%strfield%u, i32 0, i32 2\n", b,b);
     fprintf(f, "  %%strfield_handle%u = load i64, ptr %%strfield_payload%u, align 8\n", b,b);
     fprintf(f, "  %%strfield_tokenptr%u = getelementptr { i32, i32, i64, i64 }, ptr %%strfield%u, i32 0, i32 3\n", b,b);
     fprintf(f, "  %%strfield_token%u = load i64, ptr %%strfield_tokenptr%u, align 8\n", b,b);
-    fprintf(f, "  %%strfield_operand%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 2, 0\n", b);
+    fprintf(f, "  %%strfield_operand%u_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n", b, NYRT_STRING_OWNED_TEXT_V1);
     fprintf(f, "  %%strfield_operand%u_1 = insertvalue %%nyrt.string.operand %%strfield_operand%u_0, i64 %%strfield_handle%u, 4\n", b,b,b);
     fprintf(f, "  %%strfield_operand%u_2 = insertvalue %%nyrt.string.operand %%strfield_operand%u_1, i64 %%strfield_token%u, 5\n", b,b,b);
     fprintf(f, "  store %%nyrt.string.operand %%strfield_operand%u_2, ptr %%strarg%u_0, align 8\n", b,b);
@@ -276,13 +277,13 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
   } else if (lv4_is(op, "kind", "string_end_if_owned")) {
     uint32_t value = lv4_u(op, "value");
     fprintf(f, "  %%end_kind%u = extractvalue %%nyrt.string.operand %%text%u, 0\n", b,value);
-    fprintf(f, "  switch i32 %%end_kind%u, label %%invalid [ i32 1, label %%end_static%u i32 2, label %%end_owned%u ]\n", b,b,b);
+    fprintf(f, "  switch i32 %%end_kind%u, label %%invalid [ i32 %u, label %%end_static%u i32 %u, label %%end_owned%u ]\n", b,NYRT_STRING_STATIC_TEXT_V1,b,NYRT_STRING_OWNED_TEXT_V1,b);
     fprintf(f, "end_static%u:\n  br label %%end_join%u\nend_owned%u:\n", b,b,b);
     fprintf(f, "  %%end_handle%u = extractvalue %%nyrt.string.operand %%text%u, 4\n", b,value);
     fprintf(f, "  %%end_token%u = extractvalue %%nyrt.string.operand %%text%u, 5\n", b,value);
     fprintf(f, "  %%end_status%u = call i32 @\"nyash.string.checked_end_v1\"(ptr %%frame, i64 %llu, i64 %%end_handle%u, i64 %%end_token%u)\n", b,site,b,b);
     fprintf(f, "  br label %%end_join%u\nend_join%u:\n", b,b);
-    fprintf(f, "  %%status%u = phi i32 [ 0, %%end_static%u ], [ %%end_status%u, %%end_owned%u ]\n", b,b,b,b);
+    fprintf(f, "  %%status%u = phi i32 [ " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", %%end_static%u ], [ %%end_status%u, %%end_owned%u ]\n", b,b,b,b);
   } else if (lv4_is(op, "kind", "string_end")) {
     uint32_t value = lv4_u(op, "value");
     fprintf(f, "  %%status%u = call i32 @\"nyash.string.checked_end_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i64 %%t%u)\n", b,site,value,value);
@@ -293,7 +294,7 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
       yyjson_val* operand = hako_physical_string_operand_at(op, role);
       if (role == 2 && lv4_is(op, "kind", "string_substring") && yyjson_is_null(operand)) {
         /* The checked slice clamps this end position to Text length. */
-        fprintf(f, "  store %%nyrt.string.operand { i32 3, i32 0, ptr null, i64 0, i64 0, i64 0, i64 9223372036854775807 }, ptr %%strarg%u_2, align 8\n", b);
+        fprintf(f, "  store %%nyrt.string.operand { i32 %u, i32 0, ptr null, i64 0, i64 0, i64 0, i64 9223372036854775807 }, ptr %%strarg%u_2, align 8\n", NYRT_STRING_NORMAL_INTEGER_V1, b);
       } else lv4_string_operand_emit(f, operand, fi,b,role);
     }
     const char* symbol = lv4_is(op, "kind", "string_substring") ?
@@ -307,5 +308,5 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
     if (hako_physical_string_result(kind)) fprintf(f, ", ptr %%strout%u", b);
     fprintf(f, ")\n");
   }
-  fprintf(f, "  switch i32 %%status%u, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",b,normal,fault);
+  fprintf(f, "  switch i32 %%status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",b,normal,fault);
 }

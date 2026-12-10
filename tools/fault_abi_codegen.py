@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Generate Rust and C projections of the runtime Fault ABI manifest."""
+
+import argparse
+from pathlib import Path
+import re
+import tomllib
+
+from extern_call_route_descriptor_codegen import write_or_check
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = "spec/runtime/fault_abi_v1.toml"
+RUST_OUT = ROOT / "src/abi/fault_abi_v1.rs"
+C_OUT = ROOT / "include/nyrt_fault_abi_values_v1.h"
+GROUPS = {
+    "fault_reasons": ("FAULT_REASON", "u32", "u"),
+    "dynamic_tags": ("DYNAMIC_TAG", "u32", "u"),
+    "dynamic_invocation_operands": ("DYNAMIC_INVOCATION", "u32", "u"),
+    "string_operands": ("STRING", "u32", "u"),
+    "status": ("FAULT", "u32", ""),
+    "process": ("PROCESS", "i32", ""),
+}
+
+
+def load_groups() -> list[list[tuple[str, int, str, str]]]:
+    with (ROOT / SPEC).open("rb") as source:
+        manifest = tomllib.load(source)
+    if manifest.pop("schema_version", None) != 1 or manifest.keys() != GROUPS.keys():
+        raise SystemExit(f"{SPEC}: invalid Fault ABI schema")
+    groups = []
+    for group, (prefix, rust_type, c_suffix) in GROUPS.items():
+        values = manifest[group]
+        if not isinstance(values, dict) or not values:
+            raise SystemExit(f"{SPEC}: invalid group {group}")
+        entries = []
+        seen = set()
+        ceiling = 255 if group == "process" else 2**32 - 1
+        for name, value in values.items():
+            if (not re.fullmatch(r"[A-Z][A-Z0-9_]*", name)
+                    or type(value) is not int or not 0 <= value <= ceiling or value in seen):
+                raise SystemExit(f"{SPEC}: invalid or duplicate value in {group}.{name}")
+            seen.add(value)
+            entries.append((f"NYRT_{prefix}_{name}_V1", value, rust_type, c_suffix))
+        groups.append(entries)
+    return groups
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    groups = load_groups()
+    notice = f"Generated from {SPEC} by tools/fault_abi_codegen.py."
+    rust = "\n\n".join("\n".join(f"pub const {name}: {ty} = {value};"
+                                 for name, value, ty, _ in group) for group in groups)
+    # Keep the existing C status enumerators (including in C++). Their
+    # decimal macro values can also be spelled inside generated LLVM text.
+    c = "\n\n".join(
+        "\n".join(
+            f"#define {name.removesuffix('_V1') + '_VALUE_V1' if key == 'status' else name} {value}{suffix}"
+            for name, value, _, suffix in group
+        )
+        for key, group in zip(GROUPS, groups)
+    )
+    outputs = {
+        RUST_OUT: f"//! {notice}\n\n{rust}\n",
+        C_OUT: (f"/* {notice} */\n"
+                "#ifndef NYRT_FAULT_ABI_VALUES_V1_H\n#define NYRT_FAULT_ABI_VALUES_V1_H\n\n"
+                f"{c}\n\n#endif\n"),
+    }
+    changed = [write_or_check(path, contents, args.check) for path, contents in outputs.items()]
+    return int(args.check and any(changed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

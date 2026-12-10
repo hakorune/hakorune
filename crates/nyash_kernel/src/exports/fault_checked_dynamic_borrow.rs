@@ -1,4 +1,9 @@
 //! Synchronous caller-owned carrier borrow for the original tagged formal ABI.
+use nyash_rust::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_BOOL_V1,
+};
 use super::{BORROWED_TEXT_TAG, DynamicCarrierTokenV1, Status, frame};
 use crate::fault::checked_string::Operand as TextOperand;
 use nyash_rust::runtime::dynamic_invocation::DynamicCarrierBorrowV1 as Borrow;
@@ -30,9 +35,9 @@ pub unsafe extern "C" fn borrow_tagged(
         return invalid;
     };
     let (tag_value, payload_value) = match token.borrow_sync_v1() {
-        Ok(Borrow::Null) => (0, 0),
-        Ok(Borrow::Integer(value)) => (1, value as u64),
-        Ok(Borrow::Bool(value)) => (2, u64::from(value)),
+        Ok(Borrow::Null) => (NYRT_DYNAMIC_TAG_NULL_V1, 0),
+        Ok(Borrow::Integer(value)) => (NYRT_DYNAMIC_TAG_I64_V1, value as u64),
+        Ok(Borrow::Bool(value)) => (NYRT_DYNAMIC_TAG_BOOL_V1, u64::from(value)),
         Ok(Borrow::Text(_)) => {
             unsafe { text.write(TextOperand::borrow_carrier(raw)) };
             (BORROWED_TEXT_TAG, text.addr() as u64)

@@ -131,12 +131,13 @@ static void lv4_emit_borrowed_result_formal_guard(FILE* f, const hako_lv4_input*
 static void lv4_emit_finite_parameter_guard(FILE* f, yyjson_val* param, uint32_t v) {
   unsigned mask = hako_physical_finite_domain(param), step = 0;
   fprintf(f, "  %%arg_domain%u_0 = icmp eq i32 0, 1\n", v);
-  for (unsigned tag = 0; tag <= 4; tag++) {
+  for (unsigned tag = NYRT_DYNAMIC_TAG_NULL_V1; tag <= NYRT_DYNAMIC_TAG_TEXT_V1; tag++) {
     if (!(mask & (1u << tag))) continue;
     fprintf(f, "  %%arg_domain_tag%u_%u = icmp eq i32 %%k%u, %u\n", v,tag,v,tag);
-    if (tag != 1) {
+    if (tag != NYRT_DYNAMIC_TAG_I64_V1) {
       fprintf(f, "  %%arg_domain_payload%u_%u = icmp %s i64 %%v%u, %u\n",
-          v,tag, tag == 2 ? "ule" : tag == 4 ? "ne" : "eq", v, tag == 2 ? 1 : 0);
+          v,tag, tag == NYRT_DYNAMIC_TAG_BOOL_V1 ? "ule" : tag == NYRT_DYNAMIC_TAG_TEXT_V1 ? "ne" : "eq",
+          v, tag == NYRT_DYNAMIC_TAG_BOOL_V1 ? 1u : 0u);
       fprintf(f, "  %%arg_domain_valid%u_%u = and i1 %%arg_domain_tag%u_%u, %%arg_domain_payload%u_%u\n",
           v,tag,v,tag,v,tag);
     } else fprintf(f, "  %%arg_domain_valid%u_%u = and i1 %%arg_domain_tag%u_%u, true\n", v,tag,v,tag);
@@ -161,19 +162,19 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
       /* This is an ABI projection before the first body effect, not a
          coercion or a guarded mixed-domain numeric operation. */
       fprintf(f,
-          "  %%arg_int%u = icmp eq i32 %%k%u, 1\n"
+          "  %%arg_int%u = icmp eq i32 %%k%u, %u\n"
           "  br i1 %%arg_int%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-          v,v,v,v,v);
+          v,v,NYRT_DYNAMIC_TAG_I64_V1,v,v,v);
       return;
     }
     if (yyjson_is_true(yyjson_obj_get(param, "bool_view"))) {
       /* Exact Bool projection precedes every body effect, without I64 coercion. */
       fprintf(f,
-          "  %%arg_bool%u = icmp eq i32 %%k%u, 2\n"
+          "  %%arg_bool%u = icmp eq i32 %%k%u, %u\n"
           "  %%arg_bit%u = icmp ule i64 %%v%u, 1\n"
           "  %%arg_ok%u = and i1 %%arg_bool%u, %%arg_bit%u\n"
           "  br i1 %%arg_ok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-          v,v,v,v,v,v,v,v,v,v);
+          v,v,NYRT_DYNAMIC_TAG_BOOL_V1,v,v,v,v,v,v,v,v);
       return;
     }
     if (yyjson_is_uint(object_view)) {
@@ -184,11 +185,11 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
         fprintf(f, "  br label %%arg_object_check%u\narg_object_check%u:\n", v, v);
       } else {
         fprintf(f,
-          "  %%arg_null%u = icmp eq i32 %%k%u, 0\n"
+          "  %%arg_null%u = icmp eq i32 %%k%u, %u\n"
           "  %%arg_zero%u = icmp eq i64 %%v%u, 0\n"
           "  %%arg_nulok%u = and i1 %%arg_null%u, %%arg_zero%u\n"
           "  br i1 %%arg_nulok%u, label %%arg_next%u, label %%arg_object_check%u\n"
-          "arg_object_check%u:\n", v,v,v,v,v,v,v,v,v,v,v);
+          "arg_object_check%u:\n", v,v,NYRT_DYNAMIC_TAG_NULL_V1,v,v,v,v,v,v,v,v,v);
       }
       fprintf(f,
           "  %%arg_object%u = icmp eq i32 %%k%u, %u\n"
@@ -211,11 +212,11 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
     }
     if (yyjson_is_true(yyjson_obj_get(param, "text_view"))) {
       fprintf(f,
-          "  %%arg_text%u = icmp eq i32 %%k%u, 4\n"
+          "  %%arg_text%u = icmp eq i32 %%k%u, %u\n"
           "  %%arg_textptr%u = icmp ne i64 %%v%u, 0\n"
           "  %%arg_textok%u = and i1 %%arg_text%u, %%arg_textptr%u\n"
           "  br i1 %%arg_textok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-          v,v, v,v, v,v,v, v,v,v);
+          v,v, NYRT_DYNAMIC_TAG_TEXT_V1, v,v, v,v,v, v,v,v);
       return;
     }
     int dispatched = lv4_dispatch_borrowed_parameter(in, fn, i);
@@ -224,37 +225,37 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
        shape — every other kind/payload mix is ABI drift, never a
        silently nulled carrier. */
     fprintf(f,
-        "  %%arg_int%u = icmp eq i32 %%k%u, 1\n"
-        "  %%arg_bool%u = icmp eq i32 %%k%u, 2\n"
+        "  %%arg_int%u = icmp eq i32 %%k%u, %u\n"
+        "  %%arg_bool%u = icmp eq i32 %%k%u, %u\n"
         "  %%arg_bit%u = icmp ule i64 %%v%u, 1\n"
         "  %%arg_valid_bool%u = and i1 %%arg_bool%u, %%arg_bit%u\n"
         "  %%arg_scalar%u = or i1 %%arg_int%u, %%arg_valid_bool%u\n"
         "  %%arg_object%u = icmp eq i32 %%k%u, %u\n"
         "  %%arg_nonzero%u = icmp ne i64 %%v%u, 0\n"
         "  %%arg_live%u = and i1 %%arg_object%u, %%arg_nonzero%u\n"
-        "  %%arg_null%u = icmp eq i32 %%k%u, 0\n"
+        "  %%arg_null%u = icmp eq i32 %%k%u, %u\n"
         "  %%arg_void%u = icmp eq i64 %%v%u, 0\n"
         "  %%arg_nulok%u = and i1 %%arg_null%u, %%arg_void%u\n"
         "  %%arg_scalar_or_null%u = or i1 %%arg_scalar%u, %%arg_nulok%u\n",
-        v,v,v,v,v,v,v,v,v,v,v,v,v,v,lv4_typed_store_tag(in),v,v,v,v,v,v,v,v,v,v,v,v,v,v,v);
+        v,v,NYRT_DYNAMIC_TAG_I64_V1,v,v,NYRT_DYNAMIC_TAG_BOOL_V1,v,v,v,v,v,v,v,v,v,v,lv4_typed_store_tag(in),v,v,v,v,v,v,v,NYRT_DYNAMIC_TAG_NULL_V1,v,v,v,v,v,v,v,v);
     if (dispatched) {
       /* Only the dispatch kernel lends host handles. */
       fprintf(f,
-          "  %%arg_host%u = icmp eq i32 %%k%u, 3\n"
+          "  %%arg_host%u = icmp eq i32 %%k%u, %u\n"
           "  %%arg_host_live%u = and i1 %%arg_host%u, %%arg_nonzero%u\n"
           "  %%arg_ref_live%u = or i1 %%arg_live%u, %%arg_host_live%u\n",
-          v,v, v,v,v, v,v,v);
+          v,v, NYRT_DYNAMIC_TAG_HANDLE_V1, v,v,v, v,v,v);
     }
     /* The opaque formal can forward a descriptor without reading it. Text
        consumers independently check its contents and token lifetime. */
     fprintf(f,
-        "  %%arg_text%u = icmp eq i32 %%k%u, 4\n"
+        "  %%arg_text%u = icmp eq i32 %%k%u, %u\n"
         "  %%arg_textbits%u = and i64 %%v%u, 7\n"
         "  %%arg_textaligned%u = icmp eq i64 %%arg_textbits%u, 0\n"
         "  %%arg_textaddress%u = and i1 %%arg_textaligned%u, %%arg_nonzero%u\n"
         "  %%arg_text_live%u = and i1 %%arg_text%u, %%arg_textaddress%u\n"
         "  %%arg_borrow%u = or i1 %%%s%u, %%arg_text_live%u\n",
-        v,v, v,v, v,v, v,v,v, v,v,v, v,dispatched ? "arg_ref_live" : "arg_live",v,v);
+        v,v, NYRT_DYNAMIC_TAG_TEXT_V1, v,v, v,v, v,v,v, v,v,v, v,dispatched ? "arg_ref_live" : "arg_live",v,v);
     fprintf(f,
         "  %%arg_ok%u = or i1 %%arg_scalar_or_null%u, %%arg_borrow%u\n"
         "  br i1 %%arg_ok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",

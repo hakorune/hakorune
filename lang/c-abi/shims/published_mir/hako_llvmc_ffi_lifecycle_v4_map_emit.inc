@@ -12,7 +12,7 @@ static void lv4_map_bookkeeping(FILE* f, const char* name, const char* pointer,
 
 static void lv4_map_dispatch(FILE* f, uint32_t block,
     const char* normal, const char* fault) {
-  fprintf(f, "  switch i32 %%status%u, label %%map_invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+  fprintf(f, "  switch i32 %%status%u, label %%map_invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
       block, normal, fault);
 }
 
@@ -138,7 +138,7 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     return;
   }
   if (install && !field_install && !field_delete) lv4_map_bookkeeping(f, "key_dispose", "v", lv4_u(op, "key"), b, 1);
-  fprintf(f, "  %%map_normal%u = icmp eq i32 %%status%u, 0\n"
+  fprintf(f, "  %%map_normal%u = icmp eq i32 %%status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%map_normal%u, label %%%s, label %%map_failed%u\nmap_failed%u:\n",
       b, b, b, normal, b, b);
   lv4_map_bookkeeping(f, make_map ? "storage_dispose" : make_key ? "key_dispose" : "outcome_dispose",

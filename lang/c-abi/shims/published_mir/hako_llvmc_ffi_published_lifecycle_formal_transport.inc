@@ -28,18 +28,20 @@ static unsigned hako_physical_finite_domain(yyjson_val* param) {
   if (!yyjson_is_arr(domain) || !yyjson_arr_size(domain) || yyjson_arr_size(domain) > 4) return 0;
   for (size_t i = 0; i < yyjson_arr_size(domain); i++) {
     yyjson_val* name = yyjson_arr_get(domain, i);
-    unsigned tag = hako_physical_string(name, "null") ? 0 :
-        hako_physical_string(name, "i64") ? 1 : hako_physical_string(name, "bool") ? 2 :
-        hako_physical_string(name, "text") ? 4 : 5;
-    if (tag == 5 || (i && tag <= previous)) return 0;
+    const unsigned unknown_tag = UINT32_MAX;
+    unsigned tag = hako_physical_string(name, "null") ? NYRT_DYNAMIC_TAG_NULL_V1 :
+        hako_physical_string(name, "i64") ? NYRT_DYNAMIC_TAG_I64_V1 :
+        hako_physical_string(name, "bool") ? NYRT_DYNAMIC_TAG_BOOL_V1 :
+        hako_physical_string(name, "text") ? NYRT_DYNAMIC_TAG_TEXT_V1 : unknown_tag;
+    if (tag == unknown_tag || (i && tag <= previous)) return 0;
     mask |= 1u << tag; previous = tag;
   }
   return mask;
 }
 static unsigned hako_physical_input_domain(yyjson_val* param) {
-  if (yyjson_is_true(yyjson_obj_get(param, "text_view"))) return 1u << 4;
-  if (yyjson_is_true(yyjson_obj_get(param, "integer_view"))) return 1u << 1;
-  if (yyjson_is_true(yyjson_obj_get(param, "bool_view"))) return 1u << 2;
+  if (yyjson_is_true(yyjson_obj_get(param, "text_view"))) return 1u << NYRT_DYNAMIC_TAG_TEXT_V1;
+  if (yyjson_is_true(yyjson_obj_get(param, "integer_view"))) return 1u << NYRT_DYNAMIC_TAG_I64_V1;
+  if (yyjson_is_true(yyjson_obj_get(param, "bool_view"))) return 1u << NYRT_DYNAMIC_TAG_BOOL_V1;
   return hako_physical_finite_domain(param);
 }
 

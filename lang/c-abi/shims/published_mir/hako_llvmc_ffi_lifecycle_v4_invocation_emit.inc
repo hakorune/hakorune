@@ -57,23 +57,24 @@ static void lv4_invocation_alloca(FILE* f, yyjson_val* op, uint32_t block) {
 static int lv4_invocation_operand_emit(FILE* f, yyjson_val* operand,
     size_t function, uint32_t block, size_t ordinal, const char* destination) {
   int kind;
-  const char* tag = "0";
+  unsigned immediate_tag = NYRT_DYNAMIC_TAG_NULL_V1;
   const char* payload = "0";
   uint32_t value = lv4_u(operand, "value");
   char tag_value[32], payload_value[32];
-  if (lv4_is(operand, "kind", "null")) kind = 1;
+  const char* tag = NULL;
+  if (lv4_is(operand, "kind", "null")) kind = NYRT_DYNAMIC_INVOCATION_TAGGED_V1;
   else if (lv4_is(operand, "kind", "integer")) {
-    kind = 2; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
+    kind = NYRT_DYNAMIC_INVOCATION_I64_V1; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
   } else if (lv4_is(operand, "kind", "bool")) {
-    kind = 3; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
+    kind = NYRT_DYNAMIC_INVOCATION_BOOL_V1; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
   } else if (lv4_is(operand, "kind", "tagged_dynamic")) {
-    kind = 1; snprintf(tag_value, sizeof(tag_value), "%%k%u", value); tag = tag_value;
+    kind = NYRT_DYNAMIC_INVOCATION_TAGGED_V1; snprintf(tag_value, sizeof(tag_value), "%%k%u", value); tag = tag_value;
     snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
   } else if (lv4_is(operand, "kind", "borrowed_typed_object")) {
-    kind = 1; tag = "5";
+    kind = NYRT_DYNAMIC_INVOCATION_TAGGED_V1; immediate_tag = NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1;
     snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
   } else if (ordinal && lv4_is(operand, "kind", "borrowed_text")) {
-    kind = 1; tag = "4";
+    kind = NYRT_DYNAMIC_INVOCATION_TAGGED_V1; immediate_tag = NYRT_DYNAMIC_TAG_TEXT_V1;
     lv4_string_operand_emit(f, yyjson_obj_get(operand, "operand"),
         function, block, (unsigned)(ordinal - 1));
     fprintf(f, "  %%dyntext%u_%zu = ptrtoint ptr %%strarg%u_%zu to i64\n",
@@ -81,8 +82,12 @@ static int lv4_invocation_operand_emit(FILE* f, yyjson_val* operand,
     snprintf(payload_value, sizeof(payload_value), "%%dyntext%u_%zu", block, ordinal);
     payload = payload_value;
   } else if (lv4_is(operand, "kind", "dynamic_carrier")) {
-    kind = 4; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
+    kind = NYRT_DYNAMIC_INVOCATION_CARRIER_V1; snprintf(payload_value, sizeof(payload_value), "%%v%u", value); payload = payload_value;
   } else return 0;
+  if (!tag) {
+    snprintf(tag_value, sizeof(tag_value), "%u", immediate_tag);
+    tag = tag_value;
+  }
   fprintf(f,
       "  %%dyn%u_%zu_k = insertvalue %%nyrt.dynamic.operand zeroinitializer, i32 %d, 0\n"
       "  %%dyn%u_%zu_t = insertvalue %%nyrt.dynamic.operand %%dyn%u_%zu_k, i32 %s, 1\n"
@@ -96,13 +101,14 @@ static int lv4_invocation_operand_emit(FILE* f, yyjson_val* operand,
 static int lv4_equality_operand_emit(FILE* f, hako_lv4_value* value, int dynamic) {
   uint32_t id = value->id;
   if (dynamic && value->kind != LV4_DYNAMIC_CARRIER) {
-    fprintf(f, ", i32 1, i32 %%k%u, i64 %%v%u", id, id);
+    fprintf(f, ", i32 %u, i32 %%k%u, i64 %%v%u", NYRT_DYNAMIC_INVOCATION_TAGGED_V1, id, id);
     return 1;
   }
-  int kind = value->kind == LV4_I64 ? 2 : value->kind == LV4_BOOL ? 3
-      : value->kind == LV4_DYNAMIC_CARRIER ? 4 : 0;
+  int kind = value->kind == LV4_I64 ? NYRT_DYNAMIC_INVOCATION_I64_V1 :
+      value->kind == LV4_BOOL ? NYRT_DYNAMIC_INVOCATION_BOOL_V1 :
+      value->kind == LV4_DYNAMIC_CARRIER ? NYRT_DYNAMIC_INVOCATION_CARRIER_V1 : 0;
   if (!kind) return 0;
-  fprintf(f, ", i32 %d, i32 0, i64 %%v%u", kind, id);
+  fprintf(f, ", i32 %d, i32 %u, i64 %%v%u", kind, NYRT_DYNAMIC_TAG_NULL_V1, id);
   return 1;
 }
 
@@ -161,7 +167,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
     fprintf(f,
         "  %%dynselector%u = getelementptr inbounds [%zu x i8], ptr @dynsel_%zu_%u, i64 0, i64 0\n"
         "  %%dynstatus%u = call i32 @\"%s\"(ptr %%frame, i64 %llu, %sptr %%dynrecv%u, ptr %%dynselector%u, i64 %zu, ptr %s, i64 %zu, ptr %%dynout%u)\n"
-        "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, len, function, block, block,
         in->dispatch ? "nyash.dynamic.checked_invoke_program_v1" : "nyash.dynamic.checked_invoke_v1",
@@ -172,7 +178,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
   if (lv4_is(op, "kind", "dynamic_array_get")) {
     fprintf(f,
         "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_array_get_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i64 %%v%u, ptr %%dynout%u)\n"
-        "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, site, lv4_u(op, "array"), lv4_u(op, "index"), block,
         block, block, fault, block, normal);
@@ -181,7 +187,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
   if (lv4_is(op, "kind", "dynamic_carrier_integer")) {
     fprintf(f,
         "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_integer_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, ptr %%dynint%u)\n"
-        "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, site, lv4_u(op, "carrier"), block, block, block, fault, block, normal);
     return !ferror(f);
@@ -205,7 +211,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
     }
     fprintf(f,
         "  %%dynstatus%u = call i32 @\"%s\"(ptr %%frame, i64 %llu, i32 %s, i64 %s, ptr %%%s%u)\n"
-        "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, checked, site, tag, payload, materializes ? "dynout" : "dynint", block,
         block, block, fault, block, normal);
@@ -214,7 +220,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
   if (lv4_is(op, "kind", "dynamic_carrier_sub_i64")) {
     fprintf(f,
         "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_sub_i64_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i64 %%v%u, ptr %%dynout%u)\n"
-        "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%dynnormal%u i32 1, label %%%s ]\ndynnormal%u:\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, site, lv4_u(op, "carrier"), lv4_u(op, "rhs"), block,
         block, block, fault, block, normal);
@@ -222,7 +228,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
   }
   fprintf(f,
       "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_end_v1\"(ptr %%frame, i64 %llu, i64 %%v%u)\n"
-      "  switch i32 %%dynstatus%u, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+      "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
       block, site, lv4_u(op, "carrier"), block, normal, fault);
   return !ferror(f);
 }
@@ -238,7 +244,7 @@ static void lv4_emit_call_operand_preparation(FILE* f, const hako_lv4_input* in,
         "  %%receiver_live%u = icmp ne i64 %%v%u, 0\n"
         "  br i1 %%receiver_live%u, label %%receiver_call%u, label %%receiver_null%u\nreceiver_null%u:\n"
         "  %%receiver_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 0, i64 0)\n"
-        "  switch i32 %%receiver_status%u, label %%invalid [ i32 1, label %%%s ]\nreceiver_call%u:\n",
+        "  switch i32 %%receiver_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nreceiver_call%u:\n",
         b, lv4_u(call, "receiver"), b, b, b, b, b,
         NYRT_FAULT_REASON_STRING_TYPE_ERROR_V1, site, b, fault_label, b);
   }

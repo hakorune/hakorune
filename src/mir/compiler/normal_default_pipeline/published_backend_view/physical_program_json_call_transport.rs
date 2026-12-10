@@ -1,5 +1,8 @@
 //! Closed parameter and Call transport. Source proofs stay with their existing
 //! owners; this encoder never infers an opaque formal from payload bits.
+use crate::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1, NYRT_DYNAMIC_TAG_NULL_V1,
+};
 use crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1 as StaticTransport;
 use super::*;
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
@@ -264,7 +267,7 @@ pub(super) fn encode_ordinary_call(
                 return match operand {
                     Operand::NormalInteger(original)
                         if transport == Some(StaticTransport::I64) && original == value && domain.permits_integer_actual_v1() =>
-                            Ok(json!({"kind":1, "value":value.0})),
+                            Ok(json!({"kind":NYRT_DYNAMIC_TAG_I64_V1, "value":value.0})),
                     Operand::OwnedString(original)
                         if transport == Some(StaticTransport::Text) && original == value && domain.permits_text_actual_v1() =>
                             Ok(json!({"kind":"borrowed_text", "operand":super::operation::encode_string_operand_v1(operand)})),
@@ -526,21 +529,21 @@ fn encode_borrowed_actual_kind(source: &Source) -> Result<Value, String> {
         Source::FreshTakenHome { .. } => return Err(fault("ordinary-argument-kind")),
         // The exact `null` literal spells tag 0; the `value` field still
         // names the exact `const_null` producer, never a zero payload.
-        Source::Null => json!(0),
+        Source::Null => json!(NYRT_DYNAMIC_TAG_NULL_V1),
         Source::Integer(_)
         | Source::Scalar {
             kind: SourceScalarKind::Integer,
             ..
-        } => json!(1),
+        } => json!(NYRT_DYNAMIC_TAG_I64_V1),
         Source::Bool(_)
         | Source::Scalar {
             kind: SourceScalarKind::Bool,
             ..
-        } => json!(2),
+        } => json!(NYRT_DYNAMIC_TAG_BOOL_V1),
         Source::TypedHome { .. }
         | Source::EntryReceiver { .. }
         | Source::LocalObjectBinding { .. }
-        | Source::DeclaredFormal { .. } => json!(3),
+        | Source::DeclaredFormal { .. } => json!(NYRT_DYNAMIC_TAG_HANDLE_V1),
         Source::ReceivedNullable { .. } | Source::ReceivedMixed { .. } | Source::Read(_) => json!("nullable_typed_object"),
         Source::Forwarded { .. } => json!("tagged"),
     })

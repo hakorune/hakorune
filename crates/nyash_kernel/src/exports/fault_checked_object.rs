@@ -1,5 +1,6 @@
 //! Trusted typed lifecycle ABI. Published definitions authorize operations;
 //! this module only validates physical operands and records runtime failures.
+use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::typed_object::ObjectResidenceOutcomeV1;
 use crate::exports::typed_object_store_backend::{
@@ -99,8 +100,8 @@ pub unsafe extern "C" fn field_get_fallible(
 
 fn failed(frame: &mut FaultFrame, error: CheckedStorageError, site: u64) -> u32 {
     let reason = match error {
-        CheckedStorageError::AllocationOrStorageUnavailable => 100,
-        CheckedStorageError::ObjectOrFieldMismatch => 101,
+        CheckedStorageError::AllocationOrStorageUnavailable => NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1,
+        CheckedStorageError::ObjectOrFieldMismatch => NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1,
         CheckedStorageError::InvalidLayout | CheckedStorageError::ProfileMismatch => {
             return Status::InvalidContract as u32
         }
@@ -475,7 +476,7 @@ pub unsafe extern "C" fn map_field_install(
     if let Err(status) = unsafe { admit(frame, profile) } { return status as u32; }
     let prepared = match unsafe { super::PreparedMapMoveV1::prepare(source) } {
         Ok(value) => value,
-        Err(Status::Fault) => return unsafe { super::record_static(frame, 100, site, 0, 0) },
+        Err(Status::Fault) => return unsafe { super::record_static(frame, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, site, 0, 0) },
         Err(status) => return status as u32,
     };
     unsafe { commit_dynamic(frame, profile, site, outcome, |profile|

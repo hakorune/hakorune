@@ -387,8 +387,9 @@ The accepted target portable process profile is:
 | Box / Array / Future / other value | `UnsupportedProcessResult(type)` Fault |
 | final program Fault | diagnostic plus reserved process status `70` |
 
-Status `70` is a process-profile projection; it is not the semantic value of a
-Fault. Parse errors, compile errors, CLI usage errors, and failures before
+The [Fault ABI manifest](../../../spec/runtime/fault_abi_v1.toml) supplies the
+reserved process status `70`. A Fault's reason and details remain in its
+diagnostic. Parse errors, compile errors, CLI usage errors, and failures before
 program execution remain owned by their respective CLI/runtime boundaries.
 
 The `0..=255` range defines the accepted portable process profile. A native OS

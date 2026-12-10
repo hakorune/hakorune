@@ -16,7 +16,7 @@ typedef struct {
 /* Numeric JSON kind 3 is the existing proven typed-object actual. In a
  * program with a descriptor it becomes a typed-store pair on the ABI. */
 static unsigned lv4_typed_store_tag(const hako_lv4_input* in) {
-  return in->dispatch ? NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 : 3u;
+  return in->dispatch ? NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 : NYRT_DYNAMIC_TAG_HANDLE_V1;
 }
 
 enum {
@@ -267,9 +267,9 @@ static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* 
   }
   hako_lv4_value* value = lv4_index_value(fn, lv4_u(scalar, "value"));
   int tag = hako_physical_materialization_scalar_tag(scalar);
-  return value && ((tag == 1 && value->kind == LV4_I64) ||
-      (tag == 2 && value->kind == LV4_BOOL) ||
-      (tag == 0 && value->kind == LV4_HANDLE &&
+  return value && ((tag == NYRT_DYNAMIC_TAG_I64_V1 && value->kind == LV4_I64) ||
+      (tag == NYRT_DYNAMIC_TAG_BOOL_V1 && value->kind == LV4_BOOL) ||
+      (tag == NYRT_DYNAMIC_TAG_NULL_V1 && value->kind == LV4_HANDLE &&
        lv4_is(value->instruction, "op", "const_null")));
 }
 

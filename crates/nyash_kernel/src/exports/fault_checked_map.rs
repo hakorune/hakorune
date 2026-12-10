@@ -1,6 +1,7 @@
 //! Trusted opaque Map ABI. No host publication and no semantic ownership issuance.
 //! Pointers name initialized, aligned, nonoverlapping storage with synchronous
 //! access. Init additionally requires fresh storage; foreign pointers are UB.
+use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::{
     checked_map_residence,
@@ -43,7 +44,7 @@ fn root_reason(error: CheckedMapError) -> Option<u32> {
     match error {
         CheckedMapError::StorageUnavailable
         | CheckedMapError::CapacityUnavailable
-        | CheckedMapError::OrderExhausted => Some(100),
+        | CheckedMapError::OrderExhausted => Some(NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1),
         _ => None,
     }
 }
@@ -60,9 +61,9 @@ unsafe fn record_end_error(ptr: *mut c_void, site: u64, error: MapEndError) -> b
         _ => frame
             .record(Diagnostic::new(
                 if error == MapEndError::StorageUnavailable {
-                    100
+                    NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1
                 } else {
-                    101
+                    NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1
                 },
                 site,
                 [0; 2],
@@ -162,7 +163,7 @@ pub unsafe extern "C" fn key_prepare(
         }
         Err(_) => {
             drop(key);
-            unsafe { failed(frame, site, 100) }
+            unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) }
         }
     }
 }
@@ -245,13 +246,13 @@ const MAP_VALUE_I64: u32 = 1;
 const MAP_VALUE_BOOL: u32 = 2;
 const MAP_VALUE_BORROWED_HANDLE: u32 = 3;
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
-const MAP_GET_NON_SCALAR_REASON: u32 = 104;
-const MAP_ARRAY_MISSING_REASON: u32 = 105;
-const MAP_ARRAY_BOUNDS_REASON: u32 = 106;
-const MAP_ARRAY_NON_ARRAY_REASON: u32 = 107;
-const MAP_ARRAY_NON_MAP_REASON: u32 = 108;
-const MAP_TEXT_MISSING_REASON: u32 = 109;
-const MAP_TEXT_NON_TEXT_REASON: u32 = 110;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 as MAP_GET_NON_SCALAR_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_MISSING_V1 as MAP_ARRAY_MISSING_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1 as MAP_ARRAY_BOUNDS_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_ARRAY_V1 as MAP_ARRAY_NON_ARRAY_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_MAP_V1 as MAP_ARRAY_NON_MAP_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1 as MAP_TEXT_MISSING_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_NON_TEXT_V1 as MAP_TEXT_NON_TEXT_REASON;
 #[export_name = "nyash.map.checked_install_value_v1"]
 pub unsafe extern "C" fn install_value(
     frame: *mut c_void,
@@ -453,8 +454,8 @@ unsafe fn install_candidate(
         Err(error) => {
             drop(outcome);
             let reason = match error {
-                CheckedStorageError::AllocationOrStorageUnavailable => 100,
-                _ => 101,
+                CheckedStorageError::AllocationOrStorageUnavailable => NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1,
+                _ => NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1,
             };
             return unsafe { failed(frame, site, reason) };
         }
@@ -521,7 +522,7 @@ pub(super) unsafe fn delete(
         Ok(key) => key,
         Err(_) => {
             drop(outcome);
-            return unsafe { failed(frame, site, 100) };
+            return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) };
         }
     };
     match map.detach(&key) {
@@ -545,7 +546,7 @@ fn array_read_reason(error: CheckedMapArrayReadError) -> Option<u32> {
         CheckedMapArrayReadError::Bounds => Some(MAP_ARRAY_BOUNDS_REASON),
         CheckedMapArrayReadError::NonArray => Some(MAP_ARRAY_NON_ARRAY_REASON),
         CheckedMapArrayReadError::NonMap => Some(MAP_ARRAY_NON_MAP_REASON),
-        CheckedMapArrayReadError::StorageUnavailable => Some(100),
+        CheckedMapArrayReadError::StorageUnavailable => Some(NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1),
         CheckedMapArrayReadError::InvalidState => None,
     }
 }
@@ -592,7 +593,7 @@ pub unsafe extern "C" fn array_index_map(
     };
     let key = match MapKeyDomain::try_from_text(text) {
         Ok(key) => key,
-        Err(_) => return unsafe { failed(frame, site, 100) },
+        Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
     };
     let child = match map.read_array_map(&key, index) {
         Ok(view) => view.borrowed_map_ptr(),
@@ -667,7 +668,7 @@ pub unsafe extern "C" fn get_text(
     };
     let key = match MapKeyDomain::try_from_text(text) {
         Ok(key) => key,
-        Err(_) => return unsafe { failed(frame, site, 100) },
+        Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
     };
     let child = unsafe { &*view.child_map };
     if child.require_live().is_err() {
@@ -681,7 +682,7 @@ pub unsafe extern "C" fn get_text(
         Ok(CheckedMapTextViewRead::NonText) => {
             return unsafe { failed(frame, site, MAP_TEXT_NON_TEXT_REASON) }
         }
-        Err(CheckedMapError::StorageUnavailable) => return unsafe { failed(frame, site, 100) },
+        Err(CheckedMapError::StorageUnavailable) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
         Err(CheckedMapError::InvalidState) => return Status::InvalidContract as u32,
         Err(CheckedMapError::CapacityUnavailable)
         | Err(CheckedMapError::OrderExhausted)

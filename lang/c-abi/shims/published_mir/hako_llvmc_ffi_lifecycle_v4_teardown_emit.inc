@@ -14,7 +14,7 @@ static void lv4_object_layout_globals(FILE* f, const hako_lv4_input* in) {
       "  %%payload = getelementptr { i32, i32, i64, i64 }, ptr %%value, i32 0, i32 2\n"
       "  %%handle = load i64, ptr %%payload, align 8\n"
       "  call void @nyrt_handle_release_h(i64 %%handle)\n"
-      "  ret i32 0\n}\n", in->profile);
+      "  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n", in->profile);
   for (size_t li = 0; li < in->layout_count; li++) {
     yyjson_val* layout = in->layouts[li].row;
     uint32_t count = lv4_u(layout, "field_count");
@@ -98,7 +98,7 @@ static int lv4_emit_dynamic_transaction(FILE* f, const char* name, uint32_t prof
   }
   fprintf(f,
       "  %%%s_init = call i32 @\"nyash.object.field_outcome_init_v1\"(ptr %%%s_out)\n"
-      "  switch i32 %%%s_init, label %%invalid [ i32 0, label %%%s_prepare ]\n%s_prepare:\n",
+      "  switch i32 %%%s_init, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s_prepare ]\n%s_prepare:\n",
       name, name, name, name, name);
   if (initialize == HAKO_DYN_STORE_MAP_INIT) fprintf(f,
       "  %%%s_commit = call i32 @\"nyash.object.checked_map_field_install_v1\"(ptr %%frame, i32 %u, i64 %s, i64 %s, i64 %lld, i64 %d, ptr %s, ptr %%%s_out)\n",
@@ -120,27 +120,27 @@ static int lv4_emit_dynamic_transaction(FILE* f, const char* name, uint32_t prof
       "  %%%s_commit = call i32 @\"nyash.object.checked_dynamic_take_v1\"(ptr %%frame, i32 %u, i64 %s, i64 %s, i64 %lld, i64 %d, ptr %%%s_out)\n",
       name, profile, site, base, type, slot, name);
   fprintf(f,
-      "  switch i32 %%%s_commit, label %%invalid [ i32 0, label %%%s_%s i32 1, label %%%s_unissued ]\n",
+      "  switch i32 %%%s_commit, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s_%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s_unissued ]\n",
       name, name, initialize == HAKO_DYN_STORE_MAP_INIT ? "moved" : "end", name);
   if (initialize == HAKO_DYN_STORE_MAP_INIT) fprintf(f,
       "%s_moved:\n  %%%s_source_dispose = call i32 @\"nyash.map.storage_dispose_v1\"(ptr %s)\n"
-      "  switch i32 %%%s_source_dispose, label %%invalid [ i32 0, label %%%s_end ]\n",
+      "  switch i32 %%%s_source_dispose, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s_end ]\n",
       name, name, candidate, name, name);
   if (take_text) {
     fprintf(f, "%s_cancel_text:\n"
         "  %%%s_candidate_end = call i32 @\"nyash.string.checked_end_v1\"(ptr %%frame, i64 %s, i64 %s, i64 %s)\n"
-        "  switch i32 %%%s_candidate_end, label %%invalid [ i32 0, label %%%s ]\n",
+        "  switch i32 %%%s_candidate_end, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s ]\n",
         name, name, site, candidate, candidate_token, name, fault);
   }
   char text_cancel[64]; snprintf(text_cancel, sizeof(text_cancel), "%s_cancel_text", name);
   fprintf(f, "%s_unissued:\n"
       "  %%%s_cancel = call i32 @\"nyash.object.field_outcome_dispose_v1\"(ptr %%%s_out)\n"
-      "  switch i32 %%%s_cancel, label %%invalid [ i32 0, label %%%s ]\n%s_end:\n"
+      "  switch i32 %%%s_cancel, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s ]\n%s_end:\n"
       "  %%%s_ended = call i32 @\"nyash.object.field_outcome_end_v1\"(ptr %%frame, i64 %s, ptr %%%s_out)\n"
-      "  switch i32 %%%s_ended, label %%invalid [ i32 0, label %%%s_dispose i32 1, label %%%s_dispose ]\n%s_dispose:\n"
+      "  switch i32 %%%s_ended, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s_dispose i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s_dispose ]\n%s_dispose:\n"
       "  %%%s_disposed = call i32 @\"nyash.object.field_outcome_dispose_v1\"(ptr %%%s_out)\n"
-      "  switch i32 %%%s_disposed, label %%invalid [ i32 0, label %%%s_finish ]\n%s_finish:\n"
-      "  switch i32 %%%s_ended, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+      "  switch i32 %%%s_disposed, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s_finish ]\n%s_finish:\n"
+      "  switch i32 %%%s_ended, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
       name, name, name, name, take_text ? text_cancel : fault, name,
       name, site, name, name, name, name, name, name, name,
       name, name, name, name, normal,
@@ -179,7 +179,7 @@ static int lv4_dynamic_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op,
   if (lv4_is(op, "kind", "field_get")) {
     fprintf(f,
         "  %%dyn_status%u = call i32 @\"nyash.object.checked_dynamic_get_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 %lld, i64 %d, i32 2, ptr %%dyn_read%u)\n"
-        "  switch i32 %%dyn_status%u, label %%invalid [ i32 0, label %%dyn_normal%u i32 1, label %%%s ]\ndyn_normal%u:\n"
+        "  switch i32 %%dyn_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dyn_normal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndyn_normal%u:\n"
         "  %%dyn_payload%u = getelementptr { i32, i32, i64, i64 }, ptr %%dyn_read%u, i32 0, i32 2\n"
         "  %%dyn_value%u = load i64, ptr %%dyn_payload%u, align 8\n"
         "  store i64 %%dyn_value%u, ptr %%field_read%u, align 8\n  br label %%%s\n",
@@ -270,7 +270,7 @@ static void lv4_emit_direct_end(FILE* f, const hako_lv4_input* in) {
       "  store ptr %%child_node, ptr %%current, align 8\n  br label %%walk\npop:\n"
       "  %%parent = load ptr, ptr %%node, align 8\n%s  call void @free(ptr %%node)\n%s"
       "  store ptr %%parent, ptr %%current, align 8\n  %%finished = icmp eq ptr %%parent, null\n"
-      "  br i1 %%finished, label %%done, label %%walk\ndone:\n  ret i32 0\ninvalid:\n  call void @llvm.trap()\n  unreachable\n}\n", lv4_direct_event_ir(in, NYRT_OBSERVE_END), lv4_direct_event_ir(in, NYRT_OBSERVE_FREE));
+      "  br i1 %%finished, label %%done, label %%walk\ndone:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\ninvalid:\n  call void @llvm.trap()\n  unreachable\n}\n", lv4_direct_event_ir(in, NYRT_OBSERVE_END), lv4_direct_event_ir(in, NYRT_OBSERVE_FREE));
 }
 
 /* Source-admitted complete End helpers in the lifecycle-v4 emitter. */
@@ -353,7 +353,7 @@ static int lv4_emit_end(FILE* f, const hako_lv4_input* in, uint32_t id,
         mi, mi, mi, mi, mi, mi, mi, mi);
     fprintf(f,
         "  %%td_call%zu = call i32 @hako_lifecycle_end_%u(ptr %%frame, i64 %%td_val%zu, i64 %%site)\n"
-        "  switch i32 %%td_call%zu, label %%bad [ i32 0, label %%td_done%zu i32 1, label %%td_fault%zu ]\ntd_fault%zu:\n"
+        "  switch i32 %%td_call%zu, label %%bad [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%td_done%zu i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%td_fault%zu ]\ntd_fault%zu:\n"
         "  store i32 1, ptr %%td_status, align 4\n"
         "  br label %%td_done%zu\ntd_done%zu:\n",
         mi, child_id, mi, mi, mi, mi, mi, mi, mi);
@@ -361,10 +361,10 @@ static int lv4_emit_end(FILE* f, const hako_lv4_input* in, uint32_t id,
   }
   fprintf(f,
       "  %%td_outer = call i32 @\"nyash.object.%s_v1\"(ptr %%frame, i32 %u, i64 %%site, i64 %%handle, i64 %lld)\n"
-      "  switch i32 %%td_outer, label %%bad [ i32 0, label %%finish i32 1, label %%finish ]\nfinish:\n"
+      "  switch i32 %%td_outer, label %%bad [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%finish i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%finish ]\nfinish:\n"
       "  %%td_prior = load i32, ptr %%td_status, align 4\n"
       "  %%td_result = or i32 %%td_prior, %%td_outer\n"
-      "  ret i32 %%td_result\nbad:\n  br label %%invalid\ninvalid:\n  ret i32 2\n}\n",
+      "  ret i32 %%td_result\nbad:\n  br label %%invalid\ninvalid:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n}\n",
       lv4_layout_dynamic(layout) ? "home_release_completed_fields" : "home_release_plain_i64", in->profile, type);
   /* Immutable complete-End capability shared by every residence consumer.
    * The value is a borrowed projection; the callback creates no second Home. */
@@ -374,11 +374,11 @@ static int lv4_emit_end(FILE* f, const hako_lv4_input* in, uint32_t id,
       "  %%tagptr = getelementptr { i32, i32, i64, i64 }, ptr %%value, i32 0, i32 0\n"
       "  %%tag = load i32, ptr %%tagptr, align 4\n"
       "  switch i32 %%tag, label %%invalid [ i32 1, label %%empty i32 5, label %%object ]\n"
-      "empty:\n  ret i32 0\nobject:\n"
+      "empty:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\nobject:\n"
       "  %%payload = getelementptr { i32, i32, i64, i64 }, ptr %%value, i32 0, i32 2\n"
       "  %%handle = load i64, ptr %%payload, align 8\n"
       "  %%status = call i32 @hako_lifecycle_end_%u(ptr %%frame, i64 %%handle, i64 %%site)\n"
-      "  ret i32 %%status\ninvalid:\n  ret i32 2\n}\n",
+      "  ret i32 %%status\ninvalid:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n}\n",
       id, in->profile, type, id, id, id);
   return !ferror(f);
 }
