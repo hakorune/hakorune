@@ -8,6 +8,8 @@ use super::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod join_queries;
+
 impl VerifiedResolvedFunctionV1 {
     /// Distinguish an inconsistent read identity from a read with no entry provenance.
     pub(crate) fn entry_read_origin(
@@ -121,88 +123,6 @@ impl VerifiedSourceValueFlowV1 {
                 || self.nodes.iter().any(|node| matches!(node,
                     SourceValueOriginV1::Join { incoming, .. }
                         if incoming.iter().any(|(_, input)| *input == value))))
-    }
-
-    /// Original Loop join and its complete predecessor census. Readonly
-    /// normalization may redirect reads while retaining this original node.
-    /// This passive query never picks an incoming or grants a value class.
-    pub(crate) fn loop_join(
-        &self,
-        statement: &SourceStmtSiteV1,
-        binding: BindingRefV1,
-        kind: SourceValueJoinKindV1,
-    ) -> Option<(SourceValueRefV1, &[(SourceValueEdgeV1, SourceValueRefV1)])> {
-        if !self.complete
-            || binding.owner() != self.owner
-            || !matches!(
-                kind,
-                SourceValueJoinKindV1::LoopHeader | SourceValueJoinKindV1::LoopAfter
-            )
-        {
-            return None;
-        }
-        let site = SourceExprSiteV1::from_node(statement.node().clone());
-        let mut matching =
-            self.nodes
-                .iter()
-                .enumerate()
-                .filter_map(|(slot, origin)| match origin {
-                    SourceValueOriginV1::Join {
-                        binding: original,
-                        site: original_site,
-                        kind: original_kind,
-                        incoming,
-                    } if *original == binding
-                        && original_site == &site
-                        && *original_kind == kind =>
-                    {
-                        Some((
-                            SourceValueRefV1 {
-                                owner: self.owner,
-                                slot,
-                            },
-                            incoming.as_ref(),
-                        ))
-                    }
-                    _ => None,
-                });
-        let result = matching.next()?;
-        matching.next().is_none().then_some(result)
-    }
-
-    /// Exact original normal-branch join for one source statement and local.
-    /// This is passive reaching-definition evidence; consumers still prove
-    /// the producer and value class for both ordered arms.
-    pub(crate) fn branch_join(
-        &self,
-        statement: &SourceStmtSiteV1,
-        binding: BindingRefV1,
-    ) -> Option<(SourceValueRefV1, &[(SourceValueEdgeV1, SourceValueRefV1)])> {
-        if !self.complete || binding.owner() != self.owner {
-            return None;
-        }
-        let site = SourceExprSiteV1::from_node(statement.node().clone());
-        let mut matching =
-            self.nodes
-                .iter()
-                .enumerate()
-                .filter_map(|(slot, origin)| match origin {
-                    SourceValueOriginV1::Join {
-                        binding: original,
-                        site: original_site,
-                        kind: SourceValueJoinKindV1::BranchNormal,
-                        incoming,
-                    } if *original == binding && original_site == &site => Some((
-                        SourceValueRefV1 {
-                            owner: self.owner,
-                            slot,
-                        },
-                        incoming.as_ref(),
-                    )),
-                    _ => None,
-                });
-        let result = matching.next()?;
-        matching.next().is_none().then_some(result)
     }
 
     /// Exact alias provenance only. Computed definitions, joins, unknowns and
@@ -486,17 +406,33 @@ impl SourceValueFlowDraftV1 {
                     .unwrap_or_else(|| self.node(SourceValueOriginV1::Unknown));
                 incoming.push((edge.clone(), value));
             }
-            let value = if kind == SourceValueJoinKindV1::BranchNormal
-                && incoming.iter().all(|(_, value)| *value == incoming[0].1)
-            {
-                incoming[0].1
+            let is_branch = kind == SourceValueJoinKindV1::BranchNormal;
+            let first = incoming[0].1;
+            let value = if is_branch && incoming.iter().all(|(_, value)| *value == first) {
+                first
             } else {
-                self.node(SourceValueOriginV1::Join {
+                // A readonly loop exit and a branch bypass can already refer
+                // to the same producer. Preserve the branch census and make
+                // that equality available to enclosing loop equations.
+                let anchor = if is_branch {
+                    canonical_slot(&self.invariant_values, first).filter(|anchor| {
+                        incoming.iter().skip(1).all(|(_, value)| {
+                            canonical_slot(&self.invariant_values, *value) == Some(*anchor)
+                        })
+                    })
+                } else {
+                    None
+                };
+                let value = self.node(SourceValueOriginV1::Join {
                     binding,
                     site: site.clone(),
                     kind,
                     incoming: incoming.into_boxed_slice(),
-                })
+                });
+                if let Some(anchor) = anchor {
+                    self.invariant_values.insert(value, anchor);
+                }
+                value
             };
             joined.insert(binding, value);
         }

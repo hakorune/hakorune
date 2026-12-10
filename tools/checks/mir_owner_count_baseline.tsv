@@ -23,5 +23,5 @@ object_actual_phase_owners	1
 # RULES.md §8 shape ratchet (G-1): branches on a list's shape instead of an upstream answer.
 shape_len_literal_compares	256
 shape_len_matches	3
-shape_exact_slice_patterns	250
+shape_exact_slice_patterns	249
 shape_nested_matches	104

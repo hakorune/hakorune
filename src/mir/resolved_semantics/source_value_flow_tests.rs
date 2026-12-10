@@ -410,6 +410,50 @@ fn source_value_flow_normalizes_only_complete_readonly_loop_equations() {
         join(&product, read(&product, &[P::Body(0), P::LoopCondition]), K::LoopHeader);
         join(&product, read(&product, &[P::Body(1), P::Value]), K::LoopAfter);
     }
+    // A branch that bypasses the loop must prove the same entry as the loop exit.
+    let original_site = site(&[P::Body(0), P::IfCondition]);
+    let read_site = site(&[P::Body(1), P::Value]);
+
+    for (body, preserves_entry) in [
+        (vec![brk()], true),
+        (vec![set(int(9)), brk()], false),
+    ] {
+        let product = resolve(vec![branch(vec![repeat(body)], vec![]), ret(var())]);
+        let flow = flow(&product);
+        let (binding, entry) = flow.read_at(&original_site).unwrap();
+        let (_, after) = flow.read_at(&read_site).unwrap();
+        let branch_site = SourceStmtSiteV1::from_node(site(&[P::Body(0)]).node().clone());
+        let (branch_value, incoming) = flow.branch_join(&branch_site, binding).unwrap();
+        assert_eq!(incoming[1], (E::ElseNormal, entry));
+        if preserves_entry {
+            assert_eq!(incoming[0], (E::ThenNormal, entry));
+            assert_eq!(after, entry);
+        } else {
+            assert_eq!(after, branch_value);
+        }
+        assert_eq!(
+            flow.read_entry_origin(&read_site),
+            Some((binding, preserves_entry.then_some(binding)))
+        );
+    }
+
+    // The outer backedge also preserves the entry through that branch.
+    for (inner, preserves_entry) in [
+        (vec![brk()], true),
+        (vec![set(int(9)), brk()], false),
+    ] {
+        let product = resolve(vec![repeat(vec![branch(vec![repeat(inner)], vec![])]), ret(var())]);
+        let flow = flow(&product);
+        let loop_read = site(&[P::Body(0), P::LoopCondition]);
+        let (binding, _) = flow.read_at(&loop_read).unwrap();
+        for read in [&loop_read, &read_site] {
+            assert_eq!(
+                flow.read_entry_origin(read),
+                Some((binding, preserves_entry.then_some(binding)))
+            );
+        }
+    }
+
     // Port invariance is not an assertion that every body path is write-free.
     // A Return path does not contribute to a Header or After predecessor.
     let returning = resolve(vec![repeat(vec![set(int(9)), ret(var())]), ret(var())]);
