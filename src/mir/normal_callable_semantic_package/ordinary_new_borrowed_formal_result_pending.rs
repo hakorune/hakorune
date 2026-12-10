@@ -338,7 +338,7 @@ fn source_result_pending(
         let class = class.unwrap_or(BorrowedResultClassV1::UnresolvedScalar);
         if class == BorrowedResultClassV1::Nullable && !has_construction
             && !matches!(callable_result_classes.result_catalog_v1().and_then(|catalog| catalog.kind(key)),
-                Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(_))) {
+                Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Nullable)) {
             return Err(freeze("borrowed-result/source-not-i64"));
         }
         Ok(BorrowedI64ResultSourceV1 {

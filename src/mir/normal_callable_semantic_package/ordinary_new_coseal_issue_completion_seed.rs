@@ -17,6 +17,7 @@ pub(super) fn issue_plain_completion(
     seed_completion: bool,
     app_main_integer_result: bool,
     scalar_results: &BorrowedResultCohortV1,
+    object_origins: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1,
     seeds: &mut super::super::super::result_contract::VerifiedCallableResultContractBuilderV1,
     root_completion: &mut Option<
         Result<Rc<VerifiedFunctionCompletionV1>, FunctionCompletionVerificationErrorV1>,
@@ -51,6 +52,7 @@ pub(super) fn issue_plain_completion(
                     Rc::clone(&completion),
                     BTreeMap::new(),
                     Some(scalar_results),
+                    Some(object_origins),
                 )
                 .map_err(OrdinaryNewCoSealIssueV1::CompletionSeed)?;
         }

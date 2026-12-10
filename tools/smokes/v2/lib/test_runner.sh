@@ -494,7 +494,6 @@ require_joinir_dev() {
 # Usage: call enable_mirbuilder_dev_env in canaries that need it.
 enable_mirbuilder_dev_env() {
     # Avoid ny-compiler inline path during VM bring-up
-    export NYASH_USE_NY_COMPILER=0
     # Allow FileBox provider fallback (dev only)
     export NYASH_FAIL_FAST=${NYASH_FAIL_FAST:-0}
     # Using system already configured by env.sh (SSOT), but ensure enabled

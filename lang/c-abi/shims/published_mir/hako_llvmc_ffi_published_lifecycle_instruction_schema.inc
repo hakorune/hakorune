@@ -1,8 +1,8 @@
 /* Scalar acquisition keeps the existing checked runtime tag numbers. */
 static int hako_physical_materialization_scalar_tag(yyjson_val* scalar) {
-  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "null")) return 0;
-  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "i64")) return 1;
-  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "bool")) return 2;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "null")) return NYRT_DYNAMIC_TAG_NULL_V1;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "i64")) return NYRT_DYNAMIC_TAG_I64_V1;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "bool")) return NYRT_DYNAMIC_TAG_BOOL_V1;
   return -1;
 }
 
@@ -348,7 +348,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         substring ? 5 : 3) || !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL)) return 0;
     for (size_t role = 0; role < hako_physical_string_operand_count(operation); role++) {
       int text_only = !substring || role == 0;
-      int allow_dynamic = substring && role > 0;
+      int allow_dynamic = !substring || role > 0;
       yyjson_val* operand = hako_physical_string_operand_at(operation, role);
       if (substring && role == 2 && yyjson_is_null(operand)) continue;
       if (!hako_physical_string_operand(function, operand, block, index,

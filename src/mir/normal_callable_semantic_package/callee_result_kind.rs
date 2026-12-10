@@ -13,54 +13,55 @@ use crate::mir::callable_result_representation::{
 };
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
-use std::{cell::OnceCell, collections::BTreeMap, rc::Rc};
+use crate::mir::resolved_semantics::FunctionOwnerIdV1;
+use std::{cell::{OnceCell, RefCell}, collections::BTreeMap, rc::Rc};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum CalleeResultKindV1 {
-    I64,
-    Bool,
-    Text,
-    Handle(Box<str>),
-    Nullable(Box<str>),
-    Map,
-    Unit,
-    OwnedDynamic,
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct ResultSourceEvidenceV1 {
+    pub(super) class: Class,
+    pub(super) nominal_box: Option<Box<str>>,
 }
-impl CalleeResultKindV1 {
-    pub(super) fn local_class(&self) -> Class {
-        match self {
-            Self::I64 => Class::I64,
-            Self::Bool => Class::Bool,
-            Self::Text => Class::Text,
-            Self::Handle(_) => Class::Handle,
-            Self::Nullable(_) => Class::Nullable,
-            Self::Map => Class::Map,
-            Self::Unit => Class::Unit,
-            Self::OwnedDynamic => Class::OwnedDynamic,
+
+impl std::fmt::Debug for ResultSourceEvidenceV1 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.nominal_box {
+            Some(name) => write!(f, "{:?}({name:?})", self.class),
+            None => self.class.fmt(f),
         }
     }
+}
+
+impl ResultSourceEvidenceV1 {
+    fn scalar(class: Class) -> Self {
+        Self { class, nominal_box: None }
+    }
+
+    fn nominal(class: Class, name: Box<str>) -> Self {
+        Self { class, nominal_box: Some(name) }
+    }
+
     fn from_static(row: &StaticEvidence) -> Option<Self> {
         match row {
-            StaticEvidence::ExactI64 { .. } => Some(Self::I64),
-            StaticEvidence::ExactBool { .. } => Some(Self::Bool),
-            StaticEvidence::ExactString => Some(Self::Text),
-            StaticEvidence::ExactNominalBox { box_name, nullable, .. } => Some(if *nullable { Self::Nullable(box_name.clone().into()) } else { Self::Handle(box_name.clone().into()) }),
+            StaticEvidence::ExactI64 { .. } => Some(ResultSourceEvidenceV1::scalar(Class::I64)),
+            StaticEvidence::ExactBool { .. } => Some(ResultSourceEvidenceV1::scalar(Class::Bool)),
+            StaticEvidence::ExactString => Some(ResultSourceEvidenceV1::scalar(Class::Text)),
+            StaticEvidence::ExactNominalBox { box_name, nullable, .. } => Some(if *nullable { Self::nominal(Class::Nullable, box_name.clone().into()) } else { Self::nominal(Class::Handle, box_name.clone().into()) }),
             StaticEvidence::Unavailable(_) | StaticEvidence::NullableText(_) => None,
         }
     }
     fn from_source_value_class(class: &crate::mir::callable_result_representation::CallableSourceValueClassV1) -> Option<Self> {
         use crate::mir::callable_result_representation::CallableSourceValueClassV1 as Source;
         match class {
-            Source::NominalBox(class) => Some(Self::Handle(class.clone().into())),
-            Source::NullableNominalBox(class) => Some(Self::Nullable(class.clone().into())),
+            Source::NominalBox(class) => Some(Self::nominal(Class::Handle, class.clone().into())),
+            Source::NullableNominalBox(class) => Some(Self::nominal(Class::Nullable, class.clone().into())),
             Source::Null => None,
-            Source::Map => Some(Self::Map),
+            Source::Map => Some(ResultSourceEvidenceV1::scalar(Class::Map)),
         }
     }
     fn from_object(row: &OrdinaryNewResultClassV1) -> Option<Self> {
         match row {
-            OrdinaryNewResultClassV1::Object(class) => Some(Self::Handle(class.clone())),
-            OrdinaryNewResultClassV1::NullableObject(class) => Some(Self::Nullable(class.clone())),
+            OrdinaryNewResultClassV1::Object(class) => Some(Self::nominal(Class::Handle, class.clone())),
+            OrdinaryNewResultClassV1::NullableObject(class) => Some(Self::nominal(Class::Nullable, class.clone())),
             OrdinaryNewResultClassV1::NullableForwarded { .. } => None,
         }
     }
@@ -85,14 +86,14 @@ impl<'a> StaticInputRequirementsV1<'a> {
 
 #[derive(Debug, Default)]
 struct ResultRowV1 {
-    kind: Option<CalleeResultKindV1>,
+    kind: Option<ResultSourceEvidenceV1>,
     source_i64: bool,
     normal_i64: bool,
     direct_nullable: bool,
     construction_owner: Option<crate::mir::resolved_semantics::FunctionOwnerIdV1>,
 }
 impl ResultRowV1 {
-    fn corroborate(&mut self, key: &Key, evidence: Option<CalleeResultKindV1>) -> Result<(), String> {
+    fn corroborate(&mut self, key: &Key, evidence: Option<ResultSourceEvidenceV1>) -> Result<(), String> {
         let Some(evidence) = evidence else { return Ok(()); };
         match self.kind.as_ref() {
             Some(kind) if kind != &evidence => Err(format!(
@@ -111,6 +112,7 @@ pub(super) struct CalleeResultKindCatalogV1 {
     normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
     normal_integer_branches: BTreeMap<Key, NormalIntegerBranchesV1>,
     resolved: OnceCell<BTreeMap<Key, ResultRowV1>>,
+    map_literal_exits: RefCell<BTreeMap<FunctionOwnerIdV1, bool>>,
 }
 impl CalleeResultKindCatalogV1 {
     pub(super) fn new(
@@ -125,8 +127,17 @@ impl CalleeResultKindCatalogV1 {
             normal_results,
             normal_integer_branches,
             resolved: OnceCell::new(),
+            map_literal_exits: RefCell::new(BTreeMap::new()),
         }
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn has_map_literal_exits_v1(
+        &self, batch: &VerifiedResolvedCallableSemanticBatchV1, owner: FunctionOwnerIdV1,
+    ) -> bool {
+        *self.map_literal_exits.borrow_mut().entry(owner).or_insert_with(|| {
+            super::result_contract::callable_keys::has_map_literal_exits_v1(batch, owner)
+        })
+    }
+
     pub(super) fn normal_result_abi(&self, key: &Key) -> Option<&NormalCarrierResultPlanV1> {
         self.normal_results.get(key)
     }
@@ -135,16 +146,16 @@ impl CalleeResultKindCatalogV1 {
         self.normal_integer_branches.get(key)
     }
 
-    fn source_kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
+    fn source_kind(&self, key: &Key) -> Option<ResultSourceEvidenceV1> {
         match self.normal_result_abi(key) {
-            Some(_) => Some(CalleeResultKindV1::OwnedDynamic),
+            Some(_) => Some(ResultSourceEvidenceV1::scalar(Class::OwnedDynamic)),
             None => self.legacy_claim_kind(key),
         }
     }
 
-    fn legacy_claim_kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
-        self.static_evidence(key).and_then(CalleeResultKindV1::from_static)
-            .or_else(|| self.static_value_classes.get(key).and_then(CalleeResultKindV1::from_source_value_class))
+    fn legacy_claim_kind(&self, key: &Key) -> Option<ResultSourceEvidenceV1> {
+        self.static_evidence(key).and_then(ResultSourceEvidenceV1::from_static)
+            .or_else(|| self.static_value_classes.get(key).and_then(ResultSourceEvidenceV1::from_source_value_class))
     }
 
     pub(super) fn static_evidence(&self, key: &Key) -> Option<&StaticEvidence> {
@@ -161,7 +172,11 @@ impl CalleeResultKindCatalogV1 {
             None => StaticInputRequirementsV1::NoStaticEvidence,
         }
     }
-    pub(super) fn kind(&self, key: &Key) -> Option<CalleeResultKindV1> {
+    pub(super) fn kind(&self, key: &Key) -> Option<Class> {
+        self.source_evidence(key).map(|evidence| evidence.class)
+    }
+
+    pub(super) fn source_evidence(&self, key: &Key) -> Option<ResultSourceEvidenceV1> {
         match self.resolved.get() {
             Some(rows) => rows.get(key)?.kind.clone(),
             None => self.source_kind(key),
@@ -181,7 +196,7 @@ impl CalleeResultKindCatalogV1 {
         // Existing claim membership is an independent input/ABI restriction.
         self.static_evidence(key)?.admits_static_claim().then_some(())?;
         let requirements = self.static_input_requirements(key).verified()?;
-        Some((requirements, self.legacy_claim_kind(key)?.local_class()))
+        Some((requirements, self.legacy_claim_kind(key)?.class))
     }
     /// The preflight scalar evidence qualifies the source/input route. The
     /// completed result is the only result transported to the caller.
@@ -191,7 +206,7 @@ impl CalleeResultKindCatalogV1 {
         use crate::mir::instruction::InvokeCallResultKind as Kind;
         let row = self.resolved.get().and_then(|rows| rows.get(key))
             .ok_or_else(|| format!("[freeze:contract][callee-result-kind/missing]: callee={key:?}"))?;
-        let early = row.kind.as_ref().and_then(|kind| kind.local_class().invoke_result());
+        let early = row.kind.as_ref().and_then(|evidence| evidence.class.invoke_result());
         if early == completed || completed == Some(Kind::I64) && row.source_i64 {
             return Ok(completed);
         }
@@ -210,15 +225,18 @@ impl CalleeResultKindCatalogV1 {
         scalar: &BorrowedResultCohortV1, ingress: &Result<PreparedBorrowedFormalIngressV1, String>,
     ) -> Result<(), String> {
         let mut rows: BTreeMap<_, _> = self.static_rows.keys().map(|key| (key.clone(), ResultRowV1 {
-            kind: self.source_kind(key), ..ResultRowV1::default()
+            kind: self.normal_result_abi(key)
+                .map(|_| ResultSourceEvidenceV1::scalar(Class::OwnedDynamic))
+                .or_else(|| self.static_evidence(key).and_then(ResultSourceEvidenceV1::from_static)),
+            ..ResultRowV1::default()
         })).collect();
         for (key, class) in &self.static_value_classes {
             let row = rows.entry(key.clone()).or_default();
-            row.corroborate(key, CalleeResultKindV1::from_source_value_class(class))?;
+            row.corroborate(key, ResultSourceEvidenceV1::from_source_value_class(class))?;
         }
         for (key, object) in facts.iter() {
             let row = rows.entry(key.clone()).or_default();
-            row.corroborate(key, CalleeResultKindV1::from_object(object))?;
+            row.corroborate(key, ResultSourceEvidenceV1::from_object(object))?;
         }
         for declaration in batch.declarations() {
             let Some(SelectedNormalCallableKeyV1::Cataloged(key)) = selected.key_for_batch_slot(declaration.batch_slot()) else { continue; };
@@ -228,22 +246,22 @@ impl CalleeResultKindCatalogV1 {
                 normal.is_none() && scalar.is_normal_i64_result_v1(&declaration.owner());
             match scalar.source_result_class_v1(&declaration.owner()) {
                 Some(Class::I64) if normal.is_none() => row.source_i64 = true,
-                Some(Class::Bool) => row.corroborate(key, Some(CalleeResultKindV1::Bool))?,
+                Some(Class::Bool) => row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Bool)))?,
                 _ => {}
             }
             if let Ok(Some(original)) = scalar.original_return_source_v1(&declaration.owner()) {
                 if ingress.as_ref().is_ok_and(|ingress| original.is_text_return_v1(ingress)) {
-                    row.corroborate(key, Some(CalleeResultKindV1::Text))?;
+                    row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Text)))?;
                 }
-                if original.is_unit_candidate_v1() { row.corroborate(key, Some(CalleeResultKindV1::Unit))?; }
+                if original.is_unit_candidate_v1() { row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Unit)))?; }
             }
-            if super::direct_call_loan::lifecycle::map_result_owner(batch, declaration.owner()) {
-                row.corroborate(key, Some(CalleeResultKindV1::Map))?;
+            if self.has_map_literal_exits_v1(batch, declaration.owner()) {
+                row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Map)))?;
             }
             match row.kind.as_ref() {
-                Some(CalleeResultKindV1::Nullable(_)) => row.direct_nullable =
+                Some(ResultSourceEvidenceV1 { class: Class::Nullable, .. }) => row.direct_nullable =
                     selected.direct_result(key, batch).is_some_and(|exits| exits.nullable),
-                Some(CalleeResultKindV1::Handle(class)) => {
+                Some(ResultSourceEvidenceV1 { class: Class::Handle, nominal_box: Some(class) }) => {
                     if selected.direct_result(key, batch).and_then(|exits| exits.construction.as_ref()) == Some(class) {
                         row.construction_owner = batch.unique_declaration_for_owner(declaration.owner())
                             .ok().flatten().map(|row| row.owner());
@@ -251,7 +269,7 @@ impl CalleeResultKindCatalogV1 {
                 }
                 _ => {}
             }
-            if row.source_i64 && row.kind.as_ref().is_some_and(|kind| *kind != CalleeResultKindV1::I64) {
+            if row.source_i64 && row.kind.as_ref().is_some_and(|kind| kind.class != Class::I64) {
                 return Err(format!("[freeze:contract][callee-result-kind/conflict]: callee={key:?} source I64 vs {:?}", row.kind));
             }
         }

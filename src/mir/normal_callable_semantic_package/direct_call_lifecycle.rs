@@ -55,10 +55,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn map_owned_owner(
     })
 }
 
-#[path = "direct_call_result_validation.rs"]
-mod result_validation;
-pub(in crate::mir::normal_callable_semantic_package) use result_validation::{map_result_callee, map_result_owner};
-
 /// Co-seal one caller→callee borrowed-Map argument edge. The caller's
 /// sealed `%{...}` actual, the callee's `Map` formal ABI and contract
 /// kind, and the callee's own `BorrowedParameter` terminal read must
@@ -358,19 +354,18 @@ impl DirectCallDispositionLoanV1 {
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Option<LocalCallResultClassV1> {
-        use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
         let (row, emission) = self.ready_direct_call(input, site)?;
         let catalog = facts.result_catalog_v1()?;
         let key = row.published_key_v1()?;
         let kind = catalog.kind(key)?;
         match emission.target().signature().result() {
-            Some(ExactTrivialScalarAbiV1::I64) => (kind == Kind::I64).then(|| kind.local_class()),
+            Some(ExactTrivialScalarAbiV1::I64) => (kind == LocalCallResultClassV1::I64).then_some(kind),
             Some(ExactTrivialScalarAbiV1::Bool) => None,
             None if !exact_formals(batch, parameters, row) => None,
-            None if map_owned(batch, row) => (kind == Kind::Map).then(|| kind.local_class()),
+            None if map_owned(batch, row) => (kind == LocalCallResultClassV1::Map).then_some(kind),
             None => match &kind {
-                Kind::Handle(_) => catalog.direct_construction(key, emission.target().callable().owner())
-                    .then(|| kind.local_class()),
+                LocalCallResultClassV1::Handle => catalog.direct_construction(key, emission.target().callable().owner())
+                    .then_some(kind),
                 _ => None,
             },
         }
@@ -515,7 +510,7 @@ impl DirectCallDispositionLoanV1 {
             // carry the I64 class, an unannotated callee whose every
             // `return` constructs one `new` class carries the Handle
             // class, and other unannotated map-owned callees carry Map.
-            let expected_class = result_kind.as_ref().map(|kind| kind.local_class()).ok_or(reject)?;
+            let expected_class = result_kind.ok_or(reject)?;
             if emission.target().signature().result() == Some(ExactTrivialScalarAbiV1::Bool) {
                 return Err(reject);
             }
@@ -643,8 +638,10 @@ impl DirectCallDispositionLoanV1 {
                     _ => return Err(reject),
                 }
             }
-            let result = root.result_kind_catalog_v1().ok_or(reject)?
-                .corroborated_invoke_result(row.published_key_v1().ok_or(reject)?, callee_row.terminal_invoke_result_v1()).map_err(|_| reject)?.ok_or(reject)?;
+            let result = callee_row.terminal_invoke_result_v1().ok_or(reject)?;
+            if expected_class.invoke_result() != Some(result) {
+                return Err(reject);
+            }
             row.execution = DirectCallExecutionV1::Lifecycle(result);
             if let Some(site) = local_binding_site {
                 root.record_lifecycle_local_call_site(site, LocalRouteWriterV1::DirectLifecycle).map_err(|_| reject)?;

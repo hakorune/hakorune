@@ -64,10 +64,6 @@ doctest = false
 name = "nyash"
 path = "src/main.rs"
 
-[[bin]]
-name = "ny_mir_builder"
-path = "src/bin/ny_mir_builder.rs"
-
 # Examples for development - only available as examples, not bins
 [[example]]
 name = "gui_simple_notepad"

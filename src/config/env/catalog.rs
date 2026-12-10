@@ -326,12 +326,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
             applies_to: AppliesTo::Selfhost,
             default: None,
         },
-        EnvVarMeta {
-            name: "NYASH_NY_COMPILER_MIN_JSON",
-            description: "Minimize JSON output from Nyash compiler (1=true)",
-            applies_to: AppliesTo::Selfhost,
-            default: None,
-        },
         // CLI (Phase 286B)
         EnvVarMeta {
             name: "NYASH_CLI_VERBOSE",
@@ -372,12 +366,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
         EnvVarMeta {
             name: "NYASH_WASM_ROUTE_TRACE",
             description: "Emit one-line wasm route trace with shape_id (1=true)",
-            applies_to: AppliesTo::Compiler,
-            default: None,
-        },
-        EnvVarMeta {
-            name: "NYASH_JSON_V0_IMPORT_TRACE",
-            description: "Trace Program(JSON v0) import-bundle merge phases (1=true)",
             applies_to: AppliesTo::Compiler,
             default: None,
         },

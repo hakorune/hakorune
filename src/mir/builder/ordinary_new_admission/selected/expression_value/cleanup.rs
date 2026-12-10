@@ -274,6 +274,16 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_tex
     required: bool,
     source: &CheckedExpressionEvaluationV1,
 ) -> Result<(), String> {
+    materialize_text_root_for_destination_v1(builder, expression, required, source, false)
+}
+
+pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_text_root_for_destination_v1(
+    builder: &mut MirBuilder,
+    expression: &mut EmittedExpressionValueV1,
+    required: bool,
+    source: &CheckedExpressionEvaluationV1,
+    checks_dynamic: bool,
+) -> Result<(), String> {
     if !required {
         return Ok(());
     }
@@ -282,7 +292,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_tex
         && source.text_snapshot_root_v1().is_some_and(|node| {
             expression.body.values.get(node).and_then(Option::as_ref) == Some(&expression.value)
         });
-    if !(operand.is_text() || snapshot) || expression.purpose_acquisition.is_some() {
+    let checked_dynamic = checks_dynamic
+        && matches!(operand, Operand::Dynamic(_) | Operand::DynamicCarrier(_));
+    if !(operand.is_text() || snapshot || checked_dynamic) || expression.purpose_acquisition.is_some() {
         return Err(freeze("rebind-expression/materialize-domain"));
     }
     let pending = FaultCleanupPlanV1::pending(

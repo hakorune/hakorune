@@ -93,7 +93,8 @@ impl StringInvokeOperation {
                 (left.is_text() || matches!(left, StringInvokeOperand::DynamicCarrier(_)))
                     && (right.is_text() || matches!(right, StringInvokeOperand::DynamicCarrier(_)))
             }
-            Self::Materialize { value } => value.is_text() || matches!(value, StringInvokeOperand::DynamicCarrier(_)),
+            Self::Materialize { value } => value.is_text()
+                || matches!(value, StringInvokeOperand::Dynamic(_) | StringInvokeOperand::DynamicCarrier(_)),
             Self::Substring { value, start, end } => value.is_text()
                 && matches!(start, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))
                 && end.as_ref().is_none_or(|end| matches!(end, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))),

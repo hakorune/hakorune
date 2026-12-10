@@ -1,5 +1,4 @@
 use crate::mir::function::FunctionMetadata;
-use crate::mir::{BinaryOp, CompareOp};
 use serde_json::json;
 
 pub(super) fn insert_exact_numeric_metadata_json(
@@ -31,7 +30,7 @@ fn build_exact_numeric_binary_op_routes_json(
                 "block": route.block.as_u32(),
                 "instruction_index": route.instruction_index,
                 "dst": route.dst.as_u32(),
-                "operation": binary_op_route_symbol(route.op),
+                "operation": route.op.wire_symbol(),
                 "lhs": route.lhs.as_u32(),
                 "rhs": route.rhs.as_u32(),
                 "declared_type": route.declared_type_name,
@@ -49,7 +48,7 @@ fn build_exact_numeric_compare_routes_json(metadata: &FunctionMetadata) -> Vec<s
                 "block": route.block.as_u32(),
                 "instruction_index": route.instruction_index,
                 "dst": route.dst.as_u32(),
-                "operation": compare_route_symbol(route.op),
+                "operation": route.op.wire_symbol(),
                 "lhs": route.lhs.as_u32(),
                 "rhs": route.rhs.as_u32(),
                 "declared_type": route.declared_type_name,
@@ -67,37 +66,11 @@ fn build_exact_numeric_shift_routes_json(metadata: &FunctionMetadata) -> Vec<ser
                 "block": route.block.as_u32(),
                 "instruction_index": route.instruction_index,
                 "dst": route.dst.as_u32(),
-                "operation": binary_op_route_symbol(route.op),
+                "operation": route.op.wire_symbol(),
                 "lhs": route.lhs.as_u32(),
                 "rhs": route.rhs.as_u32(),
                 "declared_type": route.declared_type_name,
             })
         })
         .collect()
-}
-
-fn binary_op_route_symbol(op: BinaryOp) -> &'static str {
-    match op {
-        BinaryOp::Add => "+",
-        BinaryOp::Sub => "-",
-        BinaryOp::Mul => "*",
-        BinaryOp::Div => "/",
-        BinaryOp::Mod => "%",
-        BinaryOp::BitAnd | BinaryOp::And => "&",
-        BinaryOp::BitOr | BinaryOp::Or => "|",
-        BinaryOp::BitXor => "^",
-        BinaryOp::Shl => "<<",
-        BinaryOp::Shr => ">>",
-    }
-}
-
-fn compare_route_symbol(op: CompareOp) -> &'static str {
-    match op {
-        CompareOp::Ge => ">=",
-        CompareOp::Le => "<=",
-        CompareOp::Gt => ">",
-        CompareOp::Lt => "<",
-        CompareOp::Eq | CompareOp::DynamicScalarEquality { negated: false, .. } => "==",
-        CompareOp::Ne | CompareOp::DynamicScalarEquality { negated: true, .. } => "!=",
-    }
 }

@@ -14,7 +14,7 @@ use super::NyashRunner;
 // Classification stays here; callers that already know they hold MIR(JSON) should use
 // `execute_mir_json_text(...)` or `execute_loaded_mir_module(...)`.
 pub fn execute_json_artifact(runner: &NyashRunner, json: &str) -> i32 {
-    match crate::runner::json_artifact::load_json_artifact_to_module(runner, json) {
+    match crate::runner::json_artifact::load_json_artifact_to_module(json) {
         Ok(module) => {
             if core_direct_requested() {
                 return core_direct_retired();
@@ -77,7 +77,7 @@ pub(crate) fn execute_loaded_mir_module(
     runner: &NyashRunner,
     module: &crate::mir::MirModule,
 ) -> i32 {
-    super::json_v0_bridge::maybe_dump_mir(module);
+    super::dump::maybe_dump_mir(module);
     crate::runner::child_env::pre_run_reset_oob_if_strict();
     let rc = runner.execute_mir_module_quiet_exit(module);
     if crate::config::env::oob_strict_fail() && crate::runtime::observe::oob_seen() {

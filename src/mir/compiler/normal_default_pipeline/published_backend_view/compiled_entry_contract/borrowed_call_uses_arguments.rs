@@ -268,7 +268,7 @@ impl BorrowedCallUses {
             }
             Ok(())
         })?;
-        source.with_finished_tagged_read_operands_v1(owner, function, |formal, value, side, coordinate| {
+        source.with_finished_tagged_read_operands_v1(owner, function, |formal, value, side, coordinate, checks_text| {
             let expected = crate::mir::instruction::StringInvokeOperand::Dynamic(value);
             let key = (coordinate.0, coordinate.1, side);
             if tracked.get(&value) != Some(&formal) {
@@ -278,6 +278,9 @@ impl BorrowedCallUses {
             if let Some(previous) = state.read_operands.insert(key, expected.clone()) {
                 return Err(format!("{} function={} phase=source-image coordinate={coordinate:?} side={side} previous={previous:?} expected={expected:?}",
                     fault("borrowed-text/operand-correspondence"), function.signature.name));
+            }
+            if checks_text {
+                state.text_check_formals.insert(coordinate, formal);
             }
             Ok(())
         })?;
@@ -293,6 +296,19 @@ impl BorrowedCallUses {
 }
 
 impl BorrowedCallUses {
+    pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract) fn checked_text_argument(
+        &mut self, caller: &MirFunction, formal: BindingRefV1, value: ValueId, coordinate: Coordinate,
+    ) -> Result<(), String> {
+        let state = self.functions.entry(caller.signature.name.clone()).or_default();
+        let key = (coordinate.0, coordinate.1, 0);
+        let operand = crate::mir::instruction::StringInvokeOperand::Dynamic(value);
+        if state.read_operands.insert(key, operand).is_some() {
+            return Err(fault("borrowed-text/operand-correspondence"));
+        }
+        state.text_check_formals.insert(coordinate, formal);
+        Ok(())
+    }
+
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn call(
         &mut self,
         caller: &MirFunction,
@@ -363,10 +379,16 @@ impl FunctionUses {
         }).collect();
         let mut seen = BTreeSet::new();
         for (coordinate, instruction) in indexed {
-            if let MirInstruction::Invoke { operation: InvokeOperation::String(
-                crate::mir::instruction::StringInvokeOperation::Add { left, right }
-                    | crate::mir::instruction::StringInvokeOperation::Compare { left, right, .. }), .. } = instruction {
-                for (side, operand) in [left, right].into_iter().enumerate() {
+            let string_read = match instruction {
+                MirInstruction::Invoke { operation: InvokeOperation::String(operation), .. }
+                    if matches!(operation, crate::mir::instruction::StringInvokeOperation::Add { .. }
+                        | crate::mir::instruction::StringInvokeOperation::Compare { .. }
+                        | crate::mir::instruction::StringInvokeOperation::Materialize { .. }) =>
+                    Some(operation),
+                _ => None,
+            };
+            if let Some(operation) = string_read {
+                for (side, operand) in operation.operands().into_iter().enumerate() {
                     let key = (coordinate.0, coordinate.1, side);
                     if let Some(expected) = self.read_operands.get(&key) {
                         if expected != operand || !matches!(expected, Operand::Dynamic(_)) || !seen.insert(key) {
@@ -430,11 +452,17 @@ impl FunctionUses {
         let mut ordinary = Vec::new();
         for (side, operand) in operands.iter().copied().enumerate() {
             let key = (coordinate.0, coordinate.1, side);
-            if matches!(operation, crate::mir::instruction::StringInvokeOperation::Add { .. }
-                | crate::mir::instruction::StringInvokeOperation::Compare { .. })
-                && matches!(operand, crate::mir::instruction::StringInvokeOperand::Dynamic(_))
-                && self.read_operands.get(&key) == Some(operand) {
-                continue;
+            if let crate::mir::instruction::StringInvokeOperand::Dynamic(value) = operand {
+                use crate::mir::instruction::StringInvokeOperation as Operation;
+                let original = match operation {
+                    Operation::Add { .. } | Operation::Compare { .. } => true,
+                    Operation::Materialize { .. } => self.text_check_formals.get(&coordinate)
+                        .is_some_and(|formal| tracked.get(value) == Some(formal)),
+                    _ => false,
+                };
+                if original && self.read_operands.get(&key) == Some(operand) {
+                    continue;
+                }
             }
             ordinary.push(operand);
         }

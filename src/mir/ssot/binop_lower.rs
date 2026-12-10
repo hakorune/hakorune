@@ -1,22 +1,5 @@
 use crate::mir::{BasicBlockId, BinaryOp, MirFunction, MirInstruction, ValueId};
 
-/// Parse a binary operator string to BinaryOp
-pub fn parse_binop_str(op: &str) -> Option<BinaryOp> {
-    match op {
-        "+" => Some(BinaryOp::Add),
-        "-" => Some(BinaryOp::Sub),
-        "*" => Some(BinaryOp::Mul),
-        "/" => Some(BinaryOp::Div),
-        "%" => Some(BinaryOp::Mod),
-        "&" => Some(BinaryOp::BitAnd),
-        "|" => Some(BinaryOp::BitOr),
-        "^" => Some(BinaryOp::BitXor),
-        "<<" => Some(BinaryOp::Shl),
-        ">>" => Some(BinaryOp::Shr),
-        _ => None,
-    }
-}
-
 /// Emit a MIR BinOp into the current block and return the destination ValueId
 pub fn emit_binop_func(
     f: &mut MirFunction,

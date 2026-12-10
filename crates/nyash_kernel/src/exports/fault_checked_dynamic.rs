@@ -1,5 +1,11 @@
 //! Checked C boundary for source-selected ordinary Dynamic invocation.
 //! Provider selection and opaque carrier ownership remain in Nyash runtime.
+use nyash_rust::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_BOOL_V1,
+    NYRT_DYNAMIC_TAG_HANDLE_V1,
+};
 use super::{Diagnostic, FaultFrame, Status};
 use nyash_rust::runtime::dynamic_invocation::{
     self as invocation, DynamicCarrierTokenV1, DynamicInvocationFailureV1, DynamicInvocationValueV1,
@@ -9,12 +15,12 @@ use std::{ffi::c_void, mem::size_of};
 #[path = "fault_checked_dynamic_borrow.rs"]
 mod borrow;
 
-pub(super) const TAGGED: u32 = 1;
-pub(super) const INTEGER: u32 = 2;
-pub(super) const BOOL: u32 = 3;
-pub(super) const CARRIER: u32 = 4;
-pub(super) const BORROWED_TEXT_TAG: u32 = 4;
-const DYNAMIC_INVOCATION_FAULT: u32 = 400;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_TAGGED_V1 as TAGGED;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_I64_V1 as INTEGER;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_BOOL_V1 as BOOL;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_CARRIER_V1 as CARRIER;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TEXT_V1 as BORROWED_TEXT_TAG;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_DYNAMIC_INVOCATION_V1 as DYNAMIC_INVOCATION_FAULT;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,13 +58,13 @@ pub(super) fn record_failure(frame: &mut FaultFrame, site: u64, failure: Dynamic
 pub(super) unsafe fn decode(value: &Operand) -> Result<DynamicInvocationValueV1, Status> {
     match value.kind {
         TAGGED => match value.tag {
-            0 if value.payload == 0 => Ok(DynamicInvocationValueV1::Null),
-            1 => Ok(DynamicInvocationValueV1::Integer(value.payload as i64)),
-            2 if value.payload <= 1 => Ok(DynamicInvocationValueV1::Bool(value.payload == 1)),
+            NYRT_DYNAMIC_TAG_NULL_V1 if value.payload == 0 => Ok(DynamicInvocationValueV1::Null),
+            NYRT_DYNAMIC_TAG_I64_V1 => Ok(DynamicInvocationValueV1::Integer(value.payload as i64)),
+            NYRT_DYNAMIC_TAG_BOOL_V1 if value.payload <= 1 => Ok(DynamicInvocationValueV1::Bool(value.payload == 1)),
             BORROWED_TEXT_TAG => unsafe {
                 super::checked_string::dynamic_borrowed_text(value.payload as *const _)
             },
-            3 if value.payload != 0 => {
+            NYRT_DYNAMIC_TAG_HANDLE_V1 if value.payload != 0 => {
                 let handle = value.payload;
                 if nyash_rust::runtime::weak_handles::is_weak_handle(handle as i64) {
                     let weak = nyash_rust::runtime::weak_handles::get_weak(handle as i64)
@@ -305,7 +311,7 @@ pub unsafe extern "C" fn materialize_borrowed(
         Err(status) => return status as u32,
     };
     let published = match tag {
-        0..=2 => {
+        NYRT_DYNAMIC_TAG_NULL_V1 | NYRT_DYNAMIC_TAG_I64_V1 | NYRT_DYNAMIC_TAG_BOOL_V1 => {
             let operand = Operand { kind: TAGGED, tag, payload };
             let value = match unsafe { decode(&operand) } {
                 Ok(value) => value,

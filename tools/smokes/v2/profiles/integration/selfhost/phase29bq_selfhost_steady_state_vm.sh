@@ -7,7 +7,6 @@
 # 2) JoinIR fast gate (--only bq)
 #
 # Option:
-#   --with-runtime-parity  Also run runtime route/mode parity smokes.
 #   --no-collect-blocker   Do not auto-run blocker collector on bq gate failure.
 #   --quiet                Suppress step command output (logs still saved).
 #   --cleanup-old-logs     Remove old steady-state logs in LOG_DIR (>2 days).
@@ -17,7 +16,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../../../../.." && pwd)"
 source "$ROOT_DIR/smokes/v2/lib/test_runner.sh"
 
-RUN_RUNTIME_PARITY=0
 AUTO_COLLECT_BLOCKER=1
 QUIET=0
 CLEANUP_OLD_LOGS=0
@@ -30,11 +28,10 @@ COLLECTOR_SCRIPT="$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_coll
 usage() {
   cat >&2 <<'EOF'
 Usage:
-  phase29bq_selfhost_steady_state_vm.sh [--with-runtime-parity] [--no-collect-blocker] [--quiet] [--cleanup-old-logs]
+  phase29bq_selfhost_steady_state_vm.sh [--no-collect-blocker] [--quiet] [--cleanup-old-logs]
 
 Examples:
   bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh
-  bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh --with-runtime-parity
   bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh --no-collect-blocker
   bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh --quiet
   bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh --cleanup-old-logs
@@ -43,10 +40,6 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --with-runtime-parity)
-      RUN_RUNTIME_PARITY=1
-      shift
-      ;;
     --no-collect-blocker)
       AUTO_COLLECT_BLOCKER=0
       shift
@@ -218,11 +211,5 @@ run_step "quick_suite" "quick: hako mirbuilder quick suite" \
 run_step "fast_gate_bq" "quick: joinir fast gate (bq only)" \
   bash "$ROOT_DIR/smokes/v2/profiles/integration/joinir/phase29bq_fast_gate_vm.sh" --only bq
 
-if [ "$RUN_RUNTIME_PARITY" -eq 1 ]; then
-  run_step "route_runtime" "opt: selfhost runtime route parity" \
-    bash "$ROOT_DIR/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_runtime_route_smoke_vm.sh"
-  run_step "route_runtime_mode" "opt: selfhost runtime mode parity" \
-    bash "$ROOT_DIR/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_runtime_mode_parity_smoke_vm.sh"
-fi
 
-echo "[PASS] phase29bq_selfhost_steady_state_vm: PASS (with_runtime_parity=$RUN_RUNTIME_PARITY auto_collect_blocker=$AUTO_COLLECT_BLOCKER quiet=$QUIET cleanup_old_logs=$CLEANUP_OLD_LOGS)"
+echo "[PASS] phase29bq_selfhost_steady_state_vm: PASS (auto_collect_blocker=$AUTO_COLLECT_BLOCKER quiet=$QUIET cleanup_old_logs=$CLEANUP_OLD_LOGS)"

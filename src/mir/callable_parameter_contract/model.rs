@@ -31,6 +31,10 @@ impl CallableParameterContractKindV1 {
         matches!(self, Self::OpaqueHandle | Self::DeclaredObject(_))
     }
 
+    pub(crate) fn is_exact_text_v1(&self) -> bool {
+        matches!(self, Self::ExactText(_))
+    }
+
     /// K21: an exact i64 formal; its actual needs no borrowed-formal use proof.
     pub(crate) fn is_i64_actual_v1(&self) -> bool {
         matches!(self, Self::ExactTrivial(abi) if abi.is_i64())

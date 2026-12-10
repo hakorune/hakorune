@@ -85,9 +85,6 @@ run_steady_state() {
 
   local -a args
   args=()
-  if [ "$steady_with_runtime_parity" = "1" ]; then
-    args+=(--with-runtime-parity)
-  fi
   if [ "$steady_no_collect_blocker" = "1" ]; then
     args+=(--no-collect-blocker)
   fi
@@ -98,6 +95,6 @@ run_steady_state() {
     args+=(--cleanup-old-logs)
   fi
 
-  echo "[selfhost/run] mode=steady-state with_runtime_parity=$steady_with_runtime_parity no_collect_blocker=$steady_no_collect_blocker quiet=$steady_quiet cleanup_old_logs=$steady_cleanup_old_logs" >&2
+  echo "[selfhost/run] mode=steady-state no_collect_blocker=$steady_no_collect_blocker quiet=$steady_quiet cleanup_old_logs=$steady_cleanup_old_logs" >&2
   bash "$STEADY_STATE_SCRIPT" "${args[@]}"
 }

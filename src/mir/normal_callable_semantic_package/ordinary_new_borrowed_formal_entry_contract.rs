@@ -32,7 +32,9 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<BorrowedEntryStructureV1<'_>>, String> {
         if !parameters
             .iter()
-            .any(|(_, _, kind)| kind.is_ordinary_borrowed_handle())
+            .any(|(_, _, kind)| kind.is_ordinary_borrowed_handle()
+                || kind.is_exact_text_v1() && self.original_parameter_contracts.for_owner(owner).any(|contract|
+                    contract.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod))
         {
             return Ok(None);
         }
@@ -253,7 +255,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let parameters = input.parameter_contracts().collect::<Vec<_>>();
         if !parameters
             .iter()
-            .any(|(_, _, kind)| kind.is_ordinary_borrowed_handle())
+            .any(|(_, _, kind)| kind.is_ordinary_borrowed_handle()
+                || kind.is_exact_text_v1() && matches!(key.namespace(),
+                    hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod))
         {
             return Ok(None);
         }

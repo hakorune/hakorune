@@ -491,6 +491,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     route.plain.seed,
                     route.plain.app_main_integer,
                     &borrowed_i64_results,
+                    &callable_result_classes,
                     &mut seeds,
                     &mut root_completion,
                     &mut root_terminal_relation,
@@ -634,7 +635,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 // callable or issuing its physical header.
                                 if selected.role_for_batch_slot(batch_slot).is_some() {
                                     seeds.push_completion_with_scalar_results(
-                                        declaration, selected, Rc::new(completion), relation, Some(&borrowed_i64_results),
+                                        declaration, selected, Rc::new(completion), relation,
+                                        Some(&borrowed_i64_results), Some(&callable_result_classes),
                                     ).map_err(OrdinaryNewCoSealIssueV1::CompletionSeed)?;
                                 }
                             }

@@ -7,7 +7,6 @@ use crate::mir::MirModule;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallsiteCanonicalizeScheduleSite {
     MirCompilerPostRc,
-    ProgramJsonV0Bridge,
     MirJsonV0Loader,
 }
 

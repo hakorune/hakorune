@@ -1,5 +1,6 @@
 //! Physical source-issued object-slot descriptor. The published caller owns
 //! transfer authorization; identity validation here cannot invent that authority.
+use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
 use super::*;
 use crate::exports::typed_object_store_backend::{
     check_indexed_profile, validate_checked_indexed_identity, TypedObjectStoreBackend,
@@ -97,7 +98,7 @@ pub unsafe extern "C" fn append(
                 Ok(value) => value,
                 Err(status) => return status as u32,
             };
-            record(frame, Ok(Diagnostic::new(205, site, [0, 0])))
+            record(frame, Ok(Diagnostic::new(NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1, site, [0, 0])))
         }
         _ => Status::InvalidContract as u32,
     }

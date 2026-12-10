@@ -214,13 +214,13 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
             int checked_integer_pair = integer_domain && arg_kind && !strcmp(arg_kind, "tagged") &&
                 lv4_borrowed_tagged_formal(fn, value) && source_param &&
                 yyjson_is_null(yyjson_obj_get(source_param, "object_view"));
-            if (bool_domain && (!yyjson_is_uint(kind) || yyjson_get_uint(kind) != 2 ||
+            if (bool_domain && (!yyjson_is_uint(kind) || yyjson_get_uint(kind) != NYRT_DYNAMIC_TAG_BOOL_V1 ||
                 !value || value->kind != LV4_BOOL)) return 0;
-            if (integer_domain && !checked_integer_pair && (!yyjson_is_uint(kind) || yyjson_get_uint(kind) != 1 ||
+            if (integer_domain && !checked_integer_pair && (!yyjson_is_uint(kind) || yyjson_get_uint(kind) != NYRT_DYNAMIC_TAG_I64_V1 ||
                 !value || value->kind != LV4_I64)) return 0;
             if (arg_kind && !strcmp(arg_kind, "borrowed_text")) {
               yyjson_val* operand = yyjson_obj_get(arg, "operand");
-              if (!(hako_physical_input_domain(yyjson_arr_get(cparams, i)) & (1u << 4)) || class_domain ||
+              if (!(hako_physical_input_domain(yyjson_arr_get(cparams, i)) & (1u << NYRT_DYNAMIC_TAG_TEXT_V1)) || class_domain ||
                   !(lv4_is(operand, "kind", "static_text") || lv4_is(operand, "kind", "owned_string")) ||
                   !lv4_string_indexed_operand(fn, operand, state)) return 0;
               continue; /* Caller owns the pair through either Call outcome. */
@@ -229,7 +229,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
               if (nonnull_domain && !lv4_nonnull_object_formal(fn, value, (uint32_t)yyjson_get_uint(view))) return 0;
               unsigned incoming = hako_physical_input_domain(lv4_borrowed_formal_parameter(fn, value));
               if (finite_domain && (!incoming || (incoming & ~finite_domain))) return 0;
-              if (!finite_domain && !text_domain && (incoming & (1u << 4))) return 0;
+              if (!finite_domain && !text_domain && (incoming & (1u << NYRT_DYNAMIC_TAG_TEXT_V1))) return 0;
               if ((!finite_domain && !(text_domain ? lv4_borrowed_text_formal(fn, value) : lv4_borrowed_tagged_formal(fn, value))) ||
                   (class_domain && !lv4_borrowed_object_formal(fn, value, (uint32_t)yyjson_get_uint(view)))) return 0;
             } else if (arg_kind && !strcmp(arg_kind, "nullable_typed_object")) {
@@ -273,21 +273,21 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
               /* A provided field lends its nonnull child only through the
                  same live-parent/unique-writer/unchanged-interval proof as a
                  receiver. BorrowForCall consumes no lease on either edge. */
-              int provided_borrow = tag == 3 && value && value->kind == LV4_HANDLE &&
+              int provided_borrow = tag == NYRT_DYNAMIC_TAG_HANDLE_V1 && value && value->kind == LV4_HANDLE &&
                   value->origin == LV4_OWNED_FIELD_BORROW && value->object_id_set &&
                   lv4_readable_object(in, fn, value->id, state, lv4_u(block, "id"), value->object_id, 1);
-              if (finite_domain && (tag > 4 || !(finite_domain & (1u << tag)))) return 0;
-              if (class_domain && (tag != 0 && tag != 3)) return 0;
+              if (finite_domain && (tag > NYRT_DYNAMIC_TAG_TEXT_V1 || !(finite_domain & (1u << tag)))) return 0;
+              if (class_domain && (tag != NYRT_DYNAMIC_TAG_NULL_V1 && tag != NYRT_DYNAMIC_TAG_HANDLE_V1)) return 0;
               /* Tag 0 admits the exact const_null producer only — a
                  forged zero payload never spells the null actual. */
               if (!value ||
-                  (tag == 0 &&
+                  (tag == NYRT_DYNAMIC_TAG_NULL_V1 &&
                       !lv4_is(value->instruction, "op", "const_null")) ||
-                  (tag == 1 && value->kind != LV4_I64) ||
-                  (tag == 2 && value->kind != LV4_BOOL) ||
-                  (tag == 3 && !lv4_borrowed_typed_live(in, fn, value, state) && !provided_borrow) ||
-                  tag > 3) return 0;
-              if (class_domain && tag == 3 && value->object_id != yyjson_get_uint(view)) return 0;
+                  (tag == NYRT_DYNAMIC_TAG_I64_V1 && value->kind != LV4_I64) ||
+                  (tag == NYRT_DYNAMIC_TAG_BOOL_V1 && value->kind != LV4_BOOL) ||
+                  (tag == NYRT_DYNAMIC_TAG_HANDLE_V1 && !lv4_borrowed_typed_live(in, fn, value, state) && !provided_borrow) ||
+                  tag > NYRT_DYNAMIC_TAG_HANDLE_V1) return 0;
+              if (class_domain && tag == NYRT_DYNAMIC_TAG_HANDLE_V1 && value->object_id != yyjson_get_uint(view)) return 0;
             } else return 0;
             continue; /* BorrowForCall: no lease state is consumed. */
           }

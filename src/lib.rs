@@ -104,6 +104,7 @@ pub mod providers;
 // C‑ABI PoC shim (20.36/20.37)
 pub mod abi {
     pub mod dynamic_call_slot_wire;
+    pub mod fault_abi_v1;
     pub mod nyrt_shim;
     pub mod return_proof;
     pub mod runtime_decl_return_proof;

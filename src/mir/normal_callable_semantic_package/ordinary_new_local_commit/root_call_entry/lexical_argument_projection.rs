@@ -187,6 +187,27 @@ impl LexicalCallArgumentProjectionV1 {
 }
 
 impl EmittedLexicalCallProjectionV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn visit_checked_text_arguments_v1(
+        &self,
+        mut visit: impl FnMut(&Binding, crate::mir::resolved_semantics::BindingRefV1) -> Result<(), String>,
+    ) -> Result<(), String> {
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+        for argument in &self.prepared.arguments {
+            let LexicalCallArgumentProjectionV1::Expression(packet) = argument else { continue };
+            if !packet.frame.checks_text_destination_v1() {
+                continue;
+            }
+            let Some(Reference::DynamicEntry(read)) = packet.frame.evaluation().references().get(&0) else {
+                continue;
+            };
+            let [invoke, _] = packet.purpose_acquisition.as_ref()
+                .ok_or_else(|| freeze("argument-expression/text-check-missing"))?;
+            visit(invoke, read.requirement().formal().1)?;
+        }
+        Ok(())
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn deferred_argument_ends_v1(
         &self,
         context: CallValidationContextV1<'_>,

@@ -48,8 +48,14 @@ pub(in crate::mir::builder) fn emit(
         }
         None => (ledger.text_rebind_displaced_end_v1(&frame)?, None),
     };
+    use expression_value::TextMaterialization;
+    let materialization = if frame.materializes_root() {
+        TextMaterialization::Snapshot
+    } else {
+        TextMaterialization::None
+    };
     let mut expression = expression_value::emit_binding_write_rhs_v1(
-        builder, state, ledger, frame.evaluation(), frame.materializes_root(),
+        builder, state, ledger, frame.evaluation(), materialization,
         unwind.as_deref(), consume_receiver, static_source, None,
     )?;
     let dynamic_root = frame.evaluation().root_class()

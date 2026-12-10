@@ -82,15 +82,15 @@ Tags (Fail‑Fast, stable)
 - `[builder/selfhost-first:unsupported:promote_missing_blocks]` — promoted selfhost-first MIR に `blocks` がないため中止
 - `[builder/selfhost-first:unsupported:promote_collapsed_functions]` — promoted selfhost-first MIR に collapsed keep (`functions_0`) が残ったため中止
 - `[builder/selfhost-first:unsupported:promote_boxed_residue]` — promoted selfhost-first MIR に boxed textual residue が残ったため中止
-- `[builder/funcs:unsupported:loopform]` — Loop を含むが LoopForm 制約に当てはまらないか、selfhost builder ではまだ扱えない Loop 構造のため中止（Rust provider に退避可能）
+- `[builder/funcs:unsupported:loopform]` — Loop を含むが LoopForm 制約に当てはまらないか、selfhost builder ではまだ扱えない Loop 構造のため中止
 - `[builder/funcs:fail:no-main]` — inject_funcs が main を含まない MIR に defs を差し込もうとしたため拒否（`HAKO_MIR_BUILDER_REQUIRE_MAIN=1` 時）
-- `[mirbuilder/delegate]` — delegate path selected（Runner/extern provider 経由）
+- `[mirbuilder/delegate]` — Hako delegate path selected
 - `[mirbuilder/delegate/missing]` — delegate/provider not wired yet
 
 Toggles
 - `HAKO_MIR_BUILDER_INTERNAL=0/1` — internal lowers gate（既定=1）
 - `HAKO_MIR_BUILDER_REGISTRY=0/1` — pattern registry gate（既定=1）
-- `HAKO_MIR_BUILDER_DELEGATE=1` — use Runner/extern provider (`env.mirbuilder.emit`) 経由で Program→MIR
+- `HAKO_MIR_BUILDER_DELEGATE=1` — Hako の delegate を選択する互換トグル。Rust の `env.mirbuilder.emit` provider は退役済み
 - `HAKO_SELFHOST_NO_DELEGATE=1` — selfhost-first 時に delegate 経路を完全無効化し、internal lowers のみで成否を判定する
 - `HAKO_MIR_BUILDER_FUNCS=1` — enable defs lowering via `FuncLoweringBox.lower_func_defs`
 - `HAKO_MIR_BUILDER_METHODIZE=0/1` — call→mir_call(Method) rewrite。既定ON（未設定または"1"）、"0" のときのみ無効化。

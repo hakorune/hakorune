@@ -28,7 +28,7 @@ fn backend_mode_env_error(
 pub extern "C" fn nyash_runtime_require_backend_modes_i(flags: i64) -> i64 {
     if let Some(message) = backend_modes_error(flags) {
         eprintln!("{message}");
-        std::process::exit(70);
+        std::process::exit(nyash_rust::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1);
     }
     1
 }

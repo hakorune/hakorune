@@ -48,7 +48,7 @@ static int lv4_emit_object_residence_read(FILE* f, const hako_lv4_input* in,
   }
   fprintf(f,
       "  %%%s_status = call i32 @\"nyash.object.checked_residence_get_v1\"(i32 %u, i64 %s, i64 %lld, i64 %d, i64 %lld, ptr %%%s)\n"
-      "  %%%s_ok = icmp eq i32 %%%s_status, 0\n"
+      "  %%%s_ok = icmp eq i32 %%%s_status, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%%s_ok, label %%%s_pair, label %%%s\n%s_pair:\n"
       "  %%%s_tagptr = getelementptr { i64, i32, i32 }, ptr %%%s, i32 0, i32 1\n"
       "  %%%s_outcome = load i32, ptr %%%s_tagptr, align 4\n"
@@ -65,10 +65,10 @@ static int lv4_emit_object_residence_read(FILE* f, const hako_lv4_input* in,
  * admission still supplies only Null/Fresh; Forward remains closed. */
 static void lv4_emit_object_residence_parameter_guard(FILE* f, uint32_t v, int direct) {
   fprintf(f,
-      "  %%arg_null%u = icmp eq i32 %%k%u, 0\n"
+      "  %%arg_null%u = icmp eq i32 %%k%u, %u\n"
       "  %%arg_zero%u = icmp eq i64 %%v%u, 0\n"
       "  %%arg_nulok%u = and i1 %%arg_null%u, %%arg_zero%u\n"
-      "  %%arg_obj%u = icmp eq i32 %%k%u, 3\n"
+      "  %%arg_obj%u = icmp eq i32 %%k%u, %u\n"
       "  %%arg_live%u = icmp ne i64 %%v%u, 0\n"
       "  %%arg_objok%u = and i1 %%arg_obj%u, %%arg_live%u\n"
       "  %%arg_outzero%u = icmp eq i32 %%o%u, 0\n"
@@ -79,7 +79,7 @@ static void lv4_emit_object_residence_parameter_guard(FILE* f, uint32_t v, int d
       "  %%arg_fullobj%u = and i1 %%arg_objok%u, %%arg_objout%u\n"
       "  %%arg_ok%u = or i1 %%arg_nullout%u, %%arg_fullobj%u\n"
       "  br i1 %%arg_ok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-      v,v, v,v, v,v,v, v,v, v,v, v,v,v, v,v, v,v,v, v,v, v,v,(direct ? 1u : 2u), v,v,v, v,v,v, v,v,v, v,v,v);
+      v,v, NYRT_DYNAMIC_TAG_NULL_V1, v,v, v,v,v, v,v, NYRT_DYNAMIC_TAG_HANDLE_V1, v,v, v,v,v, v,v, v,v,v, v,v, v,v,(direct ? 1u : 2u), v,v,v, v,v,v, v,v,v, v,v,v);
 }
 
 /* The caller emits this before its status-call prefix. Provider Fresh keeps
@@ -139,17 +139,17 @@ static void lv4_direct_globals(FILE* f, const hako_lv4_input* in) {
       "  %%value = load i64, ptr %%slot, align 8\n  ret i64 %%value\n}\n"
       "define internal i32 @hako_direct_set(i64 %%word, i64 %%value, i64 %%offset) alwaysinline {\nentry:\n"
       "  %%base = inttoptr i64 %%word to ptr\n  %%slot = getelementptr i8, ptr %%base, i64 %%offset\n"
-      "  store i64 %%value, ptr %%slot, align 8\n  ret i32 0\n}\n"
+      "  store i64 %%value, ptr %%slot, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n"
       "define internal i32 @hako_direct_get_checked(i64 %%word, i64 %%offset, ptr %%out) alwaysinline {\nentry:\n"
       "  %%value = call i64 @hako_direct_get(i64 %%word, i64 %%offset)\n"
-      "  store i64 %%value, ptr %%out, align 8\n  ret i32 0\n}\n"
+      "  store i64 %%value, ptr %%out, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n"
       "define internal i32 @hako_direct_borrow(ptr %%frame, i64 %%site, i64 %%word, i64 %%offset, i1 %%nullable, ptr %%out) {\nentry:\n"
       "  %%value = call i64 @hako_direct_get(i64 %%word, i64 %%offset)\n"
       "  %%live = icmp ne i64 %%value, 0\n  %%ok = or i1 %%nullable, %%live\n"
       "  br i1 %%ok, label %%normal, label %%fault\nnormal:\n"
-      "  store i64 %%value, ptr %%out, align 8\n  ret i32 0\nfault:\n"
-      "  %%status = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 101, i64 %%site, i64 0, i64 0)\n"
-      "  ret i32 %%status\n}\n");
+      "  store i64 %%value, ptr %%out, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\nfault:\n"
+      "  %%status = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %%site, i64 0, i64 0)\n"
+      "  ret i32 %%status\n}\n", NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1);
   for (size_t li = 0; li < in->layout_count; li++) {
     uint32_t id = in->layouts[li].id;
     yyjson_val* layout = lv4_direct_layout(in, id);
@@ -170,19 +170,19 @@ static void lv4_direct_globals(FILE* f, const hako_lv4_input* in) {
         "  %%size = load i64, ptr @hako_direct_descriptor_%u, align 8\n"
         "  %%allocation = call ptr @malloc(i64 %%size)\n  %%failed = icmp eq ptr %%allocation, null\n"
         "  br i1 %%failed, label %%allocation_fault, label %%allocated\nallocation_fault:\n"
-        "  %%fault = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 100, i64 %%site, i64 0, i64 0)\n"
+        "  %%fault = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %%site, i64 0, i64 0)\n"
         "  ret i32 %%fault\nallocated:\n%s"
         "  store i64 1, ptr %%allocation, align 8\n"
         "  %%cursor = getelementptr i8, ptr %%allocation, i64 8\n  store i64 %llu, ptr %%cursor, align 8\n"
-        "  %%word = ptrtoint ptr %%allocation to i64\n  store i64 %%word, ptr %%out, align 8\n  ret i32 0\n}\n",
-        id, (unsigned long long)size, id, count, id, id, id, id, lv4_direct_event_ir(in, NYRT_OBSERVE_ALLOC),
+        "  %%word = ptrtoint ptr %%allocation to i64\n  store i64 %%word, ptr %%out, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n",
+        id, (unsigned long long)size, id, count, id, id, id, id, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, lv4_direct_event_ir(in, NYRT_OBSERVE_ALLOC),
         (unsigned long long)(((uint64_t)id << 32) | count));
     fprintf(f, "define internal i32 @hako_direct_release_%u(i64 %%word%s) {\nentry:\n"
         "  %%allocation = inttoptr i64 %%word to ptr\n",
         id, in->observe_objects ? ", i32 %event" : "");
     lv4_emit_direct_count_drop(f, "%allocation", "release", "release_zero", "release_retained");
     fprintf(f, "release_zero:\n%s  call void @free(ptr %%allocation)\n%s"
-        "  ret i32 0\nrelease_retained:\n  ret i32 0\n}\n",
+        "  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\nrelease_retained:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n",
         in->observe_objects ? "  call void @\"nyash.observe.object_storage_event_v1\"(i32 1, i32 %event)\n" : "",
         lv4_direct_event_ir(in, NYRT_OBSERVE_FREE));
   }
@@ -206,7 +206,7 @@ static int lv4_emit_scalar_read(FILE* f, const hako_lv4_input* in, yyjson_val* i
         } else {
         fprintf(f,
             "  %%get%u = call i32 @\"nyash.object.checked_field_get_i64_v1\"(i32 %u, i64 %%v%u, i64 %lld, i64 %d, ptr %%read%u)\n"
-            "  %%get_ok%u = icmp eq i32 %%get%u, 0\n"
+            "  %%get_ok%u = icmp eq i32 %%get%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
             "  br i1 %%get_ok%u, label %%step%u_%zu, label %%invalid\nstep%u_%zu:\n"
             "  %%v%u = load i64, ptr %%read%u, align 8\n",
             dst, in->profile, lv4_u(ins, "base"), (long long)lv4_type_id(in, ins), lv4_slot(in, ins), dst,
@@ -235,7 +235,7 @@ static int lv4_emit_scalar_write(FILE* f, const hako_lv4_input* in, yyjson_val* 
           lv4_emit_usize_field_range(f, b, ri, fstored, site, "fault");
         fprintf(f,
             "  %%set%u_%zu = call i32 @\"nyash.object.checked_field_set_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 %lld, i64 %d, i64 %%v%u)\n"
-            "  switch i32 %%set%u_%zu, label %%invalid [ i32 0, label %%sd%u_%zu i32 1, label %%fault ]\nsd%u_%zu:\n",
+            "  switch i32 %%set%u_%zu, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%sd%u_%zu i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%fault ]\nsd%u_%zu:\n",
             b, ri, in->profile, site, fbase,
             (long long)lv4_type_id(in, ins), lv4_slot(in, ins), fstored,
             b, ri, b, ri, b, ri);

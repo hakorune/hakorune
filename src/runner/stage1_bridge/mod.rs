@@ -5,7 +5,7 @@
  * - Toggle guard for child recursion: NYASH_STAGE1_CLI_CHILD=1 (set by bridge).
  * - Entry path override: STAGE1_CLI_ENTRY or HAKORUNE_STAGE1_ENTRY (optional).
  * - Mode toggles:
- *     - STAGE1_EMIT_PROGRAM_JSON=1 : emit program-json <source.hako>
+ *     - Use --emit-program-json-v0 for native Program(JSON) output.
  *     - STAGE1_EMIT_MIR_JSON=1     : emit mir-json (<source.hako> or STAGE1_PROGRAM_JSON)
  *     - STAGE1_BACKEND={vm|llvm} hint for legacy override paths only (default: CLI backend)
  *
@@ -55,6 +55,11 @@ impl NyashRunner {
     pub(crate) fn maybe_run_stage1_cli_stub(&self, groups: &CliGroups) -> Option<i32> {
         if !entry_guard::should_engage() {
             return None;
+        }
+
+        if crate::config::env::stage1::emit_program_json() {
+            eprintln!("[freeze:contract][stage1-route/hako-cli] use --emit-program-json-v0 for Program JSON");
+            return Some(98);
         }
 
         // Build args

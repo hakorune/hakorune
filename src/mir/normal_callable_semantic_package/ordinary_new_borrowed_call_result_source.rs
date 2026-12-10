@@ -41,7 +41,7 @@ impl OrdinaryArgumentCallSourceV1 {
         if scalar {
             matches!(kind, CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64())
         } else {
-            matches!(kind, CallableParameterContractKindV1::OpaqueHandle)
+            matches!(kind, CallableParameterContractKindV1::OpaqueHandle) || kind.is_exact_text_v1()
         }
     }
     pub(super) fn method_source(

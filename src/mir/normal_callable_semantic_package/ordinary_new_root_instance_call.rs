@@ -247,11 +247,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     (None, Some(source)) => source.target(),
                     _ => return Err(freeze("root-instance-call-new-missing")),
                 };
-                use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
+                use crate::mir::normal_callable_semantic_package::callee_result_kind::ResultSourceEvidenceV1;
+                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
                 let catalog = self.result_kind_catalog_v1();
-                let class = match catalog.and_then(|catalog| catalog.kind(target)) {
-                    Some(Kind::Handle(class)) => class,
-                    Some(Kind::Nullable(class)) if catalog.is_some_and(|catalog| catalog.direct_nullable(target)) => class,
+                let class = match catalog.and_then(|catalog| catalog.source_evidence(target)) {
+                    Some(ResultSourceEvidenceV1 { class: Class::Handle, nominal_box: Some(name) }) => name,
+                    Some(ResultSourceEvidenceV1 { class: Class::Nullable, nominal_box: Some(name) })
+                        if catalog.is_some_and(|catalog| catalog.direct_nullable(target)) => name,
                     _ => return Err(freeze("root-instance-call-result-kind-unavailable")),
                 };
                 let acquisition = flow.local_calls().iter().find(|call| call.site() == &owned_initializer

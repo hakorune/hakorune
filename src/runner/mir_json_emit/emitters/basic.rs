@@ -111,20 +111,7 @@ pub(crate) fn emit_bin_op(
     rhs: &ValueId,
     value_types: &std::collections::BTreeMap<ValueId, MirType>,
 ) -> serde_json::Value {
-    let op_s = match op {
-        BinaryOp::Add => "+",
-        BinaryOp::Sub => "-",
-        BinaryOp::Mul => "*",
-        BinaryOp::Div => "/",
-        BinaryOp::Mod => "%",
-        BinaryOp::BitAnd => "&",
-        BinaryOp::BitOr => "|",
-        BinaryOp::BitXor => "^",
-        BinaryOp::Shl => "<<",
-        BinaryOp::Shr => ">>",
-        BinaryOp::And => "&",
-        BinaryOp::Or => "|",
-    };
+    let op_s = op.wire_symbol();
     let mut obj = json!({"op":"binop","operation": op_s, "lhs": lhs.as_u32(), "rhs": rhs.as_u32(), "dst": dst.as_u32()});
     // Phase 131-15-P1: dst_type only when type is KNOWN (not Unknown)
     // Operand TypeFacts take priority over dst_type hint in Python
@@ -165,14 +152,7 @@ pub(crate) fn emit_compare(
     rhs: &ValueId,
     value_types: &std::collections::BTreeMap<ValueId, MirType>,
 ) -> serde_json::Value {
-    let op_s = match op {
-        CompareOp::Ge => ">=",
-        CompareOp::Le => "<=",
-        CompareOp::Gt => ">",
-        CompareOp::Lt => "<",
-        CompareOp::Eq | CompareOp::DynamicScalarEquality { negated: false, .. } => "==",
-        CompareOp::Ne | CompareOp::DynamicScalarEquality { negated: true, .. } => "!=",
-    };
+    let op_s = op.wire_symbol();
     let mut obj = json!({"op":"compare","operation": op_s, "lhs": lhs.as_u32(), "rhs": rhs.as_u32(), "dst": dst.as_u32()});
     if let CompareOp::DynamicScalarEquality { dynamic_left, .. } = op {
         obj["contract"] = json!(if *dynamic_left {

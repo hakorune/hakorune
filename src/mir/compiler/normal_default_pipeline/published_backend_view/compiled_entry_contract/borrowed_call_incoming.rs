@@ -266,6 +266,9 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 BorrowedCallArgumentOriginV1::Rebound { .. } | BorrowedCallArgumentOriginV1::CheckedNormal { .. } => None,
             }).collect();
             uses.call(caller, (block, index), copies, &caller_entry, &formals)?;
+            source.visit_finished_checked_text_arguments_v1(packet, caller, |formal, value, coordinate| {
+                uses.checked_text_argument(caller, formal, value, coordinate)
+            })?;
             uses.guarded_call(row.call_site(), caller, (block, index), formals)?;
             original.insert(row.call_site().clone());
             let mut callers = program

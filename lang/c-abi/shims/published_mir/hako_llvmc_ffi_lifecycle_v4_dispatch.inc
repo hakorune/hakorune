@@ -38,11 +38,11 @@ static void lv4_dispatch_globals(FILE* f, const hako_lv4_input* in) {
             "  %%kind%zu = load i32, ptr %%kp%zu, align 8\n"
             "  %%tp%zu = getelementptr %%nyrt.dynamic.operand, ptr %%args, i64 %zu, i32 1\n"
             "  %%tag%zu = load i32, ptr %%tp%zu, align 4\n"
-            "  %%tagged%zu = icmp eq i32 %%kind%zu, 1\n"
-            "  %%raw_integer%zu = icmp eq i32 %%kind%zu, 2\n"
-            "  %%scalar_tag%zu = select i1 %%raw_integer%zu, i32 1, i32 2\n"
+            "  %%tagged%zu = icmp eq i32 %%kind%zu, %u\n"
+            "  %%raw_integer%zu = icmp eq i32 %%kind%zu, %u\n"
+            "  %%scalar_tag%zu = select i1 %%raw_integer%zu, i32 %u, i32 %u\n"
             "  %%formal_tag%zu = select i1 %%tagged%zu, i32 %%tag%zu, i32 %%scalar_tag%zu\n",
-            j,j,j,j, j,j,j,j, j,j,j,j, j,j, j,j,j,j);
+            j,j,j,j, j,j,j,j, j,j,NYRT_DYNAMIC_INVOCATION_TAGGED_V1,j,j, NYRT_DYNAMIC_INVOCATION_I64_V1, j,j, NYRT_DYNAMIC_TAG_I64_V1, NYRT_DYNAMIC_TAG_BOOL_V1, j,j,j,j);
       }
     }
     fprintf(f, "  %%result = call i32 @hako_lifecycle_ordinary_%u(ptr %%frame, ptr %%out, i64 %%receiver",

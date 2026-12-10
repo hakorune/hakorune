@@ -1,6 +1,7 @@
 //! Checked Map reads. Scalar/presence/indexed reads acquire no Home; keys
 //! publishes an independent Text Array only on Normal. Source ownership and
 //! holder/slot support remain separate compiler proofs.
+use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::*;
 
 /// Snapshot the checked Map's keys into a fresh, unclaimed Text Array.
@@ -28,7 +29,7 @@ pub unsafe extern "C" fn keys(
     };
     let mut elements: Vec<Box<dyn nyash_rust::box_trait::NyashBox>> = Vec::new();
     if elements.try_reserve_exact(keys.len()).is_err() {
-        return unsafe { failed(frame, site, 100) };
+        return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) };
     }
     for key in keys {
         elements.push(Box::new(nyash_rust::box_trait::StringBox::new(key)));
@@ -79,7 +80,7 @@ unsafe fn admit_read<'a>(
     };
     let key = match MapKeyDomain::try_from_text(text) {
         Ok(key) => key,
-        Err(_) => return Err(unsafe { failed(frame, site, 100) }),
+        Err(_) => return Err(unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) }),
     };
     Ok((map, key))
 }
@@ -120,9 +121,9 @@ pub unsafe extern "C" fn get_i64(
 
 
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
-const MAP_SCALAR_MISSING_REASON: u32 = 114;
-const MAP_ARRAY_LENGTH_MISSING_REASON: u32 = 111;
-const MAP_ARRAY_LENGTH_NON_ARRAY_REASON: u32 = 112;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_SCALAR_MISSING_V1 as MAP_SCALAR_MISSING_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_MISSING_V1 as MAP_ARRAY_LENGTH_MISSING_REASON;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1 as MAP_ARRAY_LENGTH_NON_ARRAY_REASON;
 
 /// Read the length of an exact checked Array entry. Empty-array markers return
 /// zero without allocating a residence; non-empty arrays return their sealed
@@ -144,7 +145,7 @@ pub unsafe extern "C" fn array_length(
         Ok(CheckedMapArrayLengthRead::Value(value)) => {
             let value = match i64::try_from(value) {
                 Ok(value) => value,
-                Err(_) => return unsafe { failed(frame, site, 100) },
+                Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
             };
             unsafe { out.write(value) };
             Status::Normal as u32
@@ -199,18 +200,18 @@ pub unsafe extern "C" fn borrow_indexed(
         Ok(Some((handle, actual_type))) if actual_type == type_id => {
             match store::validate_checked_indexed_identity(TypedObjectStoreBackend::SafeMutex, handle, type_id) {
                 Ok(()) => { unsafe { out.write(handle) }; Status::Normal as u32 },
-                Err(CheckedStorageError::AllocationOrStorageUnavailable) => unsafe { failed(frame, site, 100) },
+                Err(CheckedStorageError::AllocationOrStorageUnavailable) => unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
                 Err(_) => Status::InvalidContract as u32,
             }
         },
-        Ok(Some(_)) => unsafe { failed(frame, site, 101) },
+        Ok(Some(_)) => unsafe { failed(frame, site, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1) },
         Err(error) => unsafe { read_error(frame, site, error) },
     }
 }
 
 unsafe fn read_error(frame: *mut c_void, site: u64, error: CheckedMapError) -> u32 {
     match error {
-        CheckedMapError::ProjectionUnavailable => unsafe { failed(frame, site, 101) },
+        CheckedMapError::ProjectionUnavailable => unsafe { failed(frame, site, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1) },
         error => match root_reason(error) {
             Some(reason) => unsafe { failed(frame, site, reason) },
             None => Status::InvalidContract as u32,

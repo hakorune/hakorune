@@ -15,6 +15,8 @@ import subprocess
 import sys
 import tempfile
 
+from published_lifecycle_v4_test_support import run as run_link
+
 ROOT = Path(__file__).resolve().parents[3]
 lib = ctypes.CDLL(str(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else
                   str(ROOT / "target/release/libhako_llvmc_ffi.so"))
@@ -135,8 +137,8 @@ def run_case(walker, target, args, dst, plan_kind, exact):
                 exe = work / "alias"
                 driver = work / "driver.c"
                 driver.write_text("extern long long ny_main(void); int main(void) { return (int)ny_main(); }\n")
-                link = subprocess.run(["cc", "-no-pie", str(driver), str(obj), "-o", str(exe)],
-                                      capture_output=True)
+                link = run_link(["cc", "-no-pie", str(driver), str(obj), "-o", str(exe)],
+                                      capture_output=True, text=False)
                 assert link.returncode == 0, (link.stderr.decode(), subprocess.check_output(["nm", "-g", obj], text=True))
                 assert subprocess.run([str(exe)], capture_output=True).returncode == 30
                 report["alias_exit"] = 30

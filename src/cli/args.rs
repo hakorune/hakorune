@@ -83,8 +83,6 @@ pub fn build_command() -> Command {
                 ))
                 .help("Select GC mode (default: rc+cycle)"),
         )
-        .arg(Arg::new("ny-parser-pipe").long("ny-parser-pipe").help("Read Ny JSON IR v0 from stdin and execute via MIR Interpreter").action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("json-file").long("json-file").value_name("FILE").help("Read Ny JSON IR v0 from a file and execute via MIR Interpreter"))
         .arg(Arg::new("mir-json-file").long("mir-json-file").value_name("FILE").help("[Diagnostic] Read MIR JSON v0 from a file and perform minimal validation/inspection (experimental)") )
         .arg(Arg::new("emit-mir-json").long("emit-mir-json").value_name("FILE").help("Emit MIR JSON v0 to file and exit"))
         .arg(
@@ -100,9 +98,7 @@ pub fn build_command() -> Command {
                     "hako-emit-mir-json",
                     "hako-run",
                     "macro-expand-child",
-                    "json-file",
                     "mir-json-file",
-                    "ny-parser-pipe",
                     "run-task",
                     "benchmark",
                     "emit-exe",
@@ -223,7 +219,6 @@ pub fn build_command() -> Command {
             .visible_alias("syntax-3")
             .help("Enable syntax-3 acceptance for selfhost parser (compat: --stage3)")
             .action(clap::ArgAction::SetTrue))
-        .arg(Arg::new("ny-compiler-args").long("ny-compiler-args").value_name("ARGS").help("Pass additional args to selfhost child compiler"))
         .arg(Arg::new("using").long("using").value_name("NAME").help("Add a using directive to current session; repeat").action(clap::ArgAction::Append))
         .arg(Arg::new("debug-fuel").long("debug-fuel").value_name("N|unlimited").help("Limit interpreter/JIT steps or 'unlimited' (default 100000)").default_value("100000"))
         .arg(Arg::new("run-tests").long("run-tests").help("Run inline tests in the module (functions starting with 'test_')").action(clap::ArgAction::SetTrue))
@@ -282,9 +277,6 @@ fn hex_encode_utf8(s: &str) -> String {
 }
 
 pub fn from_matches(matches: &ArgMatches) -> CliConfig {
-    if let Some(a) = matches.get_one::<String>("ny-compiler-args") {
-        std::env::set_var("NYASH_NY_COMPILER_CHILD_ARGS", a);
-    }
     let hako_emit_mir_path = matches.get_one::<String>("hako-emit-mir-json").cloned();
     let grammar_profile = matches
         .get_one::<hakorune_frontend_parser::parser::GrammarProfile>("grammar-profile")
@@ -292,7 +284,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
     let cfg = CliConfig {
         dev: matches.get_flag("dev"),
         stage3: matches.get_flag("stage3"),
-        ny_compiler_args: matches.get_one::<String>("ny-compiler-args").cloned(),
         file: matches.get_one::<String>("file").cloned(),
         script_args: Vec::new(),
         debug_fuel: parse_debug_fuel(matches.get_one::<String>("debug-fuel").unwrap()),
@@ -321,8 +312,6 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
         test_entry: matches.get_one::<String>("test-entry").cloned(),
         test_return: matches.get_one::<String>("test-return").cloned(),
         gc_mode: matches.get_one::<String>("gc").cloned(),
-        ny_parser_pipe: matches.get_flag("ny-parser-pipe"),
-        json_file: matches.get_one::<String>("json-file").cloned(),
         mir_json_file: matches.get_one::<String>("mir-json-file").cloned(),
         grammar_profile: grammar_profile
             .unwrap_or(hakorune_frontend_parser::parser::GrammarProfile::Canonical),

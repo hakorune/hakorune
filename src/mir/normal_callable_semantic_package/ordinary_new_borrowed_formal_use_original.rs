@@ -52,7 +52,7 @@ impl OriginalFormalUseSourceV1 {
             {
                 return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
             }
-            if formal.kind.is_ordinary_borrowed_handle() {
+            if contract.borrows_ordinary_input_v1(formal) {
                 if origins.insert(formal.binding, formal.binding).is_some() {
                     return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
                 }

@@ -35,7 +35,6 @@ pub use provider_package_selected_binary_build::maybe_run_provider_package_selec
 pub struct CliConfig {
     pub dev: bool,
     pub stage3: bool,
-    pub ny_compiler_args: Option<String>,
     pub file: Option<String>,
     /// Arguments after `--`, retained as a CLI fact for typed profile selection.
     /// Runtime consumers may interpret them only after an explicit route is selected.
@@ -64,8 +63,6 @@ pub struct CliConfig {
     pub test_filter: Option<String>,
     pub test_entry: Option<String>,
     pub test_return: Option<String>,
-    pub ny_parser_pipe: bool,
-    pub json_file: Option<String>,
     pub mir_json_file: Option<String>,
     pub grammar_profile: hakorune_frontend_parser::parser::GrammarProfile,
     pub grammar_profile_explicit: bool,
@@ -168,8 +165,6 @@ impl CliConfig {
                 emit_exe_libs: self.emit_exe_libs.clone(),
             },
             parser: ParserPipeConfig {
-                ny_parser_pipe: self.ny_parser_pipe,
-                json_file: self.json_file.clone(),
                 mir_json_file: self.mir_json_file.clone(),
                 grammar_profile: self.grammar_profile,
             },
@@ -189,7 +184,6 @@ impl Default for CliConfig {
         Self {
             dev: false,
             stage3: false,
-            ny_compiler_args: None,
             file: None,
             script_args: Vec::new(),
             debug_fuel: Some(100000),
@@ -217,8 +211,6 @@ impl Default for CliConfig {
             test_entry: None,
             test_return: None,
             gc_mode: None,
-            ny_parser_pipe: false,
-            json_file: None,
             mir_json_file: None,
             grammar_profile: hakorune_frontend_parser::parser::GrammarProfile::Canonical,
             grammar_profile_explicit: false,

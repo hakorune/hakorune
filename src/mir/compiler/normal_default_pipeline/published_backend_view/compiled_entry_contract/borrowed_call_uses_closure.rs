@@ -197,3 +197,36 @@ fn definition_context(function: &MirFunction, instruction: &MirInstruction) -> S
     format!("definition_uses={uses:?} return_env={return_env:?} origin={:?}",
         function.metadata.value_origin_callers.get(&dst))
 }
+
+impl FunctionUses {
+    pub(super) fn scalar_operands_v1(&self, tracked: &BTreeMap<ValueId, BindingRefV1>, views: &ViewScan,
+        instruction: &MirInstruction, accepts: impl Fn(&BorrowedFormalDomainV1) -> bool,
+    ) -> bool {
+        instruction.used_values().iter().all(|value| {
+            let Some(formal) = tracked.get(value).or(views.views.get(value)) else { return true };
+            let mut roots = self.roots.iter().filter(|(_, root)| *root == formal).peekable();
+            roots.peek().is_some() && roots.all(|(value, _)| self.domains.get(value).is_some_and(&accepts))
+        })
+    }
+
+    pub(super) fn finite_scalar_operand_v1(&self, tracked: &BTreeMap<ValueId, BindingRefV1>, views: &ViewScan,
+        coordinate: Coordinate, instruction: &MirInstruction,
+    ) -> bool {
+        if matches!(instruction, MirInstruction::NullCompare { .. }) { return false; }
+        if self.finite_scalar_bindings.get(&coordinate) != Some(instruction) { return false; }
+        // Raw tag equality must consume the exact null-use admission even for
+        // a signed-only/Bool-only incoming SUM. Scalar permission cannot skip it.
+        if matches!(instruction, MirInstruction::Compare { op: crate::mir::CompareOp::Eq, lhs, rhs, .. }
+            if views.null_consts.contains(lhs) || views.null_consts.contains(rhs)) { return false; }
+        match instruction {
+            MirInstruction::Branch { .. } => self.finite_input
+                && self.scalar_operands_v1(tracked, views, instruction, BorrowedFormalDomainV1::bool_only),
+            MirInstruction::BinOp { .. } => self.scalar_operands_v1(tracked, views, instruction,
+                |domain| domain.caller_integer_check() || self.finite_input && domain.signed_only()),
+            MirInstruction::Copy { .. } | MirInstruction::Phi { .. } | MirInstruction::Compare { .. } =>
+                self.scalar_operands_v1(tracked, views, instruction, |domain|
+                    domain.caller_integer_check() || self.finite_input && (domain.signed_only() || domain.bool_only())),
+            _ => false,
+        }
+    }
+}

@@ -62,6 +62,7 @@ fn original_child_seeds(package: &Package) -> VerifiedCallableResultContractBuil
                 original,
                 row.borrow().terminal_relations().clone(),
                 None,
+                None,
             )
             .unwrap();
     }

@@ -1,5 +1,7 @@
 //! One startup/flush owner; each artifact supplies its explicit result policy.
 
+use nyash_rust::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1;
+
 #[cfg(all(not(test), feature = "legacy-entry"))]
 #[no_mangle]
 pub extern "C" fn main() -> i32 {
@@ -16,8 +18,8 @@ pub extern "C" fn main() -> i32 {
 #[cfg(feature = "legacy-entry")]
 fn decode_legacy_result(v: i64) -> i64 {
     use nyash_rust::{box_trait::IntegerBox, runtime::host_handles as handles};
-    if crate::exports::fault::take_legacy_process_fault_report() && v == 70 {
-        return 70;
+    if crate::exports::fault::take_legacy_process_fault_report() && v == i64::from(NYRT_PROCESS_FAULT_EXIT_V1) {
+        return i64::from(NYRT_PROCESS_FAULT_EXIT_V1);
     }
     if v > 0 {
         if let Some(obj) = handles::get(v as u64) {
@@ -42,7 +44,7 @@ fn decode_legacy_result(v: i64) -> i64 {
 pub fn run_normalized_entry(entry: fn() -> i64) -> i32 {
     run_entry(entry, |status| match status {
         0..=255 => status,
-        _ => 70,
+        _ => i64::from(NYRT_PROCESS_FAULT_EXIT_V1),
     })
 }
 
@@ -52,35 +54,35 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
     let entry_path_prep_mode = match nyash_rust::config::env::stage1::nyrt_entry_path_prep_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
     let runtime_build_mode = match nyash_rust::config::env::stage1::nyrt_runtime_build_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
     let runtime_hooks_mode = match nyash_rust::config::env::stage1::nyrt_runtime_hooks_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
     let plugin_host_mode = match nyash_rust::config::env::stage1::nyrt_plugin_host_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
     if matches!(
@@ -93,7 +95,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         eprintln!(
             "[freeze:contract][nyrt/runtime-build-off] NYASH_NYRT_RUNTIME_BUILD=off requires NYASH_NYRT_RUNTIME_HOOKS=off"
         );
-        return 70;
+        return NYRT_PROCESS_FAULT_EXIT_V1;
     }
     if matches!(
         ring0_init_mode,
@@ -111,7 +113,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         eprintln!(
             "[freeze:contract][nyrt/ring0-init-off] NYASH_NYRT_RING0_INIT=off requires HAKO_NYRT_PLUGIN_HOST=off, NYASH_NYRT_RUNTIME_HOOKS=off, and NYASH_NYRT_RUNTIME_BUILD=off"
         );
-        return 70;
+        return NYRT_PROCESS_FAULT_EXIT_V1;
     }
 
     // AOT 実行器でも Ring0Context は必須（PluginHost/ログなどが依存する）。
@@ -191,7 +193,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         eprintln!(
             "[freeze:contract][nyrt/entry-path-prep-off] NYASH_NYRT_ENTRY_PATH_PREP=off requires HAKO_NYRT_PLUGIN_HOST=off"
         );
-        return 70;
+        return NYRT_PROCESS_FAULT_EXIT_V1;
     }
     let plugin_host_enabled = matches!(
         plugin_host_mode,
@@ -253,7 +255,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
             eprintln!(
                 "[freeze:contract][nyrt/runtime-build-off] GC metrics require NYASH_NYRT_RUNTIME_BUILD=auto"
             );
-            return 70;
+            return NYRT_PROCESS_FAULT_EXIT_V1;
         };
         let (sp, br, bw) = rt_hooks.gc.snapshot_counters().unwrap_or((0, 0, 0));
         let handles = 0u64; // Handles tracking is not available in this kernel entry path.

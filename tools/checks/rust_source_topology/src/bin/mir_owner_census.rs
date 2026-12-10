@@ -18,6 +18,10 @@ const PATTERNS: &[(&str, &str)] = &[
         "finish_continuations",
         "fn finish_*_continuation* (free/impl/trait)",
     ),
+    (
+        "callee_result_kind_owners",
+        "ExprStruct CompletedResultV1 (including Self/aliases)",
+    ),
     ("emitted_projection_types", "struct Emitted*ProjectionV1"),
     (
         "dominator_calls",
@@ -335,6 +339,7 @@ impl Census<'_> {
     fn constructor_key(name: &str) -> Option<&'static str> {
         match name {
             "CheckedExpressionEvaluationV1" => Some("evaluation_constructors"),
+            "CompletedResultV1" => Some("callee_result_kind_owners"),
             "BinOp" => Some("raw_binop_constructors"),
             "Compare" => Some("raw_compare_constructors"),
             "UnaryOp" => Some("raw_unaryop_constructors"),
@@ -566,6 +571,126 @@ impl<'a> Visit<'a> for Census<'_> {
         );
     }
 }
+// Public wire symbols are distinct from AST parsing and the physical C vocabulary.
+struct WireSymbols<'a> {
+    source: &'a Path,
+    symbols: &'a BTreeSet<String>,
+    macros: BTreeMap<String, usize>,
+    duplicate: Option<String>,
+}
+
+impl<'a> Visit<'a> for WireSymbols<'_> {
+    fn visit_item(&mut self, item: &'a syn::Item) {
+        if !item_test_only(item) {
+            visit::visit_item(self, item);
+        }
+    }
+
+    fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
+        if let Some(name) = item.mac.path.get_ident() {
+            let name = name.to_string();
+            if matches!(
+                name.as_str(),
+                "binary_wire_symbols" | "compare_wire_symbols"
+            ) {
+                *self.macros.entry(name).or_default() += 1;
+            }
+        }
+        visit::visit_item_macro(self, item);
+    }
+
+    fn visit_arm(&mut self, arm: &'a syn::Arm) {
+        let pattern = arm.pat.to_token_stream().to_string();
+        let body = arm.body.to_token_stream().to_string();
+        let has_mir_variant = |text: &str| {
+            ["BinaryOp ::", "CompareOp ::"]
+                .iter()
+                .any(|ty| text.contains(ty))
+        };
+        let has_wire_word = |text: &str| self.symbols.iter().any(|word| text.contains(word));
+        if (has_mir_variant(&pattern) && has_wire_word(&body))
+            || (has_wire_word(&pattern) && has_mir_variant(&body))
+        {
+            self.duplicate = Some(format!(
+                "{}: duplicate public operator mapping",
+                self.source.display()
+            ));
+        }
+        visit::visit_arm(self, arm);
+    }
+}
+
+fn wire_symbols(root: &Path) -> Result<(), String> {
+    let owner = root.join("crates/hakorune_mir_core/src/types.rs");
+    let owner_source = std::fs::read_to_string(&owner).map_err(|e| e.to_string())?;
+    let owner_syntax = syn::parse_file(&owner_source).map_err(|e| e.to_string())?;
+    let symbols: BTreeSet<_> = owner_syntax
+        .items
+        .into_iter()
+        .filter_map(|item| {
+            let syn::Item::Macro(item) = item else {
+                return None;
+            };
+            let name = item.mac.path.get_ident()?.to_string();
+            matches!(
+                name.as_str(),
+                "binary_wire_symbols" | "compare_wire_symbols"
+            )
+            .then_some(item.mac.tokens)
+        })
+        .flatten()
+        .filter_map(|token| {
+            if let proc_macro2::TokenTree::Literal(literal) = token {
+                Some(literal.to_string())
+            } else {
+                None
+            }
+        })
+        .collect();
+    let mut paths = Vec::new();
+    files(&root.join("src"), &mut paths)?;
+    for entry in std::fs::read_dir(root.join("crates")).map_err(|e| e.to_string())? {
+        let src = entry.map_err(|e| e.to_string())?.path().join("src");
+        if src.is_dir() {
+            files(&src, &mut paths)?;
+        }
+    }
+    let mut owner_count = 0;
+    for path in paths {
+        let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let parsed = syn::parse_file(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut scan = WireSymbols {
+            source: &path,
+            symbols: &symbols,
+            macros: BTreeMap::new(),
+            duplicate: None,
+        };
+        scan.visit_file(&parsed);
+        if let Some(duplicate) = scan.duplicate {
+            return Err(duplicate);
+        }
+        if !scan.macros.is_empty() {
+            if path != owner
+                || scan.macros.get("binary_wire_symbols") != Some(&1)
+                || scan.macros.get("compare_wire_symbols") != Some(&1)
+            {
+                return Err(format!(
+                    "{}: unexpected public operator table definitions",
+                    path.display()
+                ));
+            }
+            owner_count += 1;
+        }
+    }
+    if owner_count != 1 {
+        return Err(format!(
+            "public operator table owners: {owner_count}, expected 1"
+        ));
+    }
+    println!("[mir-owner-count] public operator table: {owner_count} owner");
+    Ok(())
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("[mir-owner-count] {error}");
@@ -578,7 +703,11 @@ fn run() -> Result<(), String> {
         args.next()
             .ok_or("usage: mir_owner_census ROOT [--details]")?,
     );
-    let details = args.next().is_some_and(|arg| arg == "--details");
+    let mode = args.next();
+    if mode.as_deref() == Some("--wire-symbols") {
+        return wire_symbols(&root);
+    }
+    let details = mode.as_deref() == Some("--details");
     let mut paths = Vec::new();
     files(&root.join("src/mir"), &mut paths)?;
     paths.sort();

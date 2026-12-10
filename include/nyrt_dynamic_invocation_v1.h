@@ -10,12 +10,6 @@
  * and keeps selector/operand bytes valid for the synchronous call. Frame,
  * descriptors, selector, and output storage must not overlap. The selector
  * and argument count come from the exact source target. */
-#define NYRT_DYNAMIC_INVOCATION_TAGGED_V1 1u
-#define NYRT_DYNAMIC_INVOCATION_I64_V1 2u
-#define NYRT_DYNAMIC_INVOCATION_BOOL_V1 3u
-#define NYRT_DYNAMIC_INVOCATION_CARRIER_V1 4u
-#define NYRT_FAULT_REASON_DYNAMIC_INVOCATION_V1 400u
-#define NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 5u
 
 typedef struct NyrtDynamicInvocationOperandV1 {
     uint32_t kind;

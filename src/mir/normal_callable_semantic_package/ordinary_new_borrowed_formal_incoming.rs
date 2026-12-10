@@ -138,13 +138,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 .all(|(ordinal, formal)| {
                     formal.ordinal as usize == ordinal
                         && formal.binding.owner() == *owner
-                        && (!formal.kind.is_ordinary_borrowed_handle()
+                        && (!contract.borrows_ordinary_input_v1(formal)
                             || drafts[owner].origins.get(&formal.binding) == Some(&formal.binding))
                 })
             || !contract
                 .parameters
                 .iter()
-                .any(|formal| formal.kind.is_ordinary_borrowed_handle())
+                .any(|formal| contract.borrows_ordinary_input_v1(formal))
         {
             return Err(BorrowedIncomingDraftErrorV1::SourceIdentity);
         }
@@ -595,7 +595,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         .arguments()
                         .iter()
                         .zip(&contract.parameters)
-                        .filter(|(_, formal)| formal.kind.is_ordinary_borrowed_handle())
+                        .filter(|(_, formal)| contract.borrows_ordinary_input_v1(formal))
                         .map(|(argument, formal)| {
                             (argument.ordinal(), argument.site().clone(), formal.binding)
                         })

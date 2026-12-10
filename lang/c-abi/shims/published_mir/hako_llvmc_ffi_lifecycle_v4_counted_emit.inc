@@ -24,16 +24,16 @@ static int lv4_counted_emit(FILE* f, yyjson_val* op,
         "  store i64 %%counted_next%u, ptr %%counted_ptr%u, align 8\n"
         "  br label %%%s\n"
         "counted_fault%u:\n"
-        "  %%counted_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 100, i64 %llu, i64 0, i64 0)\n"
-        "  switch i32 %%counted_status%u, label %%invalid [ i32 1, label %%%s ]\n",
+        "  %%counted_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 0, i64 0)\n"
+        "  switch i32 %%counted_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
         block, value, block, block, block, block, block, block, block,
         block, block, block, block, block, block,
         block, block, block, block, normal, block,
-        block, site, block, fault);
+        block, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, site, block, fault);
   } else {
     fprintf(f,
         "  %%counted_status%u = call i32 @hako_lifecycle_end_%u(ptr %%frame, i64 %%v%u, i64 %llu)\n"
-        "  switch i32 %%counted_status%u, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+        "  switch i32 %%counted_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
         block, object, value, site, block, normal, fault);
   }
   return !ferror(f);

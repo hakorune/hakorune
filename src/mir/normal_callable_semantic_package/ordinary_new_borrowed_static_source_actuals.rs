@@ -91,7 +91,7 @@ impl StaticIncomingSourceV1 {
                     parameter.ordinal as usize == ordinal
                         && parameter.binding == original.binding
                         && parameter.kind == original.kind
-                        && parameter.kind.is_ordinary_borrowed_handle()
+                        && (parameter.kind.is_ordinary_borrowed_handle() || parameter.kind.is_exact_text_v1())
                 })
     }
 }
@@ -112,7 +112,7 @@ pub(super) fn matches_original_static_incoming_v1(
                 .parameters()
                 .iter()
                 .zip(original.argument_sites())
-                .filter(|(formal, _)| formal.kind.is_ordinary_borrowed_handle())
+                .filter(|(formal, _)| formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1())
                 .map(|(formal, site)| (formal.ordinal, site, formal.binding)))
 }
 
@@ -375,11 +375,13 @@ pub(super) fn selects_static_expression_source_v1(
                 && crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters())));
     let signed_expression_cohort = original.is_some_and(|source|
         prepared.has_signed_static_expression_input_v1(source.callee_owner()));
+    let declared_text_input = original.is_some_and(|source|
+        source.parameters().iter().any(|formal| formal.kind.is_exact_text_v1()));
     let computed_carrier = actuals.iter().any(|actual| matches!(actual.value,
         BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(_))));
     Ok(original.is_some()
         && (computed_carrier || core_source || source_expression || sibling_source || ordinary_input_source
-            || tagged_forward || signed_expression_cohort))
+            || tagged_forward || signed_expression_cohort || declared_text_input))
 }
 
 pub(super) fn prepare_static_source_actuals_v1(
@@ -528,7 +530,20 @@ fn prepare_original_static_source_actuals_v1(
         let tagged_checked_input = formal.kind == CallableParameterContractKindV1::OpaqueHandle
             && source.required_i64_arguments().contains(&actual.ordinal)
             && prepared.has_tagged_static_input_v1(source.callee_owner(), source.parameters());
+        // Literal types and newly constructed objects have static source types.
+        // A Dynamic read is resolved and checked by the original argument frame.
+        if formal.kind.is_exact_text_v1() && matches!(&actual.value,
+            BorrowedCallActualValueV1::Integer(_) | BorrowedCallActualValueV1::Bool(_)
+                | BorrowedCallActualValueV1::Null | BorrowedCallActualValueV1::FreshConstruction(_))
+        {
+            return Err(freeze("borrowed-static/text-formal-domain"));
+        }
         let transport = match &actual.value {
+            BorrowedCallActualValueV1::String(_)
+            | BorrowedCallActualValueV1::SelfRooted { .. }
+            | BorrowedCallActualValueV1::Binding(_)
+            | BorrowedCallActualValueV1::Expression
+                if formal.kind.is_exact_text_v1() => Transport::Unproved,
             BorrowedCallActualValueV1::Integer(_) => Transport::I64,
             BorrowedCallActualValueV1::FreshConstruction(construction)
                 if prepared.has_original_fresh_take_v1(call, actual.ordinal, construction, contracts)? => Transport::Unproved,
@@ -572,13 +587,15 @@ fn prepare_original_static_source_actuals_v1(
             }
             BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame))
                 if frame.binding().owner() == call.owner()
-                    && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
+                    && (formal.kind == CallableParameterContractKindV1::OpaqueHandle
+                        || formal.kind.is_exact_text_v1()) =>
             {
                 Transport::BorrowedCarrier
             }
             BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame))
                 if frame.matches_argument_site_v1(call, actual.ordinal, &actual.site)
-                    && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
+                    && (formal.kind == CallableParameterContractKindV1::OpaqueHandle
+                        || formal.kind.is_exact_text_v1()) =>
             {
                 Transport::BorrowedCarrier
             }
@@ -658,7 +675,7 @@ fn prepare_original_static_source_actuals_v1(
                     site: actual.site.clone(),
                 }
             }
-            kind if kind.is_ordinary_borrowed_handle() => LocalCallArgumentV1::BorrowedActual {
+            kind if kind.is_ordinary_borrowed_handle() || kind.is_exact_text_v1() => LocalCallArgumentV1::BorrowedActual {
                 ordinal: actual.ordinal,
                 site: actual.site.clone(),
             },

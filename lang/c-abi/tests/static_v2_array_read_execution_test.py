@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from published_lifecycle_v4_test_support import run as run_link
+
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'lang/c-abi/tests'
 DRIVER, KERNEL = sys.argv[1:3]
@@ -103,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix="hakorune-static-v2-array-read-") as dir
         text = ir.read_text()
         assert 'call i64 @nyash.array.slot_load_hi' in text, (label, text)
         exe = obj.with_suffix(".exe")
-        link = subprocess.run(
+        link = run_link(
             ["cc", str(obj), str(TESTS / 'static_v2_ny_main_entry.c'), KERNEL,
              "-lpthread", "-ldl", "-lm", "-o", str(exe)],
             text=True, capture_output=True)

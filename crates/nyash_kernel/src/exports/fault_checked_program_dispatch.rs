@@ -3,13 +3,17 @@
 
 use super::{checked_dynamic as dynamic, Status};
 use crate::exports::typed_object_store_backend::pin_dispatch_receiver;
+use nyash_rust::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1,
+};
 use nyash_rust::runtime::dynamic_invocation::{
     select_unique_provider_v1, DynamicCarrierReservationV1, DynamicInvocationFailureV1 as Failure,
 };
 use std::{ffi::c_void, mem::size_of, num::NonZeroUsize};
 
 const PROGRAM_VERSION: u32 = 1;
-pub(super) const TYPED_STORE_BORROW: u32 = 5;
+pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 as TYPED_STORE_BORROW;
 const FORMAL_DYNAMIC: u32 = 0;
 const FORMAL_I64: u32 = 1;
 
@@ -94,9 +98,9 @@ fn argument_matches(
     pins: &mut Vec<crate::exports::typed_object_store_backend::DispatchReceiverPin>,
 ) -> Result<bool, Status> {
     let (is_integer, is_tagged_payload) = match (arg.kind, arg.tag) {
-        (dynamic::INTEGER, 0) | (dynamic::TAGGED, 1) => (true, true),
-        (dynamic::BOOL, 0) | (dynamic::TAGGED, 2) if arg.payload <= 1 => (false, true),
-        (dynamic::TAGGED, 0) if arg.payload == 0 => (false, true),
+        (dynamic::INTEGER, 0) | (dynamic::TAGGED, NYRT_DYNAMIC_TAG_I64_V1) => (true, true),
+        (dynamic::BOOL, 0) | (dynamic::TAGGED, NYRT_DYNAMIC_TAG_BOOL_V1) if arg.payload <= 1 => (false, true),
+        (dynamic::TAGGED, NYRT_DYNAMIC_TAG_NULL_V1) if arg.payload == 0 => (false, true),
         (dynamic::TAGGED, dynamic::BORROWED_TEXT_TAG) => {
             unsafe { super::checked_string::validate_text_operand(arg.payload as *const _) }?;
             (false, true)
@@ -107,7 +111,7 @@ fn argument_matches(
             pins.push(pin);
             (false, true)
         }
-        (dynamic::TAGGED, 3) => {
+        (dynamic::TAGGED, NYRT_DYNAMIC_TAG_HANDLE_V1) => {
             unsafe { dynamic::decode(arg) }?;
             (false, true)
         }

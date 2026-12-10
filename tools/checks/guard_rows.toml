@@ -269,3 +269,15 @@ id = "rc-gc-g3-cycle-timing-wiring"
 label = "RC/GC G3 cycle and drop timing wiring"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/rc_gc_alignment_g3_cycle_timing_guard.sh"]
+
+[[rows]]
+id = "fault-abi-c-emitter"
+label = "Fault ABI C emitter literal guard"
+profiles = ["quick-static"]
+cmd = ["python3", "tools/checks/fault_abi_guard.py", "c-emitter"]
+
+[[rows]]
+id = "fault-abi-owners"
+label = "Fault ABI values and public operator owner ratchet"
+profiles = ["quick-static"]
+cmd = ["python3", "tools/checks/fault_abi_guard.py", "owners"]

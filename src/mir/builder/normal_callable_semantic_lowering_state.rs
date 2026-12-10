@@ -280,6 +280,16 @@ impl CallableSemanticLoweringState {
             let mut source = relation
                 .initializer_site()
                 .and_then(|initializer| self.variables.get(initializer.node()).copied());
+            let checked_text = if let Some(claims) = &self.ordinary_new_claim_ledger {
+                claims.initializer_expression_frame_v1(self.owner, site)?
+                    .is_some_and(|frame| frame.binding() == *binding && frame.checks_text_destination_v1())
+            } else {
+                false
+            };
+            if checked_text {
+                // Normal owns a new Text snapshot of the checked source.
+                source = None;
+            }
             if let Some(claims) = &self.ordinary_new_claim_ledger {
                 if let Some((plan, crate::mir::resolved_semantics::home_new_prefix::SharedPayloadSourceV1::Existing { is_clone: true, .. }, _)) = claims.shared_initializer_v1(self.owner, site)? {
                     if plan.root().initializer().is_none_or(|initializer| initializer.binding() != *binding) {
@@ -313,7 +323,7 @@ impl CallableSemanticLoweringState {
                 }
                 None => None,
             };
-            if matches!(&self.borrowed_entry_formals, Some(Ok(Some(_)))) {
+            if !checked_text && matches!(&self.borrowed_entry_formals, Some(Ok(Some(_)))) {
                 let formal = self
                     .ordinary_new_claim_ledger
                     .as_ref()

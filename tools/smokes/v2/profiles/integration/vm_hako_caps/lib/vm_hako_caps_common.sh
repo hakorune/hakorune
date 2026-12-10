@@ -9,7 +9,6 @@ vm_hako_caps_timeout_profile() {
     timeout "$run_timeout_secs" env \
         NYASH_JOINIR_DEV="${VM_HAKO_CAPS_NYASH_JOINIR_DEV:-0}" \
         HAKO_JOINIR_STRICT="${VM_HAKO_CAPS_HAKO_JOINIR_STRICT:-0}" \
-        NYASH_USE_NY_COMPILER="${VM_HAKO_CAPS_NYASH_USE_NY_COMPILER:-0}" \
         "$@"
 }
 

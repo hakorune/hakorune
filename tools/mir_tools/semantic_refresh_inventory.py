@@ -41,27 +41,6 @@ INVENTORY_ROWS = [
         "next": "declaration-derived subset remains before function-local metadata",
     },
     {
-        "id": "json_v0_decl_layout_timing",
-        "kind": "intentional_timing_seam",
-        "owner": "src/runner/json_v0_bridge/lowering.rs",
-        "status": "keep",
-        "next": "uses shared record/packed layout helper",
-    },
-    {
-        "id": "json_v0_post_canonicalize_metadata_subset",
-        "kind": "resolved_helper",
-        "owner": "src/runner/json_v0_bridge/core.rs",
-        "status": "resolved",
-        "next": "owned by refresh_module_json_v0_post_canonicalize_metadata",
-    },
-    {
-        "id": "rune_immediate_attr_refresh",
-        "kind": "intentional_timing_seam",
-        "owner": "builder/json_v0_bridge/optimizer",
-        "status": "keep",
-        "next": "rune attrs mutate before full module refresh and inline consumes fresh plans",
-    },
-    {
         "id": "string_corridor_local_mutation_refresh",
         "kind": "intentional_local_mutation_seam",
         "owner": "src/mir/passes/string_corridor_sink/*",

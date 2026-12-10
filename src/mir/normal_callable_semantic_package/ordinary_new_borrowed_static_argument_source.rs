@@ -37,6 +37,7 @@ impl ArgumentMethodSourceV1 {
 enum ArgumentExpressionResultV1 {
     I64(Option<Rc<CurrentScalarReadV1>>),
     Text,
+    TextDestination,
     OriginalKind,
     LocalCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
     ComputedCarrier(Option<std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>>),
@@ -50,6 +51,9 @@ fn static_argument_loan_result_v1(
     plan: &ExpressionSourcePlanV1,
     read: Option<&CurrentScalarReadV1>,
 ) -> Result<ArgumentExpressionResultV1, String> {
+    if formal.kind.is_exact_text_v1() {
+        return Ok(ArgumentExpressionResultV1::TextDestination);
+    }
     if transport.and_then(|rows| rows.get(candidate.ordinal as usize))
         == Some(&StaticArgumentTransportV1::BorrowedCarrier)
     {
@@ -91,7 +95,10 @@ impl ArgumentExpressionSourceLoanV1 {
         matches!(self.result, ArgumentExpressionResultV1::I64(_))
     }
     pub(crate) fn requires_text_v1(&self) -> bool {
-        self.result == ArgumentExpressionResultV1::Text
+        matches!(self.result, ArgumentExpressionResultV1::Text | ArgumentExpressionResultV1::TextDestination)
+    }
+    pub(crate) fn has_text_destination_v1(&self) -> bool {
+        self.result == ArgumentExpressionResultV1::TextDestination
     }
     pub(crate) fn preserves_original_kind(&self) -> bool {
         matches!(self.result, ArgumentExpressionResultV1::OriginalKind | ArgumentExpressionResultV1::LocalCarrier(_) | ArgumentExpressionResultV1::ComputedCarrier(_))
@@ -172,8 +179,9 @@ impl ArgumentExpressionSourceLoanV1 {
         result_input || core_input
     }
     pub(crate) fn dynamic_operand_contains(&self, site: &SourceExprSiteV1) -> bool {
-        self.preserves_original_kind()
-            && self.plan.nodes_outside_calls().any(|(_, node)| node.site() == site)
+        self.has_text_destination_v1() && self.plan.nodes().first().is_some_and(|node| node.site() == site)
+            || self.preserves_original_kind()
+                && self.plan.nodes_outside_calls().any(|(_, node)| node.site() == site)
             || self.calls.values().filter_map(ArgumentMethodSourceV1::core)
                 .any(|receipt| receipt.operands().dynamic_i64_operand_contains(site))
     }

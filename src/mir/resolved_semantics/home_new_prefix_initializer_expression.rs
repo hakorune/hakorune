@@ -150,6 +150,7 @@ pub(super) fn observe<E>(
         }
         return declined(statement.site(), 7);
     };
+    let text_destination = super::expression_plan::declares_text_v1(initializer);
     let mut reads = Vec::new();
     let mut dynamic_reads = Vec::new();
     for (index, node) in source.nodes().iter().enumerate() {
@@ -164,9 +165,10 @@ pub(super) fn observe<E>(
         else {
             continue;
         };
-        let prefer_tagged = super::argument_expression::scalar_dynamic_demand_v1(
-            input, locals, local_calls, node.site(), true,
-        );
+        let prefer_tagged = text_destination && index == 0
+            || super::argument_expression::scalar_dynamic_demand_v1(
+                input, locals, local_calls, node.site(), true,
+            );
         if !prefer_tagged {
             if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) = port(
                 &owned,
@@ -231,6 +233,7 @@ pub(super) fn observe<E>(
         && !root_compare
         && !(root_add && has_parent_text)
         && !signed_entry
+        && !(text_destination && dynamic_reads.iter().any(|read| read.requirement().node() == 0))
         && signed_root_sum.is_none()
         && !arithmetic_requested
         && !loop_scalar_requested && !copy_requested

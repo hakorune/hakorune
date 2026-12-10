@@ -38,7 +38,6 @@ pub mod host_api; // C ABI: plugins -> host 逆呼び出しAPI（TLSでVMに橋�
 pub mod host_handles; // C ABI(TLV) 向け HostHandle レジストリ（ユーザー/内蔵Box受け渡し）
 mod host_handles_policy;
 pub mod leak_tracker;
-pub mod mirbuilder_emit;
 pub mod modules_registry;
 pub mod nyash_runtime;
 pub mod object_identity;

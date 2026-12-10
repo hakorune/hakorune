@@ -177,7 +177,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       if (lv4_is(ins, "op", "fault_frame_enter")) {
         if (!birth && !ordinary) fprintf(f,
             "  %%init = call i32 @\"nyash.fault.frame_init_v1\"(ptr %%frame)\n"
-            "  %%init_ok = icmp eq i32 %%init, 0\n"
+            "  %%init_ok = icmp eq i32 %%init, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
             "  br i1 %%init_ok, label %%step%u_%zu, label %%init_failed\nstep%u_%zu:\n", b, ri, b, ri);
       } else if (lv4_is(ins, "op", "keep_alive")) {
         /* MIR optimization metadata only: emit no LLVM or runtime retain. */
@@ -207,7 +207,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
            * manufactures a source Fault. The prior Fault frame is retained. */
           fprintf(f,
               "  %%keys_end%u_%zu = call i32 @\"nyash.array.checked_text_end_v1\"(ptr %%frame, i64 0, i64 %%v%u)\n"
-              "  %%keys_end_ok%u_%zu = icmp eq i32 %%keys_end%u_%zu, 0\n"
+              "  %%keys_end_ok%u_%zu = icmp eq i32 %%keys_end%u_%zu, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
               "  br i1 %%keys_end_ok%u_%zu, label %%keys_ended%u_%zu, label %%map_invalid\nkeys_ended%u_%zu:\n",
               b, ri, lv4_u(ins, "value"), b, ri, b, ri, b, ri, b, ri, b, ri);
         } else fprintf(f, "  call void @nyrt_handle_release_h(i64 %%v%u)\n", lv4_u(ins, "value"));
@@ -288,7 +288,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         else if (carrier->kind == LV4_DYNAMIC_CARRIER)
           fprintf(f,
               "  %%nulst%u = call i32 @\"nyash.dynamic.checked_is_null_v1\"(ptr %%frame, i64 0, i64 %%v%u, ptr %%nulout%u)\n"
-              "  %%nulok%u = icmp eq i32 %%nulst%u, 0\n"
+              "  %%nulok%u = icmp eq i32 %%nulst%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
               "  br i1 %%nulok%u, label %%nulstep%u, label %%invalid\nnulstep%u:\n"
               "  %%nulraw%u = load i64, ptr %%nulout%u, align 8\n"
               "  %%v%u = %s i64 %%nulraw%u, %d\n",
@@ -339,7 +339,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
               "  %%pubtp%u = getelementptr inbounds %%nyrt.string.owned, ptr %%strout%u, i32 0, i32 1\n"
               "  %%pubt%u = load i64, ptr %%pubtp%u, align 8\n"
               "  %%pub%u = call i32 @\"nyash.dynamic.checked_publish_text_or_null_v1\"(ptr %%frame, i64 0, i64 %%pubh%u, i64 %%pubt%u, ptr %%dynout%u)\n"
-              "  %%pubok%u = icmp eq i32 %%pub%u, 0\n"
+              "  %%pubok%u = icmp eq i32 %%pub%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
               "  br i1 %%pubok%u, label %%pubstep%u_%zu, label %%invalid\npubstep%u_%zu:\n"
               "  %%v%u = load i64, ptr %%dynout%u, align 8\n",
               pb, pb, pb, pb, pb, pb, pb, pb, pb, pb, pb, pb, pb, b, ri, b, ri, dst, pb);
@@ -404,7 +404,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
               lv4_bare_tagged_fault_recordable(indexed, ri));
         fprintf(f,
             "  %%aset%u_%zu = call i32 @\"nyash.array.checked_set_i64_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i64 %%v%u, i64 %%v%u)\n"
-            "  switch i32 %%aset%u_%zu, label %%invalid [ i32 0, label %%asd%u_%zu i32 1, label %%fault ]\nasd%u_%zu:\n",
+            "  switch i32 %%aset%u_%zu, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%asd%u_%zu i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%fault ]\nasd%u_%zu:\n",
             b, ri, site, sarray, sindex, svalue, b, ri, b, ri, b, ri);
       } else if (hako_physical_text_read_arity(ins)) {
         lv4_string_read_emit(f, ins, fi, b, ri);
@@ -460,11 +460,11 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           lv4_input_type(in, fn, lv4_u(op, "value")) == LV4_TAGGED) {
         uint32_t value = lv4_u(op, "value");
         fprintf(f,
-            "  %%store_int%u = icmp eq i32 %%k%u, 1\n"
+            "  %%store_int%u = icmp eq i32 %%k%u, %u\n"
             "  br i1 %%store_int%u, label %%store%u, label %%type_fault%u\ntype_fault%u:\n"
             "  %%type_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 1, i64 2)\n"
-            "  switch i32 %%type_status%u, label %%invalid [ i32 1, label %%%s ]\nstore%u:\n",
-            b,value,b,b,b,b,b,NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1,site,
+            "  switch i32 %%type_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nstore%u:\n",
+            b,value,NYRT_DYNAMIC_TAG_I64_V1,b,b,b,b,b,NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1,site,
             b,fault_label,b);
       }
       if (lv4_is(op, "kind", "field_set") &&
@@ -519,7 +519,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
             "  %%end_owned%u = icmp eq i32 %%end_outcome%u, 1\n"
             "  br i1 %%end_owned%u, label %%complete_end%u, label %%%s\ncomplete_end%u:\n"
             "  %%status%u = call i32 @hako_lifecycle_end_%u(ptr %%frame, i64 %%v%u, i64 %llu)\n"
-            "  switch i32 %%status%u, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+            "  switch i32 %%status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
             b,b, b,b,normal_label,b, b,lv4_u(op, "object_id"),lv4_u(op, "value"),site,
             b,normal_label,fault_label);
         continue;
@@ -547,7 +547,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
            a fault edge. */
         fprintf(f,
             "  %%fr_get%u = call i32 @\"nyash.object.checked_field_get_i64_v1\"(i32 %u, i64 %%v%u, i64 %lld, i64 %d, ptr %%fr_read%u)\n"
-            "  %%fr_ok%u = icmp eq i32 %%fr_get%u, 0\n"
+            "  %%fr_ok%u = icmp eq i32 %%fr_get%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
             "  br i1 %%fr_ok%u, label %%fr_step%u, label %%invalid\nfr_step%u:\n",
             b, in->profile, lv4_u(op, "base"), (long long)lv4_type_id(in, op),
             lv4_slot(in, op), b, b, b, b, b, b);
@@ -579,7 +579,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
               b, lv4_u(op, "base"), (unsigned long long)lv4_direct_offset(in, lv4_u(op, "object_id"), lv4_u(op, "field_ordinal")));
         fprintf(f,
             "  %%ofr_status%u = call i32 @hako_lifecycle_end_%u(ptr %%frame, i64 %%ofr_val%u, i64 %llu)\n"
-            "  switch i32 %%ofr_status%u, label %%invalid [ i32 0, label %%ofr_done%u i32 1, label %%%s ]\nofr_done%u:\n"
+            "  switch i32 %%ofr_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%ofr_done%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nofr_done%u:\n"
             "  br label %%%s\n",
             b, lv4_u(op, "child_object_id"), b, site,
             b, b, fault_label, b, normal_label);
@@ -666,7 +666,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
            it here rather than dropping it silently. */
         if (lv4_input_type(in, fn, lv4_u(op, "value")) == LV4_HANDLE) {
           fprintf(f,
-              "  switch i32 %%status%u, label %%invalid [ i32 0, label %%%s i32 1, label %%fs_fault%u ]\n"
+              "  switch i32 %%status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%fs_fault%u ]\n"
               "fs_fault%u:\n  call void @nyrt_handle_release_h(i64 %%v%u)\n  br label %%%s\n",
               b, normal_label, b, b, lv4_u(op, "value"), fault_label);
           continue;
@@ -694,7 +694,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
             in->profile, site, lv4_u(op, "value"), (long long)lv4_type_id(in, op));
       }
       }
-      fprintf(f, "  switch i32 %%status%u, label %%invalid [ i32 0, label %%%s i32 1, label %%%s ]\n",
+      fprintf(f, "  switch i32 %%status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",
           b, normal_label, fault_label);
     }
   }
@@ -709,12 +709,12 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
     }
   }
   if (!in->native) fprintf(f, "map_invalid:\n  call void @llvm.trap()\n  unreachable\n");
-  if (birth || ordinary) fprintf(f, "fault:\n  ret i32 1\ninvalid:\n  ret i32 2\n}\n");
+  if (birth || ordinary) fprintf(f, "fault:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) "\ninvalid:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n}\n");
   else fprintf(f,
       "fault:\n  %%reported = call i32 @\"nyash.fault.report_final_v1\"(ptr %%frame)\n"
       "  br label %%invalid\ninvalid:\n"
       "  %%disposed_bad = call i32 @\"nyash.fault.frame_dispose_v1\"(ptr %%frame)\n"
-      "  ret i64 70\ninit_failed:\n  ret i64 70\n}\n");
+      "  ret i64 " HAKO_IR_DECIMAL(NYRT_PROCESS_FAULT_EXIT_V1) "\ninit_failed:\n  ret i64 " HAKO_IR_DECIMAL(NYRT_PROCESS_FAULT_EXIT_V1) "\n}\n");
   return !ferror(f);
 }
 

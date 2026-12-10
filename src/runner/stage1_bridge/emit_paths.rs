@@ -11,15 +11,9 @@ pub(super) fn resolve_mir_out_path(cli_path: Option<String>) -> Option<String> {
         .or_else(|| std::env::var("HAKO_STAGE1_EMIT_MIR_OUT").ok())
 }
 
-pub(super) fn resolve_program_json_out_path(cli_path: Option<String>) -> Option<String> {
-    cli_path
-        .or_else(|| std::env::var("NYASH_STAGE1_EMIT_PROGRAM_OUT").ok())
-        .or_else(|| std::env::var("HAKO_STAGE1_EMIT_PROGRAM_OUT").ok())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{resolve_mir_out_path, resolve_program_json_out_path};
+    use super::resolve_mir_out_path;
     use crate::runner::stage1_bridge::test_support;
 
     struct EnvGuard {
@@ -69,16 +63,5 @@ mod tests {
         let _env = EnvGuard::set(&[("HAKO_STAGE1_EMIT_MIR_OUT", "legacy.json")]);
 
         assert_eq!(resolve_mir_out_path(None), Some("legacy.json".to_string()));
-    }
-
-    #[test]
-    fn resolve_program_json_out_path_falls_back_to_legacy_env_alias() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::set(&[("HAKO_STAGE1_EMIT_PROGRAM_OUT", "legacy-program.json")]);
-
-        assert_eq!(
-            resolve_program_json_out_path(None),
-            Some("legacy-program.json".to_string())
-        );
     }
 }

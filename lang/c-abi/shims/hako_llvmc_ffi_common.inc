@@ -1,3 +1,7 @@
+/* Spell an unsuffixed ABI integer inside LLVM text. */
+#define HAKO_IR_DECIMAL_INNER(value) #value
+#define HAKO_IR_DECIMAL(value) HAKO_IR_DECIMAL_INNER(value)
+
 struct HakoLlvmcPhysicalOptions;
 static int hako_llvmc_physical_options_is_explicit(
     const struct HakoLlvmcPhysicalOptions* options);

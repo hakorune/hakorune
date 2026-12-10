@@ -1,6 +1,6 @@
 # Ny JSON IR v0 — Minimal Spec (Stage‑2)
 
-Status: experimental but stable for Phase‑15 Stage‑2. Input to `--ny-parser-pipe`.
+Status: compatibility format for the phase-1 build contract. Emit it with `hakorune --emit-program-json-v0 OUTPUT SOURCE`. The Rust CLI Program JSON intake has retired. The .hako MirBuilder still consumes this format.
 
 Version and root
 - `version`: 0
@@ -53,10 +53,6 @@ Type meta (emitter/LLVM harness cooperation)
 - `+` with any string operand → string concat path（handle固定）。
 - `==/!=` with both strings → string compare path。
 
-Special notes
-- `Var("me")`: Bridge 既定では未定義エラー。デバッグ用に `NYASH_BRIDGE_ME_DUMMY=1` でダミー `NewBox{class}` を注入可（`NYASH_BRIDGE_ME_CLASS` 省略時は `Main`）。
-- `--ny-parser-pipe` は stdin の JSON v0 を受け取り、MIR→MIR‑Interp 経由で実行する。
-
 Box members
 - Accepted target: stored/weak fields become slots and behavior remains an
   ordinary method. Program JSON v0 gains no Property node.
@@ -73,11 +69,7 @@ Box members
 - Design/task order:
   [box-member-field-method-surface-ssot.md](../../development/current/main/design/box-member-field-method-surface-ssot.md).
 
-CLI/Env cheatsheet
-- Pipe: `echo '{...}' | target/release/nyash --ny-parser-pipe`
-- File (compat intake): `target/release/nyash --json-file sample.json`
-- Verbose MIR dump: `NYASH_CLI_VERBOSE=1`
-- me dummy: `NYASH_BRIDGE_ME_DUMMY=1 NYASH_BRIDGE_ME_CLASS=ConsoleBox`
+MIR output for a source file uses `hakorune --emit-mir-json OUTPUT SOURCE`. A published MIR file uses the separate `--mir-json-file` diagnostic or linker entry.
 
 Examples
 

@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+from published_lifecycle_v4_test_support import run as run_link
+
 const = {"op": "const", "dst": 1, "value": {"type": "i64", "value": 30}}
 ret = {"op": "ret", "value": 1}
 call = {"op": "mir_call", "mir_call": {
@@ -125,6 +127,6 @@ with tempfile.TemporaryDirectory(prefix="hakorune-document-test-") as directory:
         if label.startswith("copied-bool-branch-"):
             entry = Path(__file__).with_name("static_v2_ny_main_entry.c")
             exe = output.with_suffix(".exe")
-            subprocess.run(["cc", str(output), str(entry), "-o", str(exe)], check=True)
+            run_link(["cc", str(output), str(entry), "-o", str(exe)], check=True, capture_output=False, text=False)
             assert subprocess.run([str(exe)]).returncode == (30 if label.endswith("1") else 0)
         print(label, result.stdout.strip())

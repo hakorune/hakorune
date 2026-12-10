@@ -1,5 +1,6 @@
 //! Thread-confined Shared cells. The immutable descriptor is issued by the
 //! published module; a handle never supplies a payload type or End function.
+use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::typed_object_store_backend::{
     check_indexed_profile, validate_checked_indexed_identity, TypedObjectStoreBackend,
@@ -65,7 +66,7 @@ unsafe fn descriptor(raw: *const Descriptor) -> Result<(TypedObjectStoreBackend,
 
 unsafe fn allocation_fault(storage: *mut c_void, site: u64) -> u32 {
     let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    frame.record(Diagnostic::new(205, site, [0, 0])).unwrap_or(Status::InvalidContract) as u32
+    frame.record(Diagnostic::new(NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1, site, [0, 0])).unwrap_or(Status::InvalidContract) as u32
 }
 
 #[export_name = "nyash.shared.checked_new_v1"]

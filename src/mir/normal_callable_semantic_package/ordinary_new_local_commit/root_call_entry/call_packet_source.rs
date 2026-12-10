@@ -415,7 +415,7 @@ impl<'a> CallPacketSourceLoanV1<'a> {
                 }
                 _ => false,
             };
-            if formal.kind.is_ordinary_borrowed_handle() {
+            if formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1() {
                 let borrowed_source_matches = matches!(argument, LocalCallArgumentV1::BorrowedActual { ordinal, site }
                     if *ordinal == formal.ordinal
                         && original.argument_sites().get(*ordinal as usize) == Some(site));

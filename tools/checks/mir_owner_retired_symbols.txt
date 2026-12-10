@@ -4,3 +4,7 @@ ReturnExpressionEmissionV1
 EmittedInitializerExpressionProjectionV1
 EmittedBindingRebindProjectionV1
 finish_residence_continuation
+CalleeResultKindV1
+issue_terminal_invoke_result_v1
+map_result_owner
+map_result_callee

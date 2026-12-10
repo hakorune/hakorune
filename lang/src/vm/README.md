@@ -87,7 +87,7 @@ Core Route (Phase 20.34 final)
 - Canaryの一部（Loop 系）は暫定的に Core 実行へ切替（Mini‑VM の緑化は 20.36 で段階的に実施）。
 - verify_mir_rc は primary=core の場合、
   - MIR(JSON) → `--mir-json-file`（v1→v0 順でローダが MirModule 復元）
-  - Program(JSON v0) → `--json-file`（json_v0_bridge 経由で MirModule 化）
+  - Rust 側の Program(JSON v0) intake は退役。phase-1 の .hako MirBuilder は Program(JSON v0) を引き続き読む。
 - 代表：
   - mirbuilder_internal_core_exec_canary_vm（rc=10）
   - mirbuilder_internal_loop_core_exec_canary_vm（rc=3）
@@ -262,5 +262,4 @@ Mini‑VM bring‑up (Phase 20.34 — notes)
 Trace/verify quickstart
 - Preludes (using) parse context: `NYASH_STRIP_DEBUG=1` prints surrounding
   lines for parser errors to accelerate pinpointing braces/ASI issues.
-- PHI trace: `NYASH_VM_TRACE_PHI=1` alongside a Core run (`--json-file`) shows
-  predecessor→incoming selection decisions.
+- PHI の現在の診断はソースの `--dump-mir --verify` で行う。

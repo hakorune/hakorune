@@ -171,9 +171,11 @@ pub(super) fn lower_app_main_root_body_v1(
                             })
                         {
                             builder.function_state.resolved_binding_state = Default::default();
-                            return Err(
-                                "[freeze:contract][mir/callable-main/qualified-route-retired]".to_owned(),
-                            );
+                            return Err(ordinary_new_claim_ledger
+                                .qualified_text_input_route_refusal_v1(identity.owner())
+                                .unwrap_or_else(|| {
+                                    "[freeze:contract][mir/callable-main/qualified-route-retired]".to_owned()
+                                }));
                         }
                         let value = inner.lower_body(builder, body)?;
                         inner.complete_construction_stores_v1(builder)?;

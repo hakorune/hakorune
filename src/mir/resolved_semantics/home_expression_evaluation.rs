@@ -363,6 +363,17 @@ impl CheckedExpressionEvaluationV1 {
             && self.cores.get(&node).is_some_and(|core|
                 core.is_array_dynamic_get_v1() && core.proves_text_result_v1())).then_some(node)
     }
+    /// A typed destination can check an original live Dynamic borrow or carrier.
+    pub(crate) fn has_checked_text_operand_v1(&self) -> bool {
+        self.root_class() == ExpressionLeafClassV1::Value(
+            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic,
+        ) && (self.owned_root_node_v1().is_some()
+            || matches!(self.references().get(&0), Some(
+                CheckedExpressionReferenceV1::DynamicEntry(_)
+                    | CheckedExpressionReferenceV1::DynamicInvocationResult(_)
+            )))
+    }
+
     /// Stable Home for a checked Dynamic acquisition at the original root.
     pub(crate) fn owns_dynamic_root_v1(&self) -> bool {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;

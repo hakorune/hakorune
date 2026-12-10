@@ -19,7 +19,6 @@ pub mod resolve;
 pub(crate) mod selected_dynamic_artifact_bundle;
 pub(crate) mod selected_dynamic_identity;
 pub mod selfhost;
-pub mod selfhost_exe;
 pub mod source_hint;
 pub(crate) mod static_artifact_receipt;
 pub mod verifier_gate;

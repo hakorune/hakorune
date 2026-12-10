@@ -47,11 +47,11 @@ impl CallableSemanticLoweringState {
             return self.prepare_dynamic_entry_carriers(entry, builder);
         };
         let row = prepared.as_ref().unwrap();
-        let declared = self
+        let (declared, declared_text) = self
             .ordinary_new_claim_ledger
             .as_ref()
             .ok_or_else(|| freeze("borrowed-entry/source-ledger-missing"))?
-            .borrowed_ordinary_entry_declared_classes_v1(self.owner, row)?;
+            .borrowed_ordinary_entry_declared_projections_v1(self.owner, row)?;
         let takes = self.ordinary_new_claim_ledger.as_ref().unwrap()
             .take_ordinary_entry_bindings_v1(self.owner)?;
         let rows = row.as_ref().unwrap();
@@ -118,6 +118,25 @@ impl CallableSemanticLoweringState {
                     return Err(freeze("borrowed-entry/declared-header-or-value-drift"));
                 }
                 if !takes.contains(binding) { projected.push((index, *value)); }
+            } else if declared_text.contains(binding) {
+                use crate::mir::MirType;
+                let header = function.metadata.declared_param_decls.get(index)
+                    .ok_or_else(|| freeze("borrowed-entry/declared-header-missing"))?;
+                let Some(spelling) = header.declared_type_name.as_deref()
+                    .filter(|name| crate::mir::exact_text_parameter_abi::ExactTextFormalAbiV1::classify(name).is_some())
+                else {
+                    return Err(freeze("borrowed-entry/declared-header-or-value-drift"));
+                };
+                let ty = function.signature.params.get(index);
+                let text = matches!(ty, Some(MirType::String))
+                    || matches!(ty, Some(MirType::Box(name)) if name == spelling);
+                if header.implicit_receiver
+                    || self.binding_names.get(binding).map(|name| name.as_ref()) != Some(header.name.as_str())
+                    || !text || builder.function_state.type_ctx.value_types.get(value) != ty
+                {
+                    return Err(freeze("borrowed-entry/declared-header-or-value-drift"));
+                }
+                projected.push((index, *value));
             } else if !matches!(
                 function.signature.params.get(index),
                 Some(crate::mir::MirType::Unknown | crate::mir::MirType::Integer)

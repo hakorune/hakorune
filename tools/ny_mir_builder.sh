@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ny_mir_builder.sh — Minimal MIR Builder CLI (shell wrapper)
-# Purpose: consume Nyash JSON IR and emit {obj|exe|ll|json} via the ny-llvmc mainline backend by default.
+# Purpose: consume Nyash JSON IR and emit {obj|exe|json} via the ny-llvmc mainline backend by default.
 # Notes:
 # - daily route is ny-llvmc(boundary) and remains the default entrypoint for object/exe emission.
 # - llvmlite harness remains explicit compat/debug keep only; choose it with NYASH_LLVM_BACKEND=llvmlite when debugging.
@@ -11,7 +11,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: tools/ny_mir_builder.sh [--in <file>|--stdin] [--emit {obj|exe|ll|json}] -o <out> [--target <triple>] [--nyrt <path>] [--quiet] [--verify-llvm]
+Usage: tools/ny_mir_builder.sh [--in <file>|--stdin] [--emit {obj|exe|json}] -o <out> [--target <triple>] [--nyrt <path>] [--quiet] [--verify-llvm]
 
 Notes:
   - This wrapper defaults to the ny-llvmc mainline backend.
@@ -39,7 +39,7 @@ run_backend_quietly() {
 
 IN_MODE="stdin"   # stdin | file
 IN_FILE=""
-EMIT="obj"        # obj | exe | ll | json
+EMIT="obj"        # obj | exe | json
 OUT=""
 TARGET=""
 NYRT_DIR=""
@@ -76,7 +76,6 @@ done
 if [[ -z "$OUT" ]]; then
   case "$EMIT" in
     obj) OUT="$(pwd)/target/aot_objects/a.o" ;;
-    ll)  OUT="$(pwd)/target/aot_objects/a.ll" ;;
     exe) OUT="a.out" ;;
     json) OUT="/dev/stdout" ;;
     *) echo "error: invalid emit kind: $EMIT" >&2; exit 2 ;;
@@ -130,17 +129,6 @@ case "$EMIT" in
     # Normalization placeholder: currently pass-through
     cat "$IN_FILE" > "$OUT"
     [[ "$QUIET" == "0" ]] && echo "OK json:$OUT"
-    ;;
-  ll)
-    if [[ "$VERIFY" == "1" ]]; then export NYASH_LLVM_VERIFY=1; fi
-    HAKORUNE_BIN="./target/release/hakorune"
-    LEGACY_NYASH_BIN="./target/release/nyash"
-    BIN="$HAKORUNE_BIN"
-    [[ -x "$BIN" ]] || BIN="$LEGACY_NYASH_BIN"
-    cat "$IN_FILE" | NYASH_LLVM_USE_HARNESS=1 \
-        "$BIN" --backend llvm --ny-parser-pipe >/dev/null || true
-    if [[ ! -f "$OUT" ]]; then echo "error: failed to produce $OUT" >&2; exit 4; fi
-    [[ "$QUIET" == "0" ]] && echo "OK ll:$OUT"
     ;;
   obj)
     case "$BACKEND" in

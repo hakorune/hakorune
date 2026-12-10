@@ -259,8 +259,6 @@ mod tests {
                 emit_exe_libs: None,
             },
             parser: ParserPipeConfig {
-                ny_parser_pipe: false,
-                json_file: None,
                 mir_json_file: None,
                 grammar_profile: hakorune_frontend_parser::parser::GrammarProfile::Canonical,
             },

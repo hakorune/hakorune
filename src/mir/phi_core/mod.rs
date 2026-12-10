@@ -10,10 +10,8 @@
 pub mod common;
 // Phase 84-5: if_phi 削除（レガシーフォールバック完全削除）
 // Phase 30 F-2.1: loop_phi 削除（LoopFormBuilder が SSOT）
-pub mod loop_snapshot_merge;
 
 // Phase 191-193: LoopForm modularization - complete directory structure
-pub mod loopform;
 // Trio legacy boxes removed in Phase 70: LoopScopeShape now owns classification/liveness.
 
 // Phase 26-B: Box-First Refactoring

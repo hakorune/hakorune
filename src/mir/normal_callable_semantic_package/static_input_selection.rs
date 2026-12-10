@@ -218,7 +218,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     let finite_forward =
                         source.original_finite_forward_input_request_v1(owner);
                     let text_source = original.parameters().iter().any(|formal| {
-                        matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
+                        formal.kind.is_exact_text_v1() || matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
                             && source
                                 .source_value_sum_v1(formal.binding)
                                 .is_some_and(|sum| {
@@ -270,7 +270,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contract
             .parameters
             .iter()
-            .filter(|formal| formal.kind.is_ordinary_borrowed_handle())
+            .filter(|formal| formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1())
             .map(|formal| {
                 source
                     .lend_source_value_sum_v1(formal.binding)

@@ -69,27 +69,14 @@ pub(super) fn parse_const_value(value_obj: &Value) -> Result<ConstValue, String>
 
 pub(super) fn parse_compare(op: &str) -> Result<crate::mir::types::CompareOp, String> {
     use crate::mir::types::CompareOp;
-    Ok(match op {
-        "==" => CompareOp::Eq,
-        "!=" => CompareOp::Ne,
-        "<" => CompareOp::Lt,
-        "<=" => CompareOp::Le,
-        ">" => CompareOp::Gt,
-        ">=" => CompareOp::Ge,
-        s => return Err(format!("unsupported compare op '{}'", s)),
-    })
+    CompareOp::from_wire_symbol(op).ok_or_else(|| format!("unsupported compare op '{}'", op))
 }
 
 pub(super) fn parse_binop(op: &str) -> Result<crate::mir::types::BinaryOp, String> {
     use crate::mir::types::BinaryOp;
-    Ok(match op {
-        "+" => BinaryOp::Add,
-        "-" => BinaryOp::Sub,
-        "*" => BinaryOp::Mul,
-        "/" => BinaryOp::Div,
-        "%" => BinaryOp::Mod,
-        s => return Err(format!("unsupported binary op '{}'", s)),
-    })
+    BinaryOp::from_wire_symbol(op)
+        .filter(|op| matches!(op, BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod))
+        .ok_or_else(|| format!("unsupported binary op '{}'", op))
 }
 
 pub(super) fn parse_barrier_op(raw: &str, field: &str) -> Result<BarrierOp, String> {

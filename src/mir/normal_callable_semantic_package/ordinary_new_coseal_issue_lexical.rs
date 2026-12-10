@@ -154,16 +154,15 @@ pub(super) fn lexical_local_route(
     let (key, callee_owner, arity) =
         lexical_claim_local_target(selected, batch, candidates, input, site)?;
     let catalog = callable_result_classes.result_catalog_v1()?;
-    use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
     use crate::mir::resolved_semantics::home_new_prefix::{CallLaneV1, LocalCallResultClassV1 as Class};
     let class = match catalog.kind(&key) {
-        Some(Kind::Nullable(_)) if catalog.direct_nullable(&key) => Class::Nullable,
-        Some(Kind::Handle(_)) => {
+        Some(Class::Nullable) if catalog.direct_nullable(&key) => Class::Nullable,
+        Some(Class::Handle) => {
             all_formals_exact_i64(batch, parameter_contracts, callee_owner, arity)?;
             catalog.direct_construction(&key, callee_owner).then_some(())?;
             Class::Handle
         }
-        Some(Kind::I64) | None => {
+        Some(Class::I64) | None => {
             all_formals_exact_i64(batch, parameter_contracts, callee_owner, arity)?;
             (callable_result_classes.get(&key).is_none() && catalog.normal_i64(&key)).then_some(())?;
             Class::I64

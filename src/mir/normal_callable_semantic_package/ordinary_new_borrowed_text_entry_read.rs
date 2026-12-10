@@ -35,6 +35,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     binding: BindingRefV1, root: BindingRefV1,
     original: super::super::borrowed_formal_uses::OriginalFormalReadLoanV1,
 ) -> Result<BorrowedFormalEntryReadRequirementV1, String> {
+    issue_entry_read_v1(contracts, plan, read, binding, root, original, false)
+}
+
+fn issue_entry_read_v1(
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+    root: BindingRefV1,
+    original: super::super::borrowed_formal_uses::OriginalFormalReadLoanV1,
+    text_required: bool,
+) -> Result<BorrowedFormalEntryReadRequirementV1, String> {
     let reject = || freeze("borrowed-formal-entry/source-identity");
     if binding.owner() != plan.owner() || root.owner() != binding.owner()
         || !original.matches(read, binding, root) {
@@ -47,7 +59,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     if !original.matches_contract(declaration) { return Err(reject()); }
     let mut formals = declaration.parameters.iter().filter(|row| row.binding == root);
     let formal = formals.next().ok_or_else(reject)?;
-    if formals.next().is_some() || !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
+    let allowed = formal.kind == CallableParameterContractKindV1::OpaqueHandle
+        || text_required && formal.kind.is_exact_text_v1() && declaration.borrows_ordinary_input_v1(formal);
+    if formals.next().is_some() || !allowed
         || declaration.parameters.get(formal.ordinal as usize).is_none_or(|row| row.binding != root) { return Err(reject()); }
     Ok(BorrowedFormalEntryReadRequirementV1 { original, source_plan: Rc::clone(plan), node, read: read.clone(), binding,
         formal: root, ordinal: formal.ordinal, batch_slot: declaration.batch_slot,
@@ -60,7 +74,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     binding: BindingRefV1, root: BindingRefV1,
     original: super::super::borrowed_formal_uses::OriginalFormalReadLoanV1,
 ) -> Result<BorrowedFormalEntryReadRequirementV1, String> {
-    issue_formal_entry_read_requirement_v1(contracts, plan, read, binding, root, original)
+    issue_entry_read_v1(contracts, plan, read, binding, root, original, true)
 }
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -159,8 +173,9 @@ impl OrdinaryNewClaimLedgerV1 {
             || !requirement.original.matches_contract(declaration)
             || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
             || declaration.parameters.get(requirement.ordinal as usize).is_none_or(|row|
-                row.ordinal != requirement.ordinal || row.binding != requirement.formal || row.kind != requirement.kind)
-            || !matches!(requirement.kind, CallableParameterContractKindV1::OpaqueHandle)
+                row.ordinal != requirement.ordinal || row.binding != requirement.formal || row.kind != requirement.kind
+                    || !(row.kind == CallableParameterContractKindV1::OpaqueHandle
+                        || row.kind.is_exact_text_v1() && declaration.borrows_ordinary_input_v1(row)))
             || requirement.source_plan.nodes().get(requirement.node).is_none_or(|node|
                 node.site() != &requirement.read || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
                     crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == requirement.binding)) {
@@ -202,7 +217,7 @@ impl OrdinaryNewClaimLedgerV1 {
         for (ordinal, formal, value) in entries.iter() {
             let (lane, lanes, receiver_count, name) = source_layout(*ordinal, *formal)?;
             if declaration.parameters.get(*ordinal as usize).is_none_or(|row|
-                row.ordinal != *ordinal || row.binding != *formal || !row.kind.is_ordinary_borrowed_handle())
+                row.ordinal != *ordinal || row.binding != *formal || !declaration.borrows_ordinary_input_v1(row))
                 || lanes != count || receiver_count != receivers || name != symbol
                 || function.params.get(lane) != Some(value)
                 || carriers.get(lane) != Some(&Carrier::BorrowedTaggedValue)
@@ -287,6 +302,16 @@ pub(in crate::mir) fn original_entry_layout_v1(&self, binding: crate::mir::resol
         || key.namespace() != namespace || key.arity() as usize != declaration.parameters.len()
         || !selected.identity_for_batch_slot(declaration.batch_slot).is_some_and(|identity| signature.identity().same_as(identity)) {
         return Err(freeze("expression/scalar-entry-source-signature"));
+    }
+    if declaration.mode == Mode::StaticBoxMethod {
+        if !crate::mir::normal_callable_semantic_package::physical_signature::static_input_signature_matches_v1(
+            signature, signature.identity(), declaration,
+        ) {
+            return Err(freeze("expression/scalar-entry-formal-lane"));
+        }
+        // The ordinary static borrowed entry indexes logical formals. Its
+        // checked Text view uses the existing kind/payload wire.
+        return Ok((row.ordinal as usize, declaration.parameters.len(), receivers, key.mir_symbol_projection()));
     }
     let mut lanes = signature.lanes().iter().filter(|lane| lane.binding() == formal
         && lane.logical_ordinal() == Some(row.ordinal) && lane.role() == Role::OrdinaryScalar);

@@ -699,6 +699,20 @@ Implementation/acceptance ownership:
 Retained ArraySet and ordered Add/result-destination contracts are separate;
 this Decision does not activate them or claim whole-app completion.
 
+### Fault ABI numbers
+
+The [Fault ABI manifest](../../../spec/runtime/fault_abi_v1.toml) owns the
+reason numbers, checked status values, process Fault exit, Dynamic tags and
+String operand kinds. The Rust and C declarations are generated. Checked
+status values are Normal 0, Fault 1 and InvalidContract 2. Process Fault
+projection uses exit 70.
+
+The Dynamic tag domain is Null 0, I64 1, Bool 2, handle 3, borrowed Text 4
+and typed-store borrow 5. Finite input domains enumerate Null, I64, Bool
+and Text only. Dynamic invocation operand kinds and String operand kinds
+have separate numeric domains. A String operand of kind 5 borrows a live
+Dynamic carrier.
+
 ### Closed EXE user-box Dynamic dispatch
 
 The V4 program may publish a `dynamic_dispatch` table. Each row binds

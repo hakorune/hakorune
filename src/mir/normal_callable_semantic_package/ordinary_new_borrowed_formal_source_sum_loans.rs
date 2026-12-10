@@ -372,7 +372,7 @@ impl PreparedBorrowedFormalIngressV1 {
         self.corroborated_original_v1().then_some(())?;
         parameters
             .iter()
-            .filter(|row| row.kind.is_ordinary_borrowed_handle())
+            .filter(|row| row.kind.is_ordinary_borrowed_handle() || row.kind.is_exact_text_v1())
             .map(|row| self.original_formal_seeds.source_sums.as_ref()?.values.get(&row.binding).map(Rc::clone))
             .collect()
     }

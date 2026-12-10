@@ -17,8 +17,8 @@ pub(crate) mod child_env;
 mod cli_directives;
 mod demos;
 mod dispatch;
+mod dump;
 mod emit;
-pub mod json_v0_bridge;
 mod json_v1_bridge;
 mod lint_fields_top;
 pub mod mir_json {
@@ -31,12 +31,10 @@ pub mod mir_json_emit;
 pub(crate) mod mir_json_export_model;
 mod mir_json_v0;
 pub mod modes;
-mod pipe_io;
 mod pipeline;
 pub mod plugin_init;
 mod plugins;
 pub mod product;
-mod selfhost;
 mod stage1_bridge;
 mod tasks;
 mod trace;
@@ -194,10 +192,6 @@ impl NyashRunner {
         self.maybe_emit_and_exit(&groups);
         // Preprocess usings and directives (includes dep-tree log)
         self.preprocess_usings_and_directives(&groups);
-        // JSON v0 bridge
-        if self.try_run_json_v0_pipe() {
-            return;
-        }
         // Named task
         if let Some(task) = groups.run_task.clone() {
             if let Err(e) = run_named_task(&task) {

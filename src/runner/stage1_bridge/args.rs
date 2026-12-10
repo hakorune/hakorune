@@ -14,7 +14,6 @@ use std::process;
 /// Phase-1 compatibility args mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Stage1ArgsMode {
-    EmitProgramJsonV0,
     EmitMirJson,
     Run,
 }
@@ -22,7 +21,6 @@ pub(super) enum Stage1ArgsMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Stage1StubEmitMode {
     MirJson,
-    ProgramJsonV0,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,9 +55,6 @@ impl Stage1Args {
             Stage1ArgsMode::EmitMirJson => {
                 Stage1StubExecPlan::EmitCapture(Stage1StubEmitMode::MirJson)
             }
-            Stage1ArgsMode::EmitProgramJsonV0 => {
-                Stage1StubExecPlan::EmitCapture(Stage1StubEmitMode::ProgramJsonV0)
-            }
             Stage1ArgsMode::Run => Stage1StubExecPlan::DelegateStatus,
         }
     }
@@ -75,27 +70,13 @@ pub(super) fn build_stage1_args(groups: &CliGroups) -> Stage1Args {
     // Prefer new env (NYASH_STAGE1_*) and fall back to legacy names to keep compatibility.
     let source = stage1::input_path().or_else(|| groups.input.file.as_ref().cloned());
 
-    let emit_program = stage1::emit_program_json();
     let emit_mir = stage1::emit_mir_json();
 
     let mut args: Vec<String> = Vec::new();
     let mut source_env: Option<String> = None;
     let mut progjson_env: Option<String> = None;
 
-    let mode = if emit_program {
-        let src = source.as_ref().cloned().unwrap_or_else(|| {
-            let ring0 = crate::runtime::ring0::get_global_ring0();
-            ring0
-                .log
-                .error("[stage1-cli] STAGE1_EMIT_PROGRAM_JSON=1 but no input file provided");
-            process::exit(97);
-        });
-        args.push("emit".into());
-        args.push("program-json".into());
-        args.push(src);
-        source_env = args.last().cloned();
-        Stage1ArgsMode::EmitProgramJsonV0
-    } else if emit_mir {
+    let mode = if emit_mir {
         if let Some(pjson) = stage1::program_json_path() {
             args.push("emit".into());
             args.push("mir-json".into());
@@ -244,8 +225,6 @@ mod tests {
                 emit_exe_libs: None,
             },
             parser: ParserPipeConfig {
-                ny_parser_pipe: false,
-                json_file: None,
                 mir_json_file: None,
                 grammar_profile: hakorune_frontend_parser::parser::GrammarProfile::Canonical,
             },
@@ -267,18 +246,6 @@ mod tests {
             source_env: None,
             progjson_env: None,
         }
-    }
-
-    #[test]
-    fn build_stage1_args_marks_emit_program_mode() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::set(&[("STAGE1_EMIT_PROGRAM_JSON", "1")]);
-        let groups = groups_fixture(Some("fixture.hako"));
-
-        let args = build_stage1_args(&groups);
-
-        assert_eq!(args.mode, Stage1ArgsMode::EmitProgramJsonV0);
-        assert_eq!(args.args, vec!["emit", "program-json", "fixture.hako"]);
     }
 
     #[test]
@@ -326,12 +293,12 @@ mod tests {
     #[test]
     fn backend_cli_hint_is_none_for_non_run_modes() {
         let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::set(&[("STAGE1_EMIT_PROGRAM_JSON", "1")]);
+        let _env = EnvGuard::set(&[("STAGE1_EMIT_MIR_JSON", "1")]);
         let groups = groups_fixture(Some("fixture.hako"));
 
         let args = build_stage1_args(&groups);
 
-        assert_eq!(args.mode, Stage1ArgsMode::EmitProgramJsonV0);
+        assert_eq!(args.mode, Stage1ArgsMode::EmitMirJson);
         assert_eq!(args.backend_cli_hint(), None);
     }
 
@@ -340,14 +307,6 @@ mod tests {
         assert_eq!(
             args_fixture(Stage1ArgsMode::EmitMirJson).stub_exec_plan(),
             Stage1StubExecPlan::EmitCapture(Stage1StubEmitMode::MirJson)
-        );
-    }
-
-    #[test]
-    fn stub_exec_plan_uses_capture_for_emit_program_mode() {
-        assert_eq!(
-            args_fixture(Stage1ArgsMode::EmitProgramJsonV0).stub_exec_plan(),
-            Stage1StubExecPlan::EmitCapture(Stage1StubEmitMode::ProgramJsonV0)
         );
     }
 

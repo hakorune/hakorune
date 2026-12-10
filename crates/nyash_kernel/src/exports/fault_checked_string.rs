@@ -1,19 +1,25 @@
 //! Checked expression String ABI. The compiler owns source permissions and the
 //! Normal/Fault acquisition order; the existing lease owner owns exact End.
+use nyash_rust::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_BOOL_V1,
+    NYRT_DYNAMIC_TAG_HANDLE_V1,
+};
 use super::{Diagnostic, FaultFrame, Status};
 use nyash_rust::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
 use nyash_rust::runtime::dynamic_v2_lease as lease;
 use nyash_rust::boxes::string_ops::{self, StringIndexMode};
 use std::{ffi::c_void, io::Write, num::NonZeroU64};
 
-const STATIC_TEXT: u32 = 1;
-const OWNED_TEXT: u32 = 2;
-const NORMAL_INTEGER: u32 = 3;
-const TAGGED_DYNAMIC: u32 = 4;
-const DYNAMIC_CARRIER: u32 = 5;
-const WRITE_FAILED: u32 = 300;
-const ALLOCATION_FAILED: u32 = 301;
-const TYPE_ERROR: u32 = 302;
+use nyash_rust::abi::fault_abi_v1::NYRT_STRING_STATIC_TEXT_V1 as STATIC_TEXT;
+use nyash_rust::abi::fault_abi_v1::NYRT_STRING_OWNED_TEXT_V1 as OWNED_TEXT;
+use nyash_rust::abi::fault_abi_v1::NYRT_STRING_NORMAL_INTEGER_V1 as NORMAL_INTEGER;
+use nyash_rust::abi::fault_abi_v1::NYRT_STRING_TAGGED_DYNAMIC_V1 as TAGGED_DYNAMIC;
+use nyash_rust::abi::fault_abi_v1::NYRT_STRING_DYNAMIC_CARRIER_V1 as DYNAMIC_CARRIER;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_WRITE_FAILED_V1 as WRITE_FAILED;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_ALLOCATION_FAILED_V1 as ALLOCATION_FAILED;
+use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_TYPE_ERROR_V1 as TYPE_ERROR;
 
 /// Borrow-only operand descriptor. Inactive fields must be zero. Static bytes
 /// are valid UTF-8 and remain live throughout the synchronous call.
@@ -67,7 +73,7 @@ pub(super) fn comparison_type_error(frame: &mut FaultFrame, site: u64) -> u32 {
 }
 
 unsafe fn operand<'a>(value: *const Operand) -> Result<&'a Operand, Status> {
-    unsafe { operand_with_max_tag(value, 3) }
+    unsafe { operand_with_max_tag(value, NYRT_DYNAMIC_TAG_HANDLE_V1) }
 }
 
 unsafe fn operand_with_max_tag<'a>(value: *const Operand, max_tag: u32) -> Result<&'a Operand, Status> {
@@ -104,10 +110,10 @@ unsafe fn integer_operand(value: *const Operand) -> Result<i64, IntegerOperandFa
 
 fn tagged_integer(tag: u32, payload: u64) -> Result<i64, IntegerOperandFailure> {
     match tag {
-        1 => Ok(payload as i64),
-        0 if payload == 0 => Err(IntegerOperandFailure::TypeError),
-        2 if payload <= 1 => Err(IntegerOperandFailure::TypeError),
-        3 if payload != 0 => Err(IntegerOperandFailure::TypeError),
+        NYRT_DYNAMIC_TAG_I64_V1 => Ok(payload as i64),
+        NYRT_DYNAMIC_TAG_NULL_V1 if payload == 0 => Err(IntegerOperandFailure::TypeError),
+        NYRT_DYNAMIC_TAG_BOOL_V1 if payload <= 1 => Err(IntegerOperandFailure::TypeError),
+        NYRT_DYNAMIC_TAG_HANDLE_V1 if payload != 0 => Err(IntegerOperandFailure::TypeError),
         _ => Err(IntegerOperandFailure::InvalidContract),
     }
 }
@@ -164,11 +170,11 @@ unsafe fn dynamic_text(value: &Operand) -> Result<String, DynamicDisplayFailure>
         return Err(DynamicDisplayFailure::InvalidContract);
     }
     let displayed = match value.reserved {
-        0 if value.integer == 0 => return Err(DynamicDisplayFailure::TypeError),
-        1 => display_string_add_value(DisplayValue::Integer(value.integer)),
-        2 if value.integer == 0 || value.integer == 1 =>
+        NYRT_DYNAMIC_TAG_NULL_V1 if value.integer == 0 => return Err(DynamicDisplayFailure::TypeError),
+        NYRT_DYNAMIC_TAG_I64_V1 => display_string_add_value(DisplayValue::Integer(value.integer)),
+        NYRT_DYNAMIC_TAG_BOOL_V1 if value.integer == 0 || value.integer == 1 =>
             display_string_add_value(DisplayValue::Bool(value.integer == 1)),
-        3 => {
+        NYRT_DYNAMIC_TAG_HANDLE_V1 => {
             if value.integer == 0 { return Err(DynamicDisplayFailure::InvalidContract); }
             if nyash_rust::runtime::weak_handles::is_weak_handle(value.integer) {
                 let Some(weak) = nyash_rust::runtime::weak_handles::get_weak(value.integer) else {
@@ -275,10 +281,10 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
         }
         match unsafe { borrowed_tagged_integer(descriptor.reserved, descriptor.integer as u64) } {
             Err(IntegerOperandFailure::InvalidContract) => return Err(invalid),
-            Err(IntegerOperandFailure::TypeError) if descriptor.reserved == 0 => return Ok(Comparable::Null),
+            Err(IntegerOperandFailure::TypeError) if descriptor.reserved == NYRT_DYNAMIC_TAG_NULL_V1 => return Ok(Comparable::Null),
             _ => {}
         }
-        if descriptor.reserved == 3 {
+        if descriptor.reserved == NYRT_DYNAMIC_TAG_HANDLE_V1 {
             let handle = descriptor.integer as u64;
             let live = if nyash_rust::runtime::weak_handles::is_weak_handle(descriptor.integer) {
                 nyash_rust::runtime::weak_handles::get_weak(descriptor.integer).is_some()
@@ -467,7 +473,19 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
     out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
-    let descriptor = match unsafe { operand(value) } { Ok(v) => v, Err(s) => return s as u32 };
+    let descriptor = match unsafe { operand_with_max_tag(value, super::checked_program_dispatch::TYPED_STORE_BORROW) } {
+        Ok(value) => value,
+        Err(status) => return status as u32,
+    };
+    if descriptor.kind == TAGGED_DYNAMIC {
+        // The caller unwraps a Text borrow to its original descriptor.
+        // Validate the remaining Dynamic tags before reporting a type fault.
+        return match unsafe { comparable(value) } {
+            Ok(Comparable::Null | Comparable::Other) => fault(frame, site, TYPE_ERROR),
+            Ok(Comparable::Text(_)) => Status::InvalidContract as u32,
+            Err(status) => status,
+        };
+    }
     let value = if descriptor.kind == DYNAMIC_CARRIER {
         let carrier = match dynamic_carrier(descriptor) { Ok(value) => value, Err(status) => return status };
         match carrier.text_snapshot_v1() {
@@ -643,5 +661,39 @@ pub unsafe extern "C" fn end(storage: *mut c_void, _site: u64, handle: u64, toke
     match lease::end_authorized_text_pair(handle, token) {
         Ok(()) => Status::Normal as u32,
         Err(_) => Status::InvalidContract as u32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checked_text_destination_faults_before_publishing_a_non_text_borrow() {
+        let prior = OwnedText { handle: 12, token: 34 };
+        for (tag, payload) in [
+            (NYRT_DYNAMIC_TAG_NULL_V1, 0),
+            (NYRT_DYNAMIC_TAG_I64_V1, -9),
+            (NYRT_DYNAMIC_TAG_BOOL_V1, 0),
+        ] {
+            let mut frame = FaultFrame::new();
+            let mut output = prior;
+            let operand = Operand {
+                kind: TAGGED_DYNAMIC,
+                reserved: tag,
+                bytes: std::ptr::null(),
+                len: 0,
+                handle: 0,
+                token: 0,
+                integer: payload,
+            };
+            let status = unsafe {
+                materialize((&mut frame as *mut FaultFrame).cast(), 27, &operand, &mut output)
+            };
+            assert_eq!(status, Status::Fault as u32);
+            let diagnostic = frame.diagnostics().unwrap().0.unwrap();
+            assert_eq!((diagnostic.reason, diagnostic.site), (TYPE_ERROR, 27));
+            assert_eq!(output, prior);
+        }
     }
 }

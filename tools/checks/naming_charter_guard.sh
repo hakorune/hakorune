@@ -39,14 +39,7 @@ SELFHOST_BUILD="$ROOT_DIR/tools/selfhost/selfhost_build.sh"
 SELFHOST_README="$ROOT_DIR/tools/selfhost/README.md"
 SELFHOST_QUICKSTART="$ROOT_DIR/docs/development/selfhosting/quickstart.md"
 SELFHOST_MAINLINE_BUILD_STAGE1="$ROOT_DIR/tools/selfhost/mainline/build_stage1.sh"
-SELFHOST_STAGE_A_SPAWN_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage_a_spawn.rs"
-SELFHOST_STAGE_A_COMPAT_BRIDGE_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage_a_compat_bridge.rs"
-SELFHOST_STAGE_A_ROUTE_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage_a_route.rs"
-SELFHOST_STAGE_A_POLICY_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage_a_policy.rs"
 SELFHOST_COMMON_JSON_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/json.rs"
-SELFHOST_STAGE0_CAPTURE_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage0_capture.rs"
-SELFHOST_STAGE0_CAPTURE_ROUTE_RS="$ROOT_DIR/src/runner/modes/common_util/selfhost/stage0_capture_route.rs"
-RUNNER_SELFHOST_RS="$ROOT_DIR/src/runner/selfhost.rs"
 HH_COMPILER_README="$ROOT_DIR/lang/src/compiler/README.md"
 STAGE1_BRIDGE_README="$ROOT_DIR/src/runner/stage1_bridge/README.md"
 STAGE1_BRIDGE_ENV_RS="$ROOT_DIR/src/runner/stage1_bridge/env.rs"
@@ -82,11 +75,9 @@ HH_TEST_FUNCSCANNER_SKIP_WS="$ROOT_DIR/lang/src/compiler/tests/funcscanner_skip_
 HH_TEST_STAGEB_MIN_SAMPLE="$ROOT_DIR/lang/src/compiler/tests/stageb_min_sample.hako"
 K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD="$ROOT_DIR/tools/checks/k2_wide_stageb_field_type_annotation_alignment_guard.sh"
 K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD="$ROOT_DIR/tools/checks/k2_wide_stageb_numeric_literal_suffix_alignment_guard.sh"
-NY_PARSER_BRIDGE_SMOKE="$ROOT_DIR/tools/ny_parser_bridge_smoke.sh"
 PHI_TRACE_RUN="$ROOT_DIR/tools/debug/phi/phi_trace_run.sh"
 TEST_SHLIB="$ROOT_DIR/tools/test/lib/shlib.sh"
 EMIT_MIR_ROUTE="$ROOT_DIR/tools/smokes/v2/lib/emit_mir_route.sh"
-BRIDGE_CANON_DIR="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/bridge"
 STAGEB_HELPERS="$ROOT_DIR/tools/smokes/v2/lib/stageb_helpers.sh"
 GATE_C_V1_FILE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/gate_c_v1_file_vm.sh"
 NYVM_WRAPPER_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/nyvm_wrapper_module_json_vm.sh"
@@ -104,7 +95,6 @@ SMOKE_AUTO_DETECT_CONF="$ROOT_DIR/tools/smokes/v2/configs/auto_detect.conf"
 FASTMEM_SOURCE_SYNTAX_SMOKE="$ROOT_DIR/tools/mir_tools/fastmem_source_syntax_smoke.sh"
 FASTMEM_TERMINAL_LADDER_SMOKE="$ROOT_DIR/tools/mir_tools/fastmem_terminal_ladder_smoke.sh"
 FASTMEM_SOURCE_MANIFEST_RUNNER="$ROOT_DIR/tools/mir_tools/fastmem_source_manifest_runner.py"
-SELFHOST_JSON_V0_TRY_CATCH_CANARY="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_json_v0_try_catch_cleanup_canary_vm.sh"
 SELFHOST_STABLE_PATHS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase120_stable_paths.sh"
 SELFHOST_STAGE1_CONTRACT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_stage1_contract_smoke_vm.sh"
 SELFHOST_STEADY_STATE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
@@ -144,13 +134,6 @@ RUST_STAGE1_PROGRAM_JSON_TEST_CLASSIFICATION="$ROOT_DIR/src/stage1/program_json_
 REFERENCE_EBNF="$ROOT_DIR/docs/reference/language/EBNF.md"
 REFERENCE_STATEMENTS="$ROOT_DIR/docs/reference/language/statements.md"
 PHASE29CI_STAGEB_BODY_EXTRACT_TEST="$ROOT_DIR/tests/phase29ci_stageb_body_extract.rs"
-JSON_V0_BRIDGE_AST_RS="$ROOT_DIR/src/runner/json_v0_bridge/ast.rs"
-JSON_V0_BRIDGE_IF_LEGACY_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/if_legacy.rs"
-JSON_V0_BRIDGE_LAMBDA_LEGACY_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/lambda_legacy.rs"
-JSON_V0_BRIDGE_LOOP_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/loop_.rs"
-JSON_V0_BRIDGE_LOOP_RANGE_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/loop_range.rs"
-JSON_V0_BRIDGE_PROGRAM_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/program.rs"
-JSON_V0_BRIDGE_BLOCK_EXPR_RS="$ROOT_DIR/src/runner/json_v0_bridge/lowering/expr/block_expr.rs"
 PIPELINE_V2_STAGE_COMMENT_FILES=(
   "$ROOT_DIR/lang/src/compiler/pipeline_v2/README.md"
   "$ROOT_DIR/lang/src/compiler/pipeline_v2/alias_preflight_box.hako"
@@ -281,14 +264,7 @@ REQUIRED_FILES=(
   "$SELFHOST_README"
   "$SELFHOST_QUICKSTART"
   "$SELFHOST_MAINLINE_BUILD_STAGE1"
-  "$SELFHOST_STAGE_A_SPAWN_RS"
-  "$SELFHOST_STAGE_A_COMPAT_BRIDGE_RS"
-  "$SELFHOST_STAGE_A_ROUTE_RS"
-  "$SELFHOST_STAGE_A_POLICY_RS"
   "$SELFHOST_COMMON_JSON_RS"
-  "$SELFHOST_STAGE0_CAPTURE_RS"
-  "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-  "$RUNNER_SELFHOST_RS"
   "$HH_COMPILER_README"
   "$STAGE1_BRIDGE_README"
   "$STAGE1_BRIDGE_ENV_RS"
@@ -323,7 +299,6 @@ REQUIRED_FILES=(
   "$HH_TEST_STAGEB_MIN_SAMPLE"
   "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
   "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
-  "$NY_PARSER_BRIDGE_SMOKE"
   "$PHI_TRACE_RUN"
   "$TEST_SHLIB"
   "$EMIT_MIR_ROUTE"
@@ -344,7 +319,6 @@ REQUIRED_FILES=(
   "$FASTMEM_SOURCE_SYNTAX_SMOKE"
   "$FASTMEM_TERMINAL_LADDER_SMOKE"
   "$FASTMEM_SOURCE_MANIFEST_RUNNER"
-  "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"
   "$SELFHOST_STABLE_PATHS_SMOKE"
   "$SELFHOST_STAGE1_CONTRACT_SMOKE"
   "$SELFHOST_STEADY_STATE_SMOKE"
@@ -378,13 +352,6 @@ REQUIRED_FILES=(
   "$REFERENCE_EBNF"
   "$REFERENCE_STATEMENTS"
   "$PHASE29CI_STAGEB_BODY_EXTRACT_TEST"
-  "$JSON_V0_BRIDGE_AST_RS"
-  "$JSON_V0_BRIDGE_IF_LEGACY_RS"
-  "$JSON_V0_BRIDGE_LAMBDA_LEGACY_RS"
-  "$JSON_V0_BRIDGE_LOOP_RS"
-  "$JSON_V0_BRIDGE_LOOP_RANGE_RS"
-  "$JSON_V0_BRIDGE_PROGRAM_RS"
-  "$JSON_V0_BRIDGE_BLOCK_EXPR_RS"
   "${PIPELINE_V2_STAGE_COMMENT_FILES[@]}"
   "${JOINIR_STAGE_COMMENT_FILES[@]}"
   "${STAGE1_BRIDGE_PHASE_COMMENT_REQUIRED_FILES[@]}"
@@ -735,12 +702,6 @@ require_fixed 'Hakorune bootstrap binary not found' "$SELFHOST_MAINLINE_BUILD_ST
 if rg -n '^\s*NYASH_BIN="\$ROOT/target/release/nyash"|no bootstrap binary found under target/release' "$SELFHOST_MAINLINE_BUILD_STAGE1"; then
   guard_fail "$TAG" "selfhost mainline build_stage1 must use named Hakorune-first bootstrap resolver"
 fi
-require_fixed 'HAKORUNE_BIN="$ROOT_DIR/target/release/hakorune"' "$NY_PARSER_BRIDGE_SMOKE"
-require_fixed 'LEGACY_NYASH_BIN="$ROOT_DIR/target/release/nyash"' "$NY_PARSER_BRIDGE_SMOKE"
-require_fixed 'mktemp /tmp/hakorune-bridge-smoke.' "$NY_PARSER_BRIDGE_SMOKE"
-if rg -n 'nyash-bridge-smoke|^\s*BIN="\$ROOT_DIR/target/release/nyash"' "$NY_PARSER_BRIDGE_SMOKE"; then
-  guard_fail "$TAG" "parser bridge smoke must use Hakorune-first temp and binary naming"
-fi
 require_fixed 'HAKORUNE_BIN="${HAKORUNE_BIN:-$ROOT/target/release/hakorune}"' "$PHI_TRACE_RUN"
 require_fixed 'LEGACY_NYASH_BIN="$ROOT/target/release/nyash"' "$PHI_TRACE_RUN"
 require_fixed '"$BIN" --backend llvm "$APP"' "$PHI_TRACE_RUN"
@@ -764,12 +725,6 @@ require_fixed '<HAKO_BIN|NYASH_BIN> --backend mir --emit-mir-json' "$EMIT_MIR_RO
 if rg -n "nyash/hakorune binary not found" "$EMIT_MIR_ROUTE"; then
   guard_fail "$TAG" "emit MIR route helper must use Hakorune-first binary wording"
 fi
-for bridge_script in "$BRIDGE_CANON_DIR/canonicalize_on_vm.sh" "$BRIDGE_CANON_DIR/canonicalize_fail_vm.sh"; do
-  require_fixed '"$NYASH_BIN" --json-file "$json_path"' "$bridge_script"
-  if rg -n 'target/release/nyash" --json-file' "$bridge_script"; then
-    guard_fail "$TAG" "bridge canonicalize smoke must use shared Hakorune-first NYASH_BIN resolver"
-  fi
-done
 require_fixed "mode-B" "$STAGEB_HELPERS"
 if rg -n 'Stage-B' "$STAGEB_HELPERS"; then
   guard_fail "$TAG" "quick smoke helper diagnostics must say mode-B, not Stage-B"
@@ -798,12 +753,6 @@ require_fixed 'LEGACY_NYASH_BIN="$NYASH_ROOT/target/release/nyash"' "$PARSER_RUN
 require_fixed 'Hakorune binary not found' "$PARSER_RUNE_DECL_TRACE_SMOKE"
 if rg -n 'nyash/hakorune binary not found|^\s*BIN="\$NYASH_ROOT/target/release/nyash"' "$PARSER_RUNE_DECL_TRACE_SMOKE"; then
   guard_fail "$TAG" "parser rune-decl trace smoke must spell Hakorune-first resolver"
-fi
-require_fixed 'HAKORUNE_BIN="./target/release/hakorune"' "$NY_MIR_BUILDER"
-require_fixed 'LEGACY_NYASH_BIN="./target/release/nyash"' "$NY_MIR_BUILDER"
-require_fixed 'BIN="$HAKORUNE_BIN"' "$NY_MIR_BUILDER"
-if rg -n '^\s*BIN="\./target/release/nyash"' "$NY_MIR_BUILDER"; then
-  guard_fail "$TAG" "ny MIR builder must spell Hakorune-first binary resolver"
 fi
 for cache_helper in "$PHASE29X_L1_CACHE" "$PHASE29X_L2_CACHE"; do
   require_fixed 'HAKORUNE_BIN_PATH="$ROOT_DIR/target/release/hakorune"' "$cache_helper"
@@ -852,12 +801,6 @@ require_fixed 'NYASH_BIN remains supported as a compatibility override' "$FASTME
 if rg -n 'hakorune/nyash binary not found|nyash binary not found' "$FASTMEM_SOURCE_MANIFEST_RUNNER"; then
   guard_fail "$TAG" "fastmem source manifest runner must use Hakorune-first diagnostic wording"
 fi
-for current_diag_script in "$SELFHOST_JSON_V0_TRY_CATCH_CANARY"; do
-  require_fixed 'Hakorune binary not found' "$current_diag_script"
-  if rg -n 'nyash binary not found|hakorune/nyash binary not found' "$current_diag_script"; then
-    guard_fail "$TAG" "current selfhost diagnostic scripts must use Hakorune-first binary wording"
-  fi
-done
 require_fixed 'without phase-1 repo dependencies' "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
 require_fixed 'pass1 emit (phase-1 proxy)' "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
 require_fixed 'pass2 emit (phase-2 proxy)' "$APP_BINARY_ONLY_SELFHOST_READINESS_SMOKE"
@@ -892,8 +835,6 @@ require_fixed "parser syntax-3 gate" "$PARSER_FLAGS_RS"
 require_fixed 'compatibility tokens `stage3`/`parser-stage3`' "$PARSER_FLAGS_RS"
 require_fixed "syntax-3 is standard syntax" "$PARSER_FLAGS_RS"
 require_fixed "syntax-3 gate is on" "$PARSER_FLAGS_RS"
-require_fixed 'Pass `-- --syntax-3` to child selfhost compiler' "$SELFHOST_FLAGS_RS"
-require_fixed '`--stage3` remains a compatibility alias' "$SELFHOST_FLAGS_RS"
 if rg -n 'parser Stage-3 gate|Stage-3 is standard syntax|Stage.3 gate is on|allow Stage-3 surface' "$PARSER_FLAGS_RS" "$SELFHOST_FLAGS_RS"; then
   guard_fail "$TAG" "Rust env comments must describe syntax-3 while keeping stage3 compatibility tokens"
 fi
@@ -981,21 +922,6 @@ require_fixed "syntax-3 keyword diagnostic" "$MIR_BUILDER_VARIABLE_READ_RS"
 require_fixed "mode-B compatibility routes" "$MIR_BUILDER_VARIABLE_READ_RS"
 if rg -n 'Stage-3 keyword|for Stage-B' "$MIR_BUILDER_VARIABLE_READ_RS"; then
   guard_fail "$TAG" "MIR builder undefined-variable hints must use syntax-3 / mode-B wording"
-fi
-require_fixed 'args.push("--syntax-3".to_string())' "$SELFHOST_STAGE_A_SPAWN_RS"
-require_fixed "mode-A compatibility spawn payload builders" "$SELFHOST_STAGE_A_SPAWN_RS"
-require_fixed "mode-B compatibility contract expects raw source" "$SELFHOST_STAGE_A_SPAWN_RS"
-require_fixed "mode-A compatibility Program(JSON v0) keep boundary" "$SELFHOST_STAGE_A_COMPAT_BRIDGE_RS"
-require_fixed "mode-A compatibility keep: Program(JSON v0)" "$SELFHOST_STAGE_A_COMPAT_BRIDGE_RS"
-require_fixed "mode-A compatibility route orchestration helper" "$SELFHOST_STAGE_A_ROUTE_RS"
-require_fixed "mode-A compatibility runtime route policy helpers" "$SELFHOST_STAGE_A_POLICY_RS"
-require_fixed "Resolve mode-A compatibility child payload ownership boundary" "$SELFHOST_COMMON_JSON_RS"
-require_fixed "Route-neutral bootstrap capture plumbing" "$SELFHOST_STAGE0_CAPTURE_RS"
-require_fixed "Bootstrap capture route builders" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-require_fixed "Build a bootstrap capture command for non-VM routes" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS"
-require_fixed "mode-A compatibility child spawn/setup" "$RUNNER_SELFHOST_RS"
-if rg -n 'Route-neutral Stage0 capture|Stage0 capture route builders|Build a stage0 capture command|VM-backed stage0 capture route|Stage-A (Program|spawn|route|runtime|payload|compat|child|routes|capture)|stage-a compat keep|stage-a compat fallback' "$SELFHOST_STAGE_A_SPAWN_RS" "$SELFHOST_STAGE_A_COMPAT_BRIDGE_RS" "$SELFHOST_STAGE_A_ROUTE_RS" "$SELFHOST_STAGE_A_POLICY_RS" "$SELFHOST_COMMON_JSON_RS" "$SELFHOST_STAGE0_CAPTURE_RS" "$SELFHOST_STAGE0_CAPTURE_ROUTE_RS" "$RUNNER_SELFHOST_RS"; then
-  guard_fail "$TAG" "selfhost mode-A compatibility route wording must not reintroduce Stage-A comments/logs"
 fi
 require_fixed 'token == "--syntax-3" || token == "--stage3"' "$HH_COMPILER_ENTRY"
 require_fixed 't == "--syntax-3" || t == "--stage3"' "$HH_STAGEB_ARGS"
@@ -1133,24 +1059,6 @@ fi
 if rg -n 'Stage[‑-]1 using resolver|Stage[‑-]1 UsingResolver|Stage[‑-]B body extractor|Stage[‑-]B FuncScanner|Stage[‑-]1 実用関数|Stage[‑-]B 実用関数|stage1 lowerer|stage1 用|Stage[‑-]1 rollout|Stage1 keeps' "${JOINIR_STAGE_COMMENT_FILES[@]}"; then
   guard_fail "$TAG" "JoinIR comments must say lower-resolver, phase-1 compatibility, or mode-B compatibility"
 fi
-require_fixed "mode-B compatibility currently emits this as a statement wrapper" "$JSON_V0_BRIDGE_AST_RS"
-require_fixed 'mode-B compatibility legacy encoding for `if !(cond) { ... }`' "$JSON_V0_BRIDGE_IF_LEGACY_RS"
-require_fixed "mode-B legacy if-not: invalid BlockExpr.tail" "$JSON_V0_BRIDGE_IF_LEGACY_RS"
-require_fixed 'mode-B compatibility legacy encoding: `fn(x) { ... }`' "$JSON_V0_BRIDGE_LAMBDA_LEGACY_RS"
-require_fixed "mode-B compatibility / JSON v0" "$JSON_V0_BRIDGE_LOOP_RS"
-require_fixed "no bootstrap desugar" "$JSON_V0_BRIDGE_LOOP_RANGE_RS"
-require_fixed "mode-B compatibility JSON often uses" "$JSON_V0_BRIDGE_PROGRAM_RS"
-require_fixed "mode-B compatibility currently emits tail" "$JSON_V0_BRIDGE_BLOCK_EXPR_RS"
-if rg -n 'Stage-B currently emits|Stage-B legacy encoding|Stage-B JSON often uses|Stage-B / JSON v0|no Stage0 desugar|stageb legacy if-not' \
-  "$JSON_V0_BRIDGE_AST_RS" \
-  "$JSON_V0_BRIDGE_IF_LEGACY_RS" \
-  "$JSON_V0_BRIDGE_LAMBDA_LEGACY_RS" \
-  "$JSON_V0_BRIDGE_LOOP_RS" \
-  "$JSON_V0_BRIDGE_LOOP_RANGE_RS" \
-  "$JSON_V0_BRIDGE_PROGRAM_RS" \
-  "$JSON_V0_BRIDGE_BLOCK_EXPR_RS"; then
-  guard_fail "$TAG" "JSON v0 bridge comments/diagnostics must say mode-B compatibility or bootstrap"
-fi
 require_fixed "StageBUserBoxDeclScannerBox" "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD"
 require_fixed "declared_type" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"
 if rg -n 'Stage-B user_box_decls scanner probe failed|Stage-B parser route failed' "$K2_WIDE_STAGEB_FIELD_TYPE_ANNOTATION_GUARD" "$K2_WIDE_STAGEB_NUMERIC_LITERAL_SUFFIX_GUARD"; then
@@ -1245,10 +1153,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "src/runner/stage1_bridge/stub_emit/README.md"
   "src/runner/stage1_bridge/stub_emit/parse.rs"
   "src/runner/stage1_bridge/stub_emit/writeback.rs"
-  "src/runner/modes/common_util/selfhost/stage_a_compat_bridge.rs"
-  "src/runner/modes/common_util/selfhost/stage_a_route.rs"
-  "src/runner/modes/common_util/selfhost/stage_a_policy.rs"
-  "src/runner/modes/common_util/selfhost/stage_a_spawn.rs"
   "src/runner/modes/common_util/selfhost/json.rs"
   "src/runner/modes/common_util/selfhost/stage0_capture_route.rs"
   "src/runner/selfhost.rs"
@@ -1289,13 +1193,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/lib/README.md"
   "tests/phase29ci_stageb_body_extract.rs"
-  "src/runner/json_v0_bridge/ast.rs"
-  "src/runner/json_v0_bridge/lowering/if_legacy.rs"
-  "src/runner/json_v0_bridge/lowering/lambda_legacy.rs"
-  "src/runner/json_v0_bridge/lowering/loop_.rs"
-  "src/runner/json_v0_bridge/lowering/loop_range.rs"
-  "src/runner/json_v0_bridge/lowering/program.rs"
-  "src/runner/json_v0_bridge/lowering/expr/block_expr.rs"
   "lang/src/compiler/pipeline_v2/README.md"
   "lang/src/compiler/pipeline_v2/alias_preflight_box.hako"
   "lang/src/compiler/pipeline_v2/call_extract_box.hako"

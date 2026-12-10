@@ -13,7 +13,8 @@ impl PreparedBorrowedFormalIngressV1 {
     ) -> bool {
         let owner = original.callee_owner();
         let parameters = original.parameters();
-        parameters.iter().any(|formal| formal.kind == CallableParameterContractKindV1::OpaqueHandle)
+        parameters.iter().any(|formal| formal.kind == CallableParameterContractKindV1::OpaqueHandle
+            || formal.kind.is_exact_text_v1())
             && !self.has_tagged_static_input_v1(owner, parameters)
             && !self.is_scalar_only_static_input_v1(owner)
             && original.required_i64_arguments().iter()

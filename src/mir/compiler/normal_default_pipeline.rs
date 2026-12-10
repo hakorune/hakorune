@@ -45,7 +45,6 @@ enum NormalCompileAdmissionV1 {
     PreparedSourceWithImports(NormalPreparedSourceCallerV1),
     PreparedCompatibilitySourceWithImports(NormalPreparedSourceCallerV1),
     MinimalMirJsonNoImports,
-    ProgramJsonV0ImportBundleNoBuilderImports,
     ReplProgramNoBuilderImports,
     Stage1DirectPostMacroProgramNoImports,
     SelfhostMacroPreexpandProgramNoImports,
@@ -351,17 +350,6 @@ impl NormalCompileRequestV1 {
             NormalCompileAdmissionV1::PreparedSourceWithImports(
                 NormalPreparedSourceCallerV1::WasmSourceCompiler,
             ),
-        )
-    }
-
-    pub(crate) fn for_program_json_v0_import_bundle(
-        ast: ASTNode,
-    ) -> Result<Self, RejectedNormalProgramCompileRequestV1> {
-        Self::new(
-            ast,
-            Some("<json_v0/imports>"),
-            HashMap::new(),
-            NormalCompileAdmissionV1::ProgramJsonV0ImportBundleNoBuilderImports,
         )
     }
 

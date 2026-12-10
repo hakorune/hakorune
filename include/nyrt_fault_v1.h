@@ -3,25 +3,11 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "nyrt_fault_abi_values_v1.h"
 
-/* Selected I64 process projection, after normal Home cleanup.
- * details = { actual signed i64, 0 }; site is issued by the physical input. */
-#define NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 102u
-/* Non-owning process result projection. details = { result kind, 0 };
- * result kind 1 is Bool, 2 is Float. */
-#define NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 116u
-/* Exact FieldSet type failure; details = { expected kind, actual kind }. */
-#define NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1 103u
-/* Exact FieldSet numeric range failure; details = { actual signed i64, 0 }. */
-#define NYRT_FAULT_REASON_FIELD_RANGE_V1 113u
-/* Selected exact return violation; details = { violation class, actual }. */
-#define NYRT_FAULT_REASON_RETURN_CONTRACT_VIOLATION_V1 115u
 #define NYRT_RETURN_NEGATIVE_TO_UNSIGNED_V1 1
 #define NYRT_RETURN_OUT_OF_RANGE_V1 2
 #define NYRT_RETURN_RUNTIME_TYPE_MISMATCH_V1 3
-/* Checked Map scalar read found a present non-i64 payload; details = {0,0}. */
-#define NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 104u
-
 /* Checked Array element tags; source enum discriminants are not this ABI. */
 #define NYRT_ARRAY_ELEMENT_I8_V1 1u
 #define NYRT_ARRAY_ELEMENT_I16_V1 2u
@@ -30,11 +16,6 @@
 #define NYRT_ARRAY_ELEMENT_U8_V1 5u
 #define NYRT_ARRAY_ELEMENT_U16_V1 6u
 #define NYRT_ARRAY_ELEMENT_U32_V1 7u
-/* details: conflict={requested tag,0}; adoption={index,subtype};
- * append={subtype,0}. */
-#define NYRT_FAULT_REASON_ARRAY_CLAIM_CONFLICT_V1 200u
-#define NYRT_FAULT_REASON_ARRAY_EXISTING_ELEMENT_MISMATCH_V1 201u
-#define NYRT_FAULT_REASON_ARRAY_APPEND_ELEMENT_MISMATCH_V1 202u
 #define NYRT_ARRAY_TYPE_MISMATCH_V1 1
 #define NYRT_ARRAY_NEGATIVE_TO_UNSIGNED_V1 2
 #define NYRT_ARRAY_OUT_OF_RANGE_V1 3
@@ -83,10 +64,10 @@ NYRT_FAULT_ASSERT(sizeof(NyrtFaultFrameV1) == 16 + 9 * sizeof(NyrtFaultDiagnosti
 
 enum {
     NYRT_FAULT_ABI_VERSION_V1 = 1,
-    NYRT_FAULT_NORMAL_V1 = 0,
-    NYRT_FAULT_FAULT_V1 = 1,
-    /* Broken physical contract, NOT a source Fault or a cleanup successor. */
-    NYRT_FAULT_INVALID_CONTRACT_V1 = 2
+    NYRT_FAULT_NORMAL_V1 = NYRT_FAULT_NORMAL_VALUE_V1,
+    NYRT_FAULT_FAULT_V1 = NYRT_FAULT_FAULT_VALUE_V1,
+    /* Broken physical contract, with no source Fault or cleanup successor. */
+    NYRT_FAULT_INVALID_CONTRACT_V1 = NYRT_FAULT_INVALID_CONTRACT_VALUE_V1
 };
 
 #ifdef __cplusplus
@@ -97,13 +78,6 @@ extern "C" {
  * static text uses exact UTF-8 byte length (NUL is ordinary data). Inactive
  * operand fields and reserved must be zero. Owned pairs are never copied into
  * independently owned values; borrowing never consumes the pair. */
-#define NYRT_STRING_STATIC_TEXT_V1 1u
-#define NYRT_STRING_OWNED_TEXT_V1 2u
-#define NYRT_STRING_NORMAL_INTEGER_V1 3u
-#define NYRT_STRING_TAGGED_DYNAMIC_V1 4u
-#define NYRT_FAULT_REASON_STRING_WRITE_FAILED_V1 300u
-#define NYRT_FAULT_REASON_STRING_ALLOCATION_FAILED_V1 301u
-#define NYRT_FAULT_REASON_STRING_TYPE_ERROR_V1 302u
 typedef struct NyrtStringOperandV1 {
     uint32_t kind;
     uint32_t reserved;
@@ -498,19 +472,10 @@ typedef struct NyrtTextViewStorageV1 {
     size_t len;
 } NyrtTextViewStorageV1;
 /* ArrayIndexMap faults: missing=105, bounds=106, non-array=107, non-map=108. */
-#define NYRT_FAULT_REASON_MAP_ARRAY_MISSING_V1 105u
-#define NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1 106u
-#define NYRT_FAULT_REASON_MAP_ARRAY_NON_ARRAY_V1 107u
-#define NYRT_FAULT_REASON_MAP_ARRAY_NON_MAP_V1 108u
 /* MapGetText faults: missing=109, present non-text=110. */
-#define NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1 109u
-#define NYRT_FAULT_REASON_MAP_TEXT_NON_TEXT_V1 110u
 /* Checked Map scalar read found no entry for the key; details = {0,0}.
  * Check presence with checked_has_v1 first. (Decision 2026-11-13.) */
-#define NYRT_FAULT_REASON_MAP_SCALAR_MISSING_V1 114u
 /* ArrayLength faults: missing=111, present non-array=112. */
-#define NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_MISSING_V1 111u
-#define NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1 112u
 uint32_t nyrt_map_checked_array_index_map_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t, void *) __asm__("nyash.map.checked_array_index_map_v1");
 uint32_t nyrt_map_checked_get_text_v1(void *, uint64_t, void *, const uint8_t *, size_t, void *) __asm__("nyash.map.checked_get_text_v1");
 uint32_t nyrt_map_checked_array_length_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t *) __asm__("nyash.map.checked_array_length_v1");
