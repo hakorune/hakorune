@@ -229,27 +229,20 @@ pub(super) fn parse(
 }
 
 fn string_operand(row: &Value) -> Result<StringInvokeOperand, String> {
-    Ok(match string(row, "kind")? {
+    let constructor: fn(ValueId) -> StringInvokeOperand = match string(row, "kind")? {
         "static_text" => {
             fields(row, &["kind", "utf8"], &[])?;
-            StringInvokeOperand::StaticText {
+            return Ok(StringInvokeOperand::StaticText {
                 utf8: string(row, "utf8")?.into(),
-            }
+            });
         }
-        "normal_integer" => {
-            fields(row, &["kind", "value"], &[])?;
-            StringInvokeOperand::NormalInteger(ValueId::new(id(row, "value")?))
-        }
-        "normal_bool" => {
-            fields(row, &["kind", "value"], &[])?;
-            StringInvokeOperand::NormalBool(ValueId::new(id(row, "value")?))
-        }
-        "owned_string" => {
-            fields(row, &["kind", "value"], &[])?;
-            StringInvokeOperand::OwnedString(ValueId::new(id(row, "value")?))
-        }
+        "normal_integer" => StringInvokeOperand::NormalInteger,
+        "normal_bool" => StringInvokeOperand::NormalBool,
+        "owned_string" => StringInvokeOperand::OwnedString,
         _ => return Err(error("string-operand")),
-    })
+    };
+    fields(row, &["kind", "value"], &[])?;
+    Ok(constructor(ValueId::new(id(row, "value")?)))
 }
 
 fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> {
