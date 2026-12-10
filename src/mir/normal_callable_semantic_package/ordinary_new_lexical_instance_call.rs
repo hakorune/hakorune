@@ -524,7 +524,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let scalar_observation = self.lexical_i64_call_source(&call_site).is_some();
             let nullable_observation = self.nullable_call_source(&call_site).is_some();
             let nullable_result = catalog.kind(&target)
-                .and_then(|kind| kind.local_class().invoke_result())
+                .and_then(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::invoke_result)
                 .filter(|kind| *kind == InvokeCallResultKind::NullableHandle);
             let result = match (handle_observation, scalar_observation, callee_result) {
                 (true, false, Some(InvokeCallResultKind::Handle))

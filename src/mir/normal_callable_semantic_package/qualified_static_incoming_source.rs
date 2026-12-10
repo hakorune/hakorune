@@ -112,7 +112,7 @@ impl StaticIncomingSourceV1 {
         self.route.result().required_i64_arguments()?;
         self.result_catalog
             .kind(&self.target)
-            .map(|kind| kind.local_class()).filter(|class| class.scalar_invoke_result().is_some())
+            .filter(|class| class.scalar_invoke_result().is_some())
     }
 
     /// The original qualified scalar lane (R12), not general route membership.

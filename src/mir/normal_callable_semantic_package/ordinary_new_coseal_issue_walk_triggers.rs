@@ -546,5 +546,5 @@ pub(super) fn has_nullable_result_v1(
 ) -> bool {
     let Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) = selected.key_for_batch_slot(slot) else { return false; };
     matches!(facts.result_catalog_v1().and_then(|catalog| catalog.kind(key)),
-        Some(crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1::Nullable(_)))
+        Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Nullable))
 }

@@ -221,7 +221,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("unit-call/result-completion-drift"));
         }
         let result = self.result_kind_catalog_v1().and_then(|catalog| catalog.kind(source.target()))
-            .and_then(|kind| kind.local_class().invoke_result())
+            .and_then(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::invoke_result)
             .filter(|kind| *kind == InvokeCallResultKind::Unit)
             .ok_or_else(|| freeze("unit-call/result-completion-drift"))?;
         let site = source.call_site().clone();

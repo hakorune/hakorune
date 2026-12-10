@@ -541,7 +541,7 @@ fn current_owner_known_bool_actual_rejects_i64_formal() {
 
 #[test]
 fn box_class_survives_unproved_constructor_input_without_admitting_the_call() {
-    use super::callee_result_kind::{CalleeResultKindV1, StaticInputRequirementsV1};
+    use super::callee_result_kind::{ResultSourceEvidenceV1, StaticInputRequirementsV1};
     use crate::mir::builder::SelectedNormalCallableKeyV1;
     use crate::mir::callable_result_representation::CallableResultUnavailableReasonV1;
     let package = issue(
@@ -573,8 +573,8 @@ fn box_class_survives_unproved_constructor_input_without_admitting_the_call() {
     };
     let catalog = package.source_static_claims_for_test.result_catalog();
     assert_eq!(
-        catalog.kind(key("wrap")),
-        Some(CalleeResultKindV1::Handle("Page".into()))
+        catalog.source_evidence(key("wrap")),
+        Some(ResultSourceEvidenceV1 { class: LocalCallResultClassV1::Handle, nominal_box: Some("Page".into()) })
     );
     assert!(matches!(
         catalog.static_input_requirements(key("wrap")),

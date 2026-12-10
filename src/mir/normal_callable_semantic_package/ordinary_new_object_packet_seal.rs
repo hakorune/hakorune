@@ -388,8 +388,10 @@ impl OrdinaryNewClaimLedgerV1 {
         let object = match teardown {
             Some(descriptor) => descriptor.object(),
             None => {
-                let Some(super::super::super::super::callee_result_kind::CalleeResultKindV1::Nullable(class)) =
-                    self.result_kind_catalog_v1().and_then(|catalog| catalog.kind(row.target())) else {
+                use crate::mir::normal_callable_semantic_package::callee_result_kind::ResultSourceEvidenceV1;
+                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
+                let Some(ResultSourceEvidenceV1 { class: LocalCallResultClassV1::Nullable, nominal_box: Some(class) }) =
+                    self.result_kind_catalog_v1().and_then(|catalog| catalog.source_evidence(row.target())) else {
                         return Err(freeze("object-packet/result-mismatch"));
                     };
                 self.canonical_received_object_v1(&class)?

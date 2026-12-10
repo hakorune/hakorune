@@ -358,19 +358,18 @@ impl DirectCallDispositionLoanV1 {
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Option<LocalCallResultClassV1> {
-        use crate::mir::normal_callable_semantic_package::callee_result_kind::CalleeResultKindV1 as Kind;
         let (row, emission) = self.ready_direct_call(input, site)?;
         let catalog = facts.result_catalog_v1()?;
         let key = row.published_key_v1()?;
         let kind = catalog.kind(key)?;
         match emission.target().signature().result() {
-            Some(ExactTrivialScalarAbiV1::I64) => (kind == Kind::I64).then(|| kind.local_class()),
+            Some(ExactTrivialScalarAbiV1::I64) => (kind == LocalCallResultClassV1::I64).then_some(kind),
             Some(ExactTrivialScalarAbiV1::Bool) => None,
             None if !exact_formals(batch, parameters, row) => None,
-            None if map_owned(batch, row) => (kind == Kind::Map).then(|| kind.local_class()),
+            None if map_owned(batch, row) => (kind == LocalCallResultClassV1::Map).then_some(kind),
             None => match &kind {
-                Kind::Handle(_) => catalog.direct_construction(key, emission.target().callable().owner())
-                    .then(|| kind.local_class()),
+                LocalCallResultClassV1::Handle => catalog.direct_construction(key, emission.target().callable().owner())
+                    .then_some(kind),
                 _ => None,
             },
         }
@@ -515,7 +514,7 @@ impl DirectCallDispositionLoanV1 {
             // carry the I64 class, an unannotated callee whose every
             // `return` constructs one `new` class carries the Handle
             // class, and other unannotated map-owned callees carry Map.
-            let expected_class = result_kind.as_ref().map(|kind| kind.local_class()).ok_or(reject)?;
+            let expected_class = result_kind.ok_or(reject)?;
             if emission.target().signature().result() == Some(ExactTrivialScalarAbiV1::Bool) {
                 return Err(reject);
             }
