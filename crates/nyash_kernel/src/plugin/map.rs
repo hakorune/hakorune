@@ -80,7 +80,10 @@ mod tests {
         let handle = new_map_handle();
         let string_value = string_handle("scalar-load-non-scalar");
 
-        assert_eq!(nyash_map_slot_store_hih_alias(handle, -71001, 42), 1);
+        // A positive scalar can also name a live handle in the mixed store ABI.
+        let integer_value = handles::to_handle_arc(Arc::new(IntegerBox::new(42))) as i64;
+        assert_eq!(nyash_map_slot_store_hih_alias(handle, -71001, integer_value), 1);
+        handles::drop_handle(integer_value as u64);
         assert_eq!(nyash_map_scalar_load_hi_alias(handle, -71001), 42);
 
         assert_eq!(
