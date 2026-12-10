@@ -5,7 +5,7 @@ use super::*;
 #[path = "ordinary_new_initializer_scalar_tests.rs"]
 mod scalar_tests;
 
-fn assert_bool_text_entry_refused(text: &str) {
+fn compile_initializer_source(text: &str) -> Result<crate::mir::MirModule, String> {
     crate::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         text,
@@ -17,11 +17,35 @@ fn assert_bool_text_entry_refused(text: &str) {
     let request = crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
         source, None, Default::default(),
     );
-    let error = crate::mir::MirCompiler::with_options(false)
-        .compile_normal(request).expect_err("Bool source does not qualify for a Text entry read");
-    assert!(error.to_string().contains(
-        "[ordinary-new/local-commit/expression/reference-execution-pending/text-entry-domain]"
-    ), "{error}");
+    crate::mir::MirCompiler::with_options(false)
+        .compile_normal(request)
+        .map_err(|error| error.to_string())?
+        .into_verified_module()
+        .map_err(|error| error.to_string())
+}
+
+fn assert_checked_string_add_retains_the_original_bool_formal() {
+    use crate::mir::{
+        instruction::{InvokeOperation, StringInvokeOperand, StringInvokeOperation},
+        MirInstruction,
+    };
+
+    let module = compile_initializer_source(
+        r#"static box Values {
+            caller(key) { local needle = "x" + key print(needle) return 0 }
+        } static box Main { main() { return Values.caller(true) } }"#,
+    ).unwrap();
+    let function = &module.functions["Values.caller/1"];
+    let add_count = function.blocks.values().flat_map(|block| block.all_instructions())
+        .filter(|instruction| matches!(instruction, MirInstruction::Invoke {
+            operation: InvokeOperation::String(StringInvokeOperation::Add {
+                left: StringInvokeOperand::StaticText { utf8 },
+                right: StringInvokeOperand::Dynamic(rhs),
+            }),
+            ..
+        } if utf8 == "x" && *rhs == function.params[0]))
+        .count();
+    assert_eq!(add_count, 1, "one checked Add borrows the original Bool-capable formal");
 }
 
 #[test]
@@ -30,6 +54,7 @@ fn initializer_text_entry_read_retains_all_incoming_and_original_alias_provenanc
     use crate::mir::resolved_value_profile::expression_plan::{
         local_expression_source_plan_v1, ExpressionNodeSourceV1,
     };
+    assert_checked_string_add_retains_the_original_bool_formal();
     for (prefix, actual, sibling, accepted) in [
         ("", "\"field\"", "", true),
         ("local alias = key", "\"field\"", "", true),
@@ -72,7 +97,8 @@ fn initializer_text_entry_read_retains_all_incoming_and_original_alias_provenanc
         ).unwrap();
         let bool_input = actual == "true" || sibling.starts_with("second(");
         if bool_input {
-            assert_bool_text_entry_refused(&text);
+            let error = compile_initializer_source(&text).unwrap_err();
+            assert!(error.contains("[ordinary-new/borrowed-entry/original-input-not-ready]"), "{error}");
         }
         let ledger = &package.ordinary_new_claim_ledger;
         let source = ledger.borrowed_formal_source.as_ref().unwrap();
@@ -162,7 +188,8 @@ fn text_initializer_frame_requires_original_text_signed_source_and_current_prefi
         }} static box Main {{ main() {{ return Values.seed() }} }}"#
         );
         if actual == "true" {
-            assert_bool_text_entry_refused(&text);
+            let error = compile_initializer_source(&text).unwrap_err();
+            assert!(error.contains("[ordinary-new/borrowed-entry/source-use-completion-pending]"), "{error}");
         }
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable).unwrap();

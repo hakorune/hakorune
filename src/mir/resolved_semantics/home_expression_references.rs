@@ -106,7 +106,7 @@ impl CheckedExpressionReferenceV1 {
                 Rc::ptr_eq(read.requirement().source_plan(), source)
                     && read.requirement().node() == node
                     && read.requirement().read() == original.site()
-                    && read.leaf_class(exclusion.as_deref()).is_some()
+                    && read.execution_leaf_class_v1(exclusion.as_deref()).is_some()
             }
             Self::Scalar(read) => read
                 .original_read()
@@ -223,7 +223,7 @@ fn seed_reference_v1(
             super::super::SourceScalarKind::Bool => Class::Bool,
         }),
         CheckedExpressionReferenceV1::FiniteEntry { read, exclusion } => {
-            read.leaf_class(exclusion.as_deref())?
+            read.execution_leaf_class_v1(exclusion.as_deref())?
         }
         CheckedExpressionReferenceV1::Residence(read) => {
             if !read.acquisition().is_text_residence()
@@ -252,7 +252,7 @@ fn seed_reference_v1(
 /// participating purpose. Purpose-specific entry loans remain with that issuer.
 pub(super) fn seed_current_expression_references_with_loop_text_v1(
     prepared: &mut super::leaves::PreparedExpressionCallsV1,
-    initial: Vec<(usize, CheckedExpressionReferenceV1)>,
+    mut initial: Vec<(usize, CheckedExpressionReferenceV1)>,
     order: &[usize],
     static_reference: &mut impl FnMut(
         &super::super::SourceExprSiteV1,
@@ -271,6 +271,41 @@ pub(super) fn seed_current_expression_references_with_loop_text_v1(
         &super::super::SourceExprSiteV1,
     ) -> Option<CheckedScalarReferenceV1>,
 ) -> Option<std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>> {
+    use crate::mir::resolved_value_profile::{
+        expression_class::ExpressionValueClassV1 as Class,
+        expression_projection::ExpressionLeafClassV1 as Leaf,
+    };
+    let mut entry_classes: std::collections::BTreeMap<_, _> = initial.iter()
+        .filter_map(|(_, proof)| {
+            let CheckedExpressionReferenceV1::FiniteEntry { read, exclusion } = proof else {
+                return None;
+            };
+            Some((read.requirement().read().clone(), read.leaf_class(exclusion.as_deref())?))
+        }).collect();
+    for (_, proof) in &mut initial {
+        let CheckedExpressionReferenceV1::FiniteEntry { read, exclusion } = proof else {
+            continue;
+        };
+        let Some(left) = prepared.source().string_add_rhs_v1(read.requirement().read()) else {
+            continue;
+        };
+        if prepared.proves_text_operand_v1(left, |site| {
+            if let Some(class) = entry_classes.get(site) {
+                *class
+            } else if static_reference(site).is_some() || residence_reference(site).is_some()
+                || loop_text_reference(site).is_some()
+            {
+                Leaf::Value(Class::String)
+            } else {
+                Leaf::Unresolved
+            }
+        }) {
+            read.select_tagged_string_add_operand_v1(exclusion.as_deref());
+            if let Some(class) = read.execution_leaf_class_v1(exclusion.as_deref()) {
+                entry_classes.insert(read.requirement().read().clone(), class);
+            }
+        }
+    }
     let bool_condition = prepared.is_bool_condition();
     seed_expression_references_v1(prepared, initial, order, &mut |node, site| {
         let proof = if let Some(read) = loop_text_reference(site) {

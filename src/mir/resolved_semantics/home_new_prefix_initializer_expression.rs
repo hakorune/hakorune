@@ -158,11 +158,8 @@ pub(super) fn observe<E>(
                     root,
                 },
             )? {
-                let exclusion = locals.entry_null_exclusion(node.site(), binding, root);
-                if !read.requires_tagged_text_operand_v1(exclusion.as_deref()) {
-                    reads.push(read);
-                    continue;
-                }
+                reads.push(read);
+                continue;
             }
         }
         if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
