@@ -245,13 +245,14 @@ pub(super) fn encode_ordinary_call(
         if carrier == Some(&Carrier::BorrowedTaggedValue) {
             let proof = proof.ok_or_else(|| fault("borrowed-carrier-ordinal-missing"))?;
             consumed += 1;
-            if matches!(proof.source, Source::Expression(_)) {
+            if let Source::Expression(source) = &proof.source {
                 let issued = issued_call.ok_or_else(|| fault("borrowed-expression/call-missing"))?;
                 let operand = issued.borrowed_computed_operand_v1(proof.ordinal)
                     .ok_or_else(|| fault("borrowed-expression/descriptor-missing"))?;
-                if matches!((&proof.source, operand),
-                    (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::DynamicCarrier(original))
-                        if source.frame().is_borrowed_carrier_v1() && original == value)
+                use crate::mir::instruction::StringInvokeOperand as Operand;
+                let transport = source.frame().static_transport_v1();
+                if matches!(operand, Operand::DynamicCarrier(original)
+                    if transport == Some(StaticTransport::Carrier) && original == value)
                 {
                     return Ok(json!({"kind":"borrowed_carrier", "value":value.0}));
                 }
@@ -260,16 +261,16 @@ pub(super) fn encode_ordinary_call(
                 let domain = input.entry().borrowed_formal_domain_v1(*target, parameter.0)
                     .filter(|domain| domain.ordinal() as usize == index)
                     .ok_or_else(|| fault("borrowed-expression/finite-domain-transport-unconnected"))?;
-                return match (&proof.source, operand) {
-                    (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::NormalInteger(original))
-                        if source.frame().static_transport_v1() == Some(StaticTransport::I64) && original == value && domain.permits_integer_actual_v1() =>
+                return match operand {
+                    Operand::NormalInteger(original)
+                        if transport == Some(StaticTransport::I64) && original == value && domain.permits_integer_actual_v1() =>
                             Ok(json!({"kind":1, "value":value.0})),
-                    (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::OwnedString(original))
-                        if source.frame().static_transport_v1() == Some(StaticTransport::Text) && original == value && domain.permits_text_actual_v1() =>
+                    Operand::OwnedString(original)
+                        if transport == Some(StaticTransport::Text) && original == value && domain.permits_text_actual_v1() =>
                             Ok(json!({"kind":"borrowed_text", "operand":super::operation::encode_string_operand_v1(operand)})),
                     _ => Err(format!("{} caller={} callee={} ordinal={index} operand={operand:?} actual={value:?} source_i64={} text_member={} integer_member={}",
                         fault("borrowed-expression/operand-drift"), caller.name(), callee.name(),
-                        matches!(&proof.source, Source::Expression(source) if source.frame().is_i64()),
+                        source.frame().is_i64(),
                         domain.permits_text_actual_v1(), domain.permits_integer_actual_v1())),
                 };
             }
