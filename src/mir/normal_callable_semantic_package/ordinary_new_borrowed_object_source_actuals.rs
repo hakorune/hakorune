@@ -292,11 +292,8 @@ fn validate_original_sibling_argument_v1(
     if target.object_source_forwards().is_none()
         && (matches!(actual.value, BorrowedCallActualValueV1::SelfRooted { .. })
             || prepared.source_only_definitions.get(&call.owner()).is_some_and(|draft| {
-            draft.uses.iter().any(|row| matches!(&row.kind,
-                super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::UnresolvedArgument {
-                    call: original, ordinal
-                } if original == call && *ordinal == actual.ordinal))
-        }))
+                draft.unresolved_argument_uses_v1(call).any(|(ordinal, _)| ordinal == actual.ordinal)
+            }))
     {
         validate_source_only_sibling_forward_v1(prepared, target, actual)?;
     }
@@ -319,9 +316,10 @@ pub(super) fn validate_source_only_sibling_forward_v1(
     let BorrowedCallActualValueV1::SelfRooted { binding, root } = actual.value else {
         return Err(freeze("borrowed-object/sibling-source-actual"));
     };
-    let exact = draft.corroborates_forward_argument_v1(call, actual.ordinal, &actual.site, binding, root)
-        .ok_or_else(|| freeze("borrowed-object/sibling-source-use"))?;
-    if !exact || target.argument_sites().get(actual.ordinal as usize) != Some(&actual.site)
+    draft.corroborates_forward_argument_v1(call, actual.ordinal, &actual.site, binding, root)
+        .ok_or_else(|| freeze("borrowed-object/sibling-source-use"))?
+        .map_err(|()| freeze("borrowed-object/sibling-source-identity"))?;
+    if target.argument_sites().get(actual.ordinal as usize) != Some(&actual.site)
     {
         return Err(freeze("borrowed-object/sibling-source-identity"));
     }
@@ -333,7 +331,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     prepared: &PreparedBorrowedFormalIngressV1,
     target: &LexicalInstanceCallSourceTargetV1,
 ) -> bool {
-    use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1;
     let call = target.call_site();
     if prepared.definitions.contains_key(&call.owner())
         || !prepared.source_incoming.has_object_input_callee_v1(target)
@@ -343,12 +340,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     if let Some(forwards) = target.object_source_forwards() {
         return !forwards.is_empty();
     }
-    prepared.source_only_definitions.get(&call.owner()).is_some_and(|draft| {
-        draft.uses.iter().any(|row| row.site.owner() == call.owner()
-            && draft.origins.get(&row.binding) == Some(&row.formal)
-            && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument { call: original, .. }
-                if original == call))
-    })
+    prepared.source_only_definitions.get(&call.owner())
+        .is_some_and(|draft| draft.has_forward_argument_v1(call))
 }
 
 /// Reconstruct the original input protocol; whole declaration/use closure stays separate.
@@ -502,7 +495,6 @@ fn original_object_input_context_v1<'a>(
     candidates: &[BorrowedCallActualCandidateV1],
     ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<ObjectInputActualContextV1<'a>, String> {
-    use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
     use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 as Mode;
     if ledger.is_none() && prepared.original_map_field_argument_request_v1(&call.call)? {
         return Ok(ObjectInputActualContextV1::Pending);
@@ -564,23 +556,10 @@ fn original_object_input_context_v1<'a>(
                 let Some(draft) = prepared.source_only_definitions.get(&call.call.owner()) else {
                     return Ok(ObjectInputActualContextV1::Pending);
                 };
-                let mut uses = draft
-                    .uses
-                    .iter()
-                    .filter(|row| row.site.site() == &actual.site);
-                let row = uses
-                    .next()
-                    .ok_or_else(|| freeze("borrowed-guarded/actual-use-missing"))?;
-                if uses.next().is_some()
-                    || row.site.owner() != call.call.owner()
-                    || row.binding != *binding
-                    || row.formal != *root
-                    || draft.origins.get(binding) != Some(root)
-                    || !matches!(&row.kind, Use::UnresolvedArgument { call: original, ordinal }
-                        if original == &call.call && *ordinal == actual.ordinal)
-                {
-                    return Err(freeze("borrowed-guarded/actual-use-identity"));
-                }
+                let row = draft.corroborates_forward_argument_v1(
+                    &call.call, actual.ordinal, &actual.site, *binding, *root,
+                ).ok_or_else(|| freeze("borrowed-guarded/actual-use-missing"))?
+                    .map_err(|()| freeze("borrowed-guarded/actual-use-identity"))?;
                 if !prepared
                     .guarded_actuals
                     .contains_key(&(call.call.clone(), actual.ordinal))

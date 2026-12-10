@@ -365,7 +365,6 @@ pub(super) fn original_static_forwarded_source_actual_v1(
     original: &Rc<StaticIncomingSourceV1>,
     ordinal: u32,
 ) -> Result<PreparedBorrowedFormalActualV1, String> {
-    use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1;
     let reason = "borrowed-static/source-identity";
     let reject = || freeze(reason);
     let actual = checked_original_static_forward_v1(prepared, snapshot, original, ordinal, reason)?;
@@ -375,11 +374,8 @@ pub(super) fn original_static_forwarded_source_actual_v1(
     let draft = prepared
         .source_definition_for(original.call_site().owner())
         .ok_or_else(reject)?;
-    let mut uses = draft.uses.iter().filter(|row| {
-        matches!(&row.kind,
-            BorrowedFormalUseDraftKindV1::UnresolvedArgument { call, ordinal: observed }
-                if call == original.call_site() && *observed == ordinal)
-    });
+    let mut uses = draft.unresolved_argument_uses_v1(original.call_site())
+        .filter_map(|(index, row)| (index == ordinal).then_some(row));
     let use_row = uses.next().ok_or_else(reject)?;
     if uses.next().is_some()
         || use_row.site.owner() != original.call_site().owner()

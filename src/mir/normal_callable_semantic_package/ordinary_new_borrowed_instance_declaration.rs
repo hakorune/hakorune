@@ -402,12 +402,9 @@ impl PreparedBorrowedFormalIngressV1 {
                 *i == ordinal && source == site && *parameter == formal.binding).count() != 1
         { return Err(freeze("mixed-forward/callee-formal")); }
         if formal.kind != CallableParameterContractKindV1::OpaqueHandle { return Ok(None); }
-        let mut uses = draft.uses.iter().filter(|row| row.site.site() == site);
-        let row = uses.next().ok_or_else(|| freeze("mixed-forward/use-missing"))?;
-        if uses.next().is_some() || row.site.owner() != call.owner() || row.binding != binding || row.formal != root
-            || !matches!(&row.kind, Use::UnresolvedArgument { call: retained, ordinal: retained_ordinal }
-                if retained == call && *retained_ordinal == ordinal)
-        { return Err(freeze("mixed-forward/use-identity")); }
+        draft.corroborates_forward_argument_v1(call, ordinal, site, binding, root)
+            .ok_or_else(|| freeze("mixed-forward/use-missing"))?
+            .map_err(|()| freeze("mixed-forward/use-identity"))?;
         Ok(Some(draft))
     }
 }

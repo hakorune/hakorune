@@ -240,19 +240,37 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedFormalUsesDr
 }
 
 impl BorrowedFormalUsesDraftV1 {
+    pub(super) fn unresolved_argument_uses_v1<'a>(
+        &'a self,
+        call: &'a OwnedExprSiteV1,
+    ) -> impl Iterator<Item = (u32, &'a BorrowedFormalUseDraftRowV1)> + 'a {
+        self.uses.iter().filter_map(move |row| match &row.kind {
+            BorrowedFormalUseDraftKindV1::UnresolvedArgument { call: original, ordinal }
+                if original == call => Some((*ordinal, row)),
+            _ => None,
+        })
+    }
+
+    pub(super) fn has_forward_argument_v1(&self, call: &OwnedExprSiteV1) -> bool {
+        self.unresolved_argument_uses_v1(call).any(|(_, row)| {
+            row.site.owner() == call.owner() && self.origins.get(&row.binding) == Some(&row.formal)
+        })
+    }
+
     pub(super) fn corroborates_forward_argument_v1(
         &self, call: &OwnedExprSiteV1, ordinal: u32, site: &SourceExprSiteV1,
         binding: BindingRefV1, root: BindingRefV1,
-    ) -> Option<bool> {
+    ) -> Option<Result<&BorrowedFormalUseDraftRowV1, ()>> {
         let mut uses = self.uses.iter().filter(|row| row.site.site() == site);
         let row = uses.next()?;
-        Some(uses.next().is_none()
+        let exact = uses.next().is_none()
             && [binding.owner(), root.owner(), row.site.owner()].iter().all(|owner| *owner == call.owner())
             && row.binding == binding && row.formal == root
             && self.origins.get(&binding) == Some(&root)
             && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument {
                 call: original, ordinal: index,
-            } if original == call && *index == ordinal))
+            } if original == call && *index == ordinal);
+        Some(exact.then_some(row).ok_or(()))
     }
 
     /// Read the original source row and replay its SAME guard/exit/value
@@ -665,6 +683,9 @@ fn classify_borrowed_formal_source_product_v1(
                 None
             };
             if kind.is_none() {
+                if argument.entry_read() != Some((*binding, Some(formal))) {
+                    return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
+                }
                 kind = Some(BorrowedFormalUseDraftKindV1::UnresolvedArgument {
                     call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
                     ordinal: argument.ordinal(),

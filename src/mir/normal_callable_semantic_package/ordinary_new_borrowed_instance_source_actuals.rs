@@ -1,6 +1,5 @@
 //! Stable original Instance forwarding on the SAME pending actual row.
 //! This phase never lends an Integer class, opaque payload, or executable call.
-use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1;
 use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,12 +84,10 @@ pub(super) fn validate_instance_forward_v1(
     actual: &BorrowedCallActualCandidateV1,
 ) -> Result<(), String> {
     if let BorrowedCallActualValueV1::SelfRooted { binding, root } = actual.value {
-        let exact = ingress.source_definition_for(site.owner())
+        ingress.source_definition_for(site.owner())
             .and_then(|draft| draft.corroborates_forward_argument_v1(site, actual.ordinal, &actual.site, binding, root))
-            .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?;
-        if !exact {
-            return Err(freeze("borrowed-instance/forward-source-identity"));
-        }
+            .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?
+            .map_err(|()| freeze("borrowed-instance/forward-source-identity"))?;
     }
     Ok(())
 }
@@ -700,12 +697,7 @@ pub(super) fn selected_original_instance_forward_v1(
     let Some(draft) = ingress.source_only_definitions.get(&site.owner()) else {
         return Ok(false);
     };
-    if !draft.uses.iter().any(|row| {
-        row.site.owner() == site.owner()
-            && draft.origins.get(&row.binding) == Some(&row.formal)
-            && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument { call, .. }
-                if call == site)
-    }) {
+    if !draft.has_forward_argument_v1(site) {
         return Ok(false);
     }
     let mut originals = ingress
