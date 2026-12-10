@@ -103,6 +103,7 @@ commitは短い件名と必要な変更・検証・残件だけにする。通�
 - 内部の形(block の数、部品の field、道の名前)を固定する test を、足さない。足して良いのは、「この source を動かすと、この結果」だけ。
 - 前から通る入力は、**出力と exit** で守る。MIR の形が変わる事は、許す。
 - 1 つの入力や形に合わせた分岐(ハードコード)を見つけたら、足さずに、消す対象の一覧に入れる。
+  - guard: `tools/checks/input_name_branch_guard.py`(入力の名前で分岐したら赤、許す一覧つき)と、`mir_owner_count_guard.sh` の `shape_*` の数え(`src/mir` の形だけの分岐が増えたら赤)。どちらも quick-static。
 
 
 - production sourceは760行で整理を検討し800行を上限とする。まず置換済み判定/relayを削除し、なお必要ならquery・計画モデル・physical投影の責務でfamilyを再編する。行数だけの形別分割や圧縮で逃げず、testも行数だけで分割しない。

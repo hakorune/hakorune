@@ -44,6 +44,10 @@ for key in (
     "object_actual_phase_owners",
 ):
     approved.setdefault(key, 1)
+# G-1 introduced the RULES.md §8 shape ratchet at these counts.
+for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches", 3),
+                        ("shape_exact_slice_patterns", 250), ("shape_nested_matches", 104)):
+    approved.setdefault(key, introduced)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

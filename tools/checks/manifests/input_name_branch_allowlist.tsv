@@ -1,0 +1,2 @@
+# file	line	literal	reason (RULES.md §8 input-name branch allow list; one row per allowed branch)
+src/runner/build_shared.rs	145	main.hako	CLI `build` without `--app` discovers the conventional app entry file `apps/**/main.hako` (documented entry name, not one input)

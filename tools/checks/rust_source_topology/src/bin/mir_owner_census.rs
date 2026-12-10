@@ -4,6 +4,7 @@ use quote::ToTokens;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use syn::parse::Parser;
+use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, Meta, Token};
 
@@ -65,7 +66,135 @@ const PATTERNS: &[(&str, &str)] = &[
         "definition_scan_candidates",
         "function body: blocks + instructions + dst search (syntactic candidates)",
     ),
+    // RULES.md §8 shape ratchet: branches that read a list's shape instead of
+    // an upstream answer. Emptiness (`len() == 0`), bounds (`<`/`>`), and
+    // irrefutable fixed-array `let` destructuring are excluded (G-1 appendix).
+    (
+        "shape_len_literal_compares",
+        "ExprBinary `.len()` ==/!= integer literal >= 1",
+    ),
+    (
+        "shape_len_matches",
+        "match on `.len()` with an integer-literal or range arm",
+    ),
+    (
+        "shape_exact_slice_patterns",
+        "slice pattern without `..` (match/if-let/let-else/matches!)",
+    ),
+    (
+        "shape_nested_matches",
+        "matches! whole-shape pattern: a slice, 3 nested constructors, or 2+ constrained parts",
+    ),
 ];
+
+fn is_len_call(expression: &Expr) -> bool {
+    match expression {
+        Expr::MethodCall(call) => call.method == "len" && call.args.is_empty(),
+        Expr::Paren(inner) => is_len_call(&inner.expr),
+        _ => false,
+    }
+}
+fn positive_int_literal(expression: &Expr) -> bool {
+    match expression {
+        Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Int(value),
+            ..
+        }) => value.base10_parse::<u64>().is_ok_and(|n| n >= 1),
+        Expr::Paren(inner) => positive_int_literal(&inner.expr),
+        _ => false,
+    }
+}
+/// Constructor nesting depth of a pattern. Bindings, wildcards, `..`, plain
+/// paths and literals add no depth; `Some`/`Ok`/`Err` and tuples are transparent
+/// (a lookup wrapper, or a pair of independent tests).
+fn constructor_depth(pattern: &syn::Pat) -> usize {
+    use syn::Pat;
+    let deepest = |items: &mut dyn Iterator<Item = &syn::Pat>| {
+        items.map(constructor_depth).max().unwrap_or(0)
+    };
+    match pattern {
+        Pat::Struct(row) => 1 + deepest(&mut row.fields.iter().map(|f| &*f.pat)),
+        Pat::TupleStruct(row) if transparent_wrapper(&row.path) => deepest(&mut row.elems.iter()),
+        Pat::TupleStruct(row) => 1 + deepest(&mut row.elems.iter()),
+        Pat::Tuple(row) => deepest(&mut row.elems.iter()),
+        Pat::Slice(row) => 1 + deepest(&mut row.elems.iter()),
+        Pat::Or(row) => deepest(&mut row.cases.iter()),
+        Pat::Ident(row) => row
+            .subpat
+            .as_ref()
+            .map_or(0, |(_, sub)| constructor_depth(sub)),
+        Pat::Reference(row) => constructor_depth(&row.pat),
+        Pat::Paren(row) => constructor_depth(&row.pat),
+        Pat::Type(row) => constructor_depth(&row.pat),
+        _ => 0,
+    }
+}
+fn transparent_wrapper(path: &syn::Path) -> bool {
+    path.segments.len() == 1
+        && matches!(
+            path.segments[0].ident.to_string().as_str(),
+            "Some" | "Ok" | "Err"
+        )
+}
+/// A sub-pattern that constrains something: a constructor, a slice or a literal.
+fn constrains(pattern: &syn::Pat) -> bool {
+    use syn::Pat;
+    match pattern {
+        Pat::Lit(_) | Pat::Range(_) | Pat::Slice(_) | Pat::Path(_) => true,
+        Pat::Struct(_) => true,
+        Pat::TupleStruct(row) if transparent_wrapper(&row.path) => row.elems.iter().any(constrains),
+        Pat::TupleStruct(_) => true,
+        Pat::Tuple(row) => row.elems.iter().any(constrains),
+        Pat::Or(row) => row.cases.iter().any(constrains),
+        Pat::Ident(row) => row.subpat.as_ref().is_some_and(|(_, sub)| constrains(sub)),
+        Pat::Reference(row) => constrains(&row.pat),
+        Pat::Paren(row) => constrains(&row.pat),
+        Pat::Type(row) => constrains(&row.pat),
+        _ => false,
+    }
+}
+/// Whole-shape `matches!`: a slice, three nested constructors, or one
+/// constructor that constrains two or more of its parts at once. A two-level
+/// kind test such as `Invoke { operation: Op::Map(_), .. }` is not counted.
+fn whole_shape_pattern(pattern: &syn::Pat) -> bool {
+    use syn::Pat;
+    let parts_constrained = |items: &mut dyn Iterator<Item = &syn::Pat>| {
+        let mut constrained = 0;
+        for item in items {
+            constrained += usize::from(constrains(item));
+        }
+        constrained >= 2
+    };
+    let any = |items: &mut dyn Iterator<Item = &syn::Pat>| {
+        let mut found = false;
+        for item in items {
+            found |= whole_shape_pattern(item);
+        }
+        found
+    };
+    match pattern {
+        Pat::Slice(_) => true,
+        _ if constructor_depth(pattern) >= 3 => true,
+        Pat::Struct(row) => {
+            parts_constrained(&mut row.fields.iter().map(|f| &*f.pat))
+                || any(&mut row.fields.iter().map(|f| &*f.pat))
+        }
+        Pat::TupleStruct(row) if transparent_wrapper(&row.path) => any(&mut row.elems.iter()),
+        Pat::TupleStruct(row) => {
+            parts_constrained(&mut row.elems.iter()) || any(&mut row.elems.iter())
+        }
+        Pat::Tuple(row) => any(&mut row.elems.iter()),
+        Pat::Or(row) => any(&mut row.cases.iter()),
+        Pat::Ident(row) => row
+            .subpat
+            .as_ref()
+            .is_some_and(|(_, sub)| whole_shape_pattern(sub)),
+        Pat::Reference(row) => whole_shape_pattern(&row.pat),
+        Pat::Paren(row) => whole_shape_pattern(&row.pat),
+        Pat::Type(row) => whole_shape_pattern(&row.pat),
+        _ => false,
+    }
+}
 
 fn cfg_value(meta: &Meta) -> Option<bool> {
     match meta {
@@ -518,9 +647,47 @@ impl<'a> Visit<'a> for Census<'_> {
         }
     }
     fn visit_local(&mut self, item: &'a syn::Local) {
-        if !test_only(&item.attrs) {
-            visit::visit_local(self, item);
+        if test_only(&item.attrs) {
+            return;
         }
+        match &item.init {
+            // `let [a, b] = fixed_array;` destructures a fixed-size array: not a shape branch.
+            Some(init) if init.diverge.is_none() => {
+                self.visit_expr(&init.expr);
+            }
+            None => {}
+            Some(_) => visit::visit_local(self, item),
+        }
+    }
+    fn visit_expr_binary(&mut self, item: &'a syn::ExprBinary) {
+        if matches!(item.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_))
+            && ((is_len_call(&item.left) && positive_int_literal(&item.right))
+                || (is_len_call(&item.right) && positive_int_literal(&item.left)))
+        {
+            self.hit("shape_len_literal_compares", item.op.span());
+        }
+        visit::visit_expr_binary(self, item);
+    }
+    fn visit_expr_match(&mut self, item: &'a syn::ExprMatch) {
+        if is_len_call(&item.expr)
+            && item
+                .arms
+                .iter()
+                .any(|arm| matches!(arm.pat, syn::Pat::Lit(_) | syn::Pat::Range(_)))
+        {
+            self.hit("shape_len_matches", item.match_token.span);
+        }
+        visit::visit_expr_match(self, item);
+    }
+    fn visit_pat_slice(&mut self, item: &'a syn::PatSlice) {
+        if !item
+            .elems
+            .iter()
+            .any(|pat| matches!(pat, syn::Pat::Rest(_)))
+        {
+            self.hit("shape_exact_slice_patterns", item.bracket_token.span.open());
+        }
+        visit::visit_pat_slice(self, item);
     }
     fn visit_expr_path(&mut self, item: &'a syn::ExprPath) {
         if test_only(&item.attrs) {
@@ -544,7 +711,7 @@ impl<'a> Visit<'a> for Census<'_> {
             let parse = |input: syn::parse::ParseStream<'_>| {
                 let subject: Expr = input.parse()?;
                 input.parse::<Token![,]>()?;
-                syn::Pat::parse_multi_with_leading_vert(input)?;
+                let pattern = syn::Pat::parse_multi_with_leading_vert(input)?;
                 let guard = if input.peek(Token![if]) {
                     input.parse::<Token![if]>()?;
                     Some(input.parse::<Expr>()?)
@@ -552,9 +719,13 @@ impl<'a> Visit<'a> for Census<'_> {
                     None
                 };
                 input.parse::<Option<Token![,]>>()?;
-                Ok((subject, guard))
+                Ok((subject, pattern, guard))
             };
-            if let Ok((subject, guard)) = parse.parse2(item.tokens.clone()) {
+            if let Ok((subject, pattern, guard)) = parse.parse2(item.tokens.clone()) {
+                if whole_shape_pattern(&pattern) {
+                    self.hit("shape_nested_matches", item.path.segments[0].ident.span());
+                }
+                self.visit_pat(&pattern);
                 self.visit_expr(&subject);
                 if let Some(guard) = &guard {
                     self.visit_expr(guard);
