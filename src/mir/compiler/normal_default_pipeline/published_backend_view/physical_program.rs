@@ -693,6 +693,7 @@ fn validate_instruction_with_context(
                         | InvokeOperation::DynamicCarrierInteger { .. }
                         | InvokeOperation::DynamicBorrowedInteger { .. }
                         | InvokeOperation::DynamicMaterializeBorrowed { .. }
+                        | InvokeOperation::DynamicCarrierSubI64 { .. }
                         | InvokeOperation::DynamicCarrierEnd { .. },
                     ..
                 }

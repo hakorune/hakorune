@@ -1,5 +1,6 @@
 //! Closed parameter and Call transport. Source proofs stay with their existing
 //! owners; this encoder never infers an opaque formal from payload bits.
+use crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1 as StaticTransport;
 use super::*;
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 use crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1 as Source;
@@ -261,10 +262,10 @@ pub(super) fn encode_ordinary_call(
                     .ok_or_else(|| fault("borrowed-expression/finite-domain-transport-unconnected"))?;
                 return match (&proof.source, operand) {
                     (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::NormalInteger(original))
-                        if source.frame().is_i64() && original == value && domain.permits_integer_actual_v1() =>
+                        if source.frame().static_transport_v1() == Some(StaticTransport::I64) && original == value && domain.permits_integer_actual_v1() =>
                             Ok(json!({"kind":1, "value":value.0})),
                     (Source::Expression(source), crate::mir::instruction::StringInvokeOperand::OwnedString(original))
-                        if !source.frame().is_i64() && original == value && domain.permits_text_actual_v1() =>
+                        if source.frame().static_transport_v1() == Some(StaticTransport::Text) && original == value && domain.permits_text_actual_v1() =>
                             Ok(json!({"kind":"borrowed_text", "operand":super::operation::encode_string_operand_v1(operand)})),
                     _ => Err(format!("{} caller={} callee={} ordinal={index} operand={operand:?} actual={value:?} source_i64={} text_member={} integer_member={}",
                         fault("borrowed-expression/operand-drift"), caller.name(), callee.name(),
