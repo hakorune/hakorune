@@ -133,6 +133,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | # | やる事 | 状態 |
 |---|---|---|
 | N-1 | `local x = e` の入口を 1 つにする | 実行中(main `229c913762` の上) |
+| G-1 | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 予定(N-1 の後) |
 | N-2 | 2 つの台帳を 1 つの `SourceLedgerV1` にし、文と式の選択を `source_node.rs` の 1 か所にする | 済み(`6d7c40c702`)。constructor の site が Script 側へ行く誤りを 3 か所直した |
 | N-3 | `if` の書き手を `if_form.rs` へ寄せる | 済み(`38be6ea11d`)。外の書き手 5 → 3(古い plan、static recipe、recursive recipe。理由は道案内) |
 
