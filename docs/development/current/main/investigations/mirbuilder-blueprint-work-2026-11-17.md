@@ -250,7 +250,8 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 予定 |
 | W-4 | 計算済み Dynamic の実引数(例 `i2s(pos + 1)`): 呼び手が演算の結果の carrier を持ち、決定 A の借用で貸し、呼び出しの後に 1 回 End。種類の選択は Resolve の実引数の枠 1 か所。先に checked Sub の結果で閉じ、次に Dynamic Add。新しい ABI は作らない(要る時はユーザーへ) | W-4a 済(`d202b25cfc`、W-4a・4a2、束 20 で統合予定): core の method の Text と checked Sub の結果を呼び手が持って貸す(End は各経路で逆順に 1 回)。398 本で差 0、`src` 本体 +148。入口の先頭の根は型の無い `ctx.to_int(...)`(形 E)。W-4b(Dynamic Add)は後 |
 | W-5 | 入口の dump・公開 JSON の先頭: 配列の要素の契約(別の配列から読んだ Text の push、命令・using 記録の Map の push と所有)。`named_array_requirement.rs:173` | 予定 |
-| DL-4 | 消すだけの回(W-2b・W-4a の後)。束 20 の締めは DL-4 の後 | 実行中(`w-2` の上) |
+| DL-4 | 消すだけの回(W-2b・W-4a の後)。束 20 の締めは DL-4 の後 | 済(`e8eaf08d5e`、束 20 で統合予定): 14 commit、`src` 本体 −742(`src/mir` −732)、408 本で差 0。束 20 の締め(close-20)を実行中 |
+| LIB-3 | parser の `ctx`(65 個、632 か所の受け手)に本当の型 `ParserBox` を書く(形 E)。呼び手は全部 `me`(sonnet 2026-12-10)。`using` は足さない、null は許さない、parser の file は ParserBox を含む束で測る | 予定(束 20 の後) |
 | TC-1 | 計算した式を Dynamic の借用で運ぶ(束 8 の 2 回目) | 済(`5b0e255a70`・`88556f1aee`、統合 `0705bed073`): 借用の出所を局所と `ComputedRoot` に分け、計算した根は段 2 で根と全部の子がそろった時だけ資格を取る。欠けたら基点と同じ拒否(N7)。片付けは EXE で各 1 回を確認。`call_emit_box.hako` の拒否が後ろへ進んだ。本体 +553 |
 | DR-1 | 要らなくなった古い道を消す(束 8 の 3 回目) | 済(`2ba8103d9c`〜`6368dd74e1`、統合 `0705bed073`): Loop と字句の Text End の投影を段 2 の 1 か所に、古い Home の suffix 照合を片付け順の持ち主に、分岐 Phi の Text 検査を Scalar と同じ幾何に寄せた。S1・F1 は届く入力があるので残した。全件 6,446×2 で成功→拒否 0、EXE 2,557 同じ。本体 −7 |
 | DF-1 | 区切りがずれた return の片付け(束 9 の 1 回目) | 済(`5f020bd0e9`・`24f30bd069`、統合 `2a087f33df`): 実行用の Text Phi の return を片付けの照合に通し、`EndIfOwned` を 1 回にした。`j9` が EXE で exit 4。dump は後ろの `string-owned-escape` へ(B)。本体 +16 |
