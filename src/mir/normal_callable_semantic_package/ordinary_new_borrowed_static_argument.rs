@@ -131,7 +131,7 @@ pub(super) fn collect_static_argument_sources_v1(
                         || draft.origins.get(&row.binding) != Some(&row.formal)
                         || !contract.parameters.iter().any(|formal| {
                             formal.binding == row.formal
-                                && formal.kind.is_ordinary_borrowed_handle()
+                                && contract.borrows_ordinary_input_v1(formal)
                         })
                     {
                         return Err(freeze("borrowed-static/source-identity"));

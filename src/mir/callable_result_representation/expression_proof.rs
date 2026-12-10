@@ -200,11 +200,12 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
         let mut normal_bindings = BTreeMap::new();
         for (ordinal, name) in declaration.params().iter().enumerate() {
             use crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1 as Abi;
-            let normal = match declaration
+            let declared = declaration
                 .param_decls()
                 .get(ordinal)
-                .and_then(|param| param.declared_type_name.as_deref())
-            {
+                .and_then(|param| param.declared_type_name.as_deref());
+            let exact_text = declared.and_then(crate::mir::exact_text_parameter_abi::ExactTextFormalAbiV1::classify).is_some();
+            let normal = match declared {
                 None => NormalValue::Borrowed,
                 Some(annotation) => match Abi::classify(annotation) {
                     Some(Abi::I64) => NormalValue::I64,
@@ -232,7 +233,12 @@ impl<'targets, 'catalog, 'rows> ExpressionProofContextV1<'targets, 'catalog, 'ro
                     comparison: None,
                 },
             );
-            i64_bindings.insert(key, I64ExpressionFactV1::Exact([ordinal].into()));
+            let fact = if exact_text {
+                I64ExpressionFactV1::ExactString
+            } else {
+                I64ExpressionFactV1::Exact([ordinal].into())
+            };
+            i64_bindings.insert(key, fact);
         }
         Ok(Self {
             current_key,

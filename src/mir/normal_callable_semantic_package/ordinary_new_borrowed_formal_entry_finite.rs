@@ -140,7 +140,7 @@ impl OrdinaryNewClaimLedgerV1 {
             Mode::InstanceBoxMethod => hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod,
         };
         let borrowed: Vec<_> = contract.parameters.iter()
-            .filter(|row| row.kind.is_ordinary_borrowed_handle()).collect();
+            .filter(|row| contract.borrows_ordinary_input_v1(row)).collect();
         let dynamic_return = source.original_dynamic_return_request_v1(owner);
         let tagged = contract.mode == Mode::StaticBoxMethod
             && (carrier_input || allow_tagged && source.has_tagged_static_input_v1(owner, &contract.parameters));

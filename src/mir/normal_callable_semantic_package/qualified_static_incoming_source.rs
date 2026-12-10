@@ -81,7 +81,7 @@ impl StaticIncomingSourceV1 {
         self.source_scalar_result_v1() == Some(Class::I64)
             && self.parameters.iter().all(|formal| {
                 formal.kind.is_i64_actual_v1()
-                    || (formal.kind.is_ordinary_borrowed_handle()
+                    || ((formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1())
                         && formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Handle)
             })
             && self.is_return_root_v1(plan)

@@ -385,6 +385,7 @@ pub(super) fn resolve_original_source_sums_v1(
         graph.nodes[node].union = union;
     }
     let mut registered = BTreeSet::new();
+    let mut declared_text = BTreeSet::new();
     for contract in contracts
         .iter()
         .filter(|row| source.source_owners.contains(&row.owner))
@@ -392,6 +393,11 @@ pub(super) fn resolve_original_source_sums_v1(
         for formal in &contract.parameters {
             let node = graph.formal(formal.binding);
             registered.insert(formal.binding);
+            if contract.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod
+                && formal.kind.is_exact_text_v1()
+            {
+                declared_text.insert(formal.binding);
+            }
             graph.nodes[node].invalid |= source.sum_vetoes.contains(&contract.owner);
             if let CallableParameterContractKindV1::DeclaredObject(name) = &formal.kind {
                 let node = &mut graph.nodes[node];
@@ -417,7 +423,9 @@ pub(super) fn resolve_original_source_sums_v1(
             eprintln!("[source-sum] incoming row call={:?} callee={:?} formals={:?} seeds={}", row.incoming.call, row.incoming.callee, row.incoming.arguments.iter().map(|(ordinal, _, formal)| (*ordinal, formal.binding())).collect::<Vec<_>>(), row.seeds.len());
         }
         for ((_, _, formal), seed) in row.incoming.arguments.iter().zip(&row.seeds) {
-            graph.actual(*formal, Some(seed));
+            if !declared_text.contains(formal) {
+                graph.actual(*formal, Some(seed));
+            }
         }
         // A checked guard may classify an argument as Scalar while its source
         // forward still retains the exact read. Demand that point separately:
@@ -479,6 +487,12 @@ pub(super) fn resolve_original_source_sums_v1(
         let row = &mut graph.nodes[*node];
         if !registered.contains(binding) {
             row.invalid = true;
+        } else if declared_text.contains(binding) && !row.invalid {
+            // Reads in the body are on the Normal edge of the typed ingress.
+            // The original actual still drives any Dynamic check at the call.
+            row.union.clear();
+            row.atoms.insert(SourceValueAlternativeV1::Text);
+            row.unconditional = true;
         } else if row.union.is_empty() && !row.invalid {
             let untyped = contracts.for_owner(binding.owner())
                 .flat_map(|contract| &contract.parameters)

@@ -480,7 +480,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
             return Ok(None);
         }
     }
-    if !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) {
+    if !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) && !formal.kind.is_exact_text_v1() {
         return Ok(None);
     }
     lend_argument_expression_source_v1(prepared, pending, contracts, site, ordinal)

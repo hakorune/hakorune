@@ -449,6 +449,7 @@ pub(super) fn prepare_entry(
         |kind| {
             matches!(kind,
             crate::mir::callable_parameter_contract::CallableParameterContractKindV1::OpaqueHandle)
+                || domain.text_only() && kind.is_exact_text_v1()
         },
     )?;
     if function.signature.name != symbol

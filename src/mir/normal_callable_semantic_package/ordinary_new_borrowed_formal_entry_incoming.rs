@@ -148,7 +148,8 @@ impl OrdinaryNewClaimLedgerV1 {
             || fact.use_site().owner() != original.call_site().owner() || fact.use_site().site() != site
             || original.argument_sites().get(ordinal as usize) != Some(site)
             || original.parameters().get(ordinal as usize).is_none_or(|formal|
-                formal.ordinal != ordinal || formal.binding != fact.target_formal() || !formal.kind.is_ordinary_borrowed_handle())
+                formal.ordinal != ordinal || formal.binding != fact.target_formal()
+                    || !(formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1()))
             || uses.lend_read(site, fact.binding(), fact.formal()).is_none() {
             return Err(freeze("static-input/qualified-use-identity"));
         }

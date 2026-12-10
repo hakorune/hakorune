@@ -178,10 +178,10 @@ impl OwnedCallableParameterContractV1 {
     /// Scalar-only calls retain their existing exact-I64 owner.
     pub(super) fn ordinary_source_input_cohort_v1(parameters: &[Self]) -> bool {
         (matches!(parameters, [parameter] if parameter.kind == CallableParameterContractKindV1::OpaqueHandle)
-            || parameters.iter().any(Self::takes_declared_object_v1))
-            && parameters.iter().any(|parameter| parameter.kind.is_ordinary_borrowed_handle())
-            && parameters.iter().all(|parameter|
-                parameter.kind.is_ordinary_borrowed_handle() || parameter.kind.is_i64_actual_v1())
+            || parameters.iter().any(Self::takes_declared_object_v1)
+            || parameters.iter().any(|parameter| parameter.kind.is_exact_text_v1()))
+            && parameters.iter().all(|parameter| parameter.kind.is_ordinary_borrowed_handle()
+                || parameter.kind.is_i64_actual_v1() || parameter.kind.is_exact_text_v1())
     }
     pub(super) fn owning_ordinary_source_input_cohort_v1(parameters: &[Self]) -> bool {
         Self::ordinary_source_input_cohort_v1(parameters)
@@ -210,6 +210,14 @@ pub(super) struct OwnedCallableParameterContractDeclarationV1 {
     pub(super) mode: CallableParameterDeclarationModeV1,
     pub(super) parameters: Box<[OwnedCallableParameterContractV1]>,
 }
+impl OwnedCallableParameterContractDeclarationV1 {
+    pub(super) fn borrows_ordinary_input_v1(&self, formal: &OwnedCallableParameterContractV1) -> bool {
+        formal.kind.is_ordinary_borrowed_handle()
+            || self.mode == CallableParameterDeclarationModeV1::StaticBoxMethod
+                && formal.kind.is_exact_text_v1()
+    }
+}
+
 /// The package's original parameter declarations, in batch traversal order.
 #[derive(Debug, Default)]
 pub(super) struct OwnedCallableParameterContractsV1 {

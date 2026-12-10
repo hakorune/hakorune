@@ -46,7 +46,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         if !contract
                 .parameters
                 .iter()
-                .any(|formal| formal.kind.is_ordinary_borrowed_handle())
+                .any(|formal| contract.borrows_ordinary_input_v1(formal))
         {
             continue;
         }

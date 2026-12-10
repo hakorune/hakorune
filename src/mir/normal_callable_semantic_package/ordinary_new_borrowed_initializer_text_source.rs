@@ -194,12 +194,13 @@ impl DynamicEntryReadV1 {
     }
 }
 
-// Both untyped entry-read lenders select membership from the same original
-// declaration. A typed object keeps its own alias/null-guard lane.
-fn opaque_entry_contract_v1<'a>(
+// Read lenders check the same declaration; an opaque Dynamic read never
+// acquires a typed Text view.
+fn borrowed_entry_contract_v1<'a>(
     contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     owner: FunctionOwnerIdV1,
     root: BindingRefV1,
+    text_allowed: bool,
 ) -> Result<Option<&'a OwnedCallableParameterContractDeclarationV1>, ()> {
     let contract = contracts.unique_for_owner(owner, || (), || (),
     )?;
@@ -208,7 +209,9 @@ fn opaque_entry_contract_v1<'a>(
         .iter()
         .any(|parameter| {
             parameter.binding == root
-                && parameter.kind == CallableParameterContractKindV1::OpaqueHandle
+                && (parameter.kind == CallableParameterContractKindV1::OpaqueHandle
+                    || text_allowed && parameter.kind.is_exact_text_v1()
+                        && contract.borrows_ordinary_input_v1(parameter))
         })
         .then_some(contract))
 }
@@ -282,7 +285,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
         return Ok(None);
     };
     let Some(contract) =
-        opaque_entry_contract_v1(contracts, input.owner(), root).map_err(|()| reject())?
+        borrowed_entry_contract_v1(contracts, input.owner(), root, false).map_err(|()| reject())?
     else {
         return Ok(None);
     };
@@ -375,7 +378,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     // A source read must select the same whole original entry membership as
     // its physical consumer. This grants no domain or completed actuals.
     let Some(contract) =
-        opaque_entry_contract_v1(contracts, input.owner(), root).map_err(|()| reject())?
+        borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?
     else {
         return Ok(None);
     };

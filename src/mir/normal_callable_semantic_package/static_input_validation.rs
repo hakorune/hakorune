@@ -4,33 +4,13 @@ use super::*;
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
 use crate::mir::normal_callable_semantic_package::{
     physical_signature::{
-        PhysicalCallableLaneRoleV1, PhysicalCallableSignatureRowRefV1,
-        VerifiedCallablePhysicalSignatureCohortV1,
+        static_input_signature_matches_v1, VerifiedCallablePhysicalSignatureCohortV1,
     },
     qualified_static_call_claim::incoming_source::StaticIncomingSourceV1,
     result_contract::{CallableResultContractRefV1, VerifiedCallableResultContractCohortV1},
     selected_mapping::VerifiedSelectedCallableBatchMapV1, OrdinaryNewClaimLedgerV1,
 };
 use std::rc::Rc;
-
-pub(super) fn static_input_signature_matches_v1(
-    signature: PhysicalCallableSignatureRowRefV1<'_>,
-    identity: &crate::parser::CallableDeclarationIdentityV1,
-    contract: &OwnedCallableParameterContractDeclarationV1,
-) -> bool {
-    let arity = contract.parameters.len() as u32;
-    signature.identity().same_as(identity)
-        && signature.owner() == contract.owner
-        && signature.matches_source_shape(contract.mode, arity as usize)
-        && signature.physical_formal_lane_count() == arity
-        && signature.physical_callable_lane_count() == arity
-        && signature.lanes().len() == arity as usize
-        && signature.lanes().iter().zip(&contract.parameters).all(|(lane, formal)| {
-            lane.logical_ordinal() == Some(formal.ordinal)
-                && lane.binding() == formal.binding
-                && lane.role() == PhysicalCallableLaneRoleV1::OrdinaryScalar
-        })
-}
 
 pub(super) fn static_input_result_matches_v1(
     result: CallableResultContractRefV1<'_>,
@@ -112,7 +92,8 @@ impl OrdinaryNewClaimLedgerV1 {
             || contract.parameters.iter().enumerate().any(|(ordinal, formal)|
                 formal.ordinal as usize != ordinal || formal.binding.owner() != contract.owner
                     || !(matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                        || matches!(&formal.kind, CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64())
+                        || formal.kind.is_i64_actual_v1()
+                        || formal.kind.is_exact_text_v1()
                         || formal.takes_declared_object_v1())) {
             return Err(fail("contract-identity"));
         }
@@ -122,10 +103,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let identity = selected
             .identity_for_batch_slot(contract.batch_slot)
             .ok_or_else(|| fail("signature-identity"))?;
-        if !static_input_signature_matches_v1(signature, identity, contract)
-            || signature.lanes().iter().zip(&contract.parameters)
-                .any(|(lane, formal)| lane.index() != formal.ordinal)
-        {
+        if !static_input_signature_matches_v1(signature, identity, contract) {
             return Err(fail("signature-identity"));
         }
         let Some(result) = results.row(contract.batch_slot) else {
@@ -490,7 +468,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut actuals = Vec::new();
         for (formal, candidate) in original.parameters().iter().zip(identity.candidates.iter()) {
-            if !formal.kind.is_ordinary_borrowed_handle() {
+            if !formal.kind.is_ordinary_borrowed_handle() && !formal.kind.is_exact_text_v1() {
                 if matches!(
                     snapshot.ordered_arguments.get(formal.ordinal as usize),
                     Some(LocalCallArgumentV1::Expression { .. })
@@ -545,7 +523,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                 }
                 (BorrowedCallActualValueV1::SelfRooted { .. }, None)
-                    if source
+                    if !formal.kind.is_exact_text_v1() && source
                         .static_arguments
                         .contains_key(&(call.call.clone(), formal.ordinal)) =>
                 {

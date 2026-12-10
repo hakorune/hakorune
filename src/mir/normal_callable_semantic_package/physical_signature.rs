@@ -15,7 +15,9 @@ use crate::mir::callable_semantic_batch::{
     ResolvedCallableDeclarationModeV1, ResolvedCallableSemanticBatchLoanErrorV1,
     VerifiedResolvedCallableSemanticBatchV1,
 };
-use crate::mir::normal_callable_semantic_package::model::{OwnedCallableParameterContractsV1};
+use crate::mir::normal_callable_semantic_package::model::{
+    OwnedCallableParameterContractDeclarationV1, OwnedCallableParameterContractsV1,
+};
 use crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::resolved_semantics::{
     BindingKindV1, BindingOriginV1, BindingRefV1, FunctionOwnerIdV1, SourceBindingSiteV1,
@@ -350,4 +352,36 @@ pub(super) fn issue_callable_physical_signature_v1(
         _brand: brand,
         rows,
     })
+}
+
+pub(super) fn static_input_signature_matches_v1(
+    signature: PhysicalCallableSignatureRowRefV1<'_>,
+    identity: &crate::parser::CallableDeclarationIdentityV1,
+    contract: &OwnedCallableParameterContractDeclarationV1,
+) -> bool {
+    use PhysicalCallableLaneRoleV1 as Lane;
+    let arity = contract.parameters.len() as u32;
+    let lanes = signature.lanes();
+    let mut expected = contract.parameters.iter().flat_map(|formal| {
+        let roles = if formal.kind.is_exact_text_v1() {
+            [Some(Lane::ExactTextSlot), Some(Lane::ExactTextGeneration)]
+        } else {
+            [Some(Lane::OrdinaryScalar), None]
+        };
+        roles.into_iter().flatten().map(move |role| (formal, role))
+    });
+    signature.identity().same_as(identity)
+        && signature.owner() == contract.owner
+        && signature.matches_source_shape(contract.mode, arity as usize)
+        && signature.physical_formal_lane_count() as usize == lanes.len()
+        && signature.physical_callable_lane_count() as usize == lanes.len()
+        && lanes.iter().enumerate().all(|(index, lane)| {
+            expected.next().is_some_and(|(formal, role)| {
+                lane.index() as usize == index
+                    && lane.logical_ordinal() == Some(formal.ordinal)
+                    && lane.binding() == formal.binding
+                    && lane.role() == role
+            })
+        })
+        && expected.next().is_none()
 }

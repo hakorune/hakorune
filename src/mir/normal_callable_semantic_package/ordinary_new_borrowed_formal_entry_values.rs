@@ -201,11 +201,11 @@ impl OrdinaryNewClaimLedgerV1 {
 
     /// Loan the original declared classes for exactly the validated pre-entry
     /// rows. Inferred opaque object views grant no declared-header authority.
-    pub(crate) fn borrowed_ordinary_entry_declared_classes_v1(
+    pub(crate) fn borrowed_ordinary_entry_declared_projections_v1(
         &self,
         owner: FunctionOwnerIdV1,
         values: &Result<EntryValues, String>,
-    ) -> Result<BTreeMap<BindingRefV1, (&str, bool)>, String> {
+    ) -> Result<(BTreeMap<BindingRefV1, (&str, bool)>, BTreeSet<BindingRefV1>), String> {
         self.validate_borrowed_ordinary_entry_values_v1(owner, values)?;
         let rows = values.as_ref().map_err(Clone::clone)?;
         let source = self
@@ -219,15 +219,24 @@ impl OrdinaryNewClaimLedgerV1 {
         let reject = || freeze("borrowed-entry/declared-source-drift");
         let contract = self.original_parameter_contracts.unique_for_owner(owner, reject, reject)?;
         let mut classes = BTreeMap::new();
-        for (_, binding, _) in rows {
+        let mut text = BTreeSet::new();
+        for (ordinal, binding, _) in rows {
+            let formal = contract.parameters.get(*ordinal as usize)
+                .filter(|formal| formal.ordinal == *ordinal && formal.binding == *binding)
+                .ok_or_else(reject)?;
+            if formal.kind.is_exact_text_v1() && contract.borrows_ordinary_input_v1(formal) {
+                if !source.lend_source_value_sum_v1(*binding).is_some_and(|sum| sum.text_only()) {
+                    return Err(reject());
+                }
+                text.insert(*binding);
+                continue;
+            }
             let view = if original_declared_source || takes.contains(binding) {
                 source.source_object_view_v1(*binding)?
             } else {
                 source.formal_object_view(*binding)
             };
             if let Some(view) = view.filter(|view| view.is_declared()) {
-                let formal = contract.parameters.iter().find(|formal| formal.binding == *binding)
-                    .ok_or_else(reject)?;
                 if !matches!(&formal.kind, CallableParameterContractKindV1::DeclaredObject(class)
                     if class.as_ref() == view.class()) {
                     return Err(reject());
@@ -235,7 +244,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 classes.insert(*binding, (view.class(), formal.nullable_object));
             }
         }
-        Ok(classes)
+        Ok((classes, text))
     }
 
     pub(crate) fn record_borrowed_ordinary_entry_values_v1(

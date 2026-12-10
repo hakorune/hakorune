@@ -452,7 +452,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         }
         let matches = match (&formal.kind, &candidate.value, argument) {
             (kind, _, LocalCallArgumentV1::BorrowedActual { ordinal, site })
-                if kind.is_ordinary_borrowed_handle() =>
+                if kind.is_ordinary_borrowed_handle() || kind.is_exact_text_v1() =>
             {
                 *ordinal == formal.ordinal && site == &candidate.site
             }

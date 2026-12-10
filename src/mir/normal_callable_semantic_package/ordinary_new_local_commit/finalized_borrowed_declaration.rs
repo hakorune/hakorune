@@ -27,8 +27,13 @@ impl FinalizedRootSourceHandoffV1 {
                 || values.iter().filter(|row| **row == (ordinal, parameter.binding, value)).count() != 1
                 || function.params.get(ordinal as usize + offset) != Some(&value)
             { return Err(freeze("borrowed-parameter/entry-binding")); }
+            let domain = entry.formal_domain_v1(ordinal, parameter.binding)?;
             let object = match (&parameter.kind, declared_type) {
                 (Kind::OpaqueHandle, None) => Ok(None),
+                (Kind::ExactText(abi), Some(name))
+                    if declaration.borrows_ordinary_input_v1(parameter)
+                        && crate::mir::exact_text_parameter_abi::ExactTextFormalAbiV1::classify(name) == Some(*abi)
+                        && domain.is_some_and(|domain| domain.text_only()) => Ok(None),
                 (Kind::DeclaredObject(class), Some(name)) if
                     if parameter.nullable_object {
                         name.strip_suffix('?') == Some(class.as_ref())
@@ -44,7 +49,7 @@ impl FinalizedRootSourceHandoffV1 {
                 }
                 _ => Err(freeze("borrowed-parameter/declaration-drift")),
             }?;
-            visit(value, object, entry.formal_domain_v1(ordinal, parameter.binding)?, entry.uses_finite_input_v1())?;
+            visit(value, object, domain, entry.uses_finite_input_v1())?;
         }
         Ok(())
     }
