@@ -111,7 +111,9 @@ pub mod exact_numeric_value_facts; // exact numeric per-value facts derived from
 pub mod exact_seed_backend_route; // function-level backend route tags for exact seed bridges
 pub(crate) mod exact_text_parameter_abi; // exact source spelling for semantic Text parameter rows
 pub(crate) mod exact_trivial_parameter_abi; // exact source spelling for first Binding-SSA parameter row
-pub(crate) mod exact_trivial_return_abi; // exact source spelling for first Binding-SSA return row
+#[cfg(test)]
+#[path = "exact_trivial_return_abi_tests.rs"]
+mod exact_trivial_return_abi;
 pub(crate) mod exact_trivial_scalar_abi; // site-neutral exact scalar ABI for trivial callable rows
 pub mod extern_call_route_plan; // MIR-owned extern call route policy plans
 pub mod fastmem_access_plan; // MIR-owned FastMemory layout/table access plans
