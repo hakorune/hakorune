@@ -66,6 +66,7 @@ impl PreparedBorrowedFormalIngressV1 {
         input: ResolvedFunctionLoweringInputV1<'_>,
         batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         plan: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     ) -> bool {
         let Some(root) = plan.nodes().first() else { return false; };
         let site = OwnedExprSiteV1::new(input.owner(), root.site().clone());
@@ -74,7 +75,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if !original.is_return_root_v1(plan) {
             return false;
         }
-        if forwards_original_formal_v1(input.function(), original) {
+        if forwards_original_formal_v1(input.function(), original, contracts) {
             return true;
         }
         batch.with_lowering_input(original.target_batch_slot(), |target| {
@@ -92,7 +93,7 @@ impl PreparedBorrowedFormalIngressV1 {
                 SourcePathV1::from_node(statement.node()).child(SourcePathSegmentV1::Value).expr() == *site
                     && callee.resolved_exit(&statement.clone().into())
                         .is_some_and(|exit| exit.origin() == ResolvedExitOriginV1::ExplicitReturn)
-                    && forwards_original_formal_v1(callee, outgoing)
+                    && forwards_original_formal_v1(callee, outgoing, contracts)
             })
         }).unwrap_or(false)
     }
@@ -227,12 +228,16 @@ impl PreparedBorrowedFormalIngressV1 {
 fn forwards_original_formal_v1(
     function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
     original: &StaticIncomingSourceV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
 ) -> bool {
-    use crate::mir::resolved_semantics::{BindingKindV1, ResolvedLexicalRefV1};
+    use crate::mir::resolved_semantics::ResolvedLexicalRefV1;
 
     if original.call_site().owner() != function.owner() {
         return false;
     }
+    let Ok(contract) = contracts.unique_for_owner(function.owner(), || (), || ()) else {
+        return false;
+    };
     let Some(flow) = function.expression_source().value_flow() else { return false; };
     original.argument_sites().iter().zip(original.parameters()).any(|(site, formal)| {
         if !formal.kind.is_ordinary_borrowed_handle() {
@@ -241,8 +246,9 @@ fn forwards_original_formal_v1(
         let Some(ResolvedLexicalRefV1::Local(binding)) = function.variable_ref(site) else { return false; };
         flow.read(site, binding)
             .and_then(|value| flow.alias_entry_origin(value, |site| function.variable_ref(site)))
-            .and_then(|root| function.binding(root))
-            .is_some_and(|record| matches!(record.kind(), BindingKindV1::Parameter { .. }))
+            .is_some_and(|root| contract.parameters.iter().any(|parameter| {
+                parameter.binding == root && parameter.kind.is_ordinary_borrowed_handle()
+            }))
     })
 }
 

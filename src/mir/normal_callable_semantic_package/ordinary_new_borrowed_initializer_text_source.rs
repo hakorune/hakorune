@@ -519,6 +519,7 @@ impl PreparedBorrowedFormalIngressV1 {
         &self,
         input: ResolvedFunctionLoweringInputV1<'_>,
         batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         is_artifact_root: bool,
     ) -> bool {
         use crate::mir::resolved_value_profile::expression_plan::{
@@ -575,7 +576,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     }
                     let Ok(Some(plan)) = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
                         &ledger, shape, statement.site()) else { return false };
-                    if self.requires_static_forwarding_return_walk_v1(input, batch, &plan) {
+                    if self.requires_static_forwarding_return_walk_v1(input, batch, &plan, contracts) {
                         return true;
                     }
                     if !is_artifact_root {
