@@ -2,21 +2,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::mir::function::TypedObjectFieldStorage;
-use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
+use crate::mir::value_origin::{resolve_value_origin, ValueDefMap};
 use crate::mir::{
-    BasicBlockId, BinaryOp, Callee, MirFunction, MirInstruction, MirModule, MirType, ValueId,
+    BasicBlockId, BinaryOp, MirFunction, MirInstruction, MirModule, MirType, ValueId,
 };
 
 use super::super::collection_storage::collection_element_storage_for_get;
 use super::super::state::{
     CollectionElementStorageMap, FieldBoxOriginMap, FieldKey, FieldStorageInference,
-    ParamBoxOriginMap, ParamKey,
+    ParamKey,
 };
 use super::super::type_facts::{
     is_null_or_void_value, method_receiver_box_from_param_index, storage_for_const,
     storage_for_mir_type, value_type_for,
 };
-use super::{box_name_for_value, same_module_method_target};
+use super::box_name_for_value;
 
 type StorageMemo = BTreeMap<(String, ValueId), Option<TypedObjectFieldStorage>>;
 type ReturnStorageMemo = BTreeMap<String, Option<TypedObjectFieldStorage>>;
@@ -359,179 +359,6 @@ fn storage_for_binop(
         }
         _ => None,
     }
-}
-
-fn storage_for_global_return(
-    module: &MirModule,
-    name: &str,
-    inferred: &BTreeMap<FieldKey, FieldStorageInference>,
-    field_box_origins: &FieldBoxOriginMap,
-    param_storages: &BTreeMap<ParamKey, FieldStorageInference>,
-    collection_element_storages: &CollectionElementStorageMap,
-    visiting_globals: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    storage_memo: &mut StorageMemo,
-    return_storage_memo: &mut ReturnStorageMemo,
-    return_def_map_memo: &mut ReturnDefMapMemo,
-) -> Option<TypedObjectFieldStorage> {
-    if !visiting_globals.insert(name.to_string()) {
-        return None;
-    }
-    if let Some(cached) = return_storage_memo.get(name) {
-        visiting_globals.remove(name);
-        return *cached;
-    }
-    let storage = module.functions.get(name).and_then(|target| {
-        storage_for_function_returns(
-            module,
-            target,
-            inferred,
-            field_box_origins,
-            param_storages,
-            collection_element_storages,
-            visiting_globals,
-            visiting_values,
-            storage_memo,
-            return_storage_memo,
-            return_def_map_memo,
-        )
-    });
-    visiting_globals.remove(name);
-    return_storage_memo.insert(name.to_string(), storage);
-    storage
-}
-
-fn storage_for_method_return(
-    module: &MirModule,
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    callee: &Callee,
-    arity: usize,
-    inferred: &BTreeMap<FieldKey, FieldStorageInference>,
-    field_box_origins: &FieldBoxOriginMap,
-    param_storages: &BTreeMap<ParamKey, FieldStorageInference>,
-    collection_element_storages: &CollectionElementStorageMap,
-    visiting_globals: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    storage_memo: &mut StorageMemo,
-    return_storage_memo: &mut ReturnStorageMemo,
-    return_def_map_memo: &mut ReturnDefMapMemo,
-) -> Option<TypedObjectFieldStorage> {
-    let Callee::Method {
-        box_name,
-        method,
-        receiver,
-        ..
-    } = callee
-    else {
-        return None;
-    };
-    if let Some(storage) = builtin_method_return_storage(box_name, method, arity) {
-        return Some(storage);
-    }
-    let (_, symbol) = same_module_method_target(
-        module,
-        function,
-        def_map,
-        box_name,
-        method,
-        *receiver,
-        arity,
-        field_box_origins,
-        &ParamBoxOriginMap::new(),
-    )?;
-    storage_for_global_return(
-        module,
-        &symbol,
-        inferred,
-        field_box_origins,
-        param_storages,
-        collection_element_storages,
-        visiting_globals,
-        visiting_values,
-        storage_memo,
-        return_storage_memo,
-        return_def_map_memo,
-    )
-}
-
-fn builtin_method_return_storage(
-    box_name: &str,
-    method: &str,
-    arity: usize,
-) -> Option<TypedObjectFieldStorage> {
-    match (box_name, method, arity) {
-        ("StringBox" | "RuntimeDataBox", "length" | "indexOf" | "lastIndexOf", _) => {
-            Some(TypedObjectFieldStorage::I64)
-        }
-        ("StringBox" | "RuntimeDataBox", "contains", 1) => Some(TypedObjectFieldStorage::I64),
-        ("StringBox" | "RuntimeDataBox", "substring", 2) => Some(TypedObjectFieldStorage::Handle),
-        _ => None,
-    }
-}
-
-fn storage_for_function_returns(
-    module: &MirModule,
-    function: &MirFunction,
-    inferred: &BTreeMap<FieldKey, FieldStorageInference>,
-    field_box_origins: &FieldBoxOriginMap,
-    param_storages: &BTreeMap<ParamKey, FieldStorageInference>,
-    collection_element_storages: &CollectionElementStorageMap,
-    visiting_globals: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    storage_memo: &mut StorageMemo,
-    return_storage_memo: &mut ReturnStorageMemo,
-    return_def_map_memo: &mut ReturnDefMapMemo,
-) -> Option<TypedObjectFieldStorage> {
-    let function_name = function.signature.name.clone();
-    if !return_def_map_memo.contains_key(&function_name) {
-        return_def_map_memo.insert(
-            function_name.clone(),
-            Rc::new(build_value_def_map(function)),
-        );
-    }
-    let def_map = return_def_map_memo
-        .get(&function_name)
-        .expect("return def-map inserted above")
-        .clone();
-    let mut observed = None;
-    for block in function.blocks.values() {
-        for inst in block.instructions.iter().chain(block.terminator.iter()) {
-            let MirInstruction::Return { value } = inst else {
-                continue;
-            };
-            let Some(value) = *value else {
-                continue;
-            };
-            let storage = storage_for_value_inner(
-                module,
-                function,
-                &def_map,
-                value,
-                inferred,
-                field_box_origins,
-                param_storages,
-                collection_element_storages,
-                visiting_globals,
-                visiting_values,
-                storage_memo,
-                return_storage_memo,
-                return_def_map_memo,
-            );
-            let Some(storage) = storage else {
-                if is_null_or_void_value(function, &def_map, value) {
-                    continue;
-                }
-                return None;
-            };
-            match observed {
-                Some(existing) if existing != storage => return None,
-                Some(_) => {}
-                None => observed = Some(storage),
-            }
-        }
-    }
-    observed.or_else(|| storage_for_mir_type(&function.signature.return_type))
 }
 
 fn storage_from_param(
