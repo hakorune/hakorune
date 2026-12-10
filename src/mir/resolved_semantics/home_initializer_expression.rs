@@ -308,12 +308,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
 }
 
 fn initializer_plan_v1(
-    mut evaluation: CheckedExpressionEvaluationV1,
+    evaluation: CheckedExpressionEvaluationV1,
     signed_root_sum: Option<Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>>,
 ) -> Option<HomeExpressionPlanV1> {
-    if !evaluation.retain_core_text_entry_reads_v1() {
-        return None;
-    }
     let source = Rc::clone(evaluation.source());
     let binding = source.root().initializer()?.binding();
     let frame = Rc::new(CheckedBindingWriteV1::new(evaluation, binding, signed_root_sum)?);
