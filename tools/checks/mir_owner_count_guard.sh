@@ -35,6 +35,10 @@ approved = parse_baseline(sys.argv[3])
 # N-2 introduced this metric at one. Older approved refs predate its row.
 if "callee_result_kind_owners" not in approved:
     approved["callee_result_kind_owners"] = 1
+# G-1 introduced the RULES.md §8 shape ratchet at these counts.
+for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches", 3),
+                        ("shape_exact_slice_patterns", 250), ("shape_nested_matches", 104)):
+    approved.setdefault(key, introduced)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
