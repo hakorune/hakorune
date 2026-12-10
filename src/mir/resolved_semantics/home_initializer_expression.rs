@@ -85,16 +85,21 @@ impl CheckedInitializerExpressionFrameV1 {
         self.evaluation.root_class() == Leaf::Value(Class::Bool)
     }
     pub(crate) fn is_text_residence(&self) -> bool {
-        self.evaluation.root_class() == Leaf::Value(Class::String)
-            && (self.evaluation.owned_text_root_node_v1().is_some()
-                || self.evaluation.text_snapshot_root_v1().is_some())
+        self.checks_text_destination_v1()
+            || self.evaluation.root_class() == Leaf::Value(Class::String)
+                && (self.evaluation.owned_text_root_node_v1().is_some()
+                    || self.evaluation.text_snapshot_root_v1().is_some())
+    }
+    pub(crate) fn checks_text_destination_v1(&self) -> bool {
+        self.source().root().initializer().is_some_and(declares_text_v1)
+            && self.evaluation.has_checked_text_operand_v1()
     }
     /// A Text-proven Array dynamic get is an owned carrier; the Local owns a Text snapshot of it.
     pub(crate) fn materializes_root(&self) -> bool {
         self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
     }
     pub(crate) fn owns_dynamic_result_v1(&self) -> bool {
-        self.evaluation.owns_dynamic_root_v1()
+        self.evaluation.owns_dynamic_root_v1() && !self.checks_text_destination_v1()
     }
     /// A local alias borrows the original carrier. Its initializer frame keeps
     /// the reaching definition, while the original Stable Home owns cleanup.
@@ -131,8 +136,15 @@ impl CheckedInitializerExpressionFrameV1 {
             .then_some(owner)
     }
     pub(crate) fn owns_root(&self) -> bool {
-        self.evaluation.owned_result_nodes().contains(&0)
+        self.evaluation.owned_result_nodes().contains(&0) || self.checks_text_destination_v1()
     }
+}
+
+pub(in crate::mir::resolved_semantics) fn declares_text_v1(
+    initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+) -> bool {
+    initializer.declared_type_name()
+        .is_some_and(crate::mir::declared_type_storage::is_declared_text_type_name_v1)
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_expression_v1<E>(
@@ -282,6 +294,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root
             && !dynamic_alias_root
+            && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
             && !bool_root)
         || (classes[0] == Leaf::Value(Class::I64)
             && !has_core

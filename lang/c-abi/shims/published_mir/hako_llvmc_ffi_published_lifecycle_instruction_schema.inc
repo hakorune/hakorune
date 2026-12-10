@@ -348,7 +348,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         substring ? 5 : 3) || !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL)) return 0;
     for (size_t role = 0; role < hako_physical_string_operand_count(operation); role++) {
       int text_only = !substring || role == 0;
-      int allow_dynamic = substring && role > 0;
+      int allow_dynamic = !substring || role > 0;
       yyjson_val* operand = hako_physical_string_operand_at(operation, role);
       if (substring && role == 2 && yyjson_is_null(operand)) continue;
       if (!hako_physical_string_operand(function, operand, block, index,

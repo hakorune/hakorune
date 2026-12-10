@@ -389,6 +389,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     let candidate = identity.candidates.get(ordinal as usize)
         .filter(|candidate| candidate.ordinal == ordinal && &candidate.site == arg.site())
         .ok_or_else(reject)?;
+    if formal.kind.is_exact_text_v1() {
+        return lend_argument_source_inner_v1(prepared, pending, Some(contracts), site, ordinal, read);
+    }
     // The original expression evaluation is already retained by this Static observation.
     if let BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame)) = &candidate.value {
         if formal.kind != CallableParameterContractKindV1::OpaqueHandle

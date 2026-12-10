@@ -76,6 +76,21 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
     pub(crate) fn frame(&self) -> &Rc<CheckedInitializerExpressionFrameV1> {
         &self.contract.frame
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn checked_text_operand_v1(
+        &self,
+    ) -> Result<Option<(&Binding, crate::mir::resolved_semantics::BindingRefV1)>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+        if !self.frame().checks_text_destination_v1() {
+            return Ok(None);
+        }
+        let Some(Reference::DynamicEntry(read)) = self.frame().evaluation().references().get(&0)
+        else {
+            return Ok(None);
+        };
+        let pair = self.contract.purpose_acquisition.as_ref()
+            .ok_or_else(|| freeze("initializer-expression/snapshot-pair"))?;
+        Ok(Some((&pair[0], read.requirement().formal().1)))
+    }
     pub(crate) fn value(&self) -> ValueId {
         self.contract.value
     }
@@ -354,6 +369,9 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                     } => match value {
                         crate::mir::instruction::StringInvokeOperand::DynamicCarrier(carrier) => {
                             Operand::DynamicCarrier(*carrier)
+                        }
+                        Operand::Dynamic(value) if self.frame().checks_text_destination_v1() => {
+                            Operand::Dynamic(*value)
                         }
                         _ => return Err(freeze("initializer-expression/source-or-result")),
                     },

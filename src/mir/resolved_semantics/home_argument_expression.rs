@@ -56,6 +56,12 @@ impl CheckedArgumentExpressionFrameV1 {
         let source = &self.source_loan;
         let expected = static_argument_result_class_v1(source);
         self.evaluation.root_class() == Leaf::Value(expected)
+            || self.checks_text_destination_v1()
+    }
+
+    pub(crate) fn checks_text_destination_v1(&self) -> bool {
+        self.source_loan.has_text_destination_v1()
+            && self.evaluation.has_checked_text_operand_v1()
     }
 
     pub(crate) fn is_computed_borrowed_carrier_v1(&self) -> bool {
@@ -168,6 +174,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         }
     } else if !core.requires_i64_v1()
         && !core.preserves_original_kind()
+        && !core.has_text_destination_v1()
         && !core.ordinary_call_is(root.site())
         && !matches!(
             root.source(),
@@ -448,7 +455,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         return Ok(None);
     };
     let expected = static_argument_result_class_v1(&core);
-    let accepted_class = if core.requires_computed_carrier_v1() {
+    let accepted_class = if core.has_text_destination_v1() {
+        evaluation.root_class() == Leaf::Value(Class::String)
+            || evaluation.has_checked_text_operand_v1()
+    } else if core.requires_computed_carrier_v1() {
         computed_carrier_matches_v1(&evaluation, &core)
     } else if core.preserves_original_kind() {
         match evaluation.root_class() {
@@ -537,6 +547,7 @@ fn static_argument_transport_v1(
     match evaluation.root_class() {
         Leaf::Value(Class::I64) => Some(Transport::I64),
         Leaf::Value(Class::String) => Some(Transport::Text),
+        Leaf::Value(Class::Dynamic) if source.has_text_destination_v1() => Some(Transport::Text),
         Leaf::Value(Class::Dynamic)
             if source.requires_computed_carrier_v1()
                 || source.borrowed_carrier_v1().is_some_and(|original| {

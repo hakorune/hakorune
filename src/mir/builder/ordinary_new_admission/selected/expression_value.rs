@@ -21,6 +21,7 @@ pub(super) use cleanup::{
     finish_deferred_argument_continuation, finish_dynamic_initializer_continuation,
     finish_rebind_continuation, finish_residence_with_displaced_continuation,
     finish_carrier_return, finish_scalar_continuation, finish_value_continuation_v1, materialize_carrier_return_v1, materialize_text_root,
+    materialize_text_root_for_destination_v1,
 };
 
 #[path = "expression_value/invoke.rs"]
@@ -71,13 +72,20 @@ pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
     Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum TextMaterialization {
+    None,
+    Snapshot,
+    CheckDynamic,
+}
+
 /// Lower and materialize the RHS before its parent writes the binding.
 pub(super) fn emit_binding_write_rhs_v1(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
     evaluation: &CheckedExpressionEvaluationV1,
-    materializes_root: bool,
+    text_materialization: TextMaterialization,
     prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
@@ -99,7 +107,10 @@ pub(super) fn emit_binding_write_rhs_v1(
             }
         },
     )?;
-    materialize_text_root(builder, &mut expression, materializes_root, evaluation)?;
+    materialize_text_root_for_destination_v1(
+        builder, &mut expression, !matches!(text_materialization, TextMaterialization::None),
+        evaluation, matches!(text_materialization, TextMaterialization::CheckDynamic),
+    )?;
     Ok(expression)
 }
 

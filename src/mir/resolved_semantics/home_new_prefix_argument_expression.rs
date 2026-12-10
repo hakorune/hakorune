@@ -268,14 +268,15 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
         if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
             continue;
         }
-        if loan.requires_computed_carrier_v1() {
+        if loan.requires_computed_carrier_v1() || loan.has_text_destination_v1() {
             if let Some(frame) = locals.dynamic_invocation_result_reference_v1(node.site()) {
                 local_dynamic_reads.push((index, frame));
                 continue;
             }
         }
         if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())
-            .filter(|_| loan.preserves_original_kind() && loan.dynamic_operand_contains(node.site()))
+            .filter(|_| (loan.preserves_original_kind() || loan.has_text_destination_v1())
+                && loan.dynamic_operand_contains(node.site()))
         {
             if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = port(
                 call_site,

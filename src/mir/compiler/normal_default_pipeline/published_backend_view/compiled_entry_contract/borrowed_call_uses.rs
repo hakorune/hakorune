@@ -40,6 +40,7 @@ struct FunctionUses {
     finite_scalar_bindings: BTreeMap<Coordinate, MirInstruction>,
     domains: BTreeMap<ValueId, BorrowedFormalDomainV1>,
     read_operands: BTreeMap<(BasicBlockId, usize, usize), crate::mir::instruction::StringInvokeOperand>,
+    text_check_formals: BTreeMap<Coordinate, BindingRefV1>,
     owned_field_writes: BTreeMap<Coordinate, field_write::OwnedFieldWriteUse>,
     field_writes: BTreeMap<Coordinate, field_write::FieldWriteUse>,
     array_sets: BTreeMap<Coordinate, array_set::ArraySetUse>,

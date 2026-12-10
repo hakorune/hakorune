@@ -530,6 +530,14 @@ fn prepare_original_static_source_actuals_v1(
         let tagged_checked_input = formal.kind == CallableParameterContractKindV1::OpaqueHandle
             && source.required_i64_arguments().contains(&actual.ordinal)
             && prepared.has_tagged_static_input_v1(source.callee_owner(), source.parameters());
+        // Literal types and newly constructed objects have static source types.
+        // A Dynamic read is resolved and checked by the original argument frame.
+        if formal.kind.is_exact_text_v1() && matches!(&actual.value,
+            BorrowedCallActualValueV1::Integer(_) | BorrowedCallActualValueV1::Bool(_)
+                | BorrowedCallActualValueV1::Null | BorrowedCallActualValueV1::FreshConstruction(_))
+        {
+            return Err(freeze("borrowed-static/text-formal-domain"));
+        }
         let transport = match &actual.value {
             BorrowedCallActualValueV1::String(_)
             | BorrowedCallActualValueV1::SelfRooted { .. }
@@ -579,13 +587,15 @@ fn prepare_original_static_source_actuals_v1(
             }
             BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame))
                 if frame.binding().owner() == call.owner()
-                    && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
+                    && (formal.kind == CallableParameterContractKindV1::OpaqueHandle
+                        || formal.kind.is_exact_text_v1()) =>
             {
                 Transport::BorrowedCarrier
             }
             BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame))
                 if frame.matches_argument_site_v1(call, actual.ordinal, &actual.site)
-                    && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
+                    && (formal.kind == CallableParameterContractKindV1::OpaqueHandle
+                        || formal.kind.is_exact_text_v1()) =>
             {
                 Transport::BorrowedCarrier
             }

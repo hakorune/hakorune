@@ -245,7 +245,8 @@ static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
       yyjson_val* param = lv4_original_borrowed_formal_parameter(fn, lv4_u(operand, "value"));
       if (param && hako_physical_input_domain(param)) continue;
     }
-    int original_tagged_read = tagged && (tagged_add || lv4_is(op, "kind", "string_compare"));
+    int original_tagged_read = tagged &&
+        (tagged_add || lv4_is(op, "kind", "string_compare") || lv4_is(op, "kind", "string_materialize"));
     int integer_index = lv4_is(op, "kind", "string_substring") && role > 0;
     if (integer_index && role == 2 && yyjson_is_null(operand)) continue;
     if (integer_index || original_tagged_read) {

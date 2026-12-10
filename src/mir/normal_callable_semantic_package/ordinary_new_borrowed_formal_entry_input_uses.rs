@@ -50,13 +50,17 @@ impl OrdinaryNewClaimLedgerV1 {
         let flow = self.completion_for_owner(contract.owner).and_then(|completion| completion.cleanup().root_flow());
         for initializer in uses.initializers() {
             let Some(site) = initializer.initializer_site() else { continue };
-            // A source-qualified numeric initializer projects a value, rather
+            // A checked initializer projects a value, rather
             // than installing another borrowed handle alias. Its own frame
             // below accounts for the original entry read exactly once.
             if flow.is_some_and(|flow| flow.expression_plans().iter()
                 .filter_map(|plan| plan.initializer_frame()).any(|frame|
-                    frame.binding() == initializer.binding() && frame.is_i64()
-                        && frame.entry_reads().iter().any(|read| read.requirement().node() == 0 && read.signed_only()))) {
+                    frame.binding() == initializer.binding()
+                        && (frame.is_i64() && frame.entry_reads().iter().any(|read|
+                            read.requirement().node() == 0 && read.signed_only())
+                            || frame.checks_text_destination_v1()
+                                && matches!(frame.evaluation().references().get(&0),
+                                    Some(Reference::DynamicEntry(read)) if read.requirement().read() == site)))) {
                 continue;
             }
             let Some(binding) = uses.reads().find_map(|(at, reference)| match reference {

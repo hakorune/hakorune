@@ -116,7 +116,10 @@ impl EmittedArgumentExpressionProjectionV1 {
                             == Some(input)
                     },
                 );
-                if !(input.is_text() || snapshot)
+                let checked_dynamic = self.frame.checks_text_destination_v1()
+                    && matches!(input, crate::mir::instruction::StringInvokeOperand::Dynamic(_)
+                        | crate::mir::instruction::StringInvokeOperand::DynamicCarrier(_));
+                if !(input.is_text() || snapshot || checked_dynamic)
                     || !matches!(&invoke.1, MirInstruction::Invoke {
                     operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::Materialize { value }),
                     normal_landing, .. } if value == input && *normal_landing == normal.0)

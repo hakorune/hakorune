@@ -47,7 +47,7 @@ pub(crate) use argument_expression::{CheckedArgumentExpressionFrameV1, CheckedSt
 #[path = "home_initializer_expression.rs"]
 mod initializer_expression;
 pub(super) use initializer_expression::qualify_alias_null_initializer_v1;
-pub(super) use initializer_expression::qualify_initializer_expression_v1;
+pub(super) use initializer_expression::{declares_text_v1, qualify_initializer_expression_v1};
 pub(crate) use initializer_expression::{
     CheckedInitializerExpressionFrameV1,
 };

@@ -473,7 +473,19 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
     out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
-    let descriptor = match unsafe { operand(value) } { Ok(v) => v, Err(s) => return s as u32 };
+    let descriptor = match unsafe { operand_with_max_tag(value, super::checked_program_dispatch::TYPED_STORE_BORROW) } {
+        Ok(value) => value,
+        Err(status) => return status as u32,
+    };
+    if descriptor.kind == TAGGED_DYNAMIC {
+        // The caller unwraps a Text borrow to its original descriptor.
+        // Validate the remaining Dynamic tags before reporting a type fault.
+        return match unsafe { comparable(value) } {
+            Ok(Comparable::Null | Comparable::Other) => fault(frame, site, TYPE_ERROR),
+            Ok(Comparable::Text(_)) => Status::InvalidContract as u32,
+            Err(status) => status,
+        };
+    }
     let value = if descriptor.kind == DYNAMIC_CARRIER {
         let carrier = match dynamic_carrier(descriptor) { Ok(value) => value, Err(status) => return status };
         match carrier.text_snapshot_v1() {
@@ -649,5 +661,39 @@ pub unsafe extern "C" fn end(storage: *mut c_void, _site: u64, handle: u64, toke
     match lease::end_authorized_text_pair(handle, token) {
         Ok(()) => Status::Normal as u32,
         Err(_) => Status::InvalidContract as u32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checked_text_destination_faults_before_publishing_a_non_text_borrow() {
+        let prior = OwnedText { handle: 12, token: 34 };
+        for (tag, payload) in [
+            (NYRT_DYNAMIC_TAG_NULL_V1, 0),
+            (NYRT_DYNAMIC_TAG_I64_V1, -9),
+            (NYRT_DYNAMIC_TAG_BOOL_V1, 0),
+        ] {
+            let mut frame = FaultFrame::new();
+            let mut output = prior;
+            let operand = Operand {
+                kind: TAGGED_DYNAMIC,
+                reserved: tag,
+                bytes: std::ptr::null(),
+                len: 0,
+                handle: 0,
+                token: 0,
+                integer: payload,
+            };
+            let status = unsafe {
+                materialize((&mut frame as *mut FaultFrame).cast(), 27, &operand, &mut output)
+            };
+            assert_eq!(status, Status::Fault as u32);
+            let diagnostic = frame.diagnostics().unwrap().0.unwrap();
+            assert_eq!((diagnostic.reason, diagnostic.site), (TYPE_ERROR, 27));
+            assert_eq!(output, prior);
+        }
     }
 }
