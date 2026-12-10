@@ -26,26 +26,14 @@ impl FunctionControlV1 {
             return Err("[freeze:contract][canonical-control/foreign-owner]".to_owned());
         }
         self.owner = Some(owner);
+        if let Some(bindings) = &mut self.bindings { bindings.bind_owner(owner).map_err(|error| error.to_string())?; }
         self.cfg.bind_source_owner(owner)?;
         Ok(())
     }
-    fn source_parts(
-        &mut self,
-    ) -> Result<
-        (
-            &mut BindingSsaBuilderV1<PhiToken, FunctionSsaKeyV1>,
-            &mut PhiTxn,
-        ),
-        String,
-    > {
-        let owner = self.owner.ok_or_else(inactive)?;
-        let transaction = self
-            .transaction
-            .get_or_insert_with(|| PhiTxn::begin("canonical_binding_ssa"));
-        let bindings = self
-            .bindings
-            .get_or_insert_with(|| BindingSsaBuilderV1::with_keys(Some(owner)));
-        Ok((bindings, transaction))
+    fn ssa_parts(&mut self) -> (&mut BindingSsaBuilderV1<PhiToken, FunctionSsaKeyV1>, &mut PhiTxn) {
+        let transaction = self.transaction.get_or_insert_with(|| PhiTxn::begin("canonical_binding_ssa"));
+        let bindings = self.bindings.get_or_insert_with(|| BindingSsaBuilderV1::with_keys(self.owner));
+        (bindings, transaction)
     }
     pub(in crate::mir::builder) fn is_empty_for_commit(&self) -> bool {
         self.owner.is_none()
@@ -99,13 +87,9 @@ impl FunctionControlV1 {
                 .create_block(function, block)
                 .map_err(|error| error.to_string())?;
         }
-        let token = self
-            .transaction
-            .get_or_insert_with(|| PhiTxn::begin("source-loop-header-after"))
-            .define_provisional_phi(builder, block, value, tag)?;
-        self.bindings
-            .get_or_insert_with(|| BindingSsaBuilderV1::with_keys(self.owner))
-            .adopt_provisional_phi(key, block, value, token)
+        let (bindings, transaction) = self.ssa_parts();
+        let token = transaction.define_provisional_phi(builder, block, value, tag)?;
+        bindings.adopt_provisional_phi(key, block, value, token)
             .map_err(|error| error.to_string())
     }
     pub(in crate::mir::builder) fn define(
@@ -114,11 +98,46 @@ impl FunctionControlV1 {
         block: BasicBlockId,
         value: ValueId,
     ) -> Result<(), String> {
-        self.source_parts()?
+        self.ssa_parts()
             .0
             .define(FunctionSsaKeyV1::Source(binding), block, value)
             .map_err(|error| error.to_string())
     }
+    /// Resolve already completed normal exits with the same function SSA as loops.
+    pub(in crate::mir::builder) fn read_branch_bindings(
+        &mut self,
+        builder: &mut MirBuilder,
+        block: BasicBlockId,
+        branch: BasicBlockId,
+        rows: &[crate::mir::builder::ssa::binding::branch::BranchBindingV1],
+    ) -> Result<Vec<ValueId>, String> {
+        let function = builder.function_state.current_function.as_ref().ok_or_else(inactive)?;
+        let witness = self.cfg.predecessor_witnesses(function).map_err(|error| error.to_string())?
+            .into_iter().find(|witness| witness.block() == block).ok_or_else(inactive)?;
+        let mut observed: Vec<_> = rows[0].incoming.iter().map(|(pred, _)| *pred).collect();
+        observed.sort_unstable();
+        if observed != witness.predecessors() {
+            return Err("[freeze:contract][canonical-control/branch-predecessor-witness]".into());
+        }
+        let (bindings, transaction) = self.ssa_parts();
+        let mut ir = MirBindingSsaAdapterV1::new_with_deferred_reachable(builder, transaction, branch);
+        let result = (|| {
+            for row in rows {
+                if let Some(value) = row.reusable {
+                    bindings.define(row.key, block, value)?;
+                } else {
+                    for &(pred, value) in &row.incoming {
+                        bindings.define_edge(row.key, pred, block, value)?;
+                    }
+                }
+            }
+            bindings.seal(&mut ir, block, &witness)?;
+            rows.iter().map(|row| bindings.read(&mut ir, row.key, block))
+                .collect::<Result<Vec<_>, _>>()
+        })();
+        result.map_err(|error| self.abort(builder, error.to_string()))
+    }
+
     pub(in crate::mir::builder) fn complete_blocks(
         &mut self,
         builder: &mut MirBuilder,

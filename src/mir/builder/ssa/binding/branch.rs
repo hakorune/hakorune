@@ -1,0 +1,198 @@
+//! Project a sealed normal join back into the legacy name-indexed view.
+
+use super::FunctionSsaKeyV1;
+use crate::mir::builder::MirBuilder;
+use crate::mir::function::cfg::{compute_def_blocks, compute_dominators};
+use crate::mir::resolved_semantics::BindingRefV1;
+use crate::mir::{BasicBlockId, ValueId};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
+
+pub(in crate::mir::builder) struct BranchBindingV1 {
+    pub key: FunctionSsaKeyV1,
+    pub incoming: Vec<(BasicBlockId, ValueId)>,
+    pub reusable: Option<ValueId>,
+}
+
+impl MirBuilder {
+    pub(in crate::mir::builder) fn merge_branch_bindings(
+        &mut self,
+        branch: BasicBlockId,
+        before: &BTreeMap<String, ValueId>,
+        arms: &[(Option<BasicBlockId>, &BTreeMap<String, ValueId>)],
+        source_slots: &[(BindingRefV1, String)],
+    ) -> Result<BTreeMap<BindingRefV1, ValueId>, String> {
+        let block = self
+            .function_state
+            .current_block
+            .ok_or("branch binding join block missing")?;
+        let function = self
+            .function_state
+            .current_function
+            .as_mut()
+            .ok_or("branch binding function missing")?;
+        function.update_cfg();
+        let defs = compute_def_blocks(function);
+        let dominance = compute_dominators(function);
+        let predecessors = arms
+            .iter()
+            .filter_map(|(edge, _)| *edge)
+            .collect::<Vec<_>>();
+        if predecessors.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let reusable =
+            reusable_join_values(function, Some(block), &predecessors, &defs, &dominance);
+        let names: BTreeSet<_> = arms
+            .iter()
+            .flat_map(|(_, map)| map.keys())
+            .chain(before.keys())
+            .collect();
+        let mut selected = Vec::new();
+        let mut rows = Vec::new();
+        for name in names {
+            let outer = before.get(name).copied();
+            let mut unchanged = true;
+            let mut incoming = Vec::new();
+            for (edge, values) in arms {
+                let candidate = values.get(name).copied().or(outer);
+                let Some(value) = candidate else { break };
+                let Some(pred) = edge else { continue };
+                let Some(available) =
+                    [Some(value), outer]
+                        .into_iter()
+                        .flatten()
+                        .find(|candidate| {
+                            defs.get(candidate)
+                                .is_some_and(|definition| dominance.dominates(*definition, *pred))
+                        })
+                else {
+                    break;
+                };
+                unchanged &= value == available;
+                incoming.push((*pred, available));
+            }
+            if incoming.len() != predecessors.len()
+                || arms
+                    .iter()
+                    .any(|(_, map)| outer.is_none() && !map.contains_key(name))
+            {
+                continue;
+            }
+            let first = incoming[0].1;
+            let common = (unchanged
+                && reusable.contains(&first)
+                && incoming.iter().all(|(_, value)| *value == first))
+            .then_some(first);
+            let key = source_slots.iter().find(|(_, slot)| slot == name).map_or(
+                FunctionSsaKeyV1::PhysicalJoinSlot {
+                    block,
+                    ordinal: rows.len(),
+                },
+                |(binding, _)| FunctionSsaKeyV1::Source(*binding),
+            );
+            rows.push(BranchBindingV1 {
+                key,
+                incoming,
+                reusable: common,
+            });
+            selected.push(name.clone());
+        }
+        if rows.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let control = Rc::clone(&self.function_state.canonical_control);
+        let values = control
+            .borrow_mut()
+            .read_branch_bindings(self, block, branch, &rows)?;
+        let mut source_values = BTreeMap::new();
+        for ((row, value), name) in rows.into_iter().zip(values).zip(selected) {
+            if row.reusable.is_none() && row.incoming.len() > 1 {
+                self.propagate_record_local_value_from_phi(&row.incoming, value);
+            }
+            if let FunctionSsaKeyV1::Source(binding) = row.key {
+                source_values.insert(binding, value);
+            }
+            self.function_state
+                .variable_ctx
+                .variable_map
+                .insert(name, value);
+        }
+        Ok(source_values)
+    }
+}
+
+/// Entry parameters or dominating values may cross a complete join without a new Phi.
+/// This is physical correspondence only; it issues no type or source authority.
+fn reusable_join_values(
+    function: &crate::mir::MirFunction,
+    merge: Option<BasicBlockId>,
+    exits: &[BasicBlockId],
+    defs: &HashMap<ValueId, BasicBlockId>,
+    dominance: &crate::mir::function::cfg::DominatorTree,
+) -> BTreeSet<ValueId> {
+    let Some(merge) = merge else {
+        return BTreeSet::new();
+    };
+    let expected: BTreeSet<_> = exits.iter().copied().collect();
+    let actual: Vec<_> = function
+        .blocks
+        .iter()
+        .flat_map(|(pred, body)| {
+            body.out_edges()
+                .into_iter()
+                .filter_map(move |edge| (edge.target == merge).then_some(*pred))
+        })
+        .collect();
+    if exits.len() < 2
+        || expected.len() != exits.len()
+        || actual.len() != exits.len()
+        || actual.into_iter().collect::<BTreeSet<_>>() != expected
+    {
+        return BTreeSet::new();
+    }
+    let mut counts: HashMap<ValueId, usize> = HashMap::new();
+    for param in &function.params {
+        *counts.entry(*param).or_default() += 1;
+    }
+    for body in function.blocks.values() {
+        for row in body.all_instructions() {
+            if let Some(dst) = row.dst_value() {
+                *counts.entry(dst).or_default() += 1;
+            }
+        }
+    }
+    // A unique parameter is available on every execution of this function,
+    // including a nested If whose enclosing entry edge is still being built.
+    let reachable =
+        dominance.is_reachable(merge) && expected.iter().all(|pred| dominance.is_reachable(*pred));
+    defs.iter()
+        .filter_map(|(value, block)| {
+            (counts.get(value) == Some(&1)
+                && *block != merge
+                && (function.params.contains(value)
+                    || (reachable
+                        && dominance.is_reachable(*block)
+                        && dominance.dominates(*block, merge))))
+            .then_some(*value)
+        })
+        .collect()
+}
+
+/// Recheck the same physical eligibility used by the sole merge writer.
+/// Source joins still need their original incoming/branch observations.
+pub(in crate::mir) fn reusable_branch_value_v1(
+    function: &crate::mir::MirFunction,
+    merge: BasicBlockId,
+    exits: &[BasicBlockId],
+    value: ValueId,
+) -> bool {
+    reusable_join_values(
+        function,
+        Some(merge),
+        exits,
+        &crate::mir::function::cfg::compute_def_blocks(function),
+        &crate::mir::function::cfg::compute_dominators(function),
+    )
+    .contains(&value)
+}

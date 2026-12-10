@@ -16,6 +16,7 @@ impl SsaKeyV1 for BindingRefV1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::mir::builder) enum FunctionSsaKeyV1 {
     Source(BindingRefV1),
+    PhysicalJoinSlot { block: BasicBlockId, ordinal: usize },
     PlannedPhi {
         block: BasicBlockId,
         destination: ValueId,
@@ -25,7 +26,7 @@ impl SsaKeyV1 for FunctionSsaKeyV1 {
     fn source_binding(self) -> Option<BindingRefV1> {
         match self {
             Self::Source(binding) => Some(binding),
-            Self::PlannedPhi { .. } => None,
+            Self::PhysicalJoinSlot { .. } | Self::PlannedPhi { .. } => None,
         }
     }
 }

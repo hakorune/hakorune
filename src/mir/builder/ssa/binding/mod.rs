@@ -6,6 +6,7 @@
 mod adapter;
 mod error;
 mod key;
+pub(in crate::mir) mod branch;
 pub(in crate::mir::builder) use key::{FunctionSsaKeyV1, SsaKeyV1};
 mod mir_adapter;
 
@@ -52,6 +53,21 @@ impl<Token: Copy + Eq + std::fmt::Debug, Key: SsaKeyV1> BindingSsaBuilderV1<Toke
         }
     }
 
+    pub(in crate::mir::builder) fn bind_owner(
+        &mut self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<(), BindingSsaErrorV1> {
+        self.require_usable()?;
+        if self.owner.is_some_and(|existing| existing != owner) {
+            return Err(BindingSsaErrorV1::PhiOperation {
+                operation: "bind owner",
+                detail: "function owner changed".into(),
+            });
+        }
+        self.owner = Some(owner);
+        Ok(())
+    }
+
     pub(in crate::mir::builder) fn define(
         &mut self,
         binding: Key,
@@ -66,7 +82,6 @@ impl<Token: Copy + Eq + std::fmt::Debug, Key: SsaKeyV1> BindingSsaBuilderV1<Toke
     }
 
 
-    #[cfg(test)]
     pub(in crate::mir::builder) fn define_edge(
         &mut self,
         binding: Key,
