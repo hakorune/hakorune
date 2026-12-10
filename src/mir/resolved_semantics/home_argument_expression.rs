@@ -74,10 +74,6 @@ impl CheckedArgumentExpressionFrameV1 {
         self.static_transport == Some(CheckedStaticArgumentTransportV1::Carrier)
     }
 
-    pub(crate) fn has_borrowable_static_result_v1(&self) -> bool {
-        self.static_transport.is_some()
-    }
-
     pub(crate) fn has_scalar_completion(&self) -> bool {
         self.is_i64() || self.source_loan.preserves_original_kind()
             && !self.source_loan.requires_computed_carrier_v1()

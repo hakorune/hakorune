@@ -24,7 +24,7 @@ impl BorrowedExpressionActualSourceV1 {
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
         >,
     ) -> Result<Self, String> {
-        if !frame.has_borrowable_static_result_v1() {
+        if frame.static_transport_v1().is_none() {
             return Err(freeze("borrowed-expression/source-result"));
         }
         Ok(Self { frame })
