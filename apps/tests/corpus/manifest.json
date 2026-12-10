@@ -13288,6 +13288,19 @@
       }
     },
     {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/borrowed-static-forward-return.hako",
+      "sha256": "338fe251b1cf153a21ef156bf8583dcde0f86fd3a20efa861363a22399fce4cc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "program_stdout": ""
+      }
+    },
+    {
       "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/borrowed-text-add-bool.hako",
       "sha256": "e8c363687e2c8cd2cd26fded26855826718aa4cfa5df0fbc771d5c776c934c3b",
       "groups": [

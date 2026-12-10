@@ -518,6 +518,7 @@ impl PreparedBorrowedFormalIngressV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn requires_expression_walk_v1(
         &self,
         input: ResolvedFunctionLoweringInputV1<'_>,
+        batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         is_artifact_root: bool,
     ) -> bool {
         use crate::mir::resolved_value_profile::expression_plan::{
@@ -567,13 +568,19 @@ impl PreparedBorrowedFormalIngressV1 {
                 }
                 self.requires_text_expression_plan_v1(input, &plan)
             })
-            || (is_artifact_root && input.body_shape().is_some_and(|shape| {
+            || input.body_shape().is_some_and(|shape| {
                 shape.statements().iter().any(|statement| {
                     if !matches!(statement, crate::mir::resolved_semantics::BodyStatementShapeV1::Return { value: Some(_), .. }) {
                         return false;
                     }
                     let Ok(Some(plan)) = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
                         &ledger, shape, statement.site()) else { return false };
+                    if self.requires_static_forwarding_return_walk_v1(input, batch, &plan) {
+                        return true;
+                    }
+                    if !is_artifact_root {
+                        return false;
+                    }
                     if self.requires_text_expression_plan_v1(input, &plan) {
                         return true;
                     }
@@ -597,7 +604,7 @@ impl PreparedBorrowedFormalIngressV1 {
                         }
                     }) == Some(Class::I64)
                 })
-            }))
+            })
     }
 
     /// Original ReturnValue demand selects the same Home walk as Text locals.

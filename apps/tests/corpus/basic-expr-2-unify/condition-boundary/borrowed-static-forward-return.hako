@@ -1,0 +1,14 @@
+static box Producer {
+  scan(src, i) {
+    if src == null { return 0 }
+    local s = "" + src
+    if i > 0 { return s.length() }
+    return 0
+  }
+}
+static box Forward {
+  scan(src, i) { return Producer.scan(src, i) }
+}
+static box Main {
+  main() { return Forward.scan("XY", 10) }
+}
