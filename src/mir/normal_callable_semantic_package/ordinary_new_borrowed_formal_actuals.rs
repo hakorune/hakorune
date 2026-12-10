@@ -146,7 +146,9 @@ pub(super) fn revalidate_passive_object_incoming_v1(
     {
         return Err(freeze("borrowed-entry/object-view-drift"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-object/source-phase-drift")?;
+    identity.validate_original_object_arguments_v1(
+        ingress, contracts, "borrowed-object/source-phase-drift",
+    )?;
     if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-object/source-snapshot-drift"));
     }

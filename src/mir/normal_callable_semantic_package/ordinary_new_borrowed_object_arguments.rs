@@ -130,7 +130,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
             {
                 return Err(freeze("borrowed-object/source-actual-identity"));
             }
-            identity.validate_original_arguments_v1(ingress, contracts, "borrowed-object/source-phase-drift")?;
+            identity.validate_original_object_arguments_v1(
+                ingress, contracts, "borrowed-object/source-phase-drift",
+            )?;
             if !identity.original.matches_passive_row(rows) {
                 return Err(freeze("borrowed-object/source-snapshot-drift"));
             }

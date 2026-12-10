@@ -6,7 +6,7 @@ use super::instance_source::{
 use super::*;
 
 impl InstanceSourceActualIdentityV1 {
-    pub(super) fn validate_original_arguments_v1(
+    pub(super) fn validate_original_instance_arguments_v1(
         &self,
         ingress: &PreparedBorrowedFormalIngressV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -55,7 +55,9 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     if !identity.matches_incoming_v1(call)? {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-unavailable",
+    )?;
     if !identity.field_loans.is_empty() && array_ledger.is_none() {
         return Err(freeze("borrowed-instance/field-execution-unconnected"));
     }
@@ -480,7 +482,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_insta
     {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-unavailable",
+    )?;
     if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/reconstructed-snapshot"));
     }
@@ -732,7 +736,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_instance
     {
         return Err(freeze("borrowed-instance/source-snapshot-drift"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-phase-drift")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-phase-drift",
+    )?;
     if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/source-snapshot-drift"));
     }
