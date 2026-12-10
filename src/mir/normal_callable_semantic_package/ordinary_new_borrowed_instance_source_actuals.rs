@@ -44,26 +44,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let Some(target) = original.source.instance() else {
         return Ok(false);
     };
-    let mut matching = contracts.for_owner(original.callee);
-    let contract = matching
-        .next()
-        .ok_or_else(|| freeze("borrowed-instance/source-contract"))?;
-    if matching.next().is_some() || target.call_site() != site
-        || target.callee_owner() != original.callee || target.target_batch_slot() != contract.batch_slot
-        || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
-        || target.argument_sites().len() != contract.parameters.len()
-        || target.target().arity() as usize != contract.parameters.len()
-    { return Err(freeze("borrowed-instance/source-identity")); }
+    let contract = original.original_contract_v1(contracts,
+        "borrowed-instance/source-contract", "borrowed-instance/source-identity",
+        "borrowed-instance/actual-identity",
+    )?;
     let mut requested = false;
-    for (ordinal, (argument, formal)) in target
-        .argument_sites()
-        .iter()
-        .zip(&contract.parameters)
-        .enumerate()
-    {
-        if formal.ordinal as usize != ordinal || formal.binding.owner() != original.callee {
-            return Err(freeze("borrowed-instance/actual-identity"));
-        }
+    for (argument, formal) in target.argument_sites().iter().zip(&contract.parameters) {
         let read = OwnedExprSiteV1::new(site.owner(), argument.clone());
         if let Some(core) = ingress.ordinary_core_source_v1(&read) {
             requested |= static_source::core_argument_source_v1(
@@ -291,44 +277,19 @@ pub(super) fn prepare_instance_source_actuals_v1(
         }
         return Ok(None);
     }
-    let mut matching = contracts.for_owner(original.callee);
-    let contract = matching
-        .next()
-        .ok_or_else(|| freeze("borrowed-instance/source-contract"))?;
-    if matching.next().is_some()
-        || target.call_site() != site
-        || target.callee_owner() != original.callee
-        || target.target_batch_slot() != contract.batch_slot
-        || contract.mode != original.source.as_loan()?.declaration_mode()
-        || target.argument_sites().len() != target.target().arity() as usize
-        || contract.parameters.len() != actuals.len()
-        || actuals.len() != target.argument_sites().len()
-    {
+    let contract = original.original_contract_v1(contracts,
+        "borrowed-instance/source-contract", "borrowed-instance/source-identity",
+        "borrowed-instance/actual-identity",
+    )?;
+    if target.call_site() != site || contract.parameters.len() != actuals.len() {
         return Err(freeze("borrowed-instance/source-identity"));
     }
-    let opaque: Vec<_> = contract
-        .parameters
-        .iter()
-        .filter(|formal| formal.kind.is_ordinary_borrowed_handle())
-        .collect();
-    if opaque.len() != original.arguments.len()
-        || opaque
-            .iter()
-            .zip(&original.arguments)
-            .any(|(formal, (ordinal, argument, binding))| {
-                formal.ordinal != *ordinal
-                    || formal.binding != *binding
-                    || binding.owner() != original.callee
-                    || target.argument_sites().get(*ordinal as usize) != Some(argument)
-            })
-    {
+    if !original.corroborates_borrowed_formals_v1(contract) {
         return Err(freeze("borrowed-instance/opaque-identity"));
     }
     let mut ordered = Vec::new();
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
-        if formal.ordinal as usize != index
-            || actual.ordinal != formal.ordinal
-            || formal.binding.owner() != original.callee
+        if actual.ordinal != formal.ordinal
             || target.argument_sites().get(index) != Some(&actual.site)
         {
             return Err(freeze("borrowed-instance/actual-identity"));
@@ -559,7 +520,7 @@ pub(super) fn prepare_instance_source_actuals_v1(
         ordered.push(argument);
     }
     let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, contracts, &candidates, &ordered);
+    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, original.contract.clone(), &candidates, &ordered);
     Ok(Some(PreparedBorrowedCallActualsV1 {
         phase: BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
             source: target.clone(),

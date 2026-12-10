@@ -9,7 +9,6 @@ use std::rc::Rc;
 
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
-#[cfg(test)]
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;
@@ -347,6 +346,52 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedIncomingCall
     pub(super) call: OwnedExprSiteV1,
     pub(super) callee: FunctionOwnerIdV1,
     pub(super) arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
+    pub(super) contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
+}
+
+impl BorrowedIncomingCallDraftV1 {
+    pub(super) fn original_contract_v1(
+        &self,
+        catalog: &OwnedCallableParameterContractsV1,
+        missing: &str,
+        mismatch: &str,
+        formal_drift: &str,
+    ) -> Result<&OwnedCallableParameterContractDeclarationV1, String> {
+        let declaration = self.contract.require_from_v1(
+            catalog, || super::freeze(missing), || super::freeze(mismatch), || super::freeze(formal_drift),
+        )?;
+        if self.callee != declaration.owner
+            || self.source.callee_owner() != self.callee
+            || self.source.target_batch_slot() != declaration.batch_slot
+            || self.source.call_site() != &self.call
+        {
+            return Err(super::freeze(mismatch));
+        }
+        Ok(declaration)
+    }
+
+    pub(super) fn accepts_fresh_take_source_v1(
+        &self,
+        ordinal: u32,
+        construction: &crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
+        contracts: &OwnedCallableParameterContractsV1,
+    ) -> bool {
+        self.source.argument_sites().get(ordinal as usize) == Some(construction.site())
+            && self.contract.require_from_v1(contracts, || (), || (), || ()).is_ok_and(|contract|
+                contract.parameters.get(ordinal as usize)
+                    .is_some_and(|parameter| parameter.takes_fresh_construction_v1(construction)))
+    }
+
+    pub(super) fn corroborates_borrowed_formals_v1(
+        &self,
+        contract: &OwnedCallableParameterContractDeclarationV1,
+    ) -> bool {
+        contract.parameters.iter()
+            .zip(self.source.argument_sites())
+            .filter(|(formal, _)| contract.borrows_ordinary_input_v1(formal))
+            .map(|(formal, site)| (formal.ordinal, site, formal.binding))
+            .eq(self.arguments.iter().map(|(ordinal, site, binding)| (*ordinal, site, *binding)))
+    }
 }
 
 #[path = "ordinary_new_borrowed_call_source.rs"]

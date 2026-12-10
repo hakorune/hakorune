@@ -10,16 +10,8 @@ fn collect_opaque_forward_identities_v1(
 ) -> Option<Vec<ForwardIdentityV1>> {
     let reference = need.reference();
     let draft = drafts.get(&reference.call_site.owner())?;
-    let mut contracts = contracts.for_owner(reference.callee_owner);
-    let contract = contracts.next()?;
+    let contract = reference.original_parameter_contract_v1(contracts).ok()??;
     let callee = drafts.get(&contract.owner)?;
-    if contracts.next().is_some()
-        || contract.batch_slot != reference.target_batch_slot
-        || contract.parameters.len() != reference.argument_sites.len()
-        || reference.argument_sites.len() != reference.target.arity() as usize
-    {
-        return None;
-    }
     let mut forwards = Vec::new();
     for formal in contract
         .parameters

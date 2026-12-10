@@ -193,17 +193,15 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             continue;
         }
         let qualifications = requirement.object_return_sources();
-        let mut matching = contracts.for_owner(target.callee_owner);
-        let contract = matching
-            .next()
+        let contract = target.original_parameter_contract_v1(contracts)
+            .map_err(|()| BorrowedIncomingDraftErrorV1::SourceIdentity)?
             .ok_or(BorrowedIncomingDraftErrorV1::SourceIdentity)?;
         let Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) =
             selected.key_for_batch_slot(contract.batch_slot)
         else {
             return Err(BorrowedIncomingDraftErrorV1::SourceIdentity);
         };
-        if matching.next().is_some()
-            || local_input.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
+        if local_input.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
                 || loan.callee_owner() != contract.owner || loan.receiver() != Some(&target.receiver_site)
                 || loan.destination().owner() != site.owner() || !loan.matches_arguments_v1(&target.argument_sites))
             || mixed.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
@@ -228,19 +226,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 .is_some_and(|rows| rows.is_empty())
             || &target.call_site != site
             || &target.target != key
-            || target.target_batch_slot != contract.batch_slot
-            || key.namespace()
-                != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
-            || contract.mode != CallableParameterDeclarationModeV1::InstanceBoxMethod
-            || key.arity() as usize != contract.parameters.len()
-            || target.argument_sites.len() != contract.parameters.len()
-            || contract
-                .parameters
-                .iter()
-                .enumerate()
-                .any(|(ordinal, formal)| {
-                    formal.ordinal as usize != ordinal || formal.binding.owner() != contract.owner
-                })
+            || key.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
         {
             return Err(BorrowedIncomingDraftErrorV1::SourceIdentity);
         }
@@ -401,24 +387,20 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             // A qualified original Static loan belongs to a different
                             // namespace. Missing/failed authority remains a veto.
                             if let Some(Ok(original)) = static_observation {
-                                let mut target_contracts = contracts.for_owner(original.callee_owner());
-                                let target_contract = target_contracts.next()
-                                    .ok_or(BorrowedIncomingDraftErrorV1::SourceIdentity)?;
+                                let target_contract = original.retained_contract_v1().require_from_v1(
+                                    contracts, || BorrowedIncomingDraftErrorV1::SourceIdentity,
+                                    || BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()),
+                                    || BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()),
+                                )?;
                                 if instance.is_some()
                                     || original.call_site() != &owned
                                     || original.target().namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod
                                     || original.target().name() != call.selector()
                                     || original.target().arity() != call.arity()
                                     || original.argument_sites().len() != call.arguments().len()
-                                    || target_contracts.next().is_some()
-                                    || target_contract.mode != CallableParameterDeclarationModeV1::StaticBoxMethod
-                                    || target_contract.batch_slot != original.target_batch_slot()
                                     || legacy && !matches!(selected.key_for_batch_slot(target_contract.batch_slot),
                                         Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(target)) if target == original.target())
-                                    || original.parameters() != target_contract.parameters.as_ref()
-                                    || !call.arguments().iter().enumerate().all(|(ordinal, argument)|
-                                        argument.ordinal() as usize == ordinal
-                                            && original.argument_sites()[ordinal] == *argument.site())
+                                    || !original.argument_sites().iter().eq(call.arguments().iter().map(|argument| argument.site()))
                                 {
                                     return Err(BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()));
                                 }
@@ -524,21 +506,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         continue;
                     }
                     if exact.call_site() != &owned
-                        || exact.callee_owner() != *callee
-                        || exact.target_batch_slot() != contract.batch_slot
+                        || !contract.matches_call_signature_v1(
+                            exact.callee_owner(), exact.target_batch_slot(), exact.declaration_mode_v1(), call.arguments().len(),
+                        )
                         || call.owner() != input.owner()
                         || call.site() != site
-                        || call.arguments().len() != contract.parameters.len()
-                        || exact.argument_sites().len() != call.arguments().len()
-                        || !call
-                            .arguments()
-                            .iter()
-                            .enumerate()
-                            .all(|(ordinal, argument)| {
-                                argument.ordinal() as usize == ordinal
-                                    && exact.argument_sites()[ordinal] == *argument.site()
-                                    && contract.parameters[ordinal].ordinal as usize == ordinal
-                            })
+                        || !exact.argument_sites().iter()
+                            .eq(call.arguments().iter().map(|argument| argument.site()))
                     {
                         observations.push(inventory::IncomingObservationV1::new(scope,
                             Some(*callee),
@@ -611,6 +585,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             call: owned.clone(),
                             callee: *callee,
                             arguments,
+                            contract: contracts.retain_declaration_v1(contract)
+                                .ok_or(BorrowedIncomingDraftErrorV1::SourceIdentity)?,
                         }),
                     ));
                     seen.insert(*callee);

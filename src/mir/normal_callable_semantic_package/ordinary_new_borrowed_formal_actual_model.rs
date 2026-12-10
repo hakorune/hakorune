@@ -194,7 +194,7 @@ pub(super) enum BorrowedCallActualEvidencePhaseV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct OriginalSourceActualsV1 {
     inventory_revision: u64,
-    declarations: Rc<[crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1]>,
+    pub(super) contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
     candidates: Rc<[BorrowedCallActualCandidateV1]>,
     pub(super) ordered: Rc<[LocalCallArgumentV1]>,
 }
@@ -202,13 +202,13 @@ pub(super) struct OriginalSourceActualsV1 {
 impl OriginalSourceActualsV1 {
     pub(super) fn issue(
         ingress: &PreparedBorrowedFormalIngressV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
         candidates: &Rc<[BorrowedCallActualCandidateV1]>,
         ordered: &[LocalCallArgumentV1],
     ) -> Self {
         Self {
             inventory_revision: ingress.source_incoming.revision_v1(),
-            declarations: Rc::clone(contracts.declarations()),
+            contract,
             candidates: Rc::clone(candidates),
             ordered: Rc::from(ordered),
         }
@@ -220,7 +220,7 @@ impl OriginalSourceActualsV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     ) -> bool {
         self.inventory_revision == ingress.source_incoming.revision_v1()
-            && Rc::ptr_eq(&self.declarations, contracts.declarations())
+            && self.contract.belongs_to(contracts)
     }
 
     pub(super) fn matches_candidates(&self, candidates: &Rc<[BorrowedCallActualCandidateV1]>) -> bool {

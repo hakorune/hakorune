@@ -387,18 +387,16 @@ impl PreparedBorrowedFormalIngressV1 {
         let mut originals = self.source_incoming.exact_rows().filter(|row| &row.call == call);
         let original = originals.next().ok_or_else(|| freeze("mixed-forward/original-missing"))?;
         let target = original.source.require_instance()?;
-        let mut contracts = catalog.for_owner(original.callee);
-        let contract = contracts.next().ok_or_else(|| freeze("mixed-forward/callee-missing"))?;
-        if originals.next().is_some() || contracts.next().is_some() || binding.owner() != call.owner()
-            || root.owner() != call.owner() || target.call_site() != call || target.callee_owner() != original.callee
-            || target.target_batch_slot() != contract.batch_slot || target.argument_sites().get(ordinal as usize) != Some(site)
-            || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
-            || target.argument_sites().len() != contract.parameters.len()
-            || draft.origins.get(&binding) != Some(&root)
-        { return Err(freeze("mixed-forward/original-identity")); }
+        let contract = original.original_contract_v1(
+            catalog, "mixed-forward/callee-missing", "mixed-forward/original-identity", "mixed-forward/callee-formal",
+        )?;
+        if originals.next().is_some()
+            || target.argument_sites().get(ordinal as usize) != Some(site)
+        {
+            return Err(freeze("mixed-forward/original-identity"));
+        }
         let Some(formal) = contract.parameters.get(ordinal as usize) else { return Err(freeze("mixed-forward/ordinal")); };
-        if formal.ordinal != ordinal || formal.binding.owner() != original.callee
-            || original.arguments.iter().filter(|(i, source, parameter)|
+        if original.arguments.iter().filter(|(i, source, parameter)|
                 *i == ordinal && source == site && *parameter == formal.binding).count() != 1
         { return Err(freeze("mixed-forward/callee-formal")); }
         if formal.kind != CallableParameterContractKindV1::OpaqueHandle { return Ok(None); }

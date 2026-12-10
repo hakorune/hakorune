@@ -38,7 +38,7 @@ type ResultSources = BorrowedResultCohortV1;
 fn exact_original_target(
     ingress: &PreparedBorrowedFormalIngressV1,
     target: &LexicalInstanceCallSourceTargetV1,
-) -> Result<(), String> {
+) -> Result<crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1, String> {
     let source_member = ingress.source_incoming.source_rows_with_legacy_v1()
         .any(|(row, legacy)| !legacy && &row.call == target.call_site());
     let calls = if source_member {
@@ -54,7 +54,7 @@ fn exact_original_target(
         || original.source.require_instance()? != target {
         return Err(freeze("scalar-loan/original-identity"));
     }
-    Ok(())
+    Ok(original.contract.clone())
 }
 
 /// One immutable source scan; derived grounding never outlives its inputs.
@@ -388,17 +388,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_source_scalar_resul
     let target = loan.source();
     if target.target().arity() == 0 && target.argument_sites().is_empty() {
         let ingress = source.as_ref().map_err(Clone::clone)?;
-        exact_original_target(ingress, target)?;
-        let mut matching = contracts.for_owner(target.callee_owner());
-        let contract = matching
-            .next()
-            .ok_or_else(|| freeze("scalar-loan/zero-argument-contract-missing"))?;
-        if matching.next().is_some()
-            || contract.batch_slot != target.target_batch_slot()
-            || !contract.parameters.is_empty()
-        {
-            return Err(freeze("scalar-loan/zero-argument-contract-identity"));
-        }
+        let original = exact_original_target(ingress, target)?;
+        let reject = || freeze("scalar-loan/zero-argument-contract-identity");
+        original.require_from_v1(contracts,
+            || freeze("scalar-loan/zero-argument-contract-missing"), reject, reject,
+        )?;
         return Ok(Box::new([]));
     }
     super::super::borrowed_formal_actuals::project_pending_instance_arguments_by_phase_v1(

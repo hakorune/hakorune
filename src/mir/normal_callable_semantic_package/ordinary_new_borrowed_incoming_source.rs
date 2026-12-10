@@ -99,6 +99,14 @@ impl BorrowedIncomingSourceV1 {
             }
         }
     }
+    pub(super) fn declaration_mode_v1(&self) -> crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 {
+        use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 as Mode;
+        match self {
+            Self::Static(_) => Mode::StaticBoxMethod,
+            Self::Instance(_) | Self::PendingStored(_) | Self::SelectedStored { .. } => Mode::InstanceBoxMethod,
+        }
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn call_site(&self) -> &OwnedExprSiteV1 {
         match self {
             Self::Instance(row) | Self::SelectedStored { target: row, .. } => row.call_site(),
@@ -133,28 +141,6 @@ impl BorrowedIncomingSourceV1 {
             Self::PendingStored(row) => row.reference.target_batch_slot,
         }
     }
-    /// Match the construction's original position and the callee's declared
-    /// take demand. This lends a class premise only, not an acquired Home.
-    pub(in crate::mir::normal_callable_semantic_package) fn accepts_fresh_take_source_v1(
-        &self,
-        ordinal: u32,
-        construction: &crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    ) -> bool {
-        if self.argument_sites().get(ordinal as usize) != Some(construction.site()) {
-            return false;
-        }
-        let mut declarations = contracts.for_batch_slot(self.target_batch_slot(),
-        )
-        .filter(|declaration| declaration.owner == self.callee_owner());
-        let Some(declaration) = declarations.next() else {
-            return false;
-        };
-        declarations.next().is_none() && declaration.parameters.get(ordinal as usize)
-            .is_some_and(|parameter| parameter.ordinal == ordinal
-                && parameter.takes_fresh_construction_v1(construction))
-    }
-
     pub(in crate::mir::normal_callable_semantic_package) fn argument_sites(
         &self,
     ) -> &[SourceExprSiteV1] {

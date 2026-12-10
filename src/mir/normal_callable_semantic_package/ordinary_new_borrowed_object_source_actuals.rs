@@ -114,42 +114,19 @@ pub(super) fn prepare_object_source_actuals_v1(
     if !prepared.source_incoming.has_object_input_callee_v1(target) {
         return Ok(None);
     }
-    let contract = contracts.unique_for_owner(original.callee,
-        || freeze("borrowed-object/source-contract"),
-        || freeze("borrowed-object/source-actual-identity"),
+    let contract = original.original_contract_v1(contracts,
+        "borrowed-object/source-contract", "borrowed-object/source-actual-identity",
+        "borrowed-object/source-actual-identity",
     )?;
-    if original.callee != target.callee_owner()
-        || target.call_site() != call
-        || contract.batch_slot != target.target_batch_slot()
-        || target.argument_sites().len() != target.target().arity() as usize
-        || contract.parameters.len() != actuals.len()
-        || actuals.len() != target.argument_sites().len()
-        || original.source.as_loan()?.declaration_mode() != contract.mode
-    {
+    if target.call_site() != call || contract.parameters.len() != actuals.len() {
         return Err(freeze("borrowed-object/source-actual-identity"));
     }
-    let opaque: Vec<_> = contract
-        .parameters
-        .iter()
-        .filter(|formal| formal.kind.is_ordinary_borrowed_handle())
-        .collect();
-    if opaque.len() != original.arguments.len()
-        || opaque
-            .iter()
-            .zip(&original.arguments)
-            .any(|(formal, (ordinal, site, binding))| {
-                *ordinal != formal.ordinal
-                    || *binding != formal.binding
-                    || target.argument_sites().get(*ordinal as usize) != Some(site)
-            })
-    {
+    if !original.corroborates_borrowed_formals_v1(contract) {
         return Err(freeze("borrowed-object/source-opaque-identity"));
     }
     let mut arguments = Vec::with_capacity(actuals.len());
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
-        if formal.ordinal as usize != index
-            || actual.ordinal != formal.ordinal
-            || formal.binding.owner() != original.callee
+        if actual.ordinal != formal.ordinal
             || target.argument_sites().get(index) != Some(&actual.site)
         {
             return Err(freeze("borrowed-object/source-actual-identity"));
@@ -214,7 +191,7 @@ pub(super) fn prepare_object_source_actuals_v1(
         });
     }
     let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(prepared, contracts, &candidates, &arguments);
+    let source_actuals = model::OriginalSourceActualsV1::issue(prepared, original.contract.clone(), &candidates, &arguments);
     Ok(Some(PreparedBorrowedCallActualsV1 {
         phase: BorrowedCallActualEvidencePhaseV1::SourceObject(InstanceSourceActualIdentityV1 {
             source: target.clone(),

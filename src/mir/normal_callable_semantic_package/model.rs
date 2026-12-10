@@ -211,10 +211,63 @@ pub(super) struct OwnedCallableParameterContractDeclarationV1 {
     pub(super) parameters: Box<[OwnedCallableParameterContractV1]>,
 }
 impl OwnedCallableParameterContractDeclarationV1 {
+    pub(super) fn matches_call_signature_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        slot: u32,
+        mode: CallableParameterDeclarationModeV1,
+        arity: usize,
+    ) -> bool {
+        self.owner == owner && self.batch_slot == slot && self.mode == mode
+            && self.parameters.len() == arity
+            && self.parameters.iter().enumerate().all(|(index, formal)| {
+                formal.ordinal as usize == index && formal.binding.owner() == owner
+            })
+    }
+
     pub(super) fn borrows_ordinary_input_v1(&self, formal: &OwnedCallableParameterContractV1) -> bool {
         formal.kind.is_ordinary_borrowed_handle()
             || self.mode == CallableParameterDeclarationModeV1::StaticBoxMethod
                 && formal.kind.is_exact_text_v1()
+    }
+}
+
+/// A declaration row lent by the original parameter catalog.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct CallableParameterDeclarationLoanV1 {
+    rows: Rc<[OwnedCallableParameterContractDeclarationV1]>,
+    index: usize,
+}
+
+impl CallableParameterDeclarationLoanV1 {
+    pub(super) fn declaration(&self) -> &OwnedCallableParameterContractDeclarationV1 {
+        &self.rows[self.index]
+    }
+
+    pub(super) fn belongs_to(&self, catalog: &OwnedCallableParameterContractsV1) -> bool {
+        Rc::ptr_eq(&self.rows, &catalog.rows)
+    }
+
+    pub(super) fn require_from_v1<E>(
+        &self,
+        catalog: &OwnedCallableParameterContractsV1,
+        missing: impl FnOnce() -> E,
+        mismatch: impl Fn() -> E,
+        formal_drift: impl FnOnce() -> E,
+    ) -> Result<&OwnedCallableParameterContractDeclarationV1, E> {
+        let declaration = self.declaration();
+        if !self.belongs_to(catalog) {
+            let supplied = catalog.unique_for_owner(declaration.owner, missing, &mismatch)?;
+            if supplied.batch_slot != declaration.batch_slot || supplied.mode != declaration.mode
+                || supplied.parameters.len() != declaration.parameters.len()
+            {
+                return Err(mismatch());
+            }
+            if supplied.parameters != declaration.parameters {
+                return Err(formal_drift());
+            }
+        }
+        Ok(declaration)
     }
 }
 
@@ -257,6 +310,15 @@ impl<'a> IntoIterator for &'a OwnedCallableParameterContractsV1 {
 }
 
 impl OwnedCallableParameterContractsV1 {
+    pub(super) fn retain_declaration_v1(
+        &self,
+        declaration: &OwnedCallableParameterContractDeclarationV1,
+    ) -> Option<CallableParameterDeclarationLoanV1> {
+        let index = *self.by_owner.get(&declaration.owner)?.iter()
+            .find(|&&index| std::ptr::eq(&self.rows[index], declaration))?;
+        Some(CallableParameterDeclarationLoanV1 { rows: Rc::clone(&self.rows), index })
+    }
+
     pub(super) fn declarations(&self) -> &Rc<[OwnedCallableParameterContractDeclarationV1]> {
         &self.rows
     }

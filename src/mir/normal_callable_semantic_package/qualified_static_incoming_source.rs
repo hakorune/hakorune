@@ -4,7 +4,7 @@ use super::*;
 use crate::mir::callable_result_representation::{
     CallableResultEvidenceV1, OwnedCallableResultCallSiteV1,
 };
-use crate::mir::normal_callable_semantic_package::model::{OwnedCallableParameterContractDeclarationV1, OwnedCallableParameterContractsV1};
+use crate::mir::normal_callable_semantic_package::model::{CallableParameterDeclarationLoanV1, OwnedCallableParameterContractDeclarationV1, OwnedCallableParameterContractsV1};
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, OwnedExprSiteV1, ResolvedMethodCallReceiverSourceV1,
     VerifiedResolvedMethodCallSourceV1,
@@ -45,10 +45,8 @@ pub(crate) struct StaticIncomingSourceV1 {
     caller: CanonicalSameModuleCallableKeyV1,
     call: OwnedExprSiteV1,
     target: CanonicalSameModuleCallableKeyV1,
-    target_batch_slot: u32,
-    callee_owner: FunctionOwnerIdV1,
+    contract: CallableParameterDeclarationLoanV1,
     argument_sites: Box<[SourceExprSiteV1]>,
-    parameters: Box<[super::super::model::OwnedCallableParameterContractV1]>,
     route: StaticIncomingRouteV1,
     method_source: Arc<VerifiedResolvedMethodCallSourceV1>,
     call_result: Option<Arc<OwnedCallableResultCallSiteV1>>,
@@ -79,7 +77,7 @@ impl StaticIncomingSourceV1 {
         // This selects the original Return purpose. The actuals are lent
         // separately by the ordered, phase-checked source input protocol.
         self.source_scalar_result_v1() == Some(Class::I64)
-            && self.parameters.iter().all(|formal| {
+            && self.parameters().iter().all(|formal| {
                 formal.kind.is_i64_actual_v1()
                     || ((formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1())
                         && formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Handle)
@@ -154,16 +152,14 @@ impl StaticIncomingSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn is_zeroarg_i64_v1(&self) -> bool {
         self.target.arity() == 0
             && self.argument_sites.is_empty()
-            && self.parameters.is_empty()
+            && self.parameters().is_empty()
             && matches!(self.route.result(),
                 VerifiedCallableResultDispositionV1::ExactI64 { required_i64_arguments }
                     if required_i64_arguments.is_empty())
     }
     pub(in crate::mir::normal_callable_semantic_package) fn has_exact_i64_inputs_v1(&self) -> bool {
-        self.parameters.len() == self.argument_sites.len()
-            && self
-                .parameters
-                .iter()
+        self.parameters().len() == self.argument_sites.len()
+            && self.parameters().iter()
                 .all(|formal| formal.kind.is_i64_actual_v1())
     }
     /// K21: i64 input does not require a borrowed domain for a Text result.
@@ -196,7 +192,7 @@ impl StaticIncomingSourceV1 {
         matches!(
             self.current_owner_source().map(|row| row.result()),
             Some(VerifiedCallableResultDispositionV1::ExactI64 { .. })
-        ) && self.argument_sites.len() == self.parameters.len()
+        ) && self.argument_sites.len() == self.parameters().len()
     }
 
     /// Original Bool result and input tuple. This is source identity only;
@@ -207,7 +203,7 @@ impl StaticIncomingSourceV1 {
         matches!(
             self.current_owner_source().map(|row| row.result()),
             Some(VerifiedCallableResultDispositionV1::ExactBool { .. })
-        ) && self.argument_sites.len() == self.parameters.len()
+        ) && self.argument_sites.len() == self.parameters().len()
     }
 
     pub(in crate::mir) fn require_qualified_scalar_source_v1(&self) -> Result<(), String> {
@@ -288,12 +284,12 @@ impl StaticIncomingSourceV1 {
         &self.target
     }
     pub(in crate::mir::normal_callable_semantic_package) fn target_batch_slot(&self) -> u32 {
-        self.target_batch_slot
+        self.contract.declaration().batch_slot
     }
     pub(in crate::mir::normal_callable_semantic_package) fn callee_owner(
         &self,
     ) -> FunctionOwnerIdV1 {
-        self.callee_owner
+        self.contract.declaration().owner
     }
     pub(in crate::mir) fn argument_sites(&self) -> &[SourceExprSiteV1] {
         &self.argument_sites
@@ -301,8 +297,12 @@ impl StaticIncomingSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn parameters(
         &self,
     ) -> &[super::super::model::OwnedCallableParameterContractV1] {
-        &self.parameters
+        &self.contract.declaration().parameters
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn retained_contract_v1(&self) -> &CallableParameterDeclarationLoanV1 {
+        &self.contract
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn required_i64_arguments(
         &self,
     ) -> &[u32] {
@@ -321,6 +321,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct StaticIncomingSource
     result_catalog: Rc<super::super::callee_result_kind::CalleeResultKindCatalogV1>,
     caller: CanonicalSameModuleCallableKeyV1,
     contract: &'a OwnedCallableParameterContractDeclarationV1,
+    retained_contract: CallableParameterDeclarationLoanV1,
     call: &'a OwnedExprSiteV1,
     source: &'a VerifiedResolvedMethodCallSourceV1,
     route: StaticIncomingRouteV1,
@@ -351,20 +352,7 @@ impl<'a> StaticIncomingSourceLoanV1<'a> {
             && retained.caller == self.caller
             && retained.call_site() == self.call
             && retained.target() == self.target
-            && retained.target_batch_slot() == self.contract.batch_slot
-            && retained.callee_owner() == self.contract.owner
-            && retained.argument_sites().len() == self.source.arguments().len()
-            && retained
-                .argument_sites()
-                .iter()
-                .zip(self.source.arguments())
-                .all(|(site, argument)| site == argument.site())
-            && retained.parameters().len() == self.contract.parameters.len()
-            && retained
-                .parameters()
-                .iter()
-                .zip(&self.contract.parameters)
-                .all(|(left, right)| left == right)
+            && retained.contract.declaration() == self.contract
             && retained.route == self.route
     }
 
@@ -386,27 +374,12 @@ impl<'a> StaticIncomingSourceLoanV1<'a> {
             caller: self.caller.clone(),
             call: self.call.clone(),
             target: self.target.clone(),
-            target_batch_slot: self.contract.batch_slot,
-            callee_owner: self.contract.owner,
+            contract: self.retained_contract.clone(),
             argument_sites: self
                 .source
                 .arguments()
                 .iter()
                 .map(|argument| argument.site().clone())
-                .collect(),
-            parameters: self
-                .contract
-                .parameters
-                .iter()
-                .map(
-                    |formal| super::super::model::OwnedCallableParameterContractV1 {
-                        ordinal: formal.ordinal,
-                        binding: formal.binding,
-                        kind: formal.kind.clone(),
-                        nullable_object: formal.nullable_object,
-                        demand: formal.demand,
-                    },
-                )
                 .collect(),
             route: self.route.clone(),
             method_source: Arc::clone(method_source),
@@ -576,12 +549,10 @@ impl QualifiedStaticCallClaimIndexV1 {
             || source.arity() != target.arity()
             || source.arguments().len() != target.arity() as usize
             || target.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod
-            || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod
-            || contract.parameters.len() != source.arguments().len()
-            || !source.arguments().iter().zip(&contract.parameters).enumerate().all(
-                |(ordinal, (argument, formal))| argument.ordinal() as usize == ordinal
-                    && formal.ordinal as usize == ordinal
-                    && formal.binding.owner() == contract.owner,
+            || !contract.matches_call_signature_v1(
+                contract.owner, slot,
+                crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod,
+                source.arguments().len(),
             )
             || self.result_catalog.static_input_requirements(target).verified().unwrap_or(&[])
                 .iter().any(|ordinal| *ordinal >= target.arity())
@@ -593,6 +564,7 @@ impl QualifiedStaticCallClaimIndexV1 {
             result_catalog: Rc::clone(&self.result_catalog),
             caller: caller.clone(),
             contract,
+            retained_contract: contracts.retain_declaration_v1(contract).ok_or_else(reject)?,
             call: site,
             source,
             route,
