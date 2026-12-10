@@ -7,7 +7,6 @@ use crate::mir::{
     BasicBlockId, BinaryOp, MirFunction, MirInstruction, MirModule, MirType, ValueId,
 };
 
-use super::super::collection_storage::collection_element_storage_for_get;
 use super::super::state::{
     CollectionElementStorageMap, FieldBoxOriginMap, FieldKey, FieldStorageInference,
     ParamKey,
