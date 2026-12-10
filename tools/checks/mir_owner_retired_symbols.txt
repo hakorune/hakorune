@@ -12,3 +12,7 @@ map_result_callee
 # N-3 original source actual owners
 ObjectSourceActualIdentityV1
 needs_original_object_forward_source_v1
+emit_conditional_edgecfg
+emit_carriers_only_conditional_v2
+fragment_outgoing
+emit_and_seal

@@ -157,7 +157,6 @@ impl MirBuilder {
         }
         let mut condition_val = condition_val;
         crate::mir::builder::ssa::local::finalize_branch_cond(self, &mut condition_val)?;
-        // Phase 268 P0: emit_conditional() deleted (replaced by emit_conditional_edgecfg() at line 206)
 
         let pending = if let Some(cursor) = cursor {
             let materialization = cursor.finish(self, pre_branch_bb, condition_val)?;
@@ -209,7 +208,6 @@ impl MirBuilder {
         if then_reaches_merge {
             // Scope leave for then-branch
             self.hint_scope_leave(0);
-            // Phase 268 P0: emit_jump() deleted (handled by emit_conditional_edgecfg())
         }
         // Pop then-branch debug region
         self.debug_pop_region();
@@ -249,24 +247,45 @@ impl MirBuilder {
         if else_reaches_merge {
             // Scope leave for else-branch
             self.hint_scope_leave(0);
-            // Phase 268 P0: emit_jump() deleted (handled by emit_conditional_edgecfg())
         }
         // Pop else-branch debug region
         self.debug_pop_region();
 
-        // Phase 268 P0: EdgeCFG Fragment ベース emit（emission 層経由）
-        crate::mir::builder::emission::branch::emit_conditional_edgecfg(
-            self,
-            pre_branch_bb,
-            condition_val,
-            then_block,
-            then_exit_block,
-            then_reaches_merge,
-            else_block,
-            else_exit_block,
-            else_reaches_merge,
-            merge_block,
-        )?;
+        let normal_exits = [
+            then_reaches_merge.then_some(then_exit_block),
+            else_reaches_merge.then_some(else_exit_block),
+        ];
+        {
+            let function = self.function_state.current_function.as_mut()
+                .ok_or("[freeze:contract][if-form/function-missing]")?;
+            let control = self.function_state.canonical_control.borrow();
+            let cfg = &control.cfg;
+            let empty = crate::mir::EdgeArgs {
+                layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
+                values: Vec::new(),
+            };
+            let mut jump_sources = normal_exits;
+            jump_sources.sort_unstable();
+            // The join is still a reserved ID. The CFG records its predecessors
+            // until start_new_block creates it after the branch observer.
+            let sources = std::iter::once(pre_branch_bb).chain(jump_sources.into_iter().flatten());
+            cfg.check_prepared_sources(function, sources).map_err(|error| error.to_string())?;
+            let trace = crate::mir::builder::control_flow::joinir::trace::trace();
+            let function_name = function.signature.name.clone();
+            for source in jump_sources.into_iter().flatten() {
+                cfg.commit_prepared_jump(function, source, merge_block, Some(empty.clone()));
+                trace.debug("lowerer/term_set", &format!(
+                    "func={function_name} bb={source:?} term=Jump target={merge_block:?}",
+                ));
+            }
+            cfg.commit_prepared_branch(
+                function, pre_branch_bb, condition_val, (then_block, else_block),
+                (Some(empty.clone()), Some(empty)),
+            );
+            trace.debug("lowerer/term_set", &format!(
+                "func={function_name} bb={pre_branch_bb:?} term=Branch then={then_block:?} else={else_block:?}",
+            ));
+        }
 
         if let Some(pending) = &pending {
             let function = self.function_state.current_function.as_ref()
@@ -292,10 +311,6 @@ impl MirBuilder {
         self.debug_push_region(format!("join#{}", join_id) + "/join");
         self.push_if_merge(merge_block);
 
-        let normal_exits = [
-            then_reaches_merge.then_some(then_exit_block),
-            else_reaches_merge.then_some(else_exit_block),
-        ];
         let result = merge_result(self, [
             (normal_exits[0], then_value_raw),
             (normal_exits[1], else_value_raw),

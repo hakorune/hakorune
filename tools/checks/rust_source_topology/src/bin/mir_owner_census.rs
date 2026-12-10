@@ -11,6 +11,7 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
     ("incoming_call_contract_owners", "ExprStruct BorrowedIncomingCallDraftV1 (including aliases)"),
     ("forward_argument_origin_owners", "ExprStruct ResolvedMethodCallArgumentSourceV1 (including aliases)"),
     ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
@@ -599,6 +600,12 @@ impl<'a> Visit<'a> for Census<'_> {
                     item.path.segments.last().unwrap().ident.span(),
                 );
             }
+        }
+        let symbol = item.path.segments.last().expect("nonempty constructor path");
+        if self.path.components().any(|part| part.as_os_str() == "builder")
+            && symbol.ident == "Branch"
+        {
+            self.hit("builder_branch_terminator_writers", symbol.ident.span());
         }
         let keys: BTreeSet<_> = self
             .names(&item.path)

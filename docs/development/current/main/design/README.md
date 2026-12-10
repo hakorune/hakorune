@@ -81,7 +81,7 @@ manifest + shards）。`INDEX.md` は navigation index でauthorityを持たな�
 - Inline boundary builder thinning（JoinInlineBoundary construction owner の BoxShape-only cleanup SSOT）: `docs/development/current/main/design/inline-boundary-builder-thinning-ssot.md`
 - Generic Case A trim thinning（FuncScanner trim JoinIR lowering の BoxShape-only cleanup SSOT）: `docs/development/current/main/design/generic-case-a-trim-thinning-ssot.md`
 - User method policy thinning（JoinIR user-defined static method policy の BoxShape-only cleanup SSOT）: `docs/development/current/main/design/user-method-policy-thinning-ssot.md`
-- EdgeCFG Flow Fragments（Structured→CFG lowering SSOT）: `docs/development/current/main/design/edgecfg-fragments.md`
+- EdgeCFG Flow Fragments（退役済みの Structured→CFG 発行）: `docs/development/current/main/design/edgecfg-fragments.md`
 - Loop Canonicalizer（設計 SSOT）: `docs/development/current/main/design/loop-canonicalizer.md`
 - ControlTree / StepTree（構造SSOT）: `docs/development/current/main/design/control-tree.md`
 - Normalized ExprLowerer（式の一般化 SSOT）: `docs/development/current/main/design/normalized-expr-lowering.md`

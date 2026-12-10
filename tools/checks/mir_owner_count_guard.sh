@@ -44,6 +44,8 @@ for key in (
     "object_actual_phase_owners",
 ):
     approved.setdefault(key, 1)
+# DL-7 replaces the three shared Builder-branch writers with the CFG writer.
+approved.setdefault("builder_branch_terminator_writers", 3)
 # G-1 introduced the RULES.md §8 shape ratchet at these counts.
 for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches", 3),
                         ("shape_exact_slice_patterns", 250), ("shape_nested_matches", 104)):

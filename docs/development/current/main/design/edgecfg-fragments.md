@@ -1,8 +1,10 @@
 # EdgeCFG Flow Fragments（Frag / ExitKind）— Structured→CFG lowering SSOT
 
-Status: Active SSOT
+Status: Historical
 Last updated: 2025-12-23
 Phase: 280 (Composition SSOT Positioning)
+
+DL-7 で Rust の Frag/compose 発行を退役した。現在の if は `IfForm` が分岐と合流先を選び、`CanonicalCfgSessionV1` が terminator と前任情報を記録する。制御の持ち主は [MirBuilder の設計図](mirbuilder-blueprint.md) を参照。
 
 Related:
 - North star（CFG/ABI）: `docs/development/current/main/design/join-explicit-cfg-construction.md`

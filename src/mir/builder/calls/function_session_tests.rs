@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use crate::ast::{ASTNode, DeclarationAttrs, Span};
 use crate::mir::builder::compilation_context::RecordLocalFieldValue;
-use crate::mir::builder::control_flow::edgecfg::api::{EdgeStub, ExitKind, Frag};
 use crate::mir::builder::module_draft_collector::{CompletedDraftSignatureViewV1, ModuleDraftCollectorV1};
 use crate::mir::builder::module_lowering_invocation::ModuleLoweringPortV1;
 use crate::mir::builder::raw_invocation_source_transport::{
@@ -12,7 +11,6 @@ use crate::mir::builder::raw_invocation_source_transport::{
 };
 use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
 use crate::mir::builder::MirBuilder;
-use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::function::{MirFunction, MirModule};
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
@@ -21,7 +19,7 @@ use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, VerifiedResolvedFunctionV1,
 };
 use crate::mir::value_kind::MirValueKind;
-use crate::mir::{BasicBlockId, BindingId, EdgeArgs, MirType, ValueId};
+use crate::mir::{BasicBlockId, BindingId, MirType, ValueId};
 use hakorune_mir_builder::BoxCompilationContext;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,34 +53,13 @@ fn resolved_product() -> Arc<VerifiedResolvedFunctionV1> {
         .unwrap()
 }
 
-fn seal_outer_frag(builder: &mut MirBuilder) {
+fn seal_outer_block(builder: &mut MirBuilder) {
     let entry = builder.function_state.current_block.unwrap();
-    let mut frag = Frag::new(entry);
-    frag.wires.push(EdgeStub::new(
-        entry,
-        ExitKind::Return,
-        None,
-        EdgeArgs {
-            layout: JumpArgsLayout::CarriersOnly,
-            values: Vec::new(),
-        },
-    ));
-    builder
-        .function_state
-        .canonical_control
-        .borrow_mut()
-        .cfg
-        .emit_and_seal(
-            builder.function_state.current_function.as_mut().unwrap(),
-            &frag,
-        )
-        .unwrap();
-    assert!(builder
-        .function_state
-        .canonical_control
-        .borrow_mut()
-        .cfg
-        .is_sealed_for_test(entry));
+    let function = builder.function_state.current_function.as_mut().unwrap();
+    let mut control = builder.function_state.canonical_control.borrow_mut();
+    control.cfg.emit_return(function, entry, None).unwrap();
+    control.cfg.seal_block(function, entry).unwrap();
+    assert!(function.blocks[&entry].is_sealed());
 }
 
 fn seeded_builder() -> MirBuilder {
@@ -204,7 +181,7 @@ fn seeded_builder() -> MirBuilder {
     builder.metadata_ctx.push_region(RegionId(718));
     builder.record_value_origin_span_for_test(ValueId::new(727), Span::new(7, 2, 7, 9));
     builder.record_value_origin_caller(ValueId::new(728), std::panic::Location::caller());
-    seal_outer_frag(&mut builder);
+    seal_outer_block(&mut builder);
     builder
 }
 
@@ -337,12 +314,9 @@ fn assert_outer_state(builder: &MirBuilder) {
         Some(Span::new(7, 2, 7, 9))
     );
     assert!(builder.value_origin_caller(ValueId::new(728)).is_some());
-    assert!(builder
-        .function_state
-        .canonical_control
-        .borrow_mut()
-        .cfg
-        .is_sealed_for_test(BasicBlockId::new(0)));
+    assert!(builder.function_state.current_function.as_ref().unwrap()
+        .blocks[&BasicBlockId::new(0)].is_sealed());
+    assert!(!builder.function_state.canonical_control.borrow().cfg.is_empty_for_commit());
 }
 
 fn assert_child_entry_is_reset(builder: &MirBuilder) {
@@ -395,12 +369,7 @@ fn assert_child_entry_is_reset(builder: &MirBuilder) {
         builder.value_origin_caller(ValueId::new(728)).is_some(),
         "metadata origin callers are an explicit no-isolation control before METAISO"
     );
-    assert!(!builder
-        .function_state
-        .canonical_control
-        .borrow_mut()
-        .cfg
-        .is_sealed_for_test(BasicBlockId::new(0)));
+    assert!(builder.function_state.canonical_control.borrow().cfg.is_empty_for_commit());
 }
 
 fn run_injected_checkpoint(
