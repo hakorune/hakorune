@@ -244,6 +244,14 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         requested: &Rc<StaticIncomingSourceV1>,
     ) -> Result<Option<&PreparedBorrowedCallActualsV1>, String> {
+        self.checked_completed_static_expression_input_or_else_v1(requested, |_| Ok(None))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn checked_completed_static_expression_input_or_else_v1<'a>(
+        &'a self,
+        requested: &Rc<StaticIncomingSourceV1>,
+        on_pending: impl FnOnce(&'static str) -> Result<Option<&'a PreparedBorrowedCallActualsV1>, String>,
+    ) -> Result<Option<&'a PreparedBorrowedCallActualsV1>, String> {
         let Some(rows) = self.borrowed_formal_actuals.get(requested.call_site()) else {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!(
@@ -251,7 +259,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     requested.call_site()
                 );
             }
-            return Ok(None);
+            return on_pending("actual-row");
         };
         let rows = rows.as_ref().map_err(Clone::clone)?;
         if !matches!(
@@ -270,7 +278,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     rows.ordered_arguments.len()
                 );
             }
-            return Ok(None);
+            return on_pending("qualified-actuals");
         }
         let source = self
             .borrowed_formal_source

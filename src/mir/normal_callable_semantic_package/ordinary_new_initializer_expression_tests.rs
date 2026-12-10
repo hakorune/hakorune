@@ -99,6 +99,9 @@ fn initializer_text_entry_read_retains_all_incoming_and_original_alias_provenanc
         if bool_input {
             let error = compile_initializer_source(&text).unwrap_err();
             assert!(error.contains("[ordinary-new/borrowed-entry/original-input-not-ready]"), "{error}");
+            assert!(error.contains("call=OwnedExprSiteV1"), "{error}");
+            assert!(error.contains("arguments=[(0,") && error.contains("(1, SourceExprSiteV1"), "{error}");
+            assert!(error.contains("missing=actual-row"), "{error}");
         }
         let ledger = &package.ordinary_new_claim_ledger;
         let source = ledger.borrowed_formal_source.as_ref().unwrap();
