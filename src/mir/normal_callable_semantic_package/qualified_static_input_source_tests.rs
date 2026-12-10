@@ -67,6 +67,7 @@ fn input_source(package: &Package, allow_main: bool) -> Result<Rc<StaticIncoming
                             call,
                             &package.selected,
                             &package.parameter_contracts,
+                            None,
                             main.filter(|_| allow_main),
                         )
                         .and_then(|loan| {
@@ -387,6 +388,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     None
                 )
                 .is_err());
@@ -399,6 +401,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     None
                 )
                 .unwrap()
@@ -410,6 +413,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     None
                 )
                 .unwrap()
@@ -421,6 +425,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     None,
                 )
                 .unwrap()
@@ -434,7 +439,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
             let reissued = issued.remove(call.site()).unwrap();
             assert_eq!(&reissued, call);
             let reissued_loan = index.incoming_source(source.caller(), source.call_site(), &reissued,
-                &package.selected, &package.parameter_contracts, None).unwrap().unwrap();
+                &package.selected, &package.parameter_contracts, None, None).unwrap().unwrap();
             assert!(!reissued_loan.corroborates_retained(&source), "equal-content reissue is not original source");
             assert!(reissued_loan.retain(input).unwrap_err().contains("original-method-source"));
 

@@ -95,11 +95,11 @@ impl StaticIncomingContextV1<'_> {
             .ok_or_else(|| freeze("borrowed-static/caller-key-unavailable"))?;
             let loan = self
                 .claims
-                .incoming_source_in_census(&key, site, source, selected, contracts, omitted, self.main)?
+                .incoming_source(&key, site, source, selected, contracts, Some(omitted), self.main)?
                 .ok_or_else(|| freeze("borrowed-static/claim-unavailable"))?;
                 loan
             } else {
-                self.claims.incoming_source_in_census(caller, site, source, selected, contracts, omitted, self.main)?
+                self.claims.incoming_source(caller, site, source, selected, contracts, Some(omitted), self.main)?
                     .ok_or_else(|| freeze("borrowed-static/claim-unavailable"))?
             };
             let original_method = input.function().method_call_source_v1(site.site())

@@ -80,6 +80,7 @@ pub(super) fn integer_call_operand_source_v1(
             context.selected,
             context.contracts,
             None,
+            None,
         )
         .map_err(|_| BorrowedFormalUseDraftErrorV1::SourceIdentity)?
     else {

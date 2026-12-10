@@ -12,6 +12,7 @@ use syn::{Attribute, Expr, Meta, Token};
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
+    ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
     ("incoming_call_contract_owners", "ExprStruct BorrowedIncomingCallDraftV1 (including aliases)"),
     ("forward_argument_origin_owners", "ExprStruct ResolvedMethodCallArgumentSourceV1 (including aliases)"),
     ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
@@ -456,6 +457,11 @@ impl Census<'_> {
     fn function(&mut self, sig: &syn::Signature, body: Option<&syn::Block>) {
         let name = sig.ident.to_string();
         match name.as_str() {
+            "incoming_source" | "incoming_source_in_census"
+                if self.path.ends_with("qualified_static_incoming_source.rs") =>
+            {
+                self.hit("static_incoming_source_entries", sig.ident.span());
+            }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
             "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),
             _ => {}

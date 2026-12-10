@@ -792,9 +792,9 @@ fn current_owner_source_domain_retains_all_contexts_without_executable_entry() {
         let (site, call) = input.function().method_calls().next().unwrap();
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
         assert!(original.source_static_claims_for_test.incoming_source(&caller, &owned,
-            call, &original.selected, &original.parameter_contracts, None).unwrap().is_some());
+            call, &original.selected, &original.parameter_contracts, None, None).unwrap().is_some());
         assert!(matches!(foreign.source_static_claims_for_test.incoming_source(&caller, &owned,
-            call, &original.selected, &original.parameter_contracts, None),
+            call, &original.selected, &original.parameter_contracts, None, None),
             Err(error) if error.contains("incoming-source-cohort")));
     }).unwrap();
 }

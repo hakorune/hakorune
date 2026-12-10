@@ -171,9 +171,9 @@ impl OriginalFormalUseSourceV1 {
                     return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
                 }
                 if self.roots.get(binding) == Some(binding) { return Ok(true); }
-                if self.flow.as_ref().and_then(|flow| flow.read(node.site(), *binding).and_then(|point|
-                    flow.alias_entry_origin(point, |site| input.function().variable_ref(site))))
-                    .is_some_and(|formal| self.roots.get(&formal) == Some(&formal)) { return Ok(true); }
+                if self.borrowed_root_for_read(node.site(), *binding).is_some() {
+                    return Ok(true);
+                }
             }
         }
         Ok(false)
@@ -413,6 +413,17 @@ impl OriginalFormalUseSourceV1 {
         })
     }
 
+    fn borrowed_root_for_read(
+        &self,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<BindingRefV1> {
+        let flow = self.flow.as_ref()?;
+        let point = flow.read(site, binding)?;
+        let formal = flow.alias_entry_origin(point, |site| self.reads.get(site).copied())?;
+        (self.roots.get(&formal) == Some(&formal)).then_some(formal)
+    }
+
     /// Exact retained initializer and current source flow, not raw read membership.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn initializer_entry_alias_v1(
         &self, initializer: &ResolvedInitializerRelationV1, source_binding: Option<BindingRefV1>,
@@ -427,11 +438,9 @@ impl OriginalFormalUseSourceV1 {
         if initializer.initializer_site() != Some(&site)
             || source_binding.owner() != self.owner
             || self.reads.get(&site) != Some(&ResolvedLexicalRefV1::Local(source_binding)) { return Err(reject()); }
-        let Some(flow) = &self.flow else { return Ok(None) };
-        let Some(point) = flow.read(&site, source_binding) else { return Ok(None) };
-        let Some(formal) = flow.alias_entry_origin(point, |site|
-            self.reads.get(site).copied()) else { return Ok(None) };
-        if self.roots.get(&formal) != Some(&formal) { return Ok(None); }
+        let Some(formal) = self.borrowed_root_for_read(&site, source_binding) else {
+            return Ok(None);
+        };
         if initializer.declared_type_name().is_some() || formal == initializer.binding() { return Err(reject()); }
         Ok(Some(formal))
     }

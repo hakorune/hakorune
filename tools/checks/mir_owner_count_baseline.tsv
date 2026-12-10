@@ -26,3 +26,4 @@ shape_len_matches	3
 shape_exact_slice_patterns	249
 shape_nested_matches	104
 builder_branch_terminator_writers	1
+static_incoming_source_entries	1
