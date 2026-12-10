@@ -79,20 +79,16 @@ impl PreparedBorrowedFormalIngressV1 {
             return true;
         }
         batch.with_lowering_input(original.target_batch_slot(), |target| {
+            let Some(shape) = target.body_shape() else { return false; };
             let callee = target.function();
             callee.owner() == original.callee_owner() && self.source_incoming.source_rows_v1().any(|row| {
                 use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
-                use crate::mir::resolved_semantics::{ResolvedExitOriginV1, SourcePathV1, SourcePathSegmentV1};
 
                 if row.call.owner() != callee.owner() {
                     return false;
                 }
                 let BorrowedIncomingSourceV1::Static(outgoing) = &row.source else { return false; };
-                let site = row.call.site();
-                let Some(statement) = callee.source_site_inventory().containing_statement(site) else { return false; };
-                SourcePathV1::from_node(statement.node()).child(SourcePathSegmentV1::Value).expr() == *site
-                    && callee.resolved_exit(&statement.clone().into())
-                        .is_some_and(|exit| exit.origin() == ResolvedExitOriginV1::ExplicitReturn)
+                shape.return_value_sites().any(|value| value == row.call.site())
                     && forwards_original_formal_v1(callee, outgoing, contracts)
             })
         }).unwrap_or(false)
