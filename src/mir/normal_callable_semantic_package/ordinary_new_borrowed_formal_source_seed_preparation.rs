@@ -221,7 +221,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 call.arguments.iter().map(|(ordinal, site, _)| {
                     let actual = OwnedExprSiteV1::new(caller, site.clone());
                     if let Some(construction) = input.function().expression_source().construction(site) {
-                        if call.source.accepts_fresh_take_source_v1(*ordinal, construction, contracts)
+                        if call.accepts_fresh_take_source_v1(*ordinal, construction, contracts)
                             && new_calls.nominal_class_at_v1(&actual) == Some(construction.class())
                         {
                             return Ok(OriginalFormalActualSeedV1::Class(construction.class().into()));

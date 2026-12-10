@@ -79,39 +79,7 @@ fn detect_legacy_callsite_emit(
 mod tests {
     use super::parse_mir_json_v0_line;
     use crate::mir::{BasicBlockId, Callee, MirInstruction};
-    use std::sync::{Mutex, OnceLock};
-
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
-    }
-
-    impl EnvGuard {
-        fn set(vars: &[(&'static str, &'static str)]) -> Self {
-            let mut saved = Vec::with_capacity(vars.len());
-            for (k, v) in vars {
-                saved.push((*k, std::env::var(k).ok()));
-                std::env::set_var(k, v);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (k, old) in self.saved.drain(..) {
-                if let Some(v) = old {
-                    std::env::set_var(k, v);
-                } else {
-                    std::env::remove_var(k);
-                }
-            }
-        }
-    }
-
-    fn env_lock() -> &'static Mutex<()> {
-        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(()))
-    }
+    use crate::test_support::ScopedTestConfig;
 
     fn legacy_boxcall_fixture() -> &'static str {
         r#"{"functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"boxcall","dst":2,"box":1,"method":"id","args":[]},{"op":"ret","value":2}]}]}]}"#
@@ -121,25 +89,24 @@ mod tests {
         r#"{"functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"externcall","dst":2,"func":"env.console.log","args":[1]},{"op":"ret","value":2}]}]}]}"#
     }
 
-    fn release_mode_env_guard() -> EnvGuard {
-        EnvGuard::set(&[
-            ("HAKO_JOINIR_STRICT", "0"),
-            ("NYASH_JOINIR_STRICT", "0"),
-            ("NYASH_JOINIR_DEV", "0"),
-            ("HAKO_JOINIR_DEBUG", "0"),
-            ("NYASH_JOINIR_DEBUG", "0"),
+    fn release_mode_env_guard() -> ScopedTestConfig {
+        ScopedTestConfig::apply(&[
+            ("HAKO_JOINIR_STRICT", Some("0")),
+            ("NYASH_JOINIR_STRICT", Some("0")),
+            ("NYASH_JOINIR_DEV", Some("0")),
+            ("HAKO_JOINIR_DEBUG", Some("0")),
+            ("NYASH_JOINIR_DEBUG", Some("0")),
         ])
     }
 
     #[test]
     fn strict_or_dev_rejects_legacy_boxcall_emit() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = EnvGuard::set(&[
-            ("HAKO_JOINIR_STRICT", "1"),
-            ("NYASH_JOINIR_STRICT", "0"),
-            ("NYASH_JOINIR_DEV", "0"),
-            ("HAKO_JOINIR_DEBUG", "0"),
-            ("NYASH_JOINIR_DEBUG", "0"),
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_JOINIR_STRICT", Some("1")),
+            ("NYASH_JOINIR_STRICT", Some("0")),
+            ("NYASH_JOINIR_DEV", Some("0")),
+            ("HAKO_JOINIR_DEBUG", Some("0")),
+            ("NYASH_JOINIR_DEBUG", Some("0")),
         ]);
 
         let err = parse_mir_json_v0_line(legacy_boxcall_fixture())
@@ -154,13 +121,12 @@ mod tests {
 
     #[test]
     fn strict_or_dev_rejects_legacy_externcall_emit() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = EnvGuard::set(&[
-            ("HAKO_JOINIR_STRICT", "1"),
-            ("NYASH_JOINIR_STRICT", "0"),
-            ("NYASH_JOINIR_DEV", "0"),
-            ("HAKO_JOINIR_DEBUG", "0"),
-            ("NYASH_JOINIR_DEBUG", "0"),
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_JOINIR_STRICT", Some("1")),
+            ("NYASH_JOINIR_STRICT", Some("0")),
+            ("NYASH_JOINIR_DEV", Some("0")),
+            ("HAKO_JOINIR_DEBUG", Some("0")),
+            ("NYASH_JOINIR_DEBUG", Some("0")),
         ]);
 
         let err = parse_mir_json_v0_line(legacy_externcall_fixture())
@@ -179,7 +145,6 @@ mod tests {
 
     #[test]
     fn release_mode_keeps_legacy_callsite_compat() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
         let _env = release_mode_env_guard();
 
         let module = parse_mir_json_v0_line(legacy_boxcall_fixture())

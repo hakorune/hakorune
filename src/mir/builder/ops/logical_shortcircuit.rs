@@ -123,13 +123,14 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
     } else {
         (skip_block, eval_rhs_block)
     };
+    let pre_branch_bb = builder.current_block()?;
     crate::mir::builder::emission::branch::emit_conditional(
         builder,
+        pre_branch_bb,
         lhs_cond,
-        then_target,
-        else_target,
+        (then_target, else_target),
+        (None, None),
     )?;
-    let pre_branch_bb = builder.current_block()?;
     retain_append(builder, lhs_cursor, &mut bindings)?;
 
     // The LHS pin is an expression-local branch condition, not an outer local.
@@ -180,14 +181,15 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
     let rhs_cursor = append_cursor(builder)?;
     let mut rhs_cond = super::super::ssa::local::try_cond(builder, rhs_val)?;
     crate::mir::builder::ssa::local::finalize_branch_cond(builder, &mut rhs_cond)?;
+    let rhs_branch = builder.current_block()?;
     crate::mir::builder::emission::branch::emit_conditional(
         builder,
+        rhs_branch,
         rhs_cond,
-        rhs_true_block,
-        rhs_false_block,
+        (rhs_true_block, rhs_false_block),
+        (None, None),
     )?;
     retain_append(builder, rhs_cursor, &mut bindings)?;
-    let rhs_branch = builder.current_block()?;
     // Capture var_map after RHS evaluation (shared by rhs_true/rhs_false)
     let rhs_eval_var_map = builder.function_state.variable_ctx.variable_map.clone();
 

@@ -208,18 +208,6 @@ fn return_kind_label(return_type: &MirType) -> String {
     }
 }
 
-fn is_provider_like_name(name: &str) -> bool {
-    name.contains("provider") || name.contains("Provider") || name.starts_with("nyash.provider")
-}
-
-fn is_observer_like_name(name: &str) -> bool {
-    name.contains("Observer") || name.contains("observer")
-}
-
-fn is_result_capsule_like_name(name: &str) -> bool {
-    name.contains("Result") || name.contains("Capsule") || name.contains("capsule")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

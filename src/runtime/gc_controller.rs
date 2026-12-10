@@ -275,38 +275,18 @@ mod observation_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static GC_TRIGGER_ENV_LOCK: Mutex<()> = Mutex::new(());
-
     fn with_gc_trigger_env<F: FnOnce()>(
         collect_sp: Option<&str>,
         collect_alloc: Option<&str>,
         f: F,
     ) {
-        let _guard = GC_TRIGGER_ENV_LOCK.lock().expect("env lock");
-        let prev_sp = std::env::var("NYASH_GC_COLLECT_SP").ok();
-        let prev_alloc = std::env::var("NYASH_GC_COLLECT_ALLOC").ok();
-
-        match collect_sp {
-            Some(value) => std::env::set_var("NYASH_GC_COLLECT_SP", value),
-            None => std::env::remove_var("NYASH_GC_COLLECT_SP"),
-        }
-        match collect_alloc {
-            Some(value) => std::env::set_var("NYASH_GC_COLLECT_ALLOC", value),
-            None => std::env::remove_var("NYASH_GC_COLLECT_ALLOC"),
-        }
-
-        f();
-
-        match prev_sp {
-            Some(value) => std::env::set_var("NYASH_GC_COLLECT_SP", value),
-            None => std::env::remove_var("NYASH_GC_COLLECT_SP"),
-        }
-        match prev_alloc {
-            Some(value) => std::env::set_var("NYASH_GC_COLLECT_ALLOC", value),
-            None => std::env::remove_var("NYASH_GC_COLLECT_ALLOC"),
-        }
+        crate::test_support::with_env_vars(
+            &[
+                ("NYASH_GC_COLLECT_SP", collect_sp),
+                ("NYASH_GC_COLLECT_ALLOC", collect_alloc),
+            ],
+            f,
+        );
     }
 
     #[test]

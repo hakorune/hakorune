@@ -447,44 +447,8 @@ pub(super) fn collect_module_env_lists() -> Stage1ModuleEnvLists {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runner::stage1_bridge::test_support;
+    use crate::test_support::ScopedTestConfig;
     use std::collections::BTreeMap;
-
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
-    }
-
-    impl EnvGuard {
-        fn set(vars: &[(&'static str, &'static str)]) -> Self {
-            let mut saved = Vec::with_capacity(vars.len());
-            for (key, value) in vars {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::set_var(key, value);
-            }
-            Self { saved }
-        }
-
-        fn clear(keys: &[&'static str]) -> Self {
-            let mut saved = Vec::with_capacity(keys.len());
-            for key in keys {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::remove_var(key);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (key, old_value) in self.saved.drain(..) {
-                if let Some(value) = old_value {
-                    std::env::set_var(key, value);
-                } else {
-                    std::env::remove_var(key);
-                }
-            }
-        }
-    }
 
     fn command_env_map(cmd: &Command) -> BTreeMap<String, String> {
         cmd.get_envs()
@@ -586,12 +550,11 @@ mod tests {
 
     #[test]
     fn apply_to_command_if_missing_sets_stage1_and_stageb_lists() {
-        let _lock = test_support::env_lock().lock().unwrap();
-        let _clear = EnvGuard::clear(&[
-            "HAKO_STAGE1_MODULES_LIST",
-            "HAKO_STAGE1_MODULE_ROOTS_LIST",
-            "HAKO_STAGEB_MODULES_LIST",
-            "HAKO_STAGEB_MODULE_ROOTS_LIST",
+        let _clear = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_MODULES_LIST", None),
+            ("HAKO_STAGE1_MODULE_ROOTS_LIST", None),
+            ("HAKO_STAGEB_MODULES_LIST", None),
+            ("HAKO_STAGEB_MODULE_ROOTS_LIST", None),
         ]);
         let lists = Stage1ModuleEnvLists {
             modules_list: Some("core=lang/core".into()),
@@ -622,16 +585,11 @@ mod tests {
 
     #[test]
     fn apply_to_command_if_missing_bridges_parent_stageb_lists() {
-        let _lock = test_support::env_lock().lock().unwrap();
-        let _clear = EnvGuard::clear(&[
-            "HAKO_STAGE1_MODULES_LIST",
-            "HAKO_STAGE1_MODULE_ROOTS_LIST",
-            "HAKO_STAGEB_MODULES_LIST",
-            "HAKO_STAGEB_MODULE_ROOTS_LIST",
-        ]);
-        let _set = EnvGuard::set(&[
-            ("HAKO_STAGEB_MODULES_LIST", "parent-mods"),
-            ("HAKO_STAGEB_MODULE_ROOTS_LIST", "parent-roots"),
+        let _env = ScopedTestConfig::apply(&[
+            ("HAKO_STAGE1_MODULES_LIST", None),
+            ("HAKO_STAGE1_MODULE_ROOTS_LIST", None),
+            ("HAKO_STAGEB_MODULES_LIST", Some("parent-mods")),
+            ("HAKO_STAGEB_MODULE_ROOTS_LIST", Some("parent-roots")),
         ]);
         let lists = Stage1ModuleEnvLists {
             modules_list: Some("core=lang/core".into()),

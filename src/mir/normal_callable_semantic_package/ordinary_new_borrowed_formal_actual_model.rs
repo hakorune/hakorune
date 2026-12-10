@@ -180,12 +180,12 @@ impl StaticExecutableArgumentV1 {
 pub(super) enum BorrowedCallActualEvidencePhaseV1 {
     Executable,
     /// Reconstructed original input protocol; source identity remains demandable.
-    ExecutableSourceObject(object_source::ObjectSourceActualIdentityV1),
+    ExecutableSourceObject(instance_source::InstanceSourceActualIdentityV1),
     ExecutableSourceInstance(instance_source::InstanceSourceActualIdentityV1),
     ExecutableStaticInput(static_input_finish::StaticInputFinishV1),
     EntryOnlyStaticBool(static_bool_entry_finish::StaticBoolEntryFinishV1),
     SourceStatic(static_source::StaticSourceActualIdentityV1),
-    SourceObject(object_source::ObjectSourceActualIdentityV1),
+    SourceObject(instance_source::InstanceSourceActualIdentityV1),
     SourceInstance(instance_source::InstanceSourceActualIdentityV1),
 }
 
@@ -194,7 +194,7 @@ pub(super) enum BorrowedCallActualEvidencePhaseV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct OriginalSourceActualsV1 {
     inventory_revision: u64,
-    declarations: Rc<[crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1]>,
+    pub(super) contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
     candidates: Rc<[BorrowedCallActualCandidateV1]>,
     pub(super) ordered: Rc<[LocalCallArgumentV1]>,
 }
@@ -202,13 +202,13 @@ pub(super) struct OriginalSourceActualsV1 {
 impl OriginalSourceActualsV1 {
     pub(super) fn issue(
         ingress: &PreparedBorrowedFormalIngressV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
         candidates: &Rc<[BorrowedCallActualCandidateV1]>,
         ordered: &[LocalCallArgumentV1],
     ) -> Self {
         Self {
             inventory_revision: ingress.source_incoming.revision_v1(),
-            declarations: Rc::clone(contracts.declarations()),
+            contract,
             candidates: Rc::clone(candidates),
             ordered: Rc::from(ordered),
         }
@@ -220,7 +220,7 @@ impl OriginalSourceActualsV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     ) -> bool {
         self.inventory_revision == ingress.source_incoming.revision_v1()
-            && Rc::ptr_eq(&self.declarations, contracts.declarations())
+            && self.contract.belongs_to(contracts)
     }
 
     pub(super) fn matches_candidates(&self, candidates: &Rc<[BorrowedCallActualCandidateV1]>) -> bool {
@@ -690,6 +690,13 @@ pub(super) use super::argument_source::bind_original_argument_plans_v1;
 use super::argument_source::validate_original_argument_plans_v1;
 
 impl instance_source::InstanceSourceActualIdentityV1 {
+    pub(super) fn matches_incoming_v1(
+        &self,
+        call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+    ) -> Result<bool, String> {
+        Ok(&self.source == call.source.require_instance()? && self.incoming_arguments == call.arguments)
+    }
+
     pub(super) fn same_original_source_v1(&self, other: &Self) -> bool {
         self.source == other.source
             && self.incoming_arguments == other.incoming_arguments

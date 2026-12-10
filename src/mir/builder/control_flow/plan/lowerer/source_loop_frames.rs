@@ -476,8 +476,12 @@ pub(super) fn emit_condition(
         Rc::clone(&materialization),
         targets,
     )?;
-    crate::mir::builder::emission::branch::emit_carriers_only_conditional_v2(
-        builder, from, value, targets,
+    let empty = crate::mir::EdgeArgs {
+        layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
+        values: Vec::new(),
+    };
+    crate::mir::builder::emission::branch::emit_conditional(
+        builder, from, value, targets, (Some(empty.clone()), Some(empty)),
     )?;
     let function = builder
         .function_state

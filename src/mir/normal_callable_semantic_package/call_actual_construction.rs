@@ -22,23 +22,17 @@ pub(super) fn construct_borrowed_call_actuals_v1(
         BindingRefV1,
     ) -> Result<Option<BorrowedFormalActualSourceV1>, String>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    let mut callee_contracts = contracts.for_owner(incoming_row.callee);
-    let contract = callee_contracts
-        .next()
-        .ok_or_else(|| freeze("borrowed-actual/formal-missing"))?;
-    if callee_contracts.next().is_some() || actuals.len() != contract.parameters.len() {
+    let contract = incoming_row.original_contract_v1(contracts,
+        "borrowed-actual/formal-missing", "borrowed-actual/source-identity",
+        "borrowed-actual/source-identity",
+    )?;
+    if actuals.len() != contract.parameters.len() {
         return Err(freeze("borrowed-actual/arity"));
     }
-    if incoming_row.source.call_site() != call
-        || incoming_row.source.callee_owner() != contract.owner
-        || incoming_row.source.target_batch_slot() != contract.batch_slot
-        || incoming_row.source.argument_sites().len() != contract.parameters.len()
-    {
+    if incoming_row.source.call_site() != call {
         return Err(freeze("borrowed-actual/source-identity"));
     }
-    if incoming_row.source.as_loan()?.declaration_mode() != contract.mode {
-        return Err(freeze("borrowed-actual/source-mode"));
-    }
+    incoming_row.source.as_loan()?;
     if let super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) =
         &incoming_row.source
     {
@@ -50,9 +44,7 @@ pub(super) fn construct_borrowed_call_actuals_v1(
             .ok_or_else(|| freeze("borrowed-static/source-observation-missing"))?
             .as_ref()
             .map_err(Clone::clone)?;
-        if !std::rc::Rc::ptr_eq(original, retained)
-            || original.parameters() != contract.parameters.as_ref()
-        {
+        if !std::rc::Rc::ptr_eq(original, retained) {
             return Err(freeze("borrowed-static/executable-source-identity"));
         }
     }
@@ -60,10 +52,7 @@ pub(super) fn construct_borrowed_call_actuals_v1(
     // it. Cover every source ordinal before lending any successful actuals
     // to entry adoption or a continuation of this selected definition.
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
-        if formal.ordinal as usize != index
-            || formal.binding.owner() != contract.owner
-            || actual.ordinal != formal.ordinal
-            || actual.site != incoming_row.source.argument_sites()[index]
+        if actual.ordinal != formal.ordinal || actual.site != incoming_row.source.argument_sites()[index]
         {
             return Err(freeze("borrowed-actual/source-identity"));
         }
@@ -85,24 +74,19 @@ pub(super) fn construct_borrowed_call_actuals_v1(
         let actual = actuals
             .get(*ordinal as usize)
             .ok_or_else(|| freeze("borrowed-actual/ordinal"))?;
-        if actual.ordinal != *ordinal
-            || actual.site != *site
+        let parameter = &contract.parameters[*ordinal as usize];
+        if actual.site != *site
             || formal.owner() != incoming_row.callee
-            || contract
-                .parameters
-                .get(*ordinal as usize)
-                .is_none_or(|row| {
-                    row.ordinal != *ordinal
-                        || row.binding != *formal
-                        || !row.kind.is_ordinary_borrowed_handle()
-                })
+            || parameter.ordinal != *ordinal
+            || parameter.binding != *formal
+            || !parameter.kind.is_ordinary_borrowed_handle()
         {
             return Err(freeze("borrowed-actual/source-identity"));
         }
         let source = match &actual.value {
             BorrowedCallActualValueV1::DeclaredRead(read) => {
                 let source = BorrowedFormalActualSourceV1::Read(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_declared_v1(read.clone()));
-                model::validate_computed_actual_source_v1(&source, actual, call, &contract.parameters[*ordinal as usize])?;
+                model::validate_computed_actual_source_v1(&source, actual, call, parameter)?;
                 source
             }
             BorrowedCallActualValueV1::Integer(value) => {
@@ -138,7 +122,7 @@ pub(super) fn construct_borrowed_call_actuals_v1(
                     &source,
                     actual,
                     call,
-                    &contract.parameters[*ordinal as usize],
+                    parameter,
                 )?;
                 source
             }
@@ -202,7 +186,7 @@ pub(super) fn construct_borrowed_call_actuals_v1(
                 }
             }
             BorrowedCallActualValueV1::Home { .. } => {
-                let Some(source) = homes.prepare_home_actual_v1(call, &contract.parameters[*ordinal as usize], actual)? else {
+                let Some(source) = homes.prepare_home_actual_v1(call, parameter, actual)? else {
                     return Ok(None);
                 };
                 source
@@ -287,12 +271,12 @@ pub(super) fn construct_borrowed_call_actuals_v1(
             }
             _ => return Err(freeze("borrowed-actual/unsupported-or-unavailable")),
         };
-        if contract.parameters[*ordinal as usize].demand == crate::mir::resolved_semantics::HomeDemandV1::Home
+        if parameter.demand == crate::mir::resolved_semantics::HomeDemandV1::Home
             && !source.transfers_home_at_entry_v1() {
             return Err(freeze("borrowed-actual/source-identity"));
         }
         if let CallableParameterContractKindV1::DeclaredObject(expected) =
-            &contract.parameters[*ordinal as usize].kind
+            &parameter.kind
         {
             let class = match &source {
                 BorrowedFormalActualSourceV1::Null => None,

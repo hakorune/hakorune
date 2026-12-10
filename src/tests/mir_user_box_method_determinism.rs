@@ -5,16 +5,8 @@ mod tests {
     use crate::parser::NyashParser;
     use std::sync::Once;
 
-    fn ensure_ring0_initialized() {
-        use crate::runtime::ring0::{default_ring0, init_global_ring0};
-        static INIT: Once = Once::new();
-        INIT.call_once(|| {
-            init_global_ring0(default_ring0());
-        });
-    }
-
     fn compile_counter_step_chain() -> crate::mir::MirCompileResult {
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         std::env::set_var("NYASH_FEATURES", "stage3");
         let src = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),

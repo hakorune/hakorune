@@ -1,7 +1,7 @@
 //! Program-scoped user-box dispatch. The published image owns descriptors and
 //! thunk code for the entire process. Incoming typed borrows never use tag 3.
 
-use super::{checked_dynamic as dynamic, Status};
+use super::{checked_dynamic as dynamic, FaultFrame, Status};
 use crate::exports::typed_object_store_backend::pin_dispatch_receiver;
 use nyash_rust::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
@@ -84,7 +84,7 @@ pub(super) unsafe fn program_type_stamp(
 
 fn record(storage: *mut c_void, site: u64, failure: Failure) -> u32 {
     // The export validated the frame and no other kernel borrow crosses here.
-    match unsafe { dynamic::frame(storage) } {
+    match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => dynamic::record_failure(frame, site, failure),
         Err(status) => status as u32,
     }
@@ -145,7 +145,7 @@ pub unsafe extern "C" fn invoke(
     argument_count: usize,
     out: *mut u64,
 ) -> u32 {
-    if out.is_null() || !out.is_aligned() || unsafe { dynamic::frame(storage) }.is_err() {
+    if out.is_null() || !out.is_aligned() || unsafe { FaultFrame::borrow_mut(storage) }.is_err() {
         return Status::InvalidContract as u32;
     }
     let Some(selector_bytes) = (unsafe { wire_slice(selector, selector_len) }) else {

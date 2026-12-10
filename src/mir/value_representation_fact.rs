@@ -131,65 +131,6 @@ fn refresh_instruction_fact(
     }
 }
 
-fn refresh_collection_method_fact(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    receiver: ValueId,
-    args: &[ValueId],
-    dst: Option<ValueId>,
-    box_name: &str,
-    method: &str,
-    facts: &mut BTreeMap<ValueId, ValueRepresentationFact>,
-    collection_facts: &mut BTreeMap<(ValueId, ValueId), ValueRepresentationFact>,
-) {
-    if !matches!(box_name, "MapBox" | "RuntimeDataBox" | "OrderedMapBox") {
-        return;
-    }
-    match method {
-        "set" => {
-            let Some(key) = logical_method_arg(args, receiver, 0) else {
-                return;
-            };
-            let Some(value) = logical_method_arg(args, receiver, 1) else {
-                return;
-            };
-            let value_origin = resolve_value_origin(function, def_map, value);
-            let Some(fact) = facts.get(&value_origin).cloned() else {
-                return;
-            };
-            let receiver_origin = resolve_value_origin(function, def_map, receiver);
-            let key_origin = resolve_value_origin(function, def_map, key);
-            collection_facts.insert((receiver_origin, key_origin), fact);
-        }
-        "get" => {
-            let Some(dst) = dst else {
-                return;
-            };
-            let Some(key) = logical_method_arg(args, receiver, 0) else {
-                return;
-            };
-            let receiver_origin = resolve_value_origin(function, def_map, receiver);
-            let key_origin = resolve_value_origin(function, def_map, key);
-            if let Some(fact) = collection_facts
-                .get(&(receiver_origin, key_origin))
-                .cloned()
-            {
-                facts.insert(dst, fact);
-            }
-        }
-        _ => {}
-    }
-}
-
-fn logical_method_arg(args: &[ValueId], receiver: ValueId, index: usize) -> Option<ValueId> {
-    let start = if args.first().copied() == Some(receiver) {
-        1
-    } else {
-        0
-    };
-    args.get(start + index).copied()
-}
-
 fn same_fact_for_inputs<I>(
     values: I,
     facts: &BTreeMap<ValueId, ValueRepresentationFact>,

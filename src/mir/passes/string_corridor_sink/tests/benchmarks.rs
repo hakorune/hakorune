@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn benchmark_substring_only_compiles_without_substring_len_calls() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/benchmarks/bench_kilo_micro_substring_only.hako"
@@ -46,7 +46,7 @@ fn benchmark_substring_only_compiles_without_substring_len_calls() {
 
 #[test]
 fn benchmark_len_substring_views_compiles_without_loop_string_consumers() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/benchmarks/bench_kilo_micro_len_substring_views.hako"
@@ -101,7 +101,7 @@ fn benchmark_len_substring_views_compiles_without_loop_string_consumers() {
 
 #[test]
 fn benchmark_meso_substring_concat_len_compiles_to_arithmetic_len() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/benchmarks/bench_kilo_meso_substring_concat_len.hako"

@@ -639,6 +639,7 @@ fn source_graph_common_loan_refuses_instance_collision_and_equal_reissued_static
                     call,
                     &static_package.selected,
                     &static_package.parameter_contracts,
+                    None,
                     Some(&main),
                 )
                 .unwrap()

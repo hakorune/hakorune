@@ -1,15 +1,8 @@
 use crate::mir::{MirCompiler, MirInstruction, MirType};
 use crate::parser::NyashParser;
 
-fn ensure_ring0_initialized() {
-    use crate::runtime::ring0::{default_ring0, init_global_ring0};
-    let _ = std::panic::catch_unwind(|| {
-        init_global_ring0(default_ring0());
-    });
-}
-
 fn compile_static_table_source(source: &str) -> crate::mir::MirModule {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(source).expect("parse static table source");
     let mut compiler = MirCompiler::with_options(false);
     compiler

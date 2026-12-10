@@ -226,21 +226,14 @@ pub(super) fn seed_static_transport_owners_v1(
         {
             continue;
         }
-        let mut contracts = contracts.for_owner(source.callee_owner());
-        let contract = contracts
-            .next()
-            .ok_or_else(|| freeze("borrowed-static/seed-contract-missing"))?;
-        if contracts.next().is_some()
-            || contract.mode != CallableParameterDeclarationModeV1::StaticBoxMethod
-            || contract.batch_slot != source.target_batch_slot()
-            || !matches!(selected.key_for_batch_slot(contract.batch_slot),
-                Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
-                    if key == source.target())
-            || source.target().namespace()
-                != hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod
-            || source.parameters() != contract.parameters.as_ref()
+        let reject = || freeze("borrowed-static/seed-source-identity");
+        let contract = source.retained_contract_v1().require_from_v1(
+            contracts, || freeze("borrowed-static/seed-contract-missing"), reject, reject,
+        )?;
+        if !matches!(selected.key_for_batch_slot(contract.batch_slot),
+            Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key == source.target())
         {
-            return Err(freeze("borrowed-static/seed-source-identity"));
+            return Err(reject());
         }
         owners.insert(contract.owner);
     }

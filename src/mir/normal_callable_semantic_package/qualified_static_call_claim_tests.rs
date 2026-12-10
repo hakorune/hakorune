@@ -492,7 +492,7 @@ fn current_owner_source_retains_original_route_and_result_without_qualified_clai
             assert!(claims.claim_target(&caller, site).is_none());
             let owned = crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone());
             let loan = claims.incoming_source(
-                &caller, &owned, call, &package.selected, &package.parameter_contracts, None,
+                &caller, &owned, call, &package.selected, &package.parameter_contracts, None, None,
             ).unwrap().expect("explicit original CurrentOwner incoming loan");
             let retained = loan.retain(input).unwrap();
             assert!(loan.corroborates_retained(&retained));

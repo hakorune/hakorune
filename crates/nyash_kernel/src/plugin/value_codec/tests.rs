@@ -6,7 +6,7 @@ use crate::plugin::value_demand::{
     CODEC_GENERIC, CODEC_MAP_KEY_BORROW_STRING, CODEC_MAP_VALUE_BORROW_STRING,
 };
 use crate::test_support::handle_registry_test_lock;
-use crate::test_support::with_env_var;
+use nyash_rust::test_support::with_env_var;
 use nyash_rust::{
     box_trait::{IntegerBox, NyashBox, StringBox},
     runtime::host_handles as handles,
@@ -284,8 +284,8 @@ fn any_arg_to_box_map_value_profile_keeps_non_string_handle_semantics() {
 
 #[test]
 fn any_arg_to_index_missing_handle_falls_back_to_immediate() {
-    let _guard = handle_registry_test_lock();
     with_env_var("NYASH_HOST_HANDLE_ALLOC_POLICY", "none", || {
+        let _guard = handle_registry_test_lock();
         let value: Arc<dyn NyashBox> = Arc::new(IntegerBox::new(314));
         let h = handles::to_handle_arc(value) as i64;
         handles::drop_handle(h as u64);
@@ -295,8 +295,8 @@ fn any_arg_to_index_missing_handle_falls_back_to_immediate() {
 
 #[test]
 fn any_arg_to_box_with_profile_missing_handle_keeps_immediate_contract() {
-    let _guard = handle_registry_test_lock();
     with_env_var("NYASH_HOST_HANDLE_ALLOC_POLICY", "none", || {
+        let _guard = handle_registry_test_lock();
         let value: Arc<dyn NyashBox> = Arc::new(StringBox::new("drop-me".to_string()));
         let h = handles::to_handle_arc(value) as i64;
         handles::drop_handle(h as u64);
@@ -408,8 +408,8 @@ fn with_array_store_str_source_non_string_handle_uses_other_object_contract() {
 
 #[test]
 fn with_array_store_str_source_missing_handle_uses_missing_contract() {
-    let _guard = handle_registry_test_lock();
     with_env_var("NYASH_HOST_HANDLE_ALLOC_POLICY", "none", || {
+        let _guard = handle_registry_test_lock();
         let value: Arc<dyn NyashBox> = Arc::new(IntegerBox::new(12));
         let value_h = handles::to_handle_arc(value) as i64;
         handles::drop_handle(value_h as u64);

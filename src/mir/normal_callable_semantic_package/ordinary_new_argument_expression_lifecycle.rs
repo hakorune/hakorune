@@ -53,26 +53,38 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
     rows: Option<&mut PreparedBorrowedCallActualsV1>,
 ) -> Result<(), String> {
     let Some(rows) = rows else { return Ok(()) };
-    if let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &mut rows.phase {
-        let reject = || freeze("borrowed-object/source-actual-identity");
-        let mut originals = prepared
-            .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site);
-        let original = originals.next().ok_or_else(reject)?;
-        if originals.next().is_some()
-            || original.source.require_instance()? != &identity.source
-            || original.arguments != identity.incoming_arguments
-        {
+    use BorrowedCallActualEvidencePhaseV1::{SourceInstance, SourceObject};
+
+    let source = match &mut rows.phase {
+        SourceObject(identity) => Some((identity, "borrowed-object/source-actual-identity", true)),
+        SourceInstance(identity) => Some((identity, "borrowed-instance/argument-source-identity", false)),
+        _ => None,
+    };
+    if let Some((identity, reason, object)) = source {
+        let reject = || freeze(reason);
+        let original = if object {
+            let mut originals = prepared.source_incoming.exact_rows().filter(|row| &row.call == site);
+            let original = originals.next().ok_or_else(reject)?;
+            if originals.next().is_some() {
+                return Err(reject());
+            }
+            std::borrow::Cow::Borrowed(original)
+        } else {
+            let contracts = contracts.ok_or_else(reject)?;
+            let original = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(
+                prepared, contracts, site,
+            )?.ok_or_else(reject)?;
+            std::borrow::Cow::Owned(original)
+        };
+        if !identity.matches_incoming_v1(&original)? {
             return Err(reject());
         }
         let old = previous
             .map(|row| {
-                let row = row
-                    .as_ref()
-                    .map_err(|_| freeze("borrowed-actual/repeated-walk-drift"))?;
-                let BorrowedCallActualEvidencePhaseV1::SourceObject(old) = &row.phase else {
-                    return Err(reject());
+                let row = row.as_ref().map_err(|_| freeze("borrowed-actual/repeated-walk-drift"))?;
+                let old = match (&row.phase, object) {
+                    (SourceObject(old), true) | (SourceInstance(old), false) => old,
+                    _ => return Err(reject()),
                 };
                 if !old.same_original_source_v1(identity) {
                     return Err(reject());
@@ -81,49 +93,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
             })
             .transpose()?
             .flatten();
-        let method = input
-            .function()
-            .method_call_source_v1(site.site())
-            .ok_or_else(reject)?;
-        identity.argument_sources = model::bind_original_argument_plans_v1(
-            input,
-            super::super::super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(
-                &identity.source,
-            ),
-            method,
-            &identity.candidates,
-            old,
-        )?;
-        return Ok(());
-    }
-    if let BorrowedCallActualEvidencePhaseV1::SourceInstance(identity) = &mut rows.phase {
-        let reject = || freeze("borrowed-instance/argument-source-identity");
-        let contracts = contracts.ok_or_else(reject)?;
-        let original = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(prepared, contracts, site)?.ok_or_else(reject)?;
-        if original.source.require_instance()? != &identity.source
-            || original.arguments != identity.incoming_arguments
-        {
-            return Err(reject());
-        }
-        let old = previous
-            .map(|row| {
-                let row = row
-                    .as_ref()
-                    .map_err(|_| freeze("borrowed-actual/repeated-walk-drift"))?;
-                let BorrowedCallActualEvidencePhaseV1::SourceInstance(old) = &row.phase else {
-                    return Err(reject());
-                };
-                if !old.same_original_source_v1(identity) {
-                    return Err(reject());
-                }
-                Ok((!old.argument_sources.is_empty()).then_some(&old.argument_sources))
-            })
-            .transpose()?
-            .flatten();
-        let method = input
-            .function()
-            .method_call_source_v1(site.site())
-            .ok_or_else(reject)?;
+        let method = input.function().method_call_source_v1(site.site()).ok_or_else(reject)?;
         identity.argument_sources = model::bind_original_argument_plans_v1(
             input,
             super::super::super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(
@@ -648,10 +618,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
     }
     let slots = match &mut rows.phase {
         BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) => &mut identity.argument_sources,
-        BorrowedCallActualEvidencePhaseV1::SourceInstance(identity) => {
-            &mut identity.argument_sources
-        }
-        BorrowedCallActualEvidencePhaseV1::SourceObject(identity) => &mut identity.argument_sources,
+        BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
+        | BorrowedCallActualEvidencePhaseV1::SourceObject(identity) => &mut identity.argument_sources,
         _ => return Err(reject()),
     };
     let slot = slots.get_mut(ordinal).ok_or_else(reject)?;

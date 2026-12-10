@@ -105,6 +105,7 @@ pub(super) fn collect_static_argument_sources_v1(
                             source,
                             selected,
                             contracts,
+                            None,
                             app_main,
                         )?
                         else {

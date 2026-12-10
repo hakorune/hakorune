@@ -341,9 +341,7 @@ mod raw_from_route_tests {
 
     #[test]
     fn method_depth_overflow_restores_entry_depth_without_publication() {
-        let _ = std::panic::catch_unwind(|| {
-            crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-        });
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_depth_overflow/0".to_string());
         builder.recursion_depth = 100;
@@ -368,9 +366,7 @@ mod raw_from_route_tests {
 
     #[test]
     fn method_call_error_restores_nonzero_entry_depth() {
-        let _ = std::panic::catch_unwind(|| {
-            crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-        });
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_depth_error/0".to_string());
         builder.recursion_depth = 7;

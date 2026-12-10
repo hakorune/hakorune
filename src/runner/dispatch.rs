@@ -74,7 +74,7 @@ pub(crate) fn execute_file_with_backend(runner: &NyashRunner, filename: &str) {
     }
 
     // MIR dump/verify
-    if groups.debug.dump_mir || groups.debug.verify_mir {
+    if groups.debug.dump_mir || groups.debug.verify_mir || groups.emit.dump_physical_program.is_some() {
         crate::cli_v!(
             "🚀 Hakorune MIR Compiler - Processing file: {} 🚀",
             filename

@@ -673,23 +673,12 @@ fn stored_object_source_eligible_v1(
 ) -> Result<bool, String> {
     use super::super::result_class_claim::{OrdinaryNewResultClassV1, ResultValueOriginV1};
     let reference = need.reference();
-    let mut matching = contracts.for_owner(reference.callee_owner);
-    let Some(contract) = matching.next() else {
+    let Some(contract) = reference.original_parameter_contract_v1(contracts)
+        .map_err(|()| freeze("stored-child/object-source-target-identity"))? else {
         return Ok(false);
     };
-    if matching.next().is_some()
-        || contract.batch_slot != reference.target_batch_slot
-        || selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(
-            reference.target.clone(),
-        )) != Some(reference.target_batch_slot)
-        || !batch.declarations().any(|row| {
-            row.batch_slot() == reference.target_batch_slot && row.owner() == reference.callee_owner
-        })
-        || contract.parameters.len() != reference.argument_sites.len()
-        || reference.argument_sites.len() != reference.target.arity() as usize
-        || contract.parameters.iter().enumerate().any(|(i, formal)| {
-            formal.ordinal as usize != i || formal.binding.owner() != reference.callee_owner
-        })
+    if selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(reference.target.clone())) != Some(contract.batch_slot)
+        || !batch.declarations().any(|row| row.batch_slot() == contract.batch_slot && row.owner() == contract.owner)
     {
         return Err(freeze("stored-child/object-source-target-identity"));
     }
@@ -704,16 +693,7 @@ fn stored_object_source_eligible_v1(
         input
             .function()
             .method_call(reference.call_site.site())
-            .is_some_and(|call| {
-                call.receiver_site() == &reference.receiver_site
-                    && call.selector() == reference.target.name()
-                    && call.arity() == reference.target.arity()
-                    && call
-                        .arguments()
-                        .iter()
-                        .map(|arg| arg.site())
-                        .eq(reference.argument_sites.iter())
-            })
+            .is_some_and(|call| reference.matches_original_call_v1(input, call))
     });
     if !matches!(exact_call, Ok(true)) {
         return Err(freeze("stored-child/object-source-call-identity"));

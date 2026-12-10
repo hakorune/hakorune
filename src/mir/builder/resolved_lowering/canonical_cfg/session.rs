@@ -75,14 +75,12 @@ impl CanonicalCfgCreationStateV1 {
 pub(in crate::mir::builder) struct CanonicalCfgSessionV1 {
     pub(super) sealed: BTreeMap<BasicBlockId, VerifiedPredecessorsV1>,
     creation: CanonicalCfgCreationStateV1,
-    pub(super) fragment_outgoing: std::collections::BTreeSet<BasicBlockId>,
     pub(super) forward_predecessors: RefCell<Option<TerminatorPredecessorsV1>>,
 }
 
 impl CanonicalCfgSessionV1 {
     pub(in crate::mir::builder) fn is_empty_for_commit(&self) -> bool {
         self.sealed.is_empty()
-            && self.fragment_outgoing.is_empty()
             && self.creation.is_empty()
             && self.forward_predecessors.borrow().is_none()
     }
@@ -141,16 +139,41 @@ impl CanonicalCfgSessionV1 {
         target: BasicBlockId,
     ) -> Result<(), CanonicalCfgErrorV1> {
         self.preflight_edge(function, source, &[target])?;
+        self.commit_prepared_jump(function, source, target, None);
+        Ok(())
+    }
+
+    /// Check the sources of a prepared control construct without requiring
+    /// its reserved targets to be installed yet.
+    pub(in crate::mir::builder) fn check_prepared_sources(
+        &self,
+        function: &MirFunction,
+        sources: impl IntoIterator<Item = BasicBlockId>,
+    ) -> Result<(), CanonicalCfgErrorV1> {
+        let mut distinct = std::collections::BTreeSet::new();
+        for source in sources {
+            let block = require_block(function, source, CanonicalCfgBlockRoleV1::Source)?;
+            if block.is_terminated() || !distinct.insert(source) {
+                return Err(CanonicalCfgErrorV1::SourceAlreadyTerminated { source });
+            }
+        }
+        Ok(())
+    }
+
+    /// The selected target may be reserved for a subsequent CFG block creation.
+    pub(in crate::mir::builder) fn commit_prepared_jump(
+        &self,
+        function: &mut MirFunction,
+        source: BasicBlockId,
+        target: BasicBlockId,
+        edge_args: Option<crate::mir::EdgeArgs>,
+    ) {
         self.commit_instruction(
             function,
             source,
-            MirInstruction::Jump {
-                target,
-                edge_args: None,
-            },
+            MirInstruction::Jump { target, edge_args },
             None,
         );
-        Ok(())
     }
 
     #[cfg(test)]

@@ -478,20 +478,47 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     )? {
         return Ok(());
     }
-    let mut backend_ready = module.clone();
-    crate::mir::semantic_refresh::refresh_module_semantic_metadata(&mut backend_ready)?;
-    crate::mir::backend_capability::enforce_mir_backend_supported(&backend_ready, "ny-llvmc-exe")?;
+    let backend_ready = prepare_legacy_exe_program(module)?;
     emit_json_and_run_ny_llvmc_emit_exe(
-        |json_path| {
-            crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(&backend_ready, json_path)
-                .map_err(|e| format!("MIR JSON emit error: {}", e))
-        },
+        |json_path| write_legacy_exe_program(&backend_ready, json_path),
         exe_out,
         nyrt_dir,
         extra_libs,
         None,
         explicit_skip_precheck,
     )
+}
+
+pub(crate) fn dump_exe_program(
+    module: &nyash_rust::mir::MirModule,
+    out: &Path,
+    nyrt_dir: Option<&str>,
+) -> Result<&'static str, String> {
+    if let Some(kind) = crate::host_providers::llvm_codegen::dump_published_module_exe_program(
+        module, out, nyrt_dir,
+    )? {
+        return Ok(kind);
+    }
+    let backend_ready = prepare_legacy_exe_program(module)?;
+    write_legacy_exe_program(&backend_ready, out)?;
+    Ok("compat-process")
+}
+
+fn prepare_legacy_exe_program(
+    module: &nyash_rust::mir::MirModule,
+) -> Result<nyash_rust::mir::MirModule, String> {
+    let mut backend_ready = module.clone();
+    crate::mir::semantic_refresh::refresh_module_semantic_metadata(&mut backend_ready)?;
+    crate::mir::backend_capability::enforce_mir_backend_supported(&backend_ready, "ny-llvmc-exe")?;
+    Ok(backend_ready)
+}
+
+fn write_legacy_exe_program(
+    backend_ready: &nyash_rust::mir::MirModule,
+    path: &Path,
+) -> Result<(), String> {
+    crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(backend_ready, path)
+        .map_err(|error| format!("MIR JSON emit error: {error}"))
 }
 
 /// Deprecated compatibility alias for older internal call sites.

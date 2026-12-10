@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn test_grouped_assignment_simple() {
-        std::env::set_var("NYASH_FEATURES", "stage3");
+        let _env = crate::test_support::ScopedTestConfig::set("NYASH_FEATURES", "stage3");
 
         let input = "local y = (x = 42)";
         let mut tokenizer = NyashTokenizer::new(input);
@@ -138,7 +138,7 @@ mod tests {
     // TODO: These tests need to be updated to use the new tokenizer API
     // #[test]
     // fn test_grouped_assignment_pattern_detection() {
-    //     std::env::set_var("NYASH_FEATURES", "stage3");
+    //     let _env = crate::test_support::ScopedTestConfig::set("NYASH_FEATURES", "stage3");
     //
     //     // Positive case: (x = expr)
     //     let tokens = Tokenizer::tokenize("(x = 42)").unwrap();

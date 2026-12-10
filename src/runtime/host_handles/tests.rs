@@ -6,21 +6,11 @@ use std::thread;
 use crate::runtime::object_identity::ObjectGeneration;
 
 fn with_host_handle_policy_env<F: FnOnce()>(value: &str, f: F) {
-    let _guard = test_host_handle_policy_lock().lock().expect("env lock");
-    let prev = std::env::var("NYASH_HOST_HANDLE_ALLOC_POLICY").ok();
-    std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", value);
-    f();
-    if let Some(v) = prev {
-        std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", v);
-    } else {
-        std::env::remove_var("NYASH_HOST_HANDLE_ALLOC_POLICY");
-    }
+    crate::test_support::with_env_var("NYASH_HOST_HANDLE_ALLOC_POLICY", value, f);
 }
 
 fn with_global_host_handles<F: FnOnce()>(f: F) {
-    let _guard = test_host_handle_policy_lock()
-        .lock()
-        .expect("host handle lock");
+    let _guard = crate::test_support::ScopedTestConfig::apply(&[]);
     f();
 }
 

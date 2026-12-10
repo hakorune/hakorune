@@ -269,7 +269,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert_eq!(original.call_site().site(), call_site);
                 assert_eq!(original.target(), &CanonicalSameModuleCallableKeyV1::static_box_method("SizeClassBox", "max_regular_bin", 0));
                 let loan = claims.incoming_source(&bin_key, original.call_site(), call,
-                    &package.selected, &package.parameter_contracts, None).unwrap().unwrap();
+                    &package.selected, &package.parameter_contracts, None, None).unwrap().unwrap();
                 assert!(loan.corroborates_retained(original));
                 assert!(original.required_i64_arguments().is_empty());
                 assert!(original.require_qualified_scalar_source_v1().is_err());

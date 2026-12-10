@@ -130,9 +130,7 @@ fn if_else_return_main_infers_integer_signature() {
             }
         }
     "#;
-    let _ = std::panic::catch_unwind(|| {
-        crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-    });
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let result = MirCompiler::with_options(false)
         .compile_with_source(
             NyashParser::parse_from_string(source).expect("if-else-return source parses"),

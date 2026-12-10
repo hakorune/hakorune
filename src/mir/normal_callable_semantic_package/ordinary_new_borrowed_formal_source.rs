@@ -210,9 +210,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if rows.next().is_some() || !self.corroborated_original_v1() {
             return Err(freeze("borrowed-formal/original-source-drift"));
         }
-        Ok(row
-            .source
-            .accepts_fresh_take_source_v1(ordinal, construction, contracts))
+        Ok(row.accepts_fresh_take_source_v1(ordinal, construction, contracts))
     }
 
     /// A SourceOnly row stays pending. This lends its original receiver source,

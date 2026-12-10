@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use crate::mir::generic_method_route_facts::GenericMethodReturnShape;
 use crate::mir::{
     BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction, MirType, ValueId,
 };
@@ -260,66 +259,6 @@ fn box_name_from_type(ty: &MirType) -> Option<&str> {
     }
 }
 
-fn route_value_class(
-    function: &MirFunction,
-    block: BasicBlockId,
-    instruction_index: usize,
-) -> Option<ValueClass> {
-    if let Some(route) = function
-        .metadata
-        .global_call_routes
-        .iter()
-        .find(|route| route.block() == block && route.instruction_index() == instruction_index)
-    {
-        if route.reason().is_none() {
-            return value_class_from_return_shape(route.return_shape()?);
-        }
-    }
-    if let Some(route) = function
-        .metadata
-        .user_box_method_routes
-        .iter()
-        .find(|route| route.block() == block && route.instruction_index() == instruction_index)
-    {
-        if route.reason().is_none() {
-            return value_class_from_return_shape(route.return_shape()?);
-        }
-    }
-    if let Some(route) = function
-        .metadata
-        .generic_method_routes
-        .iter()
-        .find(|route| route.block() == block && route.instruction_index() == instruction_index)
-    {
-        if let Some(box_name) = route.result_origin_box() {
-            return if box_name == "StringBox" {
-                Some(ValueClass::StringHandle)
-            } else {
-                Some(ValueClass::ObjectHandle)
-            };
-        }
-        return match route.return_shape() {
-            Some(GenericMethodReturnShape::ScalarI64)
-            | Some(GenericMethodReturnShape::ScalarI64OrMissingZero) => Some(ValueClass::ScalarI64),
-            Some(GenericMethodReturnShape::MixedRuntimeI64OrHandle) => {
-                Some(ValueClass::MixedRuntimeI64OrHandle)
-            }
-            None => match route.route_kind_tag() {
-                "string_substring" => Some(ValueClass::StringHandle),
-                "string_len" | "array_slot_len" | "string_indexof" | "string_lastindexof" => {
-                    Some(ValueClass::ScalarI64)
-                }
-                "array_slot_load_any" | "map_load_any" | "runtime_data_load_any" => {
-                    Some(ValueClass::MixedRuntimeI64OrHandle)
-                }
-                "string_contains" => Some(ValueClass::ScalarI64),
-                _ => None,
-            },
-        };
-    }
-    None
-}
-
 fn set_value(
     values: &mut BTreeMap<ValueId, ValueClass>,
     value: ValueId,
@@ -354,17 +293,6 @@ fn value_class_from_type(ty: &MirType) -> Option<ValueClass> {
         | MirType::Unknown
         | MirType::TextOperand
         | MirType::DynamicCarrier => None,
-    }
-}
-
-fn value_class_from_return_shape(shape: &str) -> Option<ValueClass> {
-    match shape {
-        "scalar_i64" | "ScalarI64" | "scalar_i64_or_missing_zero" => Some(ValueClass::ScalarI64),
-        "string_handle" | "string_handle_or_null" => Some(ValueClass::StringHandle),
-        "object_handle" | "array_handle" | "map_handle" => Some(ValueClass::ObjectHandle),
-        "mixed_runtime_i64_or_handle" => Some(ValueClass::MixedRuntimeI64OrHandle),
-        "void_sentinel_i64_zero" => Some(ValueClass::VoidSentinel),
-        _ => None,
     }
 }
 

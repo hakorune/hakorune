@@ -7,9 +7,7 @@ use crate::runtime::host_handles;
 use std::sync::Arc;
 
 fn with_policy<F: FnOnce()>(policy: &str, f: F) {
-    let _guard = host_handles::test_host_handle_policy_lock()
-        .lock()
-        .expect("host handle policy lock");
+    let _guard = crate::test_support::ScopedTestConfig::apply(&[]);
     let previous = std::env::var("NYASH_HOST_HANDLE_ALLOC_POLICY").ok();
     std::env::set_var("NYASH_HOST_HANDLE_ALLOC_POLICY", policy);
     f();

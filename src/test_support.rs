@@ -68,21 +68,26 @@ pub struct ScopedTestConfig {
 }
 
 impl ScopedTestConfig {
-    pub fn apply(updates: &[(&'static str, Option<&str>)]) -> Self {
+    /// Save the current values while allowing one test to exercise several settings.
+    pub(crate) fn capture(keys: impl IntoIterator<Item = &'static str>) -> Self {
         let lock = PROCESS_STATE_LOCK
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let before = ProcessStateSnapshot::capture(updates.iter().map(|(key, _)| *key));
+        Self {
+            _lock: lock,
+            before: ProcessStateSnapshot::capture(keys),
+        }
+    }
+
+    pub fn apply(updates: &[(&'static str, Option<&str>)]) -> Self {
+        let config = Self::capture(updates.iter().map(|(key, _)| *key));
         for (key, value) in updates {
             match value {
                 Some(value) => std::env::set_var(key, value),
                 None => std::env::remove_var(key),
             }
         }
-        Self {
-            _lock: lock,
-            before,
-        }
+        config
     }
 
     pub fn set(key: &'static str, value: &str) -> Self {

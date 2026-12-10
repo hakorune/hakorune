@@ -140,6 +140,20 @@ pub fn build_command() -> Command {
                 ]),
         )
         .arg(Arg::new("emit-exe").long("emit-exe").value_name("FILE").help("Emit native executable via ny-llvmc and exit"))
+        .arg(
+            Arg::new("dump-physical-program")
+                .long("dump-physical-program")
+                .value_name("FILE")
+                .help("[Development] Write the selected EXE backend's input program without compiling or linking it")
+                .requires("file")
+                .conflicts_with_all([
+                    "emit-exe", "emit-mir-json", "emit-mir-json-minimal", "mir-json-file",
+                    "emit-ast-json", "emit-parser-evidence-ast-json", "emit-program-json",
+                    "emit-program-json-v0", "hako-emit-mir-json", "hako-run",
+                    "macro-expand-child", "dump-ast", "dump-expanded-ast-json",
+                    "emit-wat", "compile-wasm", "build", "run-task", "benchmark", "emit-cfg",
+                ]),
+        )
         .arg(Arg::new("emit-exe-nyrt").long("emit-exe-nyrt").value_name("DIR").help("Runtime directory for --emit-exe or selected lifecycle OBJ. Lifecycle uses libnyash_lifecycle_kernel.a; other EXE routes use libnyash_kernel.a."))
         .arg(Arg::new("emit-exe-libs").long("emit-exe-libs").value_name("FLAGS").help("Extra linker flags for ny-llvmc when emitting executable"))
         .arg(Arg::new("allocator-hook-dry-run").long("allocator-hook-dry-run").help("[Diagnostic] Validate explicit allocator hook plan/proof TOML without activating hooks").action(clap::ArgAction::SetTrue))
@@ -339,6 +353,7 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
         hako_emit_mir_json: hako_emit_mir_path.is_some(),
         hako_run: matches.get_flag("hako-run"),
         emit_exe: matches.get_one::<String>("emit-exe").cloned(),
+        dump_physical_program: matches.get_one::<String>("dump-physical-program").cloned(),
         emit_exe_nyrt: matches.get_one::<String>("emit-exe-nyrt").cloned(),
         emit_exe_libs: matches.get_one::<String>("emit-exe-libs").cloned(),
         macro_expand_child: matches.get_one::<String>("macro-expand-child").cloned(),

@@ -389,10 +389,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_take_homes_v1(
         } else {
             match &rows.phase {
                 BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
-                | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity) => {
-                    Some(&identity.argument_sources)
-                }
-                BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
+                | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity)
+                | BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
                 | BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) => {
                     Some(&identity.argument_sources)
                 }
@@ -530,39 +528,25 @@ fn source_take_homes_with_source_v1(
     } else {
         let instance = match &rows.phase {
             BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
-            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity) => Some((
-                &identity.source,
-                identity.candidates.as_ref(),
-                identity.incoming_arguments.as_ref(),
-            )),
-            BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
-            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) => Some((
-                &identity.source,
-                identity.candidates.as_ref(),
-                identity.incoming_arguments.as_ref(),
-            )),
+            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity)
+            | BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
+            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) => Some(identity),
             _ => None,
         };
-        if let Some((target, actuals, incoming)) = instance {
-            let mut matching = contracts.for_owner(target.callee_owner());
-            let contract = matching
-                .next()
-                .ok_or_else(|| freeze("borrowed-actual/formal-missing"))?;
-            if matching.next().is_some()
-                || target.call_site() != site
-                || target.target_batch_slot() != contract.batch_slot
-                || target.argument_sites().len() != contract.parameters.len()
-                || actuals.len() != contract.parameters.len()
-            {
-                return Err(freeze("borrowed-actual/source-identity"));
+        if let Some(identity) = instance {
+            let target = &identity.source;
+            let actuals = identity.candidates.as_ref();
+            let incoming = identity.incoming_arguments.as_ref();
+            let reject = || freeze("borrowed-actual/source-identity");
+            let contract = identity.original.contract.require_from_v1(
+                contracts, || freeze("borrowed-actual/formal-missing"), reject, reject,
+            )?;
+            if target.call_site() != site || actuals.len() != contract.parameters.len() {
+                return Err(reject());
             }
             for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
-                if formal.ordinal as usize != index
-                    || actual.ordinal != formal.ordinal
-                    || formal.binding.owner() != contract.owner
-                    || target.argument_sites().get(index) != Some(&actual.site)
-                {
-                    return Err(freeze("borrowed-actual/source-identity"));
+                if actual.ordinal != formal.ordinal || target.argument_sites().get(index) != Some(&actual.site) {
+                    return Err(reject());
                 }
                 if formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home
                     && incoming

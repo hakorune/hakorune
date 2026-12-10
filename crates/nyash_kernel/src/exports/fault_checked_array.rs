@@ -107,7 +107,7 @@ unsafe fn admit<'a>(storage: *mut c_void) -> Result<&'a mut FaultFrame, Status> 
 
 fn record(frame: &mut FaultFrame, diagnostic: Result<Diagnostic, Status>) -> u32 {
     match diagnostic {
-        Ok(diagnostic) => frame.record(diagnostic).unwrap_or(Status::InvalidContract) as u32,
+        Ok(diagnostic) => frame.record_status(diagnostic),
         Err(status) => status as u32,
     }
 }

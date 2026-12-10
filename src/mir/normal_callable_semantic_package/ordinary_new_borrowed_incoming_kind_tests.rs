@@ -26,6 +26,9 @@ fn source_graph_physical_incoming_iterator_lends_static_without_filtering() {
         call: original.call_site().clone(),
         callee: owner,
         arguments: Box::new([]),
+        contract: package.parameter_contracts.retain_declaration_v1(
+            package.parameter_contracts.for_owner(owner).next().unwrap(),
+        ).unwrap(),
         source: BorrowedIncomingSourceV1::Static(original),
     }]
     .into_boxed_slice();

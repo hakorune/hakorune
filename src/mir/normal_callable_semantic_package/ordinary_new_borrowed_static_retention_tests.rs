@@ -113,6 +113,7 @@ fn static_retention_main_literal_observation_uses_original_main_loan() {
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     Some(&main),
                 )
                 .unwrap()
@@ -343,6 +344,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
                     source,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     main.as_ref(),
                 )
                 .unwrap()

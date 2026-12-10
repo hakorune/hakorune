@@ -35,6 +35,18 @@ approved = parse_baseline(sys.argv[3])
 # N-2 introduced this metric at one. Older approved refs predate its row.
 if "callee_result_kind_owners" not in approved:
     approved["callee_result_kind_owners"] = 1
+# N-3 pins the new source-owner measurements at one on older approved refs.
+for key in (
+    "incoming_call_contract_owners",
+    "forward_argument_origin_owners",
+    "instance_actual_identity_payloads",
+    "returned_field_actual_identity_owners",
+    "object_actual_phase_owners",
+):
+    approved.setdefault(key, 1)
+# DL-7 replaces the three shared Builder-branch writers with the CFG writer.
+approved.setdefault("builder_branch_terminator_writers", 3)
+approved.setdefault("static_incoming_source_entries", 2)
 # G-1 introduced the RULES.md §8 shape ratchet at these counts.
 for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches", 3),
                         ("shape_exact_slice_patterns", 250), ("shape_nested_matches", 104)):

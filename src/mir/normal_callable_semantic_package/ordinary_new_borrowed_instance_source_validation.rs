@@ -6,7 +6,7 @@ use super::instance_source::{
 use super::*;
 
 impl InstanceSourceActualIdentityV1 {
-    pub(super) fn validate_original_arguments_v1(
+    pub(super) fn validate_original_instance_arguments_v1(
         &self,
         ingress: &PreparedBorrowedFormalIngressV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -52,12 +52,12 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     identity: &InstanceSourceActualIdentityV1,
     array_ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    if identity.source != *call.source.require_instance()?
-        || identity.incoming_arguments != call.arguments
-    {
+    if !identity.matches_incoming_v1(call)? {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-unavailable",
+    )?;
     if !identity.field_loans.is_empty() && array_ledger.is_none() {
         return Err(freeze("borrowed-instance/field-execution-unconnected"));
     }
@@ -482,7 +482,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_insta
     {
         return Err(freeze("borrowed-instance/original-input"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-unavailable",
+    )?;
     if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/reconstructed-snapshot"));
     }
@@ -534,7 +536,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_insta
                 let current = ingress
                     .original_returned_field_actual_source_v1(&call.call, *ordinal)?
                     .ok_or_else(|| freeze("borrowed-instance/field-original-source-missing"))?;
-                if current != loan || loan.parent() != *parent || loan.acquisition() != acquisition
+                if current != loan || !loan.corroborates_actual_read_v1(call.call.owner(), None, *parent, acquisition)
                 {
                     return Err(freeze("borrowed-instance/field-original-source-drift"));
                 }
@@ -734,7 +736,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_instance
     {
         return Err(freeze("borrowed-instance/source-snapshot-drift"));
     }
-    identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-phase-drift")?;
+    identity.validate_original_instance_arguments_v1(
+        ingress, contracts, "borrowed-instance/source-phase-drift",
+    )?;
     if !identity.original.matches_passive_row(rows) {
         return Err(freeze("borrowed-instance/source-snapshot-drift"));
     }

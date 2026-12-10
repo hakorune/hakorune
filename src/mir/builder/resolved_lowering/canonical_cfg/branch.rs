@@ -8,6 +8,7 @@ use super::session::CanonicalCfgSessionV1;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 impl CanonicalCfgSessionV1 {
+    #[cfg(test)]
     pub(in crate::mir::builder) fn emit_branch(
         &self,
         function: &mut MirFunction,
@@ -35,7 +36,7 @@ impl CanonicalCfgSessionV1 {
     ) -> Result<(), CanonicalCfgErrorV1> {
         self.preflight_branch(function, source, targets.0, targets.1)?;
         self.commit_prepared_branch(
-            function, source, condition, targets.0, targets.1, args.0, args.1,
+            function, source, condition, targets, args,
         );
         Ok(())
     }
@@ -57,26 +58,24 @@ impl CanonicalCfgSessionV1 {
         Ok(())
     }
 
-    /// Commit the branch fields after this session has verified both edges.
-    fn commit_prepared_branch(
+    /// Commit the selected branch after its caller has prepared both edges.
+    pub(in crate::mir::builder) fn commit_prepared_branch(
         &self,
         function: &mut MirFunction,
         source: BasicBlockId,
         condition: ValueId,
-        then_block: BasicBlockId,
-        else_block: BasicBlockId,
-        then_edge_args: Option<crate::mir::EdgeArgs>,
-        else_edge_args: Option<crate::mir::EdgeArgs>,
+        targets: (BasicBlockId, BasicBlockId),
+        args: (Option<crate::mir::EdgeArgs>, Option<crate::mir::EdgeArgs>),
     ) {
         self.commit_instruction(
             function,
             source,
             MirInstruction::Branch {
                 condition,
-                then_bb: then_block,
-                else_bb: else_block,
-                then_edge_args,
-                else_edge_args,
+                then_bb: targets.0,
+                else_bb: targets.1,
+                then_edge_args: args.0,
+                else_edge_args: args.1,
             },
             None,
         );

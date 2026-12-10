@@ -232,6 +232,27 @@ impl FaultFrame {
             && (self.omitted == 0 || self.suppressed_len as usize == SUPPRESSED_CAPACITY)
     }
 
+    /// Borrow a live frame after checking alignment and its ABI header.
+    /// The caller guarantees initialized, readable storage for the borrow.
+    pub(super) unsafe fn borrow<'a>(storage: *const std::ffi::c_void) -> Result<&'a Self, Status> {
+        let frame = storage.cast::<Self>();
+        if frame.is_null() || !frame.is_aligned() {
+            return Err(Status::InvalidContract);
+        }
+        let frame = unsafe { &*frame };
+        frame.valid().then_some(frame).ok_or(Status::InvalidContract)
+    }
+
+    /// The caller also guarantees exclusive access throughout the borrow.
+    pub(super) unsafe fn borrow_mut<'a>(storage: *mut std::ffi::c_void) -> Result<&'a mut Self, Status> {
+        unsafe { Self::borrow(storage)? };
+        Ok(unsafe { &mut *storage.cast::<Self>() })
+    }
+
+    pub(super) fn record_status(&mut self, diagnostic: Diagnostic) -> u32 {
+        self.record(diagnostic).unwrap_or(Status::InvalidContract) as u32
+    }
+
     /// Failure returns ownership unchanged. Success consumes even an omitted
     /// diagnostic; its inert bytes are dropped without allocation or user code.
     pub(crate) fn record(&mut self, diagnostic: Diagnostic) -> Result<Status, Diagnostic> {
@@ -347,10 +368,7 @@ pub unsafe extern "C" fn record_static(
     }
     // SAFETY: initialized frame and exclusive synchronous access are required.
     let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    match frame.record(Diagnostic::new(reason, site, [detail0, detail1])) {
-        Ok(status) => status as u32,
-        Err(_) => Status::InvalidContract as u32,
-    }
+    frame.record_status(Diagnostic::new(reason, site, [detail0, detail1]))
 }
 
 /// Final-entry owner only, after reporting. Payload disposal delegates to the

@@ -6,6 +6,77 @@ use super::*;
 use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1;
 use std::rc::Rc;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) enum BorrowedIncomingDraftErrorV1 {
+    SourceIdentity,
+    BatchLoan,
+    UnresolvedCaller(OwnedExprSiteV1),
+    OutsideOrdinaryScope(OwnedExprSiteV1),
+    ArgumentTypeMismatch {
+        call: OwnedExprSiteV1,
+        ordinal: u32,
+        target: hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
+        expected: Box<str>,
+        location: [usize; 2],
+    },
+    CallIdentity(OwnedExprSiteV1),
+    NoIncoming(FunctionOwnerIdV1),
+}
+
+#[derive(Debug, Clone)]
+pub(in crate::mir::normal_callable_semantic_package) struct BorrowedIncomingCallDraftV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) source: BorrowedIncomingSourceV1,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) call: OwnedExprSiteV1,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) callee: FunctionOwnerIdV1,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
+}
+
+impl BorrowedIncomingCallDraftV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_contract_v1(
+        &self,
+        catalog: &OwnedCallableParameterContractsV1,
+        missing: &str,
+        mismatch: &str,
+        formal_drift: &str,
+    ) -> Result<&OwnedCallableParameterContractDeclarationV1, String> {
+        let declaration = self.contract.require_from_v1(
+            catalog, || super::super::freeze(missing), || super::super::freeze(mismatch), || super::super::freeze(formal_drift),
+        )?;
+        if self.callee != declaration.owner
+            || self.source.callee_owner() != self.callee
+            || self.source.target_batch_slot() != declaration.batch_slot
+            || self.source.call_site() != &self.call
+        {
+            return Err(super::super::freeze(mismatch));
+        }
+        Ok(declaration)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn accepts_fresh_take_source_v1(
+        &self,
+        ordinal: u32,
+        construction: &crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
+        contracts: &OwnedCallableParameterContractsV1,
+    ) -> bool {
+        self.source.argument_sites().get(ordinal as usize) == Some(construction.site())
+            && self.contract.require_from_v1(contracts, || (), || (), || ()).is_ok_and(|contract|
+                contract.parameters.get(ordinal as usize)
+                    .is_some_and(|parameter| parameter.takes_fresh_construction_v1(construction)))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn corroborates_borrowed_formals_v1(
+        &self,
+        contract: &OwnedCallableParameterContractDeclarationV1,
+    ) -> bool {
+        contract.parameters.iter()
+            .zip(self.source.argument_sites())
+            .filter(|(formal, _)| contract.borrows_ordinary_input_v1(formal))
+            .map(|(formal, site)| (formal.ordinal, site, formal.binding))
+            .eq(self.arguments.iter().map(|(ordinal, site, binding)| (*ordinal, site, *binding)))
+    }
+}
+
 /// Conditional source requirement only. Canonical declaration coordinates do
 /// not prove a live receiver, eligibility, incoming payload or executable call.
 #[derive(Debug)]
@@ -99,6 +170,14 @@ impl BorrowedIncomingSourceV1 {
             }
         }
     }
+    pub(super) fn declaration_mode_v1(&self) -> crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 {
+        use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 as Mode;
+        match self {
+            Self::Static(_) => Mode::StaticBoxMethod,
+            Self::Instance(_) | Self::PendingStored(_) | Self::SelectedStored { .. } => Mode::InstanceBoxMethod,
+        }
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn call_site(&self) -> &OwnedExprSiteV1 {
         match self {
             Self::Instance(row) | Self::SelectedStored { target: row, .. } => row.call_site(),
@@ -133,28 +212,6 @@ impl BorrowedIncomingSourceV1 {
             Self::PendingStored(row) => row.reference.target_batch_slot,
         }
     }
-    /// Match the construction's original position and the callee's declared
-    /// take demand. This lends a class premise only, not an acquired Home.
-    pub(in crate::mir::normal_callable_semantic_package) fn accepts_fresh_take_source_v1(
-        &self,
-        ordinal: u32,
-        construction: &crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    ) -> bool {
-        if self.argument_sites().get(ordinal as usize) != Some(construction.site()) {
-            return false;
-        }
-        let mut declarations = contracts.for_batch_slot(self.target_batch_slot(),
-        )
-        .filter(|declaration| declaration.owner == self.callee_owner());
-        let Some(declaration) = declarations.next() else {
-            return false;
-        };
-        declarations.next().is_none() && declaration.parameters.get(ordinal as usize)
-            .is_some_and(|parameter| parameter.ordinal == ordinal
-                && parameter.takes_fresh_construction_v1(construction))
-    }
-
     pub(in crate::mir::normal_callable_semantic_package) fn argument_sites(
         &self,
     ) -> &[SourceExprSiteV1] {

@@ -469,38 +469,20 @@ fn prepare_original_static_source_actuals_v1(
     source: &Rc<StaticIncomingSourceV1>,
     source_expression: bool,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    let mut matching = contracts.for_owner(source.callee_owner());
-    let contract = matching
-        .next()
-        .ok_or_else(|| freeze("borrowed-static/target-contract"))?;
-    if matching.next().is_some()
-        || source.call_site() != call
-        || contract.batch_slot != source.target_batch_slot()
-        || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod
-        || contract.parameters.len() != source.parameters().len()
-        || actuals.len() != source.argument_sites().len()
-        || actuals.len() != contract.parameters.len()
-    {
-        return Err(freeze("borrowed-static/source-actual-identity"));
+    let reject = || freeze("borrowed-static/source-actual-identity");
+    let contract = source.retained_contract_v1().require_from_v1(
+        contracts, || freeze("borrowed-static/target-contract"), reject, reject,
+    )?;
+    if source.call_site() != call || actuals.len() != contract.parameters.len() {
+        return Err(reject());
     }
     use StaticArgumentTransportV1 as Transport;
     let mut arguments = Vec::with_capacity(actuals.len());
     let mut argument_transport = Vec::with_capacity(actuals.len());
     let mut core_arguments = BTreeMap::new();
-    for (index, ((formal, original), actual)) in contract
-        .parameters
-        .iter()
-        .zip(source.parameters())
-        .zip(actuals)
-        .enumerate()
-    {
-        if formal.ordinal as usize != index
-            || formal != original
-            || formal.binding.owner() != contract.owner
-            || actual.ordinal != formal.ordinal
-            || source.argument_sites().get(index) != Some(&actual.site)
-        {
-            return Err(freeze("borrowed-static/source-actual-identity"));
+    for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
+        if actual.ordinal != formal.ordinal || source.argument_sites().get(index) != Some(&actual.site) {
+            return Err(reject());
         }
         if let Some(fact) = prepared
             .static_arguments

@@ -1,0 +1,90 @@
+//! Exact join observations for source consumers.
+
+use super::{
+    BindingRefV1, SourceExprSiteV1, SourceStmtSiteV1, SourceValueEdgeV1,
+    SourceValueJoinKindV1, SourceValueOriginV1, SourceValueRefV1, VerifiedSourceValueFlowV1,
+};
+
+impl VerifiedSourceValueFlowV1 {
+    /// Original Loop join and its complete predecessor census. Readonly
+    /// normalization may redirect reads while retaining this original node.
+    /// This passive query never picks an incoming or grants a value class.
+    pub(crate) fn loop_join(
+        &self,
+        statement: &SourceStmtSiteV1,
+        binding: BindingRefV1,
+        kind: SourceValueJoinKindV1,
+    ) -> Option<(SourceValueRefV1, &[(SourceValueEdgeV1, SourceValueRefV1)])> {
+        if !self.complete
+            || binding.owner() != self.owner
+            || !matches!(
+                kind,
+                SourceValueJoinKindV1::LoopHeader | SourceValueJoinKindV1::LoopAfter
+            )
+        {
+            return None;
+        }
+        let site = SourceExprSiteV1::from_node(statement.node().clone());
+        let mut matching =
+            self.nodes
+                .iter()
+                .enumerate()
+                .filter_map(|(slot, origin)| match origin {
+                    SourceValueOriginV1::Join {
+                        binding: original,
+                        site: original_site,
+                        kind: original_kind,
+                        incoming,
+                    } if *original == binding
+                        && original_site == &site
+                        && *original_kind == kind =>
+                    {
+                        Some((
+                            SourceValueRefV1 {
+                                owner: self.owner,
+                                slot,
+                            },
+                            incoming.as_ref(),
+                        ))
+                    }
+                    _ => None,
+                });
+        let result = matching.next()?;
+        matching.next().is_none().then_some(result)
+    }
+
+    /// Exact original normal-branch join for one source statement and local.
+    /// This is passive reaching-definition evidence; consumers still prove
+    /// the producer and value class for both ordered arms.
+    pub(crate) fn branch_join(
+        &self,
+        statement: &SourceStmtSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<(SourceValueRefV1, &[(SourceValueEdgeV1, SourceValueRefV1)])> {
+        if !self.complete || binding.owner() != self.owner {
+            return None;
+        }
+        let site = SourceExprSiteV1::from_node(statement.node().clone());
+        let mut matching =
+            self.nodes
+                .iter()
+                .enumerate()
+                .filter_map(|(slot, origin)| match origin {
+                    SourceValueOriginV1::Join {
+                        binding: original,
+                        site: original_site,
+                        kind: SourceValueJoinKindV1::BranchNormal,
+                        incoming,
+                    } if *original == binding && original_site == &site => Some((
+                        SourceValueRefV1 {
+                            owner: self.owner,
+                            slot,
+                        },
+                        incoming.as_ref(),
+                    )),
+                    _ => None,
+                });
+        let result = matching.next()?;
+        matching.next().is_none().then_some(result)
+    }
+}

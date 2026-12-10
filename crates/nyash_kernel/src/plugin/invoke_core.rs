@@ -274,7 +274,7 @@ pub fn invoke_receiver_to_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::with_env_vars;
+    use nyash_rust::test_support::with_env_vars;
 
     unsafe extern "C" fn fallback_stub(
         _type_id: u32,
@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn resolve_invoke_route_allows_compat_when_enabled() {
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "1")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
             || {
                 let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
                 assert!(route.is_some());
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn resolve_invoke_route_blocks_compat_when_fallback_off() {
         with_env_vars(
-            &[("NYASH_FAIL_FAST", "0"), ("NYASH_VM_USE_FALLBACK", "0")],
+            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
             || {
                 let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
                 assert!(route.is_none());

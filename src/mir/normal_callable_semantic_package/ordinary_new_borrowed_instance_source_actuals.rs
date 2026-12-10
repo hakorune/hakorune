@@ -1,6 +1,5 @@
 //! Stable original Instance forwarding on the SAME pending actual row.
 //! This phase never lends an Integer class, opaque payload, or executable call.
-use super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1;
 use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,26 +44,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let Some(target) = original.source.instance() else {
         return Ok(false);
     };
-    let mut matching = contracts.for_owner(original.callee);
-    let contract = matching
-        .next()
-        .ok_or_else(|| freeze("borrowed-instance/source-contract"))?;
-    if matching.next().is_some() || target.call_site() != site
-        || target.callee_owner() != original.callee || target.target_batch_slot() != contract.batch_slot
-        || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
-        || target.argument_sites().len() != contract.parameters.len()
-        || target.target().arity() as usize != contract.parameters.len()
-    { return Err(freeze("borrowed-instance/source-identity")); }
+    let contract = original.original_contract_v1(contracts,
+        "borrowed-instance/source-contract", "borrowed-instance/source-identity",
+        "borrowed-instance/actual-identity",
+    )?;
     let mut requested = false;
-    for (ordinal, (argument, formal)) in target
-        .argument_sites()
-        .iter()
-        .zip(&contract.parameters)
-        .enumerate()
-    {
-        if formal.ordinal as usize != ordinal || formal.binding.owner() != original.callee {
-            return Err(freeze("borrowed-instance/actual-identity"));
-        }
+    for (argument, formal) in target.argument_sites().iter().zip(&contract.parameters) {
         let read = OwnedExprSiteV1::new(site.owner(), argument.clone());
         if let Some(core) = ingress.ordinary_core_source_v1(&read) {
             requested |= static_source::core_argument_source_v1(
@@ -85,21 +70,31 @@ pub(super) fn validate_instance_forward_v1(
     actual: &BorrowedCallActualCandidateV1,
 ) -> Result<(), String> {
     if let BorrowedCallActualValueV1::SelfRooted { binding, root } = actual.value {
-        let exact = ingress.source_definition_for(site.owner())
+        ingress.source_definition_for(site.owner())
             .and_then(|draft| draft.corroborates_forward_argument_v1(site, actual.ordinal, &actual.site, binding, root))
-            .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?;
-        if !exact {
-            return Err(freeze("borrowed-instance/forward-source-identity"));
-        }
+            .ok_or_else(|| freeze("borrowed-instance/forward-source-missing"))?
+            .map_err(|()| freeze("borrowed-instance/forward-source-identity"))?;
     }
     Ok(())
 }
 
+#[cfg(test)]
 pub(super) fn prepare_instance_source_actuals_v1(
     ingress: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
     actuals: &[BorrowedCallActualCandidateV1],
+) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
+    let phase = object_source::select_original_object_actual_phase_v1(ingress, site)?;
+    prepare_instance_source_actuals_with_phase_v1(ingress, contracts, site, actuals, phase)
+}
+
+pub(super) fn prepare_instance_source_actuals_with_phase_v1(
+    ingress: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    site: &OwnedExprSiteV1,
+    actuals: &[BorrowedCallActualCandidateV1],
+    object_phase: object_source::OriginalObjectActualPhaseV1,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     // Retained Static observations (including errors) belong to that owner.
     if ingress
@@ -110,7 +105,6 @@ pub(super) fn prepare_instance_source_actuals_v1(
         return Ok(None);
     }
     let core_argument = original_core_argument_input_request_v1(ingress, contracts, site)?;
-    let map_field_request = ingress.original_map_field_argument_request_v1(site)?;
     let original_call = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(ingress, contracts, site)?;
     let field_input_request = match original_call.as_ref() {
         Some(call) => ingress.original_field_input_request_v1(call.callee)?.is_some(),
@@ -130,23 +124,12 @@ pub(super) fn prepare_instance_source_actuals_v1(
     let mut array_loans = Vec::new();
     let mut field_loans = Vec::new();
     for (position, actual) in actuals.iter().enumerate() {
-        if let BorrowedCallActualValueV1::ReceivedField {
-            parent,
-            acquisition,
-        } = &actual.value
-        {
-            let Some(loan) =
-                ingress.original_returned_field_actual_source_v1(site, actual.ordinal)?
-            else {
+        if matches!(&actual.value, BorrowedCallActualValueV1::ReceivedField { .. }) {
+            let Some(loan) = ingress.observed_returned_field_actual_v1(
+                site, actual, "borrowed-instance/field-original-source-drift",
+            )? else {
                 continue;
             };
-            if loan.read().owner() != site.owner()
-                || loan.read().site() != &actual.site
-                || loan.parent() != *parent
-                || loan.acquisition() != acquisition
-            {
-                return Err(freeze("borrowed-instance/field-original-source-drift"));
-            }
             field_loans.push((actual.ordinal, loan.clone()));
         }
         if let BorrowedCallActualValueV1::MethodCall(method) = &actual.value {
@@ -296,53 +279,27 @@ pub(super) fn prepare_instance_source_actuals_v1(
             return Err(freeze("borrowed-instance/zero-source-identity"));
         }
     }
-    // The existing Object source owner keeps its original qualification.
-    if ingress.source_incoming.has_object_input_callee_v1(target) {
-        if expression_request || object_producer_request || map_field_request || owning_input_request {
-            return object_source::prepare_object_source_actuals_v1(
-                ingress, contracts, site, actuals,
-            );
+    use object_source::OriginalObjectActualPhaseV1 as ObjectPhase;
+    match object_phase {
+        ObjectPhase::Field | ObjectPhase::Expression => {
+            return object_source::prepare_object_source_actuals_v1(ingress, contracts, site, actuals);
         }
-        return Ok(None);
+        ObjectPhase::Forward | ObjectPhase::Transport => return Ok(None),
+        ObjectPhase::OutsideObject => {}
     }
-    let mut matching = contracts.for_owner(original.callee);
-    let contract = matching
-        .next()
-        .ok_or_else(|| freeze("borrowed-instance/source-contract"))?;
-    if matching.next().is_some()
-        || target.call_site() != site
-        || target.callee_owner() != original.callee
-        || target.target_batch_slot() != contract.batch_slot
-        || contract.mode != original.source.as_loan()?.declaration_mode()
-        || target.argument_sites().len() != target.target().arity() as usize
-        || contract.parameters.len() != actuals.len()
-        || actuals.len() != target.argument_sites().len()
-    {
+    let contract = original.original_contract_v1(contracts,
+        "borrowed-instance/source-contract", "borrowed-instance/source-identity",
+        "borrowed-instance/actual-identity",
+    )?;
+    if target.call_site() != site || contract.parameters.len() != actuals.len() {
         return Err(freeze("borrowed-instance/source-identity"));
     }
-    let opaque: Vec<_> = contract
-        .parameters
-        .iter()
-        .filter(|formal| formal.kind.is_ordinary_borrowed_handle())
-        .collect();
-    if opaque.len() != original.arguments.len()
-        || opaque
-            .iter()
-            .zip(&original.arguments)
-            .any(|(formal, (ordinal, argument, binding))| {
-                formal.ordinal != *ordinal
-                    || formal.binding != *binding
-                    || binding.owner() != original.callee
-                    || target.argument_sites().get(*ordinal as usize) != Some(argument)
-            })
-    {
+    if !original.corroborates_borrowed_formals_v1(contract) {
         return Err(freeze("borrowed-instance/opaque-identity"));
     }
     let mut ordered = Vec::new();
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
-        if formal.ordinal as usize != index
-            || actual.ordinal != formal.ordinal
-            || formal.binding.owner() != original.callee
+        if actual.ordinal != formal.ordinal
             || target.argument_sites().get(index) != Some(&actual.site)
         {
             return Err(freeze("borrowed-instance/actual-identity"));
@@ -470,22 +427,10 @@ pub(super) fn prepare_instance_source_actuals_v1(
                     let source = BorrowedFormalActualSourceV1::Read(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_declared_v1(read.clone()));
                     model::validate_computed_actual_source_v1(&source, actual, site, formal)?;
                 }
-                BorrowedCallActualValueV1::ReceivedField {
-                    parent,
-                    ref acquisition,
-                } => {
-                    let mut loans = field_loans
-                        .iter()
-                        .filter(|(ordinal, _)| *ordinal == actual.ordinal);
-                    let (_, loan) = loans
-                        .next()
-                        .ok_or_else(|| freeze("borrowed-instance/field-loan-missing"))?;
-                    if loans.next().is_some()
-                        || loan.read().owner() != site.owner()
-                        || loan.read().site() != &actual.site
-                        || loan.parent() != parent
-                        || loan.acquisition() != acquisition
-                    {
+                BorrowedCallActualValueV1::ReceivedField { .. } => {
+                    let mut loans = field_loans.iter().filter(|(ordinal, _)| *ordinal == actual.ordinal);
+                    loans.next().ok_or_else(|| freeze("borrowed-instance/field-loan-missing"))?;
+                    if loans.next().is_some() {
                         return Err(freeze("borrowed-instance/field-loan-identity"));
                     }
                 }
@@ -585,7 +530,7 @@ pub(super) fn prepare_instance_source_actuals_v1(
         ordered.push(argument);
     }
     let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, contracts, &candidates, &ordered);
+    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, original.contract.clone(), &candidates, &ordered);
     Ok(Some(PreparedBorrowedCallActualsV1 {
         phase: BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
             source: target.clone(),
@@ -700,12 +645,7 @@ pub(super) fn selected_original_instance_forward_v1(
     let Some(draft) = ingress.source_only_definitions.get(&site.owner()) else {
         return Ok(false);
     };
-    if !draft.uses.iter().any(|row| {
-        row.site.owner() == site.owner()
-            && draft.origins.get(&row.binding) == Some(&row.formal)
-            && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument { call, .. }
-                if call == site)
-    }) {
+    if !draft.has_forward_argument_v1(site) {
         return Ok(false);
     }
     let mut originals = ingress

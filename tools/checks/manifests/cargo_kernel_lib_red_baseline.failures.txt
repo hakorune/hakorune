@@ -1,0 +1,7 @@
+tests::string::stage1::invoke_by_name_accepts_stage1_mir_builder_source_route_for_hello_simple_llvm
+tests::string::stage1::invoke_by_name_accepts_stage1_mir_builder_source_route_for_stage1_cli_env
+tests::string::stage1::invoke_by_name_export_accepts_stage1_mir_builder_source_route_for_stage1_cli_env
+tests::string::stage1::invoke_by_name_stage1_mir_builder_source_route_accepts_decode_escapes_nested_loop_fixture
+tests::string::string_ops::string_substring_concat3_hhhii_contract
+tests::string::string_ops::string_substring_concat_hhii_contract
+tests::string::substring_hii_short_nested_slice_materializes_under_fast_contract

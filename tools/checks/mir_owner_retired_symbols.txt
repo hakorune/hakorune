@@ -8,3 +8,12 @@ CalleeResultKindV1
 issue_terminal_invoke_result_v1
 map_result_owner
 map_result_callee
+
+# N-3 original source actual owners
+ObjectSourceActualIdentityV1
+needs_original_object_forward_source_v1
+emit_conditional_edgecfg
+emit_carriers_only_conditional_v2
+fragment_outgoing
+emit_and_seal
+incoming_source_in_census

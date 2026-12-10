@@ -2,6 +2,17 @@ use super::super::NyashRunner;
 use nyash_rust::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 use std::{fs, process};
 
+#[derive(Clone, Copy)]
+enum ClosedArtifact<'path> {
+    Exe(&'path str),
+    PhysicalProgram(&'path str),
+}
+
+fn report_physical_program(kind: &str, path: &str) {
+    eprintln!("[physical-program] route={kind}");
+    println!("Physical program written: {path}");
+}
+
 impl NyashRunner {
     /// Execute MIR compilation and processing mode (split)
     pub(crate) fn execute_mir_mode(&self, filename: &str) {
@@ -102,6 +113,8 @@ impl NyashRunner {
         };
         let mut mir_compiler = MirCompiler::with_options(!self.config.no_optimize);
         let groups = self.config.as_groups();
+        let closed_artifact = groups.emit.emit_exe.as_deref().map(ClosedArtifact::Exe)
+            .or_else(|| groups.emit.dump_physical_program.as_deref().map(ClosedArtifact::PhysicalProgram));
         // Preserve JSON's explicit precedence when both artifact options exist.
         let compilation = if let Some(json_out) = groups
             .emit
@@ -148,11 +161,8 @@ impl NyashRunner {
                 }
                 Err(error) => Err(error),
             }
-        } else if let Some(exe_out) = groups
-            .emit
-            .emit_exe
-            .as_deref()
-            .filter(|_| groups.emit.emit_mir_json.is_none())
+        } else if let Some(artifact) =
+            closed_artifact.filter(|_| groups.emit.emit_mir_json.is_none())
         {
             let emitted = mir_compiler.compile_normal_with_published(
                 request.for_closed_app_executable(),
@@ -175,19 +185,30 @@ impl NyashRunner {
                         println!("🚀 MIR Output for {}:", filename);
                         println!("{}", printer.print_module(view.module()));
                     }
-                    if crate::host_providers::llvm_codegen::emit_published_view_exe(
-                        view, exe_out, groups.emit.emit_exe_nyrt.as_deref(),
-                        groups.emit.emit_exe_libs.as_deref(),
-                    )? {
-                        Ok(())
-                    } else {
-                        Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned())
+                    let nyrt = groups.emit.emit_exe_nyrt.as_deref();
+                    match artifact {
+                        ClosedArtifact::Exe(out) => {
+                            if !crate::host_providers::llvm_codegen::emit_published_view_exe(
+                                view, out, nyrt, groups.emit.emit_exe_libs.as_deref(),
+                            )? {
+                                return Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned());
+                            }
+                        }
+                        ClosedArtifact::PhysicalProgram(out) => {
+                            let kind = crate::host_providers::llvm_codegen::dump_published_view_exe_program(
+                                view, std::path::Path::new(out), nyrt,
+                            )?.ok_or("[freeze:contract][published-mir-backend-object] selected EXE lost typed route")?;
+                            report_physical_program(kind, out);
+                        }
                     }
+                    Ok(())
                 },
             );
             match emitted {
                 Ok(crate::mir::NormalPublishedCompileOutcome::Consumed(())) => {
-                    println!("EXE written: {}", exe_out);
+                    if let ClosedArtifact::Exe(out) = artifact {
+                        println!("EXE written: {out}");
+                    }
                     process::exit(0);
                 }
                 Ok(crate::mir::NormalPublishedCompileOutcome::ExplicitCompatibility(result)) => {
@@ -245,6 +266,29 @@ impl NyashRunner {
                 )
             },
         );
+
+        if let Some(out) = groups.emit.dump_physical_program.as_deref() {
+            use crate::runner::modes::common_util::verifier_gate;
+            verifier_gate::enforce_direct_emit_verify_or_exit(
+                &compile_result.verification_result,
+                "mir",
+                verifier_gate::VM_DIRECT_EMIT_EXE_VERIFY_TAG,
+            );
+            match crate::runner::modes::common_util::exec::dump_exe_program(
+                &compile_result.module,
+                std::path::Path::new(out),
+                groups.emit.emit_exe_nyrt.as_deref(),
+            ) {
+                Ok(kind) => {
+                    report_physical_program(kind, out);
+                    process::exit(0);
+                }
+                Err(error) => {
+                    eprintln!("❌ {error}");
+                    process::exit(1);
+                }
+            }
+        }
 
         // Only the preselected, non-admitted compatibility result reaches this
         // emitter. A selected callback error never comes back through here.

@@ -36,16 +36,10 @@ impl ConsoleService for Ring1ConsoleService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::ring0::{default_ring0, GLOBAL_RING0};
-    use std::sync::Arc;
-
-    fn ensure_ring0_initialized() {
-        let _ = GLOBAL_RING0.get_or_init(|| Arc::new(default_ring0()));
-    }
 
     #[test]
     fn ring1_console_service_print_methods_do_not_panic() {
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let provider = Ring1ConsoleService::new();
         provider.println("ring1 console println test");
         provider.print("ring1 console print test");

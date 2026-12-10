@@ -3,12 +3,8 @@ mod tests {
     use crate::mir::MirCompiler;
     use crate::parser::NyashParser;
 
-    fn ensure_ring0_initialized() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
-    }
-
     fn build(source: &str) -> Result<(), String> {
-        ensure_ring0_initialized();
+        crate::runtime::ring0::ensure_global_ring0_initialized();
         let ast = NyashParser::parse_from_string(source).expect("parse");
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile(ast).map(|_| ())

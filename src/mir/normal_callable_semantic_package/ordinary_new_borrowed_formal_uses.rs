@@ -9,7 +9,6 @@ use std::rc::Rc;
 
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
-#[cfg(test)]
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;
@@ -240,19 +239,37 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedFormalUsesDr
 }
 
 impl BorrowedFormalUsesDraftV1 {
+    pub(super) fn unresolved_argument_uses_v1<'a>(
+        &'a self,
+        call: &'a OwnedExprSiteV1,
+    ) -> impl Iterator<Item = (u32, &'a BorrowedFormalUseDraftRowV1)> + 'a {
+        self.uses.iter().filter_map(move |row| match &row.kind {
+            BorrowedFormalUseDraftKindV1::UnresolvedArgument { call: original, ordinal }
+                if original == call => Some((*ordinal, row)),
+            _ => None,
+        })
+    }
+
+    pub(super) fn has_forward_argument_v1(&self, call: &OwnedExprSiteV1) -> bool {
+        self.unresolved_argument_uses_v1(call).any(|(_, row)| {
+            row.site.owner() == call.owner() && self.origins.get(&row.binding) == Some(&row.formal)
+        })
+    }
+
     pub(super) fn corroborates_forward_argument_v1(
         &self, call: &OwnedExprSiteV1, ordinal: u32, site: &SourceExprSiteV1,
         binding: BindingRefV1, root: BindingRefV1,
-    ) -> Option<bool> {
+    ) -> Option<Result<&BorrowedFormalUseDraftRowV1, ()>> {
         let mut uses = self.uses.iter().filter(|row| row.site.site() == site);
         let row = uses.next()?;
-        Some(uses.next().is_none()
+        let exact = uses.next().is_none()
             && [binding.owner(), root.owner(), row.site.owner()].iter().all(|owner| *owner == call.owner())
             && row.binding == binding && row.formal == root
             && self.origins.get(&binding) == Some(&root)
             && matches!(&row.kind, BorrowedFormalUseDraftKindV1::UnresolvedArgument {
                 call: original, ordinal: index,
-            } if original == call && *index == ordinal))
+            } if original == call && *index == ordinal);
+        Some(exact.then_some(row).ok_or(()))
     }
 
     /// Read the original source row and replay its SAME guard/exit/value
@@ -306,37 +323,13 @@ pub(super) struct BorrowedForwardUseDraftRowV1 {
     pub(super) callee_formal: BindingRefV1,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum BorrowedIncomingDraftErrorV1 {
-    SourceIdentity,
-    BatchLoan,
-    UnresolvedCaller(OwnedExprSiteV1),
-    OutsideOrdinaryScope(OwnedExprSiteV1),
-    ArgumentTypeMismatch {
-        call: OwnedExprSiteV1,
-        ordinal: u32,
-        target: hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
-        expected: Box<str>,
-        location: [usize; 2],
-    },
-    CallIdentity(OwnedExprSiteV1),
-    NoIncoming(FunctionOwnerIdV1),
-}
-
-#[derive(Debug, Clone)]
-pub(in crate::mir::normal_callable_semantic_package) struct BorrowedIncomingCallDraftV1 {
-    pub(super) source: BorrowedIncomingSourceV1,
-    pub(super) call: OwnedExprSiteV1,
-    pub(super) callee: FunctionOwnerIdV1,
-    pub(super) arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
-}
-
 #[path = "ordinary_new_borrowed_call_source.rs"]
 mod call_source;
 pub(super) use call_source::{borrow_call_sources_v1, BorrowedIncomingCallLoanV1};
 #[path = "ordinary_new_borrowed_incoming_source.rs"]
 mod incoming_source;
-pub(super) use incoming_source::BorrowedIncomingSourceV1;
+pub(in crate::mir::normal_callable_semantic_package) use incoming_source::BorrowedIncomingCallDraftV1;
+pub(super) use incoming_source::{BorrowedIncomingDraftErrorV1, BorrowedIncomingSourceV1};
 
 #[path = "ordinary_new_borrowed_formal_incoming.rs"]
 mod incoming;
@@ -665,6 +658,14 @@ fn classify_borrowed_formal_source_product_v1(
                 None
             };
             if kind.is_none() {
+                // A conditional guard fact may exist without a Normal caller
+                // path. There is no forwarded value to certify on that path.
+                if argument.read_has_no_normal_flow() {
+                    continue;
+                }
+                if argument.entry_read() != Some((*binding, Some(formal))) {
+                    return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
+                }
                 kind = Some(BorrowedFormalUseDraftKindV1::UnresolvedArgument {
                     call: OwnedExprSiteV1::new(input.owner(), call_site.clone()),
                     ordinal: argument.ordinal(),

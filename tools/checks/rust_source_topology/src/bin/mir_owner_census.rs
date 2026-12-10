@@ -11,6 +11,13 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
+    ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
+    ("incoming_call_contract_owners", "ExprStruct BorrowedIncomingCallDraftV1 (including aliases)"),
+    ("forward_argument_origin_owners", "ExprStruct ResolvedMethodCallArgumentSourceV1 (including aliases)"),
+    ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
+    ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
+    ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     (
         "evaluation_constructors",
         "ExprStruct CheckedExpressionEvaluationV1 (including Self/aliases)",
@@ -449,6 +456,16 @@ impl Census<'_> {
     }
     fn function(&mut self, sig: &syn::Signature, body: Option<&syn::Block>) {
         let name = sig.ident.to_string();
+        match name.as_str() {
+            "incoming_source" | "incoming_source_in_census"
+                if self.path.ends_with("qualified_static_incoming_source.rs") =>
+            {
+                self.hit("static_incoming_source_entries", sig.ident.span());
+            }
+            "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
+            "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),
+            _ => {}
+        }
         if name.starts_with("finish_") && name.contains("_continuation") {
             self.hit("finish_continuations", sig.ident.span());
         }
@@ -468,6 +485,8 @@ impl Census<'_> {
     fn constructor_key(name: &str) -> Option<&'static str> {
         match name {
             "CheckedExpressionEvaluationV1" => Some("evaluation_constructors"),
+            "BorrowedIncomingCallDraftV1" => Some("incoming_call_contract_owners"),
+            "ResolvedMethodCallArgumentSourceV1" => Some("forward_argument_origin_owners"),
             "CompletedResultV1" => Some("callee_result_kind_owners"),
             "BinOp" => Some("raw_binop_constructors"),
             "Compare" => Some("raw_compare_constructors"),
@@ -565,6 +584,9 @@ impl<'a> Visit<'a> for Census<'_> {
         if name.starts_with("Emitted") && name.ends_with("ProjectionV1") {
             self.hit("emitted_projection_types", item.ident.span());
         }
+        if matches!(name.as_str(), "ObjectSourceActualIdentityV1" | "InstanceSourceActualIdentityV1") {
+            self.hit("instance_actual_identity_payloads", item.ident.span());
+        }
         visit::visit_item_struct(self, item);
     }
     fn visit_expr_struct(&mut self, item: &'a syn::ExprStruct) {
@@ -584,6 +606,12 @@ impl<'a> Visit<'a> for Census<'_> {
                     item.path.segments.last().unwrap().ident.span(),
                 );
             }
+        }
+        let symbol = item.path.segments.last().expect("nonempty constructor path");
+        if self.path.components().any(|part| part.as_os_str() == "builder")
+            && symbol.ident == "Branch"
+        {
+            self.hit("builder_branch_terminator_writers", symbol.ident.span());
         }
         let keys: BTreeSet<_> = self
             .names(&item.path)

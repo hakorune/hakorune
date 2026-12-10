@@ -643,6 +643,7 @@ fn static_entry_refuses_same_shaped_reissued_incoming_rc() {
                     call,
                     &package.selected,
                     &package.parameter_contracts,
+                    None,
                     Some(&main),
                 )
                 .unwrap()

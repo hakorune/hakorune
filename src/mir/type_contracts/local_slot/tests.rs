@@ -4,11 +4,6 @@ use crate::mir::MirCompiler;
 use crate::mir::{BasicBlockId, BindingId, EffectMask, FunctionSignature, MirType, ValueId};
 use crate::parser::NyashParser;
 
-fn ensure_ring0_initialized() {
-    use crate::runtime::ring0::{default_ring0, init_global_ring0};
-    let _ = std::panic::catch_unwind(|| init_global_ring0(default_ring0()));
-}
-
 fn function_with_local_contract() -> MirFunction {
     let mut function = MirFunction::new(
         FunctionSignature {
@@ -60,7 +55,7 @@ fn validates_typed_carrier_against_write_sites() {
 
 #[test]
 fn source_if_and_loop_writes_preserve_one_local_slot() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -113,7 +108,7 @@ static box Main {
 
 #[test]
 fn optimizer_preserves_runtime_contract_write() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -141,7 +136,7 @@ static box Main {
 
 #[test]
 fn shadowed_exact_locals_keep_distinct_contract_slots() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -187,7 +182,7 @@ static box Main {
 
 #[test]
 fn contract_initializer_evaluates_call_once() {
-    ensure_ring0_initialized();
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Helper {
   value() { return 7 }

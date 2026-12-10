@@ -150,9 +150,7 @@ fn failed_generic_call_emission_issues_no_receipt() {
 
 #[test]
 fn unified_depth_overflow_restores_entry_depth_without_publication() {
-    let _ = std::panic::catch_unwind(|| {
-        crate::runtime::ring0::init_global_ring0(crate::runtime::ring0::default_ring0())
-    });
+    crate::runtime::ring0::ensure_global_ring0_initialized();
     crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("unified_depth_overflow/0");
         builder.recursion_depth = 100;

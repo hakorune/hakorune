@@ -225,46 +225,7 @@ fn candidate_paths(base: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
     use crate::config::nyash_toml_v2::{NyashConfigV2, PluginPaths};
-    use crate::tests::helpers::joinir_env::with_joinir_env_lock;
-    use std::env;
-
-    struct EnvGuard {
-        key: &'static str,
-        original: Option<String>,
-    }
-
-    impl EnvGuard {
-        fn set(key: &'static str, value: &str) -> Self {
-            let original = env::var(key).ok();
-            env::set_var(key, value);
-            Self { key, original }
-        }
-
-        fn unset(key: &'static str) -> Self {
-            let original = env::var(key).ok();
-            env::remove_var(key);
-            Self { key, original }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            if let Some(val) = &self.original {
-                env::set_var(self.key, val);
-            } else {
-                env::remove_var(self.key);
-            }
-        }
-    }
-
-    fn ensure_ring0_initialized() {
-        use crate::runtime::ring0::{default_ring0, GLOBAL_RING0};
-        use std::sync::Arc;
-
-        if GLOBAL_RING0.get().is_none() {
-            let _ = GLOBAL_RING0.set(Arc::new(default_ring0()));
-        }
-    }
+    use crate::test_support::ScopedTestConfig;
 
     fn loader_with_missing_library(path: &str) -> PluginLoaderV2 {
         let mut libraries = HashMap::new();
@@ -288,31 +249,27 @@ mod tests {
 
     #[test]
     fn load_all_plugins_strict_fails_on_missing_library() {
-        with_joinir_env_lock(|| {
-            ensure_ring0_initialized();
-            let _guard = EnvGuard::set("HAKO_JOINIR_STRICT", "1");
-            let loader = loader_with_missing_library("/nonexistent/libnyash_filebox_plugin");
+        crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _env = ScopedTestConfig::set("HAKO_JOINIR_STRICT", "1");
+        let loader = loader_with_missing_library("/nonexistent/libnyash_filebox_plugin");
 
-            let result = load_all_plugins(&loader);
-            assert!(
-                result.is_err(),
-                "strict mode must fail when library is missing"
-            );
-        });
+        let result = load_all_plugins(&loader);
+        assert!(
+            result.is_err(),
+            "strict mode must fail when library is missing"
+        );
     }
 
     #[test]
     fn load_all_plugins_best_effort_continues_on_missing_library() {
-        with_joinir_env_lock(|| {
-            ensure_ring0_initialized();
-            let _guard = EnvGuard::unset("HAKO_JOINIR_STRICT");
-            let loader = loader_with_missing_library("/nonexistent/libnyash_filebox_plugin");
+        crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _env = ScopedTestConfig::apply(&[("HAKO_JOINIR_STRICT", None)]);
+        let loader = loader_with_missing_library("/nonexistent/libnyash_filebox_plugin");
 
-            let result = load_all_plugins(&loader);
-            assert!(
-                result.is_ok(),
-                "non-strict mode should continue even when a library is missing"
-            );
-        });
+        let result = load_all_plugins(&loader);
+        assert!(
+            result.is_ok(),
+            "non-strict mode should continue even when a library is missing"
+        );
     }
 }

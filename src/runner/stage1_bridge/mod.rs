@@ -43,8 +43,6 @@ mod route_exec;
 mod stub_child;
 mod stub_delegate;
 mod stub_emit;
-#[cfg(test)]
-mod test_support;
 
 use super::NyashRunner;
 use crate::cli::CliGroups;
@@ -55,6 +53,11 @@ impl NyashRunner {
     pub(crate) fn maybe_run_stage1_cli_stub(&self, groups: &CliGroups) -> Option<i32> {
         if !entry_guard::should_engage() {
             return None;
+        }
+
+        if groups.emit.dump_physical_program.is_some() {
+            eprintln!("❌ --dump-physical-program requires the Rust source EXE route");
+            return Some(2);
         }
 
         if crate::config::env::stage1::emit_program_json() {

@@ -1,5 +1,6 @@
 use super::*;
-use crate::test_support::{handle_registry_test_lock, with_env_var, with_env_vars};
+use crate::test_support::handle_registry_test_lock;
+use nyash_rust::test_support::{with_env_var, with_env_vars};
 use nyash_rust::{
     box_trait::{NyashBox, StringBox},
     boxes::file::FileBox,

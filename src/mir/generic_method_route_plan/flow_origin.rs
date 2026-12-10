@@ -109,47 +109,6 @@ pub(super) fn generic_array_flow_origin_box_name(
     array_values.get(&receiver).map(|name| (*name).to_string())
 }
 
-fn method_call_collection_return_origin_box_name(
-    function: &MirFunction,
-    block_id: BasicBlockId,
-    instruction_index: usize,
-) -> Option<&'static str> {
-    let route = function
-        .metadata
-        .user_box_method_routes
-        .iter()
-        .find(|route| {
-            route.block() == block_id && route.instruction_index() == instruction_index
-        })?;
-    route_collection_return_origin_box_name(
-        route.target_result_box_name(),
-        route.target_return_type(),
-    )
-}
-
-fn global_call_collection_return_origin_box_name(
-    function: &MirFunction,
-    block_id: BasicBlockId,
-    instruction_index: usize,
-) -> Option<&'static str> {
-    let route = function.metadata.global_call_routes.iter().find(|route| {
-        route.block() == block_id && route.instruction_index() == instruction_index
-    })?;
-    route_collection_return_origin_box_name(
-        route.target_result_box_name(),
-        route.target_return_type(),
-    )
-}
-
-fn route_collection_return_origin_box_name(
-    result_box_name: Option<&str>,
-    return_type: Option<String>,
-) -> Option<&'static str> {
-    result_box_name
-        .and_then(collection_origin_box_name)
-        .or_else(|| return_type.as_deref().and_then(collection_origin_box_name))
-}
-
 fn collection_origin_box_name(box_name: &str) -> Option<&'static str> {
     match box_name {
         "ArrayBox" => Some("ArrayBox"),

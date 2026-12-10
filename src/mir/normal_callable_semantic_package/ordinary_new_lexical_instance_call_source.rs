@@ -379,6 +379,26 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
 }
 
 impl CallTargetReferenceV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn original_parameter_contract_v1<'a>(
+        &self,
+        contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    ) -> Result<Option<&'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1>, ()> {
+        let mut matches = contracts.for_owner(self.callee_owner);
+        let Some(contract) = matches.next() else { return Ok(None); };
+        if matches.next().is_some()
+            || self.target.arity() as usize != self.argument_sites.len()
+            || !contract.matches_call_signature_v1(
+                self.callee_owner, self.target_batch_slot,
+                crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod,
+                self.argument_sites.len(),
+            )
+        {
+            return Err(());
+        }
+        Ok(Some(contract))
+    }
+
+
     /// Corroboration only: canonical preparation still owns target selection.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn matches_original_call_v1(
         &self, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,

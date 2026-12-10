@@ -18,8 +18,6 @@ mod text_read;
 
 use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
-#[cfg(test)]
-use std::sync::Mutex;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
     Arc,
@@ -53,14 +51,6 @@ pub use text_read::TextReadSession;
 const HOST_HANDLE_INITIAL_SLOTS: usize = 128 * 1024;
 /// Initial capacity for the reusable handle free-list. (64 Ki entries.)
 const HOST_HANDLE_INITIAL_FREE: usize = 64 * 1024;
-
-#[cfg(test)]
-static TEST_HOST_HANDLE_POLICY_ENV_LOCK: OnceCell<Mutex<()>> = OnceCell::new();
-
-#[cfg(test)]
-pub(crate) fn test_host_handle_policy_lock() -> &'static Mutex<()> {
-    TEST_HOST_HANDLE_POLICY_ENV_LOCK.get_or_init(|| Mutex::new(()))
-}
 
 enum HandlePayload {
     StableBox(Arc<dyn NyashBox>),

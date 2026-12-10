@@ -738,6 +738,24 @@ impl PreparedBorrowedFormalIngressV1 {
             })
     }
 
+    pub(in crate::mir::normal_callable_semantic_package) fn observed_returned_field_actual_v1(
+        &self,
+        call: &OwnedExprSiteV1,
+        candidate: &BorrowedCallActualCandidateV1,
+        drift: &str,
+    ) -> Result<Option<&super::super::super::result_class_claim::ReturnedFieldSourceLoanV1>, String> {
+        let BorrowedCallActualValueV1::ReceivedField { parent, acquisition } = &candidate.value else {
+            return Ok(None);
+        };
+        let loan = self.original_returned_field_actual_source_v1(call, candidate.ordinal)?;
+        if loan.is_some_and(|loan| !loan.corroborates_actual_read_v1(
+            call.owner(), Some(&candidate.site), *parent, acquisition,
+        )) {
+            return Err(freeze(drift));
+        }
+        Ok(loan)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn original_returned_field_actual_source_v1(
         &self,
         call: &OwnedExprSiteV1,

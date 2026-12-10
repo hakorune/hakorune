@@ -460,7 +460,12 @@ fn owning_object_local_input_keeps_qualified_sibling_and_refuses_phase_and_censu
                 BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
                     source: target.clone(), incoming_arguments: Box::new([]),
                     candidates: Rc::from([]), argument_sources: BTreeMap::new(),
-                    original: model::OriginalSourceActualsV1::issue(ingress, &package.parameter_contracts, &Rc::from([]), &[]),
+                    original: model::OriginalSourceActualsV1::issue(
+                        ingress,
+                        ingress.source_incoming.exact_rows().find(|row| &row.call == target.call_site())
+                            .unwrap().contract.clone(),
+                        &Rc::from([]), &[],
+                    ),
                     receiver_read: None, array_loans: Box::new([]), field_loans: Box::new([]),
                 });
             assert!(project_pending_instance_source_arguments_v1(source, &pending,
@@ -519,7 +524,9 @@ fn returned_field_input_keeps_qualified_object_phase_and_refuses_instance_drift(
     forged.get_mut(&call.call).unwrap().as_mut().unwrap().phase =
         BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
             source: target.clone(), incoming_arguments: call.arguments.clone(), candidates: Rc::from([]), argument_sources: BTreeMap::new(),
-                    original: model::OriginalSourceActualsV1::issue(ingress, &package.parameter_contracts, &Rc::from([]), &[]),
+                    original: model::OriginalSourceActualsV1::issue(
+                        ingress, call.contract.clone(), &Rc::from([]), &[],
+                    ),
                     receiver_read: None,
             array_loans: Box::new([]), field_loans: Box::new([]),
         });

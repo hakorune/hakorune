@@ -4,9 +4,7 @@ use crate::runtime::text_formal_abi::issue_text_formal_borrow_v1;
 
 #[test]
 fn facade_acquires_and_consumes_one_opaque_set() {
-    let _guard = host_handles::test_host_handle_policy_lock()
-        .lock()
-        .expect("host handle lock");
+    let _guard = crate::test_support::ScopedTestConfig::apply(&[]);
     let first_handle = host_handles::to_handle_text("first");
     let second_handle = host_handles::to_handle_text("second");
     let formals = [

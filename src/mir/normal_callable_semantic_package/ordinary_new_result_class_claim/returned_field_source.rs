@@ -62,6 +62,19 @@ impl ReturnedFieldSourceLoanV1 {
     pub(crate) fn nullable(&self) -> bool { self.nullable }
     pub(crate) fn parent(&self) -> BindingRefV1 { self.hops[0].destination }
     pub(crate) fn acquisition(&self) -> &OwnedExprSiteV1 { &self.hops[0].local.call }
+
+    pub(crate) fn corroborates_actual_read_v1(
+        &self,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        site: Option<&crate::mir::resolved_semantics::SourceExprSiteV1>,
+        parent: BindingRefV1,
+        acquisition: &OwnedExprSiteV1,
+    ) -> bool {
+        self.read().owner() == owner
+            && site.is_none_or(|site| self.read().site() == site)
+            && self.parent() == parent
+            && self.acquisition() == acquisition
+    }
     pub(crate) fn receiver_site(&self) -> &crate::mir::resolved_semantics::SourceExprSiteV1 { &self.hops[0].receiver }
 
     /// Borrow the original LOCAL acquisitions, never a reconstructed receipt.

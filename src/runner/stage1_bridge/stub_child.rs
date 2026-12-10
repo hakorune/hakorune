@@ -180,43 +180,10 @@ mod tests {
     use crate::cli::{
         BackendConfig, CliGroups, DebugConfig, EmitConfig, InputConfig, ParserPipeConfig,
     };
-    use crate::runner::stage1_bridge::test_support;
+    use crate::test_support::ScopedTestConfig;
     use std::ffi::OsStr;
     use std::ffi::OsString;
     use tempfile::tempdir;
-
-    struct EnvGuard {
-        saved: Vec<(&'static str, Option<String>)>,
-    }
-
-    impl EnvGuard {
-        fn set_var(key: &'static str, value: &str) -> Self {
-            let saved = vec![(key, std::env::var(key).ok())];
-            std::env::set_var(key, value);
-            Self { saved }
-        }
-
-        fn clear(keys: &[&'static str]) -> Self {
-            let mut saved = Vec::with_capacity(keys.len());
-            for key in keys {
-                saved.push((*key, std::env::var(key).ok()));
-                std::env::remove_var(key);
-            }
-            Self { saved }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            for (key, old_value) in self.saved.drain(..) {
-                if let Some(value) = old_value {
-                    std::env::set_var(key, value);
-                } else {
-                    std::env::remove_var(key);
-                }
-            }
-        }
-    }
 
     fn groups_fixture(file: Option<String>) -> CliGroups {
         CliGroups {
@@ -255,6 +222,7 @@ mod tests {
                 hako_emit_mir_json: false,
                 hako_run: false,
                 emit_exe: None,
+                dump_physical_program: None,
                 emit_exe_nyrt: None,
                 emit_exe_libs: None,
             },
@@ -318,8 +286,7 @@ mod tests {
 
     #[test]
     fn prepare_with_injects_source_text_from_source_env_path() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::clear(&["NYASH_ENTRY", "NYASH_STAGE1_INPUT"]);
+        let _env = ScopedTestConfig::apply(&[("NYASH_ENTRY", None), ("NYASH_STAGE1_INPUT", None)]);
         let dir = tempdir().expect("tempdir");
         let source_path = dir.path().join("fixture.hako");
         std::fs::write(&source_path, "static box Main { main() { return 0 } }")
@@ -347,8 +314,7 @@ mod tests {
 
     #[test]
     fn prepare_with_prefers_cli_input_file_when_source_env_absent() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::clear(&["NYASH_ENTRY", "NYASH_STAGE1_INPUT"]);
+        let _env = ScopedTestConfig::apply(&[("NYASH_ENTRY", None), ("NYASH_STAGE1_INPUT", None)]);
         let dir = tempdir().expect("tempdir");
         let source_path = dir.path().join("cli_input.hako");
         std::fs::write(&source_path, "print(0)").expect("write source");
@@ -375,8 +341,7 @@ mod tests {
 
     #[test]
     fn prepare_with_preserves_script_args_and_program_json_env() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::clear(&["NYASH_ENTRY"]);
+        let _env = ScopedTestConfig::apply(&[("NYASH_ENTRY", None)]);
 
         let groups = groups_fixture(None);
         let args = args_fixture(None, Some("payload.program.json".to_string()));
@@ -400,13 +365,12 @@ mod tests {
 
     #[test]
     fn prepare_with_default_entry_does_not_forward_backend_hint() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
-        let _env = EnvGuard::clear(&[
-            "NYASH_ENTRY",
-            "STAGE1_CLI_ENTRY",
-            "HAKORUNE_STAGE1_ENTRY",
-            "NYASH_STAGE1_BACKEND",
-            "STAGE1_BACKEND",
+        let _env = ScopedTestConfig::apply(&[
+            ("NYASH_ENTRY", None),
+            ("STAGE1_CLI_ENTRY", None),
+            ("HAKORUNE_STAGE1_ENTRY", None),
+            ("NYASH_STAGE1_BACKEND", None),
+            ("STAGE1_BACKEND", None),
         ]);
 
         let groups = groups_fixture(Some("fixture.hako".to_string()));
@@ -425,13 +389,12 @@ mod tests {
 
     #[test]
     fn resolve_stage1_entry_path_prefers_explicit_override_when_present() {
-        let _lock = test_support::env_lock().lock().expect("env lock");
         let dir = tempdir().expect("tempdir");
         let entry_path = dir.path().join("stage1_override.hako");
         std::fs::write(&entry_path, "static box Main { main() { return 0 } }")
             .expect("write entry");
         let entry_env = entry_path.to_string_lossy().to_string();
-        let _env = EnvGuard::set_var("STAGE1_CLI_ENTRY", &entry_env);
+        let _env = ScopedTestConfig::set("STAGE1_CLI_ENTRY", &entry_env);
 
         assert_eq!(
             resolve_stage1_entry_path().expect("entry path"),

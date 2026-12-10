@@ -172,10 +172,9 @@ impl OrdinaryNewClaimLedgerV1 {
         // current SourceInstance/ExecutableSourceInstance phase to select it.
         let source_forward = originals.iter().any(|call|
             source.source_only_definitions.get(&call.call.owner()).is_some_and(|draft|
-                call.arguments.iter().any(|(ordinal, site, _)| draft.uses.iter().any(|row|
-                    row.site.site() == site && draft.origins.get(&row.binding) == Some(&row.formal)
-                        && matches!(&row.kind, super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::UnresolvedArgument { call: original, ordinal: original_ordinal }
-                            if original == &call.call && original_ordinal == ordinal)))));
+                draft.unresolved_argument_uses_v1(&call.call).any(|(ordinal, row)|
+                    draft.origins.get(&row.binding) == Some(&row.formal)
+                        && call.arguments.iter().any(|(expected, site, _)| *expected == ordinal && row.site.site() == site))));
         // A complete legacy transport census does not mean a computed Core
         // argument has completed its original expression/temporary protocol.
         // Select reconstruction from that original demand, never current phase.
