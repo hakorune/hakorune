@@ -375,6 +375,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
 | JB-1 | 2 つ目の入口 `src/runner/json_v0_bridge`(約 3,000 行)の使い手を数え、退役の案をユーザーへ | 予定(sonnet) |
+| SEC-1 | 種の読み手を固める(Astra 2026-12-10、安全の 2 段目の種の前の分): 手元で作った種の JSON も外の入力として扱う。種の起動側が既存の reader に「plugin 不可」を渡し、plugin の宣言は設定を読む前に拒否。公開 MIR JSON の読み込みの byte と検証の仕事量に上限。保存した JSON だけから別プロセスで EXE。公開 JSON の reader の短い fuzz(sonnet、別の checkout、1 worker・10 分)。新しい CLI・環境変数が要るならユーザーへ | 予定(種の前) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
 | C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
@@ -385,6 +386,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 selfhost の後(順は、その時に決める):
 
+- 失敗の書き方(ADR-004、ユーザー決定 2026-11-16): 型付きの `Result` と `?` → 単独の `cleanup` を含む出口の手順 → 後ろに付ける `catch`・`cleanup`(初版は式と `Result` を返す method だけ、意図した破棄は `match` の両腕で、新しい語 0。Astra 2026-12-10 の勧め)→ Stage1 の失敗の値(`return null` 258・`.status()` 32・`[freeze:contract]` 64)を呼び出しごとに移す。古い例外の家族の残り(MIR の `Catch`・`Throw` など)は、範囲をメンテナに見せてから消す。
+- 安全の 3 段目: parser の fuzz、C の shim の test に ASan・UBSan、kernel の中の配置・lease・outcome に Miri。整数・配列・`unsafe` の決まりは決まっている(投票し直さない)。
 - 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致、`.json.zst` の Release、manifest、Rust の frontend を印で固める(印の公開はその都度ユーザーの OK)。
 - .hako のコンパイラに、名前の番号(symbol)の表を入れる。
 - plugin を広げる: Text → FileBox → Map・Array の plugin → python の parser。
