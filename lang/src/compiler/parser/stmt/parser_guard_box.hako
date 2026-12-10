@@ -5,7 +5,7 @@
 using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
 
 static box ParserGuardBox {
-  parse(src, i, stmt_start, ctx) {
+  parse(src, i, stmt_start, ctx: ParserBox) {
     local j = ctx.skip_ws(src, i + 5)
     if ctx.starts_with_kw(src, j, "let") == 1 {
       return me._parse_let(src, j + 3, stmt_start, ctx)
@@ -51,7 +51,7 @@ static box ParserGuardBox {
     return "{\"type\":\"If\",\"cond\":" + condition + ",\"then\":[],\"else\":" + else_body + "}"
   }
 
-  _parse_let(src, i, stmt_start, ctx) {
+  _parse_let(src, i, stmt_start, ctx: ParserBox) {
     local enum_pair = ctx.read_ident2(src, ctx.skip_ws(src, i))
     local enum_at = enum_pair.lastIndexOf("@")
     local enum_name = enum_pair.substring(0, enum_at)
@@ -116,7 +116,7 @@ static box ParserGuardBox {
       "{\"type\":\"Local\",\"name\":\"" + binding_name + "\",\"expr\":" + bind_match + "}"
   }
 
-  _fail(src, ctx, tag, message) {
+  _fail(src, ctx: ParserBox, tag, message) {
     ctx.gpos_set(src.length())
     return ctx.freeze_contract(tag, message)
   }

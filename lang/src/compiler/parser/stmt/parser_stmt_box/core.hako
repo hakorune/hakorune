@@ -16,7 +16,7 @@ using lang.compiler.parser.stmt.parser_stmt_box.using_stmt as ParserStmtUsingBox
 
 static box ParserStmtCoreBox {
   // API: parse(src, i, ctx) -> JSON string
-  parse(src, i, ctx) {
+  parse(src, i, ctx: ParserBox) {
     // Shallow recursion guard: prevent ParserStmtBox.parse from recursively
     // re-entering itself on the same VM stack (mode-B compatibility/selfhost safety valve).
     {
