@@ -1,14 +1,12 @@
 //! Program-scoped user-box dispatch. The published image owns descriptors and
-//! thunk code for the entire process. Incoming typed borrows never use nyash_rust::abi::fault_abi_v1::{
-    NYRT_DYNAMIC_TAG_NULL_V1,
-    NYRT_DYNAMIC_TAG_I64_V1,
-    NYRT_DYNAMIC_TAG_BOOL_V1,
-    NYRT_DYNAMIC_TAG_HANDLE_V1,
-};
-use tag 3.
+//! thunk code for the entire process. Incoming typed borrows never use tag 3.
 
 use super::{checked_dynamic as dynamic, Status};
 use crate::exports::typed_object_store_backend::pin_dispatch_receiver;
+use nyash_rust::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1,
+};
 use nyash_rust::runtime::dynamic_invocation::{
     select_unique_provider_v1, DynamicCarrierReservationV1, DynamicInvocationFailureV1 as Failure,
 };
