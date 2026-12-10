@@ -279,7 +279,7 @@ impl EmittedBoolConditionProjectionV1 {
         });
         packet.validate_source(CallValidationContextV1::Lowering(ledger), function, None)?;
         packet.validate_prefix_recorded(&packet.prefix)?;
-        packet.validate_original_scope(ledger, function)?;
+        packet.validate_original_scope(CallValidationContextV1::Lowering(ledger), function)?;
         let lease = BoolConditionSealV1 {
             packet: Rc::clone(&packet),
         };
@@ -317,6 +317,13 @@ impl EmittedBoolConditionProjectionV1 {
         }
         Ok(())
     }
+    pub(super) fn reads_scheduled_call_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
+        self.nodes.iter().any(|node| {
+            matches!(&node.proof, BoolConditionValueProofV1::ScheduledSourceLoopCall { packet, .. }
+                if packet.call_site() == site)
+        })
+    }
+
     pub(in crate::mir) fn calls(&self) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
         source::condition_call_packets(&self.nodes)
     }
@@ -388,7 +395,6 @@ impl EmittedBoolConditionProjectionV1 {
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
         self.require_sealed()?;
-        let ledger = context.ledger();
         self.validate_source(context, function, finishing)?;
         for original in &self.prefix {
             match mapped(original, coordinates)? {
@@ -411,7 +417,7 @@ impl EmittedBoolConditionProjectionV1 {
             packet.validate_recorded_projected(bindings, coordinates)?;
         }
         if finishing.is_none() {
-            self.validate_original_scope(ledger, function)?;
+            self.validate_original_scope(context, function)?;
         }
         Ok(())
     }

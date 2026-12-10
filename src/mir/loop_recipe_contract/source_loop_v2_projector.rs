@@ -184,30 +184,9 @@ impl Projector<'_> {
     }
     pub(super) fn condition(&mut self, block: LoopBlockKeyV1,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>) -> Result<LoopValueKeyV1, String> {
-        let projection = self.source.bool_expressions.as_ref().map_err(|_| reject("condition-projection"))?
-            .iter().find(|projection| projection.matches_frame(frame)).ok_or_else(|| reject("condition-identity"))?;
-        let mut call_values = BTreeMap::new();
-        // A direct root call keeps the existing CallSlot owner and static
-        // publication handoff. Nested calls stay inside the source Bool frame
-        // so its And/Or control flow owns their exact reach and cleanup.
-        for &(node, class) in projection.imports() {
-            let original = frame.source().nodes().get(node).ok_or_else(|| reject("condition-import"))?;
-            if !matches!(original.source(), Node::MethodCall) { continue; }
-            if node != 0 || !matches!(class, LoopValueClassV2::I64 | LoopValueClassV2::Bool) {
-                return Err(reject("condition-root-call-shape"));
-            }
-            let mut rows = frame.calls().iter().filter(|call| call.site().site() == original.site());
-            let call = rows.next().ok_or_else(|| reject("condition-call-import"))?;
-            let call_class = match call.result() {
-                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64 => LoopValueClassV2::I64,
-                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool => LoopValueClassV2::Bool,
-                _ => return Err(reject("condition-call-class")),
-            };
-            if rows.next().is_some() || call_class != class || call.owner() != frame.source().owner()
-                || call.statement() != frame.source().root().statement()
-                || !call.is_expression_value() || call.result_source().is_none() {
-                return Err(reject("condition-call-source"));
-            }
+        let projection = bool_projection(self.source, frame)?;
+        let mut root_call_value = None;
+        if let Some((call, call_class)) = projection.root_call() {
             let result = self.value(call_class);
             let item = self.item(block, LoopRecipeItemV2::Operation {
                 operation: LoopOperationV2::CallSlot { receiver: None, args: Vec::new(), result: Some(result) },
@@ -219,14 +198,13 @@ impl Projector<'_> {
                 result: Some(result),
             });
             self.control.push(SourceLoopItemV2 { site: call.statement().clone(), item });
-            if call_values.insert(node, result).is_some() { return Err(reject("condition-call-duplicate")); }
+            root_call_value = Some(result);
         }
         let frame_start = self.recipe.blocks[block.raw() as usize].items.len();
         let mut inputs = Vec::new();
         for &(node, import_class) in projection.imports() {
-            let original = frame.source().nodes().get(node).ok_or_else(|| reject("condition-import"))?;
-            let value = if matches!(original.source(), Node::MethodCall) {
-                *call_values.get(&node).ok_or_else(|| reject("condition-call-value"))?
+            let value = if let Some(value) = root_call_value.filter(|_| node == 0) {
+                value
             } else {
                 let proof = frame.references().get(&node).ok_or_else(|| reject("condition-import"))?;
                 self.reference(block, frame.source(), proof, import_class)?

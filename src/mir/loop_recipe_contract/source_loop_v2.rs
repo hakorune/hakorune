@@ -20,6 +20,19 @@ use super::{ids::*, schema_v2::*, typed_schema_v2::{LoopRecipeVerifierV2, Verifi
 use super::source_loop_schedule::{SourceLoopScheduleDraftV2, VerifiedSourceLoopScheduleV2, SourceLoopScheduledStepV2};
 use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1 as Prefix;
 
+pub(super) fn bool_projection<'a>(
+    source: &'a Summary,
+    frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
+) -> Result<&'a super::source_loop_bool::CheckedLoopBoolExpressionV1, String> {
+    let mut rows = source.bool_expressions.as_ref().map_err(|_| reject("condition-projection"))?
+        .iter().filter(|projection| projection.matches_frame(frame));
+    let projection = rows.next().ok_or_else(|| reject("condition-identity"))?;
+    if rows.next().is_some() {
+        return Err(reject("condition-duplicate"));
+    }
+    Ok(projection)
+}
+
 type Closure = VerifiedLoopJoinClosureV2<Box<[VerifiedLoopAfterBinding<LoopValueClassV2>]>>;
 #[path = "source_loop_v2_projector.rs"]
 mod projector;

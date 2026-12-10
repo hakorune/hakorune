@@ -330,13 +330,16 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+}
+
+impl CallValidationContextV1<'_> {
     /// Borrow a CallSlot packet that the same source Loop already emitted for
     /// the direct call used as a BoolCondition value. The frame/product pair,
     /// adjacent lifecycle sources, schedule slot, and child group must all
     /// identify that one source call; nested or unrelated calls keep their own
     /// normal condition emission path.
     pub(in crate::mir) fn source_loop_bool_call_effect_v2(
-        &self,
+        self,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
         observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
     ) -> Result<Option<RootLifecyclePrefixBindingGroupV1>, String> {
@@ -347,7 +350,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if observation.owner() != source.owner() || observation.site().site() != root.site() {
             return Ok(None);
         }
-        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(source.owner(), |groups| {
+        self.with_local_call_group_tree_v2(source.owner(), |groups| {
             let mut parents = groups.iter().filter_map(|group| group.source_loop_rc()).filter(|parent| {
                 parent.product().schedule().frames().iter().any(|scheduled| {
                     matches!(scheduled.prefix(), LifecyclePrefixSourceV1::BoolCondition { frame: original, .. }
@@ -401,6 +404,9 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+}
+
+impl OrdinaryNewClaimLedgerV1 {
     /// Borrow the existing child group from this exact open Loop parent. The
     /// sole writer already committed it; no second packet or registry is issued.
     pub(in crate::mir) fn source_loop_effect_group_v2(

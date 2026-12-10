@@ -398,7 +398,7 @@ impl EmittedBoolConditionProjectionV1 {
                         .iter()
                         .find(|call| call.site().site() == original.site())
                         .ok_or_else(|| freeze("bool-condition/call-source"))?;
-                    let effect = ledger
+                    let effect = context
                         .source_loop_bool_call_effect_v2(&self.frame, observation)?
                         .ok_or_else(|| freeze("bool-condition/source-loop-call-effect"))?;
                     let original_packet = effect

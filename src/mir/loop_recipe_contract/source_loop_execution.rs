@@ -304,6 +304,19 @@ fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, fram
         text_carrier_transition: None })
 }
 
+fn record_call_carriers(
+    call: &LocalCallObservationV1,
+    homes: &[LiveHomeV1],
+    text_carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopTextCarrierStateV2>,
+    points: &mut SourceLoopReturnCarriersV2,
+) -> Result<(), String> {
+    if call.prior_homes() != homes {
+        return Err(reject("execution-prior-homes"));
+    }
+    points.push((SourceLoopCarrierPointV2::Call(call.site().clone()), text_carriers.values().cloned().collect()));
+    Ok(())
+}
+
 /// A checked BoolCondition is the source owner for effect nodes retained inside
 /// its Bool tree. Its physical projection owns call Invoke, branch reach, and
 /// per-arm Normal/Fault End. Direct root CallSlots keep their separate Call
@@ -311,13 +324,19 @@ fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, fram
 /// never described as an acquisition.
 fn bool_condition_execution(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1,
+    source: &Summary,
+    frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
     homes: &[LiveHomeV1],
     text_carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopTextCarrierStateV2>,
+    points: &mut SourceLoopReturnCarriersV2,
 ) -> Result<SourceLoopEvaluationLifecycleV2, String> {
     if frame.source().owner() != input.owner() || frame.prior_homes() != homes
         || !frame.evaluation().reference_coverage_is_exact() {
         return Err(reject("execution-bool-condition-source"));
+    }
+    let projection = super::source_loop_v2::bool_projection(source, frame)?;
+    if let Some((call, _)) = projection.root_call() {
+        record_call_carriers(call, homes, text_carriers, points)?;
     }
     Ok(SourceLoopEvaluationLifecycleV2 {
         source: Rc::clone(frame.source()),
@@ -432,10 +451,7 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                 return Ok(None);
             }
             Statement::Call { observation, .. } => {
-                if observation.prior_homes() != homes.as_slice() {
-                    return Err(reject("execution-prior-homes"));
-                }
-                returns.push((SourceLoopCarrierPointV2::Call(observation.site().clone()), text_carriers.values().cloned().collect()));
+                record_call_carriers(observation, &homes, &text_carriers, returns)?;
                 if matches!(observation.result(), LocalCallResultClassV1::Handle | LocalCallResultClassV1::Nullable) {
                     let (_, binding) = observation.local_binding()
                         .ok_or_else(|| reject("execution-initializer-owned-result"))?;
@@ -559,7 +575,7 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                 text_carriers = carriers;
             }
             Statement::If { site, condition, then_body, else_body, .. } => {
-                output.push(bool_condition_execution(input, condition, &homes, &text_carriers)?);
+                output.push(bool_condition_execution(input, source, condition, &homes, &text_carriers, returns)?);
                 let then_homes = body(input, source, then_body, homes.clone(), text_carriers.clone(), output, returns)?;
                 let else_homes = match else_body {
                     Some(branch) => body(input, source, branch, homes.clone(), text_carriers.clone(), output, returns)?,
@@ -600,8 +616,8 @@ pub(super) fn verify(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summar
         let state = SourceLoopTextCarrierStateV2 { basis: Rc::clone(basis), producer: TextProducer::Header(Rc::clone(basis)) };
         if text_carriers.insert(binding, state).is_some() { return Err(reject("execution-text-entry-duplicate")); }
     }
-    let mut output = vec![bool_condition_execution(input, &source.condition, source.condition.prior_homes(), &text_carriers)?];
     let mut returns = Vec::new();
+    let mut output = vec![bool_condition_execution(input, source, &source.condition, source.condition.prior_homes(), &text_carriers, &mut returns)?];
     let normal = body(input, source, source.control.as_ref().map_err(|reason| reject(reason))?,
         source.condition.prior_homes().to_vec(), text_carriers, &mut output, &mut returns)?;
     if let Some((homes, text_carriers)) = normal {

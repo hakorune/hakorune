@@ -391,7 +391,9 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .iter()
                     .find(|call| call.site().site() == &site)
                     .ok_or("[freeze:contract][bool-condition/call-source]")?;
-                if let Some(effect) = ledger.source_loop_bool_call_effect_v2(&frame, observation)? {
+                if let Some(effect) = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(&ledger)
+                    .source_loop_bool_call_effect_v2(&frame, observation)?
+                {
                     if !observation.is_expression_value() {
                         return Err(
                             "[freeze:contract][bool-condition/call-result-not-expression]".into(),
