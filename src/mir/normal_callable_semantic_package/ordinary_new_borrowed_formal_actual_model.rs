@@ -180,12 +180,12 @@ impl StaticExecutableArgumentV1 {
 pub(super) enum BorrowedCallActualEvidencePhaseV1 {
     Executable,
     /// Reconstructed original input protocol; source identity remains demandable.
-    ExecutableSourceObject(object_source::ObjectSourceActualIdentityV1),
+    ExecutableSourceObject(instance_source::InstanceSourceActualIdentityV1),
     ExecutableSourceInstance(instance_source::InstanceSourceActualIdentityV1),
     ExecutableStaticInput(static_input_finish::StaticInputFinishV1),
     EntryOnlyStaticBool(static_bool_entry_finish::StaticBoolEntryFinishV1),
     SourceStatic(static_source::StaticSourceActualIdentityV1),
-    SourceObject(object_source::ObjectSourceActualIdentityV1),
+    SourceObject(instance_source::InstanceSourceActualIdentityV1),
     SourceInstance(instance_source::InstanceSourceActualIdentityV1),
 }
 
@@ -690,6 +690,13 @@ pub(super) use super::argument_source::bind_original_argument_plans_v1;
 use super::argument_source::validate_original_argument_plans_v1;
 
 impl instance_source::InstanceSourceActualIdentityV1 {
+    pub(super) fn matches_incoming_v1(
+        &self,
+        call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+    ) -> Result<bool, String> {
+        Ok(&self.source == call.source.require_instance()? && self.incoming_arguments == call.arguments)
+    }
+
     pub(super) fn same_original_source_v1(&self, other: &Self) -> bool {
         self.source == other.source
             && self.incoming_arguments == other.incoming_arguments

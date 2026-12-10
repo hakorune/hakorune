@@ -52,9 +52,7 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     identity: &InstanceSourceActualIdentityV1,
     array_ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    if identity.source != *call.source.require_instance()?
-        || identity.incoming_arguments != call.arguments
-    {
+    if !identity.matches_incoming_v1(call)? {
         return Err(freeze("borrowed-instance/original-input"));
     }
     identity.validate_original_arguments_v1(ingress, contracts, "borrowed-instance/source-unavailable")?;

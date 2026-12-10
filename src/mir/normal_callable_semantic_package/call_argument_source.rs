@@ -389,10 +389,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_take_homes_v1(
         } else {
             match &rows.phase {
                 BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
-                | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity) => {
-                    Some(&identity.argument_sources)
-                }
-                BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
+                | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity)
+                | BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
                 | BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) => {
                     Some(&identity.argument_sources)
                 }
@@ -530,12 +528,8 @@ fn source_take_homes_with_source_v1(
     } else {
         let instance = match &rows.phase {
             BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
-            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity) => Some((
-                &identity.source,
-                identity.candidates.as_ref(),
-                identity.incoming_arguments.as_ref(),
-            )),
-            BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
+            | BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity)
+            | BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
             | BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) => Some((
                 &identity.source,
                 identity.candidates.as_ref(),

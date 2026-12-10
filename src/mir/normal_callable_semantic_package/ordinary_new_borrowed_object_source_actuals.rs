@@ -4,22 +4,10 @@ use super::*;
 
 pub(super) use super::argument_source::ObjectActualHomeSourceV1;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ObjectSourceActualIdentityV1 {
-    pub(super) source: LexicalInstanceCallSourceTargetV1,
-    pub(super) incoming_arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
-    pub(super) candidates: Rc<[BorrowedCallActualCandidateV1]>,
-    pub(super) original: model::OriginalSourceActualsV1,
-    pub(super) argument_sources: BTreeMap<u32, ArgumentExpressionV1>,
-}
-impl ObjectSourceActualIdentityV1 {
-    pub(super) fn same_original_source_v1(&self, other: &Self) -> bool {
-        self.source == other.source
-            && self.incoming_arguments == other.incoming_arguments
-            && self.candidates == other.candidates
-    }
+use super::instance_source::InstanceSourceActualIdentityV1;
 
-    pub(super) fn validate_original_arguments_v1(
+impl InstanceSourceActualIdentityV1 {
+    pub(super) fn validate_original_object_arguments_v1(
         &self,
         ingress: &PreparedBorrowedFormalIngressV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -228,12 +216,15 @@ pub(super) fn prepare_object_source_actuals_v1(
     let candidates = Rc::from(actuals);
     let source_actuals = model::OriginalSourceActualsV1::issue(prepared, contracts, &candidates, &arguments);
     Ok(Some(PreparedBorrowedCallActualsV1 {
-        phase: BorrowedCallActualEvidencePhaseV1::SourceObject(ObjectSourceActualIdentityV1 {
+        phase: BorrowedCallActualEvidencePhaseV1::SourceObject(InstanceSourceActualIdentityV1 {
             source: target.clone(),
             incoming_arguments: original.arguments.clone(),
             candidates,
             original: source_actuals,
             argument_sources: BTreeMap::new(),
+            receiver_read: None,
+            array_loans: Box::new([]),
+            field_loans: Box::new([]),
         }),
         opaque_actuals: Box::new([]),
         ordered_arguments: arguments.into_boxed_slice(),
@@ -350,15 +341,13 @@ pub(super) fn reconstruct_object_source_actuals_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &OwnedCallableParameterContractsV1,
     call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    identity: &ObjectSourceActualIdentityV1,
+    identity: &InstanceSourceActualIdentityV1,
     ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    if identity.source != *call.source.require_instance()?
-        || identity.incoming_arguments != call.arguments
-    {
+    if !identity.matches_incoming_v1(call)? {
         return Err(freeze("borrowed-guarded/original-input"));
     }
-    identity.validate_original_arguments_v1(prepared, contracts, "borrowed-guarded/source-unavailable")?;
+    identity.validate_original_object_arguments_v1(prepared, contracts, "borrowed-guarded/source-unavailable")?;
     let Some(mut regenerated) = reconstruct_original_argument_protocol_v1(
         prepared,
         contracts,
@@ -613,7 +602,7 @@ fn original_object_input_context_v1<'a>(
 pub(super) fn contains_guarded_object_forward_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    identity: &ObjectSourceActualIdentityV1,
+    identity: &InstanceSourceActualIdentityV1,
 ) -> bool {
     identity.candidates.iter().any(|actual| match actual.value {
         BorrowedCallActualValueV1::SelfRooted { binding, root } => {
@@ -638,7 +627,7 @@ pub(super) fn recheck_object_source_actuals_v1(
     contracts: &OwnedCallableParameterContractsV1,
     call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
     rows: &PreparedBorrowedCallActualsV1,
-    identity: &ObjectSourceActualIdentityV1,
+    identity: &InstanceSourceActualIdentityV1,
     ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<(), String> {
     let regenerated =
