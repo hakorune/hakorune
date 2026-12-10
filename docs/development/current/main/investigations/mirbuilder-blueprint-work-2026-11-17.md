@@ -207,6 +207,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | W-2 | `"" + x` を既存の `Add(String, Dynamic)` で閉じる | 済(`1730bb4925`、W-2・2b、統合 `512964c864`): 決定 A の 4 種類(I64 `5`・Bool `true`・Text・null は Fault 302)。Float は拒否のまま。入口の先頭は dump・公開 JSON が配列の要素、直接 EXE が `string_helpers.hako:202`。`src` 本体 +98 |
 | W-4a | 演算の結果の一時値を呼び手が持って static 呼び出しへ貸す | 済(`d202b25cfc`、W-4a・4a2、統合 `512964c864`): core の method の Text・checked Sub の結果。End は各経路で逆順に 1 回。自分の回帰 4 本は候補で直した。入口の根は型の無い `ctx.to_int(...)`(形 E → LIB-3)。`src` 本体 +148 |
 | DL-4 | 消すだけの回(W-2b・W-4a の後) | 済(`e8eaf08d5e`、統合 `512964c864`): `src` 本体 −742。束 20 の全件 6,247 本: 成功 → 拒否 0、実行の差 0、公開 JSON 662 本バイト一致、期待 187/612/0。`tb.hako` の汎用の拒否は元の call・引数の位置を付けて直した(close-20b)。束 20 で `src` 本体 −480 |
+| LIB-3 | parser の `ctx` に本当の型 `ParserBox` を書く(形 E) | 済(`04b9048945`、束 21 で統合予定): 64 個と転送 6 個に注釈、null の分岐 1 つと呼び手 0 の転送 9 個を削除(`lang/src` −52)。入口 3 本の直接 EXE が `string_helpers.hako:202` を越えた。成功 → 拒否 0 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -249,16 +250,6 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DB-1 | Dynamic の結果を call の間だけ借りる(束 7 の 2 回目、決定 A) | 済(`97517ad758`〜`e3d7b4d2af`、統合 `ddc5edaa25`): 呼び手が生きた token から tag/payload を同期で借りる。null・I64・Bool・Text(コピーなし)、Box は実行時に InvalidContract。公開は export `nyash.dynamic.checked_borrow_tagged_v1` と JSON actual `borrowed_carrier`。C build に書式検査。拒否の前進 9 本。本体 +662 |
 | TJ-1 | Text の if 合流(束 7 の 3 回目) | 済(`25da2287ab`〜`89a83ea900`、統合 `ddc5edaa25`): 片腕で入れ直した Text を if の外で読み、既存の Phi と EndIfOwned で片付ける。合流規則と目録の持ち主 2→1。新規成功 1 本(`plain/in/p10.hako`)。45 本は `json_frag.hako:235` のまま。全件 6,446×2 で成功→拒否 0。束 7 で本体 +1,865 |
 | DL-3 | 重なった持ち主を詰める(束 8 の 1 回目) | 済(`e05224fb74` まで 5 commit、統合 `0705bed073`): 持ち主の数え道具の誤検出を直し、基準を下げた(binop 15・compare 11・unary 3・opaque 0)。挙動の差 0。本体 −12 |
-| W-2 | 入口 4 本の元の site を trace で確かめ、`local s = "" + x` を既存の `Add(String, Dynamic)` で 1 回閉じる。Astra 2026-12-10 | 済(`1730bb4925`、W-2・2b、統合 `512964c864`): 決定 A の 4 種類で閉じた(`5`・`true`・`ab`、null は Fault 302)。Float は拒否のまま。入口の先頭は dump・公開 JSON が配列の要素(Text の get→push・命令 Map の push)、直接 EXE が `string_helpers.hako:202` の実引数。`src` 本体 +98 |
-| W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 実行中(`lib-3` の上) |
-| W-4 | 計算済み Dynamic の実引数(例 `i2s(pos + 1)`): 呼び手が演算の結果の carrier を持ち、決定 A の借用で貸し、呼び出しの後に 1 回 End。種類の選択は Resolve の実引数の枠 1 か所。先に checked Sub の結果で閉じ、次に Dynamic Add。新しい ABI は作らない(要る時はユーザーへ) | W-4a 済(`d202b25cfc`、W-4a・4a2、統合 `512964c864`): core の method の Text と checked Sub の結果を呼び手が持って貸す(End は各経路で逆順に 1 回)。398 本で差 0、`src` 本体 +148。入口の先頭の根は型の無い `ctx.to_int(...)`(形 E)。W-4b(Dynamic Add)は後 |
-| W-5 | 入口の dump・公開 JSON の先頭: 配列の要素の契約(別の配列から読んだ Text の push、命令・using 記録の Map の push と所有)。`named_array_requirement.rs:173` | W-5a 調べただけ(code 変更 0): 型無しの `src` から作った Text、関数の境界を越える配列の要素、共有の Map の物理表現が今の契約に無い。Astra に相談中。型を書く道は sonnet が下調べ中 |
-| DL-5 | 消すだけの回(W-3 の後)。持ち主の数え(sonnet owner-census 2026-12-10)の「振る舞いが変わらない削除」約 1,500 行: 公開 JSON の影の外枠、使い手 0 の `exact_trivial_return_abi.rs` と config Box 2 つ、書くだけの loop の残り、本体が同じ freeze の helper、`.hako` の `"" + v` だけの helper 61 個 | 予定 |
-| STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。出力が変わる入力は一覧にしてユーザーへ | 予定 |
-| W-6 | 型の付いた値を実引数の出所に使う: 宣言された戻り値・型付きの local・`ExactText` の仮引数をそのまま次の呼び出しへ。Dynamic を型付きの仮引数へ渡す時は決まり(`types.md:44-50`)どおり実行時に確かめる。持ち主は `ordinary_new_borrowed_static_source_actuals.rs`(sonnet typed-stage1 2026-12-10: 今は `: String` を書いても入口は進まない) | 予定(W-3 の後) |
-| MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(W-6 の後) |
-| DL-4 | 消すだけの回(W-2b・W-4a の後)。束 20 の締めは DL-4 の後 | 済(`e8eaf08d5e`、統合 `512964c864`): 14 commit、`src` 本体 −742(`src/mir` −732)、408 本で差 0。束 20 の全件 6,247 本(close-20b、`tb.hako` の拒否に元の call・引数の位置を付けて直した): 成功 → 拒否 0、実行の差 0、公開 JSON 662 本バイト一致、期待 187/612/0。束 20 で `src` 本体 −480 |
-| LIB-3 | parser の `ctx`(65 個、632 か所の受け手)に本当の型 `ParserBox` を書く(形 E)。呼び手は全部 `me`(sonnet 2026-12-10)。`using` は足さない、null は許さない、parser の file は ParserBox を含む束で測る | 済(`04b9048945`、束 21 で統合予定): 64 個と転送 6 個に `ctx: ParserBox`、null の分岐 1 つと呼び手 0 の転送 9 個を削除(`lang/src` −52)。入口 3 本の直接 EXE が `string_helpers.hako:202` を越え `using_collector_box.hako:38` へ。成功 → 拒否 0 |
 | TC-1 | 計算した式を Dynamic の借用で運ぶ(束 8 の 2 回目) | 済(`5b0e255a70`・`88556f1aee`、統合 `0705bed073`): 借用の出所を局所と `ComputedRoot` に分け、計算した根は段 2 で根と全部の子がそろった時だけ資格を取る。欠けたら基点と同じ拒否(N7)。片付けは EXE で各 1 回を確認。`call_emit_box.hako` の拒否が後ろへ進んだ。本体 +553 |
 | DR-1 | 要らなくなった古い道を消す(束 8 の 3 回目) | 済(`2ba8103d9c`〜`6368dd74e1`、統合 `0705bed073`): Loop と字句の Text End の投影を段 2 の 1 か所に、古い Home の suffix 照合を片付け順の持ち主に、分岐 Phi の Text 検査を Scalar と同じ幾何に寄せた。S1・F1 は届く入力があるので残した。全件 6,446×2 で成功→拒否 0、EXE 2,557 同じ。本体 −7 |
 | DF-1 | 区切りがずれた return の片付け(束 9 の 1 回目) | 済(`5f020bd0e9`・`24f30bd069`、統合 `2a087f33df`): 実行用の Text Phi の return を片付けの照合に通し、`EndIfOwned` を 1 回にした。`j9` が EXE で exit 4。dump は後ろの `string-owned-escape` へ(B)。本体 +16 |
@@ -366,44 +357,31 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 - 道案内: `design/mirbuilder-route-guide.md`。
 - 確かめ方: 編集中は、変えた所を通る入力だけ。main に入れる前に 1 度、全入力の比較・全 lib・固定 suite。**到達の地図の取り直しは、毎回はしない**(道をまとめて消した回か、数回に 1 度)。
 
-### 束 14 と、その先の予定(2026-12-09 にまとめた)
+### これからの予定(2026-12-10 に整理。済の行は上のカードの行へ)
 
-crate 化は、別の回の枠を作らず、まとめ直しの回の中で進める(メンテナの決定 2026-12-06: 同じ変更で本当の逆向きの依存か二重の判断が消える時だけ crate を移す)。上から順。Stage1 の次の壁がまとめ直しの役目の中に来たら、まとめ直しを先に閉じる。別の所に来たら、壁を先に越えてよい(Astra の答え、2026-12-08)。全コーパスと全 lib は、束の締めで 1 周だけ回す。
+回のゴールは「持ち主を減らす(N → 1)」と「振る舞いを決まりどおりに」。拒否が先へ進んだかは目安(ユーザー 2026-12-10「ハードコードだらけ」の振り返り)。crate 化は、まとめ直しの回の中で進める(メンテナの決定 2026-12-06)。
 
 | # | やる事 | 状態 |
 |---|---|---|
-| ON-1 | 物の End の子の選び方を 1 か所(`ordinary_new_object_end.rs` の `fresh_fields_v1`)にする | 済(`0b04986a74`、束 14 で統合)。差 0、持ち主 2 → 1 |
-| PX-1 | plugin の型付きの宣言を、既存の `BoxCallableRegistry` に載せる(段 1) | 済(`06703ac2ca`、束 14 で統合)。同じ loadset の type ID の重複は読み込みで拒否。続きは PX-1b |
-| ON-2 | field の Array Push の Fault 出口を、End の持ち主(v2)から読む | 済(`6e8171b535`、束 14 で統合)。v1 の外からの直呼び 1 → 0 |
-| PM-1 | 公開 MIR に文字列の Add・Print・End を足し、保存した JSON だけから EXE を作る(種の正本の最初の組) | 済(`6dca3333a8`、束 14 で統合)。transport の版 2、操作 `string_add`・`string_print`・`string_end`。保存した JSON だけから `counter=1`。2 回の出力がバイト一致 |
-| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 後(Stage1 の公開 MIR が出せてから)。PM-1 の目安: Stage1 の拒否まで 411 MB、入口 1 file の名前の重複は約 11 KB |
-| ON-2b | `prior_home_unwind`(逆順にそろえれば差 0)と `emission_prepare`(差 0)を v2 から読む | 済(`e961476d11`、束 14 で統合)。差 0、−52 行。End を v2 なしで決める所 約 19 → 約 17 |
-| PX-1b | CounterBox を閉じた EXE で: 段 2 の解決、`Invoke` の外部の呼び先(仮名 `PluginInvoke`)、kernel の入口(仮名 `nyrt_plugin_invoke_checked_v1`) | 済(`9edf34e569`、束 14 で統合)。閉じた EXE で `counter=1`、fini 1 回、成功 → 拒否 0。C 用の物理形式まで。名前はユーザーが仮名のまま確定(2026-12-09): `PluginInvoke`、`plugin_invoke`、`nyrt_plugin_invoke_checked_v1` |
-| AS-1 | 後から代入する `c = new X()` を、共通の代入の入口で受ける(利用者の Box から) | 済(`a94756f408`、AS-1〜1d、束 14 で統合)。初回・二回の代入が EXE で動く。New の対象表は batch を作る所で 1 回。区分 C 2 本(CounterBox の fixture が `counter=1`)。本体 +670 |
-| PX-1c | plugin の呼び出しを公開 MIR(transport の版 2)に写し、保存した JSON だけから EXE を作る。`.so` の場所は target ごとの manifest で照合する。今は閉じた EXE の時だけ解決しているので、dump と公開 JSON でも同じ解決を 1 回で使う | 済(統合 `a810c6e9a7`)。詳しくは上の PX-1c の行 |
-| DL-1 | 消すだけの回: 束 14〜17 の「整理したい所」と、呼び手が 0 の code | 済(統合 `a810c6e9a7`) |
-| ON-3 | 呼び先の結果を callable ごとに 1 回、受け手の借りを site ごとに 1 回決める。1 つにした持ち主は、逆向きの依存が切れるなら同じ回で設計図 27 節の `resolve` の側へ寄せる(crate 化の続き) | 済(`0ea1ee4cef`、束 14 で統合)。呼び先の結果の再判定 7 → 1、Map の受け手の再判定 6 → 2。差 0。本体 +35。`resolve` crate への移動は、依存が残るので見送り |
-| ON-4 | 実引数の元を caller・site・引数の番号ごとに 1 回決める。ON-3 と同じく、持ち主を 27 節の crate の行き先へ寄せられるか測る | 済(`e2ee7d5516`、ON-4・4b、統合 `24f78bc63a`)。同じ入力の再 prepare 7 → 0。独立した宣言の確かめは残した。差 0。本体 +102 |
-| DZ-8 | VM の退役: Rust の VM、CLI の `--backend vm`・`vm-hako`・`--repl`、VM の smoke と `plugin-module-core8`。smoke の入力は期待する出力を付けて corpus へ移す | 済(統合 `24f78bc63a`): DZ-8a〜8a4(VM・REPL・CLI の入口・plugin の VM pilot を退役、計 −35,869 行)と DZ-8b・8b2(smoke を期待付きで corpus へ、期待あり 52 → 206、script 256 本を退役)。詳しくは上の DZ-8a・DZ-8b の行。束 15 の締め: 成功 → 拒否 0、dev gate quick 903 秒 |
-| SM-1 | DZ-8b2 で見つかった製品の道の差: 最上位の文だけの script で、末尾の `print` の後に値が結果になる(`variable_assign-1` は exit 42、`parser_single_quote_canary` は exit 2。仕様は Unit で exit 0)、`Result:` の行が print より先に出る。`string_indexof_notfound_rc255_vm` は仕様どおり exit 70 なので、期待を仕様に合わせる | 済(統合 `59a68e42cc`)。詳しくは上の SM-1 の行 |
-| GT-1 | dev gate quick を短くする: 上位の待ちは、別の feature・profile の test 実体の build(RawBuf 188 秒・static const 159 秒・RawArray 117 秒・RawMap 75 秒)。同じ lib の test 実体を filter で使い回す。`vm-reference` の build は DZ-8 で消える | 済(統合 `19dd6bd313`): 800 → 612 秒。詳しくは上の GT-1 の行 |
-| DZ-8c | 消えた VM をまだ呼ぶ script・dev gate の profile(hotpath・milestone・allocator-wide)の片付け。呼ばれない物は消し、言語の振る舞いは corpus へ、EXE で置き換えられる物は EXE へ。0 件に当たる test の filter も直す | 済(`a740e97406`、統合 `59a68e42cc`): script 493 本・28,769 行を退役、期待あり 206 → 788 行、`tools` 3,339 → 2,811 file。製品 10 入力の差 0。hotpath・milestone は直接 MIR の拒否(selfhost の壁)、wasm-boundary-lite は VM の退役の前から失敗 |
-| SM-2 | 実行の結果の残り: entry が String などを返した時の `UnsupportedProcessResult` の Fault(今は handle の番号が exit に出る、`crates/nyash_kernel/src/entry.rs:17`)。`phase291x_mapbox_hako_get_missing_min` の期待を決まり(Fault 114・exit 70)へ。extern 呼び出しを式の分類そのものに入れる | 済(SM-2c、統合 `de1ab36c3b`)。詳しくは上の SM-2c の行。String・Array・Box の案 2 つは SM-2c の付録 |
-| LIB-1 | kernel に既にある文字列の操作(`indexOf(x,from)`・`lastIndexOf`・`substring(i)`・`contains`)を閉じた EXE と公開 MIR へ。呼び手 0 の `split_lines` を消す。下調べは sonnet-selfhost-libs | 済(統合 `de1ab36c3b`)。詳しくは上の LIB-1 の行。Stage1 の 68 本は全部まだ拒否(最初の拒否は 45 本が `borrowed-static/source-actual-unavailable`) |
-| DL-2 | 消すだけの回(SM-2c・LIB-1b の後) | 済(統合 `de1ab36c3b`)。詳しくは上の DL-2(束 18)の行 |
-| LIB-2 | Stage1 の写しの helper を `lang/src/shared` へまとめる(text・数・JSON の読み書き)。新しい名前は作らない。呼び手を移したら写しを消す | 済(統合 `957de25615`)。詳しくは上の LIB-2 の行 |
-| W-1 | Stage1 を止めるコンパイラの壁(形 F・D・B と A の後ろ)。static 呼び出しの実引数の出所を Resolve で 1 回決め、下の段は読むだけにする。下調べは sonnet-stage1-walls と LIB-2 の付録 | 済(統合 `957de25615`)。詳しくは上の W-1 の行 |
-| DL-3 | 消すだけの回(W-1 の後)。束 19 の締めは DL-3 の後 | 済(統合 `957de25615`)。詳しくは上の DL-3 の行 |
-| PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
-| PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後(PX-2 と並べる) |
-| PX-4 | plugin の ABI を 1 本にする(ユーザーの方向 2026-12-10): 型付きの C の入口だけにし、名前は `hako_<提供元>_<Box>_v<版>_<method>`(ユーザーが承認)。header と包みは型付きの宣言から作る。作る → 使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と古い呼び出し口を消す | 種の後(PX-3 の ③ の後) |
+| W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 実行中(`lib-3` の上) |
+| DL-5 | 消すだけの回(W-3 の後)。持ち主の数え(sonnet owner-census 2026-12-10)の「振る舞いが変わらない削除」約 1,500 行: 公開 JSON の影の外枠、使い手 0 の `exact_trivial_return_abi.rs` と config Box 2 つ、書くだけの loop の残り、本体が同じ freeze の helper、`.hako` の `"" + v` だけの helper 61 個 | 次(W-3 の後) |
+| close-21 | 束 21 の締め(LIB-3・W-3・DL-5)。締めは途中で止めず、差を 1 つの表に | DL-5 の後 |
+| N-1 | 番号の正本を 1 つに: Fault の reason・dynamic の tag・status・終了値 70・文字列の operand の種類・公開 JSON の op の記号を manifest 1 つから Rust・header・C へ生成(`--check` 付き)。C の emitter の番号の直書きを禁じる guard と、意味ごとの持ち主の数の ratchet guard を runner に登録 | 予定 |
+| N-2 | 呼び先の結果の種類を 1 か所で(持ち主 7 → 1、`callee_result_kind.rs`)。宣言された戻り値・型付きの local・`ExactText` の仮引数を実引数の出所に使う(旧 W-6)。Dynamic を型付きの仮引数へ渡す時は決まりどおり実行時に確かめる | 予定 |
+| N-3 | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 予定 |
+| N-4 | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
+| STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。出力が変わる入力は一覧にしてユーザーへ | 予定 |
+| MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
+| W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
+| W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
+| JB-1 | 2 つ目の入口 `src/runner/json_v0_bridge`(約 3,000 行)の使い手を数え、退役の案をユーザーへ | 予定(sonnet) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
-| W-④ | Stage1 の壁: `using_collector_box.hako:38`。`trim` の仮引数 `s` が String である事の証明 | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
 | C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
-| AS-1e・1f | close-14 で見つかった AS-1 の後退を直す(move で手放した束縛への再代入、再代入した受け手の test 2 本) | 済(`cdb941e1d3`、束 14 で統合)。`m10.hako` は dump・EXE とも成功(基点は手放した値を元の束縛からも終えていた。仕様に合う差)。test 2 本は区分 C。`phase286_pattern8` は (A) |
-| CX-1・1b | `phase29y_handle_abi.hako` の壁 | 済(`f43c26cae3`、束 14 で統合)。fixture の `value: IntegerBox` を `types.md:110` の通り `i64` へ移しただけで通った(コンパイラの変更 0)。EXE は `ok: handle_abi overwrite release works` |
-| close-14 | 束 14 の締め | 済(統合 `6e4c02a72a`)。3 回目で通った: 成功 → 拒否 0、既存 EXE 2,422 本の差 0、公開 JSON 413 本バイト一致、新しい公開 JSON 16 本・EXE 2 本(C)、全件 806 秒。dev gate quick 1,185 秒の上位は lib の全 test 547 秒(build 241・実行 305)、RawBuf 189 秒・static const 159 秒・RawArray 118 秒・RawMap 76 秒(どれも別の feature・profile の test 実体の build 待ち) |
+| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 後(Stage1 の公開 MIR が出せてから) |
+| PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
+| PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後 |
+| PX-4 | plugin の ABI を 1 本にする(ユーザーの方向 2026-12-10): 型付きの C の入口だけにし、名前は `hako_<提供元>_<Box>_v<版>_<method>`(ユーザーが承認)。header と包みは型付きの宣言から作る。作る → 使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と古い呼び出し口を消す | 種の後 |
 
 selfhost の後(順は、その時に決める):
 
@@ -417,9 +395,9 @@ selfhost の後(順は、その時に決める):
 
 その他の残り:
 
-- dependabot の PR の残り 9 本が、自動で閉じたかを確かめる。
+- dependabot の PR 8 本(sonnet が 1 本ずつ build・test、2026-12-10)。
 - PR の CI の赤(Windows の C harness の `dlsym`、macOS の build)の原因。
-- 作業ツリーの残り(中身のある物、main に無い物 18 本ほど)。
+- 作業ツリー 131 個(変更の残る物 52)と branch 85 本(main に入った物 56)の片付け(2026-12-10、ユーザー OK)。
 - `_coerce_text_compat` の 70 個の複製を、std へ寄せる(使い手が出てきた時)。
 - weak の upgrade で、失効・解放後の不在(`failure-outcome-relations.md:220-226`)は言語の決まりだが、製品の道に実装の証拠が無い(DZ-8a3 で VM の証拠を外した site `runtime_backend.weak.weak_upgrade.dead_freed_absence`)。weak の Option を活性にする回で結ぶ。
 
