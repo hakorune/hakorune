@@ -306,20 +306,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                         call: original, ordinal: original_ordinal, ..
                     } = frame.source().root() else { continue };
-                    let Some(argument) = original.arguments().get(*original_ordinal as usize) else {
+                    if original.arguments().get(*original_ordinal as usize).is_none() {
                         return Err(freeze("source-loop/argument-frame-identity"));
-                    };
-                    let exact = original.owner() == call.owner()
-                        && original.site() == call.site()
-                        && *original_ordinal == ordinal
-                        && argument.ordinal() == ordinal
-                        && argument.site() == site
-                        && frame.source().owner() == call.owner()
-                        && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-                        && Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-                        && frame.evaluation().reference_coverage_is_exact()
-                        && product.owns_expression_v2(frame.source());
-                    if !exact { continue; }
+                    }
+                    if !frame.matches_argument_site_v1(call, ordinal, site)
+                        || !product.owns_expression_v2(frame.source())
+                    {
+                        continue;
+                    }
                     if selected.is_some() {
                         return Err(freeze("argument-expression/root-flow-ambiguous"));
                     }
