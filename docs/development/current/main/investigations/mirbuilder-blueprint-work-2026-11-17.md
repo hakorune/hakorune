@@ -133,7 +133,6 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | # | やる事 | 状態 |
 |---|---|---|
 | N-1 | `local x = e` の入口を 1 つにする | 済(`ca7c2b9ab5`、束 22 で統合予定): `spec/runtime/fault_abi_v1.toml` から Rust・C を生成(値 46 個一致)、reason 約14→1・tag 8→1・op の記号 7→1・終了値 約20→1、直書きの guard 2 つ。区分 C は v1 の `<<`・`>>`。`src` 本体 −56 |
-| G-1 | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 予定(N-1 の後) |
 | N-2 | 2 つの台帳を 1 つの `SourceLedgerV1` にし、文と式の選択を `source_node.rs` の 1 か所にする | 済(`c3dde77d01`、束 22 で統合予定): Completion を結果の種類の唯一の発行元に、enum 2→1、`map_result_owner` 削除、型付きの値を次の呼び出しへ(区分 C 8 本)、ratchet `callee_result_kind_owners 1`。残った照らし合わせ(`bind`・`corroborated_invoke_result`)は DL-6 で。`src` 本体 +580 |
 | N-3 | `if` の書き手を `if_form.rs` へ寄せる | 済み(`38be6ea11d`)。外の書き手 5 → 3(古い plan、static recipe、recursive recipe。理由は道案内) |
 
@@ -211,6 +210,9 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | LIB-3 | parser の `ctx` に本当の型 `ParserBox` を書く(形 E) | 済(`04b9048945`、統合 `d56e3082ef`): 64 個と転送 6 個に注釈、null の分岐 1 つと呼び手 0 の転送 9 個を削除(`lang/src` −52)。入口 3 本の直接 EXE が `string_helpers.hako:202` を越えた。成功 → 拒否 0 |
 | W-3 | 分岐の出口の一時 Text と転送 Return | 済(`fa8e978411`、統合 `d56e3082ef`): 枝に閉じる Text は既存の字句スコープ終了で枝の出口に End、外へ残す Text は届く predecessor で照合。転送 Return は元 Call の観測を static packet の順の照合へ。旧 Home 積集合の補助 1→0。`src` 本体 +216 |
 | DL-5 | 消すだけの回(W-3 の後、持ち主を減らす) | 済(`972921d9f5`、統合 `d56e3082ef`): `src` 本体 −566。公開 JSON 外枠 2→1、比較語彙 2→1、診断 helper 19→8、Return の根 2→1。束 21 の全件 6,252 本を 1 周(止めずに): 公開 JSON 661 本バイト一致、実行 2,512 本一致、期待 192/612/0。成功→拒否 1 本(`local_stmt.hako` の単体、ユーザー OK) |
+| N-1(束 22) | 番号と記号の正本を 1 つに | 済(`ca7c2b9ab5`、統合 `e1b1c5e878`): `spec/runtime/fault_abi_v1.toml` から Rust・C を生成(値 46 一致)。reason 約14→1・tag 8→1・op の記号 7→1・終了値 70 約20→1。直書きを落とす guard 2 つ。区分 C は v1 の `<<`・`>>` |
+| N-2(束 22) | 呼び先の結果の種類を 1 か所で | 済(`c3dde77d01`、統合 `e1b1c5e878`): Completion を唯一の発行元に、enum 2→1、ratchet `callee_result_kind_owners 1`。型付きの戻り値・local・`ExactText` の仮引数を次の呼び出しへ、Dynamic は実行時に確かめる(区分 C 8 本)。`src` 本体 +580 |
+| DL-6 | 消すだけの回(JB-1・N-2 の残り) | 済(`d034c84ca1`・close-22b `90ecc9e565`、統合 `e1b1c5e878`): 2 つ目の入口 `json_v0_bridge` と旧 CLI・環境変数・kernel の 2 export を退役(ユーザー OK)、`bind` の重なりを削除。`src` 本体 −10,316・test −3,086。C の test のリンク 12 → 0.36 秒、dev gate 632 → 327 秒。束 22 の全件 6,260 本: 公開 JSON 661 本一致、期待 200/612/0。汎用の拒否 2 本に位置を付けた |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -366,15 +368,13 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| N-1 | 番号の正本を 1 つに: Fault の reason・dynamic の tag・status・終了値 70・文字列の operand の種類・公開 JSON の op の記号を manifest 1 つから Rust・header・C へ生成(`--check` 付き)。C の emitter の番号の直書きを禁じる guard と、意味ごとの持ち主の数の ratchet guard を runner に登録 | 予定 |
-| N-2 | 呼び先の結果の種類を 1 か所で(持ち主 7 → 1、`callee_result_kind.rs`)。宣言された戻り値・型付きの local・`ExactText` の仮引数を実引数の出所に使う(旧 W-6)。Dynamic を型付きの仮引数へ渡す時は決まりどおり実行時に確かめる | 予定 |
-| N-3 | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 予定 |
-| N-4 | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
+| G-1(12 月) | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 予定(N-1 の後) |
+| N-3(12 月) | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 予定 |
+| N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
 | STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。出力が変わる入力は一覧にしてユーザーへ | 予定 |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
-| JB-1 | 2 つ目の入口 `src/runner/json_v0_bridge` を消す(ユーザー OK 2026-12-10)。製品の道は通らない。一緒に kernel の `nyash.stage1.emit_mir_from_{program_json,source}_v0_h` と C の行、CLI の `--json-file`・`--ny-parser-pipe`、`NYASH_USE_NY_COMPILER` の selfhost の道(smoke 5 本)を消す。約 11,000 行。`.hako` 側の delegate は後の `.hako` の回 | 済(DL-6 `d034c84ca1`、束 22 で統合予定): `src` 本体 −10,316・test −3,086、旧 CLI・環境変数の 7 入力は exit 2。`bind` の重なりも削除。C の test のリンク 12.075 → 0.355 秒。束 22 の締め(close-22)を実行中 |
 | SEC-1 | 種の読み手を固める(Astra 2026-12-10、安全の 2 段目の種の前の分): 手元で作った種の JSON も外の入力として扱う。種の起動側が既存の reader に「plugin 不可」を渡し、plugin の宣言は設定を読む前に拒否。公開 MIR JSON の読み込みの byte と検証の仕事量に上限。保存した JSON だけから別プロセスで EXE。公開 JSON の reader の短い fuzz(sonnet、別の checkout、1 worker・10 分)。新しい CLI・環境変数が要るならユーザーへ | 予定(種の前) |
 | PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
 | W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
