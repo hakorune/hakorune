@@ -323,83 +323,13 @@ pub(super) struct BorrowedForwardUseDraftRowV1 {
     pub(super) callee_formal: BindingRefV1,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum BorrowedIncomingDraftErrorV1 {
-    SourceIdentity,
-    BatchLoan,
-    UnresolvedCaller(OwnedExprSiteV1),
-    OutsideOrdinaryScope(OwnedExprSiteV1),
-    ArgumentTypeMismatch {
-        call: OwnedExprSiteV1,
-        ordinal: u32,
-        target: hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
-        expected: Box<str>,
-        location: [usize; 2],
-    },
-    CallIdentity(OwnedExprSiteV1),
-    NoIncoming(FunctionOwnerIdV1),
-}
-
-#[derive(Debug, Clone)]
-pub(in crate::mir::normal_callable_semantic_package) struct BorrowedIncomingCallDraftV1 {
-    pub(super) source: BorrowedIncomingSourceV1,
-    pub(super) call: OwnedExprSiteV1,
-    pub(super) callee: FunctionOwnerIdV1,
-    pub(super) arguments: Box<[(u32, SourceExprSiteV1, BindingRefV1)]>,
-    pub(super) contract: crate::mir::normal_callable_semantic_package::model::CallableParameterDeclarationLoanV1,
-}
-
-impl BorrowedIncomingCallDraftV1 {
-    pub(super) fn original_contract_v1(
-        &self,
-        catalog: &OwnedCallableParameterContractsV1,
-        missing: &str,
-        mismatch: &str,
-        formal_drift: &str,
-    ) -> Result<&OwnedCallableParameterContractDeclarationV1, String> {
-        let declaration = self.contract.require_from_v1(
-            catalog, || super::freeze(missing), || super::freeze(mismatch), || super::freeze(formal_drift),
-        )?;
-        if self.callee != declaration.owner
-            || self.source.callee_owner() != self.callee
-            || self.source.target_batch_slot() != declaration.batch_slot
-            || self.source.call_site() != &self.call
-        {
-            return Err(super::freeze(mismatch));
-        }
-        Ok(declaration)
-    }
-
-    pub(super) fn accepts_fresh_take_source_v1(
-        &self,
-        ordinal: u32,
-        construction: &crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
-        contracts: &OwnedCallableParameterContractsV1,
-    ) -> bool {
-        self.source.argument_sites().get(ordinal as usize) == Some(construction.site())
-            && self.contract.require_from_v1(contracts, || (), || (), || ()).is_ok_and(|contract|
-                contract.parameters.get(ordinal as usize)
-                    .is_some_and(|parameter| parameter.takes_fresh_construction_v1(construction)))
-    }
-
-    pub(super) fn corroborates_borrowed_formals_v1(
-        &self,
-        contract: &OwnedCallableParameterContractDeclarationV1,
-    ) -> bool {
-        contract.parameters.iter()
-            .zip(self.source.argument_sites())
-            .filter(|(formal, _)| contract.borrows_ordinary_input_v1(formal))
-            .map(|(formal, site)| (formal.ordinal, site, formal.binding))
-            .eq(self.arguments.iter().map(|(ordinal, site, binding)| (*ordinal, site, *binding)))
-    }
-}
-
 #[path = "ordinary_new_borrowed_call_source.rs"]
 mod call_source;
 pub(super) use call_source::{borrow_call_sources_v1, BorrowedIncomingCallLoanV1};
 #[path = "ordinary_new_borrowed_incoming_source.rs"]
 mod incoming_source;
-pub(super) use incoming_source::BorrowedIncomingSourceV1;
+pub(in crate::mir::normal_callable_semantic_package) use incoming_source::BorrowedIncomingCallDraftV1;
+pub(super) use incoming_source::{BorrowedIncomingDraftErrorV1, BorrowedIncomingSourceV1};
 
 #[path = "ordinary_new_borrowed_formal_incoming.rs"]
 mod incoming;
