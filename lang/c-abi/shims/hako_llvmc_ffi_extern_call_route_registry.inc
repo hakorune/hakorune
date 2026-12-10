@@ -278,22 +278,6 @@
                   HAKO_LLVMC_LOWERING_PLAN_TIER_COLD_RUNTIME,
                   HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_PROGRAM_JSON,
               },
-              {
-                  "extern.stage1.emit_mir_from_source_v0",
-                  "Stage1EmitMirFromSource",
-                  "extern.stage1.emit_mir_from_source_v0",
-                  "nyash.stage1.emit_mir_from_source_v0_h",
-                  HAKO_LLVMC_LOWERING_PLAN_TIER_COLD_RUNTIME,
-                  HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_MIR_FROM_SOURCE,
-              },
-              {
-                  "extern.stage1.emit_mir_from_program_json_v0",
-                  "Stage1EmitMirFromProgramJson",
-                  "extern.stage1.emit_mir_from_program_json_v0",
-                  "nyash.stage1.emit_mir_from_program_json_v0_h",
-                  HAKO_LLVMC_LOWERING_PLAN_TIER_COLD_RUNTIME,
-                  HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_MIR_FROM_PROGRAM_JSON,
-              },
           };
 
       auto const struct HakoLlvmcExternCallRouteRegistryRow*

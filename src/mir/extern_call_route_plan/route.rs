@@ -251,8 +251,6 @@ mod tests {
     fn stage1_extern_routes_preserve_their_abi_contracts() {
         for (symbol, route_id, core_op, effect) in [
             ("nyash.stage1.emit_program_json_v0_h", "extern.stage1.emit_program_json_v0", "Stage1EmitProgramJson", "stage1.emit_program_json"),
-            ("nyash.stage1.emit_mir_from_source_v0_h", "extern.stage1.emit_mir_from_source_v0", "Stage1EmitMirFromSource", "stage1.emit_mir_from_source"),
-            ("nyash.stage1.emit_mir_from_program_json_v0_h", "extern.stage1.emit_mir_from_program_json_v0", "Stage1EmitMirFromProgramJson", "stage1.emit_mir_from_program_json"),
         ] {
             let mut function =
                 function_with_extern_call(symbol, vec![ValueId::new(0)], Some(ValueId::new(2)));

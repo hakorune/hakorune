@@ -15,7 +15,6 @@ EXPECTED_FILES=(
   "direct_loop_progression_sweep.sh"
   "hako_debug_run.sh"
   "hako_preinclude.sh"
-  "phase29cg_stage2_bootstrap_phi_verify.sh"
   "phase29ch_program_json_compat_route_probe.sh"
   "phase29ck_boundary_historical_alias_probe.sh"
   "phase29ck_stage1_mir_dialect_probe.sh"

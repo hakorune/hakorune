@@ -82,12 +82,12 @@ guard_expect_fixed_in_file "$TAG" \
   "docs/development/current/main/phases/phase-293x/293x-061-M11D-RUNE-PLAN-REFRESH-SSOT.md" \
   "M11d rune refresh phase card must record the SSOT entry"
 
-if rg -F -q 'refresh_function_effect_capability_plans(' src/mir/builder src/runner/json_v0_bridge -g '*.rs'; then
+if rg -F -q 'refresh_function_effect_capability_plans(' src/mir/builder -g '*.rs'; then
   echo "[$TAG] ERROR: bridge/builder must use refresh_function_rune_plans" >&2
   exit 1
 fi
 
-if rg -F -q 'refresh_function_inline_plans(' src/mir/builder src/runner/json_v0_bridge -g '*.rs'; then
+if rg -F -q 'refresh_function_inline_plans(' src/mir/builder -g '*.rs'; then
   echo "[$TAG] ERROR: bridge/builder must use refresh_function_rune_plans" >&2
   exit 1
 fi

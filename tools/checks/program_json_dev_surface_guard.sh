@@ -22,7 +22,6 @@ for rel in "${ARCHIVED_ACTIVE_PATHS[@]}"; do
 done
 
 guard_require_files "$TAG" \
-  "$ROOT_DIR/tools/dev/phase29ch_program_json_compat_route_probe.sh" \
-  "$ROOT_DIR/tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh"
+  "$ROOT_DIR/tools/dev/phase29ch_program_json_compat_route_probe.sh"
 
 echo "[$TAG] ok"

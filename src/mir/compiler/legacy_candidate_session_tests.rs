@@ -192,11 +192,6 @@ fn real_integer_zero_fixture_uses_the_selected_normal_request() {
     assert!(result.verification_result.is_ok());
 }
 
-fn program_v0_import_bundle_request(ast: ASTNode) -> NormalCompileRequestV1 {
-    NormalCompileRequestV1::for_program_json_v0_import_bundle(ast)
-        .expect("test Program-v0 import bundle must own Program")
-}
-
 #[test]
 fn repl_program_matches_legacy_config_and_failure_reuse() {
     let configure = |compiler: &mut MirCompiler| {
@@ -600,29 +595,34 @@ static box Main {
     );
 
     let optimized_legacy_ast = NyashParser::parse_from_string(source).expect("legacy source");
-    let program_v0_ast = NyashParser::parse_from_string(source).expect("Program-v0 source");
+    let optimized_candidate_ast =
+        NyashParser::parse_from_string(source).expect("optimized candidate source");
     let mut optimized_legacy_compiler = MirCompiler::with_options(true);
     let optimized_legacy_error = optimized_legacy_compiler
-        .compile_with_source(optimized_legacy_ast, Some("<json_v0/imports>"))
+        .compile_with_source(optimized_legacy_ast, Some("typed-source.hako"))
         .expect_err("optimized legacy module stays on the retired birth-global boundary");
     assert!(
         optimized_legacy_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
         "{optimized_legacy_error}"
     );
-    let mut program_v0_compiler = MirCompiler::with_options(true);
-    let program_v0_error = program_v0_compiler
-        .compile_normal(program_v0_import_bundle_request(program_v0_ast))
-        .expect_err("Program-v0 import bundle stays on the retired birth-global boundary");
+    let mut optimized_candidate_compiler = MirCompiler::with_options(true);
+    let optimized_candidate_error = optimized_candidate_compiler
+        .compile_normal(normal_request(
+            optimized_candidate_ast,
+            Some("typed-source.hako"),
+            HashMap::new(),
+        ))
+        .expect_err("optimized normal candidate stays on the retired birth-global boundary");
     assert!(
-        program_v0_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
-        "{program_v0_error}"
+        optimized_candidate_error.contains("[freeze:contract][ordinary-new/birth-global-legacy-stopped]"),
+        "{optimized_candidate_error}"
     );
 }
 
 #[test]
-fn program_v0_typed_failure_keeps_live_builder_reusable_without_retry() {
+fn normal_typed_failure_keeps_live_builder_reusable_without_retry() {
     let root =
-        NyashParser::parse_from_string("print(missing)").expect("Program-v0 late-failure source");
+        NyashParser::parse_from_string("print(missing)").expect("normal source with a late failure");
     let mut compiler = MirCompiler::with_options(true);
     compiler
         .builder
@@ -638,8 +638,8 @@ fn program_v0_typed_failure_keeps_live_builder_reusable_without_retry() {
     );
 
     let error = compiler
-        .compile_normal(program_v0_import_bundle_request(root))
-        .expect_err("undefined variable must reject typed Program-v0 candidate");
+        .compile_normal(normal_request(root, Some("typed-source.hako"), HashMap::new()))
+        .expect_err("undefined variable must reject typed normal candidate");
     assert!(error.contains("Undefined variable: missing"), "{error}");
     assert_eq!(
         (
@@ -652,15 +652,19 @@ fn program_v0_typed_failure_keeps_live_builder_reusable_without_retry() {
     assert!(compiler.builder.current_module.is_none());
 
     let result = compiler
-        .compile_normal(program_v0_import_bundle_request(program(literal(7))))
-        .expect("fresh typed Program-v0 candidate after failure");
+        .compile_normal(normal_request(
+            program(literal(7)),
+            Some("typed-source.hako"),
+            HashMap::new(),
+        ))
+        .expect("fresh typed normal candidate after failure");
     assert!(result.module.functions.contains_key("main"));
     assert!(compiler.builder.comp_ctx.using_import_boxes.is_empty());
-    assert_eq!(source_file(&compiler).as_deref(), Some("<json_v0/imports>"));
+    assert_eq!(source_file(&compiler).as_deref(), Some("typed-source.hako"));
 }
 
 #[test]
-fn program_v0_typed_errors_match_legacy_program_stages_exactly() {
+fn normal_typed_errors_match_legacy_program_stages_exactly() {
     let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
     for source in [
         r#"
@@ -678,11 +682,15 @@ fn program_v0_typed_errors_match_legacy_program_stages_exactly() {
         let typed_ast = NyashParser::parse_from_string(source).expect("typed Program source");
         let mut legacy_compiler = MirCompiler::with_options(true);
         let legacy_error = legacy_compiler
-            .compile_with_source(legacy_ast, Some("<json_v0/imports>"))
+            .compile_with_source(legacy_ast, Some("typed-source.hako"))
             .expect_err("legacy Program stage must reject");
         let mut typed_compiler = MirCompiler::with_options(true);
         let typed_error = typed_compiler
-            .compile_normal(program_v0_import_bundle_request(typed_ast))
+            .compile_normal(normal_request(
+                typed_ast,
+                Some("typed-source.hako"),
+                HashMap::new(),
+            ))
             .expect_err("typed Program stage must reject");
 
         assert_eq!(typed_error, legacy_error);

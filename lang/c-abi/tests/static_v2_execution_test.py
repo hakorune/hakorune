@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+from published_lifecycle_v4_test_support import run as run_link
+
 ROOT = Path(__file__).resolve().parents[3]
 DRIVER, KERNEL = sys.argv[1:3]
 
@@ -98,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix="hakorune-static-v2-") as directory:
                 body, frame = witness(nested, kind, bits, key, writes=2)
                 obj, ir = compile_case(label, body, frame)
                 executable = obj.with_suffix(".exe")
-                link = subprocess.run(["cc", "-no-pie", str(obj),
+                link = run_link(["cc", "-no-pie", str(obj),
                     str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
                     "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)],
                     text=True, capture_output=True)
@@ -135,8 +137,8 @@ with tempfile.TemporaryDirectory(prefix="hakorune-static-v2-") as directory:
             label = f"string-{nested}-{transform}-{key.encode().hex()}"
             obj, ir = compile_case(label, body, frame)
             executable = obj.with_suffix(".exe")
-            link = subprocess.run(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
-                "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True)
+            link = run_link(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
+                "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True, text=False)
             assert link.returncode == 0, link.stderr
             run = subprocess.run([str(executable)], text=True, capture_output=True, preexec_fn=no_core,
                 env=dict(ENV, EXPECT_KIND="1", EXPECT_BITS="30", EXPECT_WRITES="1", EXPECT_KEY_HEX=key.encode().hex()))
@@ -166,8 +168,8 @@ with tempfile.TemporaryDirectory(prefix="hakorune-static-v2-") as directory:
         obj, ir = compile_case(f"backedge-{nested}-{field_order}", body, frame)
         assert f"exact_status_continue_2_{2 if field_order else 1}" in ir.read_text()
         executable = obj.with_suffix(".exe")
-        link = subprocess.run(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
-            "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True)
+        link = run_link(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
+            "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True, text=False)
         assert link.returncode == 0, link.stderr
         run = subprocess.run([str(executable)], text=True, capture_output=True, preexec_fn=no_core,
             env=dict(ENV, EXPECT_KIND="1", EXPECT_BITS="30", EXPECT_WRITES="4", EXPECT_KEY_HEX="6b"))
@@ -225,8 +227,8 @@ with tempfile.TemporaryDirectory(prefix="hakorune-static-v2-") as directory:
             if "bool" in name or "compare" in name or "not" in name:
                 assert "%map_payload_3 = zext i1 %r3 to i64" in ir.read_text()
             executable = obj.with_suffix(".exe")
-            link = subprocess.run(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
-                "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True)
+            link = run_link(["cc", "-no-pie", str(obj), str(ROOT / "lang/c-abi/tests/static_v2_runtime_probe.c"), KERNEL,
+                "-Wl,--wrap=nyash.map.literal_store_v1", "-Wl,--wrap=nyash.box.from_i8_string_const_len_v1", "-ldl", "-lpthread", "-lm", "-o", str(executable)], capture_output=True, text=False)
             assert link.returncode == 0, link.stderr
             env = dict(ENV, EXPECT_KIND=str(kind), EXPECT_BITS=str(bits), EXPECT_WRITES="1", EXPECT_KEY_HEX="6b",
                 EXPECT_HANDLE_TYPE=handle_type or "", EXPECT_TEXT="catdog" if name == "string-concat" else "cat")

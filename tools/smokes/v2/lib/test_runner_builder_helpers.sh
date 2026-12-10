@@ -11,12 +11,6 @@ run_direct_mir_json_file_route() {
     return $?
 }
 
-run_compat_program_json_v0_route() {
-    local json_path="$1"
-    "$NYASH_BIN" --json-file "$json_path" >/dev/null 2>&1
-    return $?
-}
-
 verify_mir_rc() {
     local json_path="$1"
     if [ "${HAKO_VERIFY_V1_FORCE_HAKOVM:-0}" = "1" ] ||
@@ -24,58 +18,7 @@ verify_mir_rc() {
         echo "[force-hv1/retired]" >&2
         return 1
     fi
-    if json_artifact_file_is_mir_module "$json_path"; then
-        run_direct_mir_json_file_route "$json_path"
-        return $?
-    fi
-    run_compat_program_json_v0_route "$json_path"
-}
-
-# Program(JSON v0) -> provider emit wrapper (MIR v1 extern -> MIR JSON)
-# Keep the provider owner exact while avoiding vm-hako subset debt from
-# compiling a temporary .hako wrapper with newbox(MirBuilderBox/hostbridge).
-emit_mir_json_via_provider_extern_v1() {
-    local prog_json_raw="$1"
-    local builder_stderr="$2"
-    local builder_stdout="$3"
-    local tmp_json
-    local prog_json_quoted
-    tmp_json=$(mktemp /tmp/nyash_provider_emit_v1.XXXXXX.json)
-    prog_json_quoted=$(printf '%s' "$prog_json_raw" | jq -Rs .)
-
-    cat >"$tmp_json" <<JSON
-{
-  "schema_version": "1.0",
-  "functions": [
-    {
-      "name": "main",
-      "blocks": [
-        { "id": 0, "instructions": [
-          {"op":"const","dst":0, "value": {"type": {"kind":"handle","box_type":"StringBox"}, "value": "env.mirbuilder.emit"}},
-          {"op":"const","dst":1, "value": {"type": {"kind":"handle","box_type":"StringBox"}, "value": ${prog_json_quoted}}},
-          {"op":"mir_call","dst":2, "callee": {"type":"Extern","name":"env.mirbuilder.emit"}, "args": [1], "effects": [] },
-          {"op":"const","dst":3, "value": {"type": {"kind":"handle","box_type":"StringBox"}, "value": "[MIR_OUT_BEGIN]"}},
-          {"op":"mir_call","callee": {"type":"Extern","name":"print"}, "args": [3], "effects": [] },
-          {"op":"mir_call","callee": {"type":"Extern","name":"print"}, "args": [2], "effects": [] },
-          {"op":"const","dst":4, "value": {"type": {"kind":"handle","box_type":"StringBox"}, "value": "[MIR_OUT_END]"}},
-          {"op":"mir_call","callee": {"type":"Extern","name":"print"}, "args": [4], "effects": [] },
-          {"op":"const","dst":5, "value": {"type":"i64", "value": 0}},
-          {"op":"ret", "value": 5}
-        ] }
-      ]
-    }
-  ]
-}
-JSON
-
-    set +e
-    "$NYASH_BIN" --mir-json-file "$tmp_json" 2>>"$builder_stderr" \
-        | tee -a "$builder_stdout" \
-        | awk '/\[MIR_OUT_BEGIN\]/{flag=1;next}/\[MIR_OUT_END\]/{flag=0}flag'
-    local rc=${PIPESTATUS[0]}
-    set -e
-    rm -f "$tmp_json" 2>/dev/null || true
-    return $rc
+    run_direct_mir_json_file_route "$json_path"
 }
 
 mir_builder_output_missing() {
@@ -93,7 +36,6 @@ emit_mir_json_via_min_runner() {
     HAKO_MIR_RUNNER_MIN_NO_METHODS=1 \
     NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 \
     NYASH_USING_AST=1 \
-    NYASH_DISABLE_NY_COMPILER=1 \
     NYASH_FEATURES="${NYASH_FEATURES:-stage3}" \
     NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1 \
     HAKO_BUILDER_PROGRAM_JSON="$prog_json_raw" \
@@ -107,17 +49,7 @@ emit_mir_json_via_builder_lanes() {
     local builder_code_min="$2"
     local builder_stderr="$3"
     local builder_stdout="$4"
-    local mir_json=""
-
-    if [ "${HAKO_PREFER_MIRBUILDER:-0}" != "1" ]; then
-        mir_json=$(emit_mir_json_via_min_runner "$prog_json_raw" "$builder_code_min" "$builder_stderr" "$builder_stdout")
-    fi
-
-    if mir_builder_output_missing "$mir_json"; then
-        mir_json=$(emit_mir_json_via_provider_extern_v1 "$prog_json_raw" "$builder_stderr" "$builder_stdout")
-    fi
-
-    printf '%s' "$mir_json"
+    emit_mir_json_via_min_runner "$prog_json_raw" "$builder_code_min" "$builder_stderr" "$builder_stdout"
 }
 
 dump_builder_debug_logs() {
@@ -194,7 +126,6 @@ apply_builder_module_program_json_route_env() {
         else
             unset HAKO_MIR_BUILDER_REGISTRY_ONLY
         fi
-        export NYASH_USE_NY_COMPILER="${NYASH_USE_NY_COMPILER:-0}"
         export HAKO_MIR_BUILDER_DELEGATE="${HAKO_MIR_BUILDER_DELEGATE:-0}"
         export HAKO_MIR_BUILDER_INTERNAL="${HAKO_MIR_BUILDER_INTERNAL:-1}"
         export HAKO_MIR_BUILDER_REGISTRY="${HAKO_MIR_BUILDER_REGISTRY:-1}"
@@ -397,7 +328,6 @@ apply_verify_program_via_builder_common_env() {
     export NYASH_ENABLE_USING=1
     export HAKO_ENABLE_USING=1
     export NYASH_USING_AST=1
-    export NYASH_DISABLE_NY_COMPILER=1
     export NYASH_FEATURES=stage3
     export NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1
 }

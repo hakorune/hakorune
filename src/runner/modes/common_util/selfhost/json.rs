@@ -1,31 +1,6 @@
 use crate::mir::MirModule;
 use serde_json::Value;
 
-#[derive(Debug)]
-pub enum StageAPayload {
-    MirModule(MirModule),
-    ProgramJson(String),
-    Empty,
-}
-
-#[derive(Debug)]
-pub struct StageAPayloadResolution {
-    pub payload: StageAPayload,
-    pub mir_parse_error: Option<String>,
-}
-
-/// Extract the first JSON v0 line from stdout text.
-/// Heuristic: a line starting with '{' and containing keys "version" and "kind".
-pub fn first_json_v0_line<S: AsRef<str>>(s: S) -> Option<String> {
-    for line in s.as_ref().lines() {
-        let t = line.trim();
-        if t.starts_with('{') && t.contains("\"version\"") && t.contains("\"kind\"") {
-            return Some(t.to_string());
-        }
-    }
-    None
-}
-
 /// Extract the first MIR JSON v0 line from stdout text.
 /// Heuristic: a line starting with '{' and containing key "functions".
 pub fn first_mir_json_v0_line<S: AsRef<str>>(s: S) -> Option<String> {
@@ -38,12 +13,6 @@ pub fn first_mir_json_v0_line<S: AsRef<str>>(s: S) -> Option<String> {
     None
 }
 
-/// Parse a JSON v0 line into MirModule using the existing bridge.
-pub fn parse_json_v0_line(line: &str) -> Result<MirModule, String> {
-    crate::runner::json_v0_bridge::parse_json_v0_to_module(line)
-        .map_err(|e| format!("JSON v0 parse error: {}", e))
-}
-
 /// Parse a MIR JSON v0 line into MirModule.
 pub fn parse_mir_json_v0_line(line: &str) -> Result<MirModule, String> {
     if strict_or_dev_enabled() {
@@ -53,45 +22,6 @@ pub fn parse_mir_json_v0_line(line: &str) -> Result<MirModule, String> {
     }
     crate::runner::mir_json_v0::parse_mir_v0_to_module(line)
         .map_err(|e| format!("MIR JSON v0 parse error: {}", e))
-}
-
-/// Resolve mode-A compatibility child payload ownership boundary.
-/// Priority:
-/// 1) valid MIR(JSON v0) -> `MirModule`
-/// 2) Program(JSON v0) only when no MIR line was captured
-/// 3) Empty; a captured MIR parse error is terminal
-pub fn resolve_stage_a_payload(
-    mir_line: Option<&str>,
-    program_line: Option<&str>,
-) -> StageAPayloadResolution {
-    if let Some(line) = mir_line {
-        match parse_mir_json_v0_line(line) {
-            Ok(module) => {
-                return StageAPayloadResolution {
-                    payload: StageAPayload::MirModule(module),
-                    mir_parse_error: None,
-                };
-            }
-            Err(err) => {
-                return StageAPayloadResolution {
-                    payload: StageAPayload::Empty,
-                    mir_parse_error: Some(err),
-                };
-            }
-        }
-    }
-
-    if let Some(program) = program_line {
-        return StageAPayloadResolution {
-            payload: StageAPayload::ProgramJson(program.to_string()),
-            mir_parse_error: None,
-        };
-    }
-
-    StageAPayloadResolution {
-        payload: StageAPayload::Empty,
-        mir_parse_error: None,
-    }
 }
 
 fn strict_or_dev_enabled() -> bool {
@@ -147,7 +77,7 @@ fn detect_legacy_callsite_emit(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_mir_json_v0_line, resolve_stage_a_payload, StageAPayload};
+    use super::parse_mir_json_v0_line;
     use crate::mir::{BasicBlockId, Callee, MirInstruction};
     use std::sync::{Mutex, OnceLock};
 
@@ -267,51 +197,5 @@ mod tests {
                 ..
             }) if method == "id"
         ));
-    }
-
-    #[test]
-    fn resolve_stage_a_payload_prefers_mir_when_parse_succeeds() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = release_mode_env_guard();
-        let resolved = resolve_stage_a_payload(
-            Some(legacy_boxcall_fixture()),
-            Some(r#"{"version":"0","kind":"Program"}"#),
-        );
-        assert!(
-            matches!(resolved.payload, StageAPayload::MirModule(_)),
-            "expected MirModule payload"
-        );
-        assert!(resolved.mir_parse_error.is_none());
-    }
-
-    #[test]
-    // Keep the established baseline test name while asserting the revised
-    // terminal-on-captured-MIR contract.
-    fn resolve_stage_a_payload_falls_back_to_program_when_mir_invalid() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = release_mode_env_guard();
-        let program = r#"{"version":"0","kind":"Program","source":"foo"}"#;
-        let resolved = resolve_stage_a_payload(Some("{invalid"), Some(program));
-        assert!(matches!(resolved.payload, StageAPayload::Empty));
-        assert!(
-            resolved
-                .mir_parse_error
-                .as_deref()
-                .unwrap_or("")
-                .contains("MIR JSON v0 parse error"),
-            "expected MIR parse error detail"
-        );
-    }
-
-    #[test]
-    fn resolve_stage_a_payload_empty_when_no_program_fallback() {
-        let _lock = env_lock().lock().expect("env lock poisoned");
-        let _env = release_mode_env_guard();
-        let resolved = resolve_stage_a_payload(Some("{invalid"), None);
-        assert!(matches!(resolved.payload, StageAPayload::Empty));
-        assert!(
-            resolved.mir_parse_error.is_some(),
-            "invalid MIR without program should preserve parse error"
-        );
     }
 }

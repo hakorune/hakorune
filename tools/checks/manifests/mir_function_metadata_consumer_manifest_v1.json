@@ -344,8 +344,6 @@
      "src/mir/type_propagation/pipeline.rs",
      "src/mir/typed_object_plan.rs",
      "src/mir/user_box_method_route_plan/value_type_publish.rs",
-     "src/runner/json_v0_bridge/lowering/expr/access_ops.rs",
-     "src/runner/json_v0_bridge/lowering/expr/sum_ops.rs",
      "src/runner/mir_json/ownership_witness.rs",
      "src/runner/mir_json_emit/emitters/basic.rs",
      "src/runner/mir_json_emit/emitters/mod.rs",
@@ -355,7 +353,7 @@
      "src/mir/builder/array_element_write.rs:118:value_types",
      "src/mir/builder/calls/guard.rs:28:value_types"
     ],
-    "count": 38,
+    "count": 36,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -451,15 +449,13 @@
      "src/mir/user_box_method_route_plan/return_shape.rs",
      "src/mir/user_box_method_route_plan/value_helpers.rs",
      "src/mir/user_box_method_route_plan/value_type_publish.rs",
-     "src/runner/json_v0_bridge/lowering/expr/access_ops.rs",
-     "src/runner/json_v0_bridge/lowering/expr/sum_ops.rs",
      "src/runner/mir_json/ownership_witness.rs"
     ],
     "anchors": [
      "src/mir/array_receiver_proof.rs:111:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 94
+    "count": 92
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -515,7 +511,7 @@
     ],
     "anchors": [
      "src/mir/builder/calls/lowering.rs:312:value_origin_callers",
-     "src/mir/builder/emission/copy_emitter.rs:106:value_origin_callers"
+     "src/mir/builder/emission/copy_emitter.rs:104:value_origin_callers"
     ],
     "count": 5,
     "kind": "observed_mutation"
@@ -739,24 +735,22 @@
    "class": "SemanticFacts",
    "producer": {
     "owners": [
-     "src/mir/range_index_fact.rs",
-     "src/runner/json_v0_bridge/lowering/loop_range.rs"
+     "src/mir/range_index_fact.rs"
     ],
     "anchors": [
      "src/mir/range_index_fact.rs:366:loop_range_facts"
     ],
-    "count": 2,
+    "count": 1,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
-     "src/mir/range_index_fact.rs",
-     "src/runner/json_v0_bridge/lowering/loop_range.rs"
+     "src/mir/range_index_fact.rs"
     ],
     "anchors": [
      "src/mir/range_index_fact.rs:27:loop_range_facts"
     ],
-    "count": 2
+    "count": 1
    },
    "backend_consumer": {
     "role": "none",
@@ -793,26 +787,24 @@
    "field": "counting_loop_facts",
    "class": "SemanticFacts",
    "producer": {
+    "count": 1,
     "owners": [
-     "src/runner/json_v0_bridge/lowering/loop_.rs"
+     "src/mir/function/metadata.rs"
     ],
     "anchors": [
-     "src/runner/json_v0_bridge/lowering/loop_.rs:535:counting_loop_facts"
-    ],
-    "count": 1,
-    "kind": "observed_mutation"
+     "src/mir/function/metadata.rs:126:counting_loop_facts"
+    ]
    },
    "production_consumer": {
     "owners": [
      "src/mir/direct_array_extent_fact.rs",
-     "src/mir/range_index_fact.rs",
-     "src/runner/json_v0_bridge/lowering/loop_.rs"
+     "src/mir/range_index_fact.rs"
     ],
     "anchors": [
      "src/mir/direct_array_extent_fact.rs:302:counting_loop_facts",
      "src/mir/range_index_fact.rs:41:counting_loop_facts"
     ],
-    "count": 3
+    "count": 2
    },
    "backend_consumer": {
     "role": "none",
@@ -843,7 +835,7 @@
    },
    "verification_kind": "static_owner_file",
    "caller_state": "live",
-   "retire_when": "retain until the owning production consumer is retired or replaced with parity and caller-zero evidence"
+   "retire_when": "the default-empty field is retained until its production readers retire or gain an owning replacement"
   },
   {
    "field": "range_index_facts",
@@ -1821,15 +1813,12 @@
      "src/mir/verification/inline_required.rs",
      "src/mir/verification/rune_contracts.rs",
      "src/parser/mod.rs",
-     "src/parser/runes.rs",
-     "src/runner/json_v0_bridge/ast.rs",
-     "src/runner/json_v0_bridge/lowering/program.rs",
-     "src/runner/json_v0_bridge/lowering.rs"
+     "src/parser/runes.rs"
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:56:runes"
     ],
-    "count": 10,
+    "count": 7,
     "kind": "observed_mutation"
    },
    "production_consumer": {
@@ -1847,16 +1836,13 @@
      "src/parser/mod.rs",
      "src/parser/postpass_envelope.rs",
      "src/parser/runes.rs",
-     "src/parser/string_postpass_entry.rs",
-     "src/runner/json_v0_bridge/ast.rs",
-     "src/runner/json_v0_bridge/lowering/program.rs",
-     "src/runner/json_v0_bridge/lowering.rs"
+     "src/parser/string_postpass_entry.rs"
     ],
     "anchors": [
      "src/macro/ast_json/joinir_compat/helpers.rs:6:runes",
      "src/macro/ast_json/shared.rs:213:runes"
     ],
-    "count": 17
+    "count": 14
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -1885,7 +1871,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:212:runes"
+     "src/runner/mir_json_emit/root.rs:211:runes"
     ],
     "count": 1
    },
@@ -3218,23 +3204,19 @@
    "class": "LoweringRoutes",
    "producer": {
     "owners": [
-     "src/host_providers/mir_builder.rs",
      "src/mir/generic_method_route_plan/flow_origin.rs",
      "src/mir/generic_method_route_plan/origin_inference.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
-     "src/mir/global_call_route_plan.rs",
-     "src/runtime/mirbuilder_emit.rs"
+     "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/host_providers/mir_builder.rs:484:global_call_routes",
      "src/mir/generic_method_route_plan/flow_origin.rs:135:global_call_routes"
     ],
-    "count": 6,
+    "count": 4,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
-     "src/host_providers/mir_builder.rs",
      "src/mir/generic_method_route_plan/flow_origin.rs",
      "src/mir/generic_method_route_plan/origin_inference.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
@@ -3245,14 +3227,12 @@
      "src/mir/same_module_definition_plan.rs",
      "src/mir/semantic_refresh.rs",
      "src/mir/user_box_method_route_plan/return_shape.rs",
-     "src/mir/user_box_method_route_plan/value_helpers.rs",
-     "src/runtime/mirbuilder_emit.rs"
+     "src/mir/user_box_method_route_plan/value_helpers.rs"
     ],
     "anchors": [
-     "src/host_providers/mir_builder.rs:484:global_call_routes",
      "src/mir/generic_method_route_plan/flow_origin.rs:135:global_call_routes"
     ],
-    "count": 13
+    "count": 11
    },
    "backend_consumer": {
     "role": "selected_observed",

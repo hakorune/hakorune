@@ -37,8 +37,6 @@ fi
 info "Running minimal selfhost path via selfhost_build.sh"
 set +e
 output=$(NYASH_FEATURES="${NYASH_FEATURES:-stage3}" \
-NYASH_USE_NY_COMPILER="${NYASH_USE_NY_COMPILER:-1}" \
-NYASH_NY_COMPILER_EMIT_ONLY="${NYASH_NY_COMPILER_EMIT_ONLY:-1}" \
   "$SELFHOST" --in "$TARGET" --run 2>&1)
 rc=$?
 set -e

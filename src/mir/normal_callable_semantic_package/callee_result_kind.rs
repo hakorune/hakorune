@@ -225,7 +225,10 @@ impl CalleeResultKindCatalogV1 {
         scalar: &BorrowedResultCohortV1, ingress: &Result<PreparedBorrowedFormalIngressV1, String>,
     ) -> Result<(), String> {
         let mut rows: BTreeMap<_, _> = self.static_rows.keys().map(|key| (key.clone(), ResultRowV1 {
-            kind: self.source_kind(key), ..ResultRowV1::default()
+            kind: self.normal_result_abi(key)
+                .map(|_| ResultSourceEvidenceV1::scalar(Class::OwnedDynamic))
+                .or_else(|| self.static_evidence(key).and_then(ResultSourceEvidenceV1::from_static)),
+            ..ResultRowV1::default()
         })).collect();
         for (key, class) in &self.static_value_classes {
             let row = rows.entry(key.clone()).or_default();

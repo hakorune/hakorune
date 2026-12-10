@@ -47,7 +47,9 @@ def run(argv, **kwargs):
     if command and command[0] == 'cc':
         flags = [] if any(x.startswith('-fuse-ld=') for x in command) else LINK_FLAGS
         command = CC + flags + command[1:]
-    return subprocess.run(command, capture_output=True, text=True, **kwargs)
+    kwargs.setdefault('capture_output', True)
+    kwargs.setdefault('text', True)
+    return subprocess.run(command, **kwargs)
 
 
 def checked(argv, **kwargs):

@@ -466,7 +466,6 @@ fn all_typed_program_constructors_share_one_program_admission() {
             .is_ok()
     );
     assert!(NormalCompileRequestV1::for_wasm_source(program(), Some("wasm.hako"), imports).is_ok());
-    assert!(NormalCompileRequestV1::for_program_json_v0_import_bundle(program()).is_ok());
     assert!(NormalCompileRequestV1::for_repl_program(program()).is_ok());
 
     for rejected in [
@@ -474,7 +473,6 @@ fn all_typed_program_constructors_share_one_program_admission() {
         NormalCompileRequestV1::for_minimal_mir_json(non_program(), Some("minimal.hako")),
         NormalCompileRequestV1::for_llvm_source(non_program(), Some("llvm.hako"), HashMap::new()),
         NormalCompileRequestV1::for_wasm_source(non_program(), Some("wasm.hako"), HashMap::new()),
-        NormalCompileRequestV1::for_program_json_v0_import_bundle(non_program()),
         NormalCompileRequestV1::for_repl_program(non_program()),
     ] {
         let rejected = rejected.expect_err("non-Program root must reject at request admission");
@@ -484,20 +482,6 @@ fn all_typed_program_constructors_share_one_program_admission() {
         );
         rejected.discard();
     }
-}
-
-#[test]
-fn program_json_v0_import_bundle_fixes_source_and_empty_builder_imports() {
-    let request = NormalCompileRequestV1::for_program_json_v0_import_bundle(program())
-        .expect("Program-v0 import bundle must use typed Program admission");
-    let (_, source, imports, admission, _, _) = request.into_parts();
-
-    assert_eq!(source.source_file(), Some("<json_v0/imports>"));
-    assert!(imports.is_empty());
-    assert_eq!(
-        admission,
-        NormalCompileAdmissionV1::ProgramJsonV0ImportBundleNoBuilderImports
-    );
 }
 
 #[test]

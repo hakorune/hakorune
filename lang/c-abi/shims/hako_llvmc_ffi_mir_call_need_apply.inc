@@ -142,12 +142,6 @@
           case HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_PROGRAM_JSON:
             needs->stage1_emit_program_json = 1;
             break;
-          case HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_MIR_FROM_SOURCE:
-            needs->stage1_emit_mir_from_source = 1;
-            break;
-          case HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_MIR_FROM_PROGRAM_JSON:
-            needs->stage1_emit_mir_from_program_json = 1;
-            break;
           case HAKO_LLVMC_MIR_CALL_NEED_PRINTF:
             needs->printf = 1;
             break;

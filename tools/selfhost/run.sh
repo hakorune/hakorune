@@ -19,7 +19,6 @@ case_filter=""
 planner_required="${HAKO_JOINIR_PLANNER_REQUIRED:-1}"
 route_id=""
 jobs=""
-steady_with_runtime_parity="0"
 steady_no_collect_blocker="0"
 steady_quiet="0"
 steady_cleanup_old_logs="0"
@@ -34,12 +33,11 @@ source "$RUN_HELPERS"
 usage() {
   cat <<'USAGE' >&2
 Usage:
-  run.sh --steady-state [--with-runtime-parity] [--no-collect-blocker] [--quiet] [--cleanup-old-logs]
+  run.sh --steady-state [--no-collect-blocker] [--quiet] [--cleanup-old-logs]
   run.sh --runtime [--runtime-route mainline] [--runtime-mode exe] [--input <file>] [--timeout-ms <n>] [--timeout-secs <n>]
 
 Examples:
   tools/selfhost/run.sh --steady-state
-  tools/selfhost/run.sh --steady-state --with-runtime-parity
   tools/selfhost/run.sh --steady-state --no-collect-blocker
   tools/selfhost/run.sh --steady-state --quiet
   tools/selfhost/run.sh --steady-state --cleanup-old-logs
@@ -73,10 +71,6 @@ while [ $# -gt 0 ]; do
       ;;
     --direct)
       set_mode "direct"
-      shift
-      ;;
-    --with-runtime-parity)
-      steady_with_runtime_parity="1"
       shift
       ;;
     --no-collect-blocker)
@@ -222,11 +216,6 @@ fi
 
 if [ "$mode" != "gate" ] && [ -n "$jobs" ]; then
   echo "[selfhost/run] --jobs is only valid with --gate" >&2
-  exit 2
-fi
-
-if [ "$mode" != "steady-state" ] && [ "$steady_with_runtime_parity" = "1" ]; then
-  echo "[selfhost/run] --with-runtime-parity is only valid with --steady-state" >&2
   exit 2
 fi
 

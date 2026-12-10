@@ -22,7 +22,6 @@ else
 fi
 
 echo "[fast] Short-circuit bridge ..." >&2
-timeout -s KILL 30s bash tools/ny_stage2_shortcircuit_smoke.sh
 
 echo "[fast] crate EXE smokes (3 cases) ..." >&2
 timeout -s KILL 60s bash tools/crate_exe_smoke.sh apps/tests/ternary_basic.hako >/dev/null

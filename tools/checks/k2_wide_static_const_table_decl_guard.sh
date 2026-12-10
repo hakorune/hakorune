@@ -17,7 +17,6 @@ guard_require_files "$TAG" \
   crates/hakorune_frontend_ast/src/ast_node.rs \
   src/parser/items/static_items.rs \
   src/stage1/program_json_v0/authority.rs \
-  src/runner/json_v0_bridge/ast.rs \
   src/runner/mir_json_emit/root.rs \
   lang/src/compiler/parser/parser_box.hako \
   lang/src/compiler/stage1/json_program_box.hako \
@@ -35,10 +34,6 @@ guard_expect_fixed_in_file "$TAG" \
   "static_data_plans" \
   "src/stage1/program_json_v0/authority.rs" \
   "Program(JSON v0) authority must publish static data plans"
-guard_expect_fixed_in_file "$TAG" \
-  "static_data_plans" \
-  "src/runner/json_v0_bridge/ast.rs" \
-  "JSON v0 bridge AST must preserve static data plans"
 guard_expect_fixed_in_file "$TAG" \
   "static_data_plans" \
   "src/runner/mir_json_emit/root.rs" \

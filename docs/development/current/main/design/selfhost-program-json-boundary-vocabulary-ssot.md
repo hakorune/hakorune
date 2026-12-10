@@ -398,18 +398,5 @@ Do not implement a new guard until SELFHOST-VOCAB-002/003 show repeated drift.
 
 ### SELFHOST-VOCAB-006: Historical Stage-2 tool wording quarantine
 
-Scope:
-
-```text
-tools/ny_parser_mvp.py
-tools/ny_stage2_shortcircuit_smoke.sh
-tools/selfhost_stage2_bridge_smoke.sh
-```
-
-Acceptance:
-
-```text
-old Stage-2 wording is labeled as historical parser/MVP bridge vocabulary
-script behavior and executable names are unchanged
-no current docs read those tools as stage2-mainline authority
-```
+The Rust Program(JSON) bridge and its parser/MVP smoke tools were retired in DL-6.
+The mainline uses the Hako compiler entrypoints in the route table above.

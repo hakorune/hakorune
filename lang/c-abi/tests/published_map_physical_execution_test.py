@@ -3,12 +3,12 @@
 import copy
 import json
 import os
-import shlex
 import signal
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
+
+from published_lifecycle_v4_test_support import checked, run
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / "lang/c-abi/tests"
@@ -16,22 +16,6 @@ ARCHIVE = Path(sys.argv[1]).resolve()
 # Optional: a source-issued map-result Call artifact captured by the Rust
 # physical_program_json test (e.g. /tmp/hako-issued-physical-v2-map-call.json).
 ISSUED = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
-
-
-CC = shlex.split(os.environ.get("CC") or "cc")
-
-
-def run(args, **kwargs):
-    command = [str(a) for a in args]
-    if command and command[0] == "cc":
-        command = CC + command[1:]
-    return subprocess.run(command, capture_output=True, text=True, **kwargs)
-
-
-def checked(args, **kwargs):
-    result = run(args, **kwargs)
-    assert result.returncode == 0, (args, result.stdout, result.stderr)
-    return result
 
 
 class Graph:

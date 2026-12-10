@@ -18,7 +18,6 @@ impl Stage1StubEmitMode {
     fn log_tag(self) -> &'static str {
         match self {
             Self::MirJson => "emit-mir",
-            Self::ProgramJsonV0 => "emit-program",
         }
     }
 }

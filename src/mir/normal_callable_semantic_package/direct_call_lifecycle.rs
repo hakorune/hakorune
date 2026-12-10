@@ -638,8 +638,10 @@ impl DirectCallDispositionLoanV1 {
                     _ => return Err(reject),
                 }
             }
-            let result = root.result_kind_catalog_v1().ok_or(reject)?
-                .corroborated_invoke_result(row.published_key_v1().ok_or(reject)?, callee_row.terminal_invoke_result_v1()).map_err(|_| reject)?.ok_or(reject)?;
+            let result = callee_row.terminal_invoke_result_v1().ok_or(reject)?;
+            if expected_class.invoke_result() != Some(result) {
+                return Err(reject);
+            }
             row.execution = DirectCallExecutionV1::Lifecycle(result);
             if let Some(site) = local_binding_site {
                 root.record_lifecycle_local_call_site(site, LocalRouteWriterV1::DirectLifecycle).map_err(|_| reject)?;

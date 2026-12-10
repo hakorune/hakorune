@@ -18,7 +18,6 @@ pub enum CopyEmitReason {
     JoinIrBridgeNestedIfMergeThen,
     #[cfg(test)]
     JoinIrBridgeNestedIfMergeElse,
-    JsonV0BridgeLoopformEmitCopy,
     #[cfg(test)]
     TestDceEdgeArgCopy,
     #[cfg(test)]
@@ -57,7 +56,6 @@ impl CopyEmitReason {
             CopyEmitReason::JoinIrBridgeNestedIfMergeThen => "joinir_bridge/nested_if_merge/then",
             #[cfg(test)]
             CopyEmitReason::JoinIrBridgeNestedIfMergeElse => "joinir_bridge/nested_if_merge/else",
-            CopyEmitReason::JsonV0BridgeLoopformEmitCopy => "json_v0_bridge/loopform/emit_copy",
             #[cfg(test)]
             CopyEmitReason::TestDceEdgeArgCopy => "test/dce:edge_arg_copy",
             #[cfg(test)]

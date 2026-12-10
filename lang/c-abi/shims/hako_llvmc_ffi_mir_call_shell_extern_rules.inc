@@ -352,30 +352,6 @@
            1,
            "mir_call_stage1_emit_program_json_emit",
            HAKO_LLVMC_MIR_CALL_EXTERN_EMIT_CALL},
-          {"extern.stage1.emit_mir_from_source_v0",
-           "Stage1EmitMirFromSource",
-           "extern.stage1.emit_mir_from_source_v0",
-           "nyash.stage1.emit_mir_from_source_v0_h",
-           "string_handle",
-           "runtime_i64_or_handle",
-           1,
-           0,
-           0,
-           1,
-           "mir_call_stage1_emit_mir_from_source_emit",
-           HAKO_LLVMC_MIR_CALL_EXTERN_EMIT_CALL},
-          {"extern.stage1.emit_mir_from_program_json_v0",
-           "Stage1EmitMirFromProgramJson",
-           "extern.stage1.emit_mir_from_program_json_v0",
-           "nyash.stage1.emit_mir_from_program_json_v0_h",
-           "string_handle",
-           "runtime_i64_or_handle",
-           1,
-           0,
-           0,
-           1,
-           "mir_call_stage1_emit_mir_from_program_json_emit",
-           HAKO_LLVMC_MIR_CALL_EXTERN_EMIT_CALL},
         };
         if (count) *count = ARR_LEN(rules);
         return rules;
@@ -440,18 +416,6 @@
           const struct LoweringPlanExternCallView* view) {
         return lowering_plan_extern_emit_rule_view_is_valid_by_route_id(
             view, "extern.stage1.emit_program_json_v0");
-      }
-
-      auto int lowering_plan_stage1_emit_mir_from_source_view_is_valid(
-          const struct LoweringPlanExternCallView* view) {
-        return lowering_plan_extern_emit_rule_view_is_valid_by_route_id(
-            view, "extern.stage1.emit_mir_from_source_v0");
-      }
-
-      auto int lowering_plan_stage1_emit_mir_from_program_json_view_is_valid(
-          const struct LoweringPlanExternCallView* view) {
-        return lowering_plan_extern_emit_rule_view_is_valid_by_route_id(
-            view, "extern.stage1.emit_mir_from_program_json_v0");
       }
 
       auto void format_extern_i64_value_ref(

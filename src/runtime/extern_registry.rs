@@ -169,14 +169,6 @@ static EXTERNS: Lazy<Vec<ExternSpec>> = Lazy::new(|| {
             max_arity: 1,
             slot: Some(61),
         },
-        // host providers (delegate path)
-        ExternSpec {
-            iface: "env.mirbuilder",
-            method: "emit",
-            min_arity: 1,
-            max_arity: 1,
-            slot: Some(70),
-        },
         ExternSpec {
             iface: "env.codegen",
             method: "emit_object",

@@ -33,12 +33,6 @@ mod source_artifact;
 #[path = "program_json_v0/type_ref.rs"]
 mod type_ref;
 
-pub(crate) use source_artifact::{
-    Stage1ProgramJsonCrosswalkEntryV1, Stage1ProgramJsonCrosswalkV1,
-    Stage1ProgramJsonSourceArtifactV1, Stage1StringBoxArgumentKindV1, Stage1StringBoxReceiverV1,
-    Stage1StringBoxSourceProductV1, Stage1StringBoxSourceRelationV1,
-};
-
 #[cfg(test)]
 use routing::strict_authority_program_json_v0_source_rejection;
 
@@ -74,11 +68,7 @@ pub fn emit_program_json_v0_for_strict_authority_source(
     authority::emit_program_json_v0_for_strict_authority_source(source_text)
 }
 
-pub(crate) fn emit_program_json_v0_source_artifact_for_strict_authority_source(
-    source_text: &str,
-) -> Result<Stage1ProgramJsonSourceArtifactV1, String> {
-    authority::source_to_program_json_v0_strict_artifact(source_text)
-}
+
 
 /// Crate-local helper for the future-retire Rust phase-1 compatibility bridge emit-program route.
 pub(crate) fn emit_program_json_v0_for_stage1_bridge_emit_program_json(

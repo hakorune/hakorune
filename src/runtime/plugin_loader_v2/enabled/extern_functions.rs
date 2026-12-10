@@ -40,7 +40,6 @@ pub fn extern_call(
         "env.debug" => handle_debug(method_name, args),
         "env.runtime" => handle_runtime(method_name, args),
         "env.future" => handle_future(method_name, args),
-        "env.mirbuilder" => handle_mirbuilder(method_name, args),
         "env.codegen" => super::compat_codegen_receiver::handle_codegen(method_name, args),
         "env.box_introspect" => handle_box_introspect(method_name, args),
         _ => reject_unknown(iface_name, method_name),
@@ -367,36 +366,6 @@ fn type_id_hash(value: &dyn NyashBox) -> u64 {
     let mut hasher = DefaultHasher::new();
     value.as_any().type_id().hash(&mut hasher);
     hasher.finish()
-}
-
-/// Handle env.mirbuilder.* methods (Program(JSON v0) → MIR(JSON v0))
-fn handle_mirbuilder(
-    method_name: &str,
-    args: &[Box<dyn NyashBox>],
-) -> BidResult<Option<Box<dyn NyashBox>>> {
-    match method_name {
-        "emit" => {
-            if crate::config::env::mirbuilder_delegate_forbidden() {
-                crate::runtime::get_global_ring0().log.error(
-                    &crate::config::env::mirbuilder_delegate_forbidden_message(
-                        "env.mirbuilder.emit",
-                    ),
-                );
-                return Err(BidError::PluginError);
-            }
-            let program_json = args
-                .get(0)
-                .map(|b| b.to_string_box().value)
-                .unwrap_or_default();
-            match crate::runtime::mirbuilder_emit::emit_program_json_to_mir_json_with_env_imports(
-                &program_json,
-            ) {
-                Ok(s) => Ok(Some(Box::new(StringBox::new(&s)) as Box<dyn NyashBox>)),
-                Err(_e) => Ok(None),
-            }
-        }
-        _ => Err(BidError::PluginError),
-    }
 }
 
 /// Handle env.future.await method

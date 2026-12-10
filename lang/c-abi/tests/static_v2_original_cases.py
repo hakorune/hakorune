@@ -2,14 +2,16 @@
 import copy
 import subprocess
 
+from published_lifecycle_v4_test_support import run as run_link
+
 
 def run_original_cases(compile_case, witness, const, root, kernel, env, no_core):
     def execute(label, body, frame, kind, bits=30, handle=None, type_id=None, writes=1, text_value='cat'):
         obj, ir = compile_case(label, body, frame)
         executable = obj.with_suffix('.exe')
-        link = subprocess.run(['cc', '-no-pie', str(obj), str(root / 'lang/c-abi/tests/static_v2_runtime_probe.c'), kernel,
+        link = run_link(['cc', '-no-pie', str(obj), str(root / 'lang/c-abi/tests/static_v2_runtime_probe.c'), kernel,
             '-Wl,--wrap=nyash.map.literal_store_v1', '-Wl,--wrap=nyash.box.from_i8_string_const_len_v1',
-            '-ldl', '-lpthread', '-lm', '-o', str(executable)], capture_output=True)
+            '-ldl', '-lpthread', '-lm', '-o', str(executable)], capture_output=True, text=False)
         assert link.returncode == 0, link.stderr
         runtime = dict(env, EXPECT_KIND=str(kind), EXPECT_BITS=str(bits), EXPECT_WRITES=str(writes), EXPECT_KEY_HEX='6b',
             EXPECT_HANDLE_TYPE=handle or '', EXPECT_TEXT=text_value)

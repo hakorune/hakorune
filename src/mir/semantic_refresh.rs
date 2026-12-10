@@ -280,22 +280,6 @@ pub fn refresh_module_record_and_packed_layout_plans(module: &mut MirModule) {
     refresh_module_record_layout_plans(module);
 }
 
-/// Refresh the JSON v0 bridge metadata subset after callsite canonicalization.
-///
-/// This preserves the historical bridge timing: JSON v0 lowers a partial module,
-/// canonicalizes callsites for runtime preflight compatibility, then refreshes
-/// only the metadata consumers required by the bridge. Do not replace this with
-/// full semantic refresh without a separate bridge timing proof.
-pub fn refresh_module_json_v0_post_canonicalize_metadata(module: &mut MirModule) {
-    refresh_module_thin_entry_candidates(module);
-    refresh_module_thin_entry_selections(module);
-    refresh_module_sum_placement_facts(module);
-    refresh_module_sum_placement_selections(module);
-    refresh_module_sum_placement_layouts(module);
-    refresh_module_value_consumer_facts(module);
-    refresh_module_string_kernel_plans(module);
-}
-
 fn refresh_module_layout_and_decl_plans(module: &mut MirModule) -> Result<(), String> {
     refresh_module_typed_object_plans(module)?;
     refresh_module_boxed_sum_abi_plans(module);

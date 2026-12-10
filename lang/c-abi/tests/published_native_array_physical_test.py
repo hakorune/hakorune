@@ -9,6 +9,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from published_lifecycle_v4_test_support import checked
+
 ROOT = Path(__file__).resolve().parents[3]
 work = Path(sys.argv[1])
 string_only = len(sys.argv) > 2 and sys.argv[2] == "--checked-string"
@@ -16,12 +18,6 @@ owned_only = len(sys.argv) > 2 and sys.argv[2] == "--owned-array"
 work.mkdir(parents=True, exist_ok=True)
 inputs = [] if string_only or owned_only else [json.loads(path.read_text()) for path in sorted(work.glob("*.json"), key=lambda p: int(p.stem))]
 assert string_only or owned_only or len(inputs) == 39
-
-
-def checked(args):
-    result = subprocess.run([str(x) for x in args], text=True, capture_output=True)
-    assert result.returncode == 0, (args, result.stdout, result.stderr)
-    return result
 
 
 library_dir = Path(os.environ.get("HAKO_TEST_FFI_DIR", ROOT / "target/release"))

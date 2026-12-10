@@ -88,6 +88,21 @@ fn main() {
     env_config::bootstrap_from_toml_env();
     maybe_pin_program_json_from_file_env();
     maybe_pin_phase0_program_json_builder_env();
+    // Reject explicitly enabled options for the retired Rust selfhost route.
+    for key in [
+        "NYASH_USE_NY_COMPILER",
+        "NYASH_USE_NY_COMPILER_EXE",
+        "NYASH_NY_COMPILER_USE_PY",
+        "NYASH_SELFHOST_INLINE_FORCE",
+    ] {
+        if env_config::env_bool(key) {
+            clap::Error::raw(
+                clap::error::ErrorKind::UnknownArgument,
+                format!("unexpected environment option '{key}' found\n"),
+            )
+            .exit();
+        }
+    }
     // Parse command-line arguments
     let config = CliConfig::parse();
     // Ensure Ring0 before any deprecation logging path that may call get_global_ring0().

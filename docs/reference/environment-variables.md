@@ -9,7 +9,7 @@ Hakorune / Hako の主要な環境変数をカテゴリ別に整理するよ。`
 compat を直接読む実装を増やさないこと。
 
 - Rust AST: Rust パーサ直通（例: `--dump-mir`。compile-only の入口）
-- JSON v0/phase-1 compatibility: selfhost/phase-1 compatibility/`--ny-parser-pipe` 経由（json_v0_bridge で処理）
+- JSON v0/phase-1 compatibility: Stage1 の明示的な出力ルート
 - Any: どの経路でも有効
 
 ---
@@ -18,9 +18,9 @@ compat を直接読む実装を増やさないこと。
 
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
-| `RUST_MIR_DUMP_PATH=/tmp/out.mir` | OFF | JSON v0/phase-1 compatibility | MIR printer の出力をファイルに書く (`json_v0_bridge::maybe_dump_mir` 経由) |
+| `RUST_MIR_DUMP_PATH=/tmp/out.mir` | OFF | MIR 診断 / phase-1 compatibility | MIR printer の出力をファイルに書く |
 | `NYASH_CLI_VERBOSE=1` | OFF | Any | 詳細ログ。`maybe_dump_mir` が stdout に MIR を出す |
-| `NYASH_CLI_VERBOSE=2` | OFF | Any | さらに詳細なログ（Ny compiler 経路の診断ログ含む） |
+| `NYASH_CLI_VERBOSE=2` | OFF | Any | さらに詳細なログ |
 | `NYASH_RING0_LOG_LEVEL=INFO` | `INFO` | Any | Ring0 logger の最小レベル（`DEBUG`/`INFO`/`WARN`/`ERROR`） |
 | `NYASH_VM_DUMP_MIR=1` | OFF | Any | VM 実行前の MIR を出力 |
 | `HAKO_VM_MAX_STEPS=1000000` | `1000000` | VM | VM の 1関数あたり最大ステップ数。`0` は上限なし（診断専用）。 |
@@ -109,12 +109,12 @@ NYASH_LEAK_LOG=2 NYASH_LLVM_USE_HARNESS=1 ./target/release/hakorune --backend ll
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
 | `NYASH_USE_STAGE1_CLI=1` | OFF | phase-1 compatibility | phase-1 compatibility stub 経由に切替 |
-| `NYASH_STAGE1_MODE=emit-mir` | unset | phase-1 compatibility | `emit-program` / `emit-mir` / `run` を明示（`emit-program` は compat-only） |
-| `STAGE1_EMIT_PROGRAM_JSON=1` | OFF | phase-1 compatibility | Program(JSON v0) を吐いて終了（compat-only legacy alias） |
-| `STAGE1_EMIT_MIR_JSON=1` | OFF | phase-1 compatibility | Program(JSON v0)→MIR(JSON) を Rust 側で降ろす（レガシー alias） |
+| `NYASH_STAGE1_MODE=emit-mir` | unset | phase-1 compatibility | Rust stub では `emit-mir` / `run` を明示。閉じた .hako stub は `emit-program` も読む |
+| `STAGE1_EMIT_PROGRAM_JSON=1` | OFF | phase-1 compatibility | 閉じた .hako stub の互換入力。Rust CLI の Program 出力は `--emit-program-json-v0` を使う |
+| `STAGE1_EMIT_MIR_JSON=1` | OFF | phase-1 compatibility | 互換 stub の MIR 出力を指示するレガシー alias |
 | `HAKO_STAGE1_MODE={emit-program\|emit-mir\|run}` | unset | phase-1 compatibility | .hako / phase-1 compatibility ルート専用のモード指定（`--hako-*` が設定） |
-| `HAKO_EMIT_PROGRAM_JSON=1` | OFF | phase-1 compatibility | `.hako` stub に Program(JSON v0) emit を指示（compat-only） |
-| `HAKO_EMIT_MIR_JSON=1` | OFF | phase-1 compatibility | `.hako` stub に MIR(JSON) emit を指示（json_v0_bridge 経由） |
+| `HAKO_EMIT_PROGRAM_JSON=1` | OFF | phase-1 compatibility | 閉じた .hako stub に Program(JSON v0) 出力を指示する互換入力 |
+| `HAKO_EMIT_MIR_JSON=1` | OFF | phase-1 compatibility | `.hako` stub に MIR(JSON) emit を指示 |
 | `NYASH_STAGE1_INPUT=path` | unset | phase-1 compatibility | 入力ソース（alias: `STAGE1_SOURCE`, `STAGE1_INPUT`） |
 | `HAKO_STAGE1_INPUT=path` | unset | phase-1 compatibility | `.hako` stub 用の入力ソース（`--hako-*` が設定） |
 | `NYASH_STAGE1_PROGRAM_JSON=path` | unset | phase-1 compatibility | Program(JSON v0) のパス（compat-only; alias: `STAGE1_PROGRAM_JSON`） |
@@ -152,11 +152,8 @@ Note:
 - `--hako-emit-mir-json` is the current phase-1 compatibility MIR launcher entry.
 - Program(JSON) is compat-only; hako-prefixed Program(JSON) public aliases and
   raw Program(JSON)->MIR CLI conversion are retired.
-- explicit Program(JSON)->MIR helper work should use `env.mirbuilder.emit` /
-  `tools/selfhost/lib/program_json_mir_bridge.sh` or dedicated compat probes.
-- `--emit-program-json-v0` remains delete-last while explicit keeper/probe
-  routes still exist (for example `tools/archive/legacy-selfhost/engineering/program_json_v0_stageb_artifact_probe.sh`
-  and `tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh`).
+- The Hako Program(JSON)-to-MIR compatibility entry is `lang/src/mir/builder/compat/program_json_v0_entry.hako`.
+- `--emit-program-json-v0` still emits Program(JSON) for explicit compatibility callers.
 
 ---
 
@@ -193,7 +190,6 @@ Throw surface policy:
 | `NYASH_ROOT=/path/to/repo` | unset | Any | `HAKO_ROOT` の互換 alias。`HAKO_ROOT` が非空ならそちらが優先 |
 | `NYASH_WASM_ROUTE_POLICY=default\|legacy\|legacy-wasm-rust` | `default` | WASM (`--backend wasm`) | WASM 出力 route policy。`default`/`legacy-wasm-rust` のみ受理し、無効値は fail-fast（`[freeze:contract][wasm/route-policy]`）。 |
 | `NYASH_WASM_ROUTE_TRACE=1` | OFF | WASM (`--backend wasm`) | route 決定時に1行の観測ログを出す（`[wasm/route-trace] policy=<...> plan=<...> shape_id=<...>`）。 |
-| `NYASH_JSON_V0_IMPORT_TRACE=1` | OFF | Runner / Program(JSON v0) compat loader | `--json-file` compat umbrella intake の import-bundle 合流時に安定トレースを出す。summary は info-level で default-visible（`phase=<enter|skip|merge.done|fail>`）、詳細は `NYASH_RING0_LOG_LEVEL=DEBUG` でのみ出る（`phase=merge.begin|guard.set|restore`）。mainline MIR route trace ではなく、compat loader の hot/cold 切り分け専用。 |
 | `NYASH_VM_PLUGIN_STRICT=1` | OFF | Any | 必須プラグイン欠如で fail-fast |
 | `NYASH_FAIL_FAST=0` | ON | Any | フォールバックを許容（既定は拒否） |
 | `NYASH_LLVM_USE_CAPI=1` | OFF | LLVM / backend-zero | LLVM C-API provider を有効化。`phase-29ck` runtime proof では pinned keep env。 |
@@ -374,38 +370,14 @@ NYASH_LLVM_COMPILER=crate NYASH_LLVM_VALIDATE_JSON=1 \
 
 ---
 
-## Selfhost compiler / Ny compiler
+## Stage1 の出力
 
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
-| `NYASH_USE_NY_COMPILER=1` | OFF | JSON v0 | Ny selfhost コンパイラを使用 |
-| `NYASH_NY_COMPILER_STAGE3=1` | OFF | JSON v0 | Ny コンパイラ子プロセスで syntax-3 surface を許可 |
-| `NYASH_NY_COMPILER_TIMEOUT_MS=2000` | `2000` | JSON v0 | selfhost 子プロセスのタイムアウト (ms) |
-| `NYASH_STAGE1_EMIT_TIMEOUT_MS=<ms>` | unset | JSON v0 | phase-1 compatibility emit系（`--hako-emit-mir-json` / emit-program）のタイムアウト上書き。未指定時は `NYASH_NY_COMPILER_TIMEOUT_MS` を使用 |
-| `NYASH_NY_COMPILER_EMIT_ONLY=1` | ON | JSON v0 | selfhost コンパイラを emit-only で動かす |
-| `NYASH_NY_COMPILER_CHILD_ARGS="-- --min-json"` | unset | JSON v0 | 子プロセスへ透過する追加引数 |
+| `NYASH_NY_COMPILER_TIMEOUT_MS=2000` | `2000` | Stage1 互換 emit | 子プロセスのタイムアウトの既定値 (ms) |
+| `NYASH_STAGE1_EMIT_TIMEOUT_MS=<ms>` | unset | Stage1 互換 MIR emit | 上のタイムアウトを上書きする |
 
-### Ny compiler 経路の観測テンプレート (Phase 29)
-
-```bash
-# Ny compiler 経路で Program(JSON v0)→MIR→dump を観測
-NYASH_USE_NY_COMPILER=1 \
-NYASH_FEATURES=stage3 \
-RUST_MIR_DUMP_PATH=/tmp/ny_selfhost_minimal.mir \
-NYASH_CLI_VERBOSE=2 \
-./target/release/hakorune --dump-mir apps/tests/minimal_ssa_skip_ws.hako \
-  2>/tmp/ny_selfhost_minimal.log
-```
-
-確認項目:
-- `/tmp/ny_selfhost_minimal.log` に以下の診断ログが出ているか:
-  - `[selfhost/ny] spawning Ny compiler child process: ...`
-  - `[selfhost/ny] received Program(JSON v0), size=... bytes`
-  - `[selfhost/ny] lowering Program(JSON v0) → MIR via json_v0_bridge`
-  - `[selfhost/ny] calling maybe_dump_mir (RUST_MIR_DUMP_PATH=..., cli_verbose=...)`
-  - `[selfhost/ny] ✅ MIR dump file created` または `⚠️ MIR dump file NOT created`
-
-注意: Ny selfhost compiler のエントリは現在 `lang/src/compiler/entry/compiler.hako` に統一されているよ。このファイルが存在しない場合、preferred child process 経路は発火しない。
+旧 Rust selfhost の `NYASH_USE_NY_COMPILER`、`NYASH_USE_NY_COMPILER_EXE`、`NYASH_NY_COMPILER_USE_PY`、`NYASH_SELFHOST_INLINE_FORCE` の有効化は、CLI が未知の環境オプションとして拒否する。ソースの MIR 出力は `hakorune --emit-mir-json FILE SOURCE`、閉じた実行ファイルのビルドは `hakorune --emit-exe FILE SOURCE`。
 
 ---
 

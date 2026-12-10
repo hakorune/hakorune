@@ -22,9 +22,7 @@ use self::expr_support::{
 };
 use self::statements::statements_to_json_v0;
 use self::typed_array::{validate_typed_array_method_contract, validate_typed_array_method_value};
-use super::source_artifact::{
-    Stage1ProgramJsonCrosswalkV1, Stage1StringBoxSourceCollector, Stage1StringBoxSourceProductV1,
-};
+use super::source_artifact::StringBoxSourceCollector;
 use std::cell::{Cell, RefCell};
 
 #[cfg(test)]
@@ -38,7 +36,7 @@ pub(super) struct ProgramJsonV0LoweringContext {
     known_brands: VerifiedBrandProgramDeclarationCatalogV1,
     known_records: BTreeMap<String, Vec<FieldDecl>>,
     source_enum_names: BTreeSet<String>,
-    source_collector: RefCell<Stage1StringBoxSourceCollector>,
+    source_collector: RefCell<StringBoxSourceCollector>,
     collect_source_relations: Cell<bool>,
 }
 
@@ -50,7 +48,7 @@ impl ProgramJsonV0LoweringContext {
             known_brands: BrandProgramDeclarationCatalogDraftV1::default().seal(),
             known_records: BTreeMap::new(),
             source_enum_names: BTreeSet::new(),
-            source_collector: RefCell::new(Stage1StringBoxSourceCollector::default()),
+            source_collector: RefCell::new(StringBoxSourceCollector::default()),
             collect_source_relations: Cell::new(false),
         }
     }
@@ -66,7 +64,7 @@ impl ProgramJsonV0LoweringContext {
             known_brands,
             known_records,
             source_enum_names,
-            source_collector: RefCell::new(Stage1StringBoxSourceCollector::default()),
+            source_collector: RefCell::new(StringBoxSourceCollector::default()),
             collect_source_relations: Cell::new(true),
         }
     }
@@ -90,11 +88,9 @@ impl ProgramJsonV0LoweringContext {
         Ok(None)
     }
 
-    pub(super) fn finish_source_relations(
-        &self,
-    ) -> Result<(Stage1StringBoxSourceProductV1, Stage1ProgramJsonCrosswalkV1), String> {
+    pub(super) fn finish_source_relations(&self) -> Result<(), String> {
         self.source_collector
-            .replace(Stage1StringBoxSourceCollector::default())
+            .take()
             .finish()
     }
 

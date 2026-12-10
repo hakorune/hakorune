@@ -8,7 +8,6 @@ preflight_plugins || exit 2
 
 # Phase 120 environment variables
 export NYASH_JOINIR_STRICT=1
-export NYASH_USE_NY_COMPILER=1
 export NYASH_PARSER_STAGE3=1
 export HAKO_PARSER_STAGE3=1
 

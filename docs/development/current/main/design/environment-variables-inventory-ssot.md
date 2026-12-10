@@ -159,7 +159,6 @@
 | `NYASH_USE_NY_COMPILER` | bool | false | Use ny compiler | 中 |
 | `NYASH_NY_COMPILER_TIMEOUT_MS` | u64 | 30000 | Ny compiler timeout | 中 |
 | `NYASH_NY_COMPILER_EMIT_ONLY` | bool | false | Ny compiler emit only | 中 |
-| `NYASH_NY_COMPILER_MIN_JSON` | bool | false | Ny compiler min JSON | 低 |
 | `NYASH_NY_COMPILER_CHILD_ARGS` | string | - | Ny compiler child args | 低 |
 | `NYASH_SELFHOST_EXEC` | bool | false | Selfhost exec | 低 |
 | `NYASH_NY_COMPILER_TRACE` | bool | false | Ny compiler trace | 低 |
