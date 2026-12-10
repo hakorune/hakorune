@@ -14,6 +14,13 @@ pub(in crate::mir::builder) struct BranchBindingV1 {
     pub reusable: Option<ValueId>,
 }
 
+/// Reaching values for the lowerer's name cache and source binding ledger.
+#[derive(Default)]
+pub(in crate::mir::builder) struct BranchBindingProjectionV1 {
+    pub names: BTreeMap<String, ValueId>,
+    pub source_values: BTreeMap<BindingRefV1, ValueId>,
+}
+
 impl MirBuilder {
     pub(in crate::mir::builder) fn merge_branch_bindings(
         &mut self,
@@ -21,7 +28,7 @@ impl MirBuilder {
         before: &BTreeMap<String, ValueId>,
         arms: &[(Option<BasicBlockId>, &BTreeMap<String, ValueId>)],
         source_slots: &[(BindingRefV1, String)],
-    ) -> Result<BTreeMap<BindingRefV1, ValueId>, String> {
+    ) -> Result<BranchBindingProjectionV1, String> {
         let block = self
             .function_state
             .current_block
@@ -39,7 +46,7 @@ impl MirBuilder {
             .filter_map(|(edge, _)| *edge)
             .collect::<Vec<_>>();
         if predecessors.is_empty() {
-            return Ok(BTreeMap::new());
+            return Ok(BranchBindingProjectionV1::default());
         }
         let reusable =
             reusable_join_values(function, Some(block), &predecessors, &defs, &dominance);
@@ -99,26 +106,23 @@ impl MirBuilder {
             selected.push(name.clone());
         }
         if rows.is_empty() {
-            return Ok(BTreeMap::new());
+            return Ok(BranchBindingProjectionV1::default());
         }
         let control = Rc::clone(&self.function_state.canonical_control);
         let values = control
             .borrow_mut()
             .read_branch_bindings(self, block, branch, &rows)?;
-        let mut source_values = BTreeMap::new();
+        let mut projection = BranchBindingProjectionV1::default();
         for ((row, value), name) in rows.into_iter().zip(values).zip(selected) {
             if row.reusable.is_none() && row.incoming.len() > 1 {
                 self.propagate_record_local_value_from_phi(&row.incoming, value);
             }
             if let FunctionSsaKeyV1::Source(binding) = row.key {
-                source_values.insert(binding, value);
+                projection.source_values.insert(binding, value);
             }
-            self.function_state
-                .variable_ctx
-                .variable_map
-                .insert(name, value);
+            projection.names.insert(name, value);
         }
-        Ok(source_values)
+        Ok(projection)
     }
 }
 

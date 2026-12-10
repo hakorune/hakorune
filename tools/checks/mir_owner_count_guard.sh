@@ -47,6 +47,9 @@ for key in (
 # DL-7 replaces the three shared Builder-branch writers with the CFG writer.
 approved.setdefault("builder_branch_terminator_writers", 3)
 approved.setdefault("static_incoming_source_entries", 2)
+# N-4 merges the if and short-circuit entries into the existing function Binding SSA.
+approved.setdefault("branch_binding_join_entries", 2)
+approved.setdefault("function_binding_ssa_constructors", 2)
 # G-1 introduced the RULES.md §8 shape ratchet at these counts.
 for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches", 3),
                         ("shape_exact_slice_patterns", 250), ("shape_nested_matches", 104)):

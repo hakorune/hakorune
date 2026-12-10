@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use super::{BasicBlockId, MirBuilder, ValueId};
 use crate::ast::{ASTNode, LiteralValue};
 use crate::mir::loop_api::LoopBuilderApi; // for current_block()
@@ -40,6 +41,9 @@ impl IfConditionMaterializationV1 {
 }
 
 pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
+    fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
+        &[]
+    }
     fn scope_ending_names_v1(&self) -> &[String] {
         &[]
     }
@@ -57,6 +61,7 @@ pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _normal_exits: [Option<crate::mir::BasicBlockId>; 2],
+        _source_values: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
     ) -> Result<(), String> { Ok(()) }
     fn before_branches(&mut self, function: &crate::mir::MirFunction,
         pending: std::rc::Rc<IfConditionMaterializationV1>) -> Result<(), String>;
@@ -331,12 +336,14 @@ impl MirBuilder {
                 self.hint_join_result(name.as_str());
             }
         }
-        self.merge_modified_vars(
-            then_block, else_block, normal_exits[0], normal_exits[1],
-            &pre_if_var_map, &then_var_map_end, &Some(else_var_map_end), None,
-        )?;
+        let slots = observer.as_deref().map_or(&[][..], |observer| observer.source_slots_v1());
+        let joined = self.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+            (normal_exits[0], &then_var_map_end),
+            (normal_exits[1], &else_var_map_end),
+        ], slots)?;
+        self.function_state.variable_ctx.variable_map.extend(joined.names);
         if let Some(observer) = observer.as_deref_mut() {
-            observer.completed_merge(self, normal_exits)?;
+            observer.completed_merge(self, normal_exits, &joined.source_values)?;
         }
         self.pop_if_merge();
         // Pop merge debug region

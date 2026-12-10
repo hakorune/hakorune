@@ -33,7 +33,6 @@ use super::super::{MirBuilder, ValueId};
 use crate::ast::BinaryOperator;
 use crate::mir::loop_api::LoopBuilderApi; // for current_block()
 use crate::mir::MirType;
-use std::collections::BTreeMap;
 
 /// Physical observations from this sole CFG writer. This is not source
 /// authority: a consumer must pair it with its exact original logical node.
@@ -243,12 +242,12 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
         .value_types
         .insert(result_val, MirType::Bool);
 
-    // Variable merge using merge_modified_vars_multi (3-predecessor)
-    let mut exits: BTreeMap<crate::mir::BasicBlockId, BTreeMap<String, ValueId>> = BTreeMap::new();
-    exits.insert(skip_exit, skip_var_map);
-    exits.insert(rhs_true_exit, rhs_true_var_map);
-    exits.insert(rhs_false_exit, rhs_false_var_map);
-    builder.merge_modified_vars_multi(exits, &pre_if_var_map, None)?;
+    let joined = builder.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+        (Some(skip_exit), &skip_var_map),
+        (Some(rhs_true_exit), &rhs_true_var_map),
+        (Some(rhs_false_exit), &rhs_false_var_map),
+    ], &[])?;
+    builder.function_state.variable_ctx.variable_map.extend(joined.names);
     if let Some(slot) = lhs_pin_slot.as_ref() {
         builder
             .function_state

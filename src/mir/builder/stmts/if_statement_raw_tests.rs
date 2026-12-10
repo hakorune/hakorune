@@ -211,11 +211,18 @@ fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void()
     let mut else_values = before.clone();
     then_values.insert(pin_name.clone(), differing_inputs.iter().find(|(bb, _)| *bb == then_bb).unwrap().1);
     else_values.insert(pin_name.clone(), differing_inputs.iter().find(|(bb, _)| *bb == else_bb).unwrap().1);
-    crate::mir::builder::phi_merge::PhiMergeHelper::new(&mut builder, Some(then_bb), Some(else_bb))
-        .merge_all_vars(&before, &then_values, &Some(else_values), Some("x")).unwrap();
-    let joined = builder.function_state.variable_ctx.variable_map[&pin_name];
+    let function = builder.function_state.current_function.clone();
+    let mut join = self::builder("join_changed_pin/0");
+    join.function_state.current_function = function;
+    join.function_state.current_block = Some(merge_bb);
+    for map in [&mut then_values, &mut else_values] { map.remove("x"); }
+    let mut before = before;
+    before.remove("x");
+    let projection = join.merge_branch_bindings(BasicBlockId::new(0), &before,
+        &[(Some(then_bb), &then_values), (Some(else_bb), &else_values)], &[]).unwrap();
+    let joined = projection.names[&pin_name];
     assert_ne!(joined, pinned);
-    assert!(builder.function_state.current_function.as_ref().unwrap().blocks[&merge_bb]
+    assert!(join.function_state.current_function.as_ref().unwrap().blocks[&merge_bb]
         .instructions.iter().any(|row| matches!(row, MirInstruction::Phi { dst, inputs, .. }
             if *dst == joined && inputs == &differing_inputs)));
 }
@@ -317,10 +324,8 @@ fn if_merge_reuses_only_complete_reachable_unique_dominating_values() {
     let bb = BasicBlockId::new;
     let value = ValueId::new(8);
     let other = ValueId::new(10);
-    for multi in [false, true] {
     for case in ["complete", "different", "duplicate_exit", "extra_pred",
         "unreachable", "unreachable_local", "duplicate_definition", "non_dominating", "sanitized", "self_phi"] {
-        if multi && case == "duplicate_exit" { continue; } // BTreeMap keys cannot duplicate.
         let mut builder = builder(&format!("if_merge_alias_{case}/1"));
         {
             let function = builder.function_state.current_function.as_mut().unwrap();
@@ -380,24 +385,15 @@ fn if_merge_reuses_only_complete_reachable_unique_dominating_values() {
         let mut otherwise = before.clone();
         if matches!(case, "different" | "sanitized") { otherwise.insert("kept".into(), other); }
         let else_exit = if case == "duplicate_exit" { bb(1) } else { bb(2) };
-        let result = if multi {
-            builder.merge_modified_vars_multi(BTreeMap::from([
-                (bb(1), before.clone()), (else_exit, otherwise),
-            ]), &before, None)
-        } else {
-            crate::mir::builder::phi_merge::PhiMergeHelper::new(
-                &mut builder, Some(bb(1)), Some(else_exit),
-            ).merge_all_vars(&before, &before, &Some(otherwise), None)
-        };
+        let result = builder.merge_branch_bindings(bb(0), &before,
+            &[(Some(bb(1)), &before), (Some(else_exit), &otherwise)], &[]);
         if matches!(case, "complete" | "unreachable") {
-            result.unwrap();
-            assert_eq!(builder.function_state.variable_ctx.variable_map.get("kept"), Some(&value));
+            assert_eq!(result.unwrap().names.get("kept"), Some(&value));
             assert!(builder.function_state.current_function.as_ref().unwrap().blocks[&bb(3)]
                 .instructions.is_empty());
-        } else if result.is_ok() {
-            assert_ne!(builder.function_state.variable_ctx.variable_map.get("kept"), Some(&value),
+        } else if let Ok(projection) = result {
+            assert_ne!(projection.names.get("kept"), Some(&value),
                 "{case}: an unproven original value must not bypass the existing Phi path");
         }
-    }
     }
 }

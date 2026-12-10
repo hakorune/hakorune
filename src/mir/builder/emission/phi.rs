@@ -45,13 +45,6 @@ pub(in crate::mir::builder) fn materialize_vars_single_pred_at_entry(
         pre_if_var_map.clone()
     };
 
-    builder.function_state.variable_ctx.variable_map = sanitized_map.clone();
-    for (name, &pre_v) in sanitized_map.iter() {
-        builder
-            .function_state
-            .variable_ctx
-            .variable_map
-            .insert(name.clone(), pre_v);
-    }
+    builder.function_state.variable_ctx.variable_map = sanitized_map;
     Ok(())
 }

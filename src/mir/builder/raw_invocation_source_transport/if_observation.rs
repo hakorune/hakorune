@@ -76,6 +76,9 @@ struct IfStateObserverV1 {
     arms: [Option<crate::mir::builder::normal_callable_semantic_lowering_state::MaterializedValuesV1>; 2],
 }
 impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
+    fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
+        &self.slots
+    }
     fn scope_ending_names_v1(&self) -> &[String] {
         &self.scope_ending_names
     }
@@ -125,10 +128,15 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             state.project_if_normal_integer_v1(binding, original, compared.extracted)?;
             builder.function_state.variable_ctx.variable_map.insert(name.clone(), compared.extracted);
         }
-        self.arms[index] = Some(self.state.borrow().source_values_snapshot());
+        self.arms[index] = Some(self.state.borrow_mut().take_source_values());
         Ok(())
     }
-    fn completed_merge(&mut self, builder: &mut MirBuilder, exits: [Option<BasicBlockId>; 2]) -> Result<(), String> {
+    fn completed_merge(
+        &mut self,
+        builder: &mut MirBuilder,
+        exits: [Option<BasicBlockId>; 2],
+        source_values: &std::collections::BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
+    ) -> Result<(), String> {
         let baseline = self.baseline.take().ok_or("If source value baseline missing")?;
         let [then_values, else_values] = &mut self.arms;
         let arms = [then_values.take().ok_or("If Then source values missing")?,
@@ -141,8 +149,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             let claims = self.claims.as_ref().ok_or("If scalar source claims missing")?;
             let inputs = [self.state.borrow().observe_snapshot_binding_v1(&arms[0], source.binding()).map_err(|error| error.to_string())?,
                 self.state.borrow().observe_snapshot_binding_v1(&arms[1], source.binding()).map_err(|error| error.to_string())?];
-            let name = &self.slots.iter().find(|(binding, _)| *binding == source.binding()).ok_or("If scalar slot missing")?.1;
-            let value = *builder.function_state.variable_ctx.variable_map.get(name).ok_or("If scalar merged value missing")?;
+            let value = *source_values.get(&source.binding()).ok_or("If scalar merged value missing")?;
             let function = builder.function_state.current_function.as_ref().ok_or("If scalar function missing")?;
             let index = &mut builder.function_state.local_ssa_correspondence;
             let relation = index.loan(function, value, value).ok_or("If scalar Phi relation missing")?;
@@ -161,8 +168,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             claims.require_branch_text_source_v1(source)?;
             let inputs = [self.state.borrow().observe_snapshot_binding_v1(&arms[0], source.binding()).map_err(|error| error.to_string())?,
                 self.state.borrow().observe_snapshot_binding_v1(&arms[1], source.binding()).map_err(|error| error.to_string())?];
-            let name = &self.slots.iter().find(|(binding, _)| *binding == source.binding()).ok_or("If text slot missing")?.1;
-            let value = *builder.function_state.variable_ctx.variable_map.get(name).ok_or("If text merged value missing")?;
+            let value = *source_values.get(&source.binding()).ok_or("If text merged value missing")?;
             let function = builder.function_state.current_function.as_ref().ok_or("If text function missing")?;
             let index = &mut builder.function_state.local_ssa_correspondence;
             let relation = index.loan(function, value, value).ok_or("If text Phi relation missing")?;
@@ -177,10 +183,9 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         let mut observed_reads = Vec::new();
         for source in &self.read_sources {
             let claims = self.claims.as_ref().ok_or("If readonly source claims missing")?;
-            let name = &self.slots.iter().find(|(binding, _)| *binding == source.binding()).ok_or("If readonly slot missing")?.1;
             let inputs = [self.state.borrow().observe_snapshot_binding_v1(&arms[0], source.binding()).map_err(|error| error.to_string())?,
                 self.state.borrow().observe_snapshot_binding_v1(&arms[1], source.binding()).map_err(|error| error.to_string())?];
-            let value = *builder.function_state.variable_ctx.variable_map.get(name).ok_or("If readonly merged value missing")?;
+            let value = *source_values.get(&source.binding()).ok_or("If readonly merged value missing")?;
             let function = builder.function_state.current_function.as_ref().ok_or("If readonly function missing")?;
             let index = &mut builder.function_state.local_ssa_correspondence;
             let relation = index.loan(function, value, value).ok_or("If readonly Phi relation missing")?;
@@ -198,7 +203,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         }
         let mut state = self.state.borrow_mut();
         state.restore_if_normal_values_v1(baseline, arms,
-            exits.map(|exit| exit.is_some()), &self.slots, &builder.function_state.variable_ctx.variable_map)?;
+            exits.map(|exit| exit.is_some()), &self.slots, source_values)?;
         for point in observed { state.attach_branch_scalar_phi_v1(point)?; }
         state.end_if_scope_bindings_v1(&self.scope_ending);
         for point in observed_text { state.attach_branch_text_phi_v1(point)?; }

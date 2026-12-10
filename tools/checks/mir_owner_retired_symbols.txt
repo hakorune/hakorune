@@ -17,3 +17,8 @@ emit_carriers_only_conditional_v2
 fragment_outgoing
 emit_and_seal
 incoming_source_in_census
+
+# N-4 independent named branch joins
+PhiMergeHelper
+merge_modified_vars
+merge_modified_vars_multi
