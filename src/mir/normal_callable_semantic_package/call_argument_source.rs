@@ -146,9 +146,14 @@ pub(super) fn bind_original_argument_plans_v1(
                 Some(BorrowedCallActualValueV1::Binding(original)),
             ) => frame.binding() == *original,
             (
-                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method)),
-                Some(BorrowedCallActualValueV1::MethodCall(original)),
-            ) => std::sync::Arc::ptr_eq(method, original),
+                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame)),
+                Some(original),
+            ) => frame.matches_argument_site_v1(source.call_site(), candidate.ordinal, &candidate.site)
+                && match (frame.source_loan().computed_carrier_root_v1(), original) {
+                    (Some(method), BorrowedCallActualValueV1::MethodCall(original)) => std::sync::Arc::ptr_eq(method, original),
+                    (None, BorrowedCallActualValueV1::Expression) => true,
+                    _ => false,
+                },
             (
                 BorrowedCallActualValueV1::ReceivedField { .. },
                 Some(BorrowedCallActualValueV1::FieldAccess),

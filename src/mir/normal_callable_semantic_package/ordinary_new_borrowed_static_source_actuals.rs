@@ -576,9 +576,8 @@ fn prepare_original_static_source_actuals_v1(
             {
                 Transport::BorrowedCarrier
             }
-            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(method))
-                if method.owner() == call.owner()
-                    && method.site() == &actual.site
+            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame))
+                if frame.matches_argument_site_v1(call, actual.ordinal, &actual.site)
                     && formal.kind == CallableParameterContractKindV1::OpaqueHandle =>
             {
                 Transport::BorrowedCarrier

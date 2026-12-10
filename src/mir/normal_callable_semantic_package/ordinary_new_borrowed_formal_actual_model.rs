@@ -745,8 +745,7 @@ pub(super) fn validate_computed_actual_source_v1(
                 let same = match original {
                     BorrowedCarrierOriginV1::Local(expected) => loan.borrowed_carrier_v1()
                         .is_some_and(|actual| Rc::ptr_eq(expected, actual)),
-                    BorrowedCarrierOriginV1::ComputedRoot(expected) => loan.computed_carrier_root_v1()
-                        .is_some_and(|actual| std::sync::Arc::ptr_eq(expected, actual)),
+                    BorrowedCarrierOriginV1::ComputedRoot(expected) => Rc::ptr_eq(expected, frame),
                 };
                 if !same || !frame.is_borrowed_carrier_v1() {
                     return Err(freeze("borrowed-actual/expression-source-drift"));

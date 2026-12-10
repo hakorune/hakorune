@@ -43,7 +43,7 @@ mod argument_expression;
 #[path = "home_expression_operations.rs"]
 mod operations;
 pub(super) use argument_expression::qualify_argument_expression_v1;
-pub(crate) use argument_expression::CheckedArgumentExpressionFrameV1;
+pub(crate) use argument_expression::{CheckedArgumentExpressionFrameV1, CheckedStaticArgumentTransportV1};
 #[path = "home_initializer_expression.rs"]
 mod initializer_expression;
 pub(super) use initializer_expression::qualify_alias_null_initializer_v1;

@@ -74,7 +74,7 @@ pub(super) fn observe<E>(
     let mut computed = Vec::new();
     if prefix_known {
         for actual in actuals {
-            if !matches!(actual.value, BorrowedCallActualValueV1::MethodCall(_)) {
+            if !matches!(actual.value, BorrowedCallActualValueV1::MethodCall(_) | BorrowedCallActualValueV1::Expression) {
                 continue;
             }
             let Some(BorrowedCallArgumentsV1::ArgumentExpressionSource(loan)) = port(
@@ -258,14 +258,21 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
     let mut finite_reads = Vec::new();
     let mut dynamic_reads = Vec::new();
     let mut loop_dynamic_reads = Vec::new();
+    let mut local_dynamic_reads = Vec::new();
     let mut ready = true;
-    for node in loan.plan().nodes() {
+    for (index, node) in loan.plan().nodes().iter().enumerate() {
         if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
             continue;
         }
         // This root's reference is already fixed by the argument loan.
         if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
             continue;
+        }
+        if loan.requires_computed_carrier_v1() {
+            if let Some(frame) = locals.dynamic_invocation_result_reference_v1(node.site()) {
+                local_dynamic_reads.push((index, frame));
+                continue;
+            }
         }
         if let Some((binding, root)) = entry_formal_reference(input, locals, node.site())
             .filter(|_| loan.preserves_original_kind() && loan.dynamic_operand_contains(node.site()))
@@ -391,6 +398,7 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
         &finite_reads,
         &dynamic_reads,
         &loop_dynamic_reads,
+        local_dynamic_reads,
         &mut |site| text_reference(input, locals, site),
         local_text,
         &mut |site| locals.current_scalar_read_v1(site, local_calls),
