@@ -55,50 +55,61 @@ pub(in crate::mir::normal_callable_semantic_package) fn owns_dynamic_carrier_res
         })
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn call_result_kind(
+pub(in crate::mir::normal_callable_semantic_package) fn return_site_class(
     relation: &TerminalRelationV1,
-) -> Option<InvokeCallResultKind> {
+) -> Option<Class> {
     match relation {
-        TerminalRelationV1::Call(row) => Some(row.scalar_kind().invoke_result()),
+        TerminalRelationV1::Call(row) => Some(scalar_source_class(row.scalar_kind())),
         TerminalRelationV1::Value(row) => match row.returned() {
-            TerminalReturnedSourceV1::Construction(_) => Some(InvokeCallResultKind::Handle),
+            TerminalReturnedSourceV1::Construction(_) => Some(Class::Handle),
             TerminalReturnedSourceV1::Home { binding, acquisition }
                 if binding.owner() == row.owner() && acquisition.owner() == row.owner() =>
-                    Some(InvokeCallResultKind::Handle),
+                    Some(Class::Handle),
             TerminalReturnedSourceV1::MapLiteral(_) | TerminalReturnedSourceV1::MapLocal(_) => {
-                Some(InvokeCallResultKind::Map)
+                Some(Class::Map)
             }
             _ => None,
         },
-        _ => relation.scalar_class().map(|kind| kind.invoke_result()),
+        _ => relation.scalar_class().map(scalar_source_class),
+    }
+}
+
+fn scalar_source_class(kind: crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind) -> Class {
+    use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
+    match kind {
+        SourceScalarKind::Integer => Class::I64,
+        SourceScalarKind::Bool => Class::Bool,
     }
 }
 
 impl CallableResultContractRefV1<'_> {
-    pub(super) fn issue_terminal_invoke_result_v1(
+    pub(super) fn issue_result_class_v1(
         &self, scalar_results: Option<&BorrowedResultCohortV1>,
-    ) -> Option<InvokeCallResultKind> {
-        if let Some(kind) = self.completed_text_kind_v1() {
-            return Some(kind);
+    ) -> Option<Class> {
+        if self.proves_complete_text_result_v1() {
+            return Some(Class::Text);
         }
-        if self.has_owned_dynamic_result_v1() {
-            return Some(InvokeCallResultKind::OwnedDynamicCarrier);
+        if self.proves_nullable_text_result_v1() {
+            return Some(Class::Dynamic);
+        }
+        if self.proves_owned_dynamic_result_v1() {
+            return Some(Class::OwnedDynamic);
         }
         let mut result = None;
         if complete_exits_v1(self.completion, self.terminal_relations, |exit| {
-            let Some(kind) = call_result_kind(exit) else { return false; };
+            let Some(kind) = return_site_class(exit) else { return false; };
             *result.get_or_insert(kind) == kind
         }) {
             return result;
         }
         // A prefix may prevent retaining a lifecycle relation for an exit.
         // The complete source proof still applies if every retained row agrees.
-        let i64_kind = InvokeCallResultKind::I64;
+        let i64_kind = Class::I64;
         (self.completion.returns_value()
             && (self.result == Some(ExactTrivialScalarAbiV1::I64)
                 || self.is_unannotated_result_v1() && scalar_results.is_some_and(|results|
                     results.proves_i64_completion_v1(self.completion)))
-            && self.terminal_relations.values().all(|exit| call_result_kind(exit) == Some(i64_kind)))
+            && self.terminal_relations.values().all(|exit| return_site_class(exit) == Some(i64_kind)))
             .then_some(i64_kind)
     }
 
@@ -150,4 +161,50 @@ impl VerifiedCallableResultContractCohortV1 {
         let batch_slot = selected.batch_slot(&selected_key)?;
         self.row(batch_slot).map(|row| row.owner())
     }
+}
+
+/// Before completion, the direct-call lane needs an original Map literal at
+/// every return. A later verified Map result may also return a Map local.
+pub(in crate::mir::normal_callable_semantic_package) fn has_map_literal_exits_v1(
+    batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+) -> bool {
+    use crate::mir::resolved_semantics::BodyExpressionShapeV1;
+
+    let mut declarations = batch
+        .declarations()
+        .filter(|declaration| declaration.owner() == owner);
+    let Some(declaration) = declarations.next() else {
+        return false;
+    };
+    if declarations.next().is_some() {
+        return false;
+    }
+    let body = declaration.body_shape();
+    if !body
+        .expressions()
+        .iter()
+        .any(|expression| matches!(expression, BodyExpressionShapeV1::MapLiteral { .. }))
+    {
+        return false;
+    }
+    batch
+        .with_lowering_input(declaration.batch_slot(), |input| {
+            let Some(shape) = input.body_shape() else {
+                return false;
+            };
+            let Some(value_sites) =
+                crate::mir::normal_callable_semantic_package::ordinary_new_coseal::verified_value_return_sites(input, shape)
+            else {
+                return false;
+            };
+            !value_sites.is_empty()
+                && value_sites.iter().all(|site| {
+                    matches!(
+                        body.expression_shape(site),
+                        Some(BodyExpressionShapeV1::MapLiteral { .. })
+                    )
+                })
+        })
+        .unwrap_or(false)
 }

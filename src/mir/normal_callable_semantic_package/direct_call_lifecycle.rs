@@ -55,10 +55,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn map_owned_owner(
     })
 }
 
-#[path = "direct_call_result_validation.rs"]
-mod result_validation;
-pub(in crate::mir::normal_callable_semantic_package) use result_validation::{map_result_callee, map_result_owner};
-
 /// Co-seal one caller→callee borrowed-Map argument edge. The caller's
 /// sealed `%{...}` actual, the callee's `Map` formal ABI and contract
 /// kind, and the callee's own `BorrowedParameter` terminal read must

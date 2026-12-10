@@ -13,7 +13,8 @@ use crate::mir::callable_result_representation::{
 };
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
-use std::{cell::OnceCell, collections::BTreeMap, rc::Rc};
+use crate::mir::resolved_semantics::FunctionOwnerIdV1;
+use std::{cell::{OnceCell, RefCell}, collections::BTreeMap, rc::Rc};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct ResultSourceEvidenceV1 {
@@ -111,6 +112,7 @@ pub(super) struct CalleeResultKindCatalogV1 {
     normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
     normal_integer_branches: BTreeMap<Key, NormalIntegerBranchesV1>,
     resolved: OnceCell<BTreeMap<Key, ResultRowV1>>,
+    map_literal_exits: RefCell<BTreeMap<FunctionOwnerIdV1, bool>>,
 }
 impl CalleeResultKindCatalogV1 {
     pub(super) fn new(
@@ -125,8 +127,17 @@ impl CalleeResultKindCatalogV1 {
             normal_results,
             normal_integer_branches,
             resolved: OnceCell::new(),
+            map_literal_exits: RefCell::new(BTreeMap::new()),
         }
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn has_map_literal_exits_v1(
+        &self, batch: &VerifiedResolvedCallableSemanticBatchV1, owner: FunctionOwnerIdV1,
+    ) -> bool {
+        *self.map_literal_exits.borrow_mut().entry(owner).or_insert_with(|| {
+            super::result_contract::callable_keys::has_map_literal_exits_v1(batch, owner)
+        })
+    }
+
     pub(super) fn normal_result_abi(&self, key: &Key) -> Option<&NormalCarrierResultPlanV1> {
         self.normal_results.get(key)
     }
@@ -241,7 +252,7 @@ impl CalleeResultKindCatalogV1 {
                 }
                 if original.is_unit_candidate_v1() { row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Unit)))?; }
             }
-            if super::direct_call_loan::lifecycle::map_result_owner(batch, declaration.owner()) {
+            if self.has_map_literal_exits_v1(batch, declaration.owner()) {
                 row.corroborate(key, Some(ResultSourceEvidenceV1::scalar(Class::Map)))?;
             }
             match row.kind.as_ref() {

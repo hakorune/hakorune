@@ -25,6 +25,7 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
     catalog: &VerifiedSourceBackedSameModuleCallableCatalogV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
+    result_sources: &super::super::callee_result_kind::CalleeResultKindCatalogV1,
 ) -> Result<BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>, ResolvedCallableSemanticBatchIssueV1> {
     let declaration_catalog = catalog.catalog();
     if !declaration_catalog
@@ -154,10 +155,7 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
                         // terminal must prove a Map result, otherwise
                         // the observation has no admissible route.
                         if header.signature().result().is_none()
-                            && !super::super::direct_call_loan::lifecycle::map_result_callee(
-                                batch,
-                                target.callable(),
-                            )
+                            && !result_sources.has_map_literal_exits_v1(batch, target.callable().owner())
                         {
                             return None;
                         }

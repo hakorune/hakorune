@@ -13,7 +13,9 @@ use crate::mir::instruction::InvokeCallResultKind;
 use crate::mir::resolved_control_flow::{
     DeclaredFunctionResultContractV1, VerifiedFunctionCompletionV1,
 };
-use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    LocalCallResultClassV1 as Class, TerminalRelationV1,
+};
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1, SourceStmtSiteV1};
 use crate::parser::CallableDeclarationIdentityV1;
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
@@ -45,6 +47,14 @@ pub(crate) struct VerifiedCallableResultContractCohortV1 {
     )>,
 }
 
+/// The class is issued with the completed declaration, including all verified
+/// return sites. Forwarding a static carrier also needs its exact source loan.
+#[derive(Debug, Clone, Copy)]
+struct CompletedResultV1 {
+    class: Option<Class>,
+    forwards_static_carrier: bool,
+}
+
 #[derive(Debug)]
 pub(super) struct VerifiedCallableResultContractRowV1 {
     batch_slot: u32,
@@ -52,7 +62,7 @@ pub(super) struct VerifiedCallableResultContractRowV1 {
     identity: CallableDeclarationIdentityV1,
     role: SelectedCallableConsumptionRoleV1,
     result: Option<ExactTrivialScalarAbiV1>,
-    terminal_invoke_result: Option<InvokeCallResultKind>,
+    completed_result: CompletedResultV1,
     borrowed_result: Option<std::sync::Arc<crate::mir::callable_semantic_batch::ResolvedCallableBorrowedResultDeclarationV1>>,
     completion: Rc<VerifiedFunctionCompletionV1>,
     // Exit-site keyed terminal relations; consumers needing a single row
@@ -67,6 +77,7 @@ pub(crate) struct CallableResultContractRefV1<'a> {
     role: SelectedCallableConsumptionRoleV1,
     result: Option<ExactTrivialScalarAbiV1>,
     completion: &'a VerifiedFunctionCompletionV1,
+    completed_result: Option<CompletedResultV1>,
     borrowed_result: Option<&'a std::sync::Arc<crate::mir::callable_semantic_batch::ResolvedCallableBorrowedResultDeclarationV1>>,
     terminal_relations: &'a BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
 }
@@ -106,19 +117,21 @@ impl VerifiedCallableResultContractRowV1 {
         self.result
     }
 
-    pub(super) const fn terminal_invoke_result_v1(&self) -> Option<InvokeCallResultKind> {
-        self.terminal_invoke_result
+    pub(super) fn terminal_invoke_result_v1(&self) -> Option<InvokeCallResultKind> {
+        self.completed_result.class?.invoke_result()
     }
 
     pub(super) fn borrow(&self) -> CallableResultContractRefV1<'_> {
-        CallableResultContractRefV1::from_completion(
-            self.owner,
-            &self.identity,
-            self.role,
-            self.result,
-            self.completion.as_ref(),
-            self.terminal_relations.as_ref(), self.borrowed_result.as_ref(),
-        )
+        CallableResultContractRefV1 {
+            owner: self.owner,
+            identity: &self.identity,
+            role: self.role,
+            result: self.result,
+            completion: &self.completion,
+            completed_result: Some(self.completed_result),
+            borrowed_result: self.borrowed_result.as_ref(),
+            terminal_relations: &self.terminal_relations,
+        }
     }
 }
 
@@ -142,6 +155,7 @@ impl<'a> CallableResultContractRefV1<'a> {
             role,
             result,
             completion,
+            completed_result: None,
             borrowed_result,
             terminal_relations,
         }
@@ -185,6 +199,10 @@ impl<'a> CallableResultContractRefV1<'a> {
     }
 
     pub(super) fn has_complete_text_result_v1(&self) -> bool {
+        self.completed_result.is_some_and(|result| result.class == Some(Class::Text))
+    }
+
+    fn proves_complete_text_result_v1(&self) -> bool {
         self.declares_text_or_nothing_v1()
             && self.complete_value_exits_v1(text_return_source_v1)
     }
@@ -204,7 +222,7 @@ impl<'a> CallableResultContractRefV1<'a> {
             })
     }
 
-    pub(super) fn has_nullable_text_result_v1(&self) -> bool {
+    fn proves_nullable_text_result_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
         let (mut text, mut null) = (false, false);
         let exact = self.is_unannotated_result_v1() && self.complete_value_exits_v1(|value| {
@@ -220,6 +238,10 @@ impl<'a> CallableResultContractRefV1<'a> {
     }
 
     pub(in crate::mir) fn has_owned_dynamic_result_v1(&self) -> bool {
+        self.completed_result.is_some_and(|result| result.class == Some(Class::OwnedDynamic))
+    }
+
+    fn proves_owned_dynamic_result_v1(&self) -> bool {
         self.result.is_none() && self.completion.owner() == self.owner
             && owns_dynamic_carrier_result_v1(self.completion, self.terminal_relations)
     }
@@ -230,14 +252,10 @@ impl<'a> CallableResultContractRefV1<'a> {
 
     pub(crate) fn completed_text_representation_v1(&self)
         -> Option<crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1> {
-        completed_lifecycle_projection_v1(self.completed_text_kind_v1()?).map(|(_, repr)| repr)
-    }
-
-    fn completed_text_kind_v1(&self) -> Option<InvokeCallResultKind> {
-        if self.has_complete_text_result_v1() {
-            Some(InvokeCallResultKind::OwnedString)
-        } else {
-            self.has_nullable_text_result_v1().then_some(InvokeCallResultKind::NullableText)
+        let class = self.completed_result?.class?;
+        match class {
+            Class::Text | Class::Dynamic => completed_lifecycle_representation_v1(class),
+            _ => None,
         }
     }
 
@@ -263,27 +281,27 @@ impl<'a> CallableResultContractRefV1<'a> {
     }
 
     /// The original Static target and this exact completed declaration agree.
-    fn completed_static_lifecycle_kind_v1(
+    fn completed_static_lifecycle_class_v1(
         &self, selected: &VerifiedSelectedCallableBatchMapV1,
         source: &super::StaticIncomingSourceV1,
-    ) -> Option<InvokeCallResultKind> {
+    ) -> Option<Class> {
         use crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1 as Source;
-        let kind = match source.source_result() {
-            Source::NullableText(exits) => self.corroborates_nullable_text_exits_v1(exits)
-                .then_some(InvokeCallResultKind::NullableText),
-            Source::ExactString => self.has_complete_text_result_v1()
-                .then_some(InvokeCallResultKind::OwnedString),
-            Source::Unavailable(_) => self.completed_text_kind_v1()
-                .or_else(|| self.has_completed_static_carrier_return_v1()
-                    .then_some(InvokeCallResultKind::OwnedDynamicCarrier)),
-            _ => None,
-        }?;
+        let result = self.completed_result?;
+        let class = result.class?;
+        let agrees = match (source.source_result(), class) {
+            (Source::NullableText(exits), Class::Dynamic) => self.corroborates_nullable_text_exits_v1(exits),
+            (Source::ExactString | Source::Unavailable(_), Class::Text)
+            | (Source::Unavailable(_), Class::Dynamic) => true,
+            (Source::Unavailable(_), Class::OwnedDynamic) => result.forwards_static_carrier,
+            _ => false,
+        };
+        agrees.then_some(())?;
         let slot = source.target_batch_slot();
         (source.catalog_brand().is_same(selected.catalog_brand())
             && selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(source.target().clone())) == Some(slot)
             && selected.identity_for_batch_slot(slot).is_some_and(|identity| identity.same_as(self.identity))
             && selected.role_for_batch_slot(slot) == Some(self.role)
-            && self.owner == source.callee_owner()).then_some(kind)
+            && self.owner == source.callee_owner()).then_some(class)
     }
 
     /// R9, S2, O2: the declaration agrees with the proven source: a scalar kind of the one table of
@@ -362,7 +380,7 @@ pub(super) struct CompletedCallResultSourceV1 {
     owner: FunctionOwnerIdV1,
     identity: CallableDeclarationIdentityV1,
     role: SelectedCallableConsumptionRoleV1,
-    terminal_invoke_result: Option<InvokeCallResultKind>,
+    completed_result: CompletedResultV1,
     completion: Rc<VerifiedFunctionCompletionV1>,
     terminals: Rc<BTreeMap<SourceStmtSiteV1, TerminalRelationV1>>,
 }
@@ -375,13 +393,20 @@ impl PartialEq for CompletedCallResultSourceV1 {
 impl Eq for CompletedCallResultSourceV1 {}
 impl CompletedCallResultSourceV1 {
     pub(super) fn corroborates(&self, selected: &VerifiedSelectedCallableBatchMapV1, source: &super::StaticIncomingSourceV1) -> bool {
-        CallableResultContractRefV1::from_completion(self.owner, &self.identity, self.role, None,
-            &self.completion, &self.terminals, None).completed_static_lifecycle_kind_v1(selected, source)
-            .is_some_and(|kind| Some(kind) == self.terminal_invoke_result)
+        CallableResultContractRefV1 {
+            owner: self.owner,
+            identity: &self.identity,
+            role: self.role,
+            result: None,
+            completion: &self.completion,
+            completed_result: Some(self.completed_result),
+            borrowed_result: None,
+            terminal_relations: &self.terminals,
+        }.completed_static_lifecycle_class_v1(selected, source).is_some()
     }
     pub(super) fn static_lifecycle_representation_v1(&self)
         -> Option<crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1> {
-        completed_lifecycle_projection_v1(self.terminal_invoke_result?).map(|(_, repr)| repr)
+        completed_lifecycle_representation_v1(self.completed_result.class?)
     }
     pub(super) fn corroborates_instance_result(
         &self, selected: &VerifiedSelectedCallableBatchMapV1,
@@ -394,27 +419,23 @@ impl CompletedCallResultSourceV1 {
             && selected.identity_for_batch_slot(slot).is_some_and(|identity| identity.same_as(&self.identity))
             && selected.role_for_batch_slot(slot) == Some(self.role)
             && self.owner == source.callee_owner()
-            && result.invoke_result().is_some_and(|kind| Some(kind) == self.terminal_invoke_result)
+            && Some(result) == self.completed_result.class
     }
     pub(super) fn matches_retained(&self, completion: &Rc<VerifiedFunctionCompletionV1>,
         terminals: &Rc<BTreeMap<SourceStmtSiteV1, TerminalRelationV1>>) -> bool {
         Rc::ptr_eq(&self.completion, completion) && Rc::ptr_eq(&self.terminals, terminals)
     }
 }
-/// The verified return ABI has one projection into a Local evaluation and
-/// its static publication demand. Identity and input closure are independent.
-fn completed_lifecycle_projection_v1(
-    kind: InvokeCallResultKind,
-) -> Option<(
-    crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1,
-    crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
-)> {
-    use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
+/// Static publication follows the issued class. Identity and input closure
+/// are checked independently of this representation.
+fn completed_lifecycle_representation_v1(
+    class: Class,
+) -> Option<crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1> {
     use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
-    match kind {
-        InvokeCallResultKind::OwnedString => Some((Class::Text, Repr::ExactString)),
-        InvokeCallResultKind::NullableText => Some((Class::Dynamic, Repr::NullableText)),
-        InvokeCallResultKind::OwnedDynamicCarrier => Some((Class::OwnedDynamic, Repr::OwnedDynamicCarrier)),
+    match class {
+        Class::Text => Some(Repr::ExactString),
+        Class::Dynamic => Some(Repr::NullableText),
+        Class::OwnedDynamic => Some(Repr::OwnedDynamicCarrier),
         _ => None,
     }
 }
@@ -423,7 +444,8 @@ impl VerifiedCallableResultContractRowV1 {
     pub(super) fn completed_instance_result_v1(
         &self, selected: &VerifiedSelectedCallableBatchMapV1, source: &super::LexicalInstanceCallSourceTargetV1,
     ) -> Option<(CompletedCallResultSourceV1, crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1)> {
-        let (class, _) = completed_lifecycle_projection_v1(self.terminal_invoke_result?)?;
+        let class = self.completed_result.class?;
+        completed_lifecycle_representation_v1(class)?;
         let result = self.result_source_loan_v1();
         result.corroborates_instance_result(selected, source, class).then_some((result, class))
     }
@@ -433,14 +455,13 @@ impl VerifiedCallableResultContractRowV1 {
         selected: &VerifiedSelectedCallableBatchMapV1,
         source: &super::StaticIncomingSourceV1,
     ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1> {
-        let kind = self.borrow().completed_static_lifecycle_kind_v1(selected, source)?;
-        completed_lifecycle_projection_v1(kind).map(|(class, _)| class)
+        self.borrow().completed_static_lifecycle_class_v1(selected, source)
     }
 
     fn result_source_loan_v1(&self) -> CompletedCallResultSourceV1 {
         CompletedCallResultSourceV1 {
             owner: self.owner, identity: self.identity.clone(), role: self.role,
-            terminal_invoke_result: self.terminal_invoke_result,
+            completed_result: self.completed_result,
             completion: Rc::clone(&self.completion), terminals: Rc::clone(&self.terminal_relations),
         }
     }
@@ -453,7 +474,7 @@ impl VerifiedCallableResultContractRowV1 {
             && selected.identity_for_batch_slot(slot).is_some_and(|identity| identity.same_as(&self.identity))
             && selected.role_for_batch_slot(slot) == Some(self.role)
             && self.owner == source.callee_owner()
-            && self.terminal_invoke_result == Some(InvokeCallResultKind::OwnedDynamicCarrier)
+            && self.completed_result.class == Some(Class::OwnedDynamic)
     }
 
     pub(super) fn completed_static_lifecycle_source_v1(&self, selected: &VerifiedSelectedCallableBatchMapV1,
@@ -520,10 +541,14 @@ impl VerifiedCallableResultContractBuilderV1 {
                 crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(exits) => Some(exits),
                 _ => None,
             });
-        let terminal_invoke_result = match nullable_exits {
-            Some(exits) => contract.corroborates_nullable_text_exits_v1(exits)
-                .then_some(InvokeCallResultKind::NullableText),
-            None => contract.issue_terminal_invoke_result_v1(scalar_results),
+        let class = match nullable_exits {
+            Some(exits) => contract.corroborates_nullable_text_exits_v1(exits).then_some(Class::Dynamic),
+            None => contract.issue_result_class_v1(scalar_results),
+        };
+        let completed_result = CompletedResultV1 {
+            class,
+            forwards_static_carrier: class == Some(Class::OwnedDynamic)
+                && contract.has_completed_static_carrier_return_v1(),
         };
         self.rows.push(VerifiedCallableResultContractRowV1 {
             batch_slot,
@@ -531,7 +556,7 @@ impl VerifiedCallableResultContractBuilderV1 {
             identity: declaration.identity().clone(),
             role,
             result,
-            terminal_invoke_result,
+            completed_result,
             borrowed_result: declaration.borrowed_result().cloned(),
             completion,
             terminal_relations: Rc::new(terminal_relations),
@@ -719,55 +744,8 @@ impl VerifiedCallableResultContractCohortV1 {
 #[path = "completed_result_context_tests.rs"]
 mod completed_context_tests;
 
-impl VerifiedCallableResultContractCohortV1 {
-    pub(super) fn retain_named_array_emissions(
-        mut self,
-        rows: Box<[super::EmittedNamedArrayRequirementV1]>,
-        ledger: &super::OrdinaryNewClaimLedgerV1,
-    ) -> Result<Self, super::NormalCallableSemanticPackageInstallIssueV1> {
-        for row in &rows {
-            let key = SelectedNormalCallableKeyV1::Cataloged(row.caller().clone());
-            let agrees = match self.completed_result(&key) {
-                Some(contract) => contract.owner() == row.owner(),
-                None if matches!(row, super::EmittedNamedArrayRequirementV1::OwnedHolder(_)) => {
-                    self.corroborates_root_array_caller_v1(ledger, row.owner(), row.caller())
-                        .map_err(|issue| super::NormalCallableSemanticPackageInstallIssueV1::CoreMethodSource(issue.into()))?
-                }
-                None => false,
-            };
-            if !agrees {
-                return Err(
-                    super::NormalCallableSemanticPackageInstallIssueV1::CoreMethodSource(
-                        "named-array-completed-owner-mismatch".into(),
-                    ),
-                );
-            }
-        }
-        self.named_array_emissions = rows;
-        Ok(self)
-    }
-
-    /// Root correspondence borrows the original package context; it never
-    /// supplies a selected-child result contract or physical completion.
-    pub(in crate::mir::normal_callable_semantic_package) fn corroborates_root_array_caller_v1(
-        &self, ledger: &super::OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1,
-        caller: &CanonicalSameModuleCallableKeyV1,
-    ) -> Result<bool, String> {
-        let (selected, contracts) = self.completed_context.as_ref()
-            .ok_or("[freeze:contract][named-array/completed-context-missing]")?;
-        Ok(ledger.checked_root_array_holder_caller_v1(owner, selected, contracts)? == Some(caller))
-    }
-
-    pub(crate) fn named_array_emissions(&self) -> &[super::EmittedNamedArrayRequirementV1] {
-        &self.named_array_emissions
-    }
-
-    pub(crate) fn take_named_array_emissions(
-        &mut self,
-    ) -> Box<[super::EmittedNamedArrayRequirementV1]> {
-        std::mem::take(&mut self.named_array_emissions)
-    }
-}
+#[path = "result_contract_named_array.rs"]
+mod named_array;
 
 #[path = "result_contract_callable_keys.rs"]
 pub(super) mod callable_keys;
@@ -790,7 +768,7 @@ impl super::VerifiedNormalCallableSemanticPackageV1 {
         brand: &crate::mir::builder::SameModuleCallableCatalogBrandV1,
         target: &CanonicalSameModuleCallableKeyV1,
     ) -> Option<CallableResultContractRefV1<'_>> {
-        self.completed_static_result_v1(brand, target).filter(|result| result.completed_text_kind_v1().is_some())
+        self.completed_static_result_v1(brand, target).filter(|result| result.completed_text_representation_v1().is_some())
     }
 
     pub(crate) fn completed_static_result_v1(&self,
