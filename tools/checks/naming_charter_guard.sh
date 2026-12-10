@@ -171,7 +171,7 @@ PIPELINE_V2_STAGE_COMMENT_FILES=(
   "$ROOT_DIR/lang/src/compiler/pipeline_v2/stage1_name_args_normalizer_box.hako"
 )
 JOINIR_STAGE_COMMENT_FILES=(
-  "$ROOT_DIR/src/mir/join_ir/mod.rs"
+  "$ROOT_DIR/src/mir/join_ir_ops.rs"
 )
 STAGE1_BRIDGE_PHASE_COMMENT_FILES=(
   "$ROOT_DIR/src/runner/stage1_bridge/README.md"
@@ -1313,7 +1313,7 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "lang/src/compiler/pipeline_v2/stage1_extract_flow.hako"
   "lang/src/compiler/pipeline_v2/stage1_json_scanner_box.hako"
   "lang/src/compiler/pipeline_v2/stage1_name_args_normalizer_box.hako"
-  "src/mir/join_ir/mod.rs"
+  "src/mir/join_ir_ops.rs"
   "tools/checks/stageb_program_json_capture_caller_guard.sh"
   "tools/checks/stage1_emit_program_json_runtime_helper_guard.sh"
   "tools/checks/stage1_program_json_compat_caller_guard.sh"

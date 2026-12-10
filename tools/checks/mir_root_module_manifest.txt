@@ -73,8 +73,7 @@ inline_plan	pub	none
 instance_constructor_abi	pub(crate)	none
 instruction	pub	none
 instruction_introspection	pub	none
-join_ir	pub	none
-join_ir_ops	pub	none
+join_ir_ops	private	none
 linear_metadata_slot	pub(crate)	none
 local_fastpath_fact	pub	none
 local_slot_backend_capability	pub(crate)	none

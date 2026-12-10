@@ -9086,18 +9086,6 @@
       "token": "void_sentinel_i64_zero"
     },
     {
-      "evidence": "ConstValue::Null | ConstValue::Void => None,",
-      "evidence_kind": "null_or_void_projection",
-      "family": "missing_result_synthesis",
-      "line": 279,
-      "pending_reason": "S1SiteReferenceMissing",
-      "resolution": "Pending",
-      "runtime_evidence_id": "runtime.missing_result_synthesis.src/mir/passes/simplify_cfg.rs:279:null_or_void_projection",
-      "site_ref": null,
-      "source_path": "src/mir/passes/simplify_cfg.rs",
-      "token": "null_or_void_projection"
-    },
-    {
       "evidence": "| Some(\"void_sentinel_i64_zero\") => Some(MirType::Integer),",
       "evidence_kind": "void_sentinel_i64_zero",
       "family": "missing_result_synthesis",

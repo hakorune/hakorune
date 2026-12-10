@@ -130,8 +130,7 @@ pub mod inline_plan; // MIR-owned InlinePlan metadata derived from rune hints
 pub(crate) mod instance_constructor_abi; // shared source N / physical N+1 constructor ABI
 pub mod instruction;
 pub mod instruction_introspection; // Introspection helpers for tests (instruction names)
-pub mod join_ir; // Phase 26-H: 関数正規化IR（JoinIR）
-pub mod join_ir_ops; // Phase 27.8: JoinIR 命令意味箱（ops box）
+mod join_ir_ops;
 pub mod local_fastpath_fact; // LocalFastPathFact aggregation owner
 pub(crate) mod local_slot_backend_capability; // exact-numeric local-slot backend gate
 pub mod loop_api; // Minimal LoopBuilder facade (adapter-ready)
