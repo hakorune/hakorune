@@ -207,7 +207,9 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | W-2 | `"" + x` を既存の `Add(String, Dynamic)` で閉じる | 済(`1730bb4925`、W-2・2b、統合 `512964c864`): 決定 A の 4 種類(I64 `5`・Bool `true`・Text・null は Fault 302)。Float は拒否のまま。入口の先頭は dump・公開 JSON が配列の要素、直接 EXE が `string_helpers.hako:202`。`src` 本体 +98 |
 | W-4a | 演算の結果の一時値を呼び手が持って static 呼び出しへ貸す | 済(`d202b25cfc`、W-4a・4a2、統合 `512964c864`): core の method の Text・checked Sub の結果。End は各経路で逆順に 1 回。自分の回帰 4 本は候補で直した。入口の根は型の無い `ctx.to_int(...)`(形 E → LIB-3)。`src` 本体 +148 |
 | DL-4 | 消すだけの回(W-2b・W-4a の後) | 済(`e8eaf08d5e`、統合 `512964c864`): `src` 本体 −742。束 20 の全件 6,247 本: 成功 → 拒否 0、実行の差 0、公開 JSON 662 本バイト一致、期待 187/612/0。`tb.hako` の汎用の拒否は元の call・引数の位置を付けて直した(close-20b)。束 20 で `src` 本体 −480 |
-| LIB-3 | parser の `ctx` に本当の型 `ParserBox` を書く(形 E) | 済(`04b9048945`、束 21 で統合予定): 64 個と転送 6 個に注釈、null の分岐 1 つと呼び手 0 の転送 9 個を削除(`lang/src` −52)。入口 3 本の直接 EXE が `string_helpers.hako:202` を越えた。成功 → 拒否 0 |
+| LIB-3 | parser の `ctx` に本当の型 `ParserBox` を書く(形 E) | 済(`04b9048945`、統合 `d56e3082ef`): 64 個と転送 6 個に注釈、null の分岐 1 つと呼び手 0 の転送 9 個を削除(`lang/src` −52)。入口 3 本の直接 EXE が `string_helpers.hako:202` を越えた。成功 → 拒否 0 |
+| W-3 | 分岐の出口の一時 Text と転送 Return | 済(`fa8e978411`、統合 `d56e3082ef`): 枝に閉じる Text は既存の字句スコープ終了で枝の出口に End、外へ残す Text は届く predecessor で照合。転送 Return は元 Call の観測を static packet の順の照合へ。旧 Home 積集合の補助 1→0。`src` 本体 +216 |
+| DL-5 | 消すだけの回(W-3 の後、持ち主を減らす) | 済(`972921d9f5`、統合 `d56e3082ef`): `src` 本体 −566。公開 JSON 外枠 2→1、比較語彙 2→1、診断 helper 19→8、Return の根 2→1。束 21 の全件 6,252 本を 1 周(止めずに): 公開 JSON 661 本バイト一致、実行 2,512 本一致、期待 192/612/0。成功→拒否 1 本(`local_stmt.hako` の単体、ユーザー OK) |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -363,9 +365,6 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 実行中(`lib-3` の上) |
-| DL-5 | 消すだけの回(W-3 の後)。持ち主の数え(sonnet owner-census 2026-12-10)の「振る舞いが変わらない削除」約 1,500 行: 公開 JSON の影の外枠、使い手 0 の `exact_trivial_return_abi.rs` と config Box 2 つ、書くだけの loop の残り、本体が同じ freeze の helper、`.hako` の `"" + v` だけの helper 61 個 | 次(W-3 の後) |
-| close-21 | 束 21 の締め(LIB-3・W-3・DL-5)。締めは途中で止めず、差を 1 つの表に | DL-5 の後 |
 | N-1 | 番号の正本を 1 つに: Fault の reason・dynamic の tag・status・終了値 70・文字列の operand の種類・公開 JSON の op の記号を manifest 1 つから Rust・header・C へ生成(`--check` 付き)。C の emitter の番号の直書きを禁じる guard と、意味ごとの持ち主の数の ratchet guard を runner に登録 | 予定 |
 | N-2 | 呼び先の結果の種類を 1 か所で(持ち主 7 → 1、`callee_result_kind.rs`)。宣言された戻り値・型付きの local・`ExactText` の仮引数を実引数の出所に使う(旧 W-6)。Dynamic を型付きの仮引数へ渡す時は決まりどおり実行時に確かめる | 予定 |
 | N-3 | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 予定 |
