@@ -372,10 +372,10 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | N-3(12 月) | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 済(`5866fd27ad`、N-3〜3c、束 23 で統合予定): 実引数の出所の 5 つの持ち主を各 1(ratchet 5 行)。Stage1 の 3 本は Resolve に「読み取り専用 loop の合流でも同じ値」の事実を足して基点へ。934 本・68 本・全 lib で差 0。`src` 本体 +6 |
 | N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
 | VT-3 | 確かめを速く(sonnet VT-2 2026-12-11: EXE 作りが締めの 84%、原因は 560MB の runtime の archive を毎回名前で全部照らす walk) | 済(`3d466d9d27`、束 23 で統合予定): archive を開くのを 3→1、開発用の `--dump-physical-program FILE`(ユーザー OK)、`corpus_sweep.py` の使い回し(鍵: MIR・物理の byte・runtime と native の SHA)で 300 本 1:22 → 0:17、物理だけ変えると作り直す |
-| DL-7 | 消すだけの回(束 23 の 3 回目): 分岐の書き手 3 つと `control_flow/edgecfg/`、kernel の fault frame の helper、test の env guard・ring0 の初期化、N-3c の整理したい所 | 実行中(`vt-3` の上) |
+| DL-7 | 消すだけの回(束 23 の 3 回目): 分岐の書き手 3 つと `control_flow/edgecfg/`、kernel の fault frame の helper、test の env guard・ring0 の初期化、N-3c の整理したい所 | 済(`66dc405ffe`、束 23 で統合予定): `src` 本体 −1,905・test −2,208、分岐の書き手 3→1、EdgeCFG 16 file 退役、fault frame の helper 集約、test の lock の取り順を直した。束 23 の締めを実行中 |
 | RT-1 | runtime の archive から compiler を外す(ユーザー OK 2026-12-11、crate の地図 §27): `crates/nyash_kernel` の `nyash-rust` への依存を切り、kernel が使う box・runtime の部品を compiler と分けた crate へ。振る舞いは同じ。archive 560MB → 小さく | 予定 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
-| STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。出力が変わる入力は一覧にしてユーザーへ | 予定 |
+| STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。kernel の既知の失敗(concat の結果を substring すると空、DL-7 で記録)も直す。出力が変わる入力は一覧にしてユーザーへ | 予定 |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
