@@ -311,11 +311,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
     nullable_class: &mut impl FnMut(BindingRefV1) -> Option<Box<str>>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     let prepared = prepared.as_ref().map_err(Clone::clone)?;
-    if object_source::selected_returned_field_input_v1(prepared, call)? {
+    use object_source::OriginalObjectActualPhaseV1 as ObjectPhase;
+    let object_phase = object_source::select_original_object_actual_phase_v1(prepared, call)?;
+    if object_phase == ObjectPhase::Field {
         return object_source::prepare_object_source_actuals_v1(prepared, contracts, call, actuals);
     }
     if let Some(rows) =
-        instance_source::prepare_instance_source_actuals_v1(prepared, contracts, call, actuals)?
+        instance_source::prepare_instance_source_actuals_with_phase_v1(
+            prepared, contracts, call, actuals, object_phase,
+        )?
     {
         return Ok(Some(rows));
     }
@@ -368,7 +372,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
         // its whole selected incoming cohort.
         return prepare_static();
     }
-    if needs_original_object_forward_source_v1(prepared, incoming_row, call, actuals)? {
+    if object_phase == ObjectPhase::Forward {
         return object_source::prepare_object_source_actuals_v1(prepared, contracts, call, actuals);
     }
     construct_borrowed_call_actuals_v1(
@@ -495,7 +499,6 @@ pub(in crate::mir::normal_callable_semantic_package) use object_arguments::{
 
 #[path = "ordinary_new_borrowed_object_source_actuals.rs"]
 mod object_source;
-use object_source::needs_original_object_forward_source_v1;
 pub(super) use object_source::selected_source_only_object_forward_v1;
 
 enum TypedInputClosureV1 {

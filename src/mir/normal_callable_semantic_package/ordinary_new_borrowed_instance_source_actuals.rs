@@ -78,11 +78,23 @@ pub(super) fn validate_instance_forward_v1(
     Ok(())
 }
 
+#[cfg(test)]
 pub(super) fn prepare_instance_source_actuals_v1(
     ingress: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
     actuals: &[BorrowedCallActualCandidateV1],
+) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
+    let phase = object_source::select_original_object_actual_phase_v1(ingress, site)?;
+    prepare_instance_source_actuals_with_phase_v1(ingress, contracts, site, actuals, phase)
+}
+
+pub(super) fn prepare_instance_source_actuals_with_phase_v1(
+    ingress: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    site: &OwnedExprSiteV1,
+    actuals: &[BorrowedCallActualCandidateV1],
+    object_phase: object_source::OriginalObjectActualPhaseV1,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     // Retained Static observations (including errors) belong to that owner.
     if ingress
@@ -93,7 +105,6 @@ pub(super) fn prepare_instance_source_actuals_v1(
         return Ok(None);
     }
     let core_argument = original_core_argument_input_request_v1(ingress, contracts, site)?;
-    let map_field_request = ingress.original_map_field_argument_request_v1(site)?;
     let original_call = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(ingress, contracts, site)?;
     let field_input_request = match original_call.as_ref() {
         Some(call) => ingress.original_field_input_request_v1(call.callee)?.is_some(),
@@ -268,14 +279,13 @@ pub(super) fn prepare_instance_source_actuals_v1(
             return Err(freeze("borrowed-instance/zero-source-identity"));
         }
     }
-    // The existing Object source owner keeps its original qualification.
-    if ingress.source_incoming.has_object_input_callee_v1(target) {
-        if expression_request || object_producer_request || map_field_request || owning_input_request {
-            return object_source::prepare_object_source_actuals_v1(
-                ingress, contracts, site, actuals,
-            );
+    use object_source::OriginalObjectActualPhaseV1 as ObjectPhase;
+    match object_phase {
+        ObjectPhase::Field | ObjectPhase::Expression => {
+            return object_source::prepare_object_source_actuals_v1(ingress, contracts, site, actuals);
         }
-        return Ok(None);
+        ObjectPhase::Forward | ObjectPhase::Transport => return Ok(None),
+        ObjectPhase::OutsideObject => {}
     }
     let contract = original.original_contract_v1(contracts,
         "borrowed-instance/source-contract", "borrowed-instance/source-identity",

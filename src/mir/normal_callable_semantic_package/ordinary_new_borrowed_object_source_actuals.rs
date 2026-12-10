@@ -32,55 +32,67 @@ impl InstanceSourceActualIdentityV1 {
     }
 }
 
-/// The existing Object input owner keeps its phase for Field arguments too.
+/// Original source demand and transport membership are distinct.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OriginalObjectActualPhaseV1 {
+    OutsideObject,
+    Transport,
+    Field,
+    Expression,
+    Forward,
+}
+
+impl OriginalObjectActualPhaseV1 {
+    pub(super) fn is_source_only(self) -> bool {
+        matches!(self, Self::Field | Self::Expression | Self::Forward)
+    }
+}
+
+pub(super) fn select_original_object_actual_phase_v1(
+    prepared: &PreparedBorrowedFormalIngressV1,
+    call: &OwnedExprSiteV1,
+) -> Result<OriginalObjectActualPhaseV1, String> {
+    use OriginalObjectActualPhaseV1 as Phase;
+    if prepared.source_incoming.static_observations().contains_key(call) {
+        return Ok(Phase::OutsideObject);
+    }
+    let field_input = prepared.returned_field_argument_selected_v1(call)
+        || prepared.original_map_field_argument_request_v1(call)?;
+    let Some(target) = prepared.object_source_target_at_v1(call)? else {
+        return Ok(Phase::OutsideObject);
+    };
+    if !prepared.source_incoming.has_object_input_callee_v1(target) {
+        return Ok(Phase::OutsideObject);
+    }
+    if field_input {
+        return Ok(Phase::Field);
+    }
+    let object_producer = prepared.original_object_producer_callee_v1(target)?;
+    if prepared.original_signed_expression_argument_request_v1(call)
+        || prepared.original_owning_object_input_callee_v1(target)?
+        || object_producer
+    {
+        return Ok(Phase::Expression);
+    }
+    if selected_source_only_object_forward_v1(prepared, target) {
+        return Ok(Phase::Forward);
+    }
+    Ok(Phase::Transport)
+}
+
+#[cfg(test)]
 pub(super) fn selected_returned_field_input_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     call: &OwnedExprSiteV1,
 ) -> Result<bool, String> {
-    if prepared
-        .source_incoming
-        .static_observations()
-        .contains_key(call)
-    {
-        return Ok(false);
-    }
-    let field_input = prepared.returned_field_argument_selected_v1(call)
-        || prepared.original_map_field_argument_request_v1(call)?;
-    Ok(field_input
-        && prepared
-            .object_source_target_at_v1(call)?
-            .is_some_and(|target| prepared.source_incoming.has_object_input_callee_v1(target)))
+    Ok(select_original_object_actual_phase_v1(prepared, call)? == OriginalObjectActualPhaseV1::Field)
 }
 
-/// Issuer and both projection ports require the same original Object phase.
-/// This selects input evidence only, without result or executable permission.
 pub(super) fn selected_original_object_phase_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     call: &OwnedExprSiteV1,
 ) -> Result<bool, String> {
-    // Static observations keep their own input owner, including its errors.
-    if prepared
-        .source_incoming
-        .static_observations()
-        .contains_key(call)
-    {
-        return Ok(false);
-    }
-    if selected_returned_field_input_v1(prepared, call)? {
-        return Ok(true);
-    }
-    let Some(target) = prepared.object_source_target_at_v1(call)? else {
-        return Ok(false);
-    };
-    let object_producer_request = prepared.original_object_producer_callee_v1(target)?;
-    if prepared.source_incoming.has_object_input_callee_v1(target)
-        && (prepared.original_signed_expression_argument_request_v1(call)
-            || prepared.original_owning_object_input_callee_v1(target)?
-            || object_producer_request)
-    {
-        return Ok(true);
-    }
-    Ok(selected_source_only_object_forward_v1(prepared, target))
+    Ok(select_original_object_actual_phase_v1(prepared, call)?.is_source_only())
 }
 
 pub(super) fn prepare_object_source_actuals_v1(
@@ -603,86 +615,4 @@ pub(super) fn recheck_object_source_actuals_v1(
         return Err(freeze("borrowed-guarded/reconstructed-input-drift"));
     }
     Ok(())
-}
-
-/// Select the original passive input before execution construction.
-pub(super) fn needs_original_object_forward_source_v1(
-    prepared: &PreparedBorrowedFormalIngressV1,
-    incoming: &super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    call: &OwnedExprSiteV1,
-    actuals: &[BorrowedCallActualCandidateV1],
-) -> Result<bool, String> {
-    let Some(target) = incoming.source.instance() else {
-        return Ok(false);
-    };
-    if !prepared.source_incoming.has_object_input_callee_v1(target)
-        || prepared.definitions.contains_key(&call.owner())
-    {
-        return Ok(false);
-    }
-    let Some(forwards) = target.object_source_forwards() else {
-        // A sibling can share the callee's original Object input demand without
-        // owning an Object-return qualification. Keep its input nonexecuting.
-        return Ok(prepared
-            .source_only_definitions
-            .get(&call.owner())
-            .is_some_and(|draft| {
-                actuals.iter().any(|actual| {
-                    matches!(actual.value,
-                BorrowedCallActualValueV1::SelfRooted { binding, .. }
-                    if draft.origins.contains_key(&binding))
-                })
-            }));
-    };
-    let mut source_only = false;
-    for actual in actuals {
-        let matching: Vec<_> = forwards
-            .iter()
-            .filter(|row| row.ordinal() == actual.ordinal)
-            .collect();
-        let [forward] = matching.as_slice() else {
-            if matching.is_empty() {
-                continue;
-            }
-            return Err(freeze("borrowed-object/forward-source-identity"));
-        };
-        let (binding, root) = match actual.value {
-            BorrowedCallActualValueV1::SelfRooted { binding, root } => (binding, root),
-            _ => scalar_forward_v1(prepared, call, actual)
-                .ok_or_else(|| freeze("borrowed-object/forward-source-identity"))?,
-        };
-        if forward.call() != call
-            || forward.target() != target.target()
-            || forward.site().site() != &actual.site
-            || forward.binding() != binding
-            || forward.source_formal() != root
-            || !incoming.arguments.iter().any(|(ordinal, site, formal)| {
-                *ordinal == actual.ordinal
-                    && *site == actual.site
-                    && *formal == forward.callee_formal()
-            })
-        {
-            return Err(freeze("borrowed-object/forward-source-identity"));
-        }
-        source_only = true;
-    }
-    if source_only {
-        let mut originals = prepared
-            .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == call);
-        let original = originals
-            .next()
-            .ok_or_else(|| freeze("borrowed-object/source-row-missing"))?;
-        if originals.next().is_some()
-            || original.source.require_instance()? != target
-            || original.callee != incoming.callee
-            || original.arguments != incoming.arguments
-            || incoming.call != *call
-            || target.call_site() != call
-        {
-            return Err(freeze("borrowed-object/source-actual-identity"));
-        }
-    }
-    Ok(source_only)
 }

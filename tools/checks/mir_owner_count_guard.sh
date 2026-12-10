@@ -35,6 +35,15 @@ approved = parse_baseline(sys.argv[3])
 # N-2 introduced this metric at one. Older approved refs predate its row.
 if "callee_result_kind_owners" not in approved:
     approved["callee_result_kind_owners"] = 1
+# N-3 pins the new source-owner measurements at one on older approved refs.
+for key in (
+    "incoming_call_contract_owners",
+    "forward_argument_origin_owners",
+    "instance_actual_identity_payloads",
+    "returned_field_actual_identity_owners",
+    "object_actual_phase_owners",
+):
+    approved.setdefault(key, 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

@@ -15,3 +15,8 @@ qualified_alias_constructor_candidates	2
 opaque_operator_forms	0
 opaque_owner_forms	0
 definition_scan_candidates	242
+incoming_call_contract_owners	1
+forward_argument_origin_owners	1
+instance_actual_identity_payloads	1
+returned_field_actual_identity_owners	1
+object_actual_phase_owners	1

@@ -319,10 +319,6 @@ impl OwnedCallableParameterContractsV1 {
         Some(CallableParameterDeclarationLoanV1 { rows: Rc::clone(&self.rows), index })
     }
 
-    pub(super) fn declarations(&self) -> &Rc<[OwnedCallableParameterContractDeclarationV1]> {
-        &self.rows
-    }
-
     pub(super) fn for_owner(
         &self,
         owner: FunctionOwnerIdV1,

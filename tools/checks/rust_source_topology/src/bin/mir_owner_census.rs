@@ -10,6 +10,11 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("incoming_call_contract_owners", "ExprStruct BorrowedIncomingCallDraftV1 (including aliases)"),
+    ("forward_argument_origin_owners", "ExprStruct ResolvedMethodCallArgumentSourceV1 (including aliases)"),
+    ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
+    ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
+    ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     (
         "evaluation_constructors",
         "ExprStruct CheckedExpressionEvaluationV1 (including Self/aliases)",
@@ -320,6 +325,11 @@ impl Census<'_> {
     }
     fn function(&mut self, sig: &syn::Signature, body: Option<&syn::Block>) {
         let name = sig.ident.to_string();
+        match name.as_str() {
+            "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
+            "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),
+            _ => {}
+        }
         if name.starts_with("finish_") && name.contains("_continuation") {
             self.hit("finish_continuations", sig.ident.span());
         }
@@ -339,6 +349,8 @@ impl Census<'_> {
     fn constructor_key(name: &str) -> Option<&'static str> {
         match name {
             "CheckedExpressionEvaluationV1" => Some("evaluation_constructors"),
+            "BorrowedIncomingCallDraftV1" => Some("incoming_call_contract_owners"),
+            "ResolvedMethodCallArgumentSourceV1" => Some("forward_argument_origin_owners"),
             "CompletedResultV1" => Some("callee_result_kind_owners"),
             "BinOp" => Some("raw_binop_constructors"),
             "Compare" => Some("raw_compare_constructors"),
@@ -435,6 +447,9 @@ impl<'a> Visit<'a> for Census<'_> {
         let name = item.ident.to_string();
         if name.starts_with("Emitted") && name.ends_with("ProjectionV1") {
             self.hit("emitted_projection_types", item.ident.span());
+        }
+        if matches!(name.as_str(), "ObjectSourceActualIdentityV1" | "InstanceSourceActualIdentityV1") {
+            self.hit("instance_actual_identity_payloads", item.ident.span());
         }
         visit::visit_item_struct(self, item);
     }
