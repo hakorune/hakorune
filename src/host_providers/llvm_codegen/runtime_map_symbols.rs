@@ -1,5 +1,5 @@
 //! One symbol census for checked Map and the advertised optional field ABI.
-use super::defined_symbol_rows;
+use super::RuntimeArchive;
 use std::path::Path;
 const SYMBOLS: &[&str] = &[
     "nyash.map.storage_init_v1",
@@ -44,9 +44,13 @@ const FIELD_SYMBOLS: &[&str] = &[
 pub(super) fn required_symbols(fields: bool) -> impl Iterator<Item = &'static str> {
     SYMBOLS.iter().chain(if fields { FIELD_SYMBOLS } else { &[] }).copied()
 }
-pub(super) fn require_checked_map_symbols(archive: &Path, fields: bool) -> Result<(), String> {
+pub(super) fn require_checked_map_symbols(
+    reader: &mut RuntimeArchive,
+    archive: &Path,
+    fields: bool,
+) -> Result<(), String> {
     let wanted: Vec<_> = required_symbols(fields).collect();
-    validate(&defined_symbol_rows(archive, &wanted)?, fields)
+    validate(&reader.defined_symbol_rows(archive, &wanted)?, fields)
 }
 fn validate(text: &str, fields: bool) -> Result<(), String> {
     // Read each nm row once. Keep original required-symbol order for diagnostics;

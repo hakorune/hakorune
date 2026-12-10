@@ -42,6 +42,7 @@ pub struct EmitConfig {
     pub hako_emit_mir_json: bool,
     pub hako_run: bool,
     pub emit_exe: Option<String>,
+    pub dump_physical_program: Option<String>,
     pub emit_exe_nyrt: Option<String>,
     pub emit_exe_libs: Option<String>,
 }

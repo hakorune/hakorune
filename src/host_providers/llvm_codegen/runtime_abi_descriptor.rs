@@ -5,6 +5,7 @@
 
 use crate::mir::PublishedLifecycleRuntimeRequirementsV1;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 const MAGIC: &[u8; 8] = b"NYRTABI2";
 const RECORD_SIZE: usize = 236;
@@ -73,16 +74,18 @@ pub(crate) struct RuntimeAbiDescriptorV2 {
 #[derive(Clone, Debug)]
 pub(crate) struct LifecycleRuntimeSessionV1 {
     runtime_archive: PathBuf,
+    archive_reader: Arc<Mutex<RuntimeArchive>>,
     descriptor: RuntimeAbiDescriptorV2,
     field_descriptor: Option<ObjectFieldAbiDescriptorV1>,
 }
 
 impl LifecycleRuntimeSessionV1 {
     pub(crate) fn select(runtime_archive: PathBuf) -> Result<Self, String> {
-        let records = ArchiveRecords::read(&runtime_archive)?;
+        let mut archive_reader = RuntimeArchive::open(&runtime_archive)?;
+        let records = ArchiveRecords::read(&mut archive_reader)?;
         let (descriptor, field_descriptor) = records.runtime_abi(&runtime_archive)?;
         records.entry_abi()?;
-        require_checked_map_symbols(&runtime_archive, field_descriptor.is_some())?;
+        require_checked_map_symbols(&mut archive_reader, &runtime_archive, field_descriptor.is_some())?;
         if descriptor.target_triple != "x86_64-unknown-linux-gnu" {
             return Err(format!(
                 "lifecycle runtime archive {} targets unsupported {}",
@@ -92,6 +95,7 @@ impl LifecycleRuntimeSessionV1 {
         }
         Ok(Self {
             runtime_archive,
+            archive_reader: Arc::new(Mutex::new(archive_reader)),
             descriptor,
             field_descriptor,
         })
@@ -129,7 +133,8 @@ impl LifecycleRuntimeSessionV1 {
                 Err("lifecycle input has unsupported object storage profile".into())
             }
             PublishedLifecycleRuntimeRequirementsV1::NativeArray => {
-                require_native_array_symbols(&self.runtime_archive)
+                let mut archive = self.archive_reader.lock().expect("runtime archive reader poisoned");
+                validate_native_array_symbols(&mut archive, &self.runtime_archive)
             }
         }
     }
@@ -147,7 +152,7 @@ impl LifecycleRuntimeSessionV1 {
 
 #[path = "runtime_archive_reader.rs"]
 mod archive_reader;
-use archive_reader::{defined_symbol_rows, visit_archive_members};
+use archive_reader::RuntimeArchive;
 #[path = "runtime_map_symbols.rs"]
 mod map_symbols;
 use map_symbols::require_checked_map_symbols;
@@ -161,8 +166,13 @@ const NATIVE_ARRAY_SYMBOLS: [&str; 6] = [
     "nyrt_handle_release_h",
 ];
 
+fn validate_native_array_symbols(reader: &mut RuntimeArchive, archive: &Path) -> Result<(), String> {
+    require_native_array_symbol_inventory(&reader.defined_symbol_rows(archive, &NATIVE_ARRAY_SYMBOLS)?)
+}
+
+#[cfg(test)]
 fn require_native_array_symbols(archive: &Path) -> Result<(), String> {
-    require_native_array_symbol_inventory(&defined_symbol_rows(archive, &NATIVE_ARRAY_SYMBOLS)?)
+    validate_native_array_symbols(&mut RuntimeArchive::open(archive)?, archive)
 }
 
 fn require_native_array_symbol_inventory(text: &str) -> Result<(), String> {
@@ -213,20 +223,24 @@ struct ArchiveRecords {
 }
 
 impl ArchiveRecords {
-    fn read(archive: &Path) -> Result<Self, String> {
-        const ENTRY_SECTION: &str = ".nyash.entry_abi.v1";
+    fn read(archive: &mut RuntimeArchive) -> Result<Self, String> {
         let mut records = Self { descriptors: Vec::new(), entries: Vec::new() };
-        visit_archive_members(archive, |bytes| {
-            let member = elf_section(bytes, SECTION_NAME)?.map(decode_descriptor).transpose().and_then(|descriptor| {
-                Ok((descriptor, elf_section(bytes, ".nyash.object_field_abi.v1")?
-                    .map(ObjectFieldAbiDescriptorV1::decode).transpose()?))
-            });
-            if !matches!(member, Ok((None, None))) { records.descriptors.push(member); }
-            if let Some(record) = elf_section(bytes, ENTRY_SECTION)? {
-                records.entries.push(record == b"NYENTRY1\x01\x00\x00\x00\x01\x00\x00\x00");
-            }
-            Ok(())
-        })?;
+        archive.visit_member_sections(
+            [SECTION_NAME.as_bytes(), b".nyash.object_field_abi.v1", b".nyash.entry_abi.v1"],
+            |[descriptor, field, entry]| {
+                let descriptor = descriptor?;
+                let member = (|| {
+                    let descriptor = descriptor.as_deref().map(decode_descriptor).transpose()?;
+                    let field = field?.as_deref().map(ObjectFieldAbiDescriptorV1::decode).transpose()?;
+                    Ok((descriptor, field))
+                })();
+                if !matches!(member, Ok((None, None))) { records.descriptors.push(member); }
+                if let Some(record) = entry? {
+                    records.entries.push(record == b"NYENTRY1\x01\x00\x00\x00\x01\x00\x00\x00");
+                }
+                Ok(())
+            },
+        )?;
         Ok(records)
     }
 
@@ -268,103 +282,15 @@ impl ArchiveRecords {
     }
 }
 
+#[cfg(test)]
 fn read_runtime_abi_descriptors(archive: &Path)
     -> Result<(RuntimeAbiDescriptorV2, Option<ObjectFieldAbiDescriptorV1>), String> {
-    ArchiveRecords::read(archive)?.runtime_abi(archive)
+    ArchiveRecords::read(&mut RuntimeArchive::open(archive)?)?.runtime_abi(archive)
 }
 
+#[cfg(test)]
 fn require_lifecycle_entry_abi(archive: &Path) -> Result<(), String> {
-    ArchiveRecords::read(archive)?.entry_abi()
-}
-
-fn elf_section<'a>(bytes: &'a [u8], wanted: &str) -> Result<Option<&'a [u8]>, String> {
-    if bytes.len() < 64 || &bytes[..4] != b"\x7fELF" {
-        return Ok(None);
-    }
-    if bytes[4] != 2 || bytes[5] != 1 {
-        return Err("runtime descriptor requires ELF64 little-endian object member".to_owned());
-    }
-    let section_offset = u64_at(bytes, 40)? as usize;
-    let entry_size = u16_at(bytes, 58)? as usize;
-    let mut section_count = u16_at(bytes, 60)? as usize;
-    let mut names_index = u16_at(bytes, 62)? as usize;
-    if entry_size < 64 {
-        return Err("runtime descriptor ELF section table is invalid".to_owned());
-    }
-    // ELF uses section zero for extended counts when a Rust object has more
-    // sections than the 16-bit header fields can represent.
-    let first_header = bytes
-        .get(section_offset..section_offset + 64)
-        .ok_or("runtime descriptor ELF section zero is truncated")?;
-    if section_count == 0 {
-        section_count = u64_at(first_header, 32)? as usize;
-    }
-    if names_index == u16::MAX as usize {
-        names_index = u32_at(first_header, 40)? as usize;
-    }
-    if section_count == 0 || names_index >= section_count {
-        return Err("runtime descriptor ELF section table is invalid".to_owned());
-    }
-    let section_table_end = section_offset
-        .checked_add(
-            entry_size
-                .checked_mul(section_count)
-                .ok_or("runtime descriptor ELF section table overflows")?,
-        )
-        .ok_or("runtime descriptor ELF section table overflows")?;
-    if section_table_end > bytes.len() {
-        return Err("runtime descriptor ELF section table is truncated".to_owned());
-    }
-    let name_header = section_header(bytes, section_offset, entry_size, names_index)?;
-    let name_table = slice_at(
-        bytes,
-        name_header.0,
-        name_header.1,
-        "runtime descriptor ELF name table",
-    )?;
-    let mut found = None;
-    for index in 0..section_count {
-        let header = section_header(bytes, section_offset, entry_size, index)?;
-        let name = c_string_at(name_table, header.2)?;
-        if name == wanted {
-            if found.is_some() {
-                return Err(
-                    "runtime descriptor object has duplicate descriptor sections".to_owned(),
-                );
-            }
-            found = Some(slice_at(
-                bytes,
-                header.0,
-                header.1,
-                "runtime descriptor section",
-            )?);
-        }
-    }
-    Ok(found)
-}
-
-// Returns (content offset, content size, name offset).
-fn section_header(
-    bytes: &[u8],
-    table_offset: usize,
-    entry_size: usize,
-    index: usize,
-) -> Result<(usize, usize, usize), String> {
-    let start = table_offset
-        .checked_add(
-            entry_size
-                .checked_mul(index)
-                .ok_or("runtime descriptor ELF section index overflows")?,
-        )
-        .ok_or("runtime descriptor ELF section index overflows")?;
-    let header = bytes
-        .get(start..start + 64)
-        .ok_or("runtime descriptor ELF section header is truncated")?;
-    Ok((
-        u64_at(header, 24)? as usize,
-        u64_at(header, 32)? as usize,
-        u32_at(header, 0)? as usize,
-    ))
+    ArchiveRecords::read(&mut RuntimeArchive::open(archive)?)?.entry_abi()
 }
 
 fn decode_descriptor(bytes: &[u8]) -> Result<RuntimeAbiDescriptorV2, String> {
@@ -455,19 +381,6 @@ fn decode_descriptor(bytes: &[u8]) -> Result<RuntimeAbiDescriptorV2, String> {
     Ok(descriptor)
 }
 
-fn slice_at<'a>(
-    bytes: &'a [u8],
-    offset: usize,
-    size: usize,
-    label: &str,
-) -> Result<&'a [u8], String> {
-    let end = offset
-        .checked_add(size)
-        .ok_or_else(|| format!("{label} overflows"))?;
-    bytes
-        .get(offset..end)
-        .ok_or_else(|| format!("{label} is truncated"))
-}
 fn c_string_at(bytes: &[u8], offset: usize) -> Result<&str, String> {
     let rest = bytes
         .get(offset..)

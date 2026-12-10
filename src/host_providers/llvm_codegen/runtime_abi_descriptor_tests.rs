@@ -61,7 +61,7 @@ fn reads_descriptor_from_actual_runtime_archive() {
         .expect("target-compiled runtime archive descriptor");
     assert!(!descriptor.target_triple.is_empty());
     assert_eq!(field.expect("target-compiled object field extension").revision, 1);
-    require_checked_map_symbols(archive, true).unwrap();
+    require_checked_map_symbols(&mut RuntimeArchive::open(archive).unwrap(), archive, true).unwrap();
 }
 
 #[test]
@@ -331,8 +331,12 @@ fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbol
                 let mut descriptor = decode_descriptor(&descriptor_bytes())?;
                 descriptor.target_triple = "x86_64-unknown-linux-gnu".into();
                 // A selected session fixture: binding typed objects must not inspect Array symbols.
+                let directory = tempfile::tempdir().unwrap();
+                let archive = directory.path().join("fixture-without-array-symbols.a");
+                std::fs::write(&archive, b"!<arch>\n").unwrap();
                 let session = LifecycleRuntimeSessionV1 {
-                    runtime_archive: PathBuf::from("fixture-without-array-symbols.a"),
+                    archive_reader: Arc::new(Mutex::new(RuntimeArchive::open(&archive)?)),
+                    runtime_archive: archive,
                     descriptor,
                     field_descriptor: None,
                 };
@@ -402,6 +406,7 @@ fn assert_script_input_binding(archive: &Path, available: bool) {
                         let mut descriptor = decode_descriptor(&descriptor_bytes())?;
                         descriptor.target_triple = "x86_64-unknown-linux-gnu".into();
                         let session = LifecycleRuntimeSessionV1 {
+                            archive_reader: Arc::new(Mutex::new(RuntimeArchive::open(archive)?)),
                             runtime_archive: archive.to_owned(),
                             descriptor,
                             field_descriptor: None,

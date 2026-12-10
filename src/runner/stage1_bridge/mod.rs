@@ -57,6 +57,11 @@ impl NyashRunner {
             return None;
         }
 
+        if groups.emit.dump_physical_program.is_some() {
+            eprintln!("❌ --dump-physical-program requires the Rust source EXE route");
+            return Some(2);
+        }
+
         if crate::config::env::stage1::emit_program_json() {
             eprintln!("[freeze:contract][stage1-route/hako-cli] use --emit-program-json-v0 for Program JSON");
             return Some(98);

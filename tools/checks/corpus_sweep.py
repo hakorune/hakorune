@@ -9,11 +9,13 @@ and executable reuse inputs.
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import csv
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -22,14 +24,17 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mir_map'))
-from loop_measurement import artifact_hashes, measurement_configuration, parse_evidence
-from loop_mir_text import extract
-from support import sha, write
+from comparison_policy import env_fingerprint
+from loop_measurement import measurement_configuration, parse_evidence
+from loop_mir_text import extract, normalize
+from support import write
 
 STAGES = ('dump', 'public_json', 'executable_mir')
 TOOL_ENV = ('PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD', 'CC', 'CFLAGS', 'LDFLAGS')
 ARTIFACT_VARS = {'HAKO_ROOT', 'NYASH_ROOT', 'NYASH_BIN', 'NYASH_EMIT_EXE_NYRT',
                  'HAKO_LIFECYCLE_NYRT', 'HAKO_AOT_FFI_LIB', 'NYASH_NY_LLVM_COMPILER'}
+PHYSICAL_ROUTE = re.compile(r'^\[physical-program\] route=([a-z0-9-]+)$', re.MULTILINE)
+CACHEABLE_ROUTES = {'lifecycle-v4', 'compat-process'}
 FREEZE = re.compile(r'\[(?:freeze:contract|plan/freeze(?::[^]]+)?)\]\[([^\]\n]+)\]')
 TAG = re.compile(r'\[([a-z][a-z0-9_.-]*/[^\]\n]+)\]')
 REASON = re.compile(r'\b(?:cause|issue): ([A-Z][a-zA-Z0-9_]+)\b')
@@ -56,6 +61,44 @@ NON_EXECUTABLE_PATHS = {'apps/tests/corpus/manifest.json'}
 
 def read(path):
     return json.loads(Path(path).read_text())
+
+
+def result_rows(directory):
+    rows = read(directory / 'results.json')
+    return rows.values() if isinstance(rows, dict) else rows
+
+
+def sha(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def native_tools(env, artifacts):
+    tool_names = {
+        'cc': env.get('CC') or 'cc',
+        'ld': 'ld',
+        'mold': 'mold',
+        'ld.lld': 'ld.lld',
+        'opt-18': 'opt-18',
+        'llc-18': 'llc-18',
+        'opt': env.get('NYASH_NY_LLVM_OPT_TOOL') or 'opt',
+        'llc': env.get('NYASH_NY_LLVM_LLC_TOOL') or 'llc',
+    }
+    if fuse := env.get('HAKO_AOT_FUSE_LD'):
+        if fuse != 'default':
+            tool_names['requested-linker'] = f'ld.{fuse}'
+    tools = {f'tool:{role}': Path(path).resolve()
+             for role, name in tool_names.items()
+             if (path := shutil.which(name, path=env.get('PATH')))}
+    for index, name in enumerate(re.split(r'[:\s]+', env.get('LD_PRELOAD', '').strip())):
+        if name and Path(name).is_file():
+            tools[f'preload:{index}'] = Path(name).resolve()
+    for role in ('kernel', 'lifecycle'):
+        for suffix in ('.so', '.dylib'):
+            shim = artifacts[role].with_name('libhako_kernel_shim' + suffix)
+            if shim.is_file():
+                tools[f'{role}-shim{suffix}'] = shim
+    return tools
 
 
 def git(*args):
@@ -145,11 +188,14 @@ def public_json(obs, checkout):
     return canonicalize(read(obs['artifact'])) if obs.get('artifact') else None
 
 
-def execution(row):
-    if 'run' not in row:
+def run_bytes(run):
+    if run is None:
         return None
-    run = row['run']
     return (run['exit'], run['timeout'], *(Path(run[key]).read_bytes() for key in ('stdout', 'stderr')))
+
+
+def execution(row):
+    return run_bytes(row.get('run'))
 
 
 def closed_stage(row):
@@ -167,7 +213,10 @@ def closed_stage(row):
 
 
 def stage_record(row, stage):
-    return closed_stage(row) if stage == 'executable_mir' else row[stage]
+    observed = closed_stage(row) if stage == 'executable_mir' else row[stage]
+    if 'kind' not in observed and stage != 'public_json':
+        return observed | parse_evidence(observed, 'compile' if stage == 'executable_mir' else stage)
+    return observed
 
 
 def observation_digest(row, checkout):
@@ -185,9 +234,9 @@ def observation_digest(row, checkout):
     return hashlib.sha256(json.dumps(observed, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def compare(old, new, old_root, approvals):
+def compare(old, new, old_root, approvals, *, exe_bytes=False):
     transition = approvals.get('observations')
-    if transition:
+    if transition and not exe_bytes:
         actual = {'before': observation_digest(old, old_root), 'after': observation_digest(new, ROOT)}
         if actual == transition:
             return
@@ -195,16 +244,28 @@ def compare(old, new, old_root, approvals):
         yield 'input', 'source or per-input environment changed'
     if execution(old) != execution(new):
         yield 'run', 'stdout, stderr, exit or availability changed'
+    old_runs = list(map(run_bytes, old.get('additional_observations', ())))
+    new_runs = list(map(run_bytes, new.get('additional_observations', ())))
+    if old_runs != new_runs:
+        yield 'additional run', 'stdout, stderr, exit or availability changed'
     for stage in STAGES:
         left, right = stage_record(old, stage), stage_record(new, stage)
         if any(left.get(key) != right.get(key) for key in ('exit', 'timeout', 'kind', 'verified', 'emitted')):
             yield stage, 'status changed'
         if refusal(left, old_root) != refusal(right, ROOT):
             yield stage, 'refusal name or source anchor changed'
+        elif left['exit'] and right['exit'] and streams(left, old_root) != streams(right, ROOT):
+            yield stage, 'refusal rendered text changed'
         if stage == 'public_json':
             if public_json(left, old_root) != public_json(right, ROOT):
                 yield stage, 'public MIR JSON changed'
+            elif old_root.resolve() == ROOT and left.get('artifact') and right.get('artifact'):
+                if sha(left['artifact']) != sha(right['artifact']):
+                    yield stage, 'public MIR JSON bytes changed'
             continue
+        if stage == 'executable_mir' and exe_bytes and left.get('emitted'):
+            if not left.get('exe_sha256') or left['exe_sha256'] != right.get('exe_sha256'):
+                yield stage, 'EXE bytes changed or disappeared'
         before, after = mir_text(left, old_root), mir_text(right, ROOT)
         if before != after:
             approved = approvals.get(stage, {})
@@ -214,6 +275,14 @@ def compare(old, new, old_root, approvals):
 
 def mir_digest(mir):
     return None if mir is None else hashlib.sha256(mir.encode()).hexdigest()
+
+
+def executable_mir_digest(observation, checkout):
+    text = extract('\n'.join(streams(observation, checkout)))
+    if not text:
+        return None
+    normalized = normalize(text)
+    return mir_digest(json.dumps(normalized, sort_keys=True) if normalized is not None else text)
 
 
 def verify_expected(row, expected):
@@ -276,74 +345,164 @@ def comparable_runtime(settings):
     return {key: val for key, val in settings.items() if key not in ARTIFACT_VARS}
 
 
+def execution_environment(env):
+    relocated_vars = {'HAKO_ROOT', 'NYASH_ROOT', 'NYASH_BIN'}
+    settings = {key: val for key, val in env.items() if key not in relocated_vars}
+    return mir_digest(json.dumps([list(os.uname()), env_fingerprint(settings)]))
+
+
 def reuse_policy(args, identity, baseline):
+    if not args.baseline:
+        return ['recording a fresh baseline'], set()
+    if args.no_exe_reuse:
+        return ['fresh EXEs requested'], set()
     paths = git('diff', '--name-only', '-z', '--no-renames', args.base_revision, 'HEAD', '--').strip('\0')
     test_only = set(args.test_only)
     changed = set(paths.split('\0')) if paths else set()
     relevant = sorted(path for path in changed - test_only
                       if not path.startswith(FRONTEND_PREFIXES) and path not in NON_EXECUTABLE_PATHS)
     reasons = [f'changed path: {path}' for path in relevant]
-    for name, digest in identity['artifact_roles'].items():
-        if name != 'compiler' and digest != baseline.get('artifact_roles', {}).get(name):
+    current = identity['artifact_roles']
+    previous = baseline.get('artifact_roles', {})
+    for name in sorted((current.keys() | previous.keys()) - {'compiler'}):
+        if current.get(name) != previous.get(name):
             reasons.append(f'executable artifact differs: {name}')
     if (comparable_runtime(identity['settings']) != comparable_runtime(baseline.get('settings', {}))
-            or identity['tool_environment'] != baseline.get('tool_environment')):
+            or identity['execution_environment'] != baseline.get('execution_environment')):
         reasons.append('executable environment differs or lacks a recorded identity')
+    if identity['settings'].get('NYASH_DISABLE_PLUGINS') != '1':
+        reasons.append('plugin dependencies are outside the executable fingerprint')
+    if 'tool:cc' not in current:
+        reasons.append('no resolved native link driver')
     if git('status', '--porcelain=v1').strip():
         reasons.append('candidate worktree is dirty')
     return reasons, changed & test_only
 
 
 def exe_rebuild_reason(old, new, old_root):
-    # The closed route differs from standalone MIR on some inputs. Reuse
-    # requires a verified historical EXE whose closed MIR also matches both dumps.
     if old is None:
         return 'new input'
-    if old['sha256'] != new['sha256'] or old.get('settings', {}) != new.get('settings', {}):
-        return 'input or settings changed'
-    closed = closed_stage(old)
-    if closed['exit'] or not closed.get('emitted') or not closed.get('verified') or not execution(old):
+    if (old['sha256'] != new['sha256'] or old.get('settings', {}) != new.get('settings', {})
+            or old.get('fixture_cwd', '.') != new.get('fixture_cwd', '.')
+            or old.get('additional_runs', []) != new.get('additional_runs', [])):
+        return 'input, fixture or settings changed'
+    closed = stage_record(old, 'executable_mir')
+    if (closed['exit'] or not closed.get('emitted') or not closed.get('verified')
+            or not closed.get('exe_sha256') or not execution(old)):
         return 'no verified baseline EXE and run'
-    if old['run']['timeout'] or old['run']['exit'] < 0:
+    previous_runs = [old['run'], *old.get('additional_observations', [])]
+    if len(previous_runs) != 1 + len(new.get('additional_runs', [])):
+        return 'baseline additional runs missing'
+    if any(run['timeout'] or run['exit'] < 0 for run in previous_runs):
         return 'baseline runtime timeout or signal'
-    current = mir_text(new['dump'], ROOT)
-    if new['dump']['exit'] or current is None or current != mir_text(old['dump'], old_root):
-        return 'standalone MIR missing or changed'
-    if current != mir_text(closed, old_root):
-        return 'standalone and closed MIR differ'
-    old_json, new_json = old['public_json'], new['public_json']
-    if (old_json['exit'] or new_json['exit'] or not old_json.get('artifact')
-            or not new_json.get('artifact') or public_json(old_json, old_root) != public_json(new_json, ROOT)):
-        return 'public MIR JSON missing or changed'
+    before, after = old.get('exe_key'), new.get('exe_key')
+    if (not isinstance(before, dict) or not isinstance(after, dict)
+            or any(not before.get(part) or not after.get(part)
+                   for part in ('route', 'mir', 'physical', 'native'))):
+        return 'closed-route or physical evidence missing'
+    if executable_mir_digest(closed, old_root) != before['mir']:
+        return 'baseline closed MIR differs from its physical probe'
+    if before['route'] != after['route']:
+        return 'physical route changed'
+    if before['mir'] != after['mir']:
+        return 'closed MIR changed'
+    if before['physical'] != after['physical']:
+        return 'physical program bytes changed'
+    if before['native'] != after['native']:
+        return 'executable artifact fingerprint changed'
     return None
+
+
+def capture_backend_input(prefix, row, directory, env, runtime, cwd, native_key):
+    physical = directory / 'physical-program.json'
+    observed = run_stage(
+        [*prefix, '--dump-mir', '--dump-physical-program', physical,
+         '--emit-exe-nyrt', runtime, row['path']],
+        directory, 'physical_program', env, 1200, cwd=cwd,
+    )
+    if observed['exit'] or not physical.is_file():
+        return observed, None
+    routes = PHYSICAL_ROUTE.findall(Path(observed['stderr']).read_text(errors='replace'))
+    if len(routes) != 1:
+        return observed, None
+    observed.update(artifact=str(physical), route=routes[0], sha256=sha(physical))
+    mir = executable_mir_digest(observed, ROOT)
+    if not mir or routes[0] not in CACHEABLE_ROUTES:
+        return observed, None
+    return observed, dict(route=routes[0], mir=mir, physical=observed['sha256'], native=native_key)
+
+
+def difference_snapshot(row, phase, checkout):
+    if row is None:
+        return None
+    if phase.removeprefix('repeat:') in STAGES:
+        stage = phase.removeprefix('repeat:')
+        observed = stage_record(row, stage)
+        snapshot = {key: observed[key] for key in ('exit', 'timeout', 'emitted', 'exe_sha256')
+                    if key in observed}
+        if observed['exit']:
+            names, anchors = refusal(observed, checkout)
+            snapshot.update(refusals=names, anchors=anchors)
+        if stage == 'public_json' and observed.get('artifact'):
+            snapshot['json_sha256'] = sha(observed['artifact'])
+        if stage != 'public_json':
+            snapshot['mir_sha256'] = mir_digest(mir_text(observed, checkout))
+        return snapshot
+    if phase.removeprefix('repeat:') == 'run':
+        run = execution(row)
+        if run is None:
+            return None
+        return dict(exit=run[0], timeout=run[1],
+                    stdout_sha256=hashlib.sha256(run[2]).hexdigest(),
+                    stderr_sha256=hashlib.sha256(run[3]).hexdigest())
+    return dict(path=row['path'], sha256=row['sha256'])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--inputs', type=Path, required=True, help='JSON input plan')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
-    parser.add_argument('--baseline', type=Path, required=True, help='prior evidence directory')
-    parser.add_argument('--base-root', type=Path, required=True, help='checkout root in prior receipts')
-    parser.add_argument('--base-revision', required=True, help='Git revision of the prior binary')
+    parser.add_argument('--baseline', type=Path, help='prior evidence directory; omit to record fresh evidence')
+    parser.add_argument('--base-root', type=Path, help='checkout root in prior receipts')
+    parser.add_argument('--base-revision', help='Git revision of the prior binary')
     parser.add_argument('--repeat-of', type=Path, help='also compare against the first candidate sweep')
     parser.add_argument('--approved-mir', type=Path,
                         help='relative path / MIR stage or observations / before and after SHA-256')
     parser.add_argument('--resume-from', type=Path, help='reuse completed inputs of an interrupted matching sweep')
     parser.add_argument('--test-only', action='append', default=[], help='reviewed test-only changed Git path')
+    parser.add_argument('--no-exe-reuse', action='store_true', help='measure every executable from scratch')
+    parser.add_argument('--compare-exe-bytes', action='store_true',
+                        help='require identical raw EXE hashes with a deterministic toolchain')
+    parser.add_argument('--keep-going', action='store_true', help='collect the full closeout difference table')
     parser.add_argument('--jobs', type=int, default=12)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
+    if args.baseline and not (args.base_root and args.base_revision):
+        parser.error('--baseline requires --base-root and --base-revision')
+    if not args.baseline:
+        args.base_root = ROOT
     binary = Path(os.environ['NYASH_BIN']).resolve()
     work = args.output.resolve()
     work.mkdir(parents=True, exist_ok=False)
     settings = work / 'environment.json'
     write(settings, {key: val for key, val in os.environ.items() if key.startswith(('HAKO_', 'NYASH_'))})
     env, runtime, artifacts = measurement_configuration(binary, settings, work)
-    hashes = artifact_hashes(artifacts)
+    # A transient systemd scope identifier changes on each sweep. Keep it
+    # out of the measured programs as well as their environment fingerprint.
+    env.pop('INVOCATION_ID', None)
+    artifacts.update(native_tools(env, artifacts))
+    hashes = {str(path): sha(path) for path in set(artifacts.values())}
+    roles = {name: hashes[str(path)] for name, path in artifacts.items()}
+    native = {name: digest for name, digest in roles.items() if name != 'compiler'}
+    native_key = mir_digest(json.dumps(native, sort_keys=True))
+    help_text = subprocess.run([binary, '--help'], cwd=ROOT, env=env, capture_output=True,
+                               check=True, timeout=30).stdout
+    can_probe = b'--dump-physical-program' in help_text
     rows = read(args.inputs)
-    baseline = {relocated(row['path'], args.base_root): row for row in read(args.baseline / 'results.json')}
-    repeated = {row['path']: row for row in read(args.repeat_of / 'results.json')} if args.repeat_of else {}
+    baseline = ({relocated(row['path'], args.base_root): row for row in result_rows(args.baseline)}
+                if args.baseline else {})
+    repeated = {row['path']: row for row in result_rows(args.repeat_of)} if args.repeat_of else {}
     approvals = read(args.approved_mir) if args.approved_mir else {}
     inventory = {row['path']: row for row in rows}
     if not inventory or len(inventory) != len(rows):
@@ -351,21 +510,24 @@ def main():
     for row in rows:
         if Path(row['path']).resolve() != Path(row['path']) or sha(row['path']) != row['sha256']:
             raise ValueError(f"invalid or modified input: {row['path']}")
-        if row['path'] not in baseline and not row.get('new_expected'):
+        if args.baseline and row['path'] not in baseline and not row.get('new_expected'):
             raise ValueError(f"missing baseline and explicit expectation: {row['path']}")
         if args.repeat_of and row['path'] not in repeated:
             raise ValueError(f"missing first-pass baseline: {row['path']}")
 
     identity = dict(revision=git('rev-parse', 'HEAD').strip(), base_revision=args.base_revision,
-                    root=str(ROOT), baseline=str(args.baseline.resolve()), rows=rows, workers=args.jobs,
-                    artifacts=hashes, artifact_roles={name: hashes[str(path)] for name, path in artifacts.items()},
+                    root=str(ROOT), baseline=str(args.baseline.resolve()) if args.baseline else None,
+                    rows=rows, workers=args.jobs, artifacts=hashes, artifact_roles=roles,
+                    execution_environment=execution_environment(env),
                     settings={key: val for key, val in env.items() if key.startswith(('HAKO_', 'NYASH_'))},
                     tool_environment={key: env[key] for key in TOOL_ENV if key in env})
-    reasons, ignored = reuse_policy(args, identity, read(args.baseline / 'identity.json'))
+    baseline_identity = args.baseline / 'identity.json' if args.baseline else None
+    before = read(baseline_identity) if baseline_identity and baseline_identity.is_file() else {}
+    reasons, ignored = reuse_policy(args, identity, before)
     identity.update(exe_rebuild_reasons=reasons, reviewed_test_only_paths=sorted(ignored))
     if args.resume_from:
         resume = read(args.resume_from / 'identity.json')
-        keys = ('root', 'baseline', 'base_revision', 'artifacts', 'settings', 'tool_environment', 'rows')
+        keys = ('root', 'baseline', 'base_revision', 'artifacts', 'settings', 'execution_environment', 'rows')
         for key in keys:
             if resume.get(key) != identity[key]:
                 raise ValueError(f'interrupted sweep identity differs: {key}')
@@ -389,13 +551,15 @@ def main():
         path = row['path']
         old = baseline.get(path)
         relative = Path(path).relative_to(ROOT).as_posix() if Path(path).is_relative_to(ROOT) else path
-        differences = list(compare(old, result, args.base_root, approvals.get(relative, {}))) if old else []
+        differences = list(compare(old, result, args.base_root, approvals.get(relative, {}),
+                                   exe_bytes=args.compare_exe_bytes)) if old else []
         differences += list(verify_expected(result, row.get('new_expected', {})))
         if 'additional_observations' in result:
             differences += list(verify_additional_runs(row['additional_runs'], result['additional_observations']))
         if repeated:
             differences += [('repeat:' + stage, detail)
-                            for stage, detail in compare(repeated[path], result, ROOT, {})]
+                            for stage, detail in compare(repeated[path], result, ROOT, {},
+                                                         exe_bytes=args.compare_exe_bytes)]
         return result, differences
 
     def measure_stages(row, directory):
@@ -405,6 +569,8 @@ def main():
         cwd = (ROOT / row.get('fixture_cwd', '.')).resolve()
         if not cwd.is_relative_to(ROOT) or not cwd.is_dir():
             raise ValueError(f"invalid corpus fixture directory: {cwd}")
+        # Explicit JSON emission selects a different publication route for
+        # source-backed input. Its dump cannot stand in for the standalone run.
         prefix = [binary, '--backend', 'mir', '--verify']
         dump = run_stage([*prefix, '--dump-mir', path], directory, 'dump', row_env, 1200, cwd=cwd)
         dump.update(parse_evidence(dump, 'dump'))
@@ -414,14 +580,27 @@ def main():
             public['artifact'] = str(output)
         result = row | dict(dump=dump, public_json=public)
         old = baseline.get(path)
-        rebuild = 'bundle requires fresh EXEs' if reasons else exe_rebuild_reason(old, result, args.base_root)
-        if row.get('additional_runs'):
-            rebuild = 'registered additional runs need an executable'
+        overridden = row.get('settings', {}).keys() & (ARTIFACT_VARS | set(TOOL_ENV) | {
+            'NYASH_NY_LLVM_OPT_TOOL', 'NYASH_NY_LLVM_LLC_TOOL', 'HAKO_AOT_FUSE_LD',
+        })
+        if can_probe and not overridden and row_env.get('NYASH_DISABLE_PLUGINS') == '1':
+            observed, key = capture_backend_input(prefix, row, directory, row_env, runtime, cwd, native_key)
+            result['physical_program'] = observed
+            if key is not None:
+                result['exe_key'] = key
+        if reasons:
+            rebuild = 'bundle requires fresh EXEs'
+        elif overridden:
+            rebuild = 'per-input native override'
+        else:
+            rebuild = exe_rebuild_reason(old, result, args.base_root)
         if rebuild is None:
             closed = closed_stage(old)
             observed_checkout = closed.get('observed_checkout', str(args.base_root))
             result.update(executable_mir=closed | {'observed_checkout': observed_checkout},
-                          run=old['run'], exe_skipped='identical MIR')
+                          run=old['run'], exe_skipped='identical closed MIR, physical bytes and native fingerprints')
+            if old.get('additional_observations'):
+                result['additional_observations'] = old['additional_observations']
         else:
             result['exe_rebuilt_because'] = rebuild
             exe = directory / 'program'
@@ -431,7 +610,11 @@ def main():
                 closed.update(parse_evidence(closed, 'compile'), emitted=exe.is_file())
                 if closed['kind'] == 'success' and not closed['emitted']:
                     closed['kind'] = 'internal-verification-error'
+                if closed['emitted']:
+                    closed['exe_sha256'] = sha(exe)
                 result['executable_mir'] = closed
+                if 'exe_key' in result and result['exe_key']['mir'] != executable_mir_digest(closed, ROOT):
+                    result.pop('exe_key')
                 if closed['kind'] == 'success':
                     run = run_stage([exe], directory, 'execution', row_env, 60, cwd=cwd)
                     run['kind'] = 'timeout' if run['timeout'] else 'runtime-signal' if run['exit'] < 0 else 'executed'
@@ -449,7 +632,11 @@ def main():
         return sum(old.get(key, {}).get('seconds', 0) for key in (*STAGES, 'run'))
 
     results = {}
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+    differences_path = work / 'differences.tsv'
+    all_differences = Counter()
+    with differences_path.open('w', newline='') as stream, ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        table = csv.writer(stream, delimiter='\t', lineterminator='\n')
+        table.writerow(('input', 'stage', 'kind', 'before', 'after', 'details'))
         futures = [pool.submit(measure, row) for row in sorted(rows, key=previous_seconds, reverse=True)]
         for future in as_completed(futures):
             try:
@@ -458,9 +645,24 @@ def main():
                     continue
                 row, differences = measured
                 if differences:
-                    write(work / 'behavior-stop.json', dict(path=row['path'], differences=differences,
-                          before=baseline.get(row['path']), after=row))
-                    raise ValueError(f"{row['path']}: {differences}")
+                    path = row['path']
+                    for stage, detail in differences:
+                        reference, reference_root = (
+                            (repeated.get(path), ROOT) if stage.startswith('repeat:')
+                            else (baseline.get(path), args.base_root)
+                        )
+                        table.writerow((
+                            os.path.relpath(path, ROOT), stage, detail,
+                            json.dumps(difference_snapshot(reference, stage, reference_root), ensure_ascii=False),
+                            json.dumps(difference_snapshot(row, stage, ROOT), ensure_ascii=False),
+                            json.dumps({'fixture_cwd': row.get('fixture_cwd', '.')}, ensure_ascii=False),
+                        ))
+                        all_differences[detail] += 1
+                    stream.flush()
+                    if not args.keep_going:
+                        write(work / 'behavior-stop.json', dict(path=path, differences=differences,
+                              before=baseline.get(path), after=row))
+                        raise ValueError(f"{path}: {differences}")
                 results[row['path']] = row
                 if len(results) % 100 == 0:
                     print(f'{work.name}: {len(results)}/{len(rows)}', flush=True)
@@ -469,19 +671,24 @@ def main():
                 for pending in futures:
                     pending.cancel()
                 raise
-    if len(results) != len(rows) or hashes != artifact_hashes(artifacts):
+    pinned = {role: path for role, path in artifacts.items() if not role.startswith(('tool:', 'preload:'))
+              and '-shim' not in role}
+    current_artifacts = pinned | native_tools(env, pinned)
+    if len(results) != len(rows) or hashes != {str(p): sha(p) for p in set(current_artifacts.values())}:
         raise ValueError('coverage incomplete or compiler/runtime changed during the sweep')
     write(work / 'results.json', [results[row['path']] for row in rows])
     skipped = sum('exe_skipped' in item for item in results.values())
     carried = sum('measured_in' in item for item in results.values())
     write(work / 'summary.json', dict(inputs=len(results), resumed_inputs=carried,
                                      exe_skipped=skipped, exe_attempted=len(results)-skipped,
+                                     differences=dict(all_differences),
                                      exe_rebuild_reasons=reasons,
                                      rebuilt_by_reason=dict(Counter(item['exe_rebuilt_because']
                                                                     for item in results.values()
                                                                     if 'exe_rebuilt_because' in item))))
     print(f'{work.name}: {len(results)} complete, {skipped} EXE observations reused', flush=True)
+    return bool(all_differences)
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

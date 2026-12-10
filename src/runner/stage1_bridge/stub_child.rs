@@ -255,6 +255,7 @@ mod tests {
                 hako_emit_mir_json: false,
                 hako_run: false,
                 emit_exe: None,
+                dump_physical_program: None,
                 emit_exe_nyrt: None,
                 emit_exe_libs: None,
             },

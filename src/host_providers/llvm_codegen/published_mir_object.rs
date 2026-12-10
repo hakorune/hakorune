@@ -79,13 +79,20 @@ fn required_lifecycle_session(nyrt_dir: Option<&str>) -> Result<LifecycleRuntime
     LifecycleRuntimeSessionV1::select(PathBuf::from(directory).join("libnyash_lifecycle_kernel.a"))
 }
 
+fn prepare_portable_string_program<'session>(
+    root: &crate::mir::MirFunction,
+    session: &'session LifecycleRuntimeSessionV1,
+) -> Result<LifecycleInvocationInputV1<'static, 'session>, String> {
+    let physical = crate::mir::issue_portable_string_input(root)?;
+    LifecycleInvocationInputV1::bind_portable_string(physical, session)
+}
+
 fn compile_portable_string_object(
     root: &crate::mir::MirFunction,
     output: &Path,
     session: &LifecycleRuntimeSessionV1,
 ) -> Result<(), String> {
-    let physical = crate::mir::issue_portable_string_input(root)?;
-    let input = LifecycleInvocationInputV1::bind_portable_string(physical, session)?;
+    let input = prepare_portable_string_program(root, session)?;
     let opts = boundary_default_object_opts(None, None, None, None);
     capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)
 }
@@ -123,12 +130,16 @@ fn compile_published_view_object<'session>(
     compile_published_view_artifact(view, obj_out, lifecycle_session, false)
 }
 
-fn compile_published_view_artifact<'session>(
-    view: &PublishedMirBackendView<'_>,
-    obj_out: &str,
+enum PublishedProgram<'module, 'session> {
+    Lifecycle(LifecycleInvocationInputV1<'module, 'session>),
+    StaticV2(String),
+}
+
+fn prepare_published_view_program<'module, 'session>(
+    view: &PublishedMirBackendView<'module>,
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
     for_process: bool,
-) -> Result<Option<&'session Path>, String> {
+) -> Result<PublishedProgram<'module, 'session>, String> {
     if view.has_lifecycle_instructions() {
         if view.retained_script_array().is_none() {
             crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
@@ -152,26 +163,92 @@ fn compile_published_view_artifact<'session>(
                         "[freeze:contract][published-lifecycle/portable-string-root-drift]".into(),
                     );
                 }
-                compile_portable_string_object(root, Path::new(obj_out), session)?;
-                return Ok(Some(session.runtime_archive()));
+                return prepare_portable_string_program(root, session).map(PublishedProgram::Lifecycle);
             }
         }
         let input = view.issue_lifecycle_physical_abi_input()?;
         crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
             view, &input,
         )?;
-        let input = LifecycleInvocationInputV1::bind(input, session)?;
-        let opts = boundary_default_object_opts(None, None, None, None);
-        capi_transport::compile_published_lifecycle_physical_v4(&input, Path::new(obj_out), &opts)?;
-        return Ok(Some(input.runtime_archive()));
+        return LifecycleInvocationInputV1::bind(input, session).map(PublishedProgram::Lifecycle);
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
-    let body = crate::runner::mir_json_emit::emit_published_body(view, for_process)?;
-    let output = PathBuf::from(obj_out);
-    transport_io::ensure_backend_output_parent(&output);
-    let opts = boundary_default_object_opts(Some(output.clone()), None, None, None);
-    let result = capi_transport::compile_published_static_v2(view, &body, &output, &opts);
-    result.map(|()| None)
+    crate::runner::mir_json_emit::emit_published_body(view, for_process)
+        .map(PublishedProgram::StaticV2)
+}
+
+fn compile_published_view_artifact<'session>(
+    view: &PublishedMirBackendView<'_>,
+    obj_out: &str,
+    lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
+    for_process: bool,
+) -> Result<Option<&'session Path>, String> {
+    let output = Path::new(obj_out);
+    match prepare_published_view_program(view, lifecycle_session, for_process)? {
+        PublishedProgram::Lifecycle(input) => {
+            let opts = boundary_default_object_opts(None, None, None, None);
+            capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)?;
+            Ok(Some(input.runtime_archive()))
+        }
+        PublishedProgram::StaticV2(body) => {
+            transport_io::ensure_backend_output_parent(output);
+            let opts = boundary_default_object_opts(Some(output.to_path_buf()), None, None, None);
+            capi_transport::compile_published_static_v2(view, &body, output, &opts)?;
+            Ok(None)
+        }
+    }
+}
+
+pub(crate) fn dump_published_module_exe_program(
+    module: &MirModule,
+    out: &Path,
+    nyrt_dir: Option<&str>,
+) -> Result<Option<&'static str>, String> {
+    let view = PublishedMirBackendView::try_new(module)
+        .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
+    dump_published_view_exe_program(&view, out, nyrt_dir)
+}
+
+pub(crate) fn dump_published_view_exe_program(
+    view: &PublishedMirBackendView<'_>,
+    out: &Path,
+    nyrt_dir: Option<&str>,
+) -> Result<Option<&'static str>, String> {
+    if !select_published_exe_route(view)? {
+        return Ok(None);
+    }
+    let (_, lifecycle_session) = prepare_published_exe_runtime(view, nyrt_dir)?;
+    let program = prepare_published_view_program(view, lifecycle_session.as_ref(), true)?;
+    let (bytes, kind) = match &program {
+        PublishedProgram::Lifecycle(input) => (input.serialize()?, "lifecycle-v4"),
+        PublishedProgram::StaticV2(body) => (std::borrow::Cow::Borrowed(body.as_str()), "static-v2"),
+    };
+    std::fs::write(out, bytes.as_bytes())
+        .map_err(|error| format!("physical program write failed: {error}"))?;
+    Ok(Some(kind))
+}
+
+fn select_published_exe_route(view: &PublishedMirBackendView<'_>) -> Result<bool, String> {
+    if !select_published_route(view)? {
+        return Ok(false);
+    }
+    if !view.has_lifecycle_instructions() {
+        crate::mir::backend_capability::enforce_published_backend_supported(
+            view,
+            "ny-llvmc-exe",
+        )?;
+    }
+    Ok(true)
+}
+
+fn prepare_published_exe_runtime<'runtime>(
+    view: &PublishedMirBackendView<'_>,
+    nyrt_dir: Option<&'runtime str>,
+) -> Result<(&'runtime Path, Option<LifecycleRuntimeSessionV1>), String> {
+    let directory = nyrt_dir
+        .ok_or("published EXE requires an explicit runtime directory (--emit-exe-nyrt)")?;
+    let session = select_lifecycle_session(view, Some(directory))?;
+    Ok((Path::new(directory), session))
 }
 
 /// Emit and link one canonical published-call module. `false` means the
@@ -194,21 +271,13 @@ pub(crate) fn emit_published_view_exe(
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
 ) -> Result<bool, String> {
-    if !select_published_route(view)? {
+    if !select_published_exe_route(view)? {
         return Ok(false);
-    }
-    if !view.has_lifecycle_instructions() {
-        crate::mir::backend_capability::enforce_published_backend_supported(
-            view,
-            "ny-llvmc-exe",
-        )?;
     }
     let object_path = format!("{}.published-static-method.o", exe_out);
     let result = (|| {
-        let runtime_dir = nyrt_dir
-            .ok_or("published EXE requires an explicit runtime directory (--emit-exe-nyrt)")?;
-        let lifecycle_session = select_lifecycle_session(view, Some(runtime_dir))?;
-        let legacy_archive = PathBuf::from(runtime_dir).join("libnyash_kernel.a");
+        let (runtime_dir, lifecycle_session) = prepare_published_exe_runtime(view, nyrt_dir)?;
+        let legacy_archive = runtime_dir.join("libnyash_kernel.a");
         let archive =
             compile_published_view_artifact(view, &object_path, lifecycle_session.as_ref(), true)?
                 .unwrap_or(&legacy_archive);
