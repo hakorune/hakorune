@@ -1,0 +1,6 @@
+static box Main {
+ sink(a) { if a == "abc" { return 7 } return 0 }
+ main() {
+  return me.sink("abc".substring(-99, 99))
+ }
+}

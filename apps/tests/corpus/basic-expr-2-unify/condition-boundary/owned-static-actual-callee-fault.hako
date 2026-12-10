@@ -1,0 +1,6 @@
+static box Main {
+ sink(a,b,z) { local t = "" + z print(t) if a == "ab" && b == "d" { return 7 } return 0 }
+ main() {
+  return me.sink("abc".substring(0, 2), "de".substring(0, 1), null)
+ }
+}

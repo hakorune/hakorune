@@ -1,0 +1,8 @@
+static box Main {
+ sink(a,b: i64) { if a == "ab" { return b } return 0 }
+ bad(): i64 { return me.bad_inner(null) }
+ bad_inner(k): i64 { local t = "" + k print(t) return 1 }
+ main() {
+  return me.sink("abc".substring(0, 2), me.bad())
+ }
+}

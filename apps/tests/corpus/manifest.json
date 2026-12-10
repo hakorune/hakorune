@@ -13210,6 +13210,84 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-clamp.hako",
+      "sha256": "cf2d8376e980ef152858d85e3156905914822a6fc57001f1a9c9d5a51e3d0705",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 7,
+        "stdout": "Result: 7\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-i64.hako",
+      "sha256": "22ab313e69ef40526bd83ac8f07c9f482e6fe52ed1e80776ab1d26c7468dbc07",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 4,
+        "stdout": "Result: 4\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-sub.hako",
+      "sha256": "2a207474e6426f4556edc5fcde39afae38a73355770ffba6769067b2e6d62943",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-sub-fault.hako",
+      "sha256": "07376b7549be0d90b149653300731d6c1987b9fe687fc5d486146497462727f7",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-later-fault.hako",
+      "sha256": "b10d1f375689e076e7d3f51c146b5e894a0bbc047f4ec7dbd2c621e2e592ca83",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/owned-static-actual-callee-fault.hako",
+      "sha256": "61f25daf43e7f759abb988466bb386a0c930d2e071038351103d6e5bae5c9875",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/borrowed-text-add-bool.hako",
       "sha256": "e8c363687e2c8cd2cd26fded26855826718aa4cfa5df0fbc771d5c776c934c3b",
       "groups": [

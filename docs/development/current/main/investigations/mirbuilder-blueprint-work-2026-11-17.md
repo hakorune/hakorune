@@ -249,6 +249,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | W-2 | 入口 4 本の元の site(`NamedArray(TextSourceMissing)` の push、EXE の最初の未確定の文)を trace で確かめ、`local s = "" + x` の initializer を既存の `Add(String, Dynamic)` で 1 回閉じる(結果は新しい Text、Home を 1 回置く)。Astra 2026-12-10 | ① 実測済。② は Float の元タグを既存の呼び出しと加算で渡せず停止 |
 | W-2b | 決定 A の有限 domain で元の RHS を checked String Add に渡し、Normal の Text を Local に置く | `w-2` 候補。I64・Bool・Text・null は閉じた EXE で確認し Float は呼び出しで拒否。束 19 の 254 本と Stage1 の 72 本で差 0 |
 | W-4a 調査 | 設計図 5・6・15 節。元の実引数と一時値の所有 | 入口の直接 EXE は StringHelpers:202 の添字の証明で停止。統合入力の対照は、片側を固定しても他方が拒否され、両側を固定すると同じ呼出しを越える。小さい I64 の対照は Text 一時値の枠を作り、loop 内 Bool Call の carrier 照合まで進む |
+| W-4a2 | 設計図 5・6・15 節。元の Call の実引数と一時値の所有 | Loop の Call を読む Bool と実行の持ち主を区別。checked Sub の Normal 結果を既存の carrier として貸す。corpus 6 本で値、後続引数・callee の Fault、一時値の責任を固定。入口の `ctx.to_int(...)` の元 receiver・引数・Normal 結果の証明は形 E の残件 |
 | W-3 | 分岐の出口: 枝に閉じる一時 Text は枝の出口で End、外へ引き継ぐ Text は実際の合流の由来で照合する(`home_new_prefix_branch.rs:683`)。転送の Return は元の Call の `LocalCallObservationV1` を順の照合に渡す | 予定 |
 | W-4 | 計算済み Dynamic の実引数(例 `i2s(pos + 1)`): 呼び手が演算の結果の carrier を持ち、決定 A の借用で貸し、呼び出しの後に 1 回 End。種類の選択は Resolve の実引数の枠 1 か所。先に checked Sub の結果で閉じ、次に Dynamic Add。新しい ABI は作らない(要る時はユーザーへ) | 予定 |
 | TC-1 | 計算した式を Dynamic の借用で運ぶ(束 8 の 2 回目) | 済(`5b0e255a70`・`88556f1aee`、統合 `0705bed073`): 借用の出所を局所と `ComputedRoot` に分け、計算した根は段 2 で根と全部の子がそろった時だけ資格を取る。欠けたら基点と同じ拒否(N7)。片付けは EXE で各 1 回を確認。`call_emit_box.hako` の拒否が後ろへ進んだ。本体 +553 |
