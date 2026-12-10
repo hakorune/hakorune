@@ -1,0 +1,16 @@
+box P {
+  birth() { }
+  run(x): i64 {
+    local a = 1 < x
+    if a { if x != 4 { return 7 } else { return 4 } }
+    return 0
+  }
+}
+static box Main { main() {
+  local p = new P()
+  print(p.run(0))
+  print(p.run(4))
+  print(p.run(9))
+  return 0
+}
+}

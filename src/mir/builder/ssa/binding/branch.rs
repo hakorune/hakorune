@@ -22,6 +22,22 @@ pub(in crate::mir::builder) struct BranchBindingProjectionV1 {
 }
 
 impl MirBuilder {
+    /// Observe a normal exit in the arm's own CFG. Its enclosing branch may
+    /// still be uncommitted, so the function entry is not the reachability root.
+    pub(in crate::mir::builder) fn reachable_branch_exit(
+        &self,
+        entry: BasicBlockId,
+        cursor: BasicBlockId,
+    ) -> Result<Option<BasicBlockId>, String> {
+        let function = self.function_state.current_function.as_ref()
+            .ok_or("[freeze:contract][if-form/function-missing]")?;
+        let block = function.get_block(cursor)
+            .ok_or("[freeze:contract][if-form/block-missing]")?;
+        Ok((!block.is_terminated()
+            && super::mir_adapter::reachable_from(function, entry).contains(&cursor))
+            .then_some(cursor))
+    }
+
     pub(in crate::mir::builder) fn merge_branch_bindings(
         &mut self,
         branch: BasicBlockId,

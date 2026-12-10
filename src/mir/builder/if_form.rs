@@ -207,10 +207,9 @@ impl MirBuilder {
         if let Some(observer) = observer.as_deref_mut() {
             observer.finished_branch(self, IfBranchKindV1::Then)?;
         }
-        let then_exit_block = self.current_block()?;
-        let then_reaches_merge = !self.is_current_block_terminated();
+        let then_exit = self.reachable_branch_exit(then_block, self.current_block()?)?;
         let mut then_var_map_end = self.function_state.variable_ctx.variable_map.clone();
-        if then_reaches_merge {
+        if then_exit.is_some() {
             // Scope leave for then-branch
             self.hint_scope_leave(0);
         }
@@ -247,19 +246,15 @@ impl MirBuilder {
             observer.finished_branch(self, IfBranchKindV1::Else)?;
         }
         let mut else_var_map_end = self.function_state.variable_ctx.variable_map.clone();
-        let else_exit_block = self.current_block()?;
-        let else_reaches_merge = !self.is_current_block_terminated();
-        if else_reaches_merge {
+        let else_exit = self.reachable_branch_exit(else_block, self.current_block()?)?;
+        if else_exit.is_some() {
             // Scope leave for else-branch
             self.hint_scope_leave(0);
         }
         // Pop else-branch debug region
         self.debug_pop_region();
 
-        let normal_exits = [
-            then_reaches_merge.then_some(then_exit_block),
-            else_reaches_merge.then_some(else_exit_block),
-        ];
+        let normal_exits = [then_exit, else_exit];
         {
             let function = self.function_state.current_function.as_mut()
                 .ok_or("[freeze:contract][if-form/function-missing]")?;
@@ -328,7 +323,7 @@ impl MirBuilder {
                 else_var_map_end.remove(name);
             }
         }
-        if then_reaches_merge && else_reaches_merge {
+        if then_exit.is_some() && else_exit.is_some() {
             self.function_state.variable_ctx.variable_map = pre_if_var_map.clone();
         }
         for name in then_var_map_end.keys() {

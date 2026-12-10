@@ -55160,6 +55160,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/vm-smoke/quick/if_nested_terminal_arms.hako",
+      "sha256": "683aa9fb8fb2fccbf180b55d488cd3de7bae257b8a3fb1eb5d38691743a24881",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n4\n7"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/if_nested_terminal_arms_min.hako",
+      "sha256": "8ca8c7decd1afca2e7ee5dcff56dca16581e193e2c7a5ec88ce95beacb65c531",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n4\n7"
+      }
+    },
+    {
       "path": "apps/tests/corpus/vm-smoke/quick/string_concat.hako",
       "sha256": "d03279bae3428786cfcb138ad78cb9975c43754ed6cf89a6b94e73dae6a27476",
       "groups": [
