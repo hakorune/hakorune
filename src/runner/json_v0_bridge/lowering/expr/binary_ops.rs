@@ -15,7 +15,7 @@ pub(super) fn lower_binary_expr<S: VarScope>(
 ) -> Result<(ValueId, BasicBlockId), String> {
     let (left, cur_after_left) = super::lower_expr_with_scope(env, f, cur_bb, lhs, vars)?;
     let (right, cur_after_right) = super::lower_expr_with_scope(env, f, cur_after_left, rhs, vars)?;
-    let binop = match crate::mir::ssot::binop_lower::parse_binop_str(op) {
+    let binop = match crate::mir::BinaryOp::from_wire_symbol(op) {
         Some(value) => value,
         None => return Err("unsupported op".into()),
     };
@@ -35,15 +35,8 @@ pub(super) fn lower_compare_expr<S: VarScope>(
 ) -> Result<(ValueId, BasicBlockId), String> {
     let (left, cur_after_left) = super::lower_expr_with_scope(env, f, cur_bb, lhs, vars)?;
     let (right, cur_after_right) = super::lower_expr_with_scope(env, f, cur_after_left, rhs, vars)?;
-    let compare_op = match op {
-        "==" => crate::mir::CompareOp::Eq,
-        "!=" => crate::mir::CompareOp::Ne,
-        "<" => crate::mir::CompareOp::Lt,
-        "<=" => crate::mir::CompareOp::Le,
-        ">" => crate::mir::CompareOp::Gt,
-        ">=" => crate::mir::CompareOp::Ge,
-        _ => return Err("unsupported compare op".into()),
-    };
+    let compare_op = crate::mir::CompareOp::from_wire_symbol(op)
+        .ok_or_else(|| "unsupported compare op".to_owned())?;
     let dst = f.next_value_id();
     crate::mir::ssot::cf_common::emit_compare_func(
         f,

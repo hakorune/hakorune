@@ -8,34 +8,12 @@ pub(super) fn require_u64(node: &Value, key: &str, context: &str) -> Result<u64,
 
 pub(super) fn parse_binop(op: &str) -> Result<crate::mir::types::BinaryOp, String> {
     use crate::mir::types::BinaryOp;
-    let bop = match op {
-        "+" => BinaryOp::Add,
-        "-" => BinaryOp::Sub,
-        "*" => BinaryOp::Mul,
-        "/" => BinaryOp::Div,
-        "%" => BinaryOp::Mod,
-        "&" | "bitand" => BinaryOp::BitAnd,
-        "|" | "bitor" => BinaryOp::BitOr,
-        "^" | "bitxor" => BinaryOp::BitXor,
-        "shl" => BinaryOp::Shl,
-        "shr" => BinaryOp::Shr,
-        "and" => BinaryOp::And,
-        "or" => BinaryOp::Or,
-        other => return Err(format!("unsupported binop '{}'", other)),
-    };
-    Ok(bop)
+    BinaryOp::from_legacy_wire_word(op)
+        .or_else(|| BinaryOp::from_wire_symbol(op).filter(|op| !matches!(op, BinaryOp::Shl | BinaryOp::Shr)))
+        .ok_or_else(|| format!("unsupported binop '{}'", op))
 }
 
 pub(super) fn parse_compare(op: &str) -> Result<crate::mir::types::CompareOp, String> {
     use crate::mir::types::CompareOp;
-    let cop = match op {
-        "==" => CompareOp::Eq,
-        "!=" => CompareOp::Ne,
-        "<" => CompareOp::Lt,
-        "<=" => CompareOp::Le,
-        ">" => CompareOp::Gt,
-        ">=" => CompareOp::Ge,
-        other => return Err(format!("unsupported compare op '{}'", other)),
-    };
-    Ok(cop)
+    CompareOp::from_wire_symbol(op).ok_or_else(|| format!("unsupported compare op '{}'", op))
 }

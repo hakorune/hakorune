@@ -54,6 +54,52 @@ pub enum BinaryOp {
     Or,
 }
 
+// Keep the public glyph and accepted legacy word for each operator together.
+macro_rules! binary_wire_symbols {
+    ($($op:ident => $glyph:literal $(| $alias:literal)?),+;
+     $($logical:ident => $projection:ident | $word:literal),+ $(,)?) => {
+        impl BinaryOp {
+            pub const fn wire_symbol(self) -> &'static str {
+                match self {
+                    $(Self::$op => $glyph,)+
+                    $(Self::$logical => Self::$projection.wire_symbol(),)+
+                }
+            }
+
+            pub fn from_wire_symbol(symbol: &str) -> Option<Self> {
+                match symbol {
+                    $($glyph => Some(Self::$op),)+
+                    _ => None,
+                }
+            }
+
+            pub fn from_legacy_wire_word(word: &str) -> Option<Self> {
+                match word {
+                    $($($alias => Some(Self::$op),)?)+
+                    $($word => Some(Self::$logical),)+
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+binary_wire_symbols! {
+    Add => "+",
+    Sub => "-",
+    Mul => "*",
+    Div => "/",
+    Mod => "%",
+    BitAnd => "&" | "bitand",
+    BitOr => "|" | "bitor",
+    BitXor => "^" | "bitxor",
+    Shl => "<<" | "shl",
+    Shr => ">>" | "shr";
+    // The published glyphs predate distinct logical operator identities.
+    And => BitAnd | "and",
+    Or => BitOr | "or",
+}
+
 /// Unary operations
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnaryOp {
@@ -74,11 +120,52 @@ pub enum CompareOp {
     Ne,
     /// Equality of one borrowed Dynamic and one exact scalar. Lowering
     /// preserves the language predicate and the separate operand contract.
-    DynamicScalarEquality { negated: bool, dynamic_left: bool },
+    DynamicScalarEquality {
+        negated: bool,
+        dynamic_left: bool,
+    },
     Lt,
     Le,
     Gt,
     Ge,
+}
+
+macro_rules! compare_wire_symbols {
+    ($($op:ident => $glyph:literal),+ $(,)?) => {
+        impl CompareOp {
+            pub const fn wire_symbol(self) -> &'static str {
+                match self {
+                    $(Self::$op => $glyph,)+
+                    Self::DynamicScalarEquality { negated, .. } => {
+                        if negated { Self::Ne } else { Self::Eq }.wire_symbol()
+                    }
+                }
+            }
+
+            pub fn from_wire_symbol(symbol: &str) -> Option<Self> {
+                match symbol {
+                    $($glyph => Some(Self::$op),)+
+                    _ => None,
+                }
+            }
+
+            pub fn from_legacy_wire_name(name: &str) -> Option<Self> {
+                match name {
+                    $(stringify!($op) => Some(Self::$op),)+
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+compare_wire_symbols! {
+    Eq => "==",
+    Ne => "!=",
+    Lt => "<",
+    Le => "<=",
+    Gt => ">",
+    Ge => ">=",
 }
 
 impl CompareOp {

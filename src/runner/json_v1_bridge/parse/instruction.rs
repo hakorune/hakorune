@@ -137,34 +137,18 @@ pub(super) fn apply_v1_instruction(
             let dst = require_u64(inst, "dst", "compare dst")? as u32;
             let lhs = require_u64(inst, "lhs", "compare lhs")? as u32;
             let rhs = require_u64(inst, "rhs", "compare rhs")? as u32;
-            let op_sym_opt = inst
-                .get("operation")
-                .and_then(Value::as_str)
-                .map(|s| s.to_string());
-            let op_sym = if let Some(sym) = op_sym_opt {
-                sym
+            let cop = if let Some(symbol) = inst.get("operation").and_then(Value::as_str) {
+                parse_compare(symbol)?
             } else if let Some(name) = inst.get("cmp").and_then(Value::as_str) {
-                match name {
-                    "Lt" => "<".to_string(),
-                    "Le" => "<=".to_string(),
-                    "Gt" => ">".to_string(),
-                    "Ge" => ">=".to_string(),
-                    "Eq" => "==".to_string(),
-                    "Ne" => "!=".to_string(),
-                    other => {
-                        return Err(format!(
-                            "unsupported compare cmp '{}' in Gate-C v1 bridge (function '{}')",
-                            other, func_name
-                        ));
-                    }
-                }
+                crate::mir::CompareOp::from_legacy_wire_name(name).ok_or_else(|| {
+                    format!("unsupported compare cmp '{}' in Gate-C v1 bridge (function '{}')", name, func_name)
+                })?
             } else {
                 return Err(format!(
                     "compare operation missing in function '{}'",
                     func_name
                 ));
             };
-            let cop = parse_compare(&op_sym)?;
             if inst.get("contract").is_some() {
                 return Err("compare contract requires published lifecycle V4".to_owned());
             }
