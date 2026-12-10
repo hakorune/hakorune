@@ -22,3 +22,5 @@ incoming_source_in_census
 PhiMergeHelper
 merge_modified_vars
 merge_modified_vars_multi
+define_phi_final_fn
+define_phi_final_fn_with_type_hint_and_tag
