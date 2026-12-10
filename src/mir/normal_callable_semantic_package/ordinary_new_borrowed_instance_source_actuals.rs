@@ -127,23 +127,12 @@ pub(super) fn prepare_instance_source_actuals_v1(
     let mut array_loans = Vec::new();
     let mut field_loans = Vec::new();
     for (position, actual) in actuals.iter().enumerate() {
-        if let BorrowedCallActualValueV1::ReceivedField {
-            parent,
-            acquisition,
-        } = &actual.value
-        {
-            let Some(loan) =
-                ingress.original_returned_field_actual_source_v1(site, actual.ordinal)?
-            else {
+        if matches!(&actual.value, BorrowedCallActualValueV1::ReceivedField { .. }) {
+            let Some(loan) = ingress.observed_returned_field_actual_v1(
+                site, actual, "borrowed-instance/field-original-source-drift",
+            )? else {
                 continue;
             };
-            if loan.read().owner() != site.owner()
-                || loan.read().site() != &actual.site
-                || loan.parent() != *parent
-                || loan.acquisition() != acquisition
-            {
-                return Err(freeze("borrowed-instance/field-original-source-drift"));
-            }
             field_loans.push((actual.ordinal, loan.clone()));
         }
         if let BorrowedCallActualValueV1::MethodCall(method) = &actual.value {
@@ -467,22 +456,10 @@ pub(super) fn prepare_instance_source_actuals_v1(
                     let source = BorrowedFormalActualSourceV1::Read(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_declared_v1(read.clone()));
                     model::validate_computed_actual_source_v1(&source, actual, site, formal)?;
                 }
-                BorrowedCallActualValueV1::ReceivedField {
-                    parent,
-                    ref acquisition,
-                } => {
-                    let mut loans = field_loans
-                        .iter()
-                        .filter(|(ordinal, _)| *ordinal == actual.ordinal);
-                    let (_, loan) = loans
-                        .next()
-                        .ok_or_else(|| freeze("borrowed-instance/field-loan-missing"))?;
-                    if loans.next().is_some()
-                        || loan.read().owner() != site.owner()
-                        || loan.read().site() != &actual.site
-                        || loan.parent() != parent
-                        || loan.acquisition() != acquisition
-                    {
+                BorrowedCallActualValueV1::ReceivedField { .. } => {
+                    let mut loans = field_loans.iter().filter(|(ordinal, _)| *ordinal == actual.ordinal);
+                    loans.next().ok_or_else(|| freeze("borrowed-instance/field-loan-missing"))?;
+                    if loans.next().is_some() {
                         return Err(freeze("borrowed-instance/field-loan-identity"));
                     }
                 }

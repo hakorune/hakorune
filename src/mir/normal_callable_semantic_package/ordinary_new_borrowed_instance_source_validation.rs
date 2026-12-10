@@ -532,7 +532,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn revalidate_passive_insta
                 let current = ingress
                     .original_returned_field_actual_source_v1(&call.call, *ordinal)?
                     .ok_or_else(|| freeze("borrowed-instance/field-original-source-missing"))?;
-                if current != loan || loan.parent() != *parent || loan.acquisition() != acquisition
+                if current != loan || !loan.corroborates_actual_read_v1(call.call.owner(), None, *parent, acquisition)
                 {
                     return Err(freeze("borrowed-instance/field-original-source-drift"));
                 }

@@ -257,20 +257,9 @@ fn validate_object_field_actual_v1(
     prepared: &PreparedBorrowedFormalIngressV1, call: &OwnedExprSiteV1,
     actual: &BorrowedCallActualCandidateV1,
 ) -> Result<(), String> {
-    if let BorrowedCallActualValueV1::ReceivedField {
-        parent,
-        acquisition,
-    } = &actual.value
-    {
-        let source = prepared
-            .original_returned_field_actual_source_v1(call, actual.ordinal)?
+    if matches!(&actual.value, BorrowedCallActualValueV1::ReceivedField { .. }) {
+        prepared.observed_returned_field_actual_v1(call, actual, "borrowed-object/field-original-source-drift")?
             .ok_or_else(|| freeze("borrowed-object/field-original-source-missing"))?;
-        if source.read().site() != &actual.site
-            || source.parent() != *parent
-            || source.acquisition() != acquisition
-        {
-            return Err(freeze("borrowed-object/field-original-source-drift"));
-        }
     }
     Ok(())
 }

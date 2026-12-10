@@ -38,8 +38,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .as_ref().map_err(Clone::clone)?;
         let original = ingress.original_returned_field_actual_source_v1(call, ordinal)?
             .ok_or_else(|| fault("returned/original-argument-missing"))?;
-        if original.parent() != parent || original.acquisition() != acquisition
-            || original.read().owner() != call.owner() {
+        if !original.corroborates_actual_read_v1(call.owner(), None, parent, acquisition) {
             return Err(fault("returned/observed-parent-drift"));
         }
         let retained = ReturnedFieldArgumentSourceV1 { call: call.clone(), ordinal, source: original.clone() };
