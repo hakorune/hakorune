@@ -31,11 +31,6 @@ const _: () = {
     assert!(size_of::<MapStorage>() >= size_of::<TextViewStorage>());
 };
 
-unsafe fn valid_frame(ptr: *mut c_void) -> bool {
-    !ptr.is_null()
-        && (ptr as usize) % std::mem::align_of::<FaultFrame>() == 0
-        && unsafe { (&*ptr.cast::<FaultFrame>()).valid() }
-}
 unsafe fn failed(ptr: *mut c_void, site: u64, reason: u32) -> u32 {
     // Called only after callbacks/borrowed operation state have ended.
     unsafe { super::record_static(ptr, reason, site, 0, 0) }
@@ -100,7 +95,7 @@ pub unsafe extern "C" fn allocate(
     if !separate(&[
         (frame as usize, size_of::<FaultFrame>()),
         (ptr as usize, size_of::<MapStorage>()),
-    ]) || !unsafe { valid_frame(frame) }
+    ]) || unsafe { FaultFrame::borrow(frame) }.is_err()
         || profile != 1
         || store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_err()
     {
@@ -132,7 +127,7 @@ pub unsafe extern "C" fn key_prepare(
             (ptr as usize, size_of::<KeyStorage>()),
             (bytes as usize, len),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Status::InvalidContract as u32;
     }
@@ -364,7 +359,7 @@ pub unsafe extern "C" fn install_borrowed_array(
             (out_ptr as usize, size_of::<OutcomeStorage>()),
             (elements_ptr as usize, bytes),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
         || profile != 1
         || store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_err()
     {
@@ -408,7 +403,7 @@ unsafe fn install_candidate(
         (map_ptr as usize, size_of::<MapStorage>()),
         (key_ptr as usize, size_of::<KeyStorage>()),
         (out_ptr as usize, size_of::<OutcomeStorage>()),
-    ]) || !unsafe { valid_frame(frame) }
+    ]) || unsafe { FaultFrame::borrow(frame) }.is_err()
         || profile != 1
         || store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_err()
     {
@@ -490,7 +485,7 @@ pub(super) unsafe fn delete(
             (bytes as usize, len),
             (out_ptr as usize, size_of::<OutcomeStorage>()),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
         || store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_err()
     {
         return Status::InvalidContract as u32;
@@ -571,7 +566,7 @@ pub unsafe extern "C" fn array_index_map(
             (view_ptr as usize, size_of::<MapViewStorage>()),
             (bytes as usize, len),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Status::InvalidContract as u32;
     }
@@ -638,7 +633,7 @@ pub unsafe extern "C" fn get_text(
             (out_ptr as usize, size_of::<TextViewStorage>()),
             (bytes as usize, len),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Status::InvalidContract as u32;
     }
@@ -707,7 +702,7 @@ pub unsafe extern "C" fn outcome_end(frame: *mut c_void, site: u64, ptr: *mut c_
     if !separate(&[
         (frame as usize, size_of::<FaultFrame>()),
         (ptr as usize, size_of::<OutcomeStorage>()),
-    ]) || !unsafe { valid_frame(frame) }
+    ]) || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Status::InvalidContract as u32;
     }
@@ -738,7 +733,7 @@ pub unsafe extern "C" fn map_end(frame: *mut c_void, site: u64, ptr: *mut c_void
     if !separate(&[
         (frame as usize, size_of::<FaultFrame>()),
         (ptr as usize, size_of::<MapStorage>()),
-    ]) || !unsafe { valid_frame(frame) }
+    ]) || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Status::InvalidContract as u32;
     }

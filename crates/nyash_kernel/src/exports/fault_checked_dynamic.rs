@@ -30,18 +30,6 @@ pub(super) struct Operand {
     pub payload: u64,
 }
 
-pub(super) unsafe fn frame<'a>(storage: *mut c_void) -> Result<&'a mut FaultFrame, Status> {
-    if storage.is_null() || !storage.cast::<FaultFrame>().is_aligned() {
-        return Err(Status::InvalidContract);
-    }
-    // The caller guarantees live aligned exclusive FaultFrame storage.
-    let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    if !frame.valid() {
-        return Err(Status::InvalidContract);
-    }
-    Ok(frame)
-}
-
 pub(super) fn record_failure(frame: &mut FaultFrame, site: u64, failure: DynamicInvocationFailureV1) -> u32 {
     let code = match failure {
         DynamicInvocationFailureV1::InvalidCarrier => 1,
@@ -50,9 +38,7 @@ pub(super) fn record_failure(frame: &mut FaultFrame, site: u64, failure: Dynamic
         DynamicInvocationFailureV1::ArgumentTypeMismatch => 4,
         DynamicInvocationFailureV1::CarrierSpaceExhausted => 5,
     };
-    frame
-        .record(Diagnostic::new(DYNAMIC_INVOCATION_FAULT, site, [code, 0]))
-        .unwrap_or(Status::InvalidContract) as u32
+    frame.record_status(Diagnostic::new(DYNAMIC_INVOCATION_FAULT, site, [code, 0]))
 }
 
 pub(super) unsafe fn decode(value: &Operand) -> Result<DynamicInvocationValueV1, Status> {
@@ -121,7 +107,7 @@ pub unsafe extern "C" fn invoke(
     {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -176,7 +162,7 @@ pub unsafe extern "C" fn array_get(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -244,7 +230,7 @@ pub unsafe extern "C" fn integer_payload(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -277,7 +263,7 @@ pub unsafe extern "C" fn subtract_i64(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -306,7 +292,7 @@ pub unsafe extern "C" fn materialize_borrowed(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -351,7 +337,7 @@ pub unsafe extern "C" fn publish_text_or_null(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -397,7 +383,7 @@ pub unsafe extern "C" fn is_null(storage: *mut c_void, _site: u64, raw: u64, out
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    if let Err(status) = unsafe { frame(storage) } {
+    if let Err(status) = unsafe { FaultFrame::borrow_mut(storage) } {
         return status as u32;
     }
     let token = match DynamicCarrierTokenV1::from_raw_v1(raw) {
@@ -417,7 +403,7 @@ pub unsafe extern "C" fn is_null(storage: *mut c_void, _site: u64, raw: u64, out
 /// tokens are rejected as invalid physical contracts before table access.
 #[export_name = "nyash.dynamic.checked_end_v1"]
 pub unsafe extern "C" fn end(storage: *mut c_void, site: u64, raw: u64) -> u32 {
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -437,7 +423,7 @@ pub(super) unsafe fn end_array_slot(
     raw: u64,
     owner_identity: usize,
 ) -> u32 {
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };

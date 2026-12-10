@@ -50,22 +50,8 @@ pub(super) struct OwnedText {
     pub token: u64,
 }
 
-unsafe fn frame<'a>(storage: *mut c_void) -> Result<&'a mut FaultFrame, Status> {
-    if storage.is_null() || !storage.cast::<FaultFrame>().is_aligned() {
-        return Err(Status::InvalidContract);
-    }
-    // The caller guarantees live aligned exclusive FaultFrame storage.
-    let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    if !frame.valid() {
-        return Err(Status::InvalidContract);
-    }
-    Ok(frame)
-}
-
 fn fault(frame: &mut FaultFrame, site: u64, reason: u32) -> u32 {
-    frame
-        .record(Diagnostic::new(reason, site, [0, 0]))
-        .unwrap_or(Status::InvalidContract) as u32
+    frame.record_status(Diagnostic::new(reason, site, [0; 2]))
 }
 
 pub(super) fn comparison_type_error(frame: &mut FaultFrame, site: u64) -> u32 {
@@ -145,7 +131,7 @@ pub unsafe extern "C" fn borrowed_integer_payload(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
@@ -223,7 +209,7 @@ unsafe fn publish(frame: &mut FaultFrame, site: u64, result: String, out: *mut O
 pub unsafe extern "C" fn compare(storage: *mut c_void, site: u64, op: u32,
     left: *const Operand, right: *const Operand, out: *mut i64) -> u32 {
     if out.is_null() || !out.is_aligned() || op > 5 { return Status::InvalidContract as u32; }
-    let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } { Ok(v) => v, Err(s) => return s as u32 };
     let left = match unsafe { comparable(left) } { Ok(v) => v, Err(status) => return status };
     let right = match unsafe { comparable(right) } { Ok(v) => v, Err(status) => return status };
     let both_null = matches!((&left, &right), (Comparable::Null, Comparable::Null));
@@ -472,7 +458,7 @@ pub unsafe extern "C" fn compare_text(op: u32, left: *const Operand,
 pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *const Operand,
     out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
-    let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } { Ok(v) => v, Err(s) => return s as u32 };
     let descriptor = match unsafe { operand_with_max_tag(value, super::checked_program_dispatch::TYPED_STORE_BORROW) } {
         Ok(value) => value,
         Err(status) => return status as u32,
@@ -505,7 +491,7 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
 pub unsafe extern "C" fn substring(storage: *mut c_void, site: u64, value: *const Operand,
     start: i64, end: i64, out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
-    let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } { Ok(v) => v, Err(s) => return s as u32 };
     unsafe { substring_text(frame, site, value, start, end, out) }
 }
 
@@ -516,7 +502,7 @@ pub unsafe extern "C" fn substring(storage: *mut c_void, site: u64, value: *cons
 pub unsafe extern "C" fn substring_operands(storage: *mut c_void, site: u64,
     value: *const Operand, start: *const Operand, end: *const Operand, out: *mut OwnedText) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
-    let frame = match unsafe { frame(storage) } { Ok(v) => v, Err(s) => return s as u32 };
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } { Ok(v) => v, Err(s) => return s as u32 };
     if let Err(status) = unsafe { validate_text_operand(value) } { return status as u32; }
     let start = match unsafe { integer_operand(start) } {
         Ok(v) => v,
@@ -556,7 +542,7 @@ pub unsafe extern "C" fn add(
     if out.is_null() || !out.is_aligned() {
         return Status::InvalidContract as u32;
     }
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(v) => v,
         Err(s) => return s as u32,
     };
@@ -633,7 +619,7 @@ pub(super) fn print_to(
 /// Borrow the complete root value; Print never consumes a String lease.
 #[export_name = "nyash.string.checked_print_v1"]
 pub unsafe extern "C" fn print(storage: *mut c_void, site: u64, value: *const Operand) -> u32 {
-    let frame = match unsafe { frame(storage) } {
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
         Ok(v) => v,
         Err(s) => return s as u32,
     };
@@ -652,7 +638,7 @@ pub unsafe extern "C" fn print(storage: *mut c_void, site: u64, value: *const Op
 /// physical InvalidContract, never a source Fault or permission to drop raw.
 #[export_name = "nyash.string.checked_end_v1"]
 pub unsafe extern "C" fn end(storage: *mut c_void, _site: u64, handle: u64, token: u64) -> u32 {
-    if let Err(s) = unsafe { frame(storage) } {
+    if let Err(s) = unsafe { FaultFrame::borrow_mut(storage) } {
         return s as u32;
     }
     let Some(token) = NonZeroU64::new(token) else {

@@ -29,14 +29,7 @@ unsafe fn admit<'a>(
     storage: *mut c_void,
     profile: u32,
 ) -> Result<(&'a mut FaultFrame, TypedObjectStoreBackend), Status> {
-    if storage.is_null() || !storage.cast::<FaultFrame>().is_aligned() {
-        return Err(Status::InvalidContract);
-    }
-    // Caller guarantees a live aligned frame and unique synchronous borrow.
-    let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    if !frame.valid() {
-        return Err(Status::InvalidContract);
-    }
+    let frame = unsafe { FaultFrame::borrow_mut(storage)? };
     let profile = indexed_profile(profile)?;
     store::check_indexed_profile(profile).map_err(|_| Status::InvalidContract)?;
     Ok((frame, profile))
@@ -106,10 +99,7 @@ fn failed(frame: &mut FaultFrame, error: CheckedStorageError, site: u64) -> u32 
             return Status::InvalidContract as u32
         }
     };
-    match frame.record(Diagnostic::new(reason, site, [0; 2])) {
-        Ok(status) => status as u32,
-        Err(_) => Status::InvalidContract as u32,
-    }
+    frame.record_status(Diagnostic::new(reason, site, [0; 2]))
 }
 
 /// Non-null pointers must denote valid aligned nonoverlapping storage. A zero
@@ -692,8 +682,7 @@ pub unsafe extern "C" fn dynamic_take(
 
 #[export_name = "nyash.object.field_outcome_end_v1"]
 pub unsafe extern "C" fn dynamic_outcome_end(frame: *mut c_void, site: u64, ptr: *mut c_void) -> u32 {
-    if !dynamic_regions(frame, ptr) || frame.is_null() || !frame.cast::<FaultFrame>().is_aligned()
-        || !unsafe { (&*frame.cast::<FaultFrame>()).valid() } { return Status::InvalidContract as u32; }
+    if !dynamic_regions(frame, ptr) || unsafe { FaultFrame::borrow(frame) }.is_err() { return Status::InvalidContract as u32; }
     let old = {
         let outcome = match unsafe { placement_admit::<Mutex<DynamicFieldOutcomeV1>>(ptr, FIELD_OUTCOME_TAG) } {
             Ok(value) => value, Err(status) => return status as u32,

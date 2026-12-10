@@ -17,7 +17,7 @@ pub unsafe extern "C" fn keys(
         (frame as usize, size_of::<FaultFrame>()),
         (map_ptr as usize, size_of::<MapStorage>()),
         (out as usize, size_of::<i64>()),
-    ]) || !unsafe { valid_frame(frame) } {
+    ]) || unsafe { FaultFrame::borrow(frame) }.is_err() {
         return Status::InvalidContract as u32;
     }
     let map = match unsafe { admit::<CheckedMap>(map_ptr, MAP_TAG) } {
@@ -58,7 +58,7 @@ unsafe fn admit_read<'a>(
             (bytes as usize, len),
             (out as usize, size_of::<i64>()),
         ])
-        || !unsafe { valid_frame(frame) }
+        || unsafe { FaultFrame::borrow(frame) }.is_err()
     {
         return Err(Status::InvalidContract as u32);
     }

@@ -40,16 +40,6 @@ fn fresh_handle() -> Option<i64> {
         (id < i64::MAX as u64).then_some(id + 1)).ok().map(|id| id as i64)
 }
 
-unsafe fn admit(storage: *mut c_void) -> Result<(), Status> {
-    if storage.is_null() || !storage.cast::<FaultFrame>().is_aligned() {
-        return Err(Status::InvalidContract);
-    }
-    if !unsafe { &*storage.cast::<FaultFrame>() }.valid() {
-        return Err(Status::InvalidContract);
-    }
-    Ok(())
-}
-
 unsafe fn descriptor(raw: *const Descriptor) -> Result<(TypedObjectStoreBackend, i64, End), Status> {
     if raw.is_null() || !raw.is_aligned() { return Err(Status::InvalidContract); }
     // The generated module owns this aligned immutable constant for its lifetime.
@@ -66,12 +56,12 @@ unsafe fn descriptor(raw: *const Descriptor) -> Result<(TypedObjectStoreBackend,
 
 unsafe fn allocation_fault(storage: *mut c_void, site: u64) -> u32 {
     let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    frame.record(Diagnostic::new(NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1, site, [0, 0])).unwrap_or(Status::InvalidContract) as u32
+    frame.record_status(Diagnostic::new(NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1, site, [0; 2]))
 }
 
 #[export_name = "nyash.shared.checked_new_v1"]
 pub unsafe extern "C" fn new(storage: *mut c_void, site: u64, raw: *const Descriptor, payload: i64, out: *mut i64) -> u32 {
-    if let Err(status) = unsafe { admit(storage) } { return status as u32; }
+    if let Err(status) = unsafe { FaultFrame::borrow(storage) } { return status as u32; }
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     let (profile, ty, _) = match unsafe { descriptor(raw) } { Ok(x) => x, Err(s) => return s as u32 };
     if validate_checked_indexed_identity(profile, payload, ty).is_err() { return Status::InvalidContract as u32; }
@@ -92,7 +82,7 @@ pub unsafe extern "C" fn new(storage: *mut c_void, site: u64, raw: *const Descri
 
 #[export_name = "nyash.shared.checked_clone_v1"]
 pub unsafe extern "C" fn clone_handle(storage: *mut c_void, site: u64, raw: *const Descriptor, handle: i64, out: *mut i64) -> u32 {
-    if let Err(status) = unsafe { admit(storage) } { return status as u32; }
+    if let Err(status) = unsafe { FaultFrame::borrow(storage) } { return status as u32; }
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     if let Err(status) = unsafe { descriptor(raw) } { return status as u32; }
     let result = SLAB.with(|slot| {
@@ -116,7 +106,7 @@ pub unsafe extern "C" fn clone_handle(storage: *mut c_void, site: u64, raw: *con
 
 #[export_name = "nyash.shared.checked_borrow_v1"]
 pub unsafe extern "C" fn borrow(storage: *mut c_void, _site: u64, raw: *const Descriptor, handle: i64, out: *mut i64) -> u32 {
-    if let Err(status) = unsafe { admit(storage) } { return status as u32; }
+    if let Err(status) = unsafe { FaultFrame::borrow(storage) } { return status as u32; }
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
     if let Err(status) = unsafe { descriptor(raw) } { return status as u32; }
     let payload = SLAB.with(|slot| {
@@ -132,7 +122,7 @@ pub unsafe extern "C" fn borrow(storage: *mut c_void, _site: u64, raw: *const De
 
 #[export_name = "nyash.shared.checked_release_v1"]
 pub unsafe extern "C" fn release(storage: *mut c_void, site: u64, raw: *const Descriptor, handle: i64) -> u32 {
-    if let Err(status) = unsafe { admit(storage) } { return status as u32; }
+    if let Err(status) = unsafe { FaultFrame::borrow(storage) } { return status as u32; }
     let (_, _, end) = match unsafe { descriptor(raw) } { Ok(x) => x, Err(s) => return s as u32 };
     let result = SLAB.with(|slot| {
         let mut slab = slot.borrow_mut();

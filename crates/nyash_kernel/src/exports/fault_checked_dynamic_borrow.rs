@@ -4,7 +4,7 @@ use nyash_rust::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
 };
-use super::{BORROWED_TEXT_TAG, DynamicCarrierTokenV1, Status, frame};
+use super::{BORROWED_TEXT_TAG, DynamicCarrierTokenV1, FaultFrame, Status};
 use crate::fault::checked_string::Operand as TextOperand;
 use nyash_rust::runtime::dynamic_invocation::DynamicCarrierBorrowV1 as Borrow;
 use std::ffi::c_void;
@@ -27,7 +27,7 @@ pub unsafe extern "C" fn borrow_tagged(
         || !tag.is_aligned()
         || payload.is_null()
         || !payload.is_aligned()
-        || unsafe { frame(storage) }.is_err()
+        || unsafe { FaultFrame::borrow_mut(storage) }.is_err()
     {
         return invalid;
     }
