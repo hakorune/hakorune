@@ -51,7 +51,7 @@ static void lv4_plugin_invoke(FILE* f, yyjson_val* op, uint32_t b,
   if (lv4_u(op, "role") == HAKO_PLUGIN_BIRTH) fputs("0", f);
   else fprintf(f, "%%v%u", lv4_u(op, "receiver"));
   fprintf(f, ", ptr null, i32 0, ptr %%plugin_out%u)\n"
-      "  %%plugin_ok%u = icmp eq i32 %%plugin_status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
+      "  %%plugin_ok%u = icmp eq i32 %%plugin_status%u, 0\n"
       "  br i1 %%plugin_ok%u, label %%%s, label %%plugin_fault%u\nplugin_fault%u:\n"
       "  %%plugin_detail%u = zext i32 %%plugin_status%u to i64\n"
       "  %%plugin_record%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%plugin_detail%u, i64 0)\n"

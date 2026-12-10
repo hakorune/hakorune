@@ -206,7 +206,7 @@ static int lv4_emit_scalar_read(FILE* f, const hako_lv4_input* in, yyjson_val* i
         } else {
         fprintf(f,
             "  %%get%u = call i32 @\"nyash.object.checked_field_get_i64_v1\"(i32 %u, i64 %%v%u, i64 %lld, i64 %d, ptr %%read%u)\n"
-            "  %%get_ok%u = icmp eq i32 %%get%u, 0\n"
+            "  %%get_ok%u = icmp eq i32 %%get%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
             "  br i1 %%get_ok%u, label %%step%u_%zu, label %%invalid\nstep%u_%zu:\n"
             "  %%v%u = load i64, ptr %%read%u, align 8\n",
             dst, in->profile, lv4_u(ins, "base"), (long long)lv4_type_id(in, ins), lv4_slot(in, ins), dst,

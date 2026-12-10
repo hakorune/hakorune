@@ -325,7 +325,7 @@ static int lv4_emit_end(FILE* f, const hako_lv4_input* in, uint32_t id,
       if (slot < 0) return 0;
       fprintf(f,
           "  %%td_get%zu = call i32 @\"nyash.object.checked_field_get_i64_v1\"(i32 %u, i64 %%handle, i64 %lld, i64 %d, ptr %%td_read%zu)\n"
-          "  %%td_ok%zu = icmp eq i32 %%td_get%zu, 0\n"
+          "  %%td_ok%zu = icmp eq i32 %%td_get%zu, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
           "  br i1 %%td_ok%zu, label %%td_step%zu, label %%bad\ntd_step%zu:\n",
           mi, in->profile, type, slot, mi, mi, mi, mi, mi, mi);
       fprintf(f,

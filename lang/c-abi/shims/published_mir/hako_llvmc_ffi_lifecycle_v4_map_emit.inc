@@ -4,7 +4,7 @@ static void lv4_map_bookkeeping(FILE* f, const char* name, const char* pointer,
     uint32_t value, uint32_t block, unsigned step) {
   fprintf(f,
       "  %%book%u_%u = call i32 @\"nyash.map.%s_v1\"(ptr %%%s%u)\n"
-      "  %%book_ok%u_%u = icmp eq i32 %%book%u_%u, 0\n"
+      "  %%book_ok%u_%u = icmp eq i32 %%book%u_%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%book_ok%u_%u, label %%map_step%u_%u, label %%map_invalid\nmap_step%u_%u:\n",
       block, step, name, pointer, value, block, step, block, step,
       block, step, block, step, block, step);
@@ -123,7 +123,7 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
         end_map ? "checked_end" : "outcome_end", site, lv4_u(op, end_map ? "map" : "outcome"));
   }
   /* Never dispose based on guessed state after InvalidContract or unknown status. */
-  fprintf(f, "  %%map_status_ok%u = icmp ult i32 %%status%u, 2\n"
+  fprintf(f, "  %%map_status_ok%u = icmp ult i32 %%status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n"
       "  br i1 %%map_status_ok%u, label %%map_returned%u, label %%map_invalid\nmap_returned%u:\n",
       b, b, b, b, b);
   if (field_keys || field_read || get || array_length || array_index || get_text) {

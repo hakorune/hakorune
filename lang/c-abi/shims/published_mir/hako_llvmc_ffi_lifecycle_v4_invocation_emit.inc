@@ -123,7 +123,7 @@ static int lv4_equality_emit(FILE* f, const hako_lv4_input* in, size_t fi, yyjso
   int side = hako_physical_equality_dynamic_side(ins);
   if (side < 0 || !lhs || !rhs || !lv4_equality_operand_emit(f, lhs, side == 0) ||
       !lv4_equality_operand_emit(f, rhs, side == 1)) return 0;
-  fprintf(f, ")\n  %%eq_valid%u = icmp ult i32 %%eq%u, 2\n"
+  fprintf(f, ")\n  %%eq_valid%u = icmp ult i32 %%eq%u, " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n"
       "  br i1 %%eq_valid%u, label %%eq_ok%u, label %%invalid\neq_ok%u:\n",
       dst, dst, dst, dst, dst);
   if (lv4_is(ins, "predicate", "ne")) {

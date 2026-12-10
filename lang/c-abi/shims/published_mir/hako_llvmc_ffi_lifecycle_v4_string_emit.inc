@@ -263,7 +263,7 @@ static void lv4_string_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, s
     /* Dynamic kind4 is a borrowed field pair. Only checked materialize
        creates the independent owned result; neither read nor Fault consumes it. */
     fprintf(f, "  %%strfield_status%u = call i32 @\"nyash.object.checked_dynamic_get_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 %u, i64 %d, i32 %u, ptr %%strfield%u)\n",
-        b, in->profile, site, lv4_u(op, "base"), lv4_type_id(in, op), lv4_slot(in, op), NYRT_DYNAMIC_TAG_TEXT_V1, b);
+        b, in->profile, site, lv4_u(op, "base"), lv4_type_id(in, op), lv4_slot(in, op), NYRT_FIELD_TEXT_V1, b);
     fprintf(f, "  switch i32 %%strfield_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%strfield_normal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nstrfield_normal%u:\n", b,b,fault,b);
     fprintf(f, "  %%strfield_payload%u = getelementptr { i32, i32, i64, i64 }, ptr %%strfield%u, i32 0, i32 2\n", b,b);
     fprintf(f, "  %%strfield_handle%u = load i64, ptr %%strfield_payload%u, align 8\n", b,b);

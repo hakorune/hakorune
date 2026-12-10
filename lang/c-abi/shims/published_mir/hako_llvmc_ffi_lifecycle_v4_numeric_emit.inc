@@ -26,7 +26,7 @@ static void lv4_emit_usize_field_range(FILE* f, uint32_t b, size_t ri,
   fprintf(f,
       "%s:\n"
       "  %%rcs%u_%zu = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %%v%u, i64 0)\n"
-      "  %%rco%u_%zu = icmp eq i32 %%rcs%u_%zu, 1\n"
+      "  %%rco%u_%zu = icmp eq i32 %%rcs%u_%zu, " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) "\n"
       "  br i1 %%rco%u_%zu, label %%%s, label %%invalid\n%s:\n",
       negative, b, ri, NYRT_FAULT_REASON_FIELD_RANGE_V1, site, stored,
       b, ri, b, ri, b, ri, fault_label, normal);

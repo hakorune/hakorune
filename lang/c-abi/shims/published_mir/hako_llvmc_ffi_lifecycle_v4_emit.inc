@@ -547,7 +547,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
            a fault edge. */
         fprintf(f,
             "  %%fr_get%u = call i32 @\"nyash.object.checked_field_get_i64_v1\"(i32 %u, i64 %%v%u, i64 %lld, i64 %d, ptr %%fr_read%u)\n"
-            "  %%fr_ok%u = icmp eq i32 %%fr_get%u, 0\n"
+            "  %%fr_ok%u = icmp eq i32 %%fr_get%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
             "  br i1 %%fr_ok%u, label %%fr_step%u, label %%invalid\nfr_step%u:\n",
             b, in->profile, lv4_u(op, "base"), (long long)lv4_type_id(in, op),
             lv4_slot(in, op), b, b, b, b, b, b);
