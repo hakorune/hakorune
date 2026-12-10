@@ -132,7 +132,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 
 | # | やる事 | 状態 |
 |---|---|---|
-| N-1 | `local x = e` の入口を 1 つにする | 済み(`2273fa9e95`)。MIR の差 0 |
+| N-1 | `local x = e` の入口を 1 つにする | 実行中(main `229c913762` の上) |
 | N-2 | 2 つの台帳を 1 つの `SourceLedgerV1` にし、文と式の選択を `source_node.rs` の 1 か所にする | 済み(`6d7c40c702`)。constructor の site が Script 側へ行く誤りを 3 か所直した |
 | N-3 | `if` の書き手を `if_form.rs` へ寄せる | 済み(`38be6ea11d`)。外の書き手 5 → 3(古い plan、static recipe、recursive recipe。理由は道案内) |
 
