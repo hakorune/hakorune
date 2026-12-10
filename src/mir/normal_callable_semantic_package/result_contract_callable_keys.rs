@@ -84,8 +84,17 @@ fn scalar_source_class(kind: crate::mir::resolved_semantics::home_new_prefix::So
 
 impl CallableResultContractRefV1<'_> {
     pub(super) fn issue_result_class_v1(
-        &self, scalar_results: Option<&BorrowedResultCohortV1>,
+        &self,
+        scalar_results: Option<&BorrowedResultCohortV1>,
+        source: Option<(&OrdinaryNewResultClassClaimsV1, &CanonicalSameModuleCallableKeyV1)>,
+        body: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     ) -> Option<Class> {
+        if self.result.is_none()
+            && scalar_results.and_then(|results| results.original_return_source_v1(&self.owner).ok().flatten())
+                .is_some_and(|original| original.matches_unit_completion_v1(self.completion))
+        {
+            return Some(Class::Unit);
+        }
         if self.proves_complete_text_result_v1() {
             return Some(Class::Text);
         }
@@ -102,6 +111,9 @@ impl CallableResultContractRefV1<'_> {
         }) {
             return result;
         }
+        if self.proves_nullable_object_result_v1(source, body) {
+            return Some(Class::Nullable);
+        }
         // A prefix may prevent retaining a lifecycle relation for an exit.
         // The complete source proof still applies if every retained row agrees.
         let i64_kind = Class::I64;
@@ -111,6 +123,34 @@ impl CallableResultContractRefV1<'_> {
                     results.proves_i64_completion_v1(self.completion)))
             && self.terminal_relations.values().all(|exit| return_site_class(exit) == Some(i64_kind)))
             .then_some(i64_kind)
+    }
+
+    fn proves_nullable_object_result_v1(
+        &self,
+        source: Option<(&OrdinaryNewResultClassClaimsV1, &CanonicalSameModuleCallableKeyV1)>,
+        body: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
+    ) -> bool {
+        use crate::mir::resolved_semantics::BodyStatementShapeV1;
+        let Some((facts, key)) = source else { return false; };
+        if !matches!(facts.get(key), Some(OrdinaryNewResultClassV1::NullableObject(_))) {
+            return false;
+        }
+        let Some(origins) = facts.outcomes(key) else { return false; };
+        let statements = self.completion.explicit_sites();
+        self.result.is_none()
+            && self.completion.owner() == self.owner
+            && self.completion.returns_value()
+            && self.completion.implicit_body_end().is_none()
+            && !statements.is_empty()
+            && statements.len() == origins.len()
+            && statements.iter().all(|site| {
+                body.statements().iter().any(|row| {
+                    matches!(row, BodyStatementShapeV1::Return { site: statement, value: Some(value) }
+                        if statement == site
+                            && origins.iter().filter(|origin| origin.site().owner() == self.owner
+                                && origin.site().site() == value).count() == 1)
+                })
+            })
     }
 
     /// Dynamic provider admission uses every original Normal exit, including

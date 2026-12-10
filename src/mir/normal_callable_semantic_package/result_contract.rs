@@ -23,6 +23,8 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use super::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1;
+use super::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1;
+use super::OrdinaryNewResultClassV1;
 use super::model::{OwnedCallableParameterContractsV1};
 use super::physical_header::CallablePhysicalHeaderIssueV1;
 pub(super) use super::physical_header::{
@@ -516,6 +518,7 @@ impl VerifiedCallableResultContractBuilderV1 {
         completion: Rc<VerifiedFunctionCompletionV1>,
         terminal_relations: BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
         scalar_results: Option<&BorrowedResultCohortV1>,
+        object_origins: Option<&OrdinaryNewResultClassClaimsV1>,
         ) -> Result<(), CallablePhysicalHeaderIssueV1> {
         let batch_slot = declaration.batch_slot();
         let result = super::physical_header::validate_declared_result(completion.as_ref(), declaration.owner(),
@@ -543,7 +546,9 @@ impl VerifiedCallableResultContractBuilderV1 {
             });
         let class = match nullable_exits {
             Some(exits) => contract.corroborates_nullable_text_exits_v1(exits).then_some(Class::Dynamic),
-            None => contract.issue_result_class_v1(scalar_results),
+            None => contract.issue_result_class_v1(
+                scalar_results, object_origins.map(|facts| (facts, key)), declaration.body_shape(),
+            ),
         };
         let completed_result = CompletedResultV1 {
             class,

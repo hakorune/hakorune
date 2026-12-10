@@ -271,7 +271,7 @@ impl OriginalReturnSourceLoanV1 {
         matches!(self.0.body, OriginalReturnBodySourceV1::UnitCandidate { .. })
     }
     /// Corroboration against the existing canonical Completion, never issuance.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn matches_unit_completion_v1(
+    pub(in crate::mir::normal_callable_semantic_package) fn matches_unit_completion_v1(
         &self, completion: &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1,
     ) -> bool {
         use crate::mir::resolved_control_flow::{DeclaredFunctionResultContractV1, SealedFunctionExitDispositionV1 as Exit};
