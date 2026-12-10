@@ -226,7 +226,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
     })
 }
 
-/// Completed source frames are the only authority for changing a MethodCall actual.
+/// The completed original expression frame authorizes borrowing its result.
 pub(in crate::mir::normal_callable_semantic_package) fn refine_computed_carrier_actuals_v1(
     outer: &OwnedExprSiteV1,
     actuals: &mut std::borrow::Cow<'_, [BorrowedCallActualCandidateV1]>,
@@ -240,17 +240,19 @@ pub(in crate::mir::normal_callable_semantic_package) fn refine_computed_carrier_
         let Some(actual) = actuals.get(index) else {
             return Err(freeze("borrowed-static/argument-frame-identity"));
         };
-        let BorrowedCallActualValueV1::MethodCall(method) = &actual.value else {
-            return Err(freeze("borrowed-static/argument-frame-identity"));
+        let matches_source = match (&actual.value, frame.source_loan().computed_carrier_root_v1()) {
+            (BorrowedCallActualValueV1::MethodCall(method), Some(original)) => std::sync::Arc::ptr_eq(original, method),
+            (BorrowedCallActualValueV1::Expression, None) => true,
+            _ => false,
         };
         if !frame.matches_argument_site_v1(outer, *ordinal, &actual.site)
             || !frame.is_computed_borrowed_carrier_v1()
-            || !frame.source_loan().computed_carrier_root_v1().is_some_and(|original| std::sync::Arc::ptr_eq(original, method))
+            || !matches_source
         {
             return Err(freeze("borrowed-static/argument-frame-identity"));
         }
         actuals.to_mut()[index].value = BorrowedCallActualValueV1::BorrowedCarrier(
-            BorrowedCarrierOriginV1::ComputedRoot(std::sync::Arc::clone(method)),
+            BorrowedCarrierOriginV1::ComputedRoot(Rc::clone(frame)),
         );
     }
     Ok(())

@@ -39,7 +39,7 @@ enum ArgumentExpressionResultV1 {
     Text,
     OriginalKind,
     LocalCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
-    ComputedCarrier(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
+    ComputedCarrier(Option<std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>>),
 }
 
 fn static_argument_loan_result_v1(
@@ -58,7 +58,7 @@ fn static_argument_loan_result_v1(
         };
         return Ok(match origin {
             BorrowedCarrierOriginV1::Local(frame) => ArgumentExpressionResultV1::LocalCarrier(Rc::clone(frame)),
-            BorrowedCarrierOriginV1::ComputedRoot(method) => ArgumentExpressionResultV1::ComputedCarrier(std::sync::Arc::clone(method)),
+            BorrowedCarrierOriginV1::ComputedRoot(frame) => frame.source_loan().result.clone(),
         });
     }
     let i64_read = lending::original_i64_actual_read_v1(transport, candidate, read);
@@ -104,11 +104,15 @@ impl ArgumentExpressionSourceLoanV1 {
             _ => None,
         }
     }
+    pub(crate) fn requires_computed_carrier_v1(&self) -> bool {
+        matches!(self.result, ArgumentExpressionResultV1::ComputedCarrier(_))
+    }
+
     pub(crate) fn computed_carrier_root_v1(
         &self,
     ) -> Option<&std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>> {
         match &self.result {
-            ArgumentExpressionResultV1::ComputedCarrier(method) => Some(method),
+            ArgumentExpressionResultV1::ComputedCarrier(method) => method.as_ref(),
             _ => None,
         }
     }

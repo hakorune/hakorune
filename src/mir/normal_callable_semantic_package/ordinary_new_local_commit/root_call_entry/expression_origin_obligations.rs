@@ -84,7 +84,8 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 };
                 let formal = match frame.references().get(&node) {
                     Some(Reference::FiniteEntry { read, exclusion })
-                        if read.tagged_string_integer_only_v1(exclusion.as_deref()) =>
+                        if read.uses_tagged_string_add_operand_v1()
+                            || read.tagged_string_integer_only_v1(exclusion.as_deref()) =>
                     {
                         if let Some(exclusion) = exclusion {
                             context.validate_finite_entry_nonnull_use_v1(

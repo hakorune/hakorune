@@ -1,0 +1,10 @@
+static box Concat {
+  show(x) {
+    local s = "" + x
+    print(s)
+    return 0
+  }
+}
+static box Main {
+  main() { return Concat.show(5) }
+}

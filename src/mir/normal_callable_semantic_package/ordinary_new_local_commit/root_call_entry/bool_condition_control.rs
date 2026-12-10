@@ -218,7 +218,7 @@ impl EmittedBoolConditionProjectionV1 {
 
     pub(super) fn validate_original_scope(
         &self,
-        ledger: &OrdinaryNewClaimLedgerV1,
+        context: CallValidationContextV1<'_>,
         function: &MirFunction,
     ) -> Result<(), String> {
         let MirInstruction::Jump {
@@ -239,8 +239,8 @@ impl EmittedBoolConditionProjectionV1 {
         }
         require_binding(function, &self.entry, None)?;
         let wrapper_suffix =
-            ledger.main_arguments_release_suffix_v1(self.frame.source().owner(), function)?;
-        let mut allowed = self.expected_inventory(ledger, function, &wrapper_suffix)?;
+            context.ledger().main_arguments_release_suffix_v1(self.frame.source().owner(), function)?;
+        let mut allowed = self.expected_inventory(context, function, &wrapper_suffix)?;
         for required in &allowed {
             if !self.prefix.contains(required) {
                 return Err(freeze("bool-condition/required-prefix-binding-missing"));
@@ -344,11 +344,12 @@ impl EmittedBoolConditionProjectionV1 {
 impl EmittedBoolConditionProjectionV1 {
     fn expected_inventory(
         &self,
-        ledger: &OrdinaryNewClaimLedgerV1,
+        context: CallValidationContextV1<'_>,
         function: &MirFunction,
         wrapper_suffix: &[Binding],
     ) -> Result<Vec<Binding>, String> {
         use BoolConditionValueProofV1 as Proof;
+        let ledger = context.ledger();
         let mut allowed = vec![self.entry.clone()];
         for node in &self.nodes {
             match &node.proof {
@@ -366,7 +367,7 @@ impl EmittedBoolConditionProjectionV1 {
                         source.site().clone(),
                     );
                     if let Some(pair) = ledger.checked_field_pair_v1(&site,
-                        crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger))? {
+                        context)? {
                         let rows = ledger.checked_field_normal_prefix_v1(&site)?.into_iter()
                             .chain(pair)
                             .chain(ledger.checked_field_cleanup_bindings_v1(&site)?);
@@ -442,7 +443,6 @@ impl EmittedBoolConditionProjectionV1 {
                     ..
                 } => {
                     let projection = self.comparison_inputs_v1(node)?;
-                    let context = CallValidationContextV1::Lowering(ledger);
                     let covered = projection.validate_continuation_v1(
                         context,
                         function,
@@ -457,7 +457,7 @@ impl EmittedBoolConditionProjectionV1 {
                     let mut ordered = projection.ordered_bindings_in_context(context)?;
                     ordered.extend(terminal.iter().cloned());
                     projection.validate_original_scope(
-            CallValidationContextV1::Lowering(ledger),
+            context,
                         function,
                         &covered,
                         entry,
@@ -493,7 +493,6 @@ impl EmittedBoolConditionProjectionV1 {
                         .find(|call| call.site() == packet.call_site())
                         .ok_or_else(|| freeze("bool-condition/call-observation"))?;
                     let owner = self.frame.source().owner();
-                    let context = CallValidationContextV1::Lowering(ledger);
                     let prefix = ExpressionCallTransientPrefixV1::for_condition_v1(
                         self.frame.evaluation(),
                         observation,
@@ -513,7 +512,7 @@ impl EmittedBoolConditionProjectionV1 {
                         observation.arguments(),
                         ledger,
                         &mut |inner, _| {
-                            producers.extend(inner.taken_argument_scope_bindings_v1(CallValidationContextV1::Lowering(ledger))?);
+                            producers.extend(inner.taken_argument_scope_bindings_v1(context)?);
                             // The original walk already checked read identity and
                             // its source-owned Fault chain. Keep those effects
                             // separate from the value-producer lender.
@@ -599,7 +598,7 @@ impl EmittedBoolConditionProjectionV1 {
                         .iter()
                         .find(|call| call.site() == packet.call_site())
                         .ok_or_else(|| freeze("bool-condition/source-loop-call-observation"))?;
-                    let effect = ledger
+                    let effect = context
                         .source_loop_bool_call_effect_v2(&self.frame, observation)?
                         .ok_or_else(|| freeze("bool-condition/source-loop-call-effect"))?;
                     let original = effect
@@ -621,7 +620,7 @@ impl EmittedBoolConditionProjectionV1 {
         allowed.extend_from_slice(self.materialization.physical().bindings());
         let borrowed_loop_phis =
             borrowed_source_loop_phi_relations_v2(&self.frame, &self.nodes,
-                crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger), None)?;
+                context, None)?;
         let allowed = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_phis_v2(
             allowed, self.nodes.iter().filter_map(|node| match &node.proof { Proof::OriginalReference(read) => Some(read), _ => None }))?;
         let allowed = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_source_loop_phis_v2(

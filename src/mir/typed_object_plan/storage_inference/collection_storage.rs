@@ -1,15 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::mir::function::TypedObjectFieldStorage;
 use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
-use crate::mir::{Callee, MirFunction, MirInstruction, MirModule, ValueId};
+use crate::mir::{MirFunction, MirInstruction, MirModule, ValueId};
 
-use super::merge::merge_storage_inference;
 use super::state::{
-    BoxOriginInference, CollectionElementStorageMap, FieldBoxOriginMap, FieldKey,
+    CollectionElementStorageMap, FieldBoxOriginMap, FieldKey,
     FieldStorageInference, ParamKey,
 };
-use super::value_analysis::{box_name_for_value, storage_for_value};
+use super::value_analysis::box_name_for_value;
 
 pub(super) fn infer_collection_element_storages(
     module: &MirModule,
@@ -50,76 +48,6 @@ pub(super) fn infer_collection_element_storages_with_def_maps(
         }
     }
     element_storages
-}
-
-fn collection_write_value(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    receiver: ValueId,
-    method: &str,
-    args: &[ValueId],
-    collection_box: &str,
-) -> Option<ValueId> {
-    match (collection_box, method, args.len()) {
-        ("ArrayBox", "push", 1) => Some(args[0]),
-        ("ArrayBox", "push", 2)
-            if resolve_value_origin(function, def_map, args[0])
-                == resolve_value_origin(function, def_map, receiver) =>
-        {
-            Some(args[1])
-        }
-        ("ArrayBox" | "MapBox", "set", 2) => Some(args[1]),
-        ("ArrayBox" | "MapBox", "set", 3)
-            if resolve_value_origin(function, def_map, args[0])
-                == resolve_value_origin(function, def_map, receiver) =>
-        {
-            Some(args[2])
-        }
-        _ => None,
-    }
-}
-
-pub(super) fn collection_element_storage_for_get(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    callee: &Callee,
-    args: &[ValueId],
-    collection_element_storages: &CollectionElementStorageMap,
-) -> Option<TypedObjectFieldStorage> {
-    let Callee::Method {
-        method,
-        receiver: Some(receiver),
-        ..
-    } = callee
-    else {
-        return None;
-    };
-    if method != "get" {
-        return None;
-    }
-    let field_key = typed_object_collection_field_key(function, def_map, *receiver)?;
-    let _key = collection_read_key(function, def_map, *receiver, args)?;
-    match collection_element_storages.get(&field_key) {
-        Some(FieldStorageInference::Known(storage)) => Some(*storage),
-        Some(FieldStorageInference::Conflict) | None => None,
-    }
-}
-
-fn collection_read_key(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    receiver: ValueId,
-    args: &[ValueId],
-) -> Option<ValueId> {
-    match args.len() {
-        1 => Some(args[0]),
-        2 if resolve_value_origin(function, def_map, args[0])
-            == resolve_value_origin(function, def_map, receiver) =>
-        {
-            Some(args[1])
-        }
-        _ => None,
-    }
 }
 
 fn typed_object_collection_field_key(
@@ -164,13 +92,6 @@ fn typed_object_collection_field_key_inner(
     };
     visiting.remove(&origin);
     field_key
-}
-
-fn field_box_origin(origins: &FieldBoxOriginMap, key: &FieldKey) -> Option<String> {
-    match origins.get(key) {
-        Some(BoxOriginInference::Known(box_name)) => Some(box_name.clone()),
-        Some(BoxOriginInference::Conflict) | None => None,
-    }
 }
 
 #[cfg(test)]

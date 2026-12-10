@@ -50,11 +50,6 @@ impl PreparedBorrowedFormalIngressV1 {
             && self.original_formal_seeds.carrier_inputs.get(&formal) == Some(&true)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package) fn has_original_tagged_carrier_input_v1(&self, formal: BindingRefV1) -> bool {
-        self.corroborated_original_v1()
-            && self.original_formal_seeds.carrier_inputs.get(&formal) == Some(&false)
-    }
-
     /// Conditional Normal-use requirement, not an Integer classification or
     /// entry/transport grant for any incoming actual.
     pub(in crate::mir::normal_callable_semantic_package) fn checked_static_input(

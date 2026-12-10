@@ -142,7 +142,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 .map_err(|error| error.to_string())?;
             let (_, _, domain) = ledger.validate_prepared_finite_entry_read_v1(read.requirement(),
                 builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1())?;
-            if !read.corroborates_finite_domain_v1(&domain) || read.leaf_class(exclusion.as_deref()).is_none() {
+            if !read.corroborates_finite_domain_v1(&domain) || read.execution_leaf_class_v1(exclusion.as_deref()).is_none() {
                 return Err(freeze("expression/reference-initializer-domain"));
             }
         }

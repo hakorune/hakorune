@@ -226,6 +226,23 @@ impl PreparedExpressionCallsV1 {
         }
         Some(references)
     }
+    pub(super) fn proves_text_operand_v1(
+        &self,
+        site: &SourceExprSiteV1,
+        mut reference_class: impl FnMut(&SourceExprSiteV1) -> Leaf,
+    ) -> bool {
+        use crate::mir::resolved_value_profile::expression_projection::project_expression_subtree_class_v1;
+        let Some(index) = self.source.nodes().iter().position(|node| node.site() == site) else {
+            return false;
+        };
+        project_expression_subtree_class_v1(&self.source, index, &self.transferred, |node| {
+            match self.leaves[node] {
+                Leaf::Unresolved => reference_class(self.source.nodes()[node].site()),
+                known => known,
+            }
+        }) == Some(Leaf::Value(Class::String))
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn seed_reference(
         &mut self,
         node: usize,

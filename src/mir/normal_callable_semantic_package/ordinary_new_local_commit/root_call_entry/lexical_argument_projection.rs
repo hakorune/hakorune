@@ -667,12 +667,14 @@ impl EmittedLexicalCallProjectionV1 {
             &actual.site,
             context,
         )?;
-        Ok(Some(if source.frame().is_i64() {
-            crate::mir::instruction::StringInvokeOperand::NormalInteger(value)
-        } else if source.frame().is_borrowed_carrier_v1() {
-            crate::mir::instruction::StringInvokeOperand::DynamicCarrier(value)
-        } else {
-            crate::mir::instruction::StringInvokeOperand::OwnedString(value)
+        use crate::mir::instruction::StringInvokeOperand as Operand;
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1 as Transport;
+        let transport = source.frame().static_transport_v1()
+            .ok_or_else(|| freeze("borrowed-expression/source-result"))?;
+        Ok(Some(match transport {
+            Transport::I64 => Operand::NormalInteger(value),
+            Transport::Text => Operand::OwnedString(value),
+            Transport::Carrier => Operand::DynamicCarrier(value),
         }))
     }
 }

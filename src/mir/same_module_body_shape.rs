@@ -157,42 +157,6 @@ mod tests {
     }
 }
 
-fn known_same_module_typed_method_call(
-    box_name: &str,
-    typed_plan_type_ids: &BTreeMap<String, u32>,
-) -> bool {
-    typed_plan_type_ids.contains_key(box_name)
-}
-
-fn known_collection_birth_method_call(
-    box_name: &str,
-    method: &str,
-    args: &[crate::mir::ValueId],
-) -> bool {
-    method == "birth"
-        && args.len() <= 1
-        && matches!(box_name, "ArrayBox" | "DirectArrayI64" | "MapBox")
-}
-
-fn known_collection_push_method_call(
-    box_name: &str,
-    method: &str,
-    args: &[crate::mir::ValueId],
-) -> bool {
-    method == "push"
-        && (args.len() == 1 || args.len() == 2)
-        && matches!(box_name, "ArrayBox" | "RuntimeDataBox")
-}
-
-fn is_self_recursive_method_call(
-    function: &MirFunction,
-    box_name: &str,
-    method: &str,
-    arity: usize,
-) -> bool {
-    function.signature.name == format!("{box_name}.{method}/{arity}")
-}
-
 fn same_module_terminator_supported(instruction: &MirInstruction) -> bool {
     matches!(
         instruction,

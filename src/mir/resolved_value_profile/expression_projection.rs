@@ -62,6 +62,27 @@ pub(crate) fn project_expression_class_v1(
 pub(crate) fn project_expression_nodes_v1(
     plan: &ExpressionSourcePlanV1,
     transferred: &std::collections::BTreeSet<usize>,
+    leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
+) -> Option<Vec<ExpressionLeafClassV1>> {
+    project_expression_subtree_nodes_v1(plan, transferred, None, leaf)
+}
+
+/// Qualify a child without imposing obligations on its unvisited siblings.
+pub(crate) fn project_expression_subtree_class_v1(
+    plan: &ExpressionSourcePlanV1,
+    node: usize,
+    transferred: &std::collections::BTreeSet<usize>,
+    leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
+) -> Option<ExpressionLeafClassV1> {
+    let site = plan.nodes().get(node)?.site().node();
+    project_expression_subtree_nodes_v1(plan, transferred, Some(site), leaf)?
+        .get(node).copied()
+}
+
+fn project_expression_subtree_nodes_v1(
+    plan: &ExpressionSourcePlanV1,
+    transferred: &std::collections::BTreeSet<usize>,
+    root: Option<&crate::mir::resolved_semantics::SourceNodeSiteV1>,
     mut leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
 ) -> Option<Vec<ExpressionLeafClassV1>> {
     use ExpressionLeafClassV1 as Class;
@@ -70,6 +91,9 @@ pub(crate) fn project_expression_nodes_v1(
     let mut values: BTreeMap<_, ExpressionLeafClassV1> = BTreeMap::new();
     for index in plan.ordered_postorder_v1().ok()? {
         let node = &plan.nodes()[index];
+        if root.is_some_and(|root| !node.site().node().segments().starts_with(root.segments())) {
+            continue;
+        }
         let ExpressionChildrenV1::Known(children) = node.children() else {
             return None;
         };

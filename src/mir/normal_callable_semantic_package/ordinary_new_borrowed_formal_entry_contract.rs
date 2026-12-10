@@ -170,13 +170,20 @@ impl OrdinaryNewClaimLedgerV1 {
                             }
                         }
                         super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) => {
-                            self.checked_completed_static_expression_input_v1(original)?
-                                .ok_or_else(|| {
+                            self.checked_completed_static_expression_input_or_else_v1(
+                                original,
+                                |missing| {
                                     if crate::config::env::builder_debug_enabled() {
                                         eprintln!("[entry-input] owner={:?} static-call={:?}", structure.owner, call.call);
                                     }
-                                    freeze("borrowed-entry/original-input-not-ready")
-                                })?;
+                                    let refusal = freeze("borrowed-entry/original-input-not-ready");
+                                    let arguments: Vec<_> = original.argument_sites().iter().enumerate().collect();
+                                    Err(format!(
+                                        "{refusal}: call={:?}, arguments={arguments:?}, missing={missing}",
+                                        original.call_site()
+                                    ))
+                                },
+                            )?;
                         }
                         _ => return Err(freeze("borrowed-entry/incoming-source-identity")),
                     }

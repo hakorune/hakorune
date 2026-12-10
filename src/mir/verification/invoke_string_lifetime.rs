@@ -380,12 +380,6 @@ pub(super) fn check(
                     live.homes.push(Residence::Home(*value));
                 }
             }
-            if matches!(
-                block.terminator,
-                Some(MirInstruction::StringResidenceInstall { .. })
-            ) {
-                return Err("string-residence-install-terminator");
-            }
             let term = block
                 .terminator
                 .as_ref()

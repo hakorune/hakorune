@@ -306,20 +306,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                         call: original, ordinal: original_ordinal, ..
                     } = frame.source().root() else { continue };
-                    let Some(argument) = original.arguments().get(*original_ordinal as usize) else {
+                    if original.arguments().get(*original_ordinal as usize).is_none() {
                         return Err(freeze("source-loop/argument-frame-identity"));
-                    };
-                    let exact = original.owner() == call.owner()
-                        && original.site() == call.site()
-                        && *original_ordinal == ordinal
-                        && argument.ordinal() == ordinal
-                        && argument.site() == site
-                        && frame.source().owner() == call.owner()
-                        && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-                        && Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-                        && frame.evaluation().reference_coverage_is_exact()
-                        && product.owns_expression_v2(frame.source());
-                    if !exact { continue; }
+                    }
+                    if !frame.matches_argument_site_v1(call, ordinal, site)
+                        || !product.owns_expression_v2(frame.source())
+                    {
+                        continue;
+                    }
                     if selected.is_some() {
                         return Err(freeze("argument-expression/root-flow-ambiguous"));
                     }
@@ -330,13 +324,16 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+}
+
+impl CallValidationContextV1<'_> {
     /// Borrow a CallSlot packet that the same source Loop already emitted for
     /// the direct call used as a BoolCondition value. The frame/product pair,
     /// adjacent lifecycle sources, schedule slot, and child group must all
     /// identify that one source call; nested or unrelated calls keep their own
     /// normal condition emission path.
     pub(in crate::mir) fn source_loop_bool_call_effect_v2(
-        &self,
+        self,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
         observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
     ) -> Result<Option<RootLifecyclePrefixBindingGroupV1>, String> {
@@ -347,7 +344,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if observation.owner() != source.owner() || observation.site().site() != root.site() {
             return Ok(None);
         }
-        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(source.owner(), |groups| {
+        self.with_local_call_group_tree_v2(source.owner(), |groups| {
             let mut parents = groups.iter().filter_map(|group| group.source_loop_rc()).filter(|parent| {
                 parent.product().schedule().frames().iter().any(|scheduled| {
                     matches!(scheduled.prefix(), LifecyclePrefixSourceV1::BoolCondition { frame: original, .. }
@@ -401,6 +398,9 @@ impl OrdinaryNewClaimLedgerV1 {
         })
     }
 
+}
+
+impl OrdinaryNewClaimLedgerV1 {
     /// Borrow the existing child group from this exact open Loop parent. The
     /// sole writer already committed it; no second packet or registry is issued.
     pub(in crate::mir) fn source_loop_effect_group_v2(

@@ -1,0 +1,6 @@
+static box Main {
+ sink(a,b: i64) { if a == "ab" { return b } return 0 }
+ main() {
+  return me.sink("abc".substring(0, 2), 12 / 3)
+ }
+}

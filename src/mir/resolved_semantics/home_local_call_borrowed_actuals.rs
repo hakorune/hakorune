@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::BindingKindV1;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BorrowedCarrierOriginV1 {
     Local(std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>),
-    ComputedRoot(std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
+    ComputedRoot(std::rc::Rc<super::super::CheckedArgumentExpressionFrameV1>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -208,12 +208,13 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
     }
 
-    /// Lexical packets belong to the concrete group at the source site.
-    /// A Loop aggregate lenses the instructions of its child groups, including
-    /// the condition group that uses the same site.
+    /// Select the Call owner at the original site. A Loop aggregates its
+    /// child bindings, and a Bool projection can read a sibling Call result.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
     fn matches_lexical_site_v1(&self, site: &OwnedExprSiteV1) -> bool {
-        self.site() == site && self.source_loop_rc().is_none()
+        self.site() == site
+            && self.source_loop_rc().is_none()
+            && !self.bool_condition().is_some_and(|condition| condition.reads_scheduled_call_v2(site))
     }
 
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
