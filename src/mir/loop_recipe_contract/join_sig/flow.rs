@@ -1,5 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::super::schema_v2::LoopValueClassV2;
+use super::recipe_view_v2::LoopRecipeV2JoinView;
+use super::model::LoopJoinBranchExitTargetV2;
 use super::super::ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopItemKeyV1, LoopNodeKeyV1, LoopValueKeyV1,
 };
@@ -12,7 +15,7 @@ use super::model::{
 use super::port::{loop_exit_edge, port_bindings};
 use super::recipe_view::{
     LoopJoinConditionView, LoopJoinExitView, LoopJoinItemView, LoopJoinOperationFamily,
-    LoopJoinOperationView, LoopJoinRecipeView, LoopJoinValueUses,
+    LoopJoinOperationView, LoopJoinValueUses,
 };
 use super::visibility::{
     block_item, has_only_operations, payloads, seed_carriers, seed_read_only_inputs,
@@ -39,9 +42,9 @@ pub(in crate::mir::loop_recipe_contract) struct FlowExit<C> {
     pub(in crate::mir::loop_recipe_contract) payload: Vec<LoopJoinPayload<C>>,
 }
 
-pub(super) fn elaborate_view<V: LoopJoinRecipeView>(
-    recipe: &V,
-) -> Result<VerifiedLoopJoinSig<V::Class, V::BranchTarget>, LoopJoinSigRejectReasonV1> {
+pub(super) fn elaborate_view(
+    recipe: &LoopRecipeV2JoinView<'_>,
+) -> Result<VerifiedLoopJoinSig<LoopValueClassV2, LoopJoinBranchExitTargetV2>, LoopJoinSigRejectReasonV1> {
     let mut rows = Vec::with_capacity(recipe.loop_count());
     let mut branches = Vec::new();
     let mut available = recipe.inputs().iter().copied().collect();
@@ -64,14 +67,14 @@ pub(super) fn elaborate_view<V: LoopJoinRecipeView>(
     }))
 }
 
-pub(super) fn elaborate_loop<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn elaborate_loop(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: LoopNodeKeyV1,
     inherited: &mut BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
     available: &mut BTreeSet<LoopValueKeyV1>,
-    rows: &mut Vec<LoopJoinLoop<V::Class>>,
-    branches: &mut Vec<LoopJoinBranch<V::Class, V::BranchTarget>>,
-) -> Result<Flow<V::Class>, LoopJoinSigRejectReasonV1> {
+    rows: &mut Vec<LoopJoinLoop<LoopValueClassV2>>,
+    branches: &mut Vec<LoopJoinBranch<LoopValueClassV2, LoopJoinBranchExitTargetV2>>,
+) -> Result<Flow<LoopValueClassV2>, LoopJoinSigRejectReasonV1> {
     let node = recipe
         .loop_at(key)
         .expect("verified recipe has canonical loop keys");
@@ -268,7 +271,7 @@ pub(super) fn elaborate_loop<V: LoopJoinRecipeView>(
     Ok(resumed)
 }
 
-fn is_bounded_nested_predicate<V: LoopJoinRecipeView>(recipe: &V, key: LoopNodeKeyV1) -> bool {
+fn is_bounded_nested_predicate(recipe: &LoopRecipeV2JoinView<'_>, key: LoopNodeKeyV1) -> bool {
     let Some(node) = recipe.loop_at(key) else {
         return false;
     };
@@ -366,15 +369,15 @@ fn project_parent_flow<C>(
     }
 }
 
-fn process_block<V: LoopJoinRecipeView>(
-    recipe: &V,
+fn process_block(
+    recipe: &LoopRecipeV2JoinView<'_>,
     owner_loop: LoopNodeKeyV1,
     key: LoopBlockKeyV1,
     bindings: &mut BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
     available: &mut BTreeSet<LoopValueKeyV1>,
-    rows: &mut Vec<LoopJoinLoop<V::Class>>,
-    branches: &mut Vec<LoopJoinBranch<V::Class, V::BranchTarget>>,
-) -> Result<Flow<V::Class>, LoopJoinSigRejectReasonV1> {
+    rows: &mut Vec<LoopJoinLoop<LoopValueClassV2>>,
+    branches: &mut Vec<LoopJoinBranch<LoopValueClassV2, LoopJoinBranchExitTargetV2>>,
+) -> Result<Flow<LoopValueClassV2>, LoopJoinSigRejectReasonV1> {
     let block = recipe
         .block_at(key)
         .expect("verified recipe has canonical block keys");
@@ -595,8 +598,8 @@ fn process_block<V: LoopJoinRecipeView>(
 /// A carrier whose two normal arms write different values must be closed by
 /// the exact source If's BranchPhi and a following WriteBinding. The Recipe
 /// remains the authority for both arm values and the merged value.
-fn has_branch_binding_join<V: LoopJoinRecipeView>(
-    recipe: &V,
+fn has_branch_binding_join(
+    recipe: &LoopRecipeV2JoinView<'_>,
     items: &[LoopItemKeyV1],
     mut position: usize,
     source_if: LoopItemKeyV1,

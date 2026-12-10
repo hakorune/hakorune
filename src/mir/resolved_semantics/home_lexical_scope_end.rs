@@ -2,7 +2,7 @@
 use super::super::HomePrefixUnavailableV1;
 use super::*;
 use crate::mir::compiler::located::SourceBodySiteV1;
-use crate::mir::resolved_semantics::{ScopeId, SourceNodeSiteV1};
+use crate::mir::resolved_semantics::{ScopeId, ScopeOriginV1, SourceNodeSiteV1};
 
 /// A tail If closes its enclosing arm. On the written edge an existing
 /// residence replacement can consume the old Text, while the other edge
@@ -175,18 +175,19 @@ impl<'source> PrefixLocalFlow<'source> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn finish_lexical_body_v1(
         &mut self,
         body: &SourceBodySiteV1,
+        scope: ScopeId,
         homes: &mut HomesV1,
         unavailable: &mut Option<HomePrefixUnavailableV1>,
     ) -> Option<std::rc::Rc<LexicalBodyEndV1>> {
-        let function = self.input.function();
-        let Some(scope) = function.program_body_scope(&body.root()) else {
+        let Some(record) = self.input.function().scope(scope) else {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             return None;
         };
-        let declarations = function
-            .scope(scope)
-            .expect("verified Program scope")
-            .declarations();
+        if !matches!(record.origin(), ScopeOriginV1::Source(root) if *root == body.root()) {
+            unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+            return None;
+        }
+        let declarations = record.declarations();
         let full = homes.fault_order();
         let normal: Box<[_]> = full
             .iter()
@@ -278,6 +279,31 @@ impl<'source> PrefixLocalFlow<'source> {
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_ends_v1(&self) -> BranchTextEndsV1 {
         self.branch_text_ends.borrow().clone()
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_preceding_branch_text_end_v1(
+        &self,
+        statement: &SourceStmtSiteV1,
+    ) -> bool {
+        use crate::mir::resolved_semantics::SourcePathSegmentV1::{IfElseBody, IfThenBody};
+
+        let Some((_, current_parent)) = statement.node().segments().split_last() else {
+            return false;
+        };
+        self.lexical_ends.borrow().iter().any(|(site, end)| {
+            let Some((IfThenBody | IfElseBody, branch)) = site.segments().split_last() else {
+                return false;
+            };
+            let Some((_, parent)) = branch.split_last() else {
+                return false;
+            };
+            parent == current_parent
+                && SourceNodeSiteV1::from_segments(branch.to_vec()).precedes_in_sequence(statement.node())
+                && end.as_ref().is_ok_and(|end| {
+                    end.normal_homes().any(|home| matches!(home, LiveHomeV1::Text(_)))
+                        || !end.normal_text_v1().is_empty()
+                })
+        })
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_ends(

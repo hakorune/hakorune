@@ -13288,6 +13288,19 @@
       }
     },
     {
+      "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/borrowed-static-forward-return.hako",
+      "sha256": "338fe251b1cf153a21ef156bf8583dcde0f86fd3a20efa861363a22399fce4cc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "program_stdout": ""
+      }
+    },
+    {
       "path": "apps/tests/corpus/basic-expr-2-unify/condition-boundary/borrowed-text-add-bool.hako",
       "sha256": "e8c363687e2c8cd2cd26fded26855826718aa4cfa5df0fbc771d5c776c934c3b",
       "groups": [
@@ -19191,6 +19204,58 @@
       ],
       "coverage_exe": true,
       "cadence": "every"
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-owned-text.hako",
+      "sha256": "7904d13ad5fc688f186b95c6b9ea2cebfeb42550d8ccf336335a04525e002d02",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 23,
+        "program_stdout": ""
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-crossing-text.hako",
+      "sha256": "4b36eb0769f88dd9cf93e7e3273dc722bfa7926ebd2a9900a971ba95843c38aa",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 32,
+        "program_stdout": "ab"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-fault.hako",
+      "sha256": "a6202b9617c5c0f1993033b27b60ec712baa171c0a9170d2ad86e15e88aeabef",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "program_stdout": ""
+      }
+    },
+    {
+      "path": "apps/tests/corpus/lexical-block/if-arm-crossing-fault.hako",
+      "sha256": "e124ae6fe7110ac816120baa883be04804f614f22ec296f205dd56cd9fc18e8c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "program_stdout": "ab"
+      }
     },
     {
       "path": "apps/tests/corpus/dynamic-compare/release-source-loop.hako",
@@ -52504,7 +52569,7 @@
     },
     {
       "path": "lang/src/runner/stage1_cli/core.hako",
-      "sha256": "b08750a7d1318b7ce94aedfda1afd1e766c7e7a7e39a23b72816dbb9974c394e",
+      "sha256": "bbbcae65d52bb638f69f2f7d4cec60d0e6a925b6ee2c7a9ac27556144f52aa03",
       "groups": [
         "B"
       ],

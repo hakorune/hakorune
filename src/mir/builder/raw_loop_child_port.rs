@@ -42,7 +42,7 @@ impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {
             _ => return Err("[freeze:contract][raw-loop-child-entry/expected-loop]".to_owned()),
         };
         let callable_handoff = self.issue_callable_loop_binding_schedule_v1(loop_condition)?;
-        let admission_observation = self.generic_loop_diagnostic.issue_for_loop(&source);
+        let admission_observation = self.generic_loop_diagnostic.issue_for_loop();
         let function_name = builder
             .function_state
             .current_function

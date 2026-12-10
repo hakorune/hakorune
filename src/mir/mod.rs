@@ -111,7 +111,9 @@ pub mod exact_numeric_value_facts; // exact numeric per-value facts derived from
 pub mod exact_seed_backend_route; // function-level backend route tags for exact seed bridges
 pub(crate) mod exact_text_parameter_abi; // exact source spelling for semantic Text parameter rows
 pub(crate) mod exact_trivial_parameter_abi; // exact source spelling for first Binding-SSA parameter row
-pub(crate) mod exact_trivial_return_abi; // exact source spelling for first Binding-SSA return row
+#[cfg(test)]
+#[path = "exact_trivial_return_abi_tests.rs"]
+mod exact_trivial_return_abi;
 pub(crate) mod exact_trivial_scalar_abi; // site-neutral exact scalar ABI for trivial callable rows
 pub mod extern_call_route_plan; // MIR-owned extern call route policy plans
 pub mod fastmem_access_plan; // MIR-owned FastMemory layout/table access plans
@@ -128,8 +130,7 @@ pub mod inline_plan; // MIR-owned InlinePlan metadata derived from rune hints
 pub(crate) mod instance_constructor_abi; // shared source N / physical N+1 constructor ABI
 pub mod instruction;
 pub mod instruction_introspection; // Introspection helpers for tests (instruction names)
-pub mod join_ir; // Phase 26-H: 関数正規化IR（JoinIR）
-pub mod join_ir_ops; // Phase 27.8: JoinIR 命令意味箱（ops box）
+mod join_ir_ops;
 pub mod local_fastpath_fact; // LocalFastPathFact aggregation owner
 pub(crate) mod local_slot_backend_capability; // exact-numeric local-slot backend gate
 pub mod loop_api; // Minimal LoopBuilder facade (adapter-ready)

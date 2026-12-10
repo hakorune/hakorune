@@ -1,5 +1,6 @@
 //! Request-local physical projection for one resolved callable owner.
 
+use super::normal_callable_binding_materialization::freeze;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -486,10 +487,6 @@ fn ordered_bindings(
         return Err(freeze(gap));
     }
     Ok(bindings.into_values().collect())
-}
-
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][callable-semantic-lowering/{reason}]")
 }
 
 mod named_array;

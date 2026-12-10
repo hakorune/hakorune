@@ -1,0 +1,13 @@
+static box Main {
+  value(n: i64) {
+    local sign = ""
+    if n > 0 {
+      sign = "-1".substring(0, 1)
+      local field = "abc".substring(0, 2)
+      print(field)
+    }
+    local text = sign + "12"
+    return text.length()
+  }
+  main() { return me.value(1) * 10 + me.value(0) }
+}

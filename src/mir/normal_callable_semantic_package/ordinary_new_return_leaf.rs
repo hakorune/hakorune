@@ -1,5 +1,6 @@
 //! Exact primitive returned-value corroboration in the completed-index owner.
 //! This prerequisite grants no caller Home, transfer or publication permission.
+use super::super::lexical_instance_call::freeze;
 #[cfg(test)]
 use super::super::OrdinaryNewResultClaimV1;
 use super::super::OwnedFieldChildV1;
@@ -404,10 +405,6 @@ impl OrdinaryNewClaimLedgerV1 {
             _ => Err(freeze("object-return/leaf-terminal-mismatch")),
         }
     }
-}
-
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][ordinary-new/{reason}]")
 }
 
 #[cfg(test)]

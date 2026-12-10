@@ -157,7 +157,10 @@ pub(super) fn demand_v1<E>(
 ) -> Result<SourceScalarDemandV1, E> {
     let Some(response) = borrowed_arguments(
         site,
-        BorrowedCallActualRequestV1::SourceResultArguments { expression: None },
+        BorrowedCallActualRequestV1::SourceResultArguments {
+            expression: None,
+            checked_local_text_inputs: false,
+        },
     )?
     else {
         return Ok(SourceScalarDemandV1::Unselected);
@@ -436,6 +439,7 @@ pub(crate) fn issue_source_static_scalar_frame_call_v1<E>(
         site,
         BorrowedCallActualRequestV1::SourceResultArguments {
             expression: Some(source),
+            checked_local_text_inputs: false,
         },
     )?
     else {
@@ -555,6 +559,7 @@ pub(crate) fn issue_source_expression_call_v1<E>(
         site,
         BorrowedCallActualRequestV1::SourceResultArguments {
             expression: Some(source),
+            checked_local_text_inputs: false,
         },
     )?
     else {

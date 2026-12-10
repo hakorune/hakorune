@@ -276,8 +276,4 @@ static box Stage1Cli {
     }
     return content
   }
-
-  method _coerce_text_compat(value) {
-    return "" + value
-  }
 }

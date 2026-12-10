@@ -3,7 +3,7 @@
 using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
 
 static box ParserDelegateExposesBox {
-  parse_box_or_null(src, i, ctx) {
+  parse_box_or_null(src, i, ctx: ParserBox) {
     if ctx.starts_with_kw(src, i, "box") != 1 { return null }
     local box_pair = ctx.read_ident2(src, ctx.skip_ws(src, i + 3))
     local box_at = box_pair.lastIndexOf("@")
@@ -36,7 +36,7 @@ static box ParserDelegateExposesBox {
     return "delegate_exposes@" + form + "@" + ctx.i2s(j)
   }
 
-  _parse_delegate(src, i, ctx) {
+  _parse_delegate(src, i, ctx: ParserBox) {
     local j = ctx.skip_ws(src, i + 8)
     local field_pair = ctx.read_ident2(src, j)
     local field_at = field_pair.lastIndexOf("@")
@@ -79,7 +79,7 @@ static box ParserDelegateExposesBox {
     return form + "@" + ctx.i2s(j)
   }
 
-  _fail(src, ctx, message) {
+  _fail(src, ctx: ParserBox, message) {
     ctx.gpos_set(src.length())
     return ctx.freeze_contract("parser/guard_expected_canonical", message)
   }

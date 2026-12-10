@@ -1,0 +1,13 @@
+static box Main {
+  value(n: i64, z) {
+    local answer = 7
+    if n > 0 {
+      local text = "abc".substring(0, 2)
+      local cause = "" + z
+      print(cause)
+      answer = text.length()
+    }
+    return answer
+  }
+  main() { return me.value(1, null) }
+}

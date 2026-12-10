@@ -1885,7 +1885,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:246:runes"
+     "src/runner/mir_json_emit/root.rs:212:runes"
     ],
     "count": 1
    },
@@ -4367,7 +4367,7 @@
      "src/mir/verification/invoke_call_edge.rs"
     ],
     "anchors": [
-     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:609:physical_param_carriers",
+     "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:610:physical_param_carriers",
      "src/mir/parameter_entry_backend_capability.rs:127:physical_param_carriers",
      "src/mir/verification/invoke_call_edge.rs:25:physical_param_carriers",
      "src/mir/verification/invoke_map.rs:25:physical_param_carriers"

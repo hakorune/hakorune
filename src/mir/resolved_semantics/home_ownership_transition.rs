@@ -52,11 +52,6 @@ impl HomesV1 {
     pub(crate) fn normal_order_after(&self, moved: &[BindingRefV1]) -> Box<[LiveHomeV1]> {
         self.0.iter().rev().filter(|home| !moved.contains(&home.binding())).cloned().collect()
     }
-    /// Ordered intersection of two fall-through paths: a responsibility survives a join
-    /// only when both paths still hold it, in the shared order.
-    pub(crate) fn join(then: &Self, other: &Self) -> Self {
-        Self::entry(then.0.iter().filter(|home| other.0.contains(home)).cloned().collect())
-    }
     pub(crate) fn text_ends_v1(&self) -> Vec<BranchTextEndV1> {
         self.1.iter().map(|end| BranchTextEndV1 {
             source: end.source.clone(),

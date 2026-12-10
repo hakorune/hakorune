@@ -28,14 +28,14 @@ static box ParserStmtAnnotationBox {
     return 0
   }
 
-  method is_opt_annotation_prefix(src, i, ctx) {
-    if src == null || ctx == null { return 0 }
+  method is_opt_annotation_prefix(src, i, ctx: ParserBox) {
+    if src == null { return 0 }
     if i < 0 || i >= src.length() { return 0 }
     if ctx.starts_with(src, i, "@") != 1 { return 0 }
     return 1
   }
 
-  method parse_opt_annotation(src, i, ctx) {
+  method parse_opt_annotation(src, i, ctx: ParserBox) {
     local j = i
     if me.is_opt_annotation_prefix(src, j, ctx) != 1 { return j }
 

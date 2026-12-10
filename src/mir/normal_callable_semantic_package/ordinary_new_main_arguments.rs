@@ -1,4 +1,5 @@
 //! Retain the same Main wrapper source/emission through the existing root ledger.
+use crate::mir::builder::main_arguments_fault as fault;
 use super::*;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 impl OrdinaryNewClaimLedgerV1 {
@@ -108,7 +109,4 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         emission.projected_bindings(function, map)
     }
-}
-fn fault(reason: &str) -> String {
-    format!("[freeze:contract][main-arguments/{reason}]")
 }

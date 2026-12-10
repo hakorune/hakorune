@@ -5,6 +5,6 @@
 //! crate split rows can keep serialization independent from MIR internals.
 
 pub(crate) use hakorune_mir_json_emit::{
-    serialize_document, summarize_function, summarize_root, MirJsonExportBlock,
-    MirJsonExportDocument, MirJsonExportFunction, MirJsonExportInstruction, MirJsonExportSurface,
+    serialize_document, MirJsonExportBlock, MirJsonExportDocument, MirJsonExportFunction,
+    MirJsonExportInstruction, MirJsonExportRootKind, MirJsonExportSchema, MirJsonExportSurface,
 };

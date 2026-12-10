@@ -1,5 +1,5 @@
 static box ParserMatchBox {
-  parse(src, i, ctx) {
+  parse(src, i, ctx: ParserBox) {
     local j = i
     if ctx.starts_with_kw(src, j, "match") == 1 {
       j = j + 5
@@ -122,7 +122,7 @@ static box ParserMatchBox {
     return out
   }
 
-  _parse_named_head(src, i, ctx) {
+  _parse_named_head(src, i, ctx: ParserBox) {
     local idp = ctx.read_ident2(src, i)
     local at = idp.lastIndexOf("@")
     local variant = idp.substring(0, at)
@@ -142,7 +142,7 @@ static box ParserMatchBox {
     return variant + "@" + binding + "@" + ctx.i2s(j)
   }
 
-  _parse_arm_body(src, i, ctx) {
+  _parse_arm_body(src, i, ctx: ParserBox) {
     local j = ctx.skip_ws(src, i)
     local expr_json = "{\"type\":\"Int\",\"value\":0}"
     if j < src.length() && src.substring(j, j + 1) == "{" {
@@ -163,7 +163,7 @@ static box ParserMatchBox {
     return "{\"type\":\"Error\",\"message\":\"" + message + "\"}"
   }
 
-  _contract_error(ctx, stable_tag, message) {
+  _contract_error(ctx: ParserBox, stable_tag, message) {
     ctx.freeze_contract(stable_tag, message)
     return me._error(message)
   }

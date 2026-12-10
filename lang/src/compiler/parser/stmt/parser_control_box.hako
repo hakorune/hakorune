@@ -8,7 +8,7 @@ using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
 using lang.compiler.parser.rune.rune_contract_box as RuneContractBox
 static box ParserControlBox {
   // Parse: if (cond) { ... } else { ... }
-  parse_if(src, i, stmt_start, ctx) {
+  parse_if(src, i, stmt_start, ctx: ParserBox) {
     // Depth guard (allow nesting, cap runaway recursion).
     // Keep parse_if itself as a thin router: the mode-B compatibility MIR emitter can stall
     // on a single method that combines the Option-some branch with the full
@@ -38,7 +38,7 @@ static box ParserControlBox {
     env.set("HAKO_STAGEB_IF_DEPTH", StringHelpers.int_to_str(if_depth_before))
   }
 
-  _parse_if_plain_after_kw(src, j, stmt_start, ctx, paren, if_depth_before) {
+  _parse_if_plain_after_kw(src, j, stmt_start, ctx: ParserBox, paren, if_depth_before) {
     local cond = null
     cond = ctx.parse_expr2(src, j)
     j = ctx.gpos_get()
@@ -51,7 +51,7 @@ static box ParserControlBox {
     return me._parse_if_after_cond(src, j, stmt_start, ctx, cond, "", "", if_depth_before)
   }
 
-  _parse_if_some_after_kw(src, j, stmt_start, ctx, paren, if_depth_before) {
+  _parse_if_some_after_kw(src, j, stmt_start, ctx: ParserBox, paren, if_depth_before) {
     j = j + 4
     j = ctx.skip_ws(src, j)
     local bindp = ctx.read_ident2(src, j)
@@ -76,7 +76,7 @@ static box ParserControlBox {
     return me._parse_if_after_cond(src, j, stmt_start, ctx, cond, bind_stmt, temp_stmt, if_depth_before)
   }
 
-  _parse_if_after_cond(src, j, stmt_start, ctx, cond, then_prefix_stmt, pre_if_stmt, if_depth_before) {
+  _parse_if_after_cond(src, j, stmt_start, ctx: ParserBox, cond, then_prefix_stmt, pre_if_stmt, if_depth_before) {
     j = ctx.skip_ws(src, j)
     local then_res = me.parse_block(src, j, ctx)
     if ParserStringUtilsBox.starts_with("" + then_res, 0, "[freeze:contract]") == 1 {
@@ -214,7 +214,7 @@ static box ParserControlBox {
 
   // Parse canonical loop forms and the Compat2025 while-condition alias.
   // Dev tracing: set HAKO_PARSER_TRACE_LOOP=1 to enable debug prints
-  parse_loop(src, i, stmt_start, ctx) {
+  parse_loop(src, i, stmt_start, ctx: ParserBox) {
     local loop_depth_before = 0
     {
       local depth_raw = env.get("HAKO_STAGEB_LOOP_DEPTH")
@@ -403,7 +403,7 @@ static box ParserControlBox {
   }
 
   // Parse canonical break.
-  parse_break(src, i, stmt_start, ctx) {
+  parse_break(src, i, stmt_start, ctx: ParserBox) {
     {
       local depth = env.get("HAKO_STAGEB_BREAK_DEPTH")
       if depth != null && ("" + depth) != "0" {
@@ -424,7 +424,7 @@ static box ParserControlBox {
   }
 
   // Parse canonical continue.
-  parse_continue(src, i, stmt_start, ctx) {
+  parse_continue(src, i, stmt_start, ctx: ParserBox) {
     {
       local depth = env.get("HAKO_STAGEB_CONTINUE_DEPTH")
       if depth != null && ("" + depth) != "0" {
@@ -445,7 +445,7 @@ static box ParserControlBox {
   }
 
   // Reject legacy loop spellings at the shared control-flow boundary.
-  reject_noncanonical_loop(src, i, stmt_start, ctx) {
+  reject_noncanonical_loop(src, i, stmt_start, ctx: ParserBox) {
     local stable_tag = "parser/for_loop_noncanonical"
     if ctx.starts_with_kw(src, i, "do") == 1 { stable_tag = "parser/do_while_noncanonical" }
     if ctx.starts_with_kw(src, i, "repeat") == 1 { stable_tag = "parser/repeat_loop_noncanonical" }
@@ -455,7 +455,7 @@ static box ParserControlBox {
   }
 
   // Parse: { stmt1; stmt2; ... }
-  parse_block(src, i, ctx) {
+  parse_block(src, i, ctx: ParserBox) {
     local depth_before = 0
     {
       local depth_raw = env.get("HAKO_STAGEB_BLOCK_DEPTH")
@@ -540,7 +540,7 @@ static box ParserControlBox {
     return body + "@" + ctx.i2s(j)
   }
 
-  method _skip_ws_with_fallback(src, j, ctx) {
+  method _skip_ws_with_fallback(src, j, ctx: ParserBox) {
     local next = ctx.skip_ws(src, j)
     if next == null { return j }
     if next < j { return j }
@@ -548,7 +548,7 @@ static box ParserControlBox {
     return next
   }
 
-  method _consume_optional_semicolons(src, j, ctx) {
+  method _consume_optional_semicolons(src, j, ctx: ParserBox) {
     loop(true) {
       local next = me._skip_ws_with_fallback(src, j, ctx)
       if next < src.length() && src.substring(next, next+1) == ";" {

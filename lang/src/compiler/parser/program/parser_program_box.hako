@@ -4,7 +4,7 @@ using lang.compiler.parser.rune.rune_contract_box as RuneContractBox
 using lang.compiler.parser.decl.parser_declaration_box as ParserDeclarationBox
 
 static box ParserProgramBox {
-  parse(src, ctx) {
+  parse(src, ctx: ParserBox) {
     ctx.contract_error_reset()
     // Dev-only: guaranteed direct marker before any env operations
     {

@@ -1,3 +1,4 @@
+use crate::mir::ssot::callable_key::fault;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirModule};
 use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 
@@ -235,8 +236,4 @@ fn project_field_set(
     CanonicalFieldRefV1::from_declaration_ordinal(object, slot as usize)
         .map(Some)
         .ok_or_else(|| fault("field-set-slot-overflow"))
-}
-
-fn fault(reason: &str) -> String {
-    format!("[freeze:contract][published-lifecycle-program/{reason}]")
 }

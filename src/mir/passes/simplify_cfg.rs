@@ -18,7 +18,7 @@
  * - loop-carried/self-edge cases stay out of scope
  */
 
-use crate::mir::join_ir_ops::{eval_compare, JoinValue};
+use crate::mir::join_ir_ops::eval_compare;
 use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
 use crate::mir::{BasicBlockId, ConstValue, MirFunction, MirInstruction, MirModule, ValueId};
 use std::collections::HashSet;
@@ -183,13 +183,12 @@ fn compare_to_bool_const(
     lhs: ValueId,
     rhs: ValueId,
 ) -> Option<bool> {
-    let lhs = const_to_join_value(function, def_map, lhs)?;
-    let rhs = const_to_join_value(function, def_map, rhs)?;
-    let result = eval_compare(to_join_compare_op(op)?, &lhs, &rhs).ok()?;
-    match result {
-        JoinValue::Bool(b) => Some(b),
-        _ => None,
+    let lhs = const_value(function, def_map, lhs)?;
+    if !matches!(lhs, ConstValue::Integer(_) | ConstValue::Bool(_) | ConstValue::String(_)) {
+        return None;
     }
+    let rhs = const_value(function, def_map, rhs)?;
+    eval_compare(op, &lhs, &rhs).ok()
 }
 
 /// The physical correspondence checker borrows this existing evaluator for
@@ -247,15 +246,8 @@ fn const_value_from_origin(
     let block = function.blocks.get(&block_id)?;
     match block.instructions.get(inst_idx)? {
         MirInstruction::Const { value, .. } => Some(value.clone()),
-        MirInstruction::Compare { op, lhs, rhs, .. } => {
-            let lhs = const_to_join_value(function, def_map, *lhs)?;
-            let rhs = const_to_join_value(function, def_map, *rhs)?;
-            let result = eval_compare(to_join_compare_op(*op)?, &lhs, &rhs).ok()?;
-            match result {
-                JoinValue::Bool(b) => Some(ConstValue::Bool(b)),
-                _ => None,
-            }
-        }
+        MirInstruction::Compare { op, lhs, rhs, .. } =>
+            compare_to_bool_const(function, def_map, *op, *lhs, *rhs).map(ConstValue::Bool),
         MirInstruction::Phi { inputs, .. } => {
             let [(.., incoming)] = inputs.as_slice() else {
                 return None;
@@ -264,32 +256,6 @@ fn const_value_from_origin(
         }
         _ => None,
     }
-}
-
-fn const_to_join_value(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    value: ValueId,
-) -> Option<JoinValue> {
-    match const_value(function, def_map, value)? {
-        ConstValue::Integer(n) => Some(JoinValue::Int(n)),
-        ConstValue::Float(_) => None,
-        ConstValue::Bool(b) => Some(JoinValue::Bool(b)),
-        ConstValue::String(s) => Some(JoinValue::Str(s)),
-        ConstValue::Null | ConstValue::Void => None,
-    }
-}
-
-fn to_join_compare_op(op: crate::mir::CompareOp) -> Option<crate::mir::join_ir::CompareOp> {
-    Some(match op {
-        crate::mir::CompareOp::Lt => crate::mir::join_ir::CompareOp::Lt,
-        crate::mir::CompareOp::Le => crate::mir::join_ir::CompareOp::Le,
-        crate::mir::CompareOp::Gt => crate::mir::join_ir::CompareOp::Gt,
-        crate::mir::CompareOp::Ge => crate::mir::join_ir::CompareOp::Ge,
-        crate::mir::CompareOp::Eq => crate::mir::join_ir::CompareOp::Eq,
-        crate::mir::CompareOp::Ne => crate::mir::join_ir::CompareOp::Ne,
-        crate::mir::CompareOp::DynamicScalarEquality { .. } => return None,
-    })
 }
 
 fn fold_constant_compare(

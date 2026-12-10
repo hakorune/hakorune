@@ -315,7 +315,6 @@ where
 
 #[derive(Debug)]
 pub(in crate::mir::builder) struct CallableLoopCondSourceFactsV1<'source> {
-    _owner: FunctionOwnerIdV1,
     _parent_source: &'source RawInvocationSourceContextV1,
     _condition_source: RawInvocationSourceContextV1,
     _body_source: RawInvocationSourceContextV1,
@@ -334,7 +333,6 @@ impl<'source> CallableLoopCondSourceFactsV1<'source> {
         source_ledger: &'ledger Rc<RefCell<CallableSemanticLoweringState>>,
     ) -> Result<SourceLoopCondPhysicalInputV1<'source, 'ledger>, String> {
         let Self {
-            _owner,
             _parent_source,
             _condition_source,
             _body_source,
@@ -445,7 +443,6 @@ pub(super) fn issue<'source>(
         Rc::clone(&source_recipe), source_items, source_target_probe, call_free,
     ).map_err(CallableGenericLoopSourceFactsRouteErrorV1::LoopCondRouteRejected)?;
     Ok(CallableLoopCondSourceFactsV1 {
-        _owner: owner,
         _parent_source: parent_source,
         _condition_source: condition_source,
         _body_source: body_source,

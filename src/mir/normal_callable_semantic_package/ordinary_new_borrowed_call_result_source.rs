@@ -284,6 +284,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
     static_return: bool,
+    checked_local_text_inputs: bool,
 ) -> Result<Option<BorrowedCallArgumentsV1>, String> {
     let Ok(prepared) = source else {
         return ordinary_result_absent(site, "the prepared source ingress is unavailable");
@@ -326,6 +327,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         }
         return source_static_result_arguments_v1(
             prepared, pending, contracts, site, original, selected, completed, completed_class, expression,
+            checked_local_text_inputs,
         );
     }
     if static_return {
@@ -415,6 +417,7 @@ fn source_static_result_arguments_v1(
     expression: Option<
         &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
+    checked_local_text_inputs: bool,
 ) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>, String>
 {
     let catalog_text =
@@ -444,6 +447,25 @@ fn source_static_result_arguments_v1(
     } else if catalog_text {
         Class::Text
     } else {
+        use crate::mir::callable_result_representation::{
+            CallableResultUnavailableReasonV1, VerifiedCallableResultDispositionV1,
+        };
+
+        // A complete local Text input does not prove the callee's own result.
+        // Report the missing authority only for the original ordered source.
+        if checked_local_text_inputs
+            && matches!(original.source_result(), VerifiedCallableResultDispositionV1::Unavailable(
+                CallableResultUnavailableReasonV1::StaticCallTargetAuthorityUnavailable))
+        {
+            if let Some(snapshot) = pending.get(site).and_then(|rows| rows.as_ref().ok())
+                .and_then(PreparedBorrowedCallActualsV1::source_static_snapshot_v1)
+            {
+                let identity = validate_static_source_actuals_v1(prepared, snapshot, site, original.required_i64_arguments())?;
+                if Rc::ptr_eq(&identity.source, original) {
+                    return Err(freeze("static-packet/callee-result-unavailable"));
+                }
+            }
+        }
         return Ok(None);
     };
     let original = Rc::clone(original);

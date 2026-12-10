@@ -55,7 +55,7 @@ exact_numeric_value_facts	pub	none
 exact_seed_backend_route	pub	none
 exact_text_parameter_abi	pub(crate)	none
 exact_trivial_parameter_abi	pub(crate)	none
-exact_trivial_return_abi	pub(crate)	none
+exact_trivial_return_abi	private	path-test
 exact_trivial_scalar_abi	pub(crate)	none
 extern_call_route_plan	pub	none
 fastmem_access_plan	pub	none
@@ -73,8 +73,7 @@ inline_plan	pub	none
 instance_constructor_abi	pub(crate)	none
 instruction	pub	none
 instruction_introspection	pub	none
-join_ir	pub	none
-join_ir_ops	pub	none
+join_ir_ops	private	none
 linear_metadata_slot	pub(crate)	none
 local_fastpath_fact	pub	none
 local_slot_backend_capability	pub(crate)	none

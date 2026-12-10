@@ -1,5 +1,6 @@
 //! Shared original residence/provider authority for field Array accesses.
 //! Element/Count/Dynamic reads and Text append keep distinct operation permissions.
+use super::lexical_instance_call::freeze;
 use super::*;
 use super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
@@ -542,8 +543,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_text_append(
     source.recheck_census(input.owner(), &BTreeMap::new())?;
     Ok(Some(source))
 }
-
-fn freeze(reason: &str) -> String { format!("[freeze:contract][ordinary-new/{reason}]") }
 
 /// Attach only the source loan held by the original New row/ordinal. Source
 /// family selection precedes its demand: unrelated scalar locals stay separate.

@@ -4,6 +4,7 @@
 //! joins those facts with an already selected instance declaration and its
 //! result/signature products. It never resolves a name from MIR or C input.
 
+use super::lexical_instance_call::freeze;
 use super::OrdinaryNewClaimLedgerV1;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
@@ -419,8 +420,4 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn root_instance_call_expected(&self, owner: FunctionOwnerIdV1) -> bool {
         self.root_instance_call_expected.borrow().contains(&owner)
     }
-}
-
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][ordinary-new/{reason}]")
 }

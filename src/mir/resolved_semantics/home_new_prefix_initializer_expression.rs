@@ -106,21 +106,41 @@ pub(super) fn observe<E>(
             input, statement, &source, locals, prefix_known, homes, local_calls, path_calls, scalar_source, port,
         )?;
     }
+    let branch_text_ended = locals.has_preceding_branch_text_end_v1(statement.site());
     let field_seeds = field_read::text_field_seeds_v1(input, &source, locals, scalar_source);
     let Some(prepared) = super::expression_plan::prepare_expression_calls_v1(
         &source,
         super::expression_plan::ExpressionLeafProfileV1::LocalInitializer,
         &field_seeds,
         homes,
-        &mut |site| {
+        &mut |call_site| {
+            let checked_local_text_inputs = branch_text_ended
+                && call_site == &owned
+                && input.function().method_call_source_v1(call_site.site()).is_some_and(|call| {
+                    !call.arguments().is_empty()
+                        && call.arguments().iter().all(|argument| {
+                            locals.static_text_reference(argument.site()).is_some()
+                                || locals.text_reference(argument.site()).is_some()
+                        })
+                });
             local_call_flow::issue_source_expression_call_v1(
                 input,
                 &source,
-                site,
+                call_site,
                 homes,
-                locals.named_array_read_source_v1(&source, site, homes),
+                locals.named_array_read_source_v1(&source, call_site, homes),
                 &mut |binding| locals.field_alias_call_path(binding),
-                port,
+                &mut |site, request| {
+                    let request = match request {
+                        BorrowedCallActualRequestV1::SourceResultArguments { expression, .. } =>
+                            BorrowedCallActualRequestV1::SourceResultArguments {
+                                expression,
+                                checked_local_text_inputs,
+                            },
+                        other => other,
+                    };
+                    port(site, request)
+                },
             )
         },
     )?

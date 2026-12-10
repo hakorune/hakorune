@@ -9,7 +9,6 @@ use super::decls::{
     collect_weak_field_contract_spec_values,
 };
 use super::emitters;
-use super::helpers;
 use super::metadata::build_function_metadata_json;
 use super::order::ordered_harness_functions;
 use crate::runner::mir_json_export_model;
@@ -82,17 +81,6 @@ impl JsonEgressProfile {
     }
 }
 
-fn insert_root_metadata(
-    root: &mut serde_json::Value,
-    entries: Vec<(&'static str, serde_json::Value)>,
-) {
-    if let Some(obj) = root.as_object_mut() {
-        for (key, value) in entries {
-            obj.insert(key.to_string(), value);
-        }
-    }
-}
-
 fn export_surfaces_from_object(value: &Value) -> Vec<mir_json_export_model::MirJsonExportSurface> {
     value
         .as_object()
@@ -147,7 +135,6 @@ fn build_root_contents(
     let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
-    let mut funs = Vec::new();
     let mut export_functions = Vec::new();
     for (name, f) in ordered_harness_functions(module) {
         let control_edge_args = VerifiedExactNoneControlEdgeArgsV1::verify(f);
@@ -163,9 +150,7 @@ fn build_root_contents(
                 f,
                 &boxed_sum_abi_plans,
             );
-        let mut blocks = Vec::new();
         let mut export_blocks = Vec::new();
-        let mut instruction_count = 0usize;
         let ids = f.block_ids();
         for bid in ids {
             if let Some(bb) = f.blocks.get(&bid) {
@@ -196,17 +181,14 @@ fn build_root_contents(
                 {
                     insts.push(term);
                 }
-                instruction_count += insts.len();
                 let export_instructions = insts
-                    .iter()
-                    .cloned()
+                    .into_iter()
                     .map(mir_json_export_model::MirJsonExportInstruction::new)
                     .collect();
                 export_blocks.push(mir_json_export_model::MirJsonExportBlock::new(
                     bid.as_u32(),
                     export_instructions,
                 ));
-                blocks.push(json!({"id": bid.as_u32(), "instructions": insts}));
             }
         }
         // Export parameter value-ids so a VM can bind arguments
@@ -226,22 +208,6 @@ fn build_root_contents(
                 metadata_json["control_edge_args_v1"] = control_edge_args.to_json();
             }
         }
-        let metadata_entry_count = metadata_json.as_object().map(|obj| obj.len()).unwrap_or(0);
-        let function_export_summary = mir_json_export_model::summarize_function(
-            name.clone(),
-            params.len(),
-            blocks.len(),
-            instruction_count,
-            metadata_entry_count,
-        );
-        debug_assert_eq!(function_export_summary.name.as_str(), name.as_str());
-        debug_assert_eq!(function_export_summary.param_count, params.len());
-        debug_assert_eq!(function_export_summary.block_count, blocks.len());
-        debug_assert_eq!(function_export_summary.instruction_count, instruction_count);
-        debug_assert_eq!(
-            function_export_summary.metadata_entry_count,
-            metadata_entry_count
-        );
         let attrs_json = json!({
             "runes": f
                 .metadata
@@ -251,19 +217,12 @@ fn build_root_contents(
                 .collect::<Vec<_>>()
         });
         export_functions.push(mir_json_export_model::MirJsonExportFunction::new(
-            name.clone(),
-            params.clone(),
+            name,
+            params,
             export_blocks,
             export_surfaces_from_object(&metadata_json),
-            attrs_json.clone(),
+            attrs_json,
         ));
-        funs.push(json!({
-            "name": name,
-            "params": params,
-            "blocks": blocks,
-            "metadata": metadata_json,
-            "attrs": attrs_json
-        }));
     }
 
     // Phase 155: Extract CFG information for hako_check
@@ -327,35 +286,23 @@ fn build_root_contents(
     if !plugin_rows.is_empty() {
         root_metadata.push(("plugin_declarations", json!(plugin_rows)));
     }
-    let export_summary =
-        mir_json_export_model::summarize_root(use_v1_schema, funs.len(), root_metadata.len());
-    debug_assert_eq!(export_summary.function_count, funs.len());
-    debug_assert_eq!(
-        export_summary.root_metadata_entry_count,
-        root_metadata.len()
-    );
+    use mir_json_export_model::{MirJsonExportRootKind, MirJsonExportSchema};
+
+    let (schema, root_kind) = if use_v1_schema {
+        (MirJsonExportSchema::V1, MirJsonExportRootKind::SchemaVersioned)
+    } else {
+        (MirJsonExportSchema::LegacyV0, MirJsonExportRootKind::FunctionsOnly)
+    };
     let export_document = mir_json_export_model::MirJsonExportDocument::new(
-        export_summary.schema,
-        export_summary.root_kind,
+        schema,
+        root_kind,
         root_metadata
-            .iter()
-            .map(|(key, value)| {
-                mir_json_export_model::MirJsonExportSurface::new(*key, value.clone())
-            })
+            .into_iter()
+            .map(|(key, value)| mir_json_export_model::MirJsonExportSurface::new(key, value))
             .collect(),
         export_functions,
     );
-    debug_assert_eq!(export_document.functions.len(), funs.len());
-    debug_assert_eq!(export_document.root_metadata.len(), root_metadata.len());
-
-    let mut root = if use_v1_schema {
-        helpers::create_json_v1_root(json!(funs))
-    } else {
-        json!({ "functions": funs })
-    };
-    insert_root_metadata(&mut root, root_metadata);
     let serialized_export_document = mir_json_export_model::serialize_document(&export_document);
-    debug_assert_eq!(serialized_export_document, root);
     if canonical_transport {
         crate::runner::json_v1_bridge::validate_canonical_document_from_source(
             &serialized_export_document,

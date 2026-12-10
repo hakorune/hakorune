@@ -358,7 +358,7 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             map_read_consumer: None,
             bool_condition_emission: None,
             field_write_rhs_emission: None,
-            generic_loop_diagnostic: GenericLoopAdmissionDiagnosticStateV1::new(),
+            generic_loop_diagnostic: GenericLoopAdmissionDiagnosticStateV1::default(),
             script_deferred_observation: None,
             callable_loop_root_scope,
             direct_call_loans,
@@ -384,7 +384,7 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             map_read_consumer: self.map_read_consumer.clone(),
             bool_condition_emission: self.bool_condition_emission.clone(),
             field_write_rhs_emission: self.field_write_rhs_emission.clone(),
-            generic_loop_diagnostic: self.generic_loop_diagnostic.reborrow(),
+            generic_loop_diagnostic: self.generic_loop_diagnostic.clone(),
             script_deferred_observation: self.script_deferred_observation.clone(),
             callable_loop_root_scope: self.callable_loop_root_scope.as_deref_mut(),
             direct_call_loans: self.direct_call_loans.as_deref_mut(),
@@ -555,12 +555,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
         let result = execute(self);
         self.generic_loop_diagnostic.replace_method_source(previous);
         result
-    }
-
-    pub(in crate::mir::builder) fn local_initializer_observation_sink(
-        &self,
-    ) -> super::stmts::LocalInitializerObservationSinkV1 {
-        self.generic_loop_diagnostic.local_initializer_sink()
     }
 
     pub(in crate::mir::builder) fn current_source_site_v1(&self) -> Option<SourceNodeSiteV1> {

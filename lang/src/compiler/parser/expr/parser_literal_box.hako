@@ -6,7 +6,7 @@
 static box ParserLiteralBox {
   // B2-4: BlockExpr: { prelude_stmts; tail_expr }
   // Returns: {"type":"BlockExpr","prelude":[],"tail":{...}}
-  parse_block_expr(src, i, ctx) {
+  parse_block_expr(src, i, ctx: ParserBox) {
     local n = src.length()
     local j = i + 1  // skip opening '{'
     local prelude = "["
@@ -52,7 +52,7 @@ static box ParserLiteralBox {
   // Map literal: %{"k" => v, ...}
   // (v1: string keys only) → Call{name:"map.of", args:[Str(k1), v1, Str(k2), v2, ...]}
   // B2-4: Only called for %{...} now (legacy {...} map is no longer supported)
-  parse_map(src, i, ctx) {
+  parse_map(src, i, ctx: ParserBox) {
     local n = src.length()
     local j = i + 2  // skip opening '%{'
     local out = "["
@@ -111,7 +111,7 @@ static box ParserLiteralBox {
   }
 
   // Array literal: [e1, e2, ...] → Call{name:"array.of", args:[...]}
-  parse_array(src, i, ctx) {
+  parse_array(src, i, ctx: ParserBox) {
     local n = src.length()
     local j = i + 1  // skip opening '['
     local out = "["

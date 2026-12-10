@@ -496,6 +496,6 @@ impl MainArgumentsPhysicalBindingsV1 {
     }
 }
 
-fn fault(reason: &str) -> String {
+pub(in crate::mir) fn fault(reason: &str) -> String {
     format!("[freeze:contract][main-arguments/{reason}]")
 }
