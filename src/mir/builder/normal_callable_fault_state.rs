@@ -1,5 +1,6 @@
 //! Callable source entry permission over the shared physical frame owner.
 
+use super::super::function_fault_frame::freeze;
 use super::CallableSemanticLoweringState;
 use crate::mir::{MirBuilder, MirFunction, ValueId};
 
@@ -42,8 +43,4 @@ impl CallableSemanticLoweringState {
             .ok_or_else(|| freeze("state-transferred"))?
             .validate(function)
     }
-}
-
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][callable-fault-frame/{reason}]")
 }

@@ -260,7 +260,7 @@ impl OrdinaryNewClaimLedgerV1 {
         result
     }
 }
-fn freeze(reason: &str) -> String {
+pub(super) fn freeze(reason: &str) -> String {
     format!("[freeze:contract][ordinary-new/object-return/{reason}]")
 }
 

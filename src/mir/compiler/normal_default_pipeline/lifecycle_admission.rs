@@ -162,7 +162,7 @@ fn validate_birth_function(
     Ok(())
 }
 
-fn fault(reason: &str) -> String {
+pub(super) fn fault(reason: &str) -> String {
     format!("[freeze:contract][published-lifecycle/admission-{reason}]")
 }
 

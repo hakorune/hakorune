@@ -4,6 +4,7 @@
 //! or issue constructor meaning; the parent pipeline performs the final
 //! artifact-only admission after verification and commit preparation.
 
+use super::super::lifecycle_admission::fault;
 use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 
 use crate::mir::{Callee, MirInstruction};
@@ -194,10 +195,6 @@ impl<'module> PublishedMirBackendView<'module> {
     ) -> Option<&super::PublishedObjectStorageProfileV1> {
         self.lifecycle_storage_profile
     }
-}
-
-fn fault(reason: &str) -> String {
-    format!("[freeze:contract][published-lifecycle/admission-{reason}]")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

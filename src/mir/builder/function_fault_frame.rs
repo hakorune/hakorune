@@ -117,7 +117,7 @@ impl FunctionFaultFrameV1 {
     }
 }
 
-fn freeze(reason: &str) -> String {
+pub(super) fn freeze(reason: &str) -> String {
     // Preserve the established diagnostic contract while sharing its mechanics.
     format!("[freeze:contract][callable-fault-frame/{reason}]")
 }

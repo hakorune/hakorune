@@ -99,6 +99,6 @@ pub(crate) fn ordinary_call_receiver(callee: &Callee) -> Result<Option<ValueId>,
     }
 }
 
-fn fault(reason: &str) -> String {
+pub(in crate::mir) fn fault(reason: &str) -> String {
     format!("[freeze:contract][published-lifecycle-program/{reason}]")
 }

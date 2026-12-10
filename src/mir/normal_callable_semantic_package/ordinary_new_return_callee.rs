@@ -1,5 +1,6 @@
 //! Complete original callee exits and ordered Facts edges for return handoff.
 //! No input, caller Home, Normal projection or artifact capability is issued.
+use super::return_handoff::freeze;
 use super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1;
 use super::super::{result_class_claim, OrdinaryNewClaimLedgerV1};
 use crate::mir::resolved_semantics::home_new_prefix::{TerminalRelationV1, TerminalValueReturnV1};
@@ -123,10 +124,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(Some(rows.into_boxed_slice()))
     }
 }
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][ordinary-new/object-return/{reason}]")
-}
-
 #[cfg(test)]
 #[path = "ordinary_new_return_callee_tests.rs"]
 mod tests;

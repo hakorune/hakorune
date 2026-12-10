@@ -4,6 +4,7 @@
 //! This projection validates retained correspondence and borrows the result;
 //! it issues neither source facts nor C execution permission.
 
+use crate::mir::ssot::callable_key::fault;
 use crate::mir::instruction::InvokeCallResultKind;
 use std::collections::BTreeSet;
 
@@ -724,10 +725,6 @@ fn validate_instruction_with_context(
 
 fn as_u32(value: usize, reason: &str) -> Result<u32, String> {
     u32::try_from(value).map_err(|_| fault(reason))
-}
-
-fn fault(reason: &str) -> String {
-    format!("[freeze:contract][published-lifecycle-program/{reason}]")
 }
 
 #[cfg(test)]

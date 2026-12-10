@@ -129,7 +129,7 @@ pub(in crate::mir) use entry_materialization::{
     CallableMainMaterializationPolicyV1, CallableMainMaterializationTargetV1,
     NormalEntryMaterializationSourceReceiptV1, RawEntryMaterializationSourceReceiptV1,
 };
-pub(in crate::mir) use normal_main_arguments::MainArgumentsEmissionV1;
+pub(in crate::mir) use normal_main_arguments::{fault as main_arguments_fault, MainArgumentsEmissionV1};
 #[cfg(test)]
 pub(in crate::mir) use normal_root_execution::NormalRootExecutionConsumerRejectV1;
 pub(in crate::mir) use normal_root_execution::{
@@ -237,6 +237,7 @@ pub(in crate::mir) use ordinary_new_admission::selected::source_loop_cleanup::{
     EmittedSourceCleanupV2, EmittedSourceLoopCleanupV2,
 };
 pub(in crate::mir) use ordinary_new_admission::selected::{
+    freeze as ordinary_new_emission_fault,
     EmittedExpressionBodyV1, ExpressionOwnedTemporaryV1,
 };
 

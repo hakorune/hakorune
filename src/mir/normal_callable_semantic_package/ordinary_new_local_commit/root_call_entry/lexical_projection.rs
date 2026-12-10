@@ -1,5 +1,6 @@
 //! Physical corroboration of the original ordered lexical call tree.
 //! This root Call entry owner never classifies source or issues affine rows.
+use crate::mir::builder::ordinary_new_emission_fault as freeze;
 use crate::mir::builder::ExactLexicalReadV1;
 use crate::mir::definitions::MirCall;
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
@@ -607,10 +608,6 @@ fn require_recorded(
 }
 
 // Preserve the existing physical emission error vocabulary during owner move.
-fn freeze(reason: &str) -> String {
-    format!("[freeze:contract][ordinary-new/emission/{reason}]")
-}
-
 #[cfg(test)]
 #[path = "lexical_projection_tests.rs"]
 mod tests;
