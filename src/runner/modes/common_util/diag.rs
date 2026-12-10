@@ -74,29 +74,26 @@ pub fn print_parse_error_with_context(filename: &str, src: &str, err: &ParseErro
 
 fn extract_line_col(err: &ParseError) -> (Option<usize>, Option<usize>) {
     match err {
-        ParseError::TransportOnly { line, .. } | ParseError::MigrationTransport { line, .. } => {
-            (Some(*line), None)
-        }
-        ParseError::UnexpectedToken { line, .. } => (Some(*line), None),
+        ParseError::TransportOnly { line, .. }
+        | ParseError::MigrationTransport { line, .. }
+        | ParseError::UnexpectedToken { line, .. }
+        | ParseError::InvalidExpression { line }
+        | ParseError::InvalidStatement { line }
+        | ParseError::BuildCfg { line, .. }
+        | ParseError::DelegateLowering { line, .. }
+        | ParseError::InvalidMatchPattern { line, .. }
+        | ParseError::GrammarContract { line, .. }
+        | ParseError::UnsupportedIdentifier { line, .. }
+        | ParseError::InfiniteLoop { line, .. }
+        | ParseError::TransparencySystemRemoved { line, .. }
+        | ParseError::UnsupportedNamespace { line, .. }
+        | ParseError::ExpectedIdentifier { line } => (Some(*line), None),
         ParseError::DuplicateBoxMethod {
             duplicate_line,
             duplicate_column,
             ..
         } => (Some(*duplicate_line), Some(*duplicate_column)),
-        ParseError::UnexpectedEOF => (None, None),
-        ParseError::InvalidExpression { line } => (Some(*line), None),
-        ParseError::InvalidStatement { line } => (Some(*line), None),
-        ParseError::BuildCfg { line, .. } => (Some(*line), None),
-        ParseError::DelegateLowering { line, .. } => (Some(*line), None),
-        ParseError::InvalidMatchPattern { line, .. } | ParseError::GrammarContract { line, .. } => {
-            (Some(*line), None)
-        }
-        ParseError::UnsupportedIdentifier { line, .. } => (Some(*line), None),
-        ParseError::CircularDependency { .. } => (None, None),
-        ParseError::InfiniteLoop { line, .. } => (Some(*line), None),
-        ParseError::TransparencySystemRemoved { line, .. } => (Some(*line), None),
-        ParseError::UnsupportedNamespace { line, .. } => (Some(*line), None),
-        ParseError::ExpectedIdentifier { line } => (Some(*line), None),
+        ParseError::UnexpectedEOF | ParseError::CircularDependency { .. } => (None, None),
         ParseError::TokenizeError(te) => match te {
             TokenizeError::UnexpectedCharacter { line, column, .. } => (Some(*line), Some(*column)),
             TokenizeError::UnterminatedString { line }
