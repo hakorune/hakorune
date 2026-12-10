@@ -62,9 +62,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             .observe_into(Rc::clone(&observations));
             (input, Some((ledger, relation, observations)))
         } else {
-            let input = RawLegacyLocalInputV1::new(input)
-                .observe_into(self.local_initializer_observation_sink());
-            (input, None)
+            (RawLegacyLocalInputV1::new(input), None)
         };
         let claims = self.ordinary_new_claim_ledger.clone();
         let mut completed = drive_local_statement_with_placement_v1(
