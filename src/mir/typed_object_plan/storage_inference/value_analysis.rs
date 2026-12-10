@@ -1,9 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
+use crate::mir::value_origin::{resolve_value_origin, ValueDefMap};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirModule, MirType, ValueId};
 
-use crate::mir::Callee;
 use crate::mir::ConstValue;
 
 use super::state::{BoxOriginInference, FieldBoxOriginMap, ParamBoxOriginMap};
@@ -148,32 +147,6 @@ impl<'a> BoxOriginQueryContext<'a> {
         )
     }
 
-    pub(super) fn same_module_method_target(
-        &mut self,
-        function: &MirFunction,
-        def_map: &ValueDefMap,
-        box_name: &str,
-        method: &str,
-        receiver: Option<ValueId>,
-        arity: usize,
-    ) -> Option<(String, String)> {
-        same_module_method_target_inner(
-            self.module,
-            function,
-            def_map,
-            box_name,
-            method,
-            receiver,
-            arity,
-            self.field_box_origins,
-            self.param_box_origins,
-            &mut self.visiting_functions,
-            &mut self.visiting_values,
-            &mut self.memo,
-            &mut self.value_origin_memo,
-            &mut self.copy_origin_memo,
-        )
-    }
 }
 
 fn cached_value_origin(
@@ -226,84 +199,6 @@ fn box_name_from_origin_instruction(
             .map(str::to_string),
         _ => None,
     }
-}
-
-pub(super) fn same_module_method_target(
-    module: &MirModule,
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    box_name: &str,
-    method: &str,
-    receiver: Option<ValueId>,
-    arity: usize,
-    field_box_origins: &FieldBoxOriginMap,
-    param_box_origins: &ParamBoxOriginMap,
-) -> Option<(String, String)> {
-    let mut visiting_functions = BTreeSet::new();
-    let mut visiting_values = BTreeSet::new();
-    let mut memo = BTreeMap::new();
-    let mut value_origin_memo = HashMap::new();
-    let mut copy_origin_memo = HashMap::new();
-    same_module_method_target_inner(
-        module,
-        function,
-        def_map,
-        box_name,
-        method,
-        receiver,
-        arity,
-        field_box_origins,
-        param_box_origins,
-        &mut visiting_functions,
-        &mut visiting_values,
-        &mut memo,
-        &mut value_origin_memo,
-        &mut copy_origin_memo,
-    )
-}
-
-fn same_module_method_target_inner(
-    module: &MirModule,
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    box_name: &str,
-    method: &str,
-    receiver: Option<ValueId>,
-    arity: usize,
-    field_box_origins: &FieldBoxOriginMap,
-    param_box_origins: &ParamBoxOriginMap,
-    visiting_functions: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    memo: &mut BoxOriginMemo,
-    value_origin_memo: &mut ValueOriginMemo,
-    copy_origin_memo: &mut FunctionCopyOriginMemo,
-) -> Option<(String, String)> {
-    if let Some(receiver) = receiver {
-        if let Some(receiver_box) = box_origin_for_value_inner(
-            module,
-            function,
-            def_map,
-            receiver,
-            field_box_origins,
-            param_box_origins,
-            visiting_functions,
-            visiting_values,
-            memo,
-            value_origin_memo,
-            copy_origin_memo,
-        ) {
-            let symbol = format!("{receiver_box}.{method}/{arity}");
-            if module.functions.contains_key(&symbol) {
-                return Some((receiver_box, symbol));
-            }
-        }
-    }
-
-    let symbol = format!("{box_name}.{method}/{arity}");
-    module
-        .functions
-        .contains_key(&symbol)
-        .then(|| (box_name.to_string(), symbol))
 }
 
 pub(super) fn box_origin_for_value(
@@ -480,151 +375,6 @@ fn box_origin_for_phi_inputs(
         };
     }
     observed
-}
-
-fn box_origin_for_call_return(
-    module: &MirModule,
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    callee: &Callee,
-    arity: usize,
-    field_box_origins: &FieldBoxOriginMap,
-    param_box_origins: &ParamBoxOriginMap,
-    visiting_functions: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    memo: &mut BoxOriginMemo,
-    value_origin_memo: &mut ValueOriginMemo,
-    copy_origin_memo: &mut FunctionCopyOriginMemo,
-) -> Option<String> {
-    match callee {
-        Callee::Global(symbol) => box_origin_for_global_return(
-            module,
-            &symbol.display_name(),
-            field_box_origins,
-            param_box_origins,
-            visiting_functions,
-            visiting_values,
-            memo,
-            value_origin_memo,
-            copy_origin_memo,
-        ),
-        Callee::Method {
-            box_name,
-            method,
-            receiver,
-            ..
-        } => {
-            let (_, symbol) = same_module_method_target_inner(
-                module,
-                function,
-                def_map,
-                box_name,
-                method,
-                *receiver,
-                arity,
-                field_box_origins,
-                param_box_origins,
-                visiting_functions,
-                visiting_values,
-                memo,
-                value_origin_memo,
-                copy_origin_memo,
-            )?;
-            box_origin_for_global_return(
-                module,
-                &symbol,
-                field_box_origins,
-                param_box_origins,
-                visiting_functions,
-                visiting_values,
-                memo,
-                value_origin_memo,
-                copy_origin_memo,
-            )
-        }
-        _ => None,
-    }
-}
-
-fn box_origin_for_global_return(
-    module: &MirModule,
-    name: &str,
-    field_box_origins: &FieldBoxOriginMap,
-    param_box_origins: &ParamBoxOriginMap,
-    visiting_functions: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    memo: &mut BoxOriginMemo,
-    value_origin_memo: &mut ValueOriginMemo,
-    copy_origin_memo: &mut FunctionCopyOriginMemo,
-) -> Option<String> {
-    if !visiting_functions.insert(name.to_string()) {
-        return None;
-    }
-    let origin = module.functions.get(name).and_then(|target| {
-        box_origin_for_function_returns(
-            module,
-            target,
-            field_box_origins,
-            param_box_origins,
-            visiting_functions,
-            visiting_values,
-            memo,
-            value_origin_memo,
-            copy_origin_memo,
-        )
-    });
-    visiting_functions.remove(name);
-    origin
-}
-
-fn box_origin_for_function_returns(
-    module: &MirModule,
-    function: &MirFunction,
-    field_box_origins: &FieldBoxOriginMap,
-    param_box_origins: &ParamBoxOriginMap,
-    visiting_functions: &mut BTreeSet<String>,
-    visiting_values: &mut BTreeSet<(String, ValueId)>,
-    memo: &mut BoxOriginMemo,
-    value_origin_memo: &mut ValueOriginMemo,
-    copy_origin_memo: &mut FunctionCopyOriginMemo,
-) -> Option<String> {
-    let def_map = build_value_def_map(function);
-    let mut observed = None;
-    for block in function.blocks.values() {
-        for inst in block.instructions.iter().chain(block.terminator.iter()) {
-            let MirInstruction::Return { value } = inst else {
-                continue;
-            };
-            let Some(value) = *value else {
-                continue;
-            };
-            let next = box_origin_for_value_inner(
-                module,
-                function,
-                &def_map,
-                value,
-                field_box_origins,
-                param_box_origins,
-                visiting_functions,
-                visiting_values,
-                memo,
-                value_origin_memo,
-                copy_origin_memo,
-            );
-            let Some(next) = next else {
-                if is_null_or_void_value(function, &def_map, value) {
-                    continue;
-                }
-                return None;
-            };
-            observed = match observed {
-                None => Some(next),
-                Some(existing) if existing == next => Some(existing),
-                _ => return None,
-            };
-        }
-    }
-    observed.or_else(|| box_origin_from_mir_type(&function.signature.return_type))
 }
 
 fn box_origin_from_param(
