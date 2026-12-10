@@ -5390,7 +5390,7 @@
      "src/runner/mir_json_emit/exact_numeric.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/exact_numeric.rs:27:exact_numeric_binary_op_route_facts"
+     "src/runner/mir_json_emit/exact_numeric.rs:26:exact_numeric_binary_op_route_facts"
     ],
     "count": 1
    },
@@ -5445,7 +5445,7 @@
      "src/runner/mir_json_emit/exact_numeric.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/exact_numeric.rs:45:exact_numeric_compare_route_facts"
+     "src/runner/mir_json_emit/exact_numeric.rs:44:exact_numeric_compare_route_facts"
     ],
     "count": 1
    },
@@ -5500,7 +5500,7 @@
      "src/runner/mir_json_emit/exact_numeric.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/exact_numeric.rs:63:exact_numeric_shift_route_facts"
+     "src/runner/mir_json_emit/exact_numeric.rs:62:exact_numeric_shift_route_facts"
     ],
     "count": 1
    },
