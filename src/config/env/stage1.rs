@@ -262,10 +262,6 @@ fn non_empty_env(value: Result<String, std::env::VarError>) -> Option<String> {
     value.ok().filter(|value| !value.trim().is_empty())
 }
 
-pub(crate) fn module_dispatch_trace_enabled() -> bool {
-    std::env::var("HAKO_STAGE1_MODULE_DISPATCH_TRACE").as_deref() == Ok("1")
-}
-
 /// Input source path passed to the phase-1 compatibility stub (aliases included).
 pub fn input_path() -> Option<String> {
     hako_stage1_input_env()

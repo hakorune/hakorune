@@ -231,14 +231,6 @@ pub(crate) fn compat_capi_link_enabled() -> bool {
     llvm_use_capi_env().as_deref() == Ok("1") && extern_provider_c_abi_env().as_deref() == Ok("1")
 }
 
-fn extern_provider_env() -> Result<String, std::env::VarError> {
-    std::env::var("HAKO_V1_EXTERN_PROVIDER")
-}
-
-pub(crate) fn extern_provider_literal_enabled() -> bool {
-    extern_provider_env().as_deref() == Ok("1")
-}
-
 pub(crate) fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
     std::env::var("SMOKES_USE_PYVM")
 }

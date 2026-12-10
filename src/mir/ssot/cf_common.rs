@@ -35,56 +35,6 @@ pub fn emit_compare_func(
     }
 }
 
-/// Set a conditional branch terminator on the current block and register predecessors.
-pub fn set_branch(
-    f: &mut MirFunction,
-    cur_bb: BasicBlockId,
-    condition: ValueId,
-    then_bb: BasicBlockId,
-    else_bb: BasicBlockId,
-) {
-    if f.get_block(cur_bb).is_some() {
-        append_instruction_core(
-            f,
-            cur_bb,
-            MirInstruction::Branch {
-                condition,
-                then_bb,
-                else_bb,
-                then_edge_args: None,
-                else_edge_args: None,
-            },
-            None,
-        )
-        .expect("checked branch source");
-    }
-    if let Some(tb) = f.get_block_mut(then_bb) {
-        tb.add_predecessor(cur_bb);
-    }
-    if let Some(eb) = f.get_block_mut(else_bb) {
-        eb.add_predecessor(cur_bb);
-    }
-}
-
-/// Set an unconditional jump terminator and register predecessor on target block.
-pub fn set_jump(f: &mut MirFunction, cur_bb: BasicBlockId, target: BasicBlockId) {
-    if f.get_block(cur_bb).is_some() {
-        append_instruction_core(
-            f,
-            cur_bb,
-            MirInstruction::Jump {
-                target,
-                edge_args: None,
-            },
-            None,
-        )
-        .expect("checked jump source");
-    }
-    if let Some(tb) = f.get_block_mut(target) {
-        tb.add_predecessor(cur_bb);
-    }
-}
-
 /// Insert a PHI instruction at block head (after existing PHIs) with normalized inputs order.
 /// Allows passing a span to retain source mapping when available.
 pub fn insert_phi_at_head_spanned(

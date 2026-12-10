@@ -304,7 +304,6 @@
   "src/mir/builder/emission/compare_type.rs": "builder/emission/",
   "src/mir/builder/emission/constant.rs": "builder/emission/",
   "src/mir/builder/emission/constant_type.rs": "builder/emission/",
-  "src/mir/builder/emission/copy_emitter.rs": "builder/emission/",
   "src/mir/builder/emission/loop_operation.rs": "builder/emission/",
   "src/mir/builder/emission/mod.rs": "builder/emission/",
   "src/mir/builder/emission/phi.rs": "builder/emission/",

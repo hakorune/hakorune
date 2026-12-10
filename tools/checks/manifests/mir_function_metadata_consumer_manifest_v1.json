@@ -504,23 +504,20 @@
    "producer": {
     "owners": [
      "src/mir/builder/calls/lowering.rs",
-     "src/mir/builder/emission/copy_emitter.rs",
      "src/mir/builder/emission/phi_lifecycle.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs"
     ],
     "anchors": [
-     "src/mir/builder/calls/lowering.rs:312:value_origin_callers",
-     "src/mir/builder/emission/copy_emitter.rs:104:value_origin_callers"
+     "src/mir/builder/calls/lowering.rs:312:value_origin_callers"
     ],
-    "count": 5,
+    "count": 4,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
      "src/mir/builder/builder_emit.rs",
      "src/mir/builder/calls/lowering.rs",
-     "src/mir/builder/emission/copy_emitter.rs",
      "src/mir/builder/emission/phi_lifecycle.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
@@ -530,7 +527,7 @@
      "src/mir/builder/builder_emit.rs:428:value_origin_callers",
      "src/mir/builder/calls/lowering.rs:312:value_origin_callers"
     ],
-    "count": 7
+    "count": 6
    },
    "backend_consumer": {
     "role": "none",
@@ -2947,7 +2944,6 @@
      "src/mir/map_repr_plan/candidates.rs",
      "src/mir/map_repr_plan/refresh.rs",
      "src/mir/semantic_refresh.rs",
-     "src/mir/user_box_method_route_plan/return_shape.rs",
      "src/mir/user_box_method_route_plan/value_helpers.rs",
      "src/mir/user_box_method_route_plan/value_type_publish.rs"
     ],
@@ -2955,7 +2951,7 @@
      "src/mir/array_element_write.rs:103:generic_method_routes",
      "src/mir/direct_array_access_plan.rs:7:generic_method_routes"
     ],
-    "count": 14
+    "count": 13
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3204,21 +3200,15 @@
    "class": "LoweringRoutes",
    "producer": {
     "owners": [
-     "src/mir/generic_method_route_plan/flow_origin.rs",
-     "src/mir/generic_method_route_plan/origin_inference.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
      "src/mir/global_call_route_plan.rs"
     ],
-    "anchors": [
-     "src/mir/generic_method_route_plan/flow_origin.rs:135:global_call_routes"
-    ],
-    "count": 4,
+    "anchors": [],
+    "count": 2,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
-     "src/mir/generic_method_route_plan/flow_origin.rs",
-     "src/mir/generic_method_route_plan/origin_inference.rs",
      "src/mir/global_call_route_plan/generic_string_route_value_class.rs",
      "src/mir/global_call_route_plan/value_type_publish.rs",
      "src/mir/global_call_route_plan.rs",
@@ -3226,13 +3216,10 @@
      "src/mir/same_module_body_shape.rs",
      "src/mir/same_module_definition_plan.rs",
      "src/mir/semantic_refresh.rs",
-     "src/mir/user_box_method_route_plan/return_shape.rs",
      "src/mir/user_box_method_route_plan/value_helpers.rs"
     ],
-    "anchors": [
-     "src/mir/generic_method_route_plan/flow_origin.rs:135:global_call_routes"
-    ],
-    "count": 11
+    "anchors": [],
+    "count": 8
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -3348,21 +3335,17 @@
    "production_consumer": {
     "owners": [
      "src/mir/direct_exact_hotcore_call_plan.rs",
-     "src/mir/generic_method_route_plan/flow_origin.rs",
-     "src/mir/generic_method_route_plan/origin_inference.rs",
      "src/mir/global_call_route_plan/same_module_static_helper_contract.rs",
      "src/mir/hotcore_method_summary.rs",
      "src/mir/same_module_definition_plan.rs",
      "src/mir/user_box_method_route_plan/convergence.rs",
-     "src/mir/user_box_method_route_plan/return_shape.rs",
      "src/mir/user_box_method_route_plan/value_helpers.rs",
      "src/mir/user_box_method_route_plan/value_type_publish.rs"
     ],
     "anchors": [
-     "src/mir/direct_exact_hotcore_call_plan.rs:8:user_box_method_routes",
-     "src/mir/generic_method_route_plan/flow_origin.rs:119:user_box_method_routes"
+     "src/mir/direct_exact_hotcore_call_plan.rs:8:user_box_method_routes"
     ],
-    "count": 10
+    "count": 7
    },
    "backend_consumer": {
     "role": "selected_observed",

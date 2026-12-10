@@ -204,16 +204,6 @@ impl MirSchemaMapWrapperCandidateFacts {
         self.saw_version_key && self.saw_kind_key && self.saw_mir_kind && self.saw_functions_key
     }
 
-    fn array_pushes_map(&self, args: &[ValueId]) -> bool {
-        match args {
-            [value] => self.map_values.contains(value),
-            [receiver_arg, value] => {
-                self.arrays.contains(receiver_arg) && self.map_values.contains(value)
-            }
-            _ => false,
-        }
-    }
-
     fn insert_array(&mut self, value: ValueId, changed: &mut bool) {
         if self.arrays.insert(value) {
             *changed = true;
@@ -237,18 +227,6 @@ impl MirSchemaMapWrapperCandidateFacts {
             *changed = true;
         }
     }
-}
-
-fn target_may_return_mir_schema_map(
-    name: &str,
-    targets: &BTreeMap<String, GlobalCallTargetFacts>,
-) -> bool {
-    let Some(target) = super::lookup_global_call_target(name, targets) else {
-        return false;
-    };
-    (target.proof() == GlobalCallProof::MirSchemaMapConstructor
-        && target.return_contract() == Some(GlobalCallReturnContract::MapHandle))
-        || matches!(target.return_type(), Some(MirType::Box(box_name)) if box_name == "MapBox")
 }
 
 #[derive(Default)]

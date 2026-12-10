@@ -215,59 +215,6 @@ fn handle_value_origin_box_name_inner(
     result
 }
 
-fn user_box_method_call_result_origin_box_name(
-    function: &MirFunction,
-    block: BasicBlockId,
-    instruction_index: usize,
-) -> Option<String> {
-    let route = function
-        .metadata
-        .user_box_method_routes
-        .iter()
-        .find(|route| route.block() == block && route.instruction_index() == instruction_index)?;
-    if let Some(box_name) = route.target_result_box_name() {
-        return Some(box_name.to_string());
-    }
-    if route.return_shape() == Some("string_handle") {
-        return Some("StringBox".to_string());
-    }
-    route
-        .target_return_type()
-        .as_deref()
-        .and_then(box_name_from_type_label)
-}
-
-fn global_call_result_origin_box_name(
-    function: &MirFunction,
-    block: BasicBlockId,
-    instruction_index: usize,
-) -> Option<String> {
-    let route =
-        function.metadata.global_call_routes.iter().find(|route| {
-            route.block() == block && route.instruction_index() == instruction_index
-        })?;
-    if matches!(
-        route.return_shape(),
-        Some("string_handle" | "string_handle_or_null")
-    ) {
-        return Some("StringBox".to_string());
-    }
-    route
-        .target_return_type()
-        .as_deref()
-        .and_then(box_name_from_type_label)
-}
-
-fn box_name_from_type_label(label: &str) -> Option<String> {
-    let box_name = match label {
-        "StringBox" | "String" | "str" => "StringBox",
-        "ArrayBox" => "ArrayBox",
-        "MapBox" => "MapBox",
-        _ => return None,
-    };
-    Some(box_name.to_string())
-}
-
 fn value_box_name(function: &MirFunction, value: ValueId) -> Option<&str> {
     function
         .metadata
