@@ -7,33 +7,6 @@
 use super::super::ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopExitKeyV1, LoopItemKeyV1, LoopNodeKeyV1, LoopValueKeyV1,
 };
-use super::model::LoopJoinBranchTarget;
-
-pub(in crate::mir::loop_recipe_contract) trait LoopJoinRecipeView {
-    type Class: Copy + Eq;
-    type BranchTarget: LoopJoinBranchTarget;
-
-    fn root_loop(&self) -> LoopNodeKeyV1;
-    fn inputs(&self) -> &[LoopValueKeyV1];
-    fn loop_count(&self) -> usize;
-    fn loop_at(&self, key: LoopNodeKeyV1) -> Option<LoopJoinLoopView>;
-    fn block_at(&self, key: LoopBlockKeyV1) -> Option<LoopJoinBlockView<'_>>;
-    fn item_at(&self, key: LoopItemKeyV1) -> Option<LoopJoinItemView<'_>>;
-    fn carrier_count(&self) -> usize;
-    fn carrier_at(&self, index: usize) -> Option<LoopJoinCarrierView<Self::Class>>;
-    fn read_only_input_count(&self) -> usize {
-        0
-    }
-    fn read_only_input_at(&self, _index: usize) -> Option<LoopJoinReadOnlyInputView> {
-        None
-    }
-    fn exit_at(&self, key: LoopExitKeyV1) -> Option<LoopJoinExitView>;
-    fn branch_exit_target(
-        &self,
-        owner_loop: LoopNodeKeyV1,
-        exit: LoopJoinExitView,
-    ) -> Option<Self::BranchTarget>;
-}
 
 #[derive(Clone, Copy)]
 pub(in crate::mir::loop_recipe_contract) struct LoopJoinLoopView {

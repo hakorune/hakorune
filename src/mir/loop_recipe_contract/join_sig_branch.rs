@@ -1,24 +1,26 @@
 //! Logical conditional-branch helpers for the caller-zero JoinSig product.
 
+use super::join_sig::{LoopJoinBranchExitTargetV2, LoopRecipeV2JoinView};
+use super::schema_v2::LoopValueClassV2;
 use super::ids::{LoopBlockKeyV1, LoopItemKeyV1, LoopNodeKeyV1, LoopValueKeyV1};
-use super::join_sig::recipe_view::{LoopJoinExitView, LoopJoinItemView, LoopJoinRecipeView};
+use super::join_sig::recipe_view::{LoopJoinExitView, LoopJoinItemView};
 use super::join_sig::{
     visible_payloads_from_view, Flow, LoopJoinBranch, LoopJoinBranchArm, LoopJoinBranchExit,
     LoopJoinBranchTarget, LoopJoinEdgeRoleV1, LoopJoinNextItemV1, LoopJoinPayload,
     LoopJoinSigRejectReasonV1,
 };
 
-pub(super) fn branch_row<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn branch_row(
+    recipe: &LoopRecipeV2JoinView<'_>,
     owner_loop: LoopNodeKeyV1,
     if_item: LoopItemKeyV1,
     condition: LoopValueKeyV1,
     then_block: LoopBlockKeyV1,
     else_block: Option<LoopBlockKeyV1>,
     continuation: Option<LoopJoinNextItemV1>,
-    then_flow: &Flow<V::Class>,
-    else_flow: &Flow<V::Class>,
-) -> Result<LoopJoinBranch<V::Class, V::BranchTarget>, LoopJoinSigRejectReasonV1> {
+    then_flow: &Flow<LoopValueClassV2>,
+    else_flow: &Flow<LoopValueClassV2>,
+) -> Result<LoopJoinBranch<LoopValueClassV2, LoopJoinBranchExitTargetV2>, LoopJoinSigRejectReasonV1> {
     let then_arm = branch_arm(
         recipe,
         owner_loop,
@@ -42,13 +44,13 @@ pub(super) fn branch_row<V: LoopJoinRecipeView>(
     })
 }
 
-fn branch_arm<V: LoopJoinRecipeView>(
-    recipe: &V,
+fn branch_arm(
+    recipe: &LoopRecipeV2JoinView<'_>,
     owner_loop: LoopNodeKeyV1,
     block: LoopBlockKeyV1,
     continuation: Option<LoopJoinNextItemV1>,
-    flow: &Flow<V::Class>,
-) -> Result<LoopJoinBranchArm<V::Class, V::BranchTarget>, LoopJoinSigRejectReasonV1> {
+    flow: &Flow<LoopValueClassV2>,
+) -> Result<LoopJoinBranchArm<LoopValueClassV2, LoopJoinBranchExitTargetV2>, LoopJoinSigRejectReasonV1> {
     if let Some((item, kind)) = flow.exit {
         let Some(target) = recipe.branch_exit_target(owner_loop, kind) else {
             return Err(LoopJoinSigRejectReasonV1::BranchMergeMismatch { item });
@@ -66,12 +68,12 @@ fn branch_arm<V: LoopJoinRecipeView>(
     fallthrough_arm(recipe, owner_loop, continuation, flow)
 }
 
-fn fallthrough_arm<V: LoopJoinRecipeView>(
-    recipe: &V,
+fn fallthrough_arm(
+    recipe: &LoopRecipeV2JoinView<'_>,
     owner_loop: LoopNodeKeyV1,
     continuation: Option<LoopJoinNextItemV1>,
-    flow: &Flow<V::Class>,
-) -> Result<LoopJoinBranchArm<V::Class, V::BranchTarget>, LoopJoinSigRejectReasonV1> {
+    flow: &Flow<LoopValueClassV2>,
+) -> Result<LoopJoinBranchArm<LoopValueClassV2, LoopJoinBranchExitTargetV2>, LoopJoinSigRejectReasonV1> {
     Ok(LoopJoinBranchArm::Fallthrough {
         continuation,
         payload: visible_payloads_from_view(recipe, owner_loop, &flow.bindings)?,
@@ -109,8 +111,8 @@ fn branch_exit<C, T: LoopJoinBranchTarget>(
     })
 }
 
-fn is_direct_exit_at_block_end<V: LoopJoinRecipeView>(
-    recipe: &V,
+fn is_direct_exit_at_block_end(
+    recipe: &LoopRecipeV2JoinView<'_>,
     block: LoopBlockKeyV1,
     exit_item: LoopItemKeyV1,
 ) -> bool {
@@ -127,8 +129,8 @@ fn is_direct_exit_at_block_end<V: LoopJoinRecipeView>(
     matches!(recipe.item_at(item), Some(LoopJoinItemView::Exit { .. }))
 }
 
-pub(super) fn is_supported_loop_branch_pair<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn is_supported_loop_branch_pair(
+    recipe: &LoopRecipeV2JoinView<'_>,
     owner_loop: LoopNodeKeyV1,
     then_exit: LoopJoinExitView,
     else_exit: LoopJoinExitView,

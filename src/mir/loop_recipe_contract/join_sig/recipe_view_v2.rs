@@ -15,10 +15,10 @@ use super::model::LoopJoinBranchExitTargetV2;
 use super::recipe_view::{
     LoopJoinBlockView, LoopJoinCarrierView, LoopJoinConditionView, LoopJoinExitView,
     LoopJoinItemView, LoopJoinLoopView, LoopJoinOperationFamily, LoopJoinOperationView,
-    LoopJoinRecipeView, LoopJoinValueUses, LoopJoinReadOnlyInputView,
+    LoopJoinValueUses, LoopJoinReadOnlyInputView,
 };
 
-pub(super) struct LoopRecipeV2JoinView<'a> {
+pub(in crate::mir::loop_recipe_contract) struct LoopRecipeV2JoinView<'a> {
     recipe: &'a LoopRecipeV2,
 }
 
@@ -30,23 +30,20 @@ impl<'a> LoopRecipeV2JoinView<'a> {
     }
 }
 
-impl LoopJoinRecipeView for LoopRecipeV2JoinView<'_> {
-    type Class = LoopValueClassV2;
-    type BranchTarget = LoopJoinBranchExitTargetV2;
-
-    fn root_loop(&self) -> LoopNodeKeyV1 {
+impl LoopRecipeV2JoinView<'_> {
+    pub(in crate::mir::loop_recipe_contract) fn root_loop(&self) -> LoopNodeKeyV1 {
         self.recipe.root_loop
     }
 
-    fn inputs(&self) -> &[LoopValueKeyV1] {
+    pub(in crate::mir::loop_recipe_contract) fn inputs(&self) -> &[LoopValueKeyV1] {
         &self.recipe.inputs
     }
 
-    fn loop_count(&self) -> usize {
+    pub(in crate::mir::loop_recipe_contract) fn loop_count(&self) -> usize {
         self.recipe.loops.len()
     }
 
-    fn loop_at(&self, key: LoopNodeKeyV1) -> Option<LoopJoinLoopView> {
+    pub(in crate::mir::loop_recipe_contract) fn loop_at(&self, key: LoopNodeKeyV1) -> Option<LoopJoinLoopView> {
         let row = self.recipe.loops.get(key.raw() as usize)?;
         let condition = match row.condition {
             LoopConditionV2::Always => LoopJoinConditionView::Always,
@@ -61,12 +58,12 @@ impl LoopJoinRecipeView for LoopRecipeV2JoinView<'_> {
         })
     }
 
-    fn block_at(&self, key: LoopBlockKeyV1) -> Option<LoopJoinBlockView<'_>> {
+    pub(in crate::mir::loop_recipe_contract) fn block_at(&self, key: LoopBlockKeyV1) -> Option<LoopJoinBlockView<'_>> {
         let row = self.recipe.blocks.get(key.raw() as usize)?;
         Some(LoopJoinBlockView { items: &row.items })
     }
 
-    fn item_at(&self, key: LoopItemKeyV1) -> Option<LoopJoinItemView<'_>> {
+    pub(in crate::mir::loop_recipe_contract) fn item_at(&self, key: LoopItemKeyV1) -> Option<LoopJoinItemView<'_>> {
         let row = self.recipe.items.get(key.raw() as usize)?;
         Some(match &row.item {
             LoopRecipeItemV2::Operation { operation } => {
@@ -88,11 +85,11 @@ impl LoopJoinRecipeView for LoopRecipeV2JoinView<'_> {
         })
     }
 
-    fn carrier_count(&self) -> usize {
+    pub(in crate::mir::loop_recipe_contract) fn carrier_count(&self) -> usize {
         self.recipe.carriers.len()
     }
 
-    fn carrier_at(&self, index: usize) -> Option<LoopJoinCarrierView<Self::Class>> {
+    pub(in crate::mir::loop_recipe_contract) fn carrier_at(&self, index: usize) -> Option<LoopJoinCarrierView<LoopValueClassV2>> {
         let row = self.recipe.carriers.get(index)?;
         Some(LoopJoinCarrierView {
             owner_loop: row.owner_loop,
@@ -102,16 +99,16 @@ impl LoopJoinRecipeView for LoopRecipeV2JoinView<'_> {
         })
     }
 
-    fn read_only_input_count(&self) -> usize { self.recipe.read_only_inputs.len() }
+    pub(in crate::mir::loop_recipe_contract) fn read_only_input_count(&self) -> usize { self.recipe.read_only_inputs.len() }
 
-    fn read_only_input_at(&self, index: usize) -> Option<LoopJoinReadOnlyInputView> {
+    pub(in crate::mir::loop_recipe_contract) fn read_only_input_at(&self, index: usize) -> Option<LoopJoinReadOnlyInputView> {
         let row = self.recipe.read_only_inputs.get(index)?;
         Some(LoopJoinReadOnlyInputView {
             owner_loop: row.owner_loop, binding: row.binding, entry_value: row.entry_value,
         })
     }
 
-    fn exit_at(&self, key: LoopExitKeyV1) -> Option<LoopJoinExitView> {
+    pub(in crate::mir::loop_recipe_contract) fn exit_at(&self, key: LoopExitKeyV1) -> Option<LoopJoinExitView> {
         let row = self.recipe.exits.get(key.raw() as usize)?;
         Some(match row.kind {
             LoopExitKindV2::Break { target_loop } => LoopJoinExitView::Break { target_loop },
@@ -120,11 +117,11 @@ impl LoopJoinRecipeView for LoopRecipeV2JoinView<'_> {
         })
     }
 
-    fn branch_exit_target(
+    pub(in crate::mir::loop_recipe_contract) fn branch_exit_target(
         &self,
         owner_loop: LoopNodeKeyV1,
         exit: LoopJoinExitView,
-    ) -> Option<Self::BranchTarget> {
+    ) -> Option<LoopJoinBranchExitTargetV2> {
         match exit {
             LoopJoinExitView::Break { target_loop }
             | LoopJoinExitView::Continue { target_loop }

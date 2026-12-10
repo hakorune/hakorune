@@ -1,14 +1,16 @@
 use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 
+use super::super::schema_v2::LoopValueClassV2;
+use super::recipe_view_v2::LoopRecipeV2JoinView;
 use super::super::ids::{LoopBindingKeyV1, LoopNodeKeyV1, LoopValueKeyV1};
 use super::model::{LoopJoinPayload, LoopJoinSigRejectReasonV1};
 use super::recipe_view::{
-    LoopJoinItemView, LoopJoinOperationFamily, LoopJoinOperationView, LoopJoinRecipeView,
+    LoopJoinItemView, LoopJoinOperationFamily, LoopJoinOperationView,
 };
 
 
-pub(super) fn seed_carriers<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn seed_carriers(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: LoopNodeKeyV1,
     bindings: &mut BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
     available: &mut BTreeSet<LoopValueKeyV1>,
@@ -24,8 +26,8 @@ pub(super) fn seed_carriers<V: LoopJoinRecipeView>(
     }
 }
 
-pub(super) fn seed_read_only_inputs<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn seed_read_only_inputs(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: LoopNodeKeyV1,
     bindings: &mut BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
     available: &mut BTreeSet<LoopValueKeyV1>,
@@ -41,11 +43,11 @@ pub(super) fn seed_read_only_inputs<V: LoopJoinRecipeView>(
     }
 }
 
-pub(super) fn payloads<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn payloads(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: LoopNodeKeyV1,
     bindings: &BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
-) -> Result<Vec<LoopJoinPayload<V::Class>>, LoopJoinSigRejectReasonV1> {
+) -> Result<Vec<LoopJoinPayload<LoopValueClassV2>>, LoopJoinSigRejectReasonV1> {
     let mut payloads = Vec::new();
     for index in 0..recipe.carrier_count() {
         let carrier = recipe
@@ -69,11 +71,11 @@ pub(super) fn payloads<V: LoopJoinRecipeView>(
     Ok(payloads)
 }
 
-pub(in crate::mir::loop_recipe_contract) fn visible_payloads_from_view<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(in crate::mir::loop_recipe_contract) fn visible_payloads_from_view(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: LoopNodeKeyV1,
     bindings: &BTreeMap<LoopBindingKeyV1, LoopValueKeyV1>,
-) -> Result<Vec<LoopJoinPayload<V::Class>>, LoopJoinSigRejectReasonV1> {
+) -> Result<Vec<LoopJoinPayload<LoopValueClassV2>>, LoopJoinSigRejectReasonV1> {
     let mut visible = BTreeMap::new();
     let mut cursor = Some(key);
     while let Some(owner) = cursor {
@@ -106,8 +108,8 @@ pub(in crate::mir::loop_recipe_contract) fn visible_payloads_from_view<V: LoopJo
     Ok(visible.into_values().collect())
 }
 
-pub(super) fn block_item<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn block_item(
+    recipe: &LoopRecipeV2JoinView<'_>,
     key: super::super::ids::LoopBlockKeyV1,
 ) -> super::super::ids::LoopItemKeyV1 {
     recipe
@@ -116,8 +118,8 @@ pub(super) fn block_item<V: LoopJoinRecipeView>(
         .unwrap_or(super::super::ids::LoopItemKeyV1::new(0))
 }
 
-pub(super) fn has_only_operations<V: LoopJoinRecipeView>(
-    recipe: &V,
+pub(super) fn has_only_operations(
+    recipe: &LoopRecipeV2JoinView<'_>,
     block: super::super::ids::LoopBlockKeyV1,
     allowed: fn(LoopJoinOperationFamily) -> bool,
 ) -> bool {
