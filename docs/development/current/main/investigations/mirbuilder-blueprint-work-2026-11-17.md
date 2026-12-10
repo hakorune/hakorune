@@ -368,8 +368,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| G-1(12 月) | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 予定(N-1 の後) |
-| N-3(12 月) | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 予定 |
+| G-1(12 月) | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10: 言葉の決まり・決まった 15 個の数えだけだと、重なりは数えていない所へ移る)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 実行中(sonnet、tools だけ、branch `g-1`) |
+| N-3(12 月) | call の実引数の出所を 1 か所で(Static・Object・Instance の 3 家族の照合 13 以上 → 1) | 実行中(Codex、main `dc2009f8e3` の上) |
 | N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
 | STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。出力が変わる入力は一覧にしてユーザーへ | 予定 |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
