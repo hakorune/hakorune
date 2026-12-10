@@ -254,7 +254,7 @@ cmd = ["bash", "tools/checks/mir_ir_defs_unit_tests.sh"]
 
 [[rows]]
 id = "mir-owner-count"
-label = "MIR owner syntax count ratchet"
+label = "MIR owner syntax count ratchet and RULES §8 shape ratchet"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/mir_owner_count_guard.sh"]
 
@@ -281,3 +281,9 @@ id = "fault-abi-owners"
 label = "Fault ABI values and public operator owner ratchet"
 profiles = ["quick-static"]
 cmd = ["python3", "tools/checks/fault_abi_guard.py", "owners"]
+
+[[rows]]
+id = "input-name-branch"
+label = "RULES §8 input-name branch ratchet (app/file/test names)"
+profiles = ["quick-static"]
+cmd = ["python3", "tools/checks/input_name_branch_guard.py"]
