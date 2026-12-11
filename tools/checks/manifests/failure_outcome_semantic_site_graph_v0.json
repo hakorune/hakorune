@@ -689,7 +689,7 @@
       "token": "MissingBox"
     },
     {
-      "evidence": ".downcast_ref::<crate::boxes::missing_box::MissingBox>()",
+      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
       "evidence_id": "src/backend/abi_util.rs:67:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 67,
@@ -697,7 +697,7 @@
       "token": "MissingBox"
     },
     {
-      "evidence": ".downcast_ref::<crate::boxes::missing_box::MissingBox>()",
+      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
       "evidence_id": "src/backend/abi_util.rs:74:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 74,
@@ -721,7 +721,7 @@
       "token": "VMValue::Void"
     },
     {
-      "evidence": ".downcast_ref::<crate::boxes::missing_box::MissingBox>()",
+      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
       "evidence_id": "src/backend/runtime_type_spec.rs:36:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 36,
@@ -850,9 +850,9 @@
     },
     {
       "evidence": "/// Enable NullBox/MissingBox observation path (no behavior change by default).",
-      "evidence_id": "src/config/env/mir_flags.rs:76:MissingBox",
+      "evidence_id": "src/config/env/mir_flags.rs:74:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 76,
+      "line": 74,
       "source_path": "src/config/env/mir_flags.rs",
       "token": "MissingBox"
     },
@@ -2928,7 +2928,7 @@
         "crates/hakorune_runtime/src/boxes/mod.rs:155:MissingBox",
         "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
         "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox",
-        "src/config/env/mir_flags.rs:76:MissingBox"
+        "src/config/env/mir_flags.rs:74:MissingBox"
       ],
       "layer": "implementation",
       "migration_action": "",
