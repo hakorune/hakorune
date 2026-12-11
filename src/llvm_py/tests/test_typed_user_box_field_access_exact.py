@@ -173,8 +173,6 @@ class TestTypedUserBoxFieldAccessExact(unittest.TestCase):
                 ],
                 "miss_reason": None,
                 "source_plan_kind": "TypedObjectExactSlotRoute",
-                "selected_i64_const": None,
-                "selected_bool_const": None,
                 "selected_lowering_form": lowering_form,
                 "selected_bridge_symbol": selected_bridge_symbol,
                 "selected_slot": selected_slot,

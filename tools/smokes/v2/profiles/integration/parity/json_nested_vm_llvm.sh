@@ -2,7 +2,6 @@
 # json_nested_vm_llvm.sh — VM vs LLVM parity for nested JSON samples
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

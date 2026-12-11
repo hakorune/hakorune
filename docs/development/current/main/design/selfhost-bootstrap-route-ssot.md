@@ -267,7 +267,6 @@ selfhost の入口は複数あっても、契約はこの表を SSOT として�
 - route は stderr に安定タグで観測する（stdout は比較対象を汚さない）。
 - route 追加/変更時は parity smoke も同コミットで更新する。
 - `--runtime-mode exe|stage-a-compat` と `stage-a` は compatibility alias として残すが、current SSOT は `--runtime-route mainline|compat` を使う。
-- PyVM は historical / opt-in 扱い。runtime/pipe route の既定導線には使わない（詳細: `docs/development/current/main/design/archive/pyvm-retreat-ssot.md`）。
 
 Unified entry (ops):
 - 日常運用の入口は `tools/selfhost/run.sh` を優先する（`--steady-state|--gate|--runtime|--direct`）。

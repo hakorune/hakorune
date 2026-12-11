@@ -290,7 +290,6 @@ mir_metadata_catalog_check_keys() {
     generic_method_routes
     extern_call_routes
     global_call_routes
-    user_box_method_routes
     map_lookup_fusion_routes
     lowering_plan
     sum_placement_facts

@@ -65,37 +65,3 @@
         int arity_matches;
         enum LoweringPlanTierMetadata tier;
       };
-
-      struct LoweringPlanUserBoxMethodView {
-        yyjson_val* entry;
-        const char* route_id;
-        const char* box_name;
-        const char* method;
-        const char* target_symbol;
-        const char* target_result_box_name;
-        const char* core_op;
-        const char* route_kind;
-        const char* emit_kind;
-        const char* proof;
-        const char* route_proof;
-        const char* reason;
-        const char* return_shape;
-        const char* value_demand;
-        const char* result_origin;
-        const char* definition_owner;
-        const char* emit_trace_consumer;
-        long long arity;
-        long long target_arity;
-        long long receiver_value;
-        long long result_value;
-        long long type_id;
-        int has_target_arity;
-        int has_receiver_value;
-        int has_result_value;
-        int has_type_id;
-        int target_exists;
-        int has_arity_matches;
-        int arity_matches;
-        enum LoweringPlanTierMetadata tier;
-      };
-

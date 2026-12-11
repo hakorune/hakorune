@@ -13,7 +13,6 @@ mod mir_compiler;
 mod pipeline_plan;
 mod pipeline_report;
 mod plugin_init;
-mod pyvm_executor;
 mod report;
 
 // Re-export error types for convenience
@@ -227,31 +226,6 @@ impl NyashRunner {
         };
         pipeline_report.method_id_injector_mutation_count = _injected;
 
-        // PyVM remains an explicit compatibility helper.  A selected Dynamic
-        // module bypasses this stage so the Boundary owner is reachable; an
-        // explicit PyVM request is still a typed pre-effect rejection.
-        match decide_pyvm_stage(selected_dynamic, crate::config::env::llvm_pyvm_requested()) {
-            Err(message) => report::emit_error_and_exit(LlvmRunError::fatal(message)),
-            Ok(PyVmStageDecision::SkipSelected) => {}
-            Ok(PyVmStageDecision::RunCompatibility) => {
-                match pyvm_executor::PyVmExecutorBox::try_execute(&module) {
-                    Ok(code) => {
-                        pipeline_report.execution_backend = "pyvm";
-                        PipelineReportBox::emit_if_requested(&pipeline_report);
-                        exit_reporter::ExitReporterBox::emit_and_exit(code);
-                    }
-                    Err(e) if e.code == 0 && e.msg == "PyVM not requested" => {
-                        // Continue to next executor
-                    }
-                    Err(e) => {
-                        pipeline_report.execution_backend = "pyvm_error";
-                        PipelineReportBox::emit_if_requested(&pipeline_report);
-                        report::emit_error_and_exit(e);
-                    }
-                }
-            }
-        }
-
         if let Some(out_path) = object_output {
             pipeline_report.execution_backend = "obj_out";
             PipelineReportBox::emit_if_requested(&pipeline_report);
@@ -271,25 +245,6 @@ impl NyashRunner {
             Err(e) => report::emit_error_and_exit(e),
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PyVmStageDecision {
-    SkipSelected,
-    RunCompatibility,
-}
-
-fn decide_pyvm_stage(
-    selected_dynamic: bool,
-    pyvm_requested: bool,
-) -> Result<PyVmStageDecision, &'static str> {
-    if selected_dynamic {
-        if pyvm_requested {
-            return Err("selected Dynamic Boundary route rejects an explicit PyVM request");
-        }
-        return Ok(PyVmStageDecision::SkipSelected);
-    }
-    Ok(PyVmStageDecision::RunCompatibility)
 }
 
 struct LlvmExecutionOutcome {
@@ -366,7 +321,7 @@ fn emit_requested_object_or_exit(
 
 #[cfg(test)]
 mod tests {
-    use super::{decide_pyvm_stage, LlvmHarnessInvocationPolicyV1, PyVmStageDecision};
+    use super::LlvmHarnessInvocationPolicyV1;
 
     #[test]
     fn policy_preserves_distinct_legacy_projections() {
@@ -404,31 +359,6 @@ mod tests {
             assert_eq!(policy.primary_request_failfast, primary_bool);
             assert_eq!(policy.child_nyrt_precheck_bypass, primary == Some("1"));
         }
-    }
-
-    #[test]
-    fn selected_without_pyvm_reaches_boundary_stage() {
-        assert_eq!(
-            decide_pyvm_stage(true, false),
-            Ok(PyVmStageDecision::SkipSelected)
-        );
-    }
-
-    #[test]
-    fn selected_explicit_pyvm_is_rejected_before_execution() {
-        assert!(decide_pyvm_stage(true, true).is_err());
-    }
-
-    #[test]
-    fn ordinary_route_keeps_compatibility_pyvm_stage() {
-        assert_eq!(
-            decide_pyvm_stage(false, false),
-            Ok(PyVmStageDecision::RunCompatibility)
-        );
-        assert_eq!(
-            decide_pyvm_stage(false, true),
-            Ok(PyVmStageDecision::RunCompatibility)
-        );
     }
 
     fn module_with_instruction(instruction: crate::mir::MirInstruction) -> crate::mir::MirModule {

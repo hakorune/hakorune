@@ -178,17 +178,6 @@ pub fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_EMIT_EXE_NYRT")
 }
 
-pub fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
-    std::env::var("SMOKES_USE_PYVM")
-}
-
-pub fn llvm_pyvm_requested() -> bool {
-    llvm_pyvm_env()
-        .ok()
-        .as_deref()
-        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
-}
-
 pub fn llc_tool_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_LLC_TOOL")
 }

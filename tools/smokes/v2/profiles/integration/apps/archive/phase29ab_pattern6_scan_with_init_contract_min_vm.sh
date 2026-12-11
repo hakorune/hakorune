@@ -3,7 +3,6 @@
 # Tests: scan-with-init step mismatch must fail-fast
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 INPUT="$NYASH_ROOT/apps/tests/phase29ab_pattern6_scan_with_init_contract_min.hako"

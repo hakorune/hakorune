@@ -16,7 +16,6 @@ set -euo pipefail
 activate_pyvm() {
   activate_bridge
   echo "[dev-env] pyvm profile is retired; using bridge profile defaults." >&2
-  echo "[dev-env] historical pyvm route: tools/historical/pyvm/*.sh" >&2
 }
 
 activate_bridge() {

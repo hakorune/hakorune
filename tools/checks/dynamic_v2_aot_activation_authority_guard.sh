@@ -370,10 +370,6 @@ guard_expect_fixed_in_file "$TAG" 'if !selected_dynamic && pipeline_plan.method_
 if rg -n 'let _injected = if pipeline_plan\.method_id_injector_enabled' "$SELECTED_RUNNER"; then
   guard_fail "$TAG" "selected runner must not expose an unconditional post-seal Method-ID mutator"
 fi
-guard_expect_fixed_in_file "$TAG" 'decide_pyvm_stage' "$SELECTED_RUNNER" \
-  "selected runner must classify the retired PyVM stage before Boundary"
-guard_expect_fixed_in_file "$TAG" 'SkipSelected' "$SELECTED_RUNNER" \
-  "selected runner must skip PyVM and continue to Boundary when it is not requested"
 if rg -n 'selected Dynamic candidate is Boundary-only; VM execution is rejected' "$SELECTED_RUNNER"; then
   guard_fail "$TAG" "selected runner must not terminate at the retired PyVM fence"
 fi
@@ -381,11 +377,11 @@ python3 - "$SELECTED_RUNNER" <<'PY'
 import sys
 
 runner = open(sys.argv[1], encoding="utf-8").read()
-stage = runner.index("match decide_pyvm_stage(")
+stage = runner.index("pipeline_report.method_id_injector_mutation_count = _injected;")
 object_gate = runner.index("if let Some(out_path)", stage)
 dispatch = runner.index("match execute_via_harness_or_fallback", object_gate)
 if not stage < object_gate < dispatch:
-    raise SystemExit("selected stage/object gate/Boundary dispatch order drifted")
+    raise SystemExit("selected verification/object gate/Boundary dispatch order drifted")
 route_start = runner.index("fn execute_via_harness_or_fallback(")
 selected_start = runner.index("    if selected_dynamic {", route_start)
 selected_end = runner.index(

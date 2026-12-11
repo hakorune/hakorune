@@ -142,16 +142,6 @@ fn immediate_definition_edges(
             _ => {}
         }
     }
-    for route in &function.metadata.user_box_method_routes {
-        if route.definition_owner() == "typed_object_method" {
-            out.push(definition_row(
-                route.target_symbol(),
-                SameModuleDefinitionKind::Function,
-                route.definition_owner(),
-                "user_box_method_routes",
-            ));
-        }
-    }
     out
 }
 

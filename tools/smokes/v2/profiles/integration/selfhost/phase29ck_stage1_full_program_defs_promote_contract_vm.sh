@@ -6,7 +6,6 @@
 # - default route does not require defs/helper visibility; explicit funcs-gate shape is a separate residual
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 SMOKE_NAME="phase29ck_stage1_full_program_defs_promote_contract_vm"

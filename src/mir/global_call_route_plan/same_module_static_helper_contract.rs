@@ -21,17 +21,6 @@ pub(super) fn infer_same_module_static_helper_return_contract(
     let mut copy_sources = BTreeMap::new();
     let mut result_contracts = BTreeMap::new();
 
-    for route in &function.metadata.user_box_method_routes {
-        if route.reason().is_none() {
-            if let Some(value) = route.result_value() {
-                if let Some(contract) =
-                    same_module_static_helper_route_return_contract(route.return_shape())
-                {
-                    result_contracts.insert(value, contract);
-                }
-            }
-        }
-    }
     for route in &function.metadata.generic_method_routes {
         if let Some(value) = route.result_value() {
             if let Some(contract) = same_module_static_helper_generic_route_return_contract(
@@ -235,21 +224,6 @@ fn same_module_static_helper_legacy_no_new_consumer(symbol: &str) -> bool {
             | "ProgramJsonV0ScannerBox.read_string_field_first_in_obj/3"
             | "ProgramJsonV0ScannerBox.read_array_field_first_in_obj/3"
     )
-}
-
-fn same_module_static_helper_route_return_contract(
-    return_shape: Option<&str>,
-) -> Option<GlobalCallReturnContract> {
-    match return_shape {
-        Some("scalar_i64") => Some(GlobalCallReturnContract::ScalarI64),
-        Some("void_sentinel_i64_zero") => Some(GlobalCallReturnContract::VoidSentinelI64Zero),
-        Some("mixed_runtime_i64_or_handle") => {
-            Some(GlobalCallReturnContract::MixedRuntimeI64OrHandle)
-        }
-        Some("object_handle") => Some(GlobalCallReturnContract::ObjectHandle),
-        Some("map_handle") => Some(GlobalCallReturnContract::MapHandle),
-        _ => None,
-    }
 }
 
 fn same_module_static_helper_generic_route_return_contract(

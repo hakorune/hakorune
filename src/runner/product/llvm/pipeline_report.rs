@@ -18,7 +18,6 @@ pub struct LlvmPipelineReport {
     pub execution_backend: &'static str,
     pub llvm_fallback_used: bool,
     pub llvm_fallback_reason: &'static str,
-    pub pyvm_requested: bool,
     pub harness_requested: bool,
     pub mock_fallback_used: bool,
 }
@@ -35,7 +34,6 @@ impl LlvmPipelineReport {
             execution_backend: "not_selected",
             llvm_fallback_used: false,
             llvm_fallback_reason: "none",
-            pyvm_requested: crate::config::env::llvm_pyvm_requested(),
             harness_requested: crate::config::env::llvm_harness_primary_requested(),
             mock_fallback_used: false,
         }
@@ -108,7 +106,7 @@ fn write_report(path: &str, report: &LlvmPipelineReport) -> std::io::Result<()> 
     )
     .unwrap();
     writeln!(out, "llvm_fallback_reason={}", report.llvm_fallback_reason).unwrap();
-    writeln!(out, "pyvm_requested={}", report.pyvm_requested as u8).unwrap();
+    writeln!(out, "pyvm_requested=0").unwrap();
     writeln!(out, "harness_requested={}", report.harness_requested as u8).unwrap();
     writeln!(
         out,

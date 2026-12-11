@@ -48,11 +48,6 @@ emit_json() { # args: src out_json
   "$(resolve_hakorune_bin)" --emit-mir-json "$2" --backend mir "$1" >/dev/null
 }
 
-run_pyvm_json() { # args: json_path
-  require_cmd python3
-  python3 "$ROOT_DIR/tools/historical/pyvm/pyvm_runner.py" --in "$1"
-}
-
 build_exe_crate() { # args: in_json out_exe
   "$ROOT_DIR/target/release/ny-llvmc" --in "$1" --emit exe --nyrt "$ROOT_DIR/target/release" --out "$2" --harness "$ROOT_DIR/tools/llvmlite_harness.py"
 }

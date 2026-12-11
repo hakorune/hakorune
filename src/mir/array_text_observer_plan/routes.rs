@@ -126,8 +126,6 @@ fn match_array_text_indexof_route(
         selected_bridge_symbol,
         fallback_route: "nyash.array.string_indexof_hisi",
         fallback_policy: "fail_fast",
-        producer_shape_diagnostic: None,
-        executor_contract: None,
     };
     assert!(
         route.selected_route.starts_with("hako.array_text."),
@@ -150,13 +148,6 @@ fn match_array_text_indexof_route(
         "none",
         "selected observer route must not publish inside the selected region"
     );
-    if let Some(contract) = route.executor_contract.as_ref() {
-        assert_eq!(
-            contract.publication_boundary(),
-            "none",
-            "observer executor contract must not publish inside the selected region"
-        );
-    }
     Some(route)
 }
 

@@ -82,7 +82,6 @@ mod tests {
             "llvmlite-obj",
             "llvm-legacy-obj",
             "llvm-mock-fallback",
-            "pyvm-harness",
             "wasm",
             "wasm-v2",
         ] {

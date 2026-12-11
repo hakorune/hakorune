@@ -132,7 +132,6 @@ mod tests {
         let module = module_with_contract();
         assert!(enforce_return_exit_backend_supported(&module, "mir-interpreter").is_ok());
         for backend in [
-            "pyvm-harness",
             "ny-llvmc-exe",
             "llvmlite-obj",
             "wasm",

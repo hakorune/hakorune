@@ -2,7 +2,6 @@
 # json_roundtrip_vm_llvm.sh — VM vs LLVM parity for JSON roundtrip
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

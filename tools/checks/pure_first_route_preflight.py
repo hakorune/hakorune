@@ -48,10 +48,6 @@ def plan_callee(plan: dict[str, Any]) -> str:
         return str(plan.get("source_symbol") or plan.get("symbol") or plan.get("source_route_id") or "?")
     if source == "global_call_routes":
         return str(plan.get("callee_name") or plan.get("target_symbol") or plan.get("source_route_id") or "?")
-    if source == "user_box_method_routes":
-        box_name = plan.get("box_name") or "?"
-        method = plan.get("method") or "?"
-        return f"{box_name}.{method}"
     return str(plan.get("source_route_id") or plan.get("symbol") or "?")
 
 
@@ -86,7 +82,6 @@ def route_needs_return_shape(plan: dict[str, Any]) -> bool:
     if plan.get("source") not in {
         "extern_call_routes",
         "global_call_routes",
-        "user_box_method_routes",
     }:
         return False
     emit_kind = plan.get("emit_kind")
@@ -99,7 +94,6 @@ def route_needs_value_demand(plan: dict[str, Any]) -> bool:
     if plan.get("source") not in {
         "extern_call_routes",
         "global_call_routes",
-        "user_box_method_routes",
     }:
         return False
     emit_kind = plan.get("emit_kind")
@@ -151,7 +145,7 @@ def classify_plan(fn_name: str, plan: dict[str, Any]) -> dict[str, str] | None:
             contract="tier/emit_kind",
         )
 
-    if source in {"global_call_routes", "user_box_method_routes"}:
+    if source == "global_call_routes":
         builtin_print = (
             source == "global_call_routes"
             and callee == "print"
@@ -177,30 +171,6 @@ def classify_plan(fn_name: str, plan: dict[str, Any]) -> dict[str, str] | None:
                 "fix call arity or route arity contract before backend emission",
                 layer="semantic-route",
                 contract="arity_matches",
-            )
-
-    if source == "user_box_method_routes":
-        if plan.get("target_body_supported") is False:
-            return failure(
-                fn_name,
-                site,
-                callee,
-                "target_body_supported=false",
-                source,
-                "split a generic user-box method body acceptance row",
-                layer="semantic-route",
-                contract="target_body_supported",
-            )
-        if not accepted_reason(plan):
-            return failure(
-                fn_name,
-                site,
-                callee,
-                "typed_user_box_method_contract_missing",
-                source,
-                "publish a supported typed user-box method route contract",
-                layer="semantic-route",
-                contract="reason/proof",
             )
 
     if source == "global_call_routes" and not accepted_reason(plan):
@@ -240,7 +210,7 @@ def classify_plan(fn_name: str, plan: dict[str, Any]) -> dict[str, str] | None:
         )
 
     if (
-        source in {"global_call_routes", "user_box_method_routes"}
+        source == "global_call_routes"
         and plan.get("return_shape") == "object_handle"
         and not plan.get("target_result_box_name")
     ):
@@ -467,8 +437,6 @@ def plan_target_function(plan: dict[str, Any]) -> str | None:
     source = plan.get("source")
     if source == "global_call_routes":
         target = plan.get("target_symbol") or plan.get("symbol") or plan.get("callee_name")
-    elif source == "user_box_method_routes":
-        target = plan.get("target_symbol") or plan.get("symbol")
     else:
         return None
 

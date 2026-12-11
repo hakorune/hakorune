@@ -8,7 +8,6 @@
 # - Runtime/LLVM EXE execution depends on Box providers/plugins and is out of scope here.
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 # ===== Compile-only: ensure JoinIR lowering does not panic =====

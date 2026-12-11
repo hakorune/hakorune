@@ -165,10 +165,6 @@ pub(super) fn insert_array_metadata_json(
         "array_text_observer_routes".to_string(),
         build_array_text_observer_routes_json(metadata),
     );
-    obj.insert(
-        "array_text_combined_regions".to_string(),
-        build_array_text_combined_regions_json(metadata),
-    );
 }
 
 fn build_array_text_loop_session_plans_json(metadata: &FunctionMetadata) -> serde_json::Value {
@@ -301,123 +297,6 @@ fn build_array_text_observer_routes_json(metadata: &FunctionMetadata) -> serde_j
             if let Some(byte_len) = route.observer_arg0_byte_len() {
                 obj["observer_arg0_byte_len"] = json!(byte_len);
             }
-            if let Some(diagnostic) = route.producer_shape_diagnostic() {
-                obj["producer_shape_diagnostic"] = json!({
-                    "const_suffix_concat_seen": diagnostic.const_suffix_concat_seen(),
-                    "same_slot_set_seen": diagnostic.same_slot_set_seen(),
-                    "concat_length_use_seen": diagnostic.concat_length_use_seen(),
-                    "concat_length_use_count": diagnostic.concat_length_use_count(),
-                    "non_length_concat_use_count": diagnostic.non_length_concat_use_count(),
-                    "row_index_mod_const_seen": diagnostic.row_index_mod_const_seen(),
-                    "row_modulus_const": diagnostic.row_modulus_const(),
-                    "length_result_feeds_accumulator_add": diagnostic.length_result_feeds_accumulator_add(),
-                    "failure_reason": diagnostic.failure_reason(),
-                });
-            }
-            if let Some(contract) = route.executor_contract() {
-                let mut contract_obj = json!({
-                    "execution_mode": contract.execution_mode(),
-                    "proof_region": contract.proof_region(),
-                    "publication_boundary": contract.publication_boundary(),
-                    "carrier": contract.carrier(),
-                    "effects": contract.effects(),
-                    "consumer_capabilities": contract.consumer_capabilities(),
-                    "materialization_policy": contract.materialization_policy(),
-                });
-                if let Some(mapping) = contract.region_mapping() {
-                    contract_obj["region_mapping"] = json!({
-                        "array_root_value": mapping.array_root_value().as_u32(),
-                        "loop_index_phi_value": mapping.loop_index_phi_value().as_u32(),
-                        "loop_index_initial_value": mapping.loop_index_initial_value().as_u32(),
-                        "loop_index_initial_const": mapping.loop_index_initial_const(),
-                        "loop_index_next_value": mapping.loop_index_next_value().as_u32(),
-                        "loop_bound_value": mapping.loop_bound_value().as_u32(),
-                        "loop_bound_const": mapping.loop_bound_const(),
-                        "begin_block": mapping.begin_block().as_u32(),
-                        "begin_to_header_block": mapping.begin_to_header_block().as_u32(),
-                        "header_block": mapping.header_block().as_u32(),
-                        "observer_block": mapping.observer_block().as_u32(),
-                        "observer_instruction_index": mapping.observer_instruction_index(),
-                        "predicate_value": mapping.predicate_value().as_u32(),
-                        "then_store_block": mapping.then_store_block().as_u32(),
-                        "store_instruction_index": mapping.store_instruction_index(),
-                        "suffix_value": mapping.suffix_value().as_u32(),
-                        "suffix_text": mapping.suffix_text(),
-                        "suffix_byte_len": mapping.suffix_byte_len(),
-                        "row_index_value": mapping.row_index_value().map(|value| value.as_u32()),
-                        "row_modulus_value": mapping.row_modulus_value().map(|value| value.as_u32()),
-                        "row_modulus_const": mapping.row_modulus_const(),
-                        "length_result_value": mapping.length_result_value().map(|value| value.as_u32()),
-                        "accumulator_phi_value": mapping.accumulator_phi_value().map(|value| value.as_u32()),
-                        "accumulator_next_value": mapping.accumulator_next_value().map(|value| value.as_u32()),
-                        "latch_block": mapping.latch_block().as_u32(),
-                        "exit_block": mapping.exit_block().as_u32(),
-                    });
-                }
-                obj["executor_contract"] = contract_obj;
-            }
-            obj
-        })
-        .collect::<Vec<_>>())
-}
-
-fn build_array_text_combined_regions_json(metadata: &FunctionMetadata) -> serde_json::Value {
-    json!(metadata
-        .array_text_combined_regions
-        .iter()
-        .map(|route| {
-            let mut obj = json!({});
-            obj["begin_block"] = json!(route.begin_block().as_u32());
-            obj["header_block"] = json!(route.header_block().as_u32());
-            obj["edit_block"] = json!(route.edit_block().as_u32());
-            obj["observer_begin_block"] = json!(route.observer_begin_block().as_u32());
-            obj["observer_header_block"] = json!(route.observer_header_block().as_u32());
-            obj["observer_block"] = json!(route.observer_block().as_u32());
-            obj["observer_store_block"] = json!(route.observer_store_block().as_u32());
-            obj["observer_latch_block"] = json!(route.observer_latch_block().as_u32());
-            obj["observer_exit_block"] = json!(route.observer_exit_block().as_u32());
-            obj["latch_block"] = json!(route.latch_block().as_u32());
-            obj["exit_block"] = json!(route.exit_block().as_u32());
-            obj["array_value"] = json!(route.array_value().as_u32());
-            obj["outer_index_phi_value"] = json!(route.outer_index_phi_value().as_u32());
-            obj["outer_index_initial_value"] = json!(route.outer_index_initial_value().as_u32());
-            obj["outer_index_initial_const"] = json!(route.outer_index_initial_const());
-            obj["outer_index_next_value"] = json!(route.outer_index_next_value().as_u32());
-            obj["loop_bound_value"] = json!(route.loop_bound_value().as_u32());
-            obj["loop_bound_const"] = json!(route.loop_bound_const());
-            obj["row_index_value"] = json!(route.row_index_value().as_u32());
-            obj["row_modulus_value"] = json!(route.row_modulus_value().as_u32());
-            obj["row_modulus_const"] = json!(route.row_modulus_const());
-            obj["observer_period_value"] = json!(route.observer_period_value().as_u32());
-            obj["observer_period_const"] = json!(route.observer_period_const());
-            obj["accumulator_phi_value"] = json!(route.accumulator_phi_value().as_u32());
-            obj["accumulator_initial_value"] = json!(route.accumulator_initial_value().as_u32());
-            obj["accumulator_initial_const"] = json!(route.accumulator_initial_const());
-            obj["accumulator_next_value"] = json!(route.accumulator_next_value().as_u32());
-            obj["edit_middle_value"] = json!(route.edit_middle_value().as_u32());
-            obj["edit_middle_text"] = json!(route.edit_middle_text());
-            obj["edit_middle_byte_len"] = json!(route.edit_middle_byte_len());
-            obj["observer_bound_value"] = json!(route.observer_bound_value().as_u32());
-            obj["observer_bound_const"] = json!(route.observer_bound_const());
-            obj["observer_needle_value"] = json!(route.observer_needle_value().as_u32());
-            obj["observer_needle_text"] = json!(route.observer_needle_text());
-            obj["observer_needle_byte_len"] = json!(route.observer_needle_byte_len());
-            obj["observer_suffix_value"] = json!(route.observer_suffix_value().as_u32());
-            obj["observer_suffix_text"] = json!(route.observer_suffix_text());
-            obj["observer_suffix_byte_len"] = json!(route.observer_suffix_byte_len());
-            obj["execution_mode"] = json!(route.execution_mode());
-            obj["proof_region"] = json!(route.proof_region());
-            obj["proof"] = json!(route.proof());
-            if let Some(proof) = route.byte_boundary_proof() {
-                obj["byte_boundary_proof"] = json!(proof);
-                obj["text_encoding"] = json!("ascii_preserved");
-                obj["split_boundary_policy"] = json!("byte_index_safe");
-            }
-            obj["publication_boundary"] = json!(route.publication_boundary());
-            obj["carrier"] = json!(route.carrier());
-            obj["effects"] = json!(route.effects());
-            obj["consumer_capabilities"] = json!(route.consumer_capabilities());
-            obj["materialization_policy"] = json!(route.materialization_policy());
             obj
         })
         .collect::<Vec<_>>())

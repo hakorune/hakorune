@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn unsupported_backends_reject_owned_copy() {
         let module = module_with_owned_copy();
-        for backend in ["wasm", "wasm-v2", "pyvm-harness", "ny-llvmc-obj"] {
+        for backend in ["wasm", "wasm-v2", "ny-llvmc-obj"] {
             assert!(enforce(&module, backend)
                 .unwrap_err()
                 .contains(OWNERSHIP_BACKEND_MISSING_TAG));

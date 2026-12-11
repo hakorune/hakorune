@@ -176,14 +176,12 @@
         struct LoweringPlanGenericMethodView method_view;
         struct LoweringPlanExternCallView extern_view;
         struct LoweringPlanGlobalCallView global_view;
-        struct LoweringPlanUserBoxMethodView user_box_method_view;
         const char* ctype = NULL;
         const char* mname = NULL;
         const char* bname = NULL;
         int has_method_view = 0;
         int has_extern_view = 0;
         int has_global_view = 0;
-        int has_user_box_method_view = 0;
         int method_prepass_rc = 0;
         long long dst = read_int(ins, "dst");
         if (!same_module_function_read_call_payload(ins, &cal, &args)) return 0;
@@ -206,8 +204,6 @@
         has_method_view = read_lowering_plan_generic_method_view(entry, &method_view);
         has_extern_view = read_lowering_plan_extern_call_view(entry, &extern_view);
         has_global_view = read_lowering_plan_global_call_view(entry, &global_view);
-        has_user_box_method_view =
-            read_lowering_plan_user_box_method_view(entry, &user_box_method_view);
         if (same_module_function_call_is_array_or_map_birth(
                 ctype, mname, bname)) {
           if (dst) set_type(dst, T_I64);
@@ -234,35 +230,6 @@
                   &extern_view)) {
             return 0;
           }
-        }
-        if (has_user_box_method_view &&
-            (lowering_plan_user_box_method_view_is_direct_void_sentinel_i64_zero(
-                 &user_box_method_view) ||
-             lowering_plan_user_box_method_view_is_direct_scalar_i64(
-                 &user_box_method_view) ||
-             lowering_plan_user_box_method_view_is_direct_runtime_i64_or_handle(
-                 &user_box_method_view))) {
-          if (dst) set_type(dst, T_I64);
-          if (dst) {
-            int origin_kind =
-                lowering_plan_user_box_method_view_result_origin_kind(&user_box_method_view);
-            int typed_plan_index = -1;
-            if (user_box_method_view.target_result_box_name &&
-                find_typed_object_plan_index(
-                    root,
-                    user_box_method_view.target_result_box_name,
-                    &typed_plan_index)) {
-              set_origin(dst, ORG_TYPED_OBJECT);
-              set_scan_origin(dst, ORG_TYPED_OBJECT);
-              set_typed_object_binding(dst, typed_plan_index);
-              return 1;
-            }
-            if (origin_kind != ORG_NONE) {
-              set_origin(dst, origin_kind);
-              set_scan_origin(dst, origin_kind);
-            }
-          }
-          return 1;
         }
         if (has_method_view) {
           method_prepass_rc = same_module_function_prepass_generic_method_view(

@@ -6,7 +6,6 @@
 # SSOT: docs/reference/language/lifecycle.md:179
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 # LLVM feature check (SKIP if not available) - Phase 287 P4: Use can_run_llvm SSOT

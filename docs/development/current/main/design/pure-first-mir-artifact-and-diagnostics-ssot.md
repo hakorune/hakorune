@@ -132,9 +132,7 @@ Current required reason vocabulary:
 ```text
 lowering_plan_missing
 unsupported_tier
-typed_user_box_method_contract_missing
 typed_global_call_contract_missing
-target_body_supported=false
 target_exists=false
 arity_mismatch
 return_shape_missing
@@ -188,14 +186,12 @@ Initial mapping target:
 | --- | --- |
 | `lowering_plan_missing` | no entry for the MIR call site in `metadata.lowering_plan` |
 | `unsupported_tier` | `tier == "Unsupported"` or `emit_kind == "unsupported"` |
-| `typed_user_box_method_contract_missing` | `source == "user_box_method_routes"` with `reason` not accepted or missing direct contract fields |
 | `typed_global_call_contract_missing` | `source == "global_call_routes"` with `reason` not accepted or missing direct contract fields |
-| `target_body_supported=false` | `target_body_supported == false` on user-box method route |
-| `target_exists=false` | `target_exists == false` on global/user-box route |
+| `target_exists=false` | `target_exists == false` on global-call route |
 | `arity_mismatch` | `arity_matches == false` or `target_arity` disagrees with `arity` |
 | `return_shape_missing` | route needs a result but `return_shape == null` |
 | `value_demand_mismatch` | `value_demand` is absent or incompatible with `return_shape` / route kind |
-| `object_return_target_box_missing` | `return_shape == "object_handle"` on a global/user-box route but `target_result_box_name` is absent |
+| `object_return_target_box_missing` | `return_shape == "object_handle"` on a global-call route but `target_result_box_name` is absent |
 | `random_capability_route_unsupported` | `--reject-unsupported-random` is active and a reachable function has `metadata.capability_plans allow=[hako.random]` without a supported random route |
 | `reclaim_execution_route_unsupported` | `--reject-unsupported-reclaim-execution` is active and a reachable function has `metadata.capability_plans allow=[hako.alloc.reclaim]` without a supported reclaim execution row |
 

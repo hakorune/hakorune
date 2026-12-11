@@ -2,7 +2,6 @@
 # method_resolution_is_eof_vm.sh — Ensure class-scoped method resolution works (no cross-class leak)
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

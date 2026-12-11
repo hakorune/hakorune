@@ -4,7 +4,6 @@
 # Verifies NYASH_LEAK_LOG={1,2} produces [lifecycle/leak] output at exit.
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 FIXTURE="$NYASH_ROOT/apps/tests/phase285_leak_report.hako"

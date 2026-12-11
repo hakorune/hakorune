@@ -82,7 +82,6 @@
             a1 = (long long)yyjson_get_sint(yyjson_arr_get(args, 1));
           }
         }
-        mark_user_box_method_result_from_lowering_plan(bid, ii, read_int(ins, "dst"));
         mark_generic_method_result_origin_from_lowering_plan(
             bid, ii, read_int(ins, "dst"));
         if (match_array_text_observer_route_metadata(bid, ii, NULL)) {

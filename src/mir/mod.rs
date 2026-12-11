@@ -15,12 +15,10 @@ pub(crate) mod array_element_write; // canonical Array mutation owner
 pub(crate) mod array_receiver_proof; // shared RuntimeDataBox -> ArrayBox receiver proof
 pub mod array_rmw_window_plan; // MIR-owned route plans for array get/+1/set windows
 pub mod array_string_len_window_plan; // MIR-owned route plans for array get/length windows
-pub mod array_text_combined_region_plan; // MIR-owned combined array/text region route plans
 pub mod array_text_edit_plan; // MIR-owned route plans for array/text same-cell edits
 pub mod array_text_loop_session_plan; // MIR-owned proof plans for loop-local array text sessions
 pub mod array_text_loopcarry_plan; // MIR-owned route plans for active array/text loopcarry lane
 pub mod array_text_observer_plan; // MIR-owned route plans for generic array/text read-side observers
-pub mod array_text_observer_region_contract; // Nested executor contract for observer-store regions
 pub(crate) mod backend_capability; // shared MIR backend capability gate
 pub mod basic_block;
 pub mod boxed_sum_abi_plan; // boxed runtime ABI plans for native enum transport
@@ -96,7 +94,6 @@ pub mod definitions; // Unified MIR definitions (MirCall, Callee, etc.)
 pub mod diagnostics; // freeze diagnostics helpers (SSOT)
 pub mod direct_array_access_plan; // MIR-owned DirectArray access plans
 pub mod direct_array_extent_fact; // MIR-owned DirectArray extent facts
-pub mod direct_exact_hotcore_call_plan; // MIR-owned direct-exact HotCore call-edge plans
 pub(crate) mod dynamic_carrier_contract; // neutral opaque Dynamic carrier lifecycle vocabulary
 pub(crate) mod dynamic_invocation_contract; // source-bound Dynamic semantic envelope
 pub(crate) mod dynamic_operator_contract; // profile-neutral Dynamic Add/Less semantic envelope
@@ -245,10 +242,6 @@ pub use hakorune_mir_core::{BasicBlockId, BindingId, LocalSlotId};
 pub use agg_local_scalarization::refresh_function_agg_local_scalarization_routes;
 pub use array_rmw_window_plan::refresh_function_array_rmw_window_routes;
 pub use array_string_len_window_plan::refresh_function_array_string_len_window_routes;
-pub use array_text_combined_region_plan::{
-    refresh_function_array_text_combined_region_routes,
-    refresh_module_array_text_combined_region_routes,
-};
 pub use array_text_edit_plan::{
     refresh_function_array_text_edit_routes, refresh_module_array_text_edit_routes,
 };
@@ -301,9 +294,7 @@ pub use thin_entry_selection::refresh_function_thin_entry_selections;
 pub use types::{
     BarrierOp, BinaryOp, CompareOp, ConstValue, MirType, TypeOpKind, UnaryOp, WeakRefOp,
 };
-pub use user_box_method_route_plan::{
-    refresh_function_user_box_method_routes, refresh_module_user_box_method_routes,
-};
+pub use user_box_method_route_plan::refresh_module_user_box_method_routes;
 pub use value_consumer::refresh_function_value_consumer_facts;
 pub use value_id::ValueId;
 pub use verification::MirVerifier;

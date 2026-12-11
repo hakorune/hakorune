@@ -6,7 +6,6 @@
 # - collapsed fixture is fail-fast in strict mode (rc!=0)
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 APP="$NYASH_ROOT/apps/tools/mir_shape_guard/main.hako"

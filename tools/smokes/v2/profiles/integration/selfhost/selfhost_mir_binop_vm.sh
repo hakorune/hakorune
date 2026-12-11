@@ -2,7 +2,6 @@
 # selfhost_mir_binop_vm.sh — Ny製の最小MIR(JSON v0) 実行器スモーク（binop Add → ret）
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

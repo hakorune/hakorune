@@ -372,11 +372,6 @@
         struct LoweringPlanGenericMethodView method_view;
         const struct LoweringPlanGenericMethodView* method_view_ptr = NULL;
         {
-          int user_box_method_rc =
-              emit_user_box_method_lowering_plan_mir_call(f, bid, ii, dst, recv, args);
-          if (user_box_method_rc != 0) {
-            return user_box_method_rc;
-          }
         }
         if (same_module_function_call_is_array_or_map_birth(
                 ctype, mname, bname)) {

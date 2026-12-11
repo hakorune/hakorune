@@ -613,10 +613,10 @@ summary=ok|failed
 LLVM Pipeline Inventory
 - `tools/mir_tools.sh llvm-pipeline-inventory` is an observation-only static inventory
   for the current LLVM runner pipeline seams. It reads repository source files
-  only; it does not compile, execute LLVM, call PyVM, emit objects, or choose a
+  only; it does not compile, execute LLVM or emit objects, or choose a
   backend.
 - Use this before changing LLVM runner structure so `NYASH_REWRITE_FUTURE`,
-  `method_id_injector`, PyVM, harness, and mock fallback visibility are
+  `method_id_injector`, harness, and mock fallback visibility are
   explicit.
 - Stable v0 entry:
 
@@ -643,11 +643,6 @@ method_id_injector_stage_present
 method_id_injector_called
 method_id_injector_noop_stub
 method_id_injector_mutation_count
-pyvm_executor_stage_present
-pyvm_reachable
-pyvm_gate=SMOKES_USE_PYVM
-pyvm_daily_route=0
-pyvm_withdrawn_policy=diagnostic_only
 llvm_obj_out_stage_present
 llvm_harness_stage_present
 llvm_harness_default_enabled
@@ -674,10 +669,7 @@ summary=ok
     future `CompileOptions` cleanup, not a behavior change.
   - `method_id_injector_mutation_count=0` means the stage remains present in
     the runner, but the pass is currently a retired compatibility no-op.
-  - `pyvm_reachable=1` and `pyvm_daily_route=0` means PyVM is withdrawn from
-    the daily/product owner path but still reachable by `SMOKES_USE_PYVM=1`
-    diagnostic smokes.
-- Stop line: this surface does not run LLVM/PyVM/harness/mock fallback, does
+- Stop line: this surface does not run LLVM/harness/mock fallback, does
   not rewrite MIR, and does not decide whether fallback routes are acceptable.
 
 FastMemory Capability Inventory

@@ -93,7 +93,7 @@ fn backend_supports_exact_typed_object_field_abi(backend: &str) -> bool {
 fn backend_supports_exact_numeric_operation_routes(backend: &str) -> bool {
     matches!(
         backend,
-        "ny-llvmc-exe" | "ny-llvmc-obj" | "llvmlite-obj" | "pyvm-harness"
+        "ny-llvmc-exe" | "ny-llvmc-obj" | "llvmlite-obj"
     )
 }
 
@@ -194,11 +194,10 @@ mod tests {
     }
 
     #[test]
-    fn backend_capability_accepts_exact_operation_route_facts_for_python_llvm_and_pyvm() {
+    fn backend_capability_accepts_exact_operation_route_facts_for_python_llvm() {
         let module = module_with_route_fact();
         assert!(enforce_exact_numeric_backend_supported(&module, "ny-llvmc-exe").is_ok());
         assert!(enforce_exact_numeric_backend_supported(&module, "llvmlite-obj").is_ok());
-        assert!(enforce_exact_numeric_backend_supported(&module, "pyvm-harness").is_ok());
     }
 
     #[test]

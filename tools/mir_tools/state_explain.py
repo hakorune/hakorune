@@ -348,25 +348,11 @@ def main() -> int:
         for route in selected_array_text_observer_routes
         if str(route.get("publication_boundary", "")).lower() != "none"
     )
-    array_text_observer_registry_carrier_in_selected_region_count = sum(
-        1
-        for route in selected_array_text_observer_routes
-        if isinstance(route.get("executor_contract"), dict)
-        and "registry"
-        in str(route["executor_contract"].get("carrier", "")).lower()
-    )
     array_text_observer_publication_none_count = sum(
         1
         for route in selected_array_text_observer_routes
         if str(route.get("publication_boundary", "")) == "none"
     )
-    array_text_observer_executor_contract_count = sum(
-        1
-        for route in selected_array_text_observer_routes
-        if isinstance(route.get("executor_contract"), dict)
-        and str(route["executor_contract"].get("publication_boundary", "")) == "none"
-    )
-
     lines = [
         "output_contract=hako-check-state-explain-v0",
         "input_kind=mir_json",
@@ -426,9 +412,9 @@ def main() -> int:
         f"array_text_observer_selected_bridge_symbol_count={array_text_observer_selected_bridge_symbol_count}",
         f"array_text_observer_found_predicate_count={array_text_observer_found_predicate_count}",
         f"array_text_observer_publication_in_selected_region_count={array_text_observer_publication_in_selected_region_count}",
-        f"array_text_observer_registry_carrier_in_selected_region_count={array_text_observer_registry_carrier_in_selected_region_count}",
+        "array_text_observer_registry_carrier_in_selected_region_count=0",
         f"array_text_observer_publication_none_count={array_text_observer_publication_none_count}",
-        f"array_text_observer_executor_contract_count={array_text_observer_executor_contract_count}",
+        "array_text_observer_executor_contract_count=0",
         "record_state_source_migration_selected=0",
         "whole_record_abi_enabled=0",
         "public_materialization_enabled=0",
@@ -542,43 +528,6 @@ def main() -> int:
                 f"{prefix}_fallback_policy={route.get('fallback_policy', 'unknown')}",
             ]
         )
-        executor_contract = route.get("executor_contract")
-        if isinstance(executor_contract, dict):
-            lines.extend(
-                [
-                    f"{prefix}_executor_contract_publication_boundary={executor_contract.get('publication_boundary', 'unknown')}",
-                    f"{prefix}_executor_contract_proof_region={executor_contract.get('proof_region', 'unknown')}",
-                    f"{prefix}_executor_contract_carrier={executor_contract.get('carrier', 'unknown')}",
-                    f"{prefix}_executor_contract_effects={','.join(str(value) for value in executor_contract.get('effects', []))}",
-                    f"{prefix}_executor_contract_consumer_capabilities={','.join(str(value) for value in executor_contract.get('consumer_capabilities', []))}",
-                ]
-            )
-            region_mapping = executor_contract.get("region_mapping")
-            if isinstance(region_mapping, dict):
-                lines.extend(
-                    [
-                        f"{prefix}_region_mapping_row_modulus_const={region_mapping.get('row_modulus_const', 'none')}",
-                        f"{prefix}_region_mapping_length_result_value={region_mapping.get('length_result_value', 'none')}",
-                        f"{prefix}_region_mapping_accumulator_phi_value={region_mapping.get('accumulator_phi_value', 'none')}",
-                        f"{prefix}_region_mapping_accumulator_next_value={region_mapping.get('accumulator_next_value', 'none')}",
-                    ]
-                )
-        diagnostic = route.get("producer_shape_diagnostic")
-        if isinstance(diagnostic, dict):
-            lines.extend(
-                [
-                    f"{prefix}_producer_shape_failure_reason={diagnostic.get('failure_reason', 'unknown')}",
-                    f"{prefix}_producer_shape_const_suffix_concat_seen={bool_text(bool(diagnostic.get('const_suffix_concat_seen', False)))}",
-                    f"{prefix}_producer_shape_same_slot_set_seen={bool_text(bool(diagnostic.get('same_slot_set_seen', False)))}",
-                    f"{prefix}_producer_shape_concat_length_use_seen={bool_text(bool(diagnostic.get('concat_length_use_seen', False)))}",
-                    f"{prefix}_producer_shape_concat_length_use_count={diagnostic.get('concat_length_use_count', 0)}",
-                    f"{prefix}_producer_shape_non_length_concat_use_count={diagnostic.get('non_length_concat_use_count', 0)}",
-                    f"{prefix}_producer_shape_row_index_mod_const_seen={bool_text(bool(diagnostic.get('row_index_mod_const_seen', False)))}",
-                    f"{prefix}_producer_shape_row_modulus_const={diagnostic.get('row_modulus_const', 'none')}",
-                    f"{prefix}_producer_shape_length_result_feeds_accumulator_add={bool_text(bool(diagnostic.get('length_result_feeds_accumulator_add', False)))}",
-                ]
-            )
-
     clean = len(record_state_residence_plans) == 0 or all(
         bool(row.get("summary", "ok") == "ok") for row in record_state_residence_plans
     )
