@@ -95,7 +95,7 @@ pub(crate) fn verify_published_object_homes_v1(
                 let (block, index) = definitions.get(&value)?;
                 function.blocks.get(block)?.instructions.get(*index)
             });
-            if root != *dst && (homes.contains(&root) || counted_slots.contains(&root)) {
+            if root != *dst && homes.contains(&root) {
                 aliases.insert(*dst, root);
             }
         }
