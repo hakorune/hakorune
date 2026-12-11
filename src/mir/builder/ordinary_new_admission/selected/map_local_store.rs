@@ -1,7 +1,7 @@
 //! One checked Text-key store on a named-local Map, emitted from its
 //! sealed store entry with the same checked key/install/outcome operations the
 //! constructing literal uses. The Map value is the constructing emission's own.
-use super::map::{invoke, record_literal};
+use super::map::{emit_install, emit_outcome_end, invoke, record_literal, PendingInstall};
 use super::*;
 use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, MapInvokeOperation as Map, MapValueKind};
 use crate::mir::resolved_semantics::home_new_prefix::{
@@ -48,7 +48,7 @@ pub(in crate::mir::builder) fn emit(
         outward,
         &mut bindings,
     )?;
-    let (value, precommit, shares) = if let Some(lender) = entry.counted_share() {
+    let (pending, precommit) = if let Some(lender) = entry.counted_share() {
         let (_, _, source) = state.take_exact_lexical_read(
             store.call().owner(), entry.site().node(), lender.binding(),
         ).map_err(|error| error.to_string())?.source_value();
@@ -65,20 +65,15 @@ pub(in crate::mir::builder) fn emit(
         let precommit = cleanup_chain(
             builder, frame, &FaultCleanupPlanV1::unwind(acquired), outward, &mut bindings,
         )?;
-        (value, precommit, true)
+        (PendingInstall::Counted(value), precommit)
     } else {
-        (read_scalar(builder, state, store, &mut bindings)?, fault, false)
+        let value = read_scalar(builder, state, store, &mut bindings)?;
+        (PendingInstall::Value(value, MapValueKind::I64), fault)
     };
     let key = invoke(
         builder, frame, Map::PrepareKey { utf8: entry.key().into() }, precommit, &mut bindings,
     )?.0.expect("key prepare produces an opaque result");
-    let operation = if shares {
-        Map::InstallCounted { map, key, value }
-    } else {
-        Map::InstallValue { map, key, value, kind: MapValueKind::I64 }
-    };
-    let outcome = invoke(builder, frame, operation, precommit, &mut bindings)?
-        .0.expect("install produces its detached outcome");
+    let outcome = emit_install(builder, frame, map, key, pending, precommit, &mut bindings)?;
     // After the install commit, a displaced old value's End Faults with the
     // same live Homes; the committed entry is not undone.
     let committed = cleanup_chain(
@@ -88,13 +83,7 @@ pub(in crate::mir::builder) fn emit(
         outward,
         &mut bindings,
     )?;
-    invoke(
-        builder,
-        frame,
-        Map::EndOutcome { outcome },
-        committed,
-        &mut bindings,
-    )?;
+    emit_outcome_end(builder, frame, outcome, committed, &mut bindings)?;
     ledger.record_map_local_store_v1(map_site, store, bindings)
 }
 

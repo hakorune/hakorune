@@ -22,6 +22,10 @@ static uint64_t lv4_direct_map_offset(const hako_llvmc_lifecycle_target_session_
   return (sizeof(uint64_t) + mask) & ~mask;
 }
 
+static uint64_t lv4_counted_map_type_id(const hako_llvmc_lifecycle_target_session_v2* session) {
+  return (uint64_t)session->map_size << 32 | session->map_align;
+}
+
 static void lv4_map_emit_view(FILE* f, const hako_lv4_input* in,
     const hako_llvmc_lifecycle_target_session_v2* session,
     size_t fi, uint32_t id, const char* name, char operand[64]) {
@@ -125,7 +129,7 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     fprintf(f, "ptr %%get_out%u)\n", b);
   } else if (get_residence) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
-    uint64_t type_id = (uint64_t)session->map_size << 32 | session->map_align;
+    uint64_t type_id = lv4_counted_map_type_id(session);
     fprintf(f, "@\"" NYRT_MAP_COUNTED_READ_SYMBOL_V1 "\"(ptr %%frame, i32 %u, i64 %llu, ptr %s, ptr @map_get_%zu_%u, i64 %zu, i64 %llu, ptr %%get_out%u)\n",
         NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, site, map_operand, fi, b, len, (unsigned long long)type_id, b);
   } else if (get) {

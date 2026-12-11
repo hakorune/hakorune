@@ -91,14 +91,8 @@ pub(in crate::mir::builder) fn emit(
     }
     let invoke = rows.remove(0);
     rows.clear();
-    let (value, projection) = invoke_operation::emit(
-        builder,
-        frame,
-        InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::EndOutcome { outcome }),
-        end_fault,
-        &mut rows,
-    )?;
-    if value.is_some() || projection.is_some() || rows.len() != 1 {
+    super::map::emit_outcome_end(builder, frame, outcome, end_fault, &mut rows)?;
+    if rows.len() != 1 {
         return Err(freeze("map-get-shape"));
     }
     let end = rows.remove(0);
