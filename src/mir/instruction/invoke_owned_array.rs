@@ -1,6 +1,6 @@
 //! Physical owned-slot operations. Source admission and transfer permission
 //! remain on the retained holder Recipe; these operands cannot issue either.
-use super::InvokeNormalResultKind;
+use super::{CountedBoxTargetV1, InvokeNormalResultKind};
 use crate::mir::{Effect, EffectMask, ValueId};
 use hakorune_mir_defs::CanonicalObjectIdV1;
 
@@ -9,15 +9,23 @@ use hakorune_mir_defs::CanonicalObjectIdV1;
 /// neither the handle's bits nor a numeric Array contract may supply them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OwnedArraySlotDescriptorV1 {
-    object: CanonicalObjectIdV1,
+    target: CountedBoxTargetV1,
     nullable: bool,
 }
 impl OwnedArraySlotDescriptorV1 {
     pub(crate) fn new(object: CanonicalObjectIdV1, nullable: bool) -> Self {
-        Self { object, nullable }
+        Self { target: object.into(), nullable }
     }
-    pub fn object(self) -> CanonicalObjectIdV1 { self.object }
+    pub(crate) fn counted_map(nullable: bool) -> Self {
+        Self { target: CountedBoxTargetV1::Map, nullable }
+    }
+    pub fn target(self) -> CountedBoxTargetV1 { self.target }
     pub fn nullable(self) -> bool { self.nullable }
+
+    #[cfg(test)]
+    pub(crate) fn with_nullable(self, nullable: bool) -> Self {
+        Self { nullable, ..self }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

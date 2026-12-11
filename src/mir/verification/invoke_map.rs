@@ -2,6 +2,7 @@
 //! Source transfer order is validated by Completion, never inferred here.
 use crate::mir::instruction::{
     CountedBoxTargetV1, InvokeNormalResultKind as Kind, InvokeOperation, MapInvokeOperation as Map, MapPlacementV1,
+    OwnedArrayInvokeOperation,
 };
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,7 +86,11 @@ pub(super) fn check(
             else {
                 continue;
             };
-            if matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted })) {
+            if matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted }))
+                || matches!(operation, InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Get {
+                    descriptor, ..
+                }) if descriptor.target() == CountedBoxTargetV1::Map)
+            {
                 direct_maps.insert(*dst);
                 continue;
             }
@@ -180,6 +185,8 @@ pub(super) fn check(
                     MirInstruction::Invoke { operation, .. } => match operation {
                         InvokeOperation::CountedBox(operation) =>
                             operation.target() == CountedBoxTargetV1::Map && value == operation.value(),
+                        InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Append { descriptor, candidate, .. }) =>
+                            descriptor.target() == CountedBoxTargetV1::Map && value == *candidate,
                         InvokeOperation::Map(Map::InstallValue { map, .. } | Map::CheckedGetI64 { map, .. }) =>
                             value == *map,
                         _ => false,

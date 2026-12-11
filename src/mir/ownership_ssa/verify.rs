@@ -18,7 +18,7 @@ type LiveSet = BTreeSet<ValueId>;
 enum ObjectStage {
     Unpublished,
     Published,
-    Retained,
+    Retained { nullable: bool },
     BirthFaulted,
 }
 type ObjectStates = BTreeMap<ValueId, (CountedBoxTargetV1, ObjectStage)>;
@@ -144,7 +144,7 @@ pub(super) fn verify(
         for instruction in &block.instructions {
             if let MirInstruction::Copy { dst, src } = instruction {
                 if counted_slots.as_ref().is_some_and(|slots| slots.contains(dst)) {
-                    counted::copy_support(block_id, *src, abi, &live, &objects)?;
+                    counted::copy_support(block_id, *src, &geometry, abi, &live, &objects)?;
                     continue;
                 }
             }
@@ -254,7 +254,7 @@ pub(super) fn verify(
                         InvokeOperation::CountedBox(operation) => {
                             retained = counted::invoke(block_id, operation, &geometry, abi,
                                 &mut live, &mut objects)?
-                                .map(|value| (value, operation.target(), *normal_landing));
+                                .map(|value| (value, operation.target(), operation.nullable(), *normal_landing));
                         }
                         InvokeOperation::Birth(row) => {
                             if normal_landing == fault_landing
@@ -576,9 +576,24 @@ pub(super) fn verify(
                         ObjectStage::BirthFaulted
                     };
             }
-            if let Some((value, object, normal)) = retained.filter(|(_, _, normal)| *normal == successor) {
+            if let Some(MirInstruction::Invoke { operation, normal_landing, .. }) = &block.terminator {
+                if let Some((candidate, slot_nullable)) = counted::counted_array_append(operation) {
+                    if successor == *normal_landing {
+                        let state = edge_objects.remove(&candidate);
+                        if !before_phi.remove(&candidate) || !matches!(state,
+                            Some((CountedBoxTargetV1::Map, ObjectStage::Retained { nullable }))
+                                if !nullable || slot_nullable)
+                        {
+                            return Err(OwnershipSsaErrorV1::InvalidCountedSlot {
+                                block: block_id, value: candidate,
+                            });
+                        }
+                    }
+                }
+            }
+            if let Some((value, object, nullable, normal)) = retained.filter(|(_, _, _, normal)| *normal == successor) {
                 if !before_phi.insert(value)
-                    || edge_objects.insert(value, (object, ObjectStage::Retained)).is_some()
+                    || edge_objects.insert(value, (object, ObjectStage::Retained { nullable })).is_some()
                 {
                     return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: normal, value });
                 }

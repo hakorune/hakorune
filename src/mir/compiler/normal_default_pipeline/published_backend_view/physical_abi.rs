@@ -401,6 +401,18 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
     pub(crate) const fn runtime_requirements(&self) -> PublishedLifecycleRuntimeRequirementsV1 {
         self.runtime_requirements
     }
+    pub(crate) fn requires_counted_map_array_profile(&self) -> bool {
+        use crate::mir::instruction::CountedBoxTargetV1;
+        self.program().functions().iter().any(|function| {
+            function.blocks().iter().any(|block| {
+                let row = block.terminator();
+                matches!(row.instruction(), MirInstruction::Invoke {
+                    operation: InvokeOperation::OwnedArray(array), ..
+                } if array.descriptor().target() == CountedBoxTargetV1::Map)
+            })
+        })
+    }
+
     pub(crate) fn storage_profile(&self) -> Option<u32> {
         match self.runtime_requirements {
             PublishedLifecycleRuntimeRequirementsV1::TypedObject { storage_profile } => {

@@ -56,6 +56,17 @@ pub(super) fn classify(
                             }
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                         }
+                        Some(MirInstruction::Invoke { operation, normal_landing, .. })
+                            if counted_slots.is_some() && abi.owner().is_source()
+                            && (matches!(operation, crate::mir::instruction::InvokeOperation::IntrinsicArrayNew)
+                                || super::verify::counted::counted_array_get(operation)) =>
+                        {
+                            if *normal_landing != block.id {
+                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
+                            }
+                            // Parent Array and its Get loan are checked by the owned-array walker.
+                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
+                        }
                         Some(MirInstruction::Invoke { operation, .. })
                             if managed_string_checked_in_module && abi.owner().is_source()
                             && matches!(operation.normal_result_kind(), Some(

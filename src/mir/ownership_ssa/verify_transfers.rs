@@ -215,6 +215,11 @@ pub(super) fn process_terminator(
             }
             InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }
                 | crate::mir::instruction::MapInvokeOperation::InstallValue { .. }) => true,
+            InvokeOperation::OwnedArray(_) => super::counted::counted_array_append(operation)
+                .is_some_and(|(candidate, _)| terminator.used_values().into_iter().all(|value| {
+                    let token = *abi.aliases().get(&value).unwrap_or(&value);
+                    token == candidate || kinds.get(&token) != Some(&MirOwnershipKindV1::Owned)
+                })),
             InvokeOperation::Shared(_) => true,
             _ => false,
         };
@@ -326,7 +331,7 @@ pub(super) fn transfer_phi_edge(
         for (value, dst) in transfers {
             let row = objects
                 .remove(&value)
-                .filter(|(_, stage)| matches!(stage, ObjectStage::Published | ObjectStage::Retained))
+                .filter(|(_, stage)| matches!(stage, ObjectStage::Published | ObjectStage::Retained { .. }))
                 .ok_or(OwnershipSsaErrorV1::InvalidCountedSlot { block: source, value })?;
             renamed.push((dst, row));
         }
