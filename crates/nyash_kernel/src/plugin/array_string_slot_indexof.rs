@@ -1,10 +1,11 @@
 use super::super::array_handle_cache::with_array_text_session_cached;
 use super::super::handle_cache::valid_handle_idx;
 use super::array_string_slot_helpers::{
-    array_text_read_ref_demand, string_indexof_fast_str, with_compiler_const_utf8_ptr_len,
+    array_text_read_ref_demand, with_compiler_const_utf8_ptr_len,
     CachedNeedle, ARRAY_STRING_INDEXOF_NEEDLE_CACHE,
 };
 use crate::exports::string_view::resolve_string_span_from_handle;
+use hakorune_runtime::boxes::string_ops::index_of;
 use hakorune_runtime::runtime::host_handles as handles;
 
 #[inline(always)]
@@ -130,7 +131,7 @@ pub(in super::super) fn array_string_indexof_const_found_count_region(
                 } else {
                     session
                         .slot_with_text_raw(idx as i64, |hay| {
-                            string_indexof_fast_str(hay, needle) >= 0
+                            hay.contains(needle)
                         })
                         .unwrap_or(false)
                 };
@@ -163,7 +164,7 @@ fn array_string_indexof_by_index_str(handle: i64, idx: i64, needle: &str) -> i64
     }
     with_array_text_session_cached(handle, |session| {
         session
-            .slot_with_text_raw(idx, |hay| string_indexof_fast_str(hay, needle))
+            .slot_with_text_raw(idx, |hay| index_of(hay, needle, None))
             .unwrap_or(-1)
     })
     .unwrap_or(-1)

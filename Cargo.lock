@@ -3740,7 +3740,6 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "hakorune-runtime",
- "memchr",
  "parking_lot 0.13.0",
  "serde_json",
 ]
