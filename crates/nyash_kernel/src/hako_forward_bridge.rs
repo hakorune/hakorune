@@ -37,28 +37,6 @@ pub(crate) fn register_future_spawn_instance(f: Option<HakoFutureSpawnInstanceFn
     unsafe { ffi::nyrt_hako_register_future_spawn_instance(f) }
 }
 
-#[inline]
-fn trace_hook_miss(route: &str, policy: &str) {
-    if hakorune_runtime::config::env::vm_route_trace() {
-        eprintln!("[hako-forward/hook-miss] route={} policy={}", route, policy);
-    }
-}
-
-#[inline]
-pub(crate) fn hook_miss_freeze_handle(route: &str) -> i64 {
-    use hakorune_runtime::box_trait::{NyashBox, StringBox};
-    use hakorune_runtime::runtime::host_handles;
-    use std::sync::Arc;
-
-    trace_hook_miss(route, "freeze_handle_on_fallback_off");
-    let msg = format!(
-        "[freeze:contract][hako_forward/hook_miss] route={} require=hook_registered_or_NYASH_VM_USE_FALLBACK=1",
-        route
-    );
-    let boxed: Arc<dyn NyashBox> = Arc::new(StringBox::new(msg));
-    host_handles::to_handle_arc(boxed) as i64
-}
-
 #[cfg(test)]
 pub(crate) fn reset_for_tests() {
     let _ = register_future_spawn_instance(None);

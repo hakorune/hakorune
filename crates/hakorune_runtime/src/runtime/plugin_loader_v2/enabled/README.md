@@ -26,7 +26,7 @@ Allowed:
 
 ```text
 read PluginLoaderV2 function pointer table
-bind invoke_box / invoke_shim function pointers
+bind invoke_box and the exported numeric ABI adapter
 read compat fallback policy
 ```
 

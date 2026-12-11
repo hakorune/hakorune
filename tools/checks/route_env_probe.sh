@@ -81,7 +81,6 @@ fi
 declare -a KEYS=(
   NYASH_BIN
   NYASH_ROOT
-  NYASH_VM_USE_FALLBACK
   PERF_AOT_PREFER_HELPER
   PERF_AOT_HELPER_ONLY
   NYASH_FAIL_FAST
@@ -128,7 +127,6 @@ if [[ "$REQUIRE_NO_FALLBACK" -eq 1 ]]; then
     echo "[route_env_probe] [FAIL] require-no-fallback forbids route=hako-helper" >&2
     exit 2
   fi
-  require_disabled_env NYASH_VM_USE_FALLBACK
   require_disabled_env HAKO_MIR_BUILDER_DELEGATE
   require_disabled_env PERF_AOT_PREFER_HELPER
   require_disabled_env PERF_AOT_HELPER_ONLY

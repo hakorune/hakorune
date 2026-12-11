@@ -65,8 +65,7 @@ if grep -Fq "[OK] MIR JSON written (delegate:" "$TMP_EMIT_LOG"; then
 fi
 
 set +e
-ok_output=$(NYASH_VM_USE_FALLBACK=0 \
-            NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
+ok_output=$(NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
             MIR_SHAPE_INPUT="$TMP_MIR" MIR_SHAPE_STRICT=1 \
             run_smoke_exe "$APP" 2>&1)
 ok_rc=$?
@@ -109,8 +108,7 @@ if [ "$ret" -lt 2 ]; then
 fi
 
 set +e
-bad_output=$(NYASH_VM_USE_FALLBACK=0 \
-             NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
+bad_output=$(NYASH_JOINIR_DEV=0 NYASH_JOINIR_STRICT=0 \
              MIR_SHAPE_INPUT="$COLLAPSED_FIXTURE" MIR_SHAPE_STRICT=1 \
              run_smoke_exe "$APP" 2>&1)
 bad_rc=$?

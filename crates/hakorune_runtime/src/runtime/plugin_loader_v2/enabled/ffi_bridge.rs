@@ -116,7 +116,6 @@ fn decode_tlv_result(
                         type_id: ret_type,
                         invoke_fn: route.invoke_shim_fn,
                         invoke_box_fn: route.invoke_box_fn,
-                        allow_compat_shim: route.allow_compat_shim,
                         instance_id: inst,
                         fini_method_id,
                         checked: false,

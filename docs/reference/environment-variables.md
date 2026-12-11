@@ -553,7 +553,6 @@ env NYASH_FEATURES=stage3 ./target/release/hakorune program.hako
 | `PERF_AOT_AUTO_SAFEPOINT={0\|1}` | `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | AOT 比較レーンで `NYASH_LLVM_AUTO_SAFEPOINT` を上書き。未指定時は `NYASH_LLVM_AUTO_SAFEPOINT` を fallback 参照。`0/1` 以外は fail-fast。 |
 | `PERF_AOT_DIRECT_ONLY={0\|1}` | `*_hk` は `1`、それ以外 `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | direct の `--emit-mir-json` のみで MIR 生成を試行。`1` で helper 再試行禁止（直行路で失敗したら skip）。 |
 | `PERF_SKIP_VM_PREFLIGHT={0\|1}` | `0` | tools/perf | VM preflight を省略（AOT契約だけを見たい場合）。`0/1` 以外は fail-fast。 |
-| `PERF_VM_FORCE_NO_FALLBACK={0\|1}` | `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | VM/AOT 実行時に `NYASH_VM_USE_FALLBACK=0` を強制。`*_hk` key はこの値が `1` でないと fail-fast。 |
 | `PERF_ROUTE_PROBE={0\|1}` | `1` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | one-shot route probe を実行して `[bench4-route]`（`vm_lane` / `derust_source`）を出力。`0/1` 以外は fail-fast。 |
 | `PERF_REQUIRE_AOT_RESULT_PARITY={0\|1}` | `*_hk` は `1`、それ以外 `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | `1` のとき VM の `RC:` と AOT の `Result:` 一致を必須化。不一致は fail-fast（route drift / hidden fallback 検知）。 |
 | `PERF_BUNDLE_KILO_MODE={strict\|diagnostic}` | `strict` | tools/perf (`bench_crosslang_apps_bundle.sh`) | APP-PERF-03 bundle の kilo lane 動作。`strict` は parity 必須、`diagnostic` は parity check をスキップして timing-only 実行。 |

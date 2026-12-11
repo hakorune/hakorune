@@ -11,7 +11,6 @@ pub enum InvokeRoutePlan {
     PluginV2 {
         type_id: u32,
         invoke_box_available: bool,
-        allow_compat_shim: bool,
     },
 }
 

@@ -168,28 +168,13 @@ impl PluginHost {
         // Path A: library-backed box (dynamic plugin)
         if let Some((lib_name, _lib_def)) = cfg.find_library_for_box(box_type) {
             if let Some(box_conf) = cfg.get_box_config(lib_name, box_type, toml_value) {
-                // Prefer config mapping; fallback to loader's TypeBox resolve(name)
-                let (method_id, returns_result) = if let Some(m) = box_conf.methods.get(method_name)
-                {
-                    (m.method_id, m.returns_result)
-                } else {
-                    // No implicit resolver fallback in fail-fast mode.
-                    // Keep legacy fallback only when explicitly relaxed.
-                    if !crate::config::env::plugin_compat_fallback_enabled() {
-                        return Err(BidError::InvalidMethod);
-                    }
-                    let l = self.loader_read();
-                    let mid = l
-                        .resolve_method_id(box_type, method_name)
-                        .map_err(|_| BidError::InvalidMethod)?;
-                    (mid, false)
-                };
+                let method = box_conf.methods.get(method_name).ok_or(BidError::InvalidMethod)?;
                 return Ok(MethodHandle {
                     lib: lib_name.to_string(),
                     box_type: box_type.to_string(),
                     type_id: box_conf.type_id,
-                    method_id,
-                    returns_result,
+                    method_id: method.method_id,
+                    returns_result: method.returns_result,
                 });
             }
         }
@@ -229,22 +214,7 @@ impl PluginHost {
             }
         }
 
-        // Fallback: delegate to loader (TypeBox, file-based, etc.)
-        if !crate::config::env::plugin_compat_fallback_enabled() {
-            return Err(BidError::InvalidMethod);
-        }
-        let l = self.loader_read();
-        let mid = l
-            .resolve_method_id(box_type, method_name)
-            .map_err(|_| BidError::InvalidMethod)?;
-        let type_id = *cfg.box_types.get(box_type).unwrap_or(&0);
-        Ok(MethodHandle {
-            lib: "builtin".to_string(),
-            box_type: box_type.to_string(),
-            type_id,
-            method_id: mid,
-            returns_result: false,
-        })
+        Err(BidError::InvalidMethod)
     }
 
     // --- v2 adapter layer: allow gradual migration of callers ---

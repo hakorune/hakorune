@@ -1,6 +1,6 @@
 //! Shared route resolver for plugin loader v2.
 //!
-//! Keeps config/spec/compat resolution policy in one place so bridge and
+//! Keeps config/spec resolution policy in one place so bridge and
 //! instance manager do not duplicate route logic.
 
 use super::loader::PluginLoaderV2;
@@ -39,28 +39,7 @@ pub(super) fn resolve_lib_box_for_type_id(
         }
     }
 
-    if !crate::config::env::plugin_compat_fallback_enabled() {
-        return None;
-    }
-
-    // Compat-only fallback when config is missing:
-    // choose deterministic lexical (lib, box) for this type_id.
-    let map = loader.box_specs.read().ok()?;
-    let mut cands: Vec<(String, String)> = map
-        .iter()
-        .filter_map(|((lib, bt), spec)| {
-            if spec.type_id == Some(type_id) {
-                Some((lib.clone(), bt.clone()))
-            } else {
-                None
-            }
-        })
-        .collect();
-    if cands.is_empty() {
-        return None;
-    }
-    cands.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    cands.into_iter().next()
+    None
 }
 
 #[cfg(test)]
@@ -97,23 +76,7 @@ pub(super) fn resolve_type_info(
         return Ok((lib_name, type_id));
     }
 
-    if !crate::config::env::plugin_compat_fallback_enabled() {
-        return Err(BidError::InvalidType);
-    }
-
-    // Compat-only fallback when config is missing:
-    // choose a deterministic lexical library for this box_type.
-    let map = loader.box_specs.read().map_err(|_| BidError::PluginError)?;
-    let mut cands: Vec<(String, u32)> = map
-        .iter()
-        .filter(|((_, bt), _)| bt == box_type)
-        .filter_map(|((lib, _), spec)| spec.type_id.map(|tid| (lib.clone(), tid)))
-        .collect();
-    if cands.is_empty() {
-        return Err(BidError::InvalidType);
-    }
-    cands.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(cands[0].clone())
+    Err(BidError::InvalidType)
 }
 
 pub(super) fn resolve_method_id_for_lib(
@@ -136,16 +99,7 @@ pub(super) fn resolve_method_id_for_lib(
         if let Some(ms) = spec.methods.get(method_name) {
             return Ok(ms.method_id);
         }
-        if crate::config::env::plugin_compat_fallback_enabled() {
-            if let Some(res_fn) = spec.resolve_fn {
-                if let Ok(cstr) = std::ffi::CString::new(method_name) {
-                    let mid = res_fn(cstr.as_ptr());
-                    if mid != 0 {
-                        return Ok(mid);
-                    }
-                }
-            }
-        }
+
     }
 
     Err(BidError::InvalidMethod)
@@ -198,15 +152,6 @@ pub(super) fn resolve_birth_and_fini_for_lib(
             if birth_id.is_none() {
                 if let Some(ms) = spec.methods.get("birth") {
                     birth_id = Some(ms.method_id);
-                } else if crate::config::env::plugin_compat_fallback_enabled() {
-                    if let Some(res_fn) = spec.resolve_fn {
-                        if let Ok(cstr) = std::ffi::CString::new("birth") {
-                            let mid = res_fn(cstr.as_ptr());
-                            if mid != 0 {
-                                birth_id = Some(mid);
-                            }
-                        }
-                    }
                 }
             }
             if fini_id.is_none() {
