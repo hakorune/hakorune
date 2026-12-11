@@ -9,7 +9,7 @@ source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 SSOT="docs/development/current/main/design/allocator-provider-proof-consumption-failfast-entry-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-157-M101-ALLOCATOR-PROVIDER-PROOF-CONSUMPTION-FAILFAST-ENTRY.md"
 SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 M100_GUARD="tools/checks/k2_wide_allocator_provider_proof_bundle_consumption_entry_contract_guard.sh"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
@@ -73,7 +73,7 @@ if rg -n 'must not exist before|require_text "\$CURRENT_STATE"|CURRENT_STATE=' \
 fi
 rm -f /tmp/"$TAG".m100_guard_pin
 
-cargo test -q proof_bundle_consumption_attempt -- --nocapture
+cargo test -q -p hakorune-runtime --lib proof_bundle_consumption_attempt -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 

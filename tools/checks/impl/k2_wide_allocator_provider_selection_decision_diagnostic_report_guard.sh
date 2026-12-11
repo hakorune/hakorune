@@ -13,7 +13,7 @@ SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 IMPL_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_selection_decision.rs"
 TEST_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry_facade_tests.rs"
 INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-150-M96-ALLOCATOR-PROVIDER-SELECTION-DECISION-DIAGNOSTIC-REPORT.md"
 INDEX="docs/tools/check-scripts-index.md"
@@ -92,7 +92,7 @@ require_text "$SSOT" "would_activate=false"
 require_text "$SSOT" "M97 may expose this report through an explicit CLI diagnostic surface"
 require_text "$SHAPE_SSOT" "Allocator Provider Selection Decision (SSOT)"
 require_text "$FIXTURE" 'schema_version = "allocator_provider_selection_decision_v0"'
-require_text "$FIXTURE" 'selection_owner = "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"'
+require_text "$FIXTURE" 'selection_owner = "src/runtime/allocator_provider_registry.rs"'
 require_text "$FIXTURE" 'selected_provider_id = "none_reserved"'
 require_text "$FIXTURE" 'would_select_provider = false'
 require_text "$SOURCE" "Diagnostic-only allocator provider registry"
@@ -126,7 +126,7 @@ require_text "$INDEX" "tools/checks/k2_wide_allocator_provider_selection_decisio
 require_text "$DEV_GATE" "tools/checks/k2_wide_allocator_provider_selection_decision_diagnostic_report_guard.sh"
 require_text "$ALLOCATOR_GROUP_STEPS" "tools/checks/k2_wide_allocator_provider_selection_decision_diagnostic_report_guard.sh"
 
-cargo test -q selection_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib selection_decision -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 

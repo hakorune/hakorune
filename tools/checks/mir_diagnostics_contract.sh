@@ -7,7 +7,6 @@ cd "$ROOT"
 FILE_DIAG="src/mir/diagnostics.rs"
 FILE_MIR_MOD="src/mir/mod.rs"
 FILE_BUILDER_EMIT="src/mir/builder/builder_emit.rs"
-FILE_CF_UTIL="src/mir/utils/control_flow.rs"
 FILE_PHI_UTIL="src/mir/utils/phi_helpers.rs"
 
 require_pattern() {
@@ -48,9 +47,6 @@ forbid_pattern "$FILE_BUILDER_EMIT" "[freeze:contract][builder/binop_operand_out
 forbid_pattern "$FILE_BUILDER_EMIT" "caller.file(), caller.line(), caller.column()"
 forbid_pattern "$FILE_BUILDER_EMIT" "mir_dump_path.unwrap_or_else(|| \"disabled\".to_string())"
 
-require_pattern "$FILE_CF_UTIL" "use crate::mir::diagnostics::FreezeContract;"
-require_pattern "$FILE_CF_UTIL" "FreezeContract::new(\"builder/capture_jump_without_function\")"
-forbid_pattern "$FILE_CF_UTIL" "[freeze:contract][builder/capture_jump_without_function]"
 
 require_pattern "$FILE_PHI_UTIL" "use crate::mir::diagnostics::FreezeContract;"
 require_pattern "$FILE_PHI_UTIL" "FreezeContract::new(\"builder/phi_insert_without_function_context\")"

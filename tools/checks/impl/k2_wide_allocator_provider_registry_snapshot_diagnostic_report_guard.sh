@@ -13,7 +13,7 @@ SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 IMPL_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry_snapshot.rs"
 TEST_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry_facade_tests.rs"
 INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-146-M93-ALLOCATOR-PROVIDER-REGISTRY-SNAPSHOT-DIAGNOSTIC-REPORT.md"
 INDEX="docs/tools/check-scripts-index.md"
@@ -104,7 +104,7 @@ require_text "$CARD" "293x-146 M93 Allocator Provider Registry Snapshot Diagnost
 require_text "$INDEX" "tools/checks/k2_wide_allocator_provider_registry_snapshot_diagnostic_report_guard.sh"
 require_text "$FAMILY" "tools/checks/k2_wide_allocator_provider_registry_snapshot_diagnostic_report_guard.sh"
 
-cargo test -q registry_snapshot -- --nocapture
+cargo test -q -p hakorune-runtime --lib registry_snapshot -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 
