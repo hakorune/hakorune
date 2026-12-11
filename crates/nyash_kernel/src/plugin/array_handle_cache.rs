@@ -3,7 +3,7 @@ use super::value_codec::{
     encode_runtime_value_carrier, RuntimeValueCarrierMode, RuntimeValueCarrierSite,
 };
 use super::value_demand::ARRAY_GENERIC_GET_ENCODED;
-use nyash_rust::{box_trait::NyashBox, boxes::array::ArrayBox, runtime::host_handles as handles};
+use hakorune_runtime::{box_trait::NyashBox, boxes::array::ArrayBox, runtime::host_handles as handles};
 
 #[derive(Debug)]
 pub(crate) struct ArrayTextSession<'a> {
@@ -156,7 +156,7 @@ mod tests {
     use super::*;
     use crate::plugin::handle_cache::clear_cache_slot;
     use crate::plugin::value_codec::{maybe_borrow_string_keep_with_epoch, SourceLifetimeKeep};
-    use nyash_rust::box_trait::StringBox;
+    use hakorune_runtime::box_trait::StringBox;
     use std::sync::Arc;
 
     #[test]
@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn array_get_index_fail_safe_contract() {
-        use nyash_rust::box_trait::IntegerBox;
+        use hakorune_runtime::box_trait::IntegerBox;
 
         clear_cache_slot();
 
@@ -222,7 +222,7 @@ mod tests {
     #[test]
     fn array_get_index_records_cached_handle_hit_for_array_lane() {
         clear_cache_slot();
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let value: Arc<dyn NyashBox> =
                 Arc::new(StringBox::new("array-cached-observe".to_string()));
             let alias = maybe_borrow_string_keep_with_epoch(
@@ -261,7 +261,7 @@ mod tests {
     #[test]
     fn array_get_index_records_live_source_hit_for_array_lane() {
         clear_cache_slot();
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let value: Arc<dyn NyashBox> =
                 Arc::new(StringBox::new("array-live-observe".to_string()));
             let value_h = handles::to_handle_arc(value) as i64;
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn array_get_index_records_cold_fallback_for_array_lane() {
         clear_cache_slot();
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let value: Arc<dyn NyashBox> =
                 Arc::new(StringBox::new("array-fallback-observe".to_string()));
             let alias = maybe_borrow_string_keep_with_epoch(

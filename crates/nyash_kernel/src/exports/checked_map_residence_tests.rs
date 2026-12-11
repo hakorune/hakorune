@@ -1,8 +1,8 @@
 use super::*;
 use crate::exports::typed_object::TypedSlotStorage;
 use crate::exports::typed_object_store_backend::{get_checked_indexed, new_checked_indexed};
-use nyash_rust::boxes::map_box::checked::MapEndContext;
-use nyash_rust::boxes::{
+use hakorune_runtime::boxes::map_box::checked::MapEndContext;
+use hakorune_runtime::boxes::{
     map_box::checked::{CheckedMap, CheckedMapError},
     map_key_domain::MapKeyDomain,
 };

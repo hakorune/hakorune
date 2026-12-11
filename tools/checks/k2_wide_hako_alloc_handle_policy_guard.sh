@@ -5,15 +5,16 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
 source tools/checks/lib/cargo_test_filter_group.sh
 
-HOST_HANDLES_FILE="src/runtime/host_handles.rs"
-HOST_HANDLES_CALL_LIFETIME_FILE="src/runtime/host_handles/call_lifetime.rs"
-HOST_HANDLES_POLICY_FILE="src/runtime/host_handles_policy.rs"
-ENV_FLAGS_FILE="src/config/env/helper_boundary_flags.rs"
+HOST_HANDLES_FILE="crates/hakorune_runtime/src/runtime/host_handles.rs"
+HOST_HANDLES_CALL_LIFETIME_FILE="crates/hakorune_runtime/src/runtime/host_handles/call_lifetime.rs"
+HOST_HANDLES_POLICY_FILE="crates/hakorune_runtime/src/runtime/host_handles_policy.rs"
+ENV_FLAGS_FILE="crates/hakorune_runtime/src/config/env/helper_boundary_flags.rs"
 
 echo "[k2-wide-hako-alloc-handle-policy] running handle reuse policy acceptance pack"
-run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "parser/policy/registry acceptance" \
+run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "parser/policy/registry acceptance" --runtime \
   host_handle_alloc_policy_invalid_value_panics \
-  host_handles_ \
+  host_handles_
+run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "compiler host bridge acceptance" \
   host_reverse_call_map_slots
 
 echo "[k2-wide-hako-alloc-handle-policy] --- kernel/cache acceptance ---"

@@ -1,13 +1,13 @@
 //! Trusted opaque Map ABI. No host publication and no semantic ownership issuance.
 //! Pointers name initialized, aligned, nonoverlapping storage with synchronous
 //! access. Init additionally requires fresh storage; foreign pointers are UB.
-use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
+use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::{
     checked_map_residence,
     typed_object_store_backend::{self as store, CheckedStorageError, TypedObjectStoreBackend},
 };
-use nyash_rust::boxes::{
+use hakorune_runtime::boxes::{
     map_box::checked::{
         BorrowedMapArrayResidence, CheckedMap, CheckedMapArrayLengthRead, CheckedMapArrayReadError,
         CheckedMapError, CheckedMapI64Read, CheckedMapPayload, CheckedMapTextViewRead,
@@ -241,13 +241,13 @@ const MAP_VALUE_I64: u32 = 1;
 const MAP_VALUE_BOOL: u32 = 2;
 const MAP_VALUE_BORROWED_HANDLE: u32 = 3;
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 as MAP_GET_NON_SCALAR_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_MISSING_V1 as MAP_ARRAY_MISSING_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1 as MAP_ARRAY_BOUNDS_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_ARRAY_V1 as MAP_ARRAY_NON_ARRAY_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_MAP_V1 as MAP_ARRAY_NON_MAP_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1 as MAP_TEXT_MISSING_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_NON_TEXT_V1 as MAP_TEXT_NON_TEXT_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 as MAP_GET_NON_SCALAR_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_MISSING_V1 as MAP_ARRAY_MISSING_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1 as MAP_ARRAY_BOUNDS_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_ARRAY_V1 as MAP_ARRAY_NON_ARRAY_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_MAP_V1 as MAP_ARRAY_NON_MAP_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1 as MAP_TEXT_MISSING_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_NON_TEXT_V1 as MAP_TEXT_NON_TEXT_REASON;
 #[export_name = "nyash.map.checked_install_value_v1"]
 pub unsafe extern "C" fn install_value(
     frame: *mut c_void,

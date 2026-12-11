@@ -1,14 +1,8 @@
 //! Phase-1 compatibility / selfhost CLI environment helpers (SSOT).
 
-use super::mir_flags;
-use crate::config::env::env_bool;
+use super::env_bool;
 
-/// Shared auto/off mode for NyRT startup gates.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NyrtAutoOffMode {
-    Auto,
-    Off,
-}
+pub use hakorune_runtime::config::env::nyrt::*;
 
 /// Primary toggle: enable phase-1 compatibility stub routing.
 pub fn enabled() -> bool {
@@ -30,121 +24,6 @@ pub fn child_invocation() -> bool {
         .ok()
         .as_deref()
         .is_some_and(super::env_value_is_enabled)
-}
-
-/// NyRT exact-EXE / phase-1 compatibility shared result-line toggle.
-///
-/// This is the P0 seam for `NYASH_NYRT_SILENT_RESULT`, shared by the NyRT
-/// entry tail and the phase-1 compatibility bridge runtime defaults.
-pub fn nyrt_silent_result_enabled() -> bool {
-    env_bool("NYASH_NYRT_SILENT_RESULT")
-}
-
-/// Returns `true` when the shared silent-result toggle is already set in the
-/// process environment.
-pub fn nyrt_silent_result_present() -> bool {
-    std::env::var("NYASH_NYRT_SILENT_RESULT").is_ok()
-}
-
-/// NyRT exact-EXE shared GC metrics JSON toggle.
-pub fn nyrt_gc_metrics_json_enabled() -> bool {
-    env_bool("NYASH_GC_METRICS_JSON")
-}
-
-/// NyRT exact-EXE shared GC metrics text toggle.
-pub fn nyrt_gc_metrics_text_enabled() -> bool {
-    mir_flags::gc_metrics()
-}
-
-/// NyRT exact-EXE shared safepoint collection interval.
-pub fn nyrt_gc_collect_sp_interval() -> Option<u64> {
-    mir_flags::gc_collect_sp_interval()
-}
-
-/// NyRT exact-EXE shared allocation-based collection threshold.
-pub fn nyrt_gc_collect_alloc_bytes() -> Option<u64> {
-    mir_flags::gc_collect_alloc_bytes()
-}
-
-/// NyRT exact-EXE shared auto-safepoint toggle.
-pub fn nyrt_llvm_auto_safepoint_enabled() -> bool {
-    env_bool("NYASH_LLVM_AUTO_SAFEPOINT")
-}
-
-/// NyRT exact-EXE shared GC allocation warning threshold.
-pub fn nyrt_gc_alloc_threshold_bytes() -> Option<u64> {
-    std::env::var("NYASH_GC_ALLOC_THRESHOLD").ok()?.parse().ok()
-}
-
-fn parse_nyrt_auto_off_mode(key: &str, contract_tag: &str) -> Result<NyrtAutoOffMode, String> {
-    let Ok(raw) = std::env::var(key) else {
-        return Ok(NyrtAutoOffMode::Auto);
-    };
-    let value = raw.trim();
-    if value.is_empty()
-        || value.eq_ignore_ascii_case("auto")
-        || value.eq_ignore_ascii_case("on")
-        || value.eq_ignore_ascii_case("1")
-        || value.eq_ignore_ascii_case("true")
-    {
-        return Ok(NyrtAutoOffMode::Auto);
-    }
-    if value.eq_ignore_ascii_case("off")
-        || value.eq_ignore_ascii_case("0")
-        || value.eq_ignore_ascii_case("false")
-        || value.eq_ignore_ascii_case("none")
-    {
-        return Ok(NyrtAutoOffMode::Off);
-    }
-    Err(format!(
-        "{} expected=auto|on|1|true|off|0|false|none got={}",
-        contract_tag, value
-    ))
-}
-
-/// NyRT exact-EXE minimal-startup toggle.
-pub fn nyrt_minimal_startup_enabled() -> bool {
-    env_bool("NYASH_NYRT_MINIMAL_STARTUP")
-}
-
-/// NyRT exact-EXE plugin-host mode.
-pub fn nyrt_plugin_host_mode() -> Result<NyrtAutoOffMode, String> {
-    parse_nyrt_auto_off_mode(
-        "HAKO_NYRT_PLUGIN_HOST",
-        "[freeze:contract][nyrt/plugin-host-mode]",
-    )
-}
-
-/// NyRT exact-EXE runtime-hooks publication mode.
-pub fn nyrt_runtime_hooks_mode() -> Result<NyrtAutoOffMode, String> {
-    parse_nyrt_auto_off_mode(
-        "NYASH_NYRT_RUNTIME_HOOKS",
-        "[freeze:contract][nyrt/runtime-hooks-mode]",
-    )
-}
-
-/// NyRT exact-EXE runtime builder mode.
-pub fn nyrt_runtime_build_mode() -> Result<NyrtAutoOffMode, String> {
-    parse_nyrt_auto_off_mode(
-        "NYASH_NYRT_RUNTIME_BUILD",
-        "[freeze:contract][nyrt/runtime-build-mode]",
-    )
-}
-
-/// NyRT exact-EXE executable-path preparation mode.
-pub fn nyrt_entry_path_prep_mode() -> Result<NyrtAutoOffMode, String> {
-    parse_nyrt_auto_off_mode(
-        "NYASH_NYRT_ENTRY_PATH_PREP",
-        "[freeze:contract][nyrt/entry-path-prep-mode]",
-    )
-}
-
-/// NyRT exact-EXE ring0 bootstrap mode.
-pub fn nyrt_ring0_init_mode() -> Result<NyrtAutoOffMode, String> {
-    parse_nyrt_auto_off_mode(
-        "NYASH_NYRT_RING0_INIT",
-        "[freeze:contract][nyrt/ring0-init-mode]",
-    )
 }
 
 /// Phase-1 compatibility mode hint (emit-program / emit-mir / run).
@@ -189,71 +68,71 @@ pub fn emit_mir_json() -> bool {
     matches!(mode().as_deref(), Some("emit-mir" | "emit-mir-json"))
 }
 
-pub(crate) fn nyash_stage1_input_env() -> Result<String, std::env::VarError> {
+pub fn nyash_stage1_input_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_STAGE1_INPUT")
 }
 
-pub(crate) fn hako_stage1_input_env() -> Result<String, std::env::VarError> {
+pub fn hako_stage1_input_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGE1_INPUT")
 }
 
-pub(crate) fn stage1_input_env() -> Result<String, std::env::VarError> {
+pub fn stage1_input_env() -> Result<String, std::env::VarError> {
     std::env::var("STAGE1_INPUT")
 }
 
-pub(crate) fn hako_stage1_mode_env() -> Result<String, std::env::VarError> {
+pub fn hako_stage1_mode_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGE1_MODE")
 }
 
-pub(crate) fn nyash_stage1_mode_env() -> Result<String, std::env::VarError> {
+pub fn nyash_stage1_mode_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_STAGE1_MODE")
 }
 
-pub(crate) fn stage1_cli_child_env() -> Result<String, std::env::VarError> {
+pub fn stage1_cli_child_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_STAGE1_CLI_CHILD")
 }
 
-pub(crate) fn emit_mir_json_env() -> Result<String, std::env::VarError> {
+pub fn emit_mir_json_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_EMIT_MIR_JSON")
 }
 
-pub(crate) fn emit_program_json_env() -> Result<String, std::env::VarError> {
+pub fn emit_program_json_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_EMIT_PROGRAM_JSON")
 }
 
-pub(crate) fn stage1_apply_usings_env() -> Result<String, std::env::VarError> {
+pub fn stage1_apply_usings_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGE1_APPLY_USINGS")
 }
 
-pub(crate) fn stageb_apply_usings_env() -> Result<String, std::env::VarError> {
+pub fn stageb_apply_usings_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGEB_APPLY_USINGS")
 }
 
-pub(crate) fn stage1_modules_list_env() -> Result<String, std::env::VarError> {
+pub fn stage1_modules_list_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGE1_MODULES_LIST")
 }
 
-pub(crate) fn stageb_modules_list_env() -> Result<String, std::env::VarError> {
+pub fn stageb_modules_list_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGEB_MODULES_LIST")
 }
 
-pub(crate) fn stage1_module_roots_list_env() -> Result<String, std::env::VarError> {
+pub fn stage1_module_roots_list_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGE1_MODULE_ROOTS_LIST")
 }
 
-pub(crate) fn stageb_module_roots_list_env() -> Result<String, std::env::VarError> {
+pub fn stageb_module_roots_list_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_STAGEB_MODULE_ROOTS_LIST")
 }
 
-pub(crate) fn apply_usings_hint() -> Option<String> {
+pub fn apply_usings_hint() -> Option<String> {
     non_empty_env(stage1_apply_usings_env()).or_else(|| non_empty_env(stageb_apply_usings_env()))
 }
 
-pub(crate) fn modules_list_hint() -> Option<String> {
+pub fn modules_list_hint() -> Option<String> {
     non_empty_env(stage1_modules_list_env()).or_else(|| non_empty_env(stageb_modules_list_env()))
 }
 
-pub(crate) fn module_roots_list_hint() -> Option<String> {
+pub fn module_roots_list_hint() -> Option<String> {
     non_empty_env(stage1_module_roots_list_env())
         .or_else(|| non_empty_env(stageb_module_roots_list_env()))
 }
@@ -271,7 +150,7 @@ pub fn input_path() -> Option<String> {
         .or_else(|| stage1_input_env().ok())
 }
 
-pub(crate) fn nyash_stage1_program_json_env() -> Result<String, std::env::VarError> {
+pub fn nyash_stage1_program_json_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_STAGE1_PROGRAM_JSON")
 }
 
@@ -283,11 +162,11 @@ pub fn program_json_path() -> Option<String> {
         .or_else(|| std::env::var("STAGE1_PROGRAM_JSON").ok())
 }
 
-pub(crate) fn nyash_stage1_backend_env() -> Result<String, std::env::VarError> {
+pub fn nyash_stage1_backend_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_STAGE1_BACKEND")
 }
 
-pub(crate) fn stage1_backend_env() -> Result<String, std::env::VarError> {
+pub fn stage1_backend_env() -> Result<String, std::env::VarError> {
     std::env::var("STAGE1_BACKEND")
 }
 
@@ -299,15 +178,15 @@ pub fn backend_hint() -> Option<String> {
         .or_else(|| stage1_backend_env().ok())
 }
 
-pub(crate) fn stage1_cli_entry_env() -> Result<String, std::env::VarError> {
+pub fn stage1_cli_entry_env() -> Result<String, std::env::VarError> {
     std::env::var("STAGE1_CLI_ENTRY")
 }
 
-pub(crate) fn hakorune_stage1_entry_env() -> Result<String, std::env::VarError> {
+pub fn hakorune_stage1_entry_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKORUNE_STAGE1_ENTRY")
 }
 
-pub(crate) fn entry_env() -> Result<String, std::env::VarError> {
+pub fn entry_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_ENTRY")
 }
 
@@ -326,7 +205,7 @@ pub fn program_json_file_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_PROGRAM_JSON_FILE")
 }
 
-pub(crate) fn script_args_json_env() -> Result<String, std::env::VarError> {
+pub fn script_args_json_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_SCRIPT_ARGS_JSON")
 }
 

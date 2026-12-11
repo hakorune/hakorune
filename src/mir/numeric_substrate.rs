@@ -8,8 +8,7 @@
  */
 
 mod checked_ops;
-mod exact_values;
-mod target;
+use hakorune_runtime::numeric_contract::{exact_values, target};
 
 #[cfg(test)]
 mod tests;

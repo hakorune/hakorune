@@ -19,8 +19,8 @@ use crate::exports::string_view::{borrowed_substring_plan_from_handle, BorrowedS
 use crate::hako_forward_bridge;
 use crate::observe;
 use crate::plugin::{issue_fresh_handle, KernelTextSlot, StringPublishSite};
-use nyash_rust::box_trait::NyashBox;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::NyashBox;
+use hakorune_runtime::runtime::host_handles as handles;
 use std::sync::Arc;
 
 pub(crate) use self::cache::{

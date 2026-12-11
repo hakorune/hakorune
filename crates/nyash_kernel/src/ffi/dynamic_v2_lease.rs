@@ -17,18 +17,18 @@ pub extern "C" fn nyrt_dynamic_v2_lease_consume_end_authorized_v1(lease_token: u
         return CONSUME_INVALID_TOKEN;
     };
 
-    match nyash_rust::runtime::dynamic_v2_lease::consume_end_authorized(token) {
+    match hakorune_runtime::runtime::dynamic_v2_lease::consume_end_authorized(token) {
         Ok(()) => CONSUME_OK,
         Err(
-            nyash_rust::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::UnknownOrAlreadyConsumed,
+            hakorune_runtime::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::UnknownOrAlreadyConsumed,
         ) => CONSUME_UNKNOWN_OR_ALREADY_CONSUMED,
-        Err(nyash_rust::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::StaleHandleIdentity) => {
+        Err(hakorune_runtime::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::StaleHandleIdentity) => {
             CONSUME_STALE_HANDLE_IDENTITY
         }
         // This token-only ABI passes no expected handle, so the Rust owner
         // cannot currently produce this variant. Keep the exhaustive identity
         // projection stable if that internal implementation changes.
-        Err(nyash_rust::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::TokenHandleMismatch) => {
+        Err(hakorune_runtime::runtime::dynamic_v2_lease::LeaseConsumeRejectV1::TokenHandleMismatch) => {
             CONSUME_STALE_HANDLE_IDENTITY
         }
     }
@@ -37,7 +37,7 @@ pub extern "C" fn nyrt_dynamic_v2_lease_consume_end_authorized_v1(lease_token: u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nyash_rust::runtime::dynamic_v2_lease;
+    use hakorune_runtime::runtime::dynamic_v2_lease;
 
     #[test]
     fn zero_token_is_rejected_before_runtime_owner() {

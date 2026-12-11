@@ -13,7 +13,7 @@ use super::array_string_slot_helpers::{
     StoreArrayStrPlanSlotKind, StoreArrayStrPlanSourceKind,
 };
 use crate::observe::{self, CacheProbeKind as ObserveCacheProbeKind};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 #[inline(always)]
 fn store_array_str_plan_source_kind(

@@ -78,7 +78,7 @@ if data.get("status") != "reserved":
     fail("status must be reserved")
 if data.get("active") is not False:
     fail("active must be false")
-if data.get("registry_owner") != "src/runtime/allocator_provider_registry.rs":
+if data.get("registry_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs":
     fail("registry_owner must name the future runtime owner")
 if data.get("provider_manifest_input") != "allocator_provider_manifest_report":
     fail("provider_manifest_input must be allocator_provider_manifest_report")

@@ -21,7 +21,7 @@
 /// - h != 0 → return new handle to same object
 #[no_mangle]
 pub extern "C" fn nyrt_handle_retain_h(handle: i64) -> i64 {
-    use nyash_rust::runtime::host_handles;
+    use hakorune_runtime::runtime::host_handles;
 
     if handle <= 0 {
         return 0;
@@ -47,7 +47,7 @@ pub extern "C" fn nyrt_handle_retain_h(handle: i64) -> i64 {
 /// - h != 0 → decrement reference count (may trigger deallocation)
 #[no_mangle]
 pub extern "C" fn nyrt_handle_release_h(handle: i64) {
-    use nyash_rust::runtime::host_handles;
+    use hakorune_runtime::runtime::host_handles;
 
     if handle > 0 {
         host_handles::drop_handle(handle as u64);

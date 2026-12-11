@@ -9,7 +9,7 @@ source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 SSOT="docs/development/current/main/design/allocator-provider-selected-provider-precondition-ssot.md"
 POST_LADDER="docs/development/current/main/design/allocator-provider-post-m101-implementation-ladder-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-158-M102-ALLOCATOR-PROVIDER-SELECTED-PROVIDER-PRECONDITION.md"
-SOURCE="src/runtime/allocator_provider_activation.rs"
+SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 DEV_GATE="tools/checks/dev_gate.sh"

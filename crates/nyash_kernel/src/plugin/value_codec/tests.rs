@@ -6,8 +6,8 @@ use crate::plugin::value_demand::{
     CODEC_GENERIC, CODEC_MAP_KEY_BORROW_STRING, CODEC_MAP_VALUE_BORROW_STRING,
 };
 use crate::test_support::handle_registry_test_lock;
-use nyash_rust::test_support::with_env_var;
-use nyash_rust::{
+use hakorune_runtime::test_support::with_env_var;
+use hakorune_runtime::{
     box_trait::{IntegerBox, NyashBox, StringBox},
     runtime::host_handles as handles,
 };
@@ -268,7 +268,7 @@ fn any_arg_to_box_map_value_profile_sets_borrowed_handle_metadata_for_string() {
 
 #[test]
 fn any_arg_to_box_map_value_profile_keeps_non_string_handle_semantics() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let value: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let value_h = handles::to_handle_arc(value.clone()) as i64;

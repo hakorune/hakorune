@@ -268,7 +268,7 @@ fn substring_hii_repeated_same_input_reuses_handle_for_view_contract() {
 #[test]
 fn substring_hii_short_slice_materializes_under_fast_contract() {
     use crate::c_string::c_string_text;
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     with_env_var("NYASH_LLVM_FAST", "1", || {
         let source: Arc<dyn NyashBox> = Arc::new(StringBox::new("hakorune".to_string()));

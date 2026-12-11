@@ -4,7 +4,7 @@ use crate::c_string::c_string_text;
 
 #[inline]
 fn handle_to_text(handle: i64) -> Option<String> {
-    nyash_rust::runtime::host_handles::get(handle as u64).map(|obj| obj.to_string_box().value)
+    hakorune_runtime::runtime::host_handles::get(handle as u64).map(|obj| obj.to_string_box().value)
 }
 
 #[inline]

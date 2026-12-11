@@ -4,8 +4,8 @@ use crate::c_string::c_string_text;
 use crate::user_box_registry::get_user_box_fields;
 
 fn handle_to_env_string(handle: i64) -> Option<String> {
-    use nyash_rust::box_trait::StringBox;
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::box_trait::StringBox;
+    use hakorune_runtime::runtime::host_handles as handles;
 
     if handle <= 0 {
         return None;
@@ -18,14 +18,14 @@ fn handle_to_env_string(handle: i64) -> Option<String> {
 }
 
 fn new_filebox_handle() -> i64 {
-    use nyash_rust::box_trait::NyashBox;
-    use nyash_rust::boxes::file::FileBox;
-    use nyash_rust::providers::ring1::file::ring0_fs_fileio::Ring0FsFileIo;
-    use nyash_rust::runtime::{host_handles as handles, provider_lock};
+    use hakorune_runtime::box_trait::NyashBox;
+    use hakorune_runtime::boxes::file::FileBox;
+    use hakorune_runtime::providers::ring1::file::ring0_fs_fileio::Ring0FsFileIo;
+    use hakorune_runtime::runtime::{host_handles as handles, provider_lock};
 
     let provider = provider_lock::new_filebox_provider_instance(None).unwrap_or_else(|_| {
         std::sync::Arc::new(Ring0FsFileIo::new(
-            nyash_rust::runtime::ring0::ensure_global_ring0_initialized(),
+            hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized(),
         ))
     });
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(FileBox::with_provider(provider));
@@ -40,8 +40,8 @@ pub extern "C" fn nyash_env_get(key_handle: i64) -> i64 {
     };
     match std::env::var(key) {
         Ok(v) => {
-            use nyash_rust::box_trait::{NyashBox, StringBox};
-            use nyash_rust::runtime::host_handles as handles;
+            use hakorune_runtime::box_trait::{NyashBox, StringBox};
+            use hakorune_runtime::runtime::host_handles as handles;
 
             let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(v));
             handles::to_handle_arc(arc) as i64
@@ -76,7 +76,7 @@ pub extern "C" fn nyash_env_now_ms() -> i64 {
 // Exported as: nyash.env.argv_get() -> i64 (ArrayBox handle)
 #[export_name = "nyash.env.argv_get"]
 pub extern "C" fn nyash_env_argv_get() -> i64 {
-    use nyash_rust::{
+    use hakorune_runtime::{
         box_trait::{NyashBox, StringBox},
         boxes::array::ArrayBox,
         runtime::host_handles as handles,
@@ -98,7 +98,7 @@ pub extern "C" fn nyash_env_argv_get() -> i64 {
 // Minimal shim for Core-13 pure AOT: constructs Box via registry by name (no args)
 #[export_name = "nyash.env.box.new"]
 pub extern "C" fn nyash_env_box_new(type_name: *const i8) -> i64 {
-    use nyash_rust::{
+    use hakorune_runtime::{
         box_trait::NyashBox,
         runtime::{box_registry::get_global_registry, host_handles as handles},
     };
@@ -107,12 +107,12 @@ pub extern "C" fn nyash_env_box_new(type_name: *const i8) -> i64 {
     };
     // Core-first special cases: construct built-in boxes directly
     if ty == "MapBox" {
-        use nyash_rust::boxes::map_box::MapBox;
+        use hakorune_runtime::boxes::map_box::MapBox;
         let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(MapBox::new());
         return handles::to_handle_arc(arc) as i64;
     }
     if ty == "ArrayBox" {
-        use nyash_rust::boxes::array::ArrayBox;
+        use hakorune_runtime::boxes::array::ArrayBox;
         let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(ArrayBox::new());
         let h = handles::to_handle_arc(arc) as i64;
         if crate::env_flags::cli_verbose_enabled() {
@@ -144,7 +144,7 @@ pub extern "C" fn nyash_env_box_new_i64x(
     a3: i64,
     a4: i64,
 ) -> i64 {
-    use nyash_rust::{
+    use hakorune_runtime::{
         box_trait::{IntegerBox, NyashBox},
         runtime::{box_registry::get_global_registry, host_handles as handles},
     };
@@ -153,12 +153,12 @@ pub extern "C" fn nyash_env_box_new_i64x(
     };
 
     if ty == "MapBox" {
-        use nyash_rust::boxes::map_box::MapBox;
+        use hakorune_runtime::boxes::map_box::MapBox;
         let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(MapBox::new());
         return handles::to_handle_arc(arc) as i64;
     }
     if ty == "ArrayBox" {
-        use nyash_rust::boxes::array::ArrayBox;
+        use hakorune_runtime::boxes::array::ArrayBox;
         let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(ArrayBox::new());
         return handles::to_handle_arc(arc) as i64;
     }
@@ -193,7 +193,7 @@ pub extern "C" fn nyash_env_box_new_i64x(
     // Check if this is a user-defined box in the field registry.
     if let Some(fields) = get_user_box_fields(ty) {
         // Create InstanceBox with the registered fields
-        use nyash_rust::instance_v2::InstanceBox;
+        use hakorune_runtime::instance_v2::InstanceBox;
         use std::collections::HashMap as StdHashMap;
         use std::sync::Arc;
 

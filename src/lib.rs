@@ -27,8 +27,8 @@ pub mod box_operators {
 pub mod aggregate_storage_plan;
 pub mod analysis;
 pub mod array_receiver_representation_source;
-#[path = "boxes/box_trait.rs"]
-pub mod box_trait;
+pub use hakorune_runtime::box_trait;
+pub use hakorune_runtime::{console_println, debug_logf, impl_static_numeric_ops};
 pub mod boxes;
 #[path = "core/channel_box.rs"]
 pub mod channel_box;
@@ -37,28 +37,23 @@ pub mod core; // core models shared by backends
 pub mod environment;
 #[path = "core/exception_box.rs"]
 pub mod exception_box;
-#[path = "core/finalization.rs"]
-pub mod finalization;
+pub use hakorune_runtime::finalization;
 pub(crate) mod frontend_env;
 pub mod frontend_host;
 pub(crate) mod frontend_log;
-#[path = "core/instance_v2.rs"]
-pub mod instance_v2; // simplified InstanceBox implementation
+pub use hakorune_runtime::instance_v2;
 #[path = "core/method_box.rs"]
 pub mod method_box;
 pub mod object_storage_plan;
-#[path = "boxes/operator_traits.rs"]
-pub mod operator_traits; // trait-based operator overloading
+pub use hakorune_runtime::operator_traits;
 pub mod parser; // using historical parser.rs
 pub mod rune_profile_registry;
 pub mod tokenizer;
 pub mod type_abi;
-#[path = "core/type_box.rs"]
-pub mod type_box; // TypeBox system (arithmetic moved from box_trait.rs)
+pub use hakorune_runtime::type_box;
 pub mod typed_array_contract_spec;
 
-#[path = "core/value.rs"]
-pub mod value;
+pub use hakorune_runtime::value;
 
 
 // MIR (Mid-level Intermediate Representation)
@@ -103,12 +98,12 @@ pub mod providers;
 
 // C‑ABI PoC shim (20.36/20.37)
 pub mod abi {
-    pub mod dynamic_call_slot_wire;
-    pub mod fault_abi_v1;
+    pub use hakorune_runtime::abi::dynamic_call_slot_wire;
+    pub use hakorune_runtime::abi::fault_abi_v1;
     pub mod nyrt_shim;
     pub mod return_proof;
     pub mod runtime_decl_return_proof;
-    pub mod text_scan_aot_export_facts;
+    pub use hakorune_runtime::abi::text_scan_aot_export_facts;
 }
 
 // Expose the macro engine module under a raw identifier; the source lives under `src/macro/`.

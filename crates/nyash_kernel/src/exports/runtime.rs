@@ -28,7 +28,7 @@ fn backend_mode_env_error(
 pub extern "C" fn nyash_runtime_require_backend_modes_i(flags: i64) -> i64 {
     if let Some(message) = backend_modes_error(flags) {
         eprintln!("{message}");
-        std::process::exit(nyash_rust::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1);
+        std::process::exit(hakorune_runtime::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1);
     }
     1
 }
@@ -82,7 +82,7 @@ pub extern "C" fn nyash_gc_barrier_write_export(handle_or_ptr: i64) -> i64 {
         eprintln!("[nyrt] nyash.gc.barrier_write h=0x{:x}", handle_or_ptr);
     }
     // Forward to runtime GC hooks when available (Write barrier)
-    nyash_rust::runtime::global_hooks::gc_barrier(nyash_rust::runtime::BarrierKind::Write);
+    hakorune_runtime::runtime::global_hooks::gc_barrier(hakorune_runtime::runtime::BarrierKind::Write);
     0
 }
 
@@ -91,19 +91,19 @@ pub extern "C" fn nyash_gc_barrier_write_export(handle_or_ptr: i64) -> i64 {
 #[no_mangle]
 pub extern "C" fn ny_safepoint(_live_count: i64, _live_values: *const i64) {
     // For now we ignore live-values; runtime uses cooperative safepoint + poll
-    nyash_rust::runtime::global_hooks::safepoint_and_poll();
+    hakorune_runtime::runtime::global_hooks::safepoint_and_poll();
 }
 
 // export: ny_check_safepoint() -> void
 #[no_mangle]
 pub extern "C" fn ny_check_safepoint() {
-    nyash_rust::runtime::global_hooks::safepoint_and_poll();
+    hakorune_runtime::runtime::global_hooks::safepoint_and_poll();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nyash_rust::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn direct_exact_runtime_mode_accepts_matching_env() {

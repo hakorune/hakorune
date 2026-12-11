@@ -15,9 +15,9 @@ CARD="$(guard_require_phase293x_card "$TAG" "293x-137-M85-ALLOCATOR-PROVIDER-ACT
 INDEX="docs/tools/check-scripts-index.md"
 ACTIVATION_FAMILY="tools/checks/allocator/families/provider/activation.steps"
 SAFETY_FAMILY="tools/checks/allocator/families/provider/activation_safety.steps"
-RUNTIME_OWNER="src/runtime/allocator_provider_registry.rs"
-ACTIVATION_SAFETY_SOURCE="src/runtime/allocator_provider_activation_safety.rs"
-INACTIVE_SOURCE="src/runtime/allocator_provider_diagnostic_inactive.rs"
+RUNTIME_OWNER="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
+ACTIVATION_SAFETY_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation_safety.rs"
+INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
 CLI_FILE="src/cli/allocator_provider_activation_safety.rs"
 
 echo "[$TAG] checking M85 allocator provider activation safety closeout inventory"

@@ -7,8 +7,8 @@ PROMOTION_TEMPLATE_DOC="$ROOT_DIR/docs/development/current/main/design/ring1-cor
 DRYRUN_TASK_PACK_DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29y/85-RING1-PROMOTION-DRYRUN-TASK-PACKS.md"
 PHASE29Y_README_DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29y/README.md"
 PHASE29Y_NEXT_DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29y/60-NEXT-TASK-PLAN.md"
-RING1_MOD="$ROOT_DIR/src/providers/ring1/mod.rs"
-RING1_README="$ROOT_DIR/src/providers/ring1/README.md"
+RING1_MOD="$ROOT_DIR/crates/hakorune_runtime/src/providers/ring1/mod.rs"
+RING1_README="$ROOT_DIR/crates/hakorune_runtime/src/providers/ring1/README.md"
 DOMAIN_SSV="$ROOT_DIR/tools/checks/ring1_domains.tsv"
 source "$(dirname "$0")/lib/guard_common.sh"
 
@@ -59,7 +59,7 @@ fi
 
 actual_accepted_csv="$(sorted_csv "${ACCEPTED_DOMAINS[@]}")"
 if [ "$actual_accepted_csv" != "$EXPECTED_ACCEPTED_CSV" ]; then
-  guard_fail "$TAG" "accepted domains mismatch: expected=${EXPECTED_ACCEPTED_CSV} actual=${actual_accepted_csv} (sync tools/checks/ring1_domains.tsv + src/providers/ring1/mod.rs + scope SSOT)"
+  guard_fail "$TAG" "accepted domains mismatch: expected=${EXPECTED_ACCEPTED_CSV} actual=${actual_accepted_csv} (sync tools/checks/ring1_domains.tsv + crates/hakorune_runtime/src/providers/ring1/mod.rs + scope SSOT)"
 fi
 
 # SSOT Decision matrix must keep accepted domain set in sync.
@@ -77,26 +77,26 @@ guard_expect_in_file "$TAG" '85-RING1-PROMOTION-DRYRUN-TASK-PACKS.md' "$PHASE29Y
 
 # ring1 module export must match accepted set exactly.
 for domain in "${ACCEPTED_DOMAINS[@]}"; do
-  guard_expect_in_file "$TAG" "^pub mod ${domain};" "$RING1_MOD" "src/providers/ring1/mod.rs must export accepted domain: ${domain}"
+  guard_expect_in_file "$TAG" "^pub mod ${domain};" "$RING1_MOD" "crates/hakorune_runtime/src/providers/ring1/mod.rs must export accepted domain: ${domain}"
 done
 
 actual_exported_csv="$(sed -n 's/^[[:space:]]*pub mod \([a-z0-9_]\+\);/\1/p' "$RING1_MOD" | sort | paste -sd',' -)"
 if [ "$actual_exported_csv" != "$EXPECTED_ACCEPTED_CSV" ]; then
-  guard_fail "$TAG" "ring1 mod exports mismatch: expected=${EXPECTED_ACCEPTED_CSV} actual=${actual_exported_csv} file=src/providers/ring1/mod.rs"
+  guard_fail "$TAG" "ring1 mod exports mismatch: expected=${EXPECTED_ACCEPTED_CSV} actual=${actual_exported_csv} file=crates/hakorune_runtime/src/providers/ring1/mod.rs"
 fi
 
 check_accepted_domain_active() {
   local domain="$1"
   local service_symbol="$2"
   local runtime_pattern="$3"
-  local domain_dir="$ROOT_DIR/src/providers/ring1/$domain"
+  local domain_dir="$ROOT_DIR/crates/hakorune_runtime/src/providers/ring1/$domain"
   local domain_readme="$domain_dir/README.md"
 
   guard_require_files "$TAG" "$domain_readme" "$domain_dir/mod.rs"
   guard_expect_in_file "$TAG" 'Decision: `accepted`' "$domain_readme" "$domain README must declare accepted status"
   guard_expect_in_file "$TAG" "$service_symbol" "$domain_dir/mod.rs" "$domain provider implementation must define $service_symbol"
-  if ! rg -n "$runtime_pattern" src/runtime >/dev/null 2>&1; then
-    guard_fail "$TAG" "$domain domain wiring is missing: pattern=${runtime_pattern} search_root=src/runtime (run: rg -n \"${runtime_pattern}\" src/runtime)"
+  if ! rg -n "$runtime_pattern" crates/hakorune_runtime/src/runtime >/dev/null 2>&1; then
+    guard_fail "$TAG" "$domain domain wiring is missing: pattern=${runtime_pattern} search_root=crates/hakorune_runtime/src/runtime (run: rg -n \"${runtime_pattern}\" crates/hakorune_runtime/src/runtime)"
   fi
 }
 
@@ -107,8 +107,8 @@ check_accepted_domain_active "path" "Ring1PathService" "providers::ring1::path"
 check_accepted_domain_active "console" "Ring1ConsoleService" "providers::ring1::console"
 
 # Ensure file domain remains actually wired in runtime path.
-if ! rg -n "providers::ring1::file" src/runtime src/boxes >/dev/null 2>&1; then
-  guard_fail "$TAG" "file domain wiring is missing: pattern=providers::ring1::file search_root=src/runtime src/boxes"
+if ! rg -n "providers::ring1::file" crates/hakorune_runtime/src/runtime crates/hakorune_runtime/src/boxes >/dev/null 2>&1; then
+  guard_fail "$TAG" "file domain wiring is missing: pattern=providers::ring1::file search_root=crates/hakorune_runtime/src/runtime crates/hakorune_runtime/src/boxes"
 fi
 
 echo "[$TAG] ok"

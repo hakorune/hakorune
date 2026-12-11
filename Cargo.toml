@@ -15,24 +15,24 @@ categories = ["development-tools::parsing", "interpreters"]
 default = ["cli", "plugins"]
 # Legacy features removed - archive cleaned up
 cli = []
-plugins-only = []
-builtin-filebox = []  # Enable built-in FileBox provider (SSOT)
+plugins-only = ["hakorune-runtime/plugins-only"]
+builtin-filebox = ["hakorune-runtime/builtin-filebox"]  # Enable built-in FileBox provider (SSOT)
 ## Silence check-cfg warnings for historical cfg guards (kept off by default)
 vm-legacy = []
 ## Optional VM reference execution support. Default-off; shared VM consumers
 ## remain separate from the retired explicit reference CLI frontdoors.
 phi-legacy = []
-gui = ["dep:egui", "dep:eframe", "dep:egui_extras", "dep:image"]
+gui = ["hakorune-runtime/gui", "dep:egui", "dep:eframe", "dep:egui_extras", "dep:image"]
 gui-examples = ["gui"]
 all-examples = ["gui-examples"]
 wasm-backend = ["dep:wasmtime", "dep:wabt", "dep:hakorune-backend-aot"]
 # TLV C shim wiring (default OFF): enables optional dependency `nyash-tlv`
-tlv-shim = ["dep:nyash-tlv"]
+tlv-shim = ["dep:nyash-tlv", "hakorune-runtime/tlv-shim"]
 # Core C shims (design-stage; default OFF)
-c-core = ["dep:nyash-c-core"]
+c-core = ["dep:nyash-c-core", "hakorune-runtime/c-core"]
 # プラグイン機構の有効化（ネイティブ環境のみ推奨）
-plugins = ["dep:libloading"]
-perf-observe = []
+plugins = ["dep:libloading", "hakorune-runtime/plugins"]
+perf-observe = ["hakorune-runtime/perf-observe"]
 # LLVM features split
 # - llvm-boundary: native Boundary C-ABI / ny-llvmc selected owner
 # - llvmlite-compat: explicit Python/llvmlite compatibility keep lane
@@ -113,6 +113,7 @@ required-features = ["gui-examples"]
 
 
 [dependencies]
+hakorune-runtime = { path = "crates/hakorune_runtime", default-features = false }
 # エラーハンドリング
 thiserror = "2.0"
 
@@ -223,6 +224,9 @@ features = [
   "PeriodicWave",
   "OscillatorNode",
 ]
+
+[dev-dependencies]
+hakorune-runtime = { path = "crates/hakorune_runtime", default-features = false, features = ["test-support"] }
 
 [workspace]
 members = [

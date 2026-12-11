@@ -10,8 +10,8 @@ use crate::plugin::{
     freeze_owned_bytes_with_site, publish_owned_bytes_with_reason_and_site,
     publish_owned_text_handle_with_reason_and_site, PublishReason, StringPublishSite,
 };
-use nyash_rust::box_trait::StringBox;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::StringBox;
+use hakorune_runtime::runtime::host_handles as handles;
 use std::ptr;
 
 #[inline(always)]

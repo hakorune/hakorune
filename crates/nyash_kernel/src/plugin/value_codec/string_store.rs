@@ -5,7 +5,7 @@ use super::decode::int_arg_to_box;
 #[cfg(test)]
 use super::string_classify::classify_string_like_proof;
 #[cfg(test)]
-use nyash_rust::box_trait::NyashBox;
+use hakorune_runtime::box_trait::NyashBox;
 #[cfg(test)]
 use std::sync::Arc;
 

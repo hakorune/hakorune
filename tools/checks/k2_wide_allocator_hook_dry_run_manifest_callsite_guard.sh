@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-allocator-hook-dry-run-manifest-callsite"
 cd "$ROOT_DIR"
 
-RUNTIME_FILE="src/runtime/allocator_hook_dry_run.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 PLAN_FIXTURE="docs/development/current/main/design/allocator-hook-plan-v0.toml"
 PROOF_FIXTURE="docs/development/current/main/design/allocator-hook-activation-proof-v0.toml"
 SSOT="docs/development/current/main/design/allocator-hook-dry-run-manifest-callsite-ssot.md"

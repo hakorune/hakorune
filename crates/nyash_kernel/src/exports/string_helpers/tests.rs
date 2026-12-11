@@ -14,8 +14,8 @@ use crate::plugin::{
     freeze_owned_string_into_slot, with_kernel_text_slot_text, KernelTextSlot, KernelTextSlotState,
 };
 use crate::test_support::handle_registry_test_lock;
-use nyash_rust::box_trait::{NyashBox, StringBox};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::{NyashBox, StringBox};
+use hakorune_runtime::runtime::host_handles as handles;
 use std::sync::Arc;
 
 #[test]

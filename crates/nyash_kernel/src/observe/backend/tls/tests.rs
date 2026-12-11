@@ -2,7 +2,7 @@ use std::sync::{Mutex, OnceLock};
 
 use super::*;
 use crate::observe::contract;
-use nyash_rust::test_support::with_env_var;
+use hakorune_runtime::test_support::with_env_var;
 
 fn test_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();

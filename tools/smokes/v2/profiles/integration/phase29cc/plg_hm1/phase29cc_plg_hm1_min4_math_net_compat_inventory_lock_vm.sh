@@ -9,7 +9,7 @@ source "$(dirname "$0")/../../../lib/test_runner.sh"
 require_env || exit 2
 
 set +e
-output=$(cd "$NYASH_ROOT" && cargo test should_keep_dynamic_route_math_net_compat_contract -- --nocapture 2>&1)
+output=$(cd "$NYASH_ROOT" && cargo test -p hakorune-runtime --lib should_keep_dynamic_route_math_net_compat_contract -- --nocapture 2>&1)
 rc=$?
 set -e
 if [ "$rc" -ne 0 ]; then

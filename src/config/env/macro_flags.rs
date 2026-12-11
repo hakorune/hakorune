@@ -126,11 +126,11 @@ pub fn macro_syntax_sugar_level() -> Option<String> {
     std::env::var("NYASH_SYNTAX_SUGAR_LEVEL").ok()
 }
 
-pub(crate) fn macro_cap_env_value() -> Result<String, std::env::VarError> {
+pub fn macro_cap_env_value() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_MACRO_CAP_ENV")
 }
 
-pub(crate) fn macro_cap_env_enabled() -> bool {
+pub fn macro_cap_env_enabled() -> bool {
     macro_cap_env_value()
         .ok()
         .as_deref()

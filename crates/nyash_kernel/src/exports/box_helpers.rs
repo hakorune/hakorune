@@ -1,7 +1,7 @@
 // Box helper exports.
 
 use crate::c_string::c_string_text;
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{BoolBox, NyashBox, StringBox},
     boxes::FloatBox,
     runtime::host_handles as handles,
@@ -33,7 +33,7 @@ pub(crate) fn string_literal_handle_from_text(text: &str) -> i64 {
     CONST_CACHE_MISSES.fetch_add(1, Ordering::Relaxed);
 
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(text.to_owned()));
-    nyash_rust::runtime::global_hooks::gc_alloc(text.len() as u64);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(text.len() as u64);
     let h = handles::to_handle_arc(arc) as i64;
 
     if let Ok(mut guard) = cache.lock() {
@@ -60,7 +60,7 @@ pub extern "C" fn nyash_box_from_i8_string(ptr: *const i8) -> i64 {
     };
     let s = s.to_string();
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(s.clone()));
-    nyash_rust::runtime::global_hooks::gc_alloc(s.len() as u64);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(s.len() as u64);
     let h = handles::to_handle_arc(arc) as i64;
     h
 }
@@ -99,12 +99,12 @@ pub unsafe extern "C" fn nyash_box_from_i8_string_const_len_v1(bytes: *const u8,
 // Helper: build an IntegerBox and return a handle
 #[export_name = "nyash.box.from_i64"]
 pub extern "C" fn nyash_box_from_i64(val: i64) -> i64 {
-    use nyash_rust::{
+    use hakorune_runtime::{
         box_trait::{IntegerBox, NyashBox},
         runtime::host_handles as handles,
     };
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(IntegerBox::new(val));
-    nyash_rust::runtime::global_hooks::gc_alloc(8);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(8);
     let h = handles::to_handle_arc(arc) as i64;
     h
 }
@@ -114,7 +114,7 @@ pub extern "C" fn nyash_box_from_i64(val: i64) -> i64 {
 #[export_name = "nyash.box.from_bool"]
 pub extern "C" fn nyash_box_from_bool(val: i64) -> i64 {
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(BoolBox::new(val != 0));
-    nyash_rust::runtime::global_hooks::gc_alloc(1);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(1);
     handles::to_handle_arc(arc) as i64
 }
 
@@ -123,7 +123,7 @@ pub extern "C" fn nyash_box_from_bool(val: i64) -> i64 {
 #[export_name = "nyash.box.from_f64"]
 pub extern "C" fn nyash_box_from_f64(val: f64) -> i64 {
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(FloatBox::new(val));
-    nyash_rust::runtime::global_hooks::gc_alloc(8);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(8);
     handles::to_handle_arc(arc) as i64
 }
 

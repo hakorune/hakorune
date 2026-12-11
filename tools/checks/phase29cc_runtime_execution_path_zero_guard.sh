@@ -8,9 +8,9 @@ LOCK_DOC="docs/development/current/main/phases/phase-29cc/29cc-215-runtime-execu
 RUNTIME_LOCK="docs/development/current/main/phases/phase-29cc/29cc-214-runtime-rust-thin-to-zero-execution-path-ssot.md"
 CUTOVER_SSOT="docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md"
 RUNNER_INIT="src/runner/plugin_init.rs"
-PLUGIN_LOADER_ENABLED="src/runtime/plugin_loader_v2/enabled/mod.rs"
-PLUGIN_LOADER_STUB="src/runtime/plugin_loader_v2/stub.rs"
-ENV_FLAGS="src/config/env/box_factory_flags.rs"
+PLUGIN_LOADER_ENABLED="crates/hakorune_runtime/src/runtime/plugin_loader_v2/enabled/mod.rs"
+PLUGIN_LOADER_STUB="crates/hakorune_runtime/src/runtime/plugin_loader_v2/stub.rs"
+ENV_FLAGS="crates/hakorune_runtime/src/config/env/box_factory_flags.rs"
 DEV_GATE="tools/checks/dev_gate.sh"
 
 for file in \

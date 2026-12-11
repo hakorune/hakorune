@@ -5,14 +5,14 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT_DIR"
 source tools/checks/lib/cargo_test_filter_group.sh
 
-GC_CONTROLLER_FILE="src/runtime/gc_controller.rs"
-GC_TRIGGER_POLICY_FILE="src/runtime/gc_trigger_policy.rs"
+GC_CONTROLLER_FILE="crates/hakorune_runtime/src/runtime/gc_controller.rs"
+GC_TRIGGER_POLICY_FILE="crates/hakorune_runtime/src/runtime/gc_trigger_policy.rs"
 
 echo "[k2-wide-hako-alloc-gc-trigger] running GC trigger threshold policy acceptance pack"
-run_cargo_test_filter_group "k2-wide-hako-alloc-gc-trigger" "parser/decision acceptance" \
+run_cargo_test_filter_group "k2-wide-hako-alloc-gc-trigger" "parser/decision acceptance" --runtime \
   gc_trigger_policy_
 
-run_cargo_test_filter_group "k2-wide-hako-alloc-gc-trigger" "controller seam acceptance" \
+run_cargo_test_filter_group "k2-wide-hako-alloc-gc-trigger" "controller seam acceptance" --runtime \
   gc_controller_
 
 echo "[k2-wide-hako-alloc-gc-trigger] --- policy/body route lock ---"

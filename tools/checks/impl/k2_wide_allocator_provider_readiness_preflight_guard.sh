@@ -6,7 +6,7 @@ TAG="k2-wide-allocator-provider-readiness-preflight"
 cd "$ROOT_DIR"
 source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 
-RUNTIME_FILE="src/runtime/allocator_provider_manifest.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_provider_manifest.rs"
 SSOT="docs/development/current/main/design/allocator-provider-readiness-preflight-ssot.md"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"

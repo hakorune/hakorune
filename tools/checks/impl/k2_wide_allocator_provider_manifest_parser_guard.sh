@@ -6,7 +6,7 @@ TAG="k2-wide-allocator-provider-manifest-parser"
 cd "$ROOT_DIR"
 source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 
-RUNTIME_FILE="src/runtime/allocator_provider_manifest.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_provider_manifest.rs"
 SSOT="docs/development/current/main/design/allocator-provider-manifest-diagnostic-parser-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-119-M67-ALLOCATOR-PROVIDER-MANIFEST-PARSER.md"

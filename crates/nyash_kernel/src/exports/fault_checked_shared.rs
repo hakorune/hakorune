@@ -1,6 +1,6 @@
 //! Thread-confined Shared cells. The immutable descriptor is issued by the
 //! published module; a handle never supplies a payload type or End function.
-use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
+use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::typed_object_store_backend::{
     check_indexed_profile, validate_checked_indexed_identity, TypedObjectStoreBackend,

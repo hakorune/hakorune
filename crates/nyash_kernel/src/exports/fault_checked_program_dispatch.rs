@@ -3,17 +3,17 @@
 
 use super::{checked_dynamic as dynamic, FaultFrame, Status};
 use crate::exports::typed_object_store_backend::pin_dispatch_receiver;
-use nyash_rust::abi::fault_abi_v1::{
+use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_NULL_V1,
 };
-use nyash_rust::runtime::dynamic_invocation::{
+use hakorune_runtime::runtime::dynamic_invocation::{
     select_unique_provider_v1, DynamicCarrierReservationV1, DynamicInvocationFailureV1 as Failure,
 };
 use std::{ffi::c_void, mem::size_of, num::NonZeroUsize};
 
 const PROGRAM_VERSION: u32 = 1;
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 as TYPED_STORE_BORROW;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TYPED_STORE_BORROW_V1 as TYPED_STORE_BORROW;
 const FORMAL_DYNAMIC: u32 = 0;
 const FORMAL_I64: u32 = 1;
 
@@ -117,7 +117,7 @@ fn argument_matches(
         }
         (dynamic::CARRIER, 0) => {
             // An opaque result carrier is independent of the formal's original pair.
-            let token = nyash_rust::runtime::dynamic_invocation::DynamicCarrierTokenV1::from_raw_v1(arg.payload)
+            let token = hakorune_runtime::runtime::dynamic_invocation::DynamicCarrierTokenV1::from_raw_v1(arg.payload)
                 .map_err(|_| Status::InvalidContract)?;
             token.is_null_v1().map_err(|_| Status::InvalidContract)?;
             (false, false)

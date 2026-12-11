@@ -6,7 +6,7 @@ use super::typed_object_store_backend::{
     reclaim_checked_indexed, validate_checked_indexed_identity, CheckedStorageError,
     TypedObjectStoreBackend,
 };
-use nyash_rust::boxes::map_box::checked::{
+use hakorune_runtime::boxes::map_box::checked::{
     CanonicalMapResidence, CheckedMapPayload, MapEndContext, MapEndError,
 };
 

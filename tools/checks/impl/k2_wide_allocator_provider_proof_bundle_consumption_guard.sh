@@ -105,7 +105,7 @@ if data.get("status") != "reserved":
     fail("status must be reserved")
 if data.get("active") is not False:
     fail("active must be false")
-if data.get("consumption_owner") != "src/runtime/allocator_provider_registry.rs":
+if data.get("consumption_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs":
     fail("consumption_owner must name the future runtime owner")
 if data.get("registry_snapshot_input") != "allocator_provider_registry_snapshot_report":
     fail("registry_snapshot_input must be allocator_provider_registry_snapshot_report")

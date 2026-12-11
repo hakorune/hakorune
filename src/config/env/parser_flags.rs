@@ -5,7 +5,7 @@
 
 use super::{env_flag, warn_alias_once};
 
-pub(crate) fn parser_features_env() -> Result<String, std::env::VarError> {
+pub fn parser_features_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_FEATURES")
 }
 
@@ -77,11 +77,11 @@ pub fn parser_metadata_annotations_enabled() -> bool {
     parser_rune_enabled() || parser_opt_annotations_enabled()
 }
 
-pub(crate) fn nyash_parser_stage3_env() -> Result<String, std::env::VarError> {
+pub fn nyash_parser_stage3_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_PARSER_STAGE3")
 }
 
-pub(crate) fn hako_parser_stage3_env() -> Result<String, std::env::VarError> {
+pub fn hako_parser_stage3_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_PARSER_STAGE3")
 }
 
@@ -134,7 +134,7 @@ pub fn block_postfix_catch() -> bool {
     block_catch_enabled()
 }
 
-pub(crate) fn block_catch_enabled() -> bool {
+pub fn block_catch_enabled() -> bool {
     std::env::var("NYASH_BLOCK_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
 }
 
@@ -144,7 +144,7 @@ pub fn method_catch() -> bool {
     method_catch_enabled()
 }
 
-pub(crate) fn method_catch_enabled() -> bool {
+pub fn method_catch_enabled() -> bool {
     std::env::var("NYASH_METHOD_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
 }
 
@@ -194,7 +194,7 @@ pub fn macro_selfhost_pre_expand() -> Option<String> {
     std::env::var("NYASH_MACRO_SELFHOST_PRE_EXPAND").ok()
 }
 
-pub(crate) fn scopebox_env() -> Result<String, std::env::VarError> {
+pub fn scopebox_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_SCOPEBOX_ENABLE")
 }
 

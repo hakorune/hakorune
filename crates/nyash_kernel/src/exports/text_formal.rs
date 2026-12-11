@@ -4,7 +4,7 @@
 //! provide a fallback.  It forwards the published slot/generation pair to
 //! the Rust-owned validator and returns its exhaustive status.
 
-use nyash_rust::runtime::text_formal_residence::{
+use hakorune_runtime::runtime::text_formal_residence::{
     enter_text_formal_residence_c_v1, finish_text_formal_residence_or_abort_v1,
     TextFormalResidenceFrameHeaderV1,
 };
@@ -14,7 +14,7 @@ use nyash_rust::runtime::text_formal_residence::{
 /// `extern "C"` boundary returns an exhaustive status and never unwinds.
 #[export_name = "hako_text_formal_residence_enter_v1"]
 pub unsafe extern "C" fn hako_text_formal_residence_enter_v1(
-    pairs: *const nyash_rust::runtime::text_formal_abi::TextFormalBorrowV1,
+    pairs: *const hakorune_runtime::runtime::text_formal_abi::TextFormalBorrowV1,
     pair_count: u32,
     frame: *mut TextFormalResidenceFrameHeaderV1,
     frame_bytes: u32,

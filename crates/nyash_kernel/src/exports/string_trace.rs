@@ -1,6 +1,6 @@
 #[inline(always)]
 pub(crate) fn enabled() -> bool {
-    nyash_rust::config::env::vm_route_trace()
+    hakorune_runtime::config::env::vm_route_trace()
 }
 
 pub(crate) fn emit(stage: &str, result: &str, reason: &str, extra: impl std::fmt::Display) {

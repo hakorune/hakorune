@@ -1,5 +1,5 @@
 use super::super::*;
-use nyash_rust::{box_trait::StringBox, runtime::host_handles as handles};
+use hakorune_runtime::{box_trait::StringBox, runtime::host_handles as handles};
 
 #[test]
 fn invoke_by_name_accepts_stage1_using_resolver_module_receiver() {

@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 #[inline(always)]
 pub(crate) fn compat_fallback_allowed() -> bool {
-    nyash_rust::config::env::vm_compat_fallback_allowed()
+    hakorune_runtime::config::env::vm_compat_fallback_allowed()
 }
 
 #[inline(always)]

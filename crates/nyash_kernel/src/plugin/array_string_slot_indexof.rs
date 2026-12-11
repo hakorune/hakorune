@@ -5,7 +5,7 @@ use super::array_string_slot_helpers::{
     CachedNeedle, ARRAY_STRING_INDEXOF_NEEDLE_CACHE,
 };
 use crate::exports::string_view::resolve_string_span_from_handle;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 #[inline(always)]
 fn with_cached_needle_str<R>(needle_h: i64, f: impl FnOnce(&str) -> R) -> R {

@@ -42,7 +42,7 @@ require_file "$DECISION_FAMILY"
 
 require_text "$SSOT" "Allocator Provider Activation Implementation Entry Contract (SSOT)"
 require_text "$SSOT" "M92 is docs/fixture/guard only"
-require_text "$SSOT" "src/runtime/allocator_provider_activation.rs"
+require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs"
 require_text "$SSOT" "allocator_provider_activation_attempt"
 require_text "$SSOT" "[allocator-provider/activation-implementation-entry-missing]"
 require_text "$SSOT" "M93 | registry snapshot diagnostic report"
@@ -85,7 +85,7 @@ if data.get("active") is not False:
     fail("active must be false")
 if data.get("activation_implementation_status") != "owner_entry_reserved":
     fail("activation_implementation_status must be owner_entry_reserved")
-if data.get("activation_owner") != "src/runtime/allocator_provider_activation.rs":
+if data.get("activation_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs":
     fail("activation_owner must name the single future activation owner")
 if data.get("activation_entry") != "allocator_provider_activation_attempt":
     fail("activation_entry must be allocator_provider_activation_attempt")

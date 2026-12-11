@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-allocator-hook-runtime-dry-run-code"
 cd "$ROOT_DIR"
 
-RUNTIME_FILE="src/runtime/allocator_hook_dry_run.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 RUNTIME_MOD="src/runtime/mod.rs"
 OWNER_SSOT="docs/development/current/main/design/allocator-hook-runtime-owner-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"
@@ -49,7 +49,7 @@ require_text "$RUNTIME_FILE" "DIAG_DRY_RUN_MISSING_PLAN"
 require_text "$RUNTIME_FILE" "DIAG_ACTIVATION_PROOF_MISSING"
 require_text "$RUNTIME_FILE" "would_install: false"
 require_text "$RUNTIME_FILE" "dry_run_ready_is_still_diagnostic_only"
-require_text "$OWNER_SSOT" "src/runtime/allocator_hook_dry_run.rs"
+require_text "$OWNER_SSOT" "crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 require_text "$TASKBOARD" '| `M57 allocator hook runtime dry-run code` | `live-narrow` |'
 require_text "$TASKBOARD" '80. `M57 allocator hook runtime dry-run code`'
 require_text "$INDEX" "tools/checks/k2_wide_allocator_hook_runtime_dry_run_code_guard.sh"

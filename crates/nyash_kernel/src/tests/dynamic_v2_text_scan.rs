@@ -1,11 +1,11 @@
 use crate::exports::dynamic_v2_text_scan::{
     hako_text_scan_index_of_v1, hako_text_scan_substring_v1,
 };
-use nyash_rust::abi::dynamic_call_slot_wire::{
+use hakorune_runtime::abi::dynamic_call_slot_wire::{
     DynamicV2CallDispositionV1, DynamicV2CallFaultCodeV1, DynamicV2CallOutV1,
     DynamicV2CallStatusV1, DynamicV2WireTagV1, DYNAMIC_V2_FORWARDED_NONE_V1,
 };
-use nyash_rust::runtime::host_handles;
+use hakorune_runtime::runtime::host_handles;
 
 fn empty_out() -> DynamicV2CallOutV1 {
     DynamicV2CallOutV1 {
@@ -45,7 +45,7 @@ fn strict_text_scan_exports_are_linked_and_typed() {
     );
     let token = std::num::NonZeroU64::new(out.lease_token).expect("lease");
     assert_eq!(
-        nyash_rust::runtime::dynamic_v2_lease::consume_end_authorized(token),
+        hakorune_runtime::runtime::dynamic_v2_lease::consume_end_authorized(token),
         Ok(())
     );
     host_handles::drop_handle(source);

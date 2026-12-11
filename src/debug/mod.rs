@@ -1,2 +1,1 @@
-pub mod hub;
-pub mod log;
+pub use hakorune_runtime::debug::*;

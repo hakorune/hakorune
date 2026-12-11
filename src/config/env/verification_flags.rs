@@ -3,7 +3,9 @@
 //! This module groups all verification, checking, and testing flags.
 //! Use this for IDE autocomplete to discover verification flags easily.
 
-use super::{env_bool, env_bool_default};
+use super::env_bool;
+
+pub use hakorune_runtime::config::env::{fail_fast, cli_verbose};
 
 pub fn verify_json_env() -> Option<String> {
     super::env_string("NYASH_VERIFY_JSON")
@@ -39,23 +41,10 @@ pub fn stageb_dev_verify_enabled() -> bool {
     env_flag("NYASH_STAGEB_DEV_VERIFY").unwrap_or(true)
 }
 
-/// Global fail-fast policy for runtime fallbacks.
-/// Default: ON (true) to prohibit silent/different-route fallbacks in Rust layer.
-/// Set NYASH_FAIL_FAST=0 to temporarily allow legacy fallbacks during bring-up.
-pub fn fail_fast() -> bool {
-    env_bool_default("NYASH_FAIL_FAST", true)
-}
-
 /// Bridge lowering: use Result-style try/throw lowering instead of MIR Catch/Throw
 /// When on, try/catch is lowered using structured blocks and direct jumps,
 /// without emitting MIR Throw/Catch. The thrown value is routed to catch via
 /// block parameters (PHI-off uses edge-copy).
 pub fn try_result_mode() -> bool {
     std::env::var("NYASH_TRY_RESULT_MODE").ok().as_deref() == Some("1")
-}
-
-/// Runner/CLI common toggles (hot-path centralization)
-pub fn cli_verbose() -> bool {
-    // Use cli_verbose_level from dump module
-    super::dump::cli_verbose_level() > 0
 }

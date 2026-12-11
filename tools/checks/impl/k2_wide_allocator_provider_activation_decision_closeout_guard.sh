@@ -12,8 +12,8 @@ SSOT="docs/development/current/main/design/allocator-provider-activation-decisio
 CARD="$(guard_require_phase293x_card "$TAG" "293x-144-M91-ALLOCATOR-PROVIDER-ACTIVATION-DECISION-CLOSEOUT-INVENTORY.md")"
 INDEX="docs/tools/check-scripts-index.md"
 DECISION_FAMILY="tools/checks/allocator/families/provider/activation_decision.steps"
-RUNTIME_OWNER="src/runtime/allocator_provider_activation_decision.rs"
-INACTIVE_SOURCE="src/runtime/allocator_provider_diagnostic_inactive.rs"
+RUNTIME_OWNER="crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"
+INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
 CLI_FILE="src/cli/allocator_provider_activation_decision.rs"
 
 echo "[$TAG] checking M91 allocator provider activation decision closeout inventory"

@@ -4173,7 +4173,7 @@
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/runtime/plugin_loader_v2/enabled/box_callable_registry.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/plugin_loader_v2/enabled/box_callable_registry.rs",
       "token": "fini"
     },
     {
@@ -4185,7 +4185,7 @@
       "pending_reason": "PrecedenceContractPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/runtime/thread_registry.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/thread_registry.rs",
       "token": "cleanup"
     },
     {
@@ -17577,7 +17577,7 @@
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/runtime/global_hooks.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/global_hooks.rs",
       "token": "top_level"
     },
     {
@@ -17589,7 +17589,7 @@
       "pending_reason": "ControlFlowOwnerPending",
       "resolution": "Pending",
       "site_ref": null,
-      "source_path": "src/runtime/plugin_loader_unified.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/plugin_loader_unified.rs",
       "token": "top_level"
     }
   ],

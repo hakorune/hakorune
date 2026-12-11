@@ -4,7 +4,7 @@ mod span_resolve;
 mod substring_plan;
 
 use crate::plugin::TextRef;
-use nyash_rust::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
+use hakorune_runtime::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
 use std::any::Any;
 use std::sync::Arc;
 

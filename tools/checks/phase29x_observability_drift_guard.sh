@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CATEGORIES="$ROOT_DIR/tools/checks/phase29x_observability_categories.txt"
-TRACKER="$ROOT_DIR/src/runtime/leak_tracker.rs"
+TRACKER="$ROOT_DIR/crates/hakorune_runtime/src/runtime/leak_tracker.rs"
 DOC="$ROOT_DIR/docs/development/current/main/phases/phase-29x/29x-88-observability-drift-guard-ssot.md"
 GATE="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/phase29x_observability_drift_guard_vm.sh"
 

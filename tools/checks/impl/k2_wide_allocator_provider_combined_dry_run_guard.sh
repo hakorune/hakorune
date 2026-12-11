@@ -6,7 +6,7 @@ TAG="k2-wide-allocator-provider-combined-dry-run"
 cd "$ROOT_DIR"
 source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 
-RUNTIME_FILE="src/runtime/allocator_provider_manifest.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_provider_manifest.rs"
 CLI_FILE="src/cli/allocator_provider_manifest.rs"
 CLI_ARGS="src/cli/args.rs"
 CLI_MOD="src/cli/mod.rs"

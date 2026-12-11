@@ -40,7 +40,7 @@ require_file "$FAMILY"
 
 require_text "$SSOT" "Allocator Provider Proof Bundle Consumption Entry Contract (SSOT)"
 require_text "$SSOT" "M100 is docs/fixture/guard only"
-require_text "$SSOT" "src/runtime/allocator_provider_activation.rs"
+require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs"
 require_text "$SSOT" "allocator_provider_proof_bundle_consumption_attempt"
 require_text "$SSOT" "src/cli/allocator_provider_proof_bundle_consumption.rs"
 require_text "$SSOT" "[allocator-provider/proof-bundle-consumption-entry-missing]"
@@ -75,9 +75,9 @@ if data.get("active") is not False:
     fail("active must be false")
 if data.get("proof_bundle_consumption_implementation_status") != "owner_entry_reserved":
     fail("proof_bundle_consumption_implementation_status must be owner_entry_reserved")
-if data.get("activation_owner") != "src/runtime/allocator_provider_activation.rs":
+if data.get("activation_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs":
     fail("activation_owner must name the activation owner")
-if data.get("proof_bundle_consumption_owner") != "src/runtime/allocator_provider_activation.rs":
+if data.get("proof_bundle_consumption_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_activation.rs":
     fail("proof_bundle_consumption_owner must stay under the activation owner")
 if data.get("proof_bundle_consumption_entry") != "allocator_provider_proof_bundle_consumption_attempt":
     fail("proof_bundle_consumption_entry must be allocator_provider_proof_bundle_consumption_attempt")

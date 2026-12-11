@@ -104,11 +104,11 @@ pub extern "C" fn nyash_runtime_data_push_hh(recv_h: i64, val_any: i64) -> i64 {
 mod tests {
     use super::*;
     use crate::test_support::handle_registry_test_lock;
-    use nyash_rust::box_trait::NyashBox;
-    use nyash_rust::boxes::array::ArrayBox;
-    use nyash_rust::boxes::basic::IntegerBox;
-    use nyash_rust::boxes::map_box::MapBox;
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::box_trait::NyashBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::basic::IntegerBox;
+    use hakorune_runtime::boxes::map_box::MapBox;
+    use hakorune_runtime::runtime::host_handles as handles;
     use std::sync::Arc;
 
     fn new_map_handle() -> i64 {
@@ -128,7 +128,7 @@ mod tests {
 
     fn new_string_handle(value: &str) -> i64 {
         let string: Arc<dyn NyashBox> =
-            Arc::new(nyash_rust::box_trait::StringBox::new(value.to_string()));
+            Arc::new(hakorune_runtime::box_trait::StringBox::new(value.to_string()));
         handles::to_handle_arc(string) as i64
     }
 
@@ -254,7 +254,7 @@ mod tests {
         let out_obj = handles::get(first as u64).expect("cached map string handle");
         let out_sb = out_obj
             .as_any()
-            .downcast_ref::<nyash_rust::box_trait::StringBox>()
+            .downcast_ref::<hakorune_runtime::box_trait::StringBox>()
             .expect("runtime value should remain StringBox");
         assert_eq!(out_sb.value, "map-string-cached");
     }
@@ -262,7 +262,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_cached_handle_hit_for_map_lane() {
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let _guard = handle_registry_test_lock();
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-cached-key");
@@ -295,7 +295,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_live_source_hit_for_map_lane() {
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-live-key");
             let value = new_string_handle("map-observe-live");
@@ -324,7 +324,7 @@ mod tests {
     #[cfg(feature = "perf-observe")]
     #[test]
     fn runtime_data_map_read_records_cold_fallback_for_map_lane() {
-        nyash_rust::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_PERF_COUNTERS", "1", || {
             let _guard = handle_registry_test_lock();
             let handle = new_map_handle();
             let key = new_string_handle("map-observe-fallback-key");

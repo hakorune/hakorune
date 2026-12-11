@@ -2553,6 +2553,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "hakorune-runtime"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "eframe 0.29.1",
+ "egui 0.29.1",
+ "egui_extras",
+ "hakorune-box-core",
+ "image 0.25.10",
+ "lazy_static",
+ "libloading 0.8.9",
+ "log",
+ "nyash-c-core",
+ "nyash-tlv",
+ "once_cell",
+ "parking_lot 0.13.0",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml",
+ "windows 0.60.0",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3657,6 +3684,7 @@ dependencies = [
  "hakorune-mir-ir",
  "hakorune-mir-json-emit",
  "hakorune-mir-plans",
+ "hakorune-runtime",
  "image 0.25.10",
  "js-sys",
  "lazy_static",
@@ -3711,8 +3739,8 @@ name = "nyash_kernel"
 version = "0.1.0"
 dependencies = [
  "cc",
+ "hakorune-runtime",
  "memchr",
- "nyash-rust",
  "parking_lot 0.13.0",
  "serde_json",
 ]

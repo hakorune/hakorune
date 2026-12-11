@@ -2,8 +2,8 @@ use super::*;
 use crate::exports::typed_object_store_backend::{
     new_checked_indexed, reclaim_checked_indexed, validate_checked_indexed_identity,
 };
-use nyash_rust::boxes::map_box::checked::MapEndContext;
-use nyash_rust::boxes::map_box::checked::{CheckedMap, CheckedMapPayload, OwnedMapArrayResidence};
+use hakorune_runtime::boxes::map_box::checked::MapEndContext;
+use hakorune_runtime::boxes::map_box::checked::{CheckedMap, CheckedMapPayload, OwnedMapArrayResidence};
 use std::mem::MaybeUninit;
 use std::sync::Arc;
 struct Slot<T>(Box<MaybeUninit<T>>);
@@ -305,8 +305,8 @@ fn utf8_numeric_domains_and_child_fault_cancellation() {
         // Snapshot stays independent after the Map ends. End of this Text
         // residence also preserves a previous Fault and rejects a second End.
         assert_eq!(map_end(f, 5, m), 0);
-        let object = nyash_rust::runtime::host_handles::get(snapshot as u64).unwrap();
-        let array = object.as_any().downcast_ref::<nyash_rust::boxes::array::ArrayBox>().unwrap();
+        let object = hakorune_runtime::runtime::host_handles::get(snapshot as u64).unwrap();
+        let array = object.as_any().downcast_ref::<hakorune_runtime::boxes::array::ArrayBox>().unwrap();
         let keys = array.with_items_read(|values| values.iter()
             .map(|value| value.to_string_box().value).collect::<Vec<_>>());
         assert_eq!(keys, ["", "+1", "-0", "-9223372036854775808", "0", "01", "a\0b", "猫"]);

@@ -3,6 +3,8 @@
 
 use crate::config::env::env_bool;
 
+pub use hakorune_runtime::config::env::joinir_dev::*;
+
 /// NYASH_JOINIR_MAINLINE_DEBUG=1 - Debug output for mainline JoinIR lowering
 pub fn mainline_debug_enabled() -> bool {
     env_bool("NYASH_JOINIR_MAINLINE_DEBUG")
@@ -16,23 +18,8 @@ pub fn debug_enabled() -> bool {
     crate::config::env::joinir_trace_enabled()
 }
 
-pub(crate) fn strict_alias_env() -> Result<String, std::env::VarError> {
-    std::env::var("HAKO_JOINIR_STRICT")
-}
-
-pub(crate) fn planner_required_env() -> Result<String, std::env::VarError> {
+pub fn planner_required_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_JOINIR_PLANNER_REQUIRED")
-}
-
-/// HAKO_JOINIR_STRICT=1 or NYASH_JOINIR_STRICT=1 - Strict validation mode
-///
-/// Phase 138-P2-A: Supports both HAKO_ and NYASH_ prefixes for compatibility
-pub fn strict_enabled() -> bool {
-    strict_alias_env()
-        .ok()
-        .as_deref()
-        .is_some_and(super::env_value_is_enabled)
-        || env_bool("NYASH_JOINIR_STRICT")
 }
 
 /// HAKO_JOINIR_PLANNER_REQUIRED=1 - Disallow legacy fallback when planner returns None (dev/strict gate only)

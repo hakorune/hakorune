@@ -1,6 +1,6 @@
 //! Checked Claim and End for the existing empty carrier Array residence.
 use super::*;
-use nyash_rust::boxes::array::ArrayCarrierSlotDescriptor;
+use hakorune_runtime::boxes::array::ArrayCarrierSlotDescriptor;
 use std::ffi::c_void;
 
 #[repr(C)]

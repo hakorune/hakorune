@@ -1,7 +1,7 @@
 use super::*;
 use crate::test_support::handle_registry_test_lock;
-use nyash_rust::test_support::{with_env_var, with_env_vars};
-use nyash_rust::{
+use hakorune_runtime::test_support::{with_env_var, with_env_vars};
+use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     boxes::file::FileBox,
     instance_v2::InstanceBox,
@@ -22,7 +22,7 @@ fn decode_string_like_handle(handle: i64) -> Option<String> {
 }
 
 fn ensure_test_ring0() {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
 }
 
 fn with_filebox_from_handle<R>(handle: i64, f: impl FnOnce(&FileBox) -> R) -> R {
@@ -146,7 +146,7 @@ fn future_spawn_instance_disable_rust_fallback_when_policy_is_off() {
 
 #[test]
 fn runtime_data_dispatch_array_push_get_index_zero() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -169,7 +169,7 @@ fn runtime_data_dispatch_array_push_get_index_zero() {
 
 #[test]
 fn runtime_data_dispatch_array_negative_index_contract() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -188,7 +188,7 @@ fn runtime_data_dispatch_array_negative_index_contract() {
 
 #[test]
 fn runtime_data_dispatch_array_set_index_contract() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -218,7 +218,7 @@ fn runtime_data_dispatch_array_set_index_contract() {
 
 #[test]
 fn runtime_data_dispatch_array_positive_immediate_index_contract() {
-    use nyash_rust::{box_trait::IntegerBox, boxes::array::ArrayBox};
+    use hakorune_runtime::{box_trait::IntegerBox, boxes::array::ArrayBox};
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -244,7 +244,7 @@ fn runtime_data_dispatch_array_positive_immediate_index_contract() {
 
 #[test]
 fn array_runtime_data_route_hh_contract_roundtrip() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -285,7 +285,7 @@ fn array_runtime_data_route_hh_contract_roundtrip() {
 
 #[test]
 fn array_runtime_data_route_hi_contract_roundtrip() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -326,7 +326,7 @@ fn array_runtime_data_route_hi_contract_roundtrip() {
 
 #[test]
 fn array_runtime_data_route_hii_contract_roundtrip() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -340,7 +340,7 @@ fn array_runtime_data_route_hii_contract_roundtrip() {
 
 #[test]
 fn array_get_hi_bool_returns_i64_contract() {
-    use nyash_rust::{box_trait::BoolBox, boxes::array::ArrayBox};
+    use hakorune_runtime::{box_trait::BoolBox, boxes::array::ArrayBox};
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -353,7 +353,7 @@ fn array_get_hi_bool_returns_i64_contract() {
 
 #[test]
 fn array_set_h_compat_return_code_contract() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let array: Arc<dyn NyashBox> = Arc::new(ArrayBox::new());
     let array_handle = handles::to_handle_arc(array) as i64;
@@ -385,7 +385,7 @@ fn runtime_v0_slice_invalid_handle_contract() {
 
 #[test]
 fn rawarray_aliases_reject_invalid_index_and_handle() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let _guard = handle_registry_test_lock();
     let handle = handles::to_handle_arc(Arc::new(ArrayBox::new())) as i64;
@@ -404,7 +404,7 @@ fn rawarray_aliases_reject_invalid_index_and_handle() {
 
 #[test]
 fn rawarray_reserve_and_grow_preserve_length_and_value() {
-    use nyash_rust::boxes::array::ArrayBox;
+    use hakorune_runtime::boxes::array::ArrayBox;
 
     let _guard = handle_registry_test_lock();
     let handle = handles::to_handle_arc(Arc::new(ArrayBox::new())) as i64;
@@ -426,7 +426,7 @@ fn rawarray_reserve_and_grow_preserve_length_and_value() {
 
 #[test]
 fn runtime_data_dispatch_map_set_get_has() {
-    use nyash_rust::{box_trait::IntegerBox, boxes::map_box::MapBox};
+    use hakorune_runtime::{box_trait::IntegerBox, boxes::map_box::MapBox};
 
     let map: Arc<dyn NyashBox> = Arc::new(MapBox::new());
     let map_handle = handles::to_handle_arc(map) as i64;
@@ -450,14 +450,14 @@ fn runtime_data_dispatch_map_set_get_has() {
     let value_obj = handles::get(value as u64).expect("map get handle");
     let value_int = value_obj
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::IntegerBox>()
+        .downcast_ref::<hakorune_runtime::box_trait::IntegerBox>()
         .expect("map value handle must wrap IntegerBox");
     assert_eq!(value_int.value, expected);
 }
 
 #[test]
 fn runtime_data_dispatch_map_push_missing_key_contract() {
-    use nyash_rust::{box_trait::IntegerBox, boxes::map_box::MapBox};
+    use hakorune_runtime::{box_trait::IntegerBox, boxes::map_box::MapBox};
 
     let map: Arc<dyn NyashBox> = Arc::new(MapBox::new());
     let map_handle = handles::to_handle_arc(map) as i64;

@@ -7,7 +7,7 @@ edition = "2021"
 default = ["legacy-entry"]
 legacy-entry = []
 lifecycle-core = []
-perf-observe = ["nyash-rust/perf-observe"]
+perf-observe = ["hakorune-runtime/perf-observe"]
 perf-trace = []
 
 [lib]
@@ -15,10 +15,9 @@ name = "nyash_kernel"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
-nyash-rust = { path = "../../" }
+hakorune-runtime = { path = "../hakorune_runtime" }
 serde_json = "1.0"  # Phase 285LLVM-1.1: For parsing fields JSON
-# Match the compiler's std/alloc cohort; the redundant default marker forks
-# memchr plus serde_json/regex and forces another compiler-library build.
+# Enable the std/alloc features needed by runtime string operations.
 memchr = { version = "2", default-features = false, features = ["std"] }
 parking_lot = "0.13"
 

@@ -120,7 +120,7 @@ if data.get("status") != "reserved":
     fail("status must be reserved")
 if data.get("active") is not False:
     fail("active must be false")
-if data.get("safety_gate_owner") != "src/runtime/allocator_provider_registry.rs":
+if data.get("safety_gate_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs":
     fail("safety_gate_owner must name the future runtime owner")
 expected_inputs = {
     "activation_entry_input": "allocator_provider_activation_entry_contract",

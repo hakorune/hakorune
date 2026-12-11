@@ -41,7 +41,7 @@ require_file "$DEV_GATE"
 require_file "$ALLOCATOR_GROUP_STEPS"
 
 require_text "$SSOT" "Allocator Provider Registry Boundary (SSOT)"
-require_text "$SSOT" "src/runtime/allocator_provider_registry.rs"
+require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 require_text "$SSOT" "ProviderRegistryEntry"
 require_text "$SSOT" "ProviderRegistrySnapshot"
 require_text "$SSOT" "ProviderRegistryBuildInput"

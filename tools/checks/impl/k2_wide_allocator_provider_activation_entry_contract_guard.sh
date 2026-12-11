@@ -86,10 +86,10 @@ if data.get("diagnostic") != "[allocator-provider/activation-entry-contract-miss
     fail("unexpected diagnostic")
 
 owners = {
-    "registry_owner": "src/runtime/allocator_provider_registry.rs",
-    "selection_owner": "src/runtime/allocator_provider_registry.rs",
-    "activation_preflight_owner": "src/runtime/allocator_hook_dry_run.rs",
-    "provider_manifest_owner": "src/runtime/allocator_provider_manifest.rs",
+    "registry_owner": "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs",
+    "selection_owner": "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs",
+    "activation_preflight_owner": "crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs",
+    "provider_manifest_owner": "crates/hakorune_runtime/src/runtime/allocator_provider_manifest.rs",
 }
 for key, expected in owners.items():
     if data.get(key) != expected:

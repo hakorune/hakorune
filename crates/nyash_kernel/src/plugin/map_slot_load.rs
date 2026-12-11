@@ -3,7 +3,7 @@ use super::value_codec::{
     encode_runtime_value_carrier, RuntimeValueCarrierMode, RuntimeValueCarrierSite,
 };
 use super::value_demand::MAP_VALUE_LOAD_MATERIALIZE;
-use nyash_rust::box_trait::NyashBox;
+use hakorune_runtime::box_trait::NyashBox;
 
 #[inline(always)]
 pub(super) fn map_slot_load_str(handle: i64, key_str: &str) -> i64 {

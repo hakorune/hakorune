@@ -1,7 +1,7 @@
 //! Checked Map reads. Scalar/presence/indexed reads acquire no Home; keys
 //! publishes an independent Text Array only on Normal. Source ownership and
 //! holder/slot support remain separate compiler proofs.
-use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
+use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::*;
 
 /// Snapshot the checked Map's keys into a fresh, unclaimed Text Array.
@@ -27,19 +27,19 @@ pub unsafe extern "C" fn keys(
         Ok(keys) => keys,
         Err(error) => return unsafe { read_error(frame, site, error) },
     };
-    let mut elements: Vec<Box<dyn nyash_rust::box_trait::NyashBox>> = Vec::new();
+    let mut elements: Vec<Box<dyn hakorune_runtime::box_trait::NyashBox>> = Vec::new();
     if elements.try_reserve_exact(keys.len()).is_err() {
         return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) };
     }
     for key in keys {
-        elements.push(Box::new(nyash_rust::box_trait::StringBox::new(key)));
+        elements.push(Box::new(hakorune_runtime::box_trait::StringBox::new(key)));
     }
-    let array = nyash_rust::boxes::array::ArrayBox::new_with_elements(elements);
-    let raw = nyash_rust::runtime::host_handles::to_handle_arc(std::sync::Arc::new(array));
+    let array = hakorune_runtime::boxes::array::ArrayBox::new_with_elements(elements);
+    let raw = hakorune_runtime::runtime::host_handles::to_handle_arc(std::sync::Arc::new(array));
     let handle = match i64::try_from(raw) {
         Ok(handle) if handle > 0 => handle,
         _ => {
-            nyash_rust::runtime::host_handles::drop_handle(raw);
+            hakorune_runtime::runtime::host_handles::drop_handle(raw);
             return Status::InvalidContract as u32;
         }
     };
@@ -121,9 +121,9 @@ pub unsafe extern "C" fn get_i64(
 
 
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_SCALAR_MISSING_V1 as MAP_SCALAR_MISSING_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_MISSING_V1 as MAP_ARRAY_LENGTH_MISSING_REASON;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1 as MAP_ARRAY_LENGTH_NON_ARRAY_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_SCALAR_MISSING_V1 as MAP_SCALAR_MISSING_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_MISSING_V1 as MAP_ARRAY_LENGTH_MISSING_REASON;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1 as MAP_ARRAY_LENGTH_NON_ARRAY_REASON;
 
 /// Read the length of an exact checked Array entry. Empty-array markers return
 /// zero without allocating a residence; non-empty arrays return their sealed

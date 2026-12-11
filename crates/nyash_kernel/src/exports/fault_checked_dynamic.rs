@@ -1,13 +1,13 @@
 //! Checked C boundary for source-selected ordinary Dynamic invocation.
 //! Provider selection and opaque carrier ownership remain in Nyash runtime.
-use nyash_rust::abi::fault_abi_v1::{
+use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_NULL_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
     NYRT_DYNAMIC_TAG_HANDLE_V1,
 };
 use super::{Diagnostic, FaultFrame, Status};
-use nyash_rust::runtime::dynamic_invocation::{
+use hakorune_runtime::runtime::dynamic_invocation::{
     self as invocation, DynamicCarrierTokenV1, DynamicInvocationFailureV1, DynamicInvocationValueV1,
 };
 use std::{ffi::c_void, mem::size_of};
@@ -15,12 +15,12 @@ use std::{ffi::c_void, mem::size_of};
 #[path = "fault_checked_dynamic_borrow.rs"]
 mod borrow;
 
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_TAGGED_V1 as TAGGED;
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_I64_V1 as INTEGER;
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_BOOL_V1 as BOOL;
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_CARRIER_V1 as CARRIER;
-pub(super) use nyash_rust::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TEXT_V1 as BORROWED_TEXT_TAG;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_DYNAMIC_INVOCATION_V1 as DYNAMIC_INVOCATION_FAULT;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_TAGGED_V1 as TAGGED;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_I64_V1 as INTEGER;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_BOOL_V1 as BOOL;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_INVOCATION_CARRIER_V1 as CARRIER;
+pub(super) use hakorune_runtime::abi::fault_abi_v1::NYRT_DYNAMIC_TAG_TEXT_V1 as BORROWED_TEXT_TAG;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_DYNAMIC_INVOCATION_V1 as DYNAMIC_INVOCATION_FAULT;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,12 +52,12 @@ pub(super) unsafe fn decode(value: &Operand) -> Result<DynamicInvocationValueV1,
             },
             NYRT_DYNAMIC_TAG_HANDLE_V1 if value.payload != 0 => {
                 let handle = value.payload;
-                if nyash_rust::runtime::weak_handles::is_weak_handle(handle as i64) {
-                    let weak = nyash_rust::runtime::weak_handles::get_weak(handle as i64)
+                if hakorune_runtime::runtime::weak_handles::is_weak_handle(handle as i64) {
+                    let weak = hakorune_runtime::runtime::weak_handles::get_weak(handle as i64)
                         .ok_or(Status::InvalidContract)?;
                     Ok(DynamicInvocationValueV1::Weak(weak))
                 } else {
-                    let object = nyash_rust::runtime::host_handles::get(handle)
+                    let object = hakorune_runtime::runtime::host_handles::get(handle)
                         .ok_or(Status::InvalidContract)?;
                     Ok(DynamicInvocationValueV1::Object(object))
                 }
@@ -347,14 +347,14 @@ pub unsafe extern "C" fn publish_text_or_null(
         let Some(token) = std::num::NonZeroU64::new(token) else {
             return Status::InvalidContract as u32;
         };
-        let Ok(text) = nyash_rust::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
+        let Ok(text) = hakorune_runtime::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
             handle, token, str::to_owned,
         ) else {
             return Status::InvalidContract as u32;
         };
         match invocation::publish_string_v1(text) {
             Ok(carrier) => {
-                if nyash_rust::runtime::dynamic_v2_lease::end_authorized_text_pair(handle, token).is_err() {
+                if hakorune_runtime::runtime::dynamic_v2_lease::end_authorized_text_pair(handle, token).is_err() {
                     // Publication has not transferred the carrier to the caller.
                     // Retire it even if the original pair became invalid after
                     // the snapshot; the output remains untouched on failure.

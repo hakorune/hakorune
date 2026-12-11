@@ -53,9 +53,9 @@ pub extern "C" fn nyash_map_set_hh(handle: i64, key_any: i64, val_any: i64) -> i
 mod tests {
     use super::*;
     use crate::{nyash_map_probe_hh_alias, nyash_map_probe_hi_alias, nyash_map_slot_load_hi_alias};
-    use nyash_rust::box_trait::{NyashBox, StringBox};
-    use nyash_rust::boxes::map_box::MapBox;
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::box_trait::{NyashBox, StringBox};
+    use hakorune_runtime::boxes::map_box::MapBox;
+    use hakorune_runtime::runtime::host_handles as handles;
     use std::sync::Arc;
 
     fn new_map_handle() -> i64 {

@@ -1,6 +1,6 @@
 //! Trusted typed lifecycle ABI. Published definitions authorize operations;
 //! this module only validates physical operands and records runtime failures.
-use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
+use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1};
 use super::{Diagnostic, FaultFrame, Status};
 use crate::exports::typed_object::ObjectResidenceOutcomeV1;
 use crate::exports::typed_object_store_backend::{

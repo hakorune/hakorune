@@ -9,7 +9,7 @@
 // - ABI manifest truth
 // - value representation policy ownership
 // - array/map algorithm policy
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::NyashBox,
     boxes::{array::ArrayBox, map_box::MapBox},
     instance_v2::InstanceBox,
@@ -262,7 +262,7 @@ mod tests {
     use super::*;
     use crate::plugin::array_handle_cache::with_array_box;
     use crate::test_support::handle_registry_test_lock;
-    use nyash_rust::box_trait::IntegerBox;
+    use hakorune_runtime::box_trait::IntegerBox;
 
     #[test]
     fn cache_invalidates_on_drop_epoch_when_handle_is_reused() {

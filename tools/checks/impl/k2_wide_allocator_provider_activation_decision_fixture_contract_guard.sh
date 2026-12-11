@@ -82,7 +82,7 @@ if data.get("active") is not False:
     fail("active must be false")
 if data.get("decision_surface_owner") not in {
     "future_row_required",
-    "src/runtime/allocator_provider_activation_decision.rs",
+    "crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs",
 }:
     fail("decision_surface_owner must be reserved or name the future diagnostic owner")
 if data.get("input_source") != "caller_provided_activation_decision_bundle":

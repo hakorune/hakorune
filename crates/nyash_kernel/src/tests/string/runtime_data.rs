@@ -1,6 +1,6 @@
 use super::super::*;
-use nyash_rust::test_support::with_env_var;
-use nyash_rust::{
+use hakorune_runtime::test_support::with_env_var;
+use hakorune_runtime::{
     box_trait::{IntegerBox, NyashBox, StringBox},
     boxes::array::ArrayBox,
     runtime::host_handles as handles,

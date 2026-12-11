@@ -126,7 +126,7 @@ pub(crate) fn register_string_dispatch(f: Option<HakoStringDispatchFn>) -> i64 {
 
 #[inline]
 fn trace_hook_miss(route: &str, policy: &str) {
-    if nyash_rust::config::env::vm_route_trace() {
+    if hakorune_runtime::config::env::vm_route_trace() {
         eprintln!("[hako-forward/hook-miss] route={} policy={}", route, policy);
     }
 }
@@ -143,8 +143,8 @@ pub(crate) fn hook_miss_error_code(route: &str) -> i64 {
 
 #[inline]
 pub(crate) fn hook_miss_freeze_handle(route: &str) -> i64 {
-    use nyash_rust::box_trait::{NyashBox, StringBox};
-    use nyash_rust::runtime::host_handles;
+    use hakorune_runtime::box_trait::{NyashBox, StringBox};
+    use hakorune_runtime::runtime::host_handles;
     use std::sync::Arc;
 
     trace_hook_miss(route, "freeze_handle_on_fallback_off");

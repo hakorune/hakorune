@@ -186,7 +186,7 @@ pub(crate) fn emit_summary_to_stderr() {
         piecewise_subrange_unclassified,
     );
     eprintln!("{}", piecewise_subrange_line);
-    let stable_box_demand = nyash_rust::runtime::host_handles::perf_observe_snapshot();
+    let stable_box_demand = hakorune_runtime::runtime::host_handles::perf_observe_snapshot();
     let stable_box_demand_values = stable_box_demand.ordered_values();
     let mut stable_box_demand_line = format!("[perf/counter][{}]", contract::STABLE_BOX_DEMAND);
     append_counter_values(

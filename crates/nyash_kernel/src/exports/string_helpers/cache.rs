@@ -1,7 +1,7 @@
 use crate::c_string::c_string_bytes;
 use crate::observe;
-use nyash_rust::box_trait::NyashBox;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::NyashBox;
+use hakorune_runtime::runtime::host_handles as handles;
 use std::{
     cell::{Cell, RefCell},
     sync::Arc,

@@ -17,7 +17,7 @@ use super::KernelTextSlot;
 fn array_slot_store_box(
     handle: i64,
     idx: i64,
-    value: Box<dyn nyash_rust::box_trait::NyashBox>,
+    value: Box<dyn hakorune_runtime::box_trait::NyashBox>,
 ) -> i64 {
     with_array_box(handle, |arr| {
         if arr.slot_store_box_raw(idx, value) {

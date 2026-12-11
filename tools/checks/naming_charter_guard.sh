@@ -102,9 +102,11 @@ APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/RE
 GOLDEN_MACRO_DIR="$ROOT_DIR/tools/test/golden/macro"
 GOLDEN_MACRO_RESOLVER="$ROOT_DIR/tools/test/golden/macro/lib/resolve_hakorune.sh"
 ENV_RS="$ROOT_DIR/src/config/env.rs"
+STAGE1_RUNTIME_ENV_RS="$ROOT_DIR/crates/hakorune_runtime/src/config/env/nyrt.rs"
 STAGE1_ENV_RS="$ROOT_DIR/src/config/env/stage1.rs"
 PARSER_FLAGS_RS="$ROOT_DIR/src/config/env/parser_flags.rs"
 SELFHOST_FLAGS_RS="$ROOT_DIR/src/config/env/selfhost_flags.rs"
+ENV_RUNTIME_PATHS_RS="$ROOT_DIR/crates/hakorune_runtime/src/config/env/paths.rs"
 ENV_PATHS_RS="$ROOT_DIR/src/config/env/paths.rs"
 VERIFICATION_FLAGS_RS="$ROOT_DIR/src/config/env/verification_flags.rs"
 ENV_DOC="$ROOT_DIR/docs/reference/environment-variables.md"
@@ -821,10 +823,10 @@ require_fixed "env_string_trimmed_with_alias" "$ENV_RS"
 require_fixed "env_present_with_alias" "$ENV_RS"
 require_fixed "Phase-1 compatibility / selfhost CLI environment helpers" "$STAGE1_ENV_RS"
 require_fixed "phase-1 compatibility stub routing" "$STAGE1_ENV_RS"
-require_fixed "phase-1 compatibility bridge runtime defaults" "$STAGE1_ENV_RS"
+require_fixed "phase-1 compatibility bridge runtime defaults" "$STAGE1_RUNTIME_ENV_RS"
 require_fixed "Phase-1 compatibility mode hint" "$STAGE1_ENV_RS"
 require_fixed "phase-1 compatibility emit-mir mode" "$STAGE1_ENV_RS"
-if rg -n 'Stage-1 / selfhost CLI environment helpers|enable Stage-1 stub routing|when Stage-1 stub calls|Stage-1 shared result-line|Stage-1 bridge runtime defaults|Stage-1 mode hint|when Stage-1 should emit|passed to Stage-1 stub|for Stage-1 emit-mir mode|for Stage-1 run mode|Optional Stage-1|Stage-1 debug flag' "$STAGE1_ENV_RS"; then
+if rg -n 'Stage-1 / selfhost CLI environment helpers|enable Stage-1 stub routing|when Stage-1 stub calls|Stage-1 shared result-line|Stage-1 bridge runtime defaults|Stage-1 mode hint|when Stage-1 should emit|passed to Stage-1 stub|for Stage-1 emit-mir mode|for Stage-1 run mode|Optional Stage-1|Stage-1 debug flag' "$STAGE1_ENV_RS" "$STAGE1_RUNTIME_ENV_RS"; then
   guard_fail "$TAG" "src/config/env/stage1.rs comments must use phase-1 compatibility wording"
 fi
 require_fixed "parser syntax-3 gate" "$PARSER_FLAGS_RS"
@@ -834,7 +836,7 @@ require_fixed "syntax-3 gate is on" "$PARSER_FLAGS_RS"
 if rg -n 'parser Stage-3 gate|Stage-3 is standard syntax|Stage.3 gate is on|allow Stage-3 surface' "$PARSER_FLAGS_RS" "$SELFHOST_FLAGS_RS"; then
   guard_fail "$TAG" "Rust env comments must describe syntax-3 while keeping stage3 compatibility tokens"
 fi
-require_fixed "env_string_trimmed_with_alias(\"HAKO_ROOT\", \"NYASH_ROOT\")" "$ENV_PATHS_RS"
+require_fixed "env_string_trimmed_with_alias(\"HAKO_ROOT\", \"NYASH_ROOT\")" "$ENV_RUNTIME_PATHS_RS"
 require_fixed "env_string_trimmed_with_alias(\"HAKO_BIN\", \"NYASH_BIN\")" "$ENV_PATHS_RS"
 require_fixed "HAKORUNE_*" "$ENV_DOC"
 require_fixed "HAKO_ROOT" "$ENV_DOC"

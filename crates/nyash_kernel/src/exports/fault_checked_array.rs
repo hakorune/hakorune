@@ -2,11 +2,11 @@
 //! ArrayStateCell alone validates and commits; FaultFrame alone records failures.
 use super::{Diagnostic, FaultFrame, Status};
 use crate::plugin::with_array_box_direct;
-use nyash_rust::boxes::array::{
+use hakorune_runtime::boxes::array::{
     ArrayBox, ArrayPrimitiveWriteError, TypedArrayRuntimeContractError,
 };
-use nyash_rust::runtime::host_handles as handles;
-use nyash_rust::typed_array_contract_spec::{ArrayElementContractSpec, ExactArrayElementType};
+use hakorune_runtime::runtime::host_handles as handles;
+use hakorune_runtime::typed_array_contract_spec::{ArrayElementContractSpec, ExactArrayElementType};
 use std::{ffi::c_void, sync::Arc};
 
 #[path = "fault_checked_array_owned.rs"]
@@ -22,11 +22,11 @@ const ELEMENT_I64: u32 = 4;
 const ELEMENT_U8: u32 = 5;
 const ELEMENT_U16: u32 = 6;
 const ELEMENT_U32: u32 = 7;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_CLAIM_CONFLICT_V1 as ARRAY_CLAIM_CONFLICT;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_EXISTING_ELEMENT_MISMATCH_V1 as ARRAY_EXISTING_ELEMENT_MISMATCH;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_APPEND_ELEMENT_MISMATCH_V1 as ARRAY_APPEND_ELEMENT_MISMATCH;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_ELEMENT_MISMATCH_V1 as ARRAY_SET_ELEMENT_MISMATCH;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_BOUNDS_V1 as ARRAY_SET_BOUNDS;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_CLAIM_CONFLICT_V1 as ARRAY_CLAIM_CONFLICT;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_EXISTING_ELEMENT_MISMATCH_V1 as ARRAY_EXISTING_ELEMENT_MISMATCH;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_APPEND_ELEMENT_MISMATCH_V1 as ARRAY_APPEND_ELEMENT_MISMATCH;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_ELEMENT_MISMATCH_V1 as ARRAY_SET_ELEMENT_MISMATCH;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_BOUNDS_V1 as ARRAY_SET_BOUNDS;
 const TYPE_MISMATCH: i64 = 1;
 const NEGATIVE_TO_UNSIGNED: i64 = 2;
 const OUT_OF_RANGE: i64 = 3;
@@ -47,7 +47,7 @@ pub unsafe extern "C" fn end_text(storage: *mut c_void, _site: u64, handle: i64)
 }
 
 unsafe fn end_residence(storage: *mut c_void, handle: i64,
-    retire: fn(&ArrayBox) -> Result<(), nyash_rust::boxes::array::ArrayOwnedSlotError>) -> u32 {
+    retire: fn(&ArrayBox) -> Result<(), hakorune_runtime::boxes::array::ArrayOwnedSlotError>) -> u32 {
     if let Err(status) = unsafe { admit(storage) } {
         return status as u32;
     }
@@ -198,7 +198,7 @@ pub unsafe extern "C" fn script_arguments(
         let Ok(text) = std::str::from_utf8(bytes) else {
             return Status::InvalidContract as u32;
         };
-        if array.slot_append_box_raw(Box::new(nyash_rust::box_trait::StringBox::new(text))) < 0 {
+        if array.slot_append_box_raw(Box::new(hakorune_runtime::box_trait::StringBox::new(text))) < 0 {
             return Status::InvalidContract as u32;
         }
     }
@@ -293,7 +293,7 @@ pub unsafe extern "C" fn append_text(
         Ok(text) => text, Err(status) => return status as u32,
     };
     append_result(frame, site, with_array_box_direct(handle, |array|
-        array.slot_append_box_result(Box::new(nyash_rust::box_trait::StringBox::new(text)))))
+        array.slot_append_box_result(Box::new(hakorune_runtime::box_trait::StringBox::new(text)))))
 }
 
 /// Synchronously borrow the caller's result; the array owns its own value.
@@ -304,9 +304,9 @@ pub unsafe extern "C" fn append_dynamic(
     handle: i64,
     raw: u64,
 ) -> u32 {
-    use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
-    use nyash_rust::boxes::NullBox;
-    use nyash_rust::runtime::dynamic_invocation::{
+    use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
+    use hakorune_runtime::boxes::NullBox;
+    use hakorune_runtime::runtime::dynamic_invocation::{
         DynamicCarrierBorrowV1 as Borrow, DynamicCarrierTokenV1,
     };
 

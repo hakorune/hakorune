@@ -31,8 +31,8 @@ pub extern "C" fn nyash_map_cap_h(handle: i64) -> i64 {
 pub extern "C" fn nyash_map_keys_h(handle: i64) -> i64 {
     with_map_box(handle, |map| {
         let keys = map.keys();
-        let keys: std::sync::Arc<dyn nyash_rust::box_trait::NyashBox> = std::sync::Arc::from(keys);
-        nyash_rust::runtime::host_handles::to_handle_arc(keys) as i64
+        let keys: std::sync::Arc<dyn hakorune_runtime::box_trait::NyashBox> = std::sync::Arc::from(keys);
+        hakorune_runtime::runtime::host_handles::to_handle_arc(keys) as i64
     })
     .unwrap_or(0)
 }

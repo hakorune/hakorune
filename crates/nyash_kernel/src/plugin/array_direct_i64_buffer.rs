@@ -12,10 +12,10 @@ use std::ptr::{self, NonNull};
 use std::sync::Arc;
 
 #[cfg(test)]
-use nyash_rust::box_trait::NyashBox;
+use hakorune_runtime::box_trait::NyashBox;
 #[cfg(test)]
-use nyash_rust::boxes::array::ArrayBox;
-use nyash_rust::runtime::host_handles;
+use hakorune_runtime::boxes::array::ArrayBox;
+use hakorune_runtime::runtime::host_handles;
 
 pub(crate) const DIRECT_ARRAY_I64_KIND_V0: u32 = 1;
 pub(crate) const DIRECT_ARRAY_ELEMENT_TAG_I64: u32 = 1;

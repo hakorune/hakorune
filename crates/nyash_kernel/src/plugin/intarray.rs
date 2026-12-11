@@ -5,7 +5,7 @@
 // - nyash.intarray.get_hi(h,i)  -> i64
 // - nyash.intarray.set_hii(h,i,v) -> i64 (0=ok, non-zero=error)
 
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{BoxCore, NyashBox, StringBox},
     boxes::basic::BoolBox,
     runtime::host_handles as handles,
@@ -18,7 +18,7 @@ use std::sync::RwLock;
 /// 一般APIは .hako 側のラッパー（MatI64 等）から利用する。
 #[derive(Debug)]
 pub struct IntArrayCore {
-    base: nyash_rust::box_trait::BoxBase,
+    base: hakorune_runtime::box_trait::BoxBase,
     data: RwLock<Vec<i64>>,
 }
 
@@ -26,7 +26,7 @@ impl IntArrayCore {
     pub fn new(len: i64) -> Self {
         let n = if len <= 0 { 0 } else { len as usize };
         IntArrayCore {
-            base: nyash_rust::box_trait::BoxBase::new(),
+            base: hakorune_runtime::box_trait::BoxBase::new(),
             data: RwLock::new(vec![0; n]),
         }
     }

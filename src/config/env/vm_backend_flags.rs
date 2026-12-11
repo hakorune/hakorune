@@ -5,12 +5,10 @@
 
 use super::{env_bool, env_flag, warn_alias_once};
 
-#[cfg(not(debug_assertions))]
-static VM_COMPAT_FALLBACK_ALLOWED_CACHE: std::sync::atomic::AtomicU8 =
-    std::sync::atomic::AtomicU8::new(2);
+pub use hakorune_runtime::config::env::{vm_compat_fallback_allowed, vm_route_trace};
 
 // ---- LLVM harness toggle (llvmlite) ----
-pub(crate) fn llvm_harness_env() -> Result<String, std::env::VarError> {
+pub fn llvm_harness_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_LLVM_USE_HARNESS")
 }
 
@@ -55,7 +53,7 @@ pub fn llvm_pipeline_report_out() -> Option<String> {
     super::env_string("NYASH_LLVM_PIPELINE_REPORT_OUT")
 }
 
-pub(crate) const DEFAULT_LLVM_OPT_LEVEL: &str = "1";
+pub const DEFAULT_LLVM_OPT_LEVEL: &str = "1";
 
 fn nyash_llvm_opt_level_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_LLVM_OPT_LEVEL")
@@ -109,39 +107,7 @@ pub fn vm_use_fallback() -> bool {
     vm_force_compat_fallback_interpreter()
 }
 
-/// Compat fallback policy shared by runtime/kernel internals.
-///
-/// Contract:
-/// - `NYASH_VM_USE_FALLBACK=0` => compat fallback prohibited
-/// - otherwise => compat fallback allowed by policy (subject to additional gates)
-#[inline(always)]
-pub fn vm_compat_fallback_allowed() -> bool {
-    #[cfg(debug_assertions)]
-    {
-        std::env::var("NYASH_VM_USE_FALLBACK").ok().as_deref() != Some("0")
-    }
-    #[cfg(not(debug_assertions))]
-    {
-        match VM_COMPAT_FALLBACK_ALLOWED_CACHE.load(std::sync::atomic::Ordering::Relaxed) {
-            0 => false,
-            1 => true,
-            _ => {
-                let allowed = std::env::var("NYASH_VM_USE_FALLBACK").ok().as_deref() != Some("0");
-                VM_COMPAT_FALLBACK_ALLOWED_CACHE
-                    .store(allowed as u8, std::sync::atomic::Ordering::Relaxed);
-                allowed
-            }
-        }
-    }
-}
-
-/// Trace runtime string dispatch through its existing diagnostic flag.
-#[inline(always)]
-pub fn vm_route_trace() -> bool {
-    env_bool("NYASH_VM_ROUTE_TRACE")
-}
-
-pub(crate) fn phi_verify_enabled() -> bool {
+pub fn phi_verify_enabled() -> bool {
     env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
 }
 

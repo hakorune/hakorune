@@ -281,7 +281,7 @@ fn filebox_read_bytes_h_returns_array_handle_after_open() {
     let object = handles::get(out_handle as u64).expect("array handle");
     let array = object
         .as_any()
-        .downcast_ref::<nyash_rust::boxes::array::ArrayBox>()
+        .downcast_ref::<hakorune_runtime::boxes::array::ArrayBox>()
         .expect("read_bytes_h result must be ArrayBox");
     assert_eq!(array.len(), 3);
     assert_eq!(array.get_index_i64(0).to_string_box().value, "65");
@@ -463,7 +463,7 @@ fn filebox_by_name_write_bytes_is_retired() {
                 .expect("direct open should succeed");
         });
 
-        let bytes = nyash_rust::boxes::array::ArrayBox::new();
+        let bytes = hakorune_runtime::boxes::array::ArrayBox::new();
         bytes.push(Box::new(StringBox::new("A".to_string())));
         let bytes_handle = handles::to_handle_arc(Arc::new(bytes)) as i64;
 
@@ -508,7 +508,7 @@ fn instancebox_by_name_set_field_is_retired() {
         let method = cstring("setField");
         let field_handle = string_handle("x");
         let value_handle =
-            handles::to_handle_arc(Arc::new(nyash_rust::box_trait::IntegerBox::new(99))) as i64;
+            handles::to_handle_arc(Arc::new(hakorune_runtime::box_trait::IntegerBox::new(99))) as i64;
         let result = nyash_plugin_invoke_by_name_i64(
             inst_handle,
             method.as_ptr(),

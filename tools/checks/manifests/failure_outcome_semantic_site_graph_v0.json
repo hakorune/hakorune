@@ -746,82 +746,82 @@
     },
     {
       "evidence": "let seeded = seed_typebox_by_name(&mut registry, \"MissingBox\");",
-      "evidence_id": "src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 103,
-      "source_path": "src/box_callable/providers/builtin_type_registry.rs",
+      "source_path": "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "\"MissingBox\",",
-      "evidence_id": "src/boxes/box_trait.rs:41:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/box_trait.rs:41:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 41,
-      "source_path": "src/boxes/box_trait.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/box_trait.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "pub struct MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:13:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:13:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 13,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:17:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:17:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 17,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "/*! \u2753 MissingBox \u2014 \u6b20\u640d/\u672a\u8a2d\u5b9a\u306e\u5024\u3092\u8868\u3059 Box\uff08Null \u3068\u533a\u5225\uff09",
-      "evidence_id": "src/boxes/missing_box.rs:1:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:1:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 1,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl BoxCore for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:29:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 29,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl NyashBox for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:48:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 48,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "\"MissingBox\"",
-      "evidence_id": "src/boxes/missing_box.rs:50:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 50,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "BoolBox::new(other.as_any().downcast_ref::<MissingBox>().is_some())",
-      "evidence_id": "src/boxes/missing_box.rs:63:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 63,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl Display for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:67:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 67,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
@@ -2650,18 +2650,18 @@
     },
     {
       "evidence": "/// MissingBox - \u6b20\u640d\u5024",
-      "evidence_id": "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 47,
-      "source_path": "src/runtime/core_box_ids/box_id.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "Missing => \"MissingBox\",",
-      "evidence_id": "src/runtime/core_box_ids/box_id.rs:85:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 85,
-      "source_path": "src/runtime/core_box_ids/box_id.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs",
       "token": "MissingBox"
     },
     {
@@ -2915,20 +2915,20 @@
       "backend_policy": "",
       "current_carrier": "BoxRef(MissingBox)",
       "evidence_refs": [
-        "src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
-        "src/boxes/box_trait.rs:41:MissingBox",
-        "src/boxes/missing_box.rs:13:MissingBox",
-        "src/boxes/missing_box.rs:17:MissingBox",
-        "src/boxes/missing_box.rs:1:MissingBox",
-        "src/boxes/missing_box.rs:29:MissingBox",
-        "src/boxes/missing_box.rs:48:MissingBox",
-        "src/boxes/missing_box.rs:50:MissingBox",
-        "src/boxes/missing_box.rs:63:MissingBox",
-        "src/boxes/missing_box.rs:67:MissingBox",
+        "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
+        "crates/hakorune_runtime/src/boxes/box_trait.rs:41:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:13:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:17:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:1:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
         "src/boxes/mod.rs:156:MissingBox",
         "src/config/env/mir_flags.rs:74:MissingBox",
-        "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
-        "src/runtime/core_box_ids/box_id.rs:85:MissingBox"
+        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
+        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox"
       ],
       "layer": "implementation",
       "migration_action": "",

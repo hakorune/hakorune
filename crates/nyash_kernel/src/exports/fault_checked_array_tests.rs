@@ -336,7 +336,7 @@ fn checked_array_payloads_keep_bool_f64_and_integer_distinct() {
         with_array_box_direct(argv.0, |array| {
             for index in 0..texts.len() {
                 assert!(array.get_index_i64(index as i64).as_any()
-                    .is::<nyash_rust::box_trait::StringBox>());
+                    .is::<hakorune_runtime::box_trait::StringBox>());
             }
         }).unwrap();
     }
@@ -349,13 +349,13 @@ fn checked_array_payloads_keep_bool_f64_and_integer_distinct() {
         text.bytes = value.as_ptr(); text.len = value.len();
         assert_eq!(unsafe { wire::text(ptr, 10, text_array.0, &text) }, 0);
     }
-    let owned = nyash_rust::runtime::dynamic_v2_lease::publish_end_authorized_text("independent").unwrap();
+    let owned = hakorune_runtime::runtime::dynamic_v2_lease::publish_end_authorized_text("independent").unwrap();
     text = Operand { kind: 2, reserved: 0, bytes: std::ptr::null(), len: 0,
         handle: owned.handle(), token: owned.token().get(), integer: 0 };
     assert_eq!(unsafe { wire::text(ptr, 11, text_array.0, &text) }, 0);
-    assert_eq!(nyash_rust::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
+    assert_eq!(hakorune_runtime::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
         owned.handle(), owned.token(), str::to_owned).unwrap(), "independent");
-    nyash_rust::runtime::dynamic_v2_lease::end_authorized_text_pair(owned.handle(), owned.token()).unwrap();
+    hakorune_runtime::runtime::dynamic_v2_lease::end_authorized_text_pair(owned.handle(), owned.token()).unwrap();
     let before = text_array.values();
     assert_eq!(before, ["", "猫", "x\0y", "independent"]);
     assert_eq!(unsafe { wire::text(ptr, 12, text_array.0, &text) }, 2);
@@ -427,7 +427,7 @@ fn checked_array_malformed_inputs_preserve_out_frame_and_array() {
         for value in [2, u32::MAX] {
             assert_eq!(wire::bool(ptr, 1, array.0, value), 2);
         }
-        let non_array = handles::to_handle_arc(Arc::new(nyash_rust::box_trait::IntegerBox::new(1)));
+        let non_array = handles::to_handle_arc(Arc::new(hakorune_runtime::box_trait::IntegerBox::new(1)));
         for handle in [0, -1, i64::MAX, non_array as i64] {
             assert_eq!(wire::claim(ptr, 1, handle, 1), 2);
             assert_eq!(wire::i64(ptr, 1, handle, 1), 2);
@@ -521,7 +521,7 @@ fn checked_array_release_retires_the_published_host_residence() {
     assert!(handles::get(text_array.0 as u64).is_none());
     let alias = retained_text.as_any().downcast_ref::<ArrayBox>().unwrap();
     assert!(alias.retire_text_residence().is_err());
-    assert!(alias.slot_append_box_result(Box::new(nyash_rust::box_trait::StringBox::new("late"))).is_err());
+    assert!(alias.slot_append_box_result(Box::new(hakorune_runtime::box_trait::StringBox::new("late"))).is_err());
     std::mem::forget(text_array);
     for claimed in [false, true] {
         let rejected = OwnedArray::new(&mut frame);
@@ -542,9 +542,9 @@ fn checked_array_release_retires_the_published_host_residence() {
 
 #[test]
 fn checked_dynamic_array_append_preserves_value_kind_and_caller_end() {
-    use nyash_rust::box_trait::{BoolBox, IntegerBox, StringBox};
-    use nyash_rust::boxes::NullBox;
-    use nyash_rust::runtime::dynamic_invocation::{
+    use hakorune_runtime::box_trait::{BoolBox, IntegerBox, StringBox};
+    use hakorune_runtime::boxes::NullBox;
+    use hakorune_runtime::runtime::dynamic_invocation::{
         publish_immediate_v1, publish_string_v1, DynamicCarrierTokenV1,
         DynamicInvocationValueV1 as Value,
     };

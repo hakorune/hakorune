@@ -3,9 +3,9 @@ use crate::c_string::cstring;
 use crate::exports::typed_object::{
     nyash_object_new_typed_hi, nyash_object_register_typed_layout_hi, nyash_object_type_id_h,
 };
-use nyash_rust::box_trait::{NyashBox, StringBox};
-use nyash_rust::boxes::array::ArrayBox;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::{NyashBox, StringBox};
+use hakorune_runtime::boxes::array::ArrayBox;
+use hakorune_runtime::runtime::host_handles as handles;
 use std::sync::Arc;
 
 fn new_array_handle() -> i64 {

@@ -56,7 +56,7 @@ impl MethodBox {
     pub fn new(instance: Box<dyn NyashBox>, method_name: String) -> Self {
         // メソッド定義をキャッシュ（可能であれば）
         let method_def = if let Some(inst) = instance.as_any().downcast_ref::<InstanceBox>() {
-            inst.get_method(&method_name).and_then(|ast| {
+            inst.get_method::<ASTNode>(&method_name).and_then(|ast| {
                 if let ASTNode::FunctionDeclaration {
                     name,
                     params,
