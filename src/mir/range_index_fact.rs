@@ -331,7 +331,8 @@ mod tests {
     use super::*;
     use crate::mir::function::{CountingLoopFact, LoopRangeFact};
     use crate::mir::{
-        MirFunction, MirInstruction, MirType, ValueId,
+        BasicBlock, BasicBlockId, BinaryOp, CompareOp, ConstValue, EffectMask, MirFunction,
+        MirInstruction, MirType, ValueId,
     };
 
     pub(crate) fn refresh_function_range_index_facts(function: &mut MirFunction) {

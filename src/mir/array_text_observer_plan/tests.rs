@@ -1,7 +1,8 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{
-    MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlock, BinaryOp, Callee, CompareOp, ConstValue, EffectMask, MirFunction, MirInstruction,
+    MirType, ValueId,
 };
 
 #[test]

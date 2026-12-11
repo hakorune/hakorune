@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode};
+use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::resolved_semantics::{
     BodyChildRoleV1, ExprChildRoleV1, SourceBodyKindV1, SourcePathSegmentV1, SourcePathV1,
 };

@@ -733,7 +733,7 @@
      "src/mir/range_index_fact.rs"
     ],
     "anchors": [
-     "src/mir/range_index_fact.rs:355:loop_range_facts"
+     "src/mir/range_index_fact.rs:356:loop_range_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"

@@ -1,5 +1,5 @@
 use crate::mir::builder::{
-    VerifiedSameModuleCallableDeclarationCatalogV1,
+    CanonicalSameModuleCallableKeyV1, VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::policies::source_method_reserved_route::{
     SourceMethodReservedRouteDispositionV1, SourceMethodReservedRouteFailureV1,

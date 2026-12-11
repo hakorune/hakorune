@@ -296,17 +296,13 @@ static box Main {
 }
 
 fn compile_array_element_writes_object_on_large_stack(target: crate::mir::ConstructionTarget) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "array-write-object/0".to_owned(),
-            params: Vec::new(),
-            // The selected-C generic emitter currently materializes every
-            // function as i64.  Keep the write operations themselves
-            // destination-free (their logical result is Void), while using
-            // local constants for the physical operands.
-            return_type: MirType::Integer,
-            effects: EffectMask::WRITE,
-        },
+    // The selected-C generic emitter currently materializes every function
+    // as i64. Keep writes destination-free and use local constants as operands.
+    let mut function = crate::mir::test_support::function(
+        "array-write-object/0".to_owned(),
+        Vec::new(),
+        MirType::Integer,
+        EffectMask::WRITE,
         BasicBlockId::new(0),
     );
     let block = function

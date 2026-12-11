@@ -3,7 +3,7 @@ use crate::mir::builder::{
     VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::resolved_semantics::{
-    SourcePathSegmentV1,
+    project_source_body_node_v1, ProjectedSourceNodeV1, SourceExprSiteV1, SourcePathSegmentV1,
 };
 
 use super::source_method_call_site::checked_method_call_arity_for_test;
