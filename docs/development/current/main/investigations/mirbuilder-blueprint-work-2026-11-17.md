@@ -382,7 +382,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 |---|---|---|
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | MR-0 済(下の行)。MR-0・MR-1 済(下の行)。MR-2 は DL-9・DL-10 の後 |
-| DL-10 | ユーザーの判断(2026-12-11): ① plugin の compat fallback を通る入力を数え、0 本なら fallback と `NYASH_VM_USE_FALLBACK` を消す(通る物があれば表をユーザーへ)② `HAKO_TYPED_OBJECT_STORE`・`HAKO_ARRAY_SLOT_STORE` の値の表を runtime の config 1 つに、使えない値は panic でなく名前付きの拒否 | 実行中(main から) |
+| DL-10 | ユーザーの判断(2026-12-11): ① plugin の compat fallback を通る入力を数え、0 本なら fallback と `NYASH_VM_USE_FALLBACK` を消す(通る物があれば表をユーザーへ)② `HAKO_TYPED_OBJECT_STORE`・`HAKO_ARRAY_SLOT_STORE` の値の表を runtime の config 1 つに、使えない値は panic でなく名前付きの拒否 | ①観測済み。登録 corpus 5,873 本（Stage1 72 本を含む）を実行。既定 env の進入 0 本、明示 env の進入 14 本・観測 15 件。ユーザー決定に従い fallback 保持。②配置名の正本を runtime config へ移す。 |
 | JS-1 | JoinSig(Resolve の合流を出し直して照らすだけ、本体約 2,000)を消し Resolve の合流へ。形の門も兼ねるので拒否→成功が出る(区分 C、ユーザーへ報告) | 予定(MR の後) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
