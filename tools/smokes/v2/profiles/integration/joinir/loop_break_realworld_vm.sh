@@ -2,7 +2,6 @@
 # current semantic wrapper; canonical entry for loop_break realworld smoke
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 SEMANTIC_STEM="loop_break_realworld_vm"

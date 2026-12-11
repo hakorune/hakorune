@@ -84,7 +84,7 @@ mod tests {
             )
             .is_ok()
         );
-        for backend in ["pyvm-harness", "ny-llvmc-exe", "llvmlite-obj", "wasm"] {
+        for backend in ["ny-llvmc-exe", "llvmlite-obj", "wasm"] {
             let error =
                 crate::mir::backend_capability::enforce_mir_backend_supported(&module, backend)
                     .unwrap_err();

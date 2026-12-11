@@ -10,7 +10,6 @@
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
 source "$(dirname "$0")/../../../lib/llvm_exe_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 # Preflight check (SKIP gate)

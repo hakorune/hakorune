@@ -11,7 +11,6 @@ if str(ROOT) not in sys.path:
 
 from llvm_builder import NyashLLVMBuilder
 from ownership_lowering import OwnershipLoweringContractError, verify_ownership_lowering_v1
-from pyvm.vm import PyVM
 
 
 def function_data():
@@ -96,12 +95,6 @@ class TestOwnershipLowering(unittest.TestCase):
         stale["metadata"]["ownership_ssa_v1"]["operations"][0]["dst"] = 9
         with self.assertRaisesRegex(OwnershipLoweringContractError, "foreign_operation"):
             verify_ownership_lowering_v1(stale)
-
-    def test_pyvm_rejects_ownership_op_instead_of_skipping(self):
-        program = {"functions": [function_data()]}
-        with self.assertRaisesRegex(RuntimeError, "pyvm/ownership:missing_capability"):
-            PyVM(program).run_args("Ownership.llvm/1", [7])
-
 
 if __name__ == "__main__":
     unittest.main()

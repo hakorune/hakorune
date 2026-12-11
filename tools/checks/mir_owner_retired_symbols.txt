@@ -36,3 +36,11 @@ bounded_body_snapshot_v0
 read_program_v0_body
 build_snapshot_from_validated_view_v0
 observe_ast_body_v0
+
+# DL-12 PyVM route and wrapper
+SMOKES_USE_PYVM
+PyVmExecutorBox
+PyVmStageDecision
+decide_pyvm_stage
+run_pyvm_harness_lib
+apply_core_wrapper_env

@@ -5,7 +5,6 @@
 # - strict stage1 dialect probe must observe no legacy boxcall/externcall
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 SMOKE_NAME="phase29ck_stage1_cli_env_strict_probe_contract_vm"

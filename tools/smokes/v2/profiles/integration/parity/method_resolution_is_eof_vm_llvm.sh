@@ -2,7 +2,6 @@
 # method_resolution_is_eof_vm_llvm.sh — VM vs LLVM parity for class-scoped method resolution
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

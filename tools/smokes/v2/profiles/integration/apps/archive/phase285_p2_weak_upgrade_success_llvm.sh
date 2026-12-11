@@ -7,7 +7,6 @@
 # SKIP: If LLVM backend/harness not available in build
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 # LLVM feature check (v2 smoke SKIP convention)

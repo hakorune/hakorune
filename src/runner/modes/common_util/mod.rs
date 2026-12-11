@@ -11,7 +11,6 @@ pub mod entry_selection;
 pub mod exec;
 pub mod hako;
 pub mod io;
-pub mod legacy;
 pub(crate) mod normal_callable;
 pub mod plugin_guard;
 pub mod resolve;

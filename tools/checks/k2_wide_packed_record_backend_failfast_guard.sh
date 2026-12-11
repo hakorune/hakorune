@@ -18,7 +18,6 @@ WASM_BACKEND="src/backend/wasm/mod.rs"
 WASM_CODEGEN="src/backend/wasm/codegen/mod.rs"
 WASM_V2="src/backend/wasm_v2/mod.rs"
 LLVM_EXEC="src/runner/modes/common_util/exec.rs"
-PYVM_EXEC="src/runner/product/llvm/pyvm_executor.rs"
 LLVM_MOD="src/runner/product/llvm/mod.rs"
 LLVM_FALLBACK="src/runner/product/llvm/fallback_executor.rs"
 DEV_GATE="tools/checks/dev_gate.sh"
@@ -40,7 +39,6 @@ guard_require_files \
   "$WASM_CODEGEN" \
   "$WASM_V2" \
   "$LLVM_EXEC" \
-  "$PYVM_EXEC" \
   "$LLVM_MOD" \
   "$LLVM_FALLBACK" \
   "$DEV_GATE" \
@@ -62,7 +60,6 @@ guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$WASM_BACKEND" "was
 guard_expect_in_file "$TAG" 'enforce_wasm_mir_backend_supported' "$WASM_CODEGEN" "wasm codegen must use shared wasm gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$WASM_V2" "wasm-v2 backend must use shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$LLVM_EXEC" "llvm emit helpers must use shared backend gate"
-guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$PYVM_EXEC" "pyvm harness must use shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$LLVM_MOD" "legacy llvm object emit must use shared backend gate"
 guard_expect_in_file "$TAG" 'enforce_mir_backend_supported' "$LLVM_FALLBACK" "llvm fallback must use shared backend gate"
 

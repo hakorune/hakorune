@@ -2,7 +2,6 @@
 # json_errors_ast.sh - JSON error cases via AST using
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM="${SMOKES_USE_PYVM:-0}"
 require_env || exit 2
 preflight_plugins || exit 2
 

@@ -32,7 +32,6 @@ mod tests {
         "ny-llvmc-obj",
         "llvmlite-obj",
         "llvm-legacy-obj",
-        "pyvm-harness",
         "wasm",
         "wasm-v2",
     ];

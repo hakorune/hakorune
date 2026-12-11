@@ -6,7 +6,6 @@ if [ "${SMOKES_ENABLE_MIN_VM:-0}" != "1" ]; then
   test_skip "selfhost_mir_m2_eq_false_vm (Mini-VM)" "SMOKES_ENABLE_MIN_VM!=1"
   exit 0
 fi
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

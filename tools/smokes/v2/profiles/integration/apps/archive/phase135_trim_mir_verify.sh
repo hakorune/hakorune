@@ -10,7 +10,6 @@
 # Expected: `--verify` PASS for the Phase 133 Trim-derived fixture.
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 INPUT="$NYASH_ROOT/apps/tests/phase133_json_skip_whitespace_min.hako"

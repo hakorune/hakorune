@@ -3,7 +3,6 @@
 # Tests: split scan with else step != i + 1 must fail-fast
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 INPUT="$NYASH_ROOT/apps/tests/phase29ab_pattern7_splitscan_contract_min.hako"

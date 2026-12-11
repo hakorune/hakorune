@@ -88,7 +88,7 @@ mod tests {
     fn only_reference_interpreter_supports_first_slice() {
         let module = module_with_contract();
         assert!(enforce_local_slot_backend_supported(&module, "mir-interpreter", None).is_ok());
-        for backend in ["pyvm-harness", "ny-llvmc-exe", "llvmlite-obj", "wasm"] {
+        for backend in ["ny-llvmc-exe", "llvmlite-obj", "wasm"] {
             let error = enforce_local_slot_backend_supported(&module, backend, None).unwrap_err();
             assert!(error.contains(LOCAL_SLOT_BACKEND_CAPABILITY_MISSING_TAG));
         }

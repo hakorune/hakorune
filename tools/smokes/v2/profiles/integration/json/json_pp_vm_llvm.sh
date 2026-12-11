@@ -2,7 +2,6 @@
 # json_pp_vm_llvm.sh — Example app parity: JSON pretty printer (VM vs LLVM)
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 preflight_plugins || exit 2
 

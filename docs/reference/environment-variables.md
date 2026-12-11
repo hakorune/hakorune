@@ -207,10 +207,6 @@ Throw surface policy:
 | `NYASH_LLVM_LINK_SYSTEM_LIBS={full\|minimal}` | `full` | LLVM / backend-zero | AOT executable link 時の system libs probe mode。`full` は既存互換で `-ldl -lpthread -lm` を渡す。`minimal` は perf/startup 診断専用で `-lm` を外し、必要なら caller が明示のリンク引数で `-lm` を渡す。通常 default は変更しない。 |
 | `HAKO_CAPI_PURE=1` | OFF | LLVM / compat-only pure-lowering | retired legacy alias。historical pure C-API/FFI lowering route の旧 spelling。daily backend-zero route と active pure-keep helper は `HAKO_BACKEND_COMPILE_RECIPE=pure-first` を正本にする。P99 以降は使用時に warn-once `[deprecate/env]` を出す。P100 以降、C generic FFI / `ny-llvmc` boundary driver では `[freeze:contract][env/hako_capi_pure_retired]` で fail-fast し、Rust env helper では pure-first 判定に使わない。 |
 
-PyVM position:
-- 日常運用は Rust VM / LLVM を使う（PyVM は historical / direct-only）。
-- 退避ポリシーSSOT: `docs/development/current/main/design/archive/pyvm-retreat-ssot.md`
-
 direct-v0 bridge policy:
 - `--parser ny` は mainline 入口から削除済み（CLI で reject）。
 - `NYASH_USE_NY_PARSER=1` は legacy no-op（mainline では direct-v0 route を起動しない）。

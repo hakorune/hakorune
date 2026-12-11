@@ -3,7 +3,6 @@
 # Tests: Loop variable return via exit PHI (VM/LLVM parity)
 
 source "$(dirname "$0")/../../../lib/test_runner.sh"
-export SMOKES_USE_PYVM=0
 require_env || exit 2
 
 # Check LLVM availability (SKIP if not found)

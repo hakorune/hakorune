@@ -1808,7 +1808,7 @@ mir::escape_barrier::tests::fieldset_marks_only_value_as_store_like
 mir::escape_barrier::tests::multi_input_phi_stays_merge_barrier
 mir::escape_barrier::tests::single_input_phi_is_passthrough_not_merge_barrier
 mir::exact_numeric_backend_capability::lifecycle::tests::issued_pair_covers_exact_contracts_without_opening_generic_obj
-mir::exact_numeric_backend_capability::tests::backend_capability_accepts_exact_operation_route_facts_for_python_llvm_and_pyvm
+mir::exact_numeric_backend_capability::tests::backend_capability_accepts_exact_operation_route_facts_for_python_llvm
 mir::exact_numeric_backend_capability::tests::backend_capability_accepts_exact_typed_object_storage_for_python_llvm_field_abi
 mir::exact_numeric_backend_capability::tests::backend_capability_accepts_legacy_i64_and_handle_storage
 mir::exact_numeric_backend_capability::tests::backend_capability_rejects_exact_operation_route_facts_for_unsupported_backend
@@ -4553,10 +4553,7 @@ runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_exe_veri
 runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_verify_detail_is_stable
 runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_verify_freeze_is_stable
 runner::pipeline::tests::plugin_meta_requires_prefix_even_when_relaxed
-runner::product::llvm::tests::ordinary_route_keeps_compatibility_pyvm_stage
 runner::product::llvm::tests::policy_preserves_distinct_legacy_projections
-runner::product::llvm::tests::selected_explicit_pyvm_is_rejected_before_execution
-runner::product::llvm::tests::selected_without_pyvm_reaches_boundary_stage
 runner::stage1_bridge::args::tests::backend_cli_hint_is_none_for_non_run_modes
 runner::stage1_bridge::args::tests::build_stage1_args_marks_emit_mir_mode_from_program_json_input
 runner::stage1_bridge::args::tests::build_stage1_args_marks_run_mode_by_default
