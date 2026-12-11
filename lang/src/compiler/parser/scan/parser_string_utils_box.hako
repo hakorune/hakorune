@@ -73,18 +73,6 @@ static box ParserStringUtilsBox {
     return -1
   }
 
-  // A parser terminator can be followed by spaces or another semicolon.
-  trim_terminators(s) {
-    local text = StringHelpers.trim(s)
-    local end = text.length()
-    loop(end > 0) {
-      local ch = text.substring(end - 1, end)
-      if ch != " " && ch != "\t" && ch != ";" { break }
-      end = end - 1
-    }
-    return text.substring(0, end)
-  }
-
   trim(s) {
     if s == null { return "" }
     local n = s.length()
