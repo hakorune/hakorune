@@ -38,6 +38,7 @@ fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
             }).unwrap();
     });
     counted::direct_counted_publication_and_mutations();
+    counted::counted_map_rejects_invalid_slots_independently_of_source_emission();
 }
 
 #[test]

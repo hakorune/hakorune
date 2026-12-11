@@ -4,19 +4,50 @@ use super::ObjectEndStepV1;
 use crate::mir::{Effect, EffectMask, ValueId};
 use hakorune_mir_defs::CanonicalObjectIdV1;
 
+/// Identity of the payload whose lifetime a direct ownership slot supports.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CountedBoxTargetV1 {
+    Object(CanonicalObjectIdV1),
+    Map,
+}
+
+impl std::fmt::Debug for CountedBoxTargetV1 {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Object(object) => std::fmt::Debug::fmt(object, formatter),
+            Self::Map => formatter.write_str("Map"),
+        }
+    }
+}
+
+impl CountedBoxTargetV1 {
+    pub fn object(self) -> Option<CanonicalObjectIdV1> {
+        match self {
+            Self::Object(object) => Some(object),
+            Self::Map => None,
+        }
+    }
+}
+
+impl From<CanonicalObjectIdV1> for CountedBoxTargetV1 {
+    fn from(object: CanonicalObjectIdV1) -> Self {
+        Self::Object(object)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CountedBoxInvokeOperation {
     /// Unit on both edges. Normal acquires this slot without consuming its
     /// support. Overflow leaves the counter unchanged and acquires nothing.
     Retain {
-        object: CanonicalObjectIdV1,
+        object: CountedBoxTargetV1,
         value: ValueId,
         nullable: bool,
     },
     /// Consume this slot on either edge. Only the last share executes End;
     /// there must not be a separate decrement or ObjectEndIfOwned afterwards.
     Release {
-        object: CanonicalObjectIdV1,
+        object: CountedBoxTargetV1,
         value: ValueId,
         nullable: bool,
         end: Box<[ObjectEndStepV1]>,
@@ -24,7 +55,7 @@ pub enum CountedBoxInvokeOperation {
 }
 
 impl CountedBoxInvokeOperation {
-    pub fn object(&self) -> CanonicalObjectIdV1 {
+    pub fn target(&self) -> CountedBoxTargetV1 {
         match self {
             Self::Retain { object, .. } | Self::Release { object, .. } => *object,
         }

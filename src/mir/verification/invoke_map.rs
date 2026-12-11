@@ -1,7 +1,7 @@
 //! Finite opaque lifetime checks for the direct-local, acyclic Map cohort.
 //! Source transfer order is validated by Completion, never inferred here.
 use crate::mir::instruction::{
-    InvokeNormalResultKind as Kind, InvokeOperation, MapInvokeOperation as Map,
+    CountedBoxTargetV1, InvokeNormalResultKind as Kind, InvokeOperation, MapInvokeOperation as Map, MapPlacementV1,
 };
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -72,6 +72,7 @@ pub(super) fn check(
         return Ok(());
     }
     let mut results = Results::new();
+    let mut direct_maps = BTreeSet::new();
     for block in function.blocks.values() {
         for instruction in &block.instructions {
             let MirInstruction::InvokeNormalResult { invoke_block, dst } = instruction else {
@@ -84,6 +85,10 @@ pub(super) fn check(
             else {
                 continue;
             };
+            if matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted })) {
+                direct_maps.insert(*dst);
+                continue;
+            }
             if let Some(
                 kind @ (Kind::Map
                 | Kind::MapKey
@@ -102,6 +107,23 @@ pub(super) fn check(
             }
         }
     }
+    // Derive operand roles from producers. The ownership walker checks the
+    // individual slot, even where several slots carry the same Map pointer.
+    while !direct_maps.is_empty() {
+        let mut changed = false;
+        for instruction in function.blocks.values().flat_map(|block| &block.instructions) {
+            let next = match instruction {
+                MirInstruction::Copy { dst, src } if direct_maps.contains(src) => Some(*dst),
+                MirInstruction::Phi { dst, inputs, .. }
+                    if inputs.iter().any(|(_, value)| direct_maps.contains(value)) => Some(*dst),
+                _ => None,
+            };
+            changed |= next.is_some_and(|dst| direct_maps.insert(dst));
+        }
+        if !changed {
+            break;
+        }
+    }
     let has_kind = |value: &ValueId, kind| results.get(value).is_some_and(|r| r.0 == kind);
     let mut uses = BTreeMap::<ValueId, usize>::new();
     for block in function.blocks.values() {
@@ -112,22 +134,19 @@ pub(super) fn check(
             } = instruction
             {
                 let valid = match operation {
-                    Map::New | Map::PrepareKey { .. } => true,
+                    Map::New { .. } | Map::PrepareKey { .. } => true,
                     Map::FieldKeys { base, .. } => !results.contains_key(base),
                     Map::FieldHas { key, base, .. } | Map::FieldGetIndexed { key, base, .. }
                     | Map::FieldDeleteIndexed { key, base, .. } => key.is_text() && !results.contains_key(base),
                     Map::FieldInstallIndexed { key, base, value, .. } =>
                         key.is_text() && !results.contains_key(base) && !results.contains_key(value),
-                    Map::InstallIndexed {
-                        map, key, value, ..
-                    }
-                    | Map::InstallValue {
-                        map, key, value, ..
-                    } => {
-                        has_kind(map, Kind::Map)
-                            && has_kind(key, Kind::MapKey)
-                            && !results.contains_key(value)
-                    }
+                    Map::InstallIndexed { map, key, value, .. } =>
+                        has_kind(map, Kind::Map) && has_kind(key, Kind::MapKey)
+                            && !results.contains_key(value),
+                    Map::InstallValue { map, key, value, kind } =>
+                        (has_kind(map, Kind::Map) || (direct_maps.contains(map)
+                            && *kind != crate::mir::instruction::MapValueKind::BorrowedHandle))
+                            && has_kind(key, Kind::MapKey) && !results.contains_key(value),
                     Map::InstallText { map, key, .. } | Map::InstallEmptyArray { map, key } => {
                         has_kind(map, Kind::Map) && has_kind(key, Kind::MapKey)
                     }
@@ -138,7 +157,9 @@ pub(super) fn check(
                                 has_kind(element, Kind::Map) || is_map_param(function, element)
                             })
                     }
-                    Map::CheckedGetI64 { map, .. } | Map::ArrayLength { map, .. } => {
+                    Map::CheckedGetI64 { map, .. } =>
+                        has_kind(map, Kind::Map) || is_map_param(function, map) || direct_maps.contains(map),
+                    Map::ArrayLength { map, .. } => {
                         has_kind(map, Kind::Map) || is_map_param(function, map)
                     }
                     Map::ArrayIndexMap { map, .. } => {
@@ -150,6 +171,23 @@ pub(super) fn check(
                 };
                 if !valid {
                     return Err("map-operand-role");
+                }
+            }
+            for value in instruction.used_values().into_iter().filter(|v| direct_maps.contains(v)) {
+                let allowed = match instruction {
+                    MirInstruction::Copy { src, .. } => value == *src,
+                    MirInstruction::Phi { .. } => true,
+                    MirInstruction::Invoke { operation, .. } => match operation {
+                        InvokeOperation::CountedBox(operation) =>
+                            operation.target() == CountedBoxTargetV1::Map && value == operation.value(),
+                        InvokeOperation::Map(Map::InstallValue { map, .. } | Map::CheckedGetI64 { map, .. }) =>
+                            value == *map,
+                        _ => false,
+                    },
+                    _ => false,
+                };
+                if !allowed {
+                    return Err("counted-map-opaque-escape");
                 }
             }
             for value in instruction
@@ -208,7 +246,7 @@ pub(super) fn check(
         if block
             .return_env
             .as_ref()
-            .is_some_and(|env| env.iter().any(|v| results.contains_key(v)))
+            .is_some_and(|env| env.iter().any(|v| results.contains_key(v) || direct_maps.contains(v)))
         {
             return Err("map-opaque-escape");
         }
@@ -252,6 +290,7 @@ pub(super) fn check(
         function.entry_block,
         BTreeSet::new(),
         &results,
+        &direct_maps,
         &mut BTreeMap::new(),
         &mut BTreeSet::new(),
     )
@@ -262,6 +301,7 @@ fn visit(
     id: BasicBlockId,
     live: BTreeSet<ValueId>,
     results: &Results,
+    direct_maps: &BTreeSet<ValueId>,
     seen: &mut BTreeMap<BasicBlockId, BTreeSet<ValueId>>,
     active: &mut BTreeSet<BasicBlockId>,
 ) -> Result<(), &'static str> {
@@ -272,7 +312,7 @@ fn visit(
             active.remove(&id);
             continue;
         }
-        if active.contains(&id) {
+        if active.contains(&id) && (direct_maps.is_empty() || !live.is_empty()) {
             return Err("map-lifetime-cycle");
         }
         if let Some(previous) = seen.get(&id) {
@@ -311,7 +351,7 @@ fn visit(
             match operation {
                 Map::End { map } if !live.remove(map) => return Err("map-end-not-live"),
                 Map::CheckedGetI64 { map, .. } | Map::ArrayLength { map, .. }
-                    if !live.contains(map) && !is_map_param(function, map) =>
+                    if !live.contains(map) && !is_map_param(function, map) && !direct_maps.contains(map) =>
                 {
                     return Err("map-get-not-live")
                 }
@@ -327,7 +367,7 @@ fn visit(
                 | Map::InstallValue { map, .. }
                 | Map::InstallText { map, .. }
                 | Map::InstallEmptyArray { map, .. }
-                    if !live.contains(map) =>
+                    if !live.contains(map) && !direct_maps.contains(map) =>
                 {
                     return Err("map-install-not-live")
                 }
@@ -373,7 +413,9 @@ fn visit(
             }
             if matches!(term, MirInstruction::Invoke {
                 operation, normal_landing, ..
-            } if *normal_landing == target && (matches!(operation.normal_result_kind(), Some(Kind::Map | Kind::MapView))
+            } if *normal_landing == target
+                && !matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted }))
+                && (matches!(operation.normal_result_kind(), Some(Kind::Map | Kind::MapView))
                 || matches!(operation, InvokeOperation::Map(Map::FieldKeys { .. }))))
             {
                 let mut values = results.iter().filter(|(_, (kind, producer))| {

@@ -14,7 +14,7 @@ pub(crate) struct MapLocalStoreV1 {
     statement: SourceStmtSiteV1,
     call: OwnedExprSiteV1,
     receiver: SourceExprSiteV1,
-    binding: BindingRefV1,
+    support: LiveHomeV1,
     entry: MapHomeEntry,
     homes: Box<[LiveHomeV1]>,
 }
@@ -25,7 +25,10 @@ impl MapLocalStoreV1 {
     }
     /// The original receiver read and the Map local it names.
     pub(crate) fn receiver(&self) -> (&SourceExprSiteV1, BindingRefV1) {
-        (&self.receiver, self.binding)
+        (&self.receiver, self.support.binding())
+    }
+    pub(crate) fn support(&self) -> &LiveHomeV1 {
+        &self.support
     }
     pub(crate) fn entry(&self) -> &MapHomeEntry {
         &self.entry
@@ -100,11 +103,14 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
         return false;
     };
     let live = homes.clone().into_boxed_slice();
-    if !live.iter().any(|home| home.binding() == binding) {
+    let Some(support) = live.iter().find(|home| home.binding() == binding).cloned() else {
         return false;
-    }
+    };
+    let Some(origin) = locals.map_origin(binding) else {
+        return false;
+    };
     let Some(flow) = maps.iter_mut().find_map(|observation| match observation {
-        MapHomeObservation::Complete(flow) if flow.local_binding() == Some(binding) => Some(flow),
+        MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
         _ => None,
     }) else {
         return false;
@@ -119,7 +125,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
         statement: statement.site().clone(),
         call: OwnedExprSiteV1::new(input.owner(), site),
         receiver: row.receiver_site().clone(),
-        binding,
+        support,
         entry: MapHomeEntry {
             site: value.site().clone(),
             key: key.clone(),

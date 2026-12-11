@@ -8,6 +8,7 @@ use super::model::{
     collect_ownership_operations, FunctionResultOwnershipV1, MirOwnershipKindV1,
     OwnershipDispositionV1, OwnershipFunctionAbiV1, VerifiedOwnershipSsaV1,
 };
+use crate::mir::instruction::CountedBoxTargetV1;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use transfers::*;
@@ -20,7 +21,7 @@ enum ObjectStage {
     Retained,
     BirthFaulted,
 }
-type ObjectStates = BTreeMap<ValueId, (hakorune_mir_defs::CanonicalObjectIdV1, ObjectStage)>;
+type ObjectStates = BTreeMap<ValueId, (CountedBoxTargetV1, ObjectStage)>;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct SharedState {
     handles: BTreeMap<ValueId, (crate::mir::instruction::SharedDescriptorV1, ValueId)>,
@@ -116,7 +117,7 @@ pub(super) fn verify(
                     value: *value,
                 },
             )?;
-            entry_objects.insert(*value, (*object, ObjectStage::Published));
+            entry_objects.insert(*value, ((*object).into(), ObjectStage::Published));
         }
     }
     for value in abi.owned_parameters().keys() {
@@ -176,7 +177,7 @@ pub(super) fn verify(
                         let root = *abi.aliases().get(&root).unwrap_or(&root);
                         if kinds.get(&root) != Some(&MirOwnershipKindV1::Owned)
                             || !live.contains(&root)
-                            || objects.get(&root) != Some(&(object, ObjectStage::Published))
+                            || objects.get(&root) != Some(&(object.into(), ObjectStage::Published))
                         {
                             return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
                                 block: block_id,
@@ -199,24 +200,29 @@ pub(super) fn verify(
             }
             if abi.owner().is_source() {
                 if let MirInstruction::InvokeNormalResult { invoke_block, dst } = instruction {
-                    if let Some(MirInstruction::Invoke {
-                        operation: crate::mir::instruction::InvokeOperation::NewBox { object },
-                        ..
-                    }) = function
-                        .blocks
-                        .get(invoke_block)
-                        .and_then(|block| block.terminator.as_ref())
-                    {
-                        let stage = if abi.initially_published().contains(dst) {
-                            ObjectStage::Published
-                        } else {
-                            ObjectStage::Unpublished
+                    let origin = function.blocks.get(invoke_block)
+                        .and_then(|block| block.terminator.as_ref());
+                    if let Some(MirInstruction::Invoke { operation, .. }) = origin {
+                        let initialized = match operation {
+                            crate::mir::instruction::InvokeOperation::NewBox { object } => {
+                                let stage = if abi.initially_published().contains(dst) {
+                                    ObjectStage::Published
+                                } else {
+                                    ObjectStage::Unpublished
+                                };
+                                Some(((*object).into(), stage))
+                            }
+                            operation if counted::is_counted_map_new(operation) => {
+                                Some((CountedBoxTargetV1::Map, ObjectStage::Published))
+                            }
+                            _ => None,
                         };
-                        if objects.insert(*dst, (*object, stage)).is_some() {
-                            return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
-                                block: block_id,
-                                value: *dst,
-                            });
+                        if let Some(state) = initialized {
+                            if objects.insert(*dst, state).is_some() {
+                                return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
+                                    block: block_id, value: *dst,
+                                });
+                            }
                         }
                     }
                 }
@@ -248,7 +254,7 @@ pub(super) fn verify(
                         InvokeOperation::CountedBox(operation) => {
                             retained = counted::invoke(block_id, operation, &geometry, abi,
                                 &mut live, &mut objects)?
-                                .map(|value| (value, operation.object(), *normal_landing));
+                                .map(|value| (value, operation.target(), *normal_landing));
                         }
                         InvokeOperation::Birth(row) => {
                             if normal_landing == fault_landing
@@ -306,12 +312,12 @@ pub(super) fn verify(
                                         actual,
                                         ObjectStage::Unpublished | ObjectStage::BirthFaulted,
                                     )),
-                                ) => actual == *object,
+                                ) => actual.object() == Some(*object),
                                 (
                                     InvokeOperation::HomeRelease { .. }
                                     | InvokeOperation::ObjectEndIfOwned { .. },
                                     Some((actual, ObjectStage::Published)),
-                                ) => actual == *object,
+                                ) => actual.object() == Some(*object),
                                 _ => false,
                             };
                             if !valid {
@@ -324,7 +330,7 @@ pub(super) fn verify(
                         InvokeOperation::OwnedObjectFieldRelease { field, base, .. } => {
                             let value = token(base);
                             if objects.get(&value)
-                                != Some(&(field.object(), ObjectStage::Published))
+                                != Some(&(field.object().into(), ObjectStage::Published))
                             {
                                 return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
                                     block: block_id,
@@ -374,7 +380,7 @@ pub(super) fn verify(
                                 } => {
                                     let value = token(payload);
                                     if objects.get(&value)
-                                        != Some(&(descriptor.payload, ObjectStage::Published))
+                                        != Some(&(descriptor.payload.into(), ObjectStage::Published))
                                     {
                                         return Err(OwnershipSsaErrorV1::InvalidSharedLifecycle {
                                             block: block_id,
@@ -445,7 +451,7 @@ pub(super) fn verify(
                                         || !transferred.insert(value)
                                         || kinds.get(&value) != Some(&MirOwnershipKindV1::Owned)
                                         || objects.remove(&value)
-                                            != Some((*object, ObjectStage::Published))
+                                            != Some(((*object).into(), ObjectStage::Published))
                                     {
                                         return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
                                             block: block_id,

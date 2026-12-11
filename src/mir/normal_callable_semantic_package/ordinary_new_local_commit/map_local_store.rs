@@ -29,18 +29,16 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(found)
     }
 
-    /// The emitted Map value a later store installs into. It is the value the
-    /// constructing emission produced; no read or copy is made.
+    /// Use the exact acquisition named by the source receiver.
     pub(crate) fn map_local_store_map_value_v1(
         &self,
-        map_site: &OwnedExprSiteV1,
+        store: &MapLocalStoreV1,
     ) -> Result<ValueId, String> {
-        match self.local_commits.borrow().get(map_site) {
-            Some(LocalCommitV1::Map(row)) => row
-                .emitted_value()
-                .ok_or_else(|| freeze("map-store-map-not-emitted")),
-            _ => Err(freeze("map-store-map-missing")),
-        }
+        let rows = self.local_commits.borrow();
+        let row = installed_source_home(&rows, store.support())
+            .map_err(|_| freeze("map-store-map-not-emitted"))?;
+        map_receiver_value(row, store.support().binding())
+            .ok_or_else(|| freeze("map-store-map-not-emitted"))
     }
 
     pub(crate) fn record_map_local_store_v1(
@@ -83,13 +81,20 @@ impl OrdinaryNewClaimLedgerV1 {
             };
         }
         let rows = self.local_commits.borrow();
-        let mut maps = rows.values().filter_map(|row| match row {
-            LocalCommitV1::Map(map) if map.binding == Some(binding) => map.emitted_value(),
-            _ => None,
-        });
+        let mut maps = rows.values().filter_map(|row| map_receiver_value(row, binding))
+            .filter(|emitted| *emitted == value);
         match (maps.next(), maps.next()) {
-            (Some(emitted), None) if emitted == value => Ok(value),
+            (Some(emitted), None) => Ok(emitted),
             _ => Err(freeze("map-read-receiver-drift")),
         }
+    }
+}
+
+fn map_receiver_value(row: &LocalCommitV1, binding: BindingRefV1) -> Option<ValueId> {
+    match row {
+        LocalCommitV1::Map(map) if map.binding == Some(binding) => map.emitted_value(),
+        LocalCommitV1::Counted(share) if share.effect.destination == binding
+            && share.effect.object == crate::mir::instruction::CountedBoxTargetV1::Map => row.local(),
+        _ => None,
     }
 }

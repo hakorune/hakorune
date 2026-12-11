@@ -24,7 +24,7 @@ fn graph(populated: bool) -> MirFunction {
         BasicBlockId(0),
     );
     let mut rows = vec![
-        (0, invoke(Map::New, 1, 9)),
+        (0, invoke(Map::New { placement: crate::mir::instruction::MapPlacementV1::Local }, 1, 9)),
         (1, invoke(Map::End { map: ValueId(2) }, 5, 9)),
         (
             5,
@@ -502,7 +502,7 @@ fn map_argument_call_function(callee: Callee, result: InvokeCallResultKind) -> M
         dst: ValueId(1),
         value: ConstValue::Integer(30),
     });
-    entry.set_terminator(invoke(Map::New, 1, 9));
+    entry.set_terminator(invoke(Map::New { placement: crate::mir::instruction::MapPlacementV1::Local }, 1, 9));
     let mut origin = BasicBlock::new(BasicBlockId(1));
     origin.add_instruction(MirInstruction::InvokeNormalResult {
         invoke_block: BasicBlockId(0),

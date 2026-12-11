@@ -73,7 +73,9 @@ pub(super) fn referenced_objects(
                                 ids.insert(child.declaration_index());
                             }
                             InvokeOperation::CountedBox(operation) => {
-                                ids.insert(operation.object().declaration_index());
+                                if let Some(object) = operation.target().object() {
+                                    ids.insert(object.declaration_index());
+                                }
                             }
                             InvokeOperation::Shared(operation) => {
                                 let descriptor = operation.descriptor();

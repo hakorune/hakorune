@@ -128,13 +128,45 @@ static void lv4_emit_direct_release_call(FILE* f, const hako_lv4_input* in, yyjs
   fprintf(f, ")\n");
 }
 
+static void lv4_emit_direct_allocate(FILE* f) {
+  fprintf(f,
+      "  %%allocation = call ptr @malloc(i64 %%size)\n"
+      "  %%failed = icmp eq ptr %%allocation, null\n"
+      "  br i1 %%failed, label %%allocation_fault, label %%allocated\nallocation_fault:\n"
+      "  %%fault = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %%site, i64 0, i64 0)\n"
+      "  ret i32 %%fault\nallocated:\n",
+      NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1);
+}
+
+static void lv4_emit_direct_map_allocation(FILE* f, const hako_llvmc_lifecycle_target_session_v2* session) {
+  uint64_t offset = lv4_direct_map_offset(session);
+  fprintf(f,
+      "define internal i32 @hako_direct_new_map(ptr %%frame, i64 %%site, ptr %%out) {\nentry:\n"
+      "  %%size = add i64 0, %llu\n", (unsigned long long)(offset + session->map_size));
+  lv4_emit_direct_allocate(f);
+  fprintf(f,
+      "  %%payload = getelementptr i8, ptr %%allocation, i64 %llu\n"
+      "  %%status = call i32 @hako_map_new_storage(ptr %%frame, i64 %%site, ptr %%payload)\n"
+      "  %%normal = icmp eq i32 %%status, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
+      "  br i1 %%normal, label %%publish, label %%free_unissued\npublish:\n"
+      "  store i64 1, ptr %%allocation, align 8\n"
+      "  %%word = ptrtoint ptr %%allocation to i64\n"
+      "  store i64 %%word, ptr %%out, align 8\n"
+      "  ret i32 %%status\nfree_unissued:\n"
+      "  call void @free(ptr %%allocation)\n"
+      "  ret i32 %%status\n}\n", (unsigned long long)offset);
+}
+
 /* Direct words contain native addresses only. They never enter runtime handle
  * calls; admission rejects unimplemented payload/opaque boundaries. */
-static void lv4_direct_globals(FILE* f, const hako_lv4_input* in) {
+static void lv4_direct_globals(FILE* f, const hako_lv4_input* in,
+    const hako_llvmc_lifecycle_target_session_v2* session) {
+  if (!in->direct && !in->counted_map) return;
+  fprintf(f, "declare ptr @malloc(i64)\ndeclare void @free(ptr)\n");
+  if (in->counted_map) lv4_emit_direct_map_allocation(f, session);
   if (!in->direct) return;
   if (in->observe_objects) fprintf(f, "declare void @\"nyash.observe.object_storage_event_v1\"(i32, i32)\n");
-  fprintf(f, "declare ptr @malloc(i64)\ndeclare void @free(ptr)\n"
-      "define internal i64 @hako_direct_get(i64 %%word, i64 %%offset) alwaysinline {\nentry:\n"
+  fprintf(f, "define internal i64 @hako_direct_get(i64 %%word, i64 %%offset) alwaysinline {\nentry:\n"
       "  %%base = inttoptr i64 %%word to ptr\n  %%slot = getelementptr i8, ptr %%base, i64 %%offset\n"
       "  %%value = load i64, ptr %%slot, align 8\n  ret i64 %%value\n}\n"
       "define internal i32 @hako_direct_set(i64 %%word, i64 %%value, i64 %%offset) alwaysinline {\nentry:\n"
@@ -167,15 +199,14 @@ static void lv4_direct_globals(FILE* f, const hako_lv4_input* in) {
     fprintf(f,
         "@hako_direct_descriptor_%u = private constant { i64, i32, i32, i32, ptr, ptr } { i64 %llu, i32 8, i32 %u, i32 %zu, ptr @hako_direct_children_%u, ptr @hako_lifecycle_end_%u }\n"
         "define internal i32 @hako_direct_new_%u(ptr %%frame, i64 %%site, ptr %%out) {\nentry:\n"
-        "  %%size = load i64, ptr @hako_direct_descriptor_%u, align 8\n"
-        "  %%allocation = call ptr @malloc(i64 %%size)\n  %%failed = icmp eq ptr %%allocation, null\n"
-        "  br i1 %%failed, label %%allocation_fault, label %%allocated\nallocation_fault:\n"
-        "  %%fault = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %%site, i64 0, i64 0)\n"
-        "  ret i32 %%fault\nallocated:\n%s"
+        "  %%size = load i64, ptr @hako_direct_descriptor_%u, align 8\n",
+        id, (unsigned long long)size, id, count, id, id, id, id);
+    lv4_emit_direct_allocate(f);
+    fprintf(f, "%s"
         "  store i64 1, ptr %%allocation, align 8\n"
         "  %%cursor = getelementptr i8, ptr %%allocation, i64 8\n  store i64 %llu, ptr %%cursor, align 8\n"
         "  %%word = ptrtoint ptr %%allocation to i64\n  store i64 %%word, ptr %%out, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n",
-        id, (unsigned long long)size, id, count, id, id, id, id, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, lv4_direct_event_ir(in, NYRT_OBSERVE_ALLOC),
+        lv4_direct_event_ir(in, NYRT_OBSERVE_ALLOC),
         (unsigned long long)(((uint64_t)id << 32) | count));
     fprintf(f, "define internal i32 @hako_direct_release_%u(i64 %%word%s) {\nentry:\n"
         "  %%allocation = inttoptr i64 %%word to ptr\n",

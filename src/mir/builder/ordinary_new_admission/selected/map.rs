@@ -73,7 +73,7 @@ fn emit_flow(
         &mut bindings,
     )?;
     let (result, new_projection) =
-        invoke(builder, frame, Map::New, allocation_fault, &mut bindings)?;
+        invoke(builder, frame, Map::New { placement: flow.placement() }, allocation_fault, &mut bindings)?;
     let result = result.expect("Map New produces an opaque result");
     builder
         .function_state
@@ -308,7 +308,7 @@ fn map_fault(
     tail: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let mut operations = vec![InvokeOperation::Map(Map::End { map }).into()];
+    let mut operations = vec![ledger.map_construction_cleanup(site, map)?];
     operations.extend(ledger.map_outer_operations(site, installed)?);
     cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(operations), tail, bindings)
 }

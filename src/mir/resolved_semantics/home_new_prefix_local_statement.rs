@@ -553,7 +553,7 @@ pub(super) fn observe<'a, E>(
                 )? {
                     Ok((map, remaining)) => {
                         homes.retain_live_homes_v1(&remaining);
-                        locals.acquire_map(homes, binding);
+                        locals.acquire_map(homes, binding, Some(owned.clone()));
                         maps.push(map_flow::MapHomeObservation::Complete(map));
                     }
                     Err(issue) => {
@@ -591,7 +591,7 @@ pub(super) fn observe<'a, E>(
             // The original Normal Text residence retains its acquisition.
         } else if locals.install_declared_read_alias_v1(binding, site) {
             // Same non-owning result and current validity; no new Home or Call.
-        } else if let Some(installed) = locals.install_counted_initializer(relation, owned, homes) {
+        } else if let Some(installed) = locals.install_counted_initializer(relation, owned, homes, maps) {
             if !installed {
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }

@@ -66,12 +66,12 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             return Err(freeze("source-loop/cleanup-origin-repeat"));
         }
         let original = operation.clone();
-        // Both String Ends use the original descriptor, including disposal
-        // on the Fault path.
+        // These Ends consume the exact slot that owns disposal on either edge.
         use crate::mir::instruction::StringInvokeOperation as StringOp;
         let preserve_operand = matches!(operation,
             InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
-            | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. }));
+            | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
+            | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. }));
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;

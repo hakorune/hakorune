@@ -36,3 +36,5 @@ string_forward_search_owners	1
 string_backward_search_owners	1
 counted_box_retain_writers	1
 counted_box_release_writers	1
+counted_map_placement_writers	1
+checked_map_end_writers	1

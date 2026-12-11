@@ -19097,6 +19097,70 @@
       }
     },
     {
+      "path": "apps/tests/corpus/counted-map/both-scope.hako",
+      "sha256": "9e428afa43e2a04ca0abb42365ea75137b01964ace85bd57e4e629dfeeda6600",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "13"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-map/loop-scope.hako",
+      "sha256": "d49835145a2a15b8d6a4f5e024ef5352d8e8bc2823dbb960f37b9b78655b7ba4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "2"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-map/one-scope.hako",
+      "sha256": "7beb364a623bec32a43dc9be7d55031e53ae4e9696df024929bd5badab92b5eb",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "12"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-map/set-get.hako",
+      "sha256": "3c090d642ab43083d2d4bd030d6ea7a2fa6d443ded4b4ac306fcf99255227a5e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "31"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-compare/condition-call-ordered-text-arguments.hako",
       "sha256": "0d56b7ace24c04477f5186a9b0fdff663e61d991dbd85707ebd95d9143b279cb",
       "groups": [

@@ -213,6 +213,8 @@ pub(super) fn process_terminator(
                     matches!(call.callee, Callee::SameModuleInstance { .. }) && call.args.is_empty()
                 }
             }
+            InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }
+                | crate::mir::instruction::MapInvokeOperation::InstallValue { .. }) => true,
             InvokeOperation::Shared(_) => true,
             _ => false,
         };

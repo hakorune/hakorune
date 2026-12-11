@@ -273,8 +273,23 @@ pub(crate) struct MapHomeFlow {
     outer: Box<[MapOuterHome]>,
     entries: Box<[MapHomeEntry]>,
     stores: Vec<MapLocalStoreV1>,
+    counted: bool,
 }
 impl MapHomeFlow {
+    pub(crate) fn placement(&self) -> crate::mir::instruction::MapPlacementV1 {
+        use crate::mir::instruction::MapPlacementV1;
+        if self.counted { MapPlacementV1::DirectCounted } else { MapPlacementV1::Local }
+    }
+
+    pub(super) fn supports_counted_shares(&self) -> bool {
+        self.local_binding().is_some()
+            && self.entries.iter().all(|entry| entry.store_class() == MapEntryStoreClassV1::Scalar)
+    }
+
+    pub(super) fn require_counted_placement(&mut self) {
+        self.counted = true;
+    }
+
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
         &self.site
     }
@@ -781,6 +796,7 @@ pub(super) fn observe_map<E>(
             outer: outer.into_boxed_slice(),
             entries: entries.into_boxed_slice(),
             stores: Vec::new(),
+            counted: false,
         },
         remaining,
     )))

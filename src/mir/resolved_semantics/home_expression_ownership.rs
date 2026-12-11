@@ -87,7 +87,7 @@ pub(crate) struct AcquireBoxShareV1 {
     pub(crate) destination: BindingRefV1,
     pub(crate) site: OwnedExprSiteV1,
     pub(crate) statement: crate::mir::resolved_semantics::SourceStmtSiteV1,
-    pub(crate) object: hakorune_mir_defs::CanonicalObjectIdV1,
+    pub(crate) object: crate::mir::instruction::CountedBoxTargetV1,
     pub(crate) displaced: Option<LiveHomeV1>,
 }
 

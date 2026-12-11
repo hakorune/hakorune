@@ -67,6 +67,8 @@ for key in (
 # MR-0 publishes one producer for each existing counted Box action.
 approved.setdefault("counted_box_retain_writers", 1)
 approved.setdefault("counted_box_release_writers", 1)
+approved.setdefault("counted_map_placement_writers", 1)
+approved.setdefault("checked_map_end_writers", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

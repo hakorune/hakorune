@@ -507,7 +507,7 @@ static int lv4_readable_object(const hako_lv4_input* in, hako_lv4_function_index
     uint32_t id, const hako_lv4_state* state, uint32_t use, uint32_t object, int check_object) {
   hako_lv4_value* value = lv4_index_value(fn, id);
   if (value && value->kind == LV4_COUNTED)
-    return lv4_indexed_live(fn, id, LV4_COUNTED, state, object, check_object);
+    return !value->counted_map && lv4_indexed_live(fn, id, LV4_COUNTED, state, object, check_object);
   if (!lv4_direct_initialized(in, fn, value, use)) return 0;
   if (value && value->kind == LV4_BORROWED_OBJECT)
     return lv4_slot_result_readable(in, fn, value, state, use, object, check_object);

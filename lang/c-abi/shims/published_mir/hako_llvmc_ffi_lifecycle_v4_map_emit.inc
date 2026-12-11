@@ -16,7 +16,29 @@ static void lv4_map_dispatch(FILE* f, uint32_t block,
       block, normal, fault);
 }
 
+/* Project the opaque storage only at a checked, synchronous Map boundary. */
+static uint64_t lv4_direct_map_offset(const hako_llvmc_lifecycle_target_session_v2* session) {
+  uint64_t mask = (uint64_t)session->map_align - 1;
+  return (sizeof(uint64_t) + mask) & ~mask;
+}
+
+static void lv4_map_emit_view(FILE* f, const hako_lv4_input* in,
+    const hako_llvmc_lifecycle_target_session_v2* session,
+    size_t fi, uint32_t id, const char* name, char operand[64]) {
+  const hako_lv4_value* value = in->native ? NULL : lv4_index_value(&in->index[fi], id);
+  if (value && value->kind == LV4_COUNTED && value->counted_map) {
+    fprintf(f,
+        "  %%%s_header = inttoptr i64 %%v%u to ptr\n"
+        "  %%%s = getelementptr i8, ptr %%%s_header, i64 %llu\n",
+        name, id, name, name, (unsigned long long)lv4_direct_map_offset(session));
+    snprintf(operand, 64, "%%%s", name);
+  } else {
+    snprintf(operand, 64, "%%v%u", id);
+  }
+}
+
 static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
+    const hako_llvmc_lifecycle_target_session_v2* session,
     yyjson_val* term, uint32_t b, size_t fi, const char* normal, const char* fault) {
   yyjson_val* op = yyjson_obj_get(term, "operation");
   unsigned long long site = yyjson_get_uint(yyjson_obj_get(op, "site"));
@@ -37,9 +59,27 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   int array_index = lv4_is(op, "kind", "map_array_index_map");
   int get_text = lv4_is(op, "kind", "map_get_text");
   int end_map = lv4_is(op, "kind", "map_end");
-  if (make_map || make_key || install || field_delete) {
-    const char* storage = make_map ? "map" : make_key ? "key" : "outcome";
-    lv4_map_bookkeeping(f, make_map ? "storage_init" : make_key ? "key_init" : "outcome_init",
+  if (make_map || end_map) {
+    if (hako_physical_counted_map_new(op)) {
+      fprintf(f, "  %%status%u = call i32 @hako_direct_new_map(ptr %%frame, i64 %llu, ptr %%direct_map%u)\n",
+          b, site, b);
+    } else {
+      fprintf(f, "  %%status%u = call i32 @hako_map_%s_storage(ptr %%frame, i64 %llu, ptr %%%s%u)\n",
+          b, make_map ? "new" : "end", site, make_map ? "map" : "v",
+          make_map ? b : lv4_u(op, "map"));
+    }
+    lv4_map_dispatch(f, b, normal, fault);
+    return;
+  }
+  char map_operand[64];
+  if (get || scalar) {
+    char name[32];
+    snprintf(name, sizeof(name), "map_payload%u", b);
+    lv4_map_emit_view(f, in, session, fi, lv4_u(op, "map"), name, map_operand);
+  }
+  if (make_key || install || field_delete) {
+    const char* storage = make_key ? "key" : "outcome";
+    lv4_map_bookkeeping(f, make_key ? "key_init" : "outcome_init",
         storage, b, b, 0);
   }
   if (borrowed) {
@@ -75,8 +115,8 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   } else if (get) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     /* Inline sealed key; kernel writes the i64 only on Normal. */
-    fprintf(f, "@\"nyash.map.checked_get_i64_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_get_%zu_%u, i64 %zu, ptr %%get_out%u)\n",
-        site, lv4_u(op, "map"), fi, b, len, b);
+    fprintf(f, "@\"nyash.map.checked_get_i64_v1\"(ptr %%frame, i64 %llu, ptr %s, ptr @map_get_%zu_%u, i64 %zu, ptr %%get_out%u)\n",
+        site, map_operand, fi, b, len, b);
   } else if (array_length) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     fprintf(f, "@\"nyash.map.checked_array_length_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_array_length_%zu_%u, i64 %zu, ptr %%get_out%u)\n",
@@ -92,16 +132,13 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     fprintf(f, "@\"nyash.map.checked_get_text_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_text_get_%zu_%u, i64 %zu, ptr %%text%u)\n",
         site, lv4_u(op, "map"), fi, b, len, b);
-  } else if (make_map) {
-    fprintf(f, "@\"nyash.map.checked_new_v1\"(ptr %%frame, i32 %u, i64 %llu, ptr %%map%u)\n",
-        in->profile, site, b);
   } else if (make_key) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     fprintf(f, "@\"nyash.map.key_prepare_utf8_v1\"(ptr %%frame, i64 %llu, ptr %%key%u, ptr @map_key_%zu_%u, i64 %zu)\n",
         site, b, fi, b, len);
   } else if (scalar) {
-    fprintf(f, "@\"nyash.map.checked_install_value_v1\"(ptr %%frame, i32 %u, i64 %llu, ptr %%v%u, ptr %%v%u, i32 %u, i64 %%v%u, ptr %%outcome%u)\n",
-        in->profile, site, lv4_u(op, "map"), lv4_u(op, "key"), lv4_u(op, "value_kind"),
+    fprintf(f, "@\"nyash.map.checked_install_value_v1\"(ptr %%frame, i32 %u, i64 %llu, ptr %s, ptr %%v%u, i32 %u, i64 %%v%u, ptr %%outcome%u)\n",
+        in->profile, site, map_operand, lv4_u(op, "key"), lv4_u(op, "value_kind"),
         lv4_u(op, "value"), b);
   } else if (text) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
@@ -119,8 +156,8 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     fprintf(f, "@\"nyash.map.checked_install_indexed_end_v1\"(ptr %%frame, i32 %u, i64 %llu, ptr %%v%u, ptr %%v%u, i64 %%v%u, i64 %u, ptr @hako_lifecycle_object_end_descriptor_%u, ptr %%outcome%u)\n",
         in->profile, site, lv4_u(op, "map"), lv4_u(op, "key"), lv4_u(op, "value"), lv4_type_id(in, op), lv4_u(op, "object_id"), b);
   } else {
-    fprintf(f, "@\"nyash.map.%s_v1\"(ptr %%frame, i64 %llu, ptr %%v%u)\n",
-        end_map ? "checked_end" : "outcome_end", site, lv4_u(op, end_map ? "map" : "outcome"));
+    fprintf(f, "@\"nyash.map.outcome_end_v1\"(ptr %%frame, i64 %llu, ptr %%v%u)\n",
+        site, lv4_u(op, "outcome"));
   }
   /* Never dispose based on guessed state after InvalidContract or unknown status. */
   fprintf(f, "  %%map_status_ok%u = icmp ult i32 %%status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n"
@@ -131,9 +168,8 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     lv4_map_dispatch(f, b, normal, fault);
     return;
   }
-  if (!make_map && !make_key && !install && !field_delete) {
-    lv4_map_bookkeeping(f, end_map ? "storage_dispose" : "outcome_dispose", "v",
-        lv4_u(op, end_map ? "map" : "outcome"), b, 1);
+  if (!make_key && !install && !field_delete) {
+    lv4_map_bookkeeping(f, "outcome_dispose", "v", lv4_u(op, "outcome"), b, 1);
     lv4_map_dispatch(f, b, normal, fault);
     return;
   }
@@ -141,8 +177,8 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   fprintf(f, "  %%map_normal%u = icmp eq i32 %%status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%map_normal%u, label %%%s, label %%map_failed%u\nmap_failed%u:\n",
       b, b, b, normal, b, b);
-  lv4_map_bookkeeping(f, make_map ? "storage_dispose" : make_key ? "key_dispose" : "outcome_dispose",
-      make_map ? "map" : make_key ? "key" : "outcome", b, b, 2);
+  lv4_map_bookkeeping(f, make_key ? "key_dispose" : "outcome_dispose",
+      make_key ? "key" : "outcome", b, b, 2);
   fprintf(f, "  br label %%%s\n", fault);
 }
 
@@ -150,6 +186,10 @@ static void lv4_map_alloca(FILE* f, yyjson_val* op, uint32_t b,
     const hako_llvmc_lifecycle_target_session_v2* abi) {
   const char* name = NULL;
   uint32_t size = 0, align = 0;
+  if (hako_physical_counted_map_new(op)) {
+    fprintf(f, "  %%direct_map%u = alloca i64, align 8\n", b);
+    return;
+  }
   if (lv4_is(op, "kind", "map_new") ||
       (lv4_is(op, "kind", "ordinary_call") && lv4_is(op, "result", "map"))) {
     name = "map"; size = abi->map_size; align = abi->map_align;
@@ -176,6 +216,39 @@ static void lv4_map_alloca(FILE* f, yyjson_val* op, uint32_t b,
     fprintf(f, "  %%get_out%u = alloca i64, align 8\n", b);
     fprintf(f, "  store i64 -1, ptr %%get_out%u, align 8\n", b);
   }
+}
+
+/* Own checked construction and complete payload End for either placement. */
+static void lv4_map_storage_globals(FILE* f, const hako_lv4_input* in) {
+  fprintf(f,
+      "define internal i32 @hako_map_new_storage(ptr %%frame, i64 %%site, ptr %%payload) alwaysinline {\n"
+      "entry:\n"
+      "  %%init = call i32 @\"nyash.map.storage_init_v1\"(ptr %%payload)\n"
+      "  switch i32 %%init, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%initialized ]\n"
+      "initialized:\n"
+      "  %%status = call i32 @\"nyash.map.checked_new_v1\"(ptr %%frame, i32 %u, i64 %%site, ptr %%payload)\n"
+      "  switch i32 %%status, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%done"
+      " i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%dispose ]\n"
+      "dispose:\n"
+      "  call void @hako_map_dispose_storage(ptr %%payload)\n"
+      "  br label %%done\n"
+      "done:\n  ret i32 %%status\n"
+      "invalid:\n  call void @llvm.trap()\n  unreachable\n}\n"
+      "define internal i32 @hako_map_end_storage(ptr %%frame, i64 %%site, ptr %%payload) alwaysinline {\n"
+      "entry:\n"
+      "  %%status = call i32 @\"nyash.map.checked_end_v1\"(ptr %%frame, i64 %%site, ptr %%payload)\n"
+      "  switch i32 %%status, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dispose"
+      " i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%dispose ]\n"
+      "dispose:\n"
+      "  call void @hako_map_dispose_storage(ptr %%payload)\n"
+      "  ret i32 %%status\n"
+      "invalid:\n  call void @llvm.trap()\n  unreachable\n}\n"
+      "define internal void @hako_map_dispose_storage(ptr %%payload) alwaysinline {\n"
+      "entry:\n"
+      "  %%disposed = call i32 @\"nyash.map.storage_dispose_v1\"(ptr %%payload)\n"
+      "  switch i32 %%disposed, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%done ]\n"
+      "done:\n  ret void\n"
+      "invalid:\n  call void @llvm.trap()\n  unreachable\n}\n", in->profile);
 }
 
 static void lv4_map_declarations(FILE* f, const hako_lv4_input* in) {

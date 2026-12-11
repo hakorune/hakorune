@@ -400,7 +400,7 @@ impl ConstructionState {
                             fault_landing,
                             normal_landing,
                         }) if (if store.mode == crate::mir::instruction::FieldSetModeV1::DYNAMIC_MAP_INITIALIZE {
-                                *operation == InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::New)
+                                *operation == InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local })
                             } else { *operation == InvokeOperation::IntrinsicArrayNew })
                             && *normal_landing == *block
                             && *fault_frame == frame_id && fault_landing == discharge)

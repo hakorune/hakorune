@@ -8,6 +8,7 @@ pub(super) fn observe<E>(
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
+    maps: &mut [MapHomeObservation],
     known: bool,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
     calls: &mut Vec<LocalCallObservationV1>,
@@ -42,7 +43,7 @@ pub(super) fn observe<E>(
     let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
         .map(BindingRebindDestinationV1::DeclaredRead)
         .or_else(|| locals.rebind_destination_v1(*target, homes));
-    if destination.is_none() && input.counted_direct_object().is_none() {
+    if destination.is_none() && input.counted_direct_object().is_none() && !locals.is_map_local(*target) {
         return Ok(false);
     }
     let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
@@ -52,7 +53,7 @@ pub(super) fn observe<E>(
         return Ok(false);
     };
     let owned = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
-    if let Some(installed) = locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes) {
+    if let Some(installed) = locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes, maps) {
         if !installed {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }

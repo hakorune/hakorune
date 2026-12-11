@@ -1,0 +1,12 @@
+// The saved binding ends while the first binding still sees the last write.
+static box Helpers {
+  probe(): i64 {
+    local m = %{"value" => 1}
+    if m.get("value") > 0 {
+      local m2 = m
+      m2.set("value", 12)
+    }
+    return m.get("value")
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }

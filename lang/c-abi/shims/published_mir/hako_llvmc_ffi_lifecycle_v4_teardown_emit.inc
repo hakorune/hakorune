@@ -219,10 +219,24 @@ static int lv4_dynamic_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op,
       candidate_kind_operand, normal, fault);
 }
 
+static void lv4_emit_direct_map_end(FILE* f, const hako_llvmc_lifecycle_target_session_v2* session) {
+  fprintf(f, "define internal i32 @hako_lifecycle_end_map(ptr %%frame, i64 %%word, i64 %%site) {\nentry:\n"
+      "  %%root = inttoptr i64 %%word to ptr\n");
+  lv4_emit_direct_count_drop(f, "%root", "root", "last", "retained");
+  fprintf(f,
+      "retained:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\nlast:\n"
+      "  %%payload = getelementptr i8, ptr %%root, i64 %llu\n"
+      "  %%status = call i32 @hako_map_end_storage(ptr %%frame, i64 %%site, ptr %%payload)\n"
+      "  call void @free(ptr %%root)\n"
+      "  ret i32 %%status\n}\n", (unsigned long long)lv4_direct_map_offset(session));
+}
+
 /* One descriptor-driven postorder walk. Header cursor packs canonical
  * descriptor ID (high u32) and next child (low u32); no recursive calls or
  * growing End stack. Partial Birth cleanup never enters this full walk. */
-static void lv4_emit_direct_end(FILE* f, const hako_lv4_input* in) {
+static void lv4_emit_direct_end(FILE* f, const hako_lv4_input* in,
+    const hako_llvmc_lifecycle_target_session_v2* session) {
+  if (in->counted_map) lv4_emit_direct_map_end(f, session);
   if (!in->direct) return;
   fprintf(f, "define internal i32 @hako_direct_end(i64 %%word, i64 %%start) {\nentry:\n"
       "  %%current = alloca ptr, align 8\n  %%root = inttoptr i64 %%word to ptr\n");

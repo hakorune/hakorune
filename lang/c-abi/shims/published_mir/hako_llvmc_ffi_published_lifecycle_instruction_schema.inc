@@ -6,6 +6,9 @@ static int hako_physical_materialization_scalar_tag(yyjson_val* scalar) {
   return -1;
 }
 
+static int hako_physical_counted_map_target(yyjson_val* op) {
+  return hako_physical_string(yyjson_obj_get(op, "builtin_target"), "map");
+}
 static int hako_physical_counted_kind(const char* kind) {
   return kind && (!strcmp(kind, "counted_box_retain") || !strcmp(kind, "counted_box_release"));
 }
@@ -583,13 +586,14 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         hako_physical_layout_has_object(layouts, child_id);
   }
   if (hako_physical_counted_kind(kind)) {
-    static const char* const retain_keys[] = {"kind", "object_id", "value", "nullable", "site"};
-    static const char* const release_keys[] = {"kind", "object_id", "value", "nullable", "site", "end"};
+    int map = hako_physical_counted_map_target(operation);
+    const char* const keys[] = {"kind", map ? "builtin_target" : "object_id", "value", "nullable", "site", "end"};
     int release = !strcmp(kind, "counted_box_release");
-    return !native &&
-        hako_physical_exact_keys(operation, release ? release_keys : retain_keys, release ? 6 : 5) &&
-        hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&
-        hako_physical_layout_has_object(layouts, object_id) &&
+    return !native && hako_physical_exact_keys(operation, keys, release ? 6 : 5) &&
+        (map ? yyjson_is_false(yyjson_obj_get(operation, "nullable")) &&
+            (!release || yyjson_arr_size(yyjson_obj_get(operation, "end")) == 0)
+          : hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&
+            hako_physical_layout_has_object(layouts, object_id)) &&
         hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
         yyjson_is_bool(yyjson_obj_get(operation, "nullable")) &&

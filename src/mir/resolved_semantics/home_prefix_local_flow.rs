@@ -73,6 +73,8 @@ impl LoopI64PreStateRequestV1 {
     }
 }
 
+use super::MapHomeObservation;
+
 #[derive(Clone)]
 enum StoredLocal {
     StaticText {
@@ -133,7 +135,7 @@ enum StoredLocal {
     BorrowedNullable(borrowed_nullable::BorrowedNullableStateV1),
     StoredMapGet(std::rc::Rc<super::MapFieldGetLocalV1>),
     ReceivedMixed(Box<crate::mir::normal_callable_semantic_package::MixedLocalCallSourceLoanV1>),
-    Map,
+    Map { origin: Option<OwnedExprSiteV1> },
     /// A `: MapBox` declared formal — caller-owned map storage borrowed
     /// read-only for the call. It reads like a live map but owns nothing:
     /// no End obligation, no ownership transfer back, no map-local return.
@@ -517,8 +519,8 @@ impl<'source> PrefixLocalFlow<'source> {
 
 
 
-    pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn install_map(&mut self, binding: BindingRefV1) {
-        self.store(binding, StoredLocal::Map);
+    pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn install_map(&mut self, binding: BindingRefV1, origin: Option<OwnedExprSiteV1>) {
+        self.store(binding, StoredLocal::Map { origin });
     }
 
     pub(super) fn install_dynamic_invocation_result(
@@ -631,13 +633,14 @@ impl<'source> PrefixLocalFlow<'source> {
         relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
         site: OwnedExprSiteV1,
         homes: &mut HomesV1,
+        maps: &mut [MapHomeObservation],
     ) -> Option<bool> {
-        self.input.counted_direct_object()?;
+        let support = self.counted_support(&site)?;
         let ledger = self.input.forest().callable_source_ledger(self.input.owner()).ok()?;
         let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
             &ledger, self.input.body_shape(), relation,
         ).ok()?;
-        self.install_counted_binding(source, relation.binding(), site, None, homes)
+        self.install_counted_binding(source, relation.binding(), site, support, None, homes, maps)
     }
 
     pub(super) fn install_counted_rebind(
@@ -646,18 +649,43 @@ impl<'source> PrefixLocalFlow<'source> {
         destination: BindingRefV1,
         site: OwnedExprSiteV1,
         homes: &mut HomesV1,
+        maps: &mut [MapHomeObservation],
     ) -> Option<bool> {
-        let object = self.input.counted_direct_object()?;
-        let StoredLocal::Home { construction_source: Some(construction), .. } = self.locals.get(&destination)? else {
-            return None;
-        };
-        if construction.object() != object { return None; }
-        let displaced = match self.replaceable_home_v1(destination, homes) {
-            Some(Some(acquired)) => acquired,
+        use crate::mir::instruction::CountedBoxTargetV1;
+        let support = self.counted_support(&site)?;
+        match (support.1, self.locals.get(&destination)?) {
+            (CountedBoxTargetV1::Map, StoredLocal::Map { origin: Some(_) }) => {}
+            (CountedBoxTargetV1::Object(object), StoredLocal::Home {
+                construction_source: Some(construction), ..
+            }) if construction.object() == object => {}
+            _ => return None,
+        }
+        let displaced = match (support.1, self.replaceable_home_v1(destination, homes)) {
+            (_, Some(Some(acquired))) => acquired,
             _ if homes.contains(&LiveHomeV1::Stable(destination)) => LiveHomeV1::Stable(destination),
+            (CountedBoxTargetV1::Map, _) => homes.clone().into_boxed_slice().into_vec().into_iter()
+                .find(|home| home.binding() == destination)?,
             _ => return None,
         };
-        self.install_counted_binding(source, destination, site, Some(displaced), homes)
+        self.install_counted_binding(source, destination, site, support, Some(displaced), homes, maps)
+    }
+
+    fn counted_support(
+        &self,
+        site: &OwnedExprSiteV1,
+    ) -> Option<(BindingRefV1, crate::mir::instruction::CountedBoxTargetV1)> {
+        use crate::mir::instruction::CountedBoxTargetV1;
+        let ResolvedLexicalRefV1::Local(support) = self.input.function().variable_ref(site.site())? else {
+            return None;
+        };
+        let object = match self.locals.get(&support)? {
+            StoredLocal::Home { construction_source: Some(construction), .. }
+                if self.input.counted_direct_object() == Some(construction.object()) =>
+                    construction.object().into(),
+            StoredLocal::Map { origin: Some(_) } => CountedBoxTargetV1::Map,
+            _ => return None,
+        };
+        Some((support, object))
     }
 
     fn install_counted_binding(
@@ -665,24 +693,32 @@ impl<'source> PrefixLocalFlow<'source> {
         source: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         destination: BindingRefV1,
         site: OwnedExprSiteV1,
+        (support, object): (BindingRefV1, crate::mir::instruction::CountedBoxTargetV1),
         displaced: Option<LiveHomeV1>,
         homes: &mut HomesV1,
+        maps: &mut [MapHomeObservation],
     ) -> Option<bool> {
-        let object = self.input.counted_direct_object()?;
-        let ResolvedLexicalRefV1::Local(support) = self.input.function().variable_ref(site.site())? else {
-            return None;
+        let (stored, counted_map) = match self.locals.get(&support)? {
+            StoredLocal::Home {
+                acquisition, construction_origin, construction_source, ready,
+            } => (StoredLocal::Home {
+                acquisition: site.clone(),
+                construction_origin: construction_origin.clone().or_else(|| Some((support, acquisition.clone()))),
+                construction_source: construction_source.clone(),
+                ready: ready.clone(),
+            }, None),
+            StoredLocal::Map { origin: Some(origin) } => {
+                let flow = maps.iter_mut().find_map(|row| match row {
+                    MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
+                    _ => None,
+                })?;
+                if !flow.supports_counted_shares() {
+                    return None;
+                }
+                (StoredLocal::Map { origin: Some(origin.clone()) }, Some(flow))
+            }
+            _ => return None,
         };
-        let StoredLocal::Home {
-            acquisition, construction_origin, construction_source: Some(construction), ready,
-        } = self.locals.get(&support)? else {
-            return None;
-        };
-        if construction.object() != object {
-            return None;
-        }
-        let construction = construction.clone();
-        let construction_origin = construction_origin.clone().or_else(|| Some((support, acquisition.clone())));
-        let ready = ready.clone();
         let replaces_home = displaced.is_some();
         let effect = super::AcquireBoxShareV1 {
             support, destination, site: site.clone(), object, displaced,
@@ -692,18 +728,17 @@ impl<'source> PrefixLocalFlow<'source> {
         if !plan.is_some_and(|plan| self.retain_expression_plan(plan)) {
             return Some(false);
         }
-        self.store(destination, StoredLocal::Home {
-            acquisition: site.clone(),
-            construction_origin,
-            construction_source: Some(construction),
-            ready,
-        });
+        if let Some(flow) = counted_map {
+            flow.require_counted_placement();
+        }
+        self.store(destination, stored);
         if replaces_home {
             homes.release(destination);
         }
         homes.install(LiveHomeV1::Acquired { binding: destination, site });
         Some(true)
     }
+
 }
 
 

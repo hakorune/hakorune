@@ -323,7 +323,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         const char* storage = kind == LV4_MAP ? "map" : kind == LV4_KEY ? "key" :
             kind == LV4_OUTCOME ? "outcome" : kind == LV4_MAP_VIEW ? "view" :
             kind == LV4_TEXT_VIEW ? "text" : NULL;
-        if (lv4_is(producer_op, "kind", "plugin_invoke")) {
+        if (hako_physical_counted_map_new(producer_op)) {
+          fprintf(f, "  %%v%u = load i64, ptr %%direct_map%u, align 8\n", dst, lv4_u(ins, "invoke_block"));
+        } else if (lv4_is(producer_op, "kind", "plugin_invoke")) {
           uint32_t pb = lv4_u(ins, "invoke_block");
           fprintf(f, "  %%plugin_payload%u = getelementptr inbounds %%nyrt.plugin.value, ptr %%plugin_out%u, i32 0, i32 2\n"
               "  %%v%u = load i64, ptr %%plugin_payload%u, align 8\n", dst, pb, dst, dst);
@@ -450,7 +452,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       if (invocation == 0) return 0;
       if (invocation == 1) continue;
       if (hako_physical_map_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
-        lv4_map_emit_operation(f, in, term, b, fi, normal_label, fault_label);
+        lv4_map_emit_operation(f, in, session, term, b, fi, normal_label, fault_label);
         continue;
       }
       int dynamic = lv4_dynamic_emit(f, in, op, b, normal_label, fault_label);
@@ -760,12 +762,15 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
   lv4_dynamic_declarations(f);
   lv4_invocation_declarations(f);
   lv4_map_declarations(f, in);
+  lv4_map_storage_globals(f, in);
   lv4_owned_array_globals(f, in);
   lv4_shared_globals(f, in);
   lv4_carrier_array_globals(f, in);
   lv4_object_layout_globals(f, in);
-  lv4_direct_globals(f, in);
-  lv4_emit_direct_end(f, in);
+  if (in->counted_map && (!abi->map_size || !abi->map_align ||
+      abi->map_align > _Alignof(max_align_t))) return 0;
+  lv4_direct_globals(f, in, abi);
+  lv4_emit_direct_end(f, in, abi);
   /* Complete End symbols cover plain and marked admitted layouts. Recursive
      child calls resolve in this module; no runtime class inference is used. */
   for (size_t li = 0; li < in->layout_count; li++)

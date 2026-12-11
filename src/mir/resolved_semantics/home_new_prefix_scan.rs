@@ -314,6 +314,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &statement,
                 locals,
                 homes,
+                maps,
                 unavailable.is_none(),
                 unavailable,
                 local_calls,

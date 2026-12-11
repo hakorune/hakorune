@@ -5,7 +5,7 @@ typedef struct {
   uint32_t id, object_id;
   yyjson_val* instruction;
   yyjson_val* definition_block;
-  int kind, origin, object_id_set, kind_class, counted_nullable;
+  int kind, origin, object_id_set, kind_class, counted_nullable, counted_map;
   size_t kind_parent, alias_root;
   unsigned char alias_state, seed_state;
 } hako_lv4_value;
@@ -152,7 +152,8 @@ static int lv4_operation_result(yyjson_val* op) {
             ? LV4_HANDLE : lv4_is(op, "result", "i64") ? LV4_I64 : LV4_BAD;
   if (lv4_is(op, "kind", "map_field_has")) return LV4_BOOL;
   if (lv4_is(op, "kind", "map_field_keys")) return LV4_HANDLE;
-  if (lv4_is(op, "kind", "map_new")) return LV4_MAP;
+  if (lv4_is(op, "kind", "map_new"))
+    return hako_physical_counted_map_new(op) ? LV4_HANDLE : LV4_MAP;
   if (lv4_is(op, "kind", "map_prepare_key")) return LV4_KEY;
   if (lv4_is(op, "kind", "map_field_install_indexed") || lv4_is(op, "kind", "map_field_delete_indexed") || lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value") ||
       lv4_is(op, "kind", "map_install_text") || lv4_is(op, "kind", "map_install_empty_array") ||

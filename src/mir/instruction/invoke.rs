@@ -183,14 +183,14 @@ mod shared;
 pub use shared::{SharedDescriptorV1, SharedInvokeOperation};
 #[path = "invoke_counted_box.rs"]
 mod counted_box;
-pub use counted_box::CountedBoxInvokeOperation;
+pub use counted_box::{CountedBoxInvokeOperation, CountedBoxTargetV1};
 #[path = "invoke_string.rs"]
 mod string;
 pub use string::{StringInvokeOperand, StringInvokeOperation};
 #[path = "invoke_dynamic.rs"]
 mod dynamic;
 pub use dynamic::{DynamicInvocationOperandV1, DynamicInvocationOperationV1, DynamicMaterializationOperandV1};
-pub use map::{InvokeNormalResultKind, MapInvokeOperation, MapValueKind};
+pub use map::{InvokeNormalResultKind, MapInvokeOperation, MapPlacementV1, MapValueKind};
 
 impl crate::mir::MirInstruction {
     /// Identifies physical sites needing retained lifecycle validation.

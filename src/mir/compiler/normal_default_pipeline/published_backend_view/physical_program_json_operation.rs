@@ -50,10 +50,17 @@ pub(super) fn encode_invoke(
                     Op::Retain { .. } => "counted_box_retain",
                     Op::Release { .. } => "counted_box_release",
                 },
-                "object_id": operation.object().declaration_index(),
                 "value": operation.value().0,
                 "nullable": operation.nullable(),
             });
+            match operation.target() {
+                crate::mir::instruction::CountedBoxTargetV1::Object(object) => {
+                    wire["object_id"] = json!(object.declaration_index());
+                }
+                crate::mir::instruction::CountedBoxTargetV1::Map => {
+                    wire["builtin_target"] = json!("map");
+                }
+            }
             if let Op::Release { end, .. } = operation {
                 wire["end"] = json!(encode_end(end));
             }
@@ -153,7 +160,12 @@ pub(super) fn encode_invoke(
         InvokeOperation::Map(operation) => {
             use crate::mir::instruction::MapInvokeOperation as Map;
             let encoded = match operation {
-                Map::New => json!({"kind": "map_new"}),
+                Map::New { placement } => match placement {
+                    crate::mir::instruction::MapPlacementV1::Local => json!({"kind": "map_new"}),
+                    crate::mir::instruction::MapPlacementV1::DirectCounted => {
+                        json!({"kind": "map_new", "placement": "direct_counted"})
+                    }
+                },
                 Map::FieldKeys { field, base } => json!({"kind":"map_field_keys",
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),

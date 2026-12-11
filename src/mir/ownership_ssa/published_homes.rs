@@ -39,7 +39,10 @@ pub(crate) fn verify_published_object_homes_v1(
     let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
         .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
         .collect();
-    let strict = !counted_slots.is_empty();
+    let strict = !counted_slots.is_empty() || function.blocks.values().any(|block| matches!(
+        &block.terminator, Some(MirInstruction::Invoke { operation, .. })
+            if super::verify::counted::is_counted_map_new(operation)
+    ));
     let outside = |verdict| {
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })
@@ -51,7 +54,9 @@ pub(crate) fn verify_published_object_homes_v1(
     let mut shared = false;
     for (id, block) in &function.blocks {
         match &block.terminator {
-            Some(MirInstruction::Invoke { operation: InvokeOperation::NewBox { .. }, normal_landing, .. }) => {
+            Some(MirInstruction::Invoke { operation, normal_landing, .. })
+                if matches!(operation, InvokeOperation::NewBox { .. })
+                    || super::verify::counted::is_counted_map_new(operation) => {
                 let Some(landing) = function.blocks.get(normal_landing) else { return outside(PublishedHomeVerdictV1::OutsideModel); };
                 homes.extend(landing.instructions.iter().filter_map(|row| match row {
                     MirInstruction::InvokeNormalResult { invoke_block, dst } if invoke_block == id => Some(*dst),

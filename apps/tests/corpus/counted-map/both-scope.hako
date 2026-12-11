@@ -1,0 +1,9 @@
+// Both bindings leave the same scope after a read through the saved share.
+static box Helpers {
+  probe(): i64 {
+    local m = %{"value" => 13}
+    local m2 = m
+    return m2.get("value")
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }

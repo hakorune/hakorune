@@ -251,9 +251,10 @@ impl<'source> PrefixLocalFlow<'source> {
         &mut self,
         homes: &mut HomesV1,
         binding: BindingRefV1,
+        origin: Option<OwnedExprSiteV1>,
     ) {
         homes.install(LiveHomeV1::Stable(binding));
-        self.install_map(binding);
+        self.install_map(binding, origin);
     }
 
     /// S3b-R2a: a received Mixed is an outcome-dependent obligation whose own loan must survive End.

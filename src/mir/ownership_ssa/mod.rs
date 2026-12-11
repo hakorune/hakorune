@@ -22,6 +22,10 @@ use crate::mir::MirFunction;
 
 pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
     verify::counted::counted_operations(function).next().is_some()
+        || function.blocks.values().any(|block| matches!(
+            &block.terminator, Some(crate::mir::MirInstruction::Invoke { operation, .. })
+                if verify::counted::is_counted_map_new(operation)
+        ))
 }
 
 pub(crate) fn verify_ownership_ssa_v1(
