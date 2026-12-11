@@ -1,0 +1,15 @@
+// Each iteration acquires and ends its own share before the back edge.
+box Pair {
+  left: i64
+  right: i64
+  birth(left,right) { me.left = left me.right = right }
+}
+static box Helpers {
+  probe(): i64 {
+    local a = new Pair(10,20)
+    local i = 0
+    loop(i < 2) { local b = a i = i + 1 }
+    return a.right
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }

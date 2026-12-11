@@ -1,0 +1,14 @@
+// A scalar return from the inner block ends both live Box bindings.
+box Pair {
+  left: i64
+  right: i64
+  birth(left,right) { me.left = left me.right = right }
+}
+static box Helpers {
+  probe(): i64 {
+    local a = new Pair(10,20)
+    if a.left > 0 { local b = a return b.left }
+    return a.right
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }
