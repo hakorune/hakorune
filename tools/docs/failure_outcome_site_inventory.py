@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "tools/checks/manifests/failure_outcome_site_inventory_v0.json"
-SCAN_ROOTS = (ROOT / "src", ROOT / "docs/reference")
+SCAN_ROOTS = (ROOT / "src", ROOT / "crates/hakorune_runtime/src", ROOT / "docs/reference")
 SKIP_PARTS = {"target", ".git"}
 
 EVIDENCE_QUERIES = (
