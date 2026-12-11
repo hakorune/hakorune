@@ -60,10 +60,6 @@ array_receiver_representation_source::tests::public_arraybox_fallback_source_is_
 array_receiver_representation_source::tests::report_fields_pin_passive_fallback_only_contract
 array_receiver_representation_source::tests::residence_input_constructs_fallback_without_direct_proof
 array_receiver_representation_source::tests::residence_input_report_fields_keep_backend_closed
-backend::abi_util::tests::eq_vm_accepts_exact_numeric_and_dynamic_integer_same_value
-backend::abi_util::tests::eq_vm_checks_float_representability_before_integer_cast
-backend::abi_util::tests::eq_vm_uses_weak_target_tokens_after_drop
-backend::vm_types::boxref_carrier_tests::vmvalue_boxref_reports_arc_to_object_handle_migration_plan
 benchmarks::tests::test_benchmark_light
 box_callable::provider_admission::admitted_registry::tests::admitted_rows_are_deterministic_and_complete
 box_callable::provider_admission::admitted_registry::tests::duplicate_slots_are_rejected
@@ -144,13 +140,6 @@ config::env::runner_flags::tests::wasm_route_trace_defaults_off_contract
 config::env::stage1::tests::nyrt_gc_metrics_helpers_track_shared_cluster_values
 config::env::stage1::tests::nyrt_silent_result_helper_tracks_presence_and_truthiness
 config::env::stage1::tests::nyrt_startup_mode_helpers_parse_auto_and_off_contracts
-environment::tests::test_error_handling
-environment::tests::test_global_environment
-environment::tests::test_nested_scopes
-environment::tests::test_python_compat
-environment::tests::test_scope_info
-environment::tests::test_variable_setting
-environment::tests::test_variable_shadowing
 host_providers::llvm_codegen::defaults::tests::boundary_default_object_opts_is_explicit_boundary
 host_providers::llvm_codegen::defaults::tests::ffi_library_default_candidates_cover_release_and_lib_dirs
 host_providers::llvm_codegen::published_mir_object::array_source_tests::instance_declaration_only_retains_unit_completion
@@ -1753,9 +1742,6 @@ mir::compiler::normal_default_pipeline::tests::published_consumer_does_not_consu
 mir::compiler::normal_default_pipeline::tests::published_consumer_runs_once_and_propagates_failure_without_retry
 mir::compiler::normal_default_pipeline::tests::repl_program_fixes_source_and_empty_builder_imports
 mir::compiler::normal_default_pipeline::tests::runtime_inputs_tests::normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time
-mir::compiler::normal_default_pipeline::tests::selfhost_macro_preexpand_fixes_anonymous_source_and_empty_imports
-mir::compiler::normal_default_pipeline::tests::vm_fallback_post_macro_preserves_named_source_and_empty_imports
-mir::compiler::normal_default_pipeline::tests::vm_post_macro_requests_preserve_source_and_imports
 mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_keeps_ast_and_reason_together
 mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_rejects_non_program_before_transport
 mir::compiler::operator_call_retirement_tests::normal_ingress_rejects_non_unicode_selector_before_candidate_open
@@ -3873,9 +3859,6 @@ mir::source_core_receiver::tests::nested_string_left_add_follows_only_the_left_s
 mir::source_core_receiver::tests::string_left_add_ignores_the_rhs_representation
 mir::source_core_receiver::tests::string_literals_are_exact_on_success
 mir::source_core_receiver::tests::unsupported_roots_and_string_right_add_reject
-mir::ssot::closure_call::tests::classifies_canonical_ctor_shape
-mir::ssot::closure_call::tests::classifies_missing_dst_shape
-mir::ssot::closure_call::tests::classifies_runtime_args_shape
 mir::ssot::method_call::tests::operand_view_accepts_explicit_args
 mir::ssot::method_call::tests::operand_view_accepts_receiver_prefixed_args_without_value_equality
 mir::ssot::method_call::tests::operand_view_rejects_wrong_arity
@@ -3889,7 +3872,6 @@ mir::string_corridor::tests::infer_canonical_global_freeze_fact
 mir::string_corridor::tests::infer_canonical_global_length_fact
 mir::string_corridor::tests::infer_canonical_global_slice_fact
 mir::string_corridor::tests::refresh_function_collects_string_call_facts
-mir::string_corridor_compat::tests::compat_method_recovery_accepts_runtime_data_substring
 mir::string_corridor_compat::tests::compat_runtime_export_recovery_accepts_substring_helper
 mir::string_corridor_names::tests::names_keep_legacy_stringish_box_aliases
 mir::string_corridor_names::tests::runtime_exports_split_len_from_slice
@@ -4763,9 +4745,7 @@ tests::box_tests::tests::test_future_box_cancelled_terminal_state
 tests::box_tests::tests::test_future_box_failed_terminal_state
 tests::box_tests::tests::test_future_box_nyash_trait
 tests::box_tests::tests::test_future_box_ready_is_single_assignment
-tests::box_tests::tests::test_json_box_nyash_trait
 tests::box_tests::tests::test_result_box_nyash_trait
-tests::box_tests::tests::test_stream_box_nyash_trait
 tests::host_reverse_slot::tests::host_reverse_call_map_slots
 tests::macro_tests::macro_derive_test::macro_derive_injects_equals_and_tostring
 tests::macro_tests::macro_derive_test::macro_derive_preserves_static_main_without_receiver_methods
